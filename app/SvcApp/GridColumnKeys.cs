@@ -13,12 +13,15 @@ public static class GridColumnKeys
     public static IReadOnlyList<string> MakeUnique(IEnumerable<string> baseKeys)
     {
         ArgumentNullException.ThrowIfNull(baseKeys);
+        var normalized = baseKeys
+            .Select(value => string.IsNullOrWhiteSpace(value) ? "Column" : value.Trim())
+            .ToArray();
+        var reserved = new HashSet<string>(normalized, StringComparer.Ordinal);
         var used = new HashSet<string>(StringComparer.Ordinal);
-        var result = new List<string>();
+        var result = new List<string>(normalized.Length);
 
-        foreach (var value in baseKeys)
+        foreach (var key in normalized)
         {
-            var key = string.IsNullOrWhiteSpace(value) ? "Column" : value.Trim();
             if (used.Add(key))
             {
                 result.Add(key);
@@ -31,7 +34,7 @@ public static class GridColumnKeys
             {
                 candidate = $"{key}#{suffix++}";
             }
-            while (!used.Add(candidate));
+            while (reserved.Contains(candidate) || !used.Add(candidate));
 
             result.Add(candidate);
         }
