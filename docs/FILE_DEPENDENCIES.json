@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f7d71b9e8724df25bbc7171bad00a3562266a109",
+  "generated_from_commit": "966c228221fd1f9a52837514c856cb423cd80023",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -914,6 +914,16 @@
       "description": "Component type names of the fingerprint (wire-stable)."
     },
     {
+      "path": "app/SvcApp/GridColumnKeys.cs",
+      "bytes": 1100,
+      "lines": 41,
+      "sha256": "ddaa629df8bb6d7c1552a303685fb39053617cdc85d4e72364be9efd02bc8f6f",
+      "git_blob": "6865e399692f665121e4cb09e619cf1b88c660b9",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Creates stable, unique preference keys for grid columns whose bindings may legitimately point to the same property."
+    },
+    {
       "path": "app/SvcApp/GridEngine.cs",
       "bytes": 2343,
       "lines": 45,
@@ -925,10 +935,10 @@
     },
     {
       "path": "app/SvcApp/GridLayoutBehavior.cs",
-      "bytes": 7315,
-      "lines": 191,
-      "sha256": "3a8eaf7dfea55a804ccba81235b0224042183eb887bc6b4b12d8c5c628c1efe7",
-      "git_blob": "f289003fd922078b8631c24a0cbbe38d2b5d1de5",
+      "bytes": 7559,
+      "lines": 195,
+      "sha256": "fcfd0694a2912bb6086f4a2347e0592cb7b9c503dc54a05b402fb448108c1cd4",
+      "git_blob": "92ee1387585f9dd7070ba6e8940beecc52d6a536",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persists every table's column order, visibility, and user-resized width in the current company/user preference bag. The owner window supplies a stable per-window grid ordinal when no explicit grid name exists."
@@ -3875,10 +3885,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 649518,
-      "lines": 15187,
-      "sha256": "99c014a0bfcad595841253f67cfd279605213613f3e9d3c1cdc5b6a1ee7525ad",
-      "git_blob": "2842e298ef149cc74dc2d57ac277fd179279310a",
+      "bytes": 649706,
+      "lines": 15193,
+      "sha256": "02a190a3f39a66dbac243a14bf4309a52b489e2861eabcd99fe5b36155e77042",
+      "git_blob": "d36e09e7955fb04fa843d8114a3ab5022acb4562",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3897,8 +3907,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 225049,
       "lines": 882,
-      "sha256": "e744653fd0b531a010c7c252bf0a685cdd70b800f30ce415b5513c8bb9558c5a",
-      "git_blob": "b3ede596d6c7a6065c1689ed5de33e3feb30b835",
+      "sha256": "0efb2d09f01a6f9aebaaf89c7223f326a861852eff8fa069d510b5440b82ad5b",
+      "git_blob": "cffab38e57d6fb8883d5f82143804494c016c7b8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -6522,6 +6532,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"
+    },
+    {
+      "path": "tests/Kern.Tests/GridColumnKeysTests.cs",
+      "bytes": 1115,
+      "lines": 39,
+      "sha256": "f09e63e4bd70f639cb93ff894e8931772cbcc0f6d08e0df14353d3d7b6383427",
+      "git_blob": "da4dd0b5b11fd2dfef5283dd93ba7fe6cdcd0c7d",
+      "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares GridColumnKeysTests"
     },
     {
       "path": "tests/Kern.Tests/GrnAgT.cs",
