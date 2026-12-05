@@ -103,6 +103,10 @@ public partial class SerWin : BaseWin
 
     // ---------- Result ----------
     public SerWinItem? SelectedItem { get; private set; }
+    public IReadOnlyList<SerWinItem> SelectedItems { get; private set; } = Array.Empty<SerWinItem>();
+    private bool _allowMultiple;
+    private bool _suppressSelectionTracking;
+    private readonly HashSet<SerWinItem> _multiSelection = new();
 
     // ================================================================
     //  Constructor
@@ -314,45 +318,25 @@ public partial class SerWin : BaseWin
 
     internal static MatRepo.MatRec? PickMaterial(Window? owner, string initialQuery = "")
     {
+        var picked = PickMaterials(owner, initialQuery);
+        return picked.Count > 0 ? picked[0] : null;
+    }
+
+    internal static IReadOnlyList<MatRepo.MatRec> PickMaterials(Window? owner, string initialQuery = "")
+    {
         var materials = MatRepo.LoadAll();
         var items = materials.Select(material => new SerWinItem
         {
             Payload = material,
             Id = material.Id,
-            SearchText = string.Join(
-                " ",
-                material.Code,
-                material.Name,
-                material.ShortName,
-                material.SearchName,
-                material.PosName,
-                material.AltCode,
-                material.OldCode,
-                material.SupplierCode,
-                material.CustomerCode,
-                material.ManufacturerCode,
-                material.HsCode,
-                material.Gtin,
-                material.SkuExternal,
-                material.GroupCode,
-                material.Category,
-                material.SubCategory,
-                material.Brand,
-                material.Model,
-                material.Color,
-                material.SizeSpec,
-                material.Grade,
-                material.ProductLine,
-                material.Tags,
-                material.Unit1Barcode,
-                material.Unit2Barcode,
-                material.Unit3Barcode,
-                material.Unit4Barcode,
-                material.Unit5Barcode),
+            SearchText = BuildMaterialSearchText(material),
             Values = new Dictionary<string, object?>
             {
+                ["ID"] = material.Id,
                 ["Code"] = material.Code,
                 ["Name"] = material.Name,
+                ["Barcode"] = material.Gtin ?? material.Unit1Barcode ?? material.Unit2Barcode
+                    ?? material.Unit3Barcode ?? material.Unit4Barcode ?? material.Unit5Barcode ?? "",
                 ["Group"] = material.GroupCode,
                 ["Status"] = material.Status
             }
@@ -360,6 +344,12 @@ public partial class SerWin : BaseWin
 
         var columns = new[]
         {
+            new SerWinColumn
+            {
+                Key = "ID",
+                Header = Loc.Get("Common.ID", "ID"),
+                Width = 64
+            },
             new SerWinColumn
             {
                 Key = "Code",
@@ -371,6 +361,12 @@ public partial class SerWin : BaseWin
                 Key = "Name",
                 Header = Loc.Get("Reports.Col.MaterialName", "Material Name"),
                 Fill = true
+            },
+            new SerWinColumn
+            {
+                Key = "Barcode",
+                Header = Loc.Get("Inventory.Barcode", "Barcode"),
+                Width = 140
             },
             new SerWinColumn
             {
@@ -386,12 +382,97 @@ public partial class SerWin : BaseWin
             }
         };
 
-        return Pick(
+        return PickMany(
             owner,
             Loc.Get("Inventory.SearchMaterial", "Search Material"),
             items,
             columns,
-            initialQuery)?.Payload as MatRepo.MatRec;
+            initialQuery)
+            .Select(item => item.Payload)
+            .OfType<MatRepo.MatRec>()
+            .ToList();
+    }
+
+    private static string BuildMaterialSearchText(MatRepo.MatRec material)
+    {
+        var values = new List<string>();
+        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
+
+        void AddValue(object? value, int depth)
+        {
+            if (value is null || depth > 4)
+                return;
+            if (value is string text)
+            {
+                if (!string.IsNullOrWhiteSpace(text))
+                    values.Add(text);
+                return;
+            }
+            if (value.GetType().IsPrimitive || value is decimal || value is DateTime || value is Guid)
+            {
+                values.Add(Convert.ToString(value, CultureInfo.InvariantCulture) ?? "");
+                return;
+            }
+            if (!visited.Add(value))
+                return;
+            if (value is System.Collections.IEnumerable sequence)
+            {
+                foreach (var item in sequence)
+                    AddValue(item, depth + 1);
+                return;
+            }
+            if (depth >= 4)
+                return;
+            foreach (var property in value.GetType().GetProperties(
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
+            {
+                if (!property.CanRead || property.GetIndexParameters().Length != 0)
+                    continue;
+                try
+                {
+                    AddValue(property.GetValue(value), depth + 1);
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "SerWin.BuildMaterialSearchText");
+                }
+            }
+        }
+
+        AddValue(material, 0);
+        return string.Join(" ", values.Where(value => !string.IsNullOrWhiteSpace(value)));
+    }
+
+    /// <summary>
+    /// Shows the reusable search dialog and returns every selected row.
+    /// The dialog remains scoped to the items supplied by the caller.
+    /// </summary>
+    public static IReadOnlyList<SerWinItem> PickMany(
+        Window? owner,
+        string title,
+        IEnumerable<SerWinItem> items,
+        IEnumerable<SerWinColumn> columns,
+        string initialQuery = "")
+    {
+        var dlg = new SerWin();
+        var effectiveOwner = owner
+            ?? System.Windows.Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
+            ?? System.Windows.Application.Current?.MainWindow;
+
+        if (effectiveOwner != null && effectiveOwner != dlg)
+        {
+            dlg.Owner = effectiveOwner;
+            dlg.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        }
+
+        dlg._allowMultiple = true;
+        dlg.DgResults.SelectionMode = DataGridSelectionMode.Extended;
+        dlg.TxtSearch.ToolTip = Loc.Get(
+            "SerWin.MultiSelectHint",
+            "Click each row to select or clear it. Use OK to add all selected materials.");
+        dlg.Title = title ?? "Search";
+        dlg.Configure(items, columns, initialQuery);
+        return dlg.ShowDialog() == true ? dlg.SelectedItems : Array.Empty<SerWinItem>();
     }
 
     public void Configure(
@@ -460,30 +541,77 @@ public partial class SerWin : BaseWin
     {
         var q = TxtSearch.Text?.Trim() ?? "";
 
-        _view.Clear();
+        _suppressSelectionTracking = true;
+        try
+        {
+            DgResults.SelectedItems.Clear();
+            _view.Clear();
 
-        // Shared relevance ranking keeps exact codes and name prefixes
-        // ahead of interior matches, with Arabic normalization handled once.
-        var src = LookupSearch.Rank(
-            _all,
-            q,
-            item => string.Join(
-                " ",
-                new[] { item.SearchText }.Concat(
-                    item.Values.Values.Select(value =>
-                        Convert.ToString(value, CultureInfo.InvariantCulture)))),
-            item => item.Values.TryGetValue("Code", out var code)
-                ? Convert.ToString(code, CultureInfo.InvariantCulture)
-                : null,
-            take: 500);
+            // Do not pre-filter SearchText with literal Contains here.
+            // LookupSearch normalizes Arabic variants and scores the combined
+            // searchable fields; an early literal filter would discard valid
+            // matches before that shared matcher gets a chance to evaluate them.
+            var src = LookupSearch.Rank(
+                _all,
+                q,
+                item => string.Join(
+                    " ",
+                    new[] { item.SearchText }.Concat(
+                        item.Values.Values.Select(value =>
+                            Convert.ToString(value, CultureInfo.InvariantCulture)))),
+                item => item.Values.TryGetValue("Code", out var code)
+                    ? Convert.ToString(code, CultureInfo.InvariantCulture)
+                    : null,
+                take: 500);
 
-        foreach (var it in src)
-            _view.Add(it);
+            foreach (var it in src)
+                _view.Add(it);
 
-        if (_view.Count > 0)
-            DgResults.SelectedIndex = 0;
-        else
-            DgResults.SelectedItem = null;
+            if (_allowMultiple)
+            {
+                foreach (var it in _view)
+                {
+                    if (_multiSelection.Contains(it))
+                        DgResults.SelectedItems.Add(it);
+                }
+            }
+            else if (_view.Count > 0)
+            {
+                DgResults.SelectedIndex = 0;
+            }
+        }
+        finally
+        {
+            _suppressSelectionTracking = false;
+        }
+    }
+
+    private void DgResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_allowMultiple || _suppressSelectionTracking)
+            return;
+
+        foreach (var item in e.RemovedItems.OfType<SerWinItem>())
+            _multiSelection.Remove(item);
+        foreach (var item in e.AddedItems.OfType<SerWinItem>())
+            _multiSelection.Add(item);
+    }
+
+    private void DgResults_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_allowMultiple)
+            return;
+
+        DependencyObject? current = e.OriginalSource as DependencyObject;
+        while (current != null && current is not DataGridRow)
+            current = VisualTreeHelper.GetParent(current);
+
+        if (current is not DataGridRow row || row.Item is not SerWinItem)
+            return;
+
+        row.IsSelected = !row.IsSelected;
+        DgResults.Focus();
+        e.Handled = true;
     }
 
     // ================================================================
@@ -543,7 +671,8 @@ public partial class SerWin : BaseWin
 
         if (source is not DataGridRow) return;
 
-        Accept();
+        if (!_allowMultiple)
+            Accept();
     }
 
     private void MoveSelection(int delta)
@@ -570,9 +699,20 @@ public partial class SerWin : BaseWin
 
     private void Accept()
     {
-        if (DgResults.SelectedItem is not SerWinItem item) return;
+        if (_allowMultiple)
+        {
+            var selected = _multiSelection.ToList();
+            if (selected.Count == 0) return;
+            SelectedItems = selected;
+            SelectedItem = selected[0];
+        }
+        else
+        {
+            if (DgResults.SelectedItem is not SerWinItem item) return;
+            SelectedItem = item;
+            SelectedItems = new[] { item };
+        }
 
-        SelectedItem = item;
         DialogResult = true;
         Close();
     }
