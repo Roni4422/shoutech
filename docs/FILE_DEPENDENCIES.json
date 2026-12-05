@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a9e35f6dae35974eaa594ff023731d1462ceed64",
+  "generated_from_commit": "fac6518300b3f6a2a2923712bdc40696a971d4e4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1315,10 +1315,10 @@
     },
     {
       "path": "app/SvcApp/TaxSvc.cs",
-      "bytes": 76238,
-      "lines": 1407,
-      "sha256": "ff9a144ee01024bd4dbb3f08849d3303238c5bbd7a65154034effc349725b6b3",
-      "git_blob": "3dcd3ec61e71fb42e5474ff239fe01403b4cf901",
+      "bytes": 92889,
+      "lines": 1617,
+      "sha256": "f46860ef3671271b0b741aa9a6f29038bf3173c78d8be8480559abcf0e1eb3ca",
+      "git_blob": "d9fbac20921a9cb1a2dd8b11becdf8b8dfdeeb28",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves tax settings and effective-dated rules for the active company."
@@ -2215,10 +2215,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 201678,
-      "lines": 4271,
-      "sha256": "930055a3de23fb68c2ebc342b7bdbab984cf4fea9a98fea2447a648a63c80c82",
-      "git_blob": "95fbccc4719c0cbde3dd5224d0812cee6d919c6e",
+      "bytes": 206772,
+      "lines": 4393,
+      "sha256": "252705ea6f6fbd472e1754f32d3fc61a0406866da6e0ba2800880825a1fab794",
+      "git_blob": "5ed8fa12e8902db3395828c1402941064f931c56",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2425,10 +2425,10 @@
     },
     {
       "path": "app/Views/MtDrW.xaml.cs",
-      "bytes": 54617,
-      "lines": 1673,
-      "sha256": "815f5c3a54e49ffb87bb1957b8d57b8615f5bf89f7df09a0aaafafdddd0a05a0",
-      "git_blob": "1b581a0e92e734e590a06026167e674557610dea",
+      "bytes": 54695,
+      "lines": 1678,
+      "sha256": "5f5ec7dcb4366f5921fe82ae9417f5ca75c6eef1332856dc83ec3521e9928937",
+      "git_blob": "0044d38bb9819db338312223a9316877d5dd70ea",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "One node of the material directory tree (owner grid spec item 6): a group (category) node carries child groups and materials; a material node is a leaf. IsExpanded binds two-way to the TreeViewItem so the template can swap the folder glyph "
@@ -2455,20 +2455,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 80910,
-      "lines": 982,
-      "sha256": "a31a09543b27757209dbde07372068f5277482c1076b107a9a07565735f64d99",
-      "git_blob": "e95549d28b42720710ab2341a5079e3c7770e10f",
+      "bytes": 80738,
+      "lines": 980,
+      "sha256": "8e01e91603d0fb045d0b5ebd9205b7c202b2e404fa6a44472450862937e64953",
+      "git_blob": "8e9ac81e7f18e6de846190e2ccccb7897dbb2ab8",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 86992,
-      "lines": 2438,
-      "sha256": "dfd50d171c8063738b46123bab6e6eabf458ad32f2e5875a74d527737201d99c",
-      "git_blob": "5e67e348aec2a00e13ba696a83ef69d7443a439b",
+      "bytes": 83316,
+      "lines": 2351,
+      "sha256": "76e44e2e78f7240309c00e8319103152afb539f2c3775587c058d6f9f4901029",
+      "git_blob": "9154a7fb620df13e63496ab30c0564501ae9cb1c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -2605,10 +2605,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 96950,
+      "bytes": 96946,
       "lines": 1591,
-      "sha256": "14ce14e92605ee1407bcd2385b5162c7df9994e1d6d3d5ab9b68f5427f871058",
-      "git_blob": "d3cd6c1520dba0058bddb114fa28e012f204cec1",
+      "sha256": "acf0e1713ee77378daf7e19a2f667f000d79c4cd8666e04ce7699c710dbb4fcc",
+      "git_blob": "37d7d97e0b4b02e242dc78a32400dac2e0441a8f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -2925,20 +2925,20 @@
     },
     {
       "path": "app/Views/SerWin.xaml",
-      "bytes": 3385,
-      "lines": 86,
-      "sha256": "03a5383b3decf9c5b901562a724ea688f0129ed2364c427eceba6d83f95a9429",
-      "git_blob": "ab23db63e950289424c1d4125cc9cf038139a06b",
+      "bytes": 4410,
+      "lines": 103,
+      "sha256": "62ca4d3a9e9733ffee11e1e1cf2ee5e1bda4864e6c9213d58e40aa48c1672634",
+      "git_blob": "fda3b70c243a2c067b5d8f3cb4caf7860f0977d2",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.SerWin"
     },
     {
       "path": "app/Views/SerWin.xaml.cs",
-      "bytes": 22758,
-      "lines": 676,
-      "sha256": "76039d4e03f3908c6066bb0f3b2914ce3ff5b9725c3b1c7beb4e4df2227c5854",
-      "git_blob": "05c0b28911f5a5ecb52fe3e05fd11630f19aaf8f",
+      "bytes": 28116,
+      "lines": 816,
+      "sha256": "3046936e972faa1808f62e5f85f7a6028a1e3d4ce877184398fd5c6c6d10e563",
+      "git_blob": "995c244a2b00ae10f8461e9aa266a5f64daee321",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Column definition for the search dialog."
@@ -3885,10 +3885,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 647562,
-      "lines": 15139,
-      "sha256": "f69d9b9bbe6bb6e0c459b1b476ab5cb2c2b263ac0b623796054dca9e68ce6e0b",
-      "git_blob": "a46656a71237912195b826677bc1af0b293d9c0f",
+      "bytes": 649354,
+      "lines": 15177,
+      "sha256": "06821ef7a7edf39812b6a6a53af7364f64b2ad3897e4a14b9d21d4355b807ee2",
+      "git_blob": "68c2bf1ba6e240db5ebc478ccd83adaa9c264df3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3897,28 +3897,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2662,
       "lines": 59,
-      "sha256": "e3e9598212b91eed3718a13a4323989d42cf0abea68dd8080b19e14bad1df844",
-      "git_blob": "a0ad0145cef349c5275ce2aa05ae1983d3f1b2f9",
+      "sha256": "222dcb36ddf20ca4b479e6e94b478eebbe875a3efe5a1796b81fb7333629926f",
+      "git_blob": "ba235abffdbf54be294308b996d3327fe48435cf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 224421,
-      "lines": 879,
-      "sha256": "0e5a85fee62cb6262ed4f76df85ad0f82ee7b62601ce9b5052661284ce94317a",
-      "git_blob": "0795533651e037cf96cd70797eb252da0407c66a",
+      "bytes": 224999,
+      "lines": 881,
+      "sha256": "8c275cb498822f05e63dfa2133e0c27f1f2c94b761efa4dda0116525d557b981",
+      "git_blob": "0d981f5ae70fb07d76b5db8e52f761f6eec12846",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 369385,
-      "lines": 12028,
-      "sha256": "aec6ce0e9ffd7888889f3f2a9f54d9aef27ea11141c5f7d3364f87fe10eb79e9",
-      "git_blob": "616dee1573780d6054f89e326693d066bcba1d30",
+      "bytes": 369645,
+      "lines": 12036,
+      "sha256": "8e661630e7d3ca841a4d9d41595e76d0d22c7285321de124849755b1204ae846",
+      "git_blob": "cd9c89df769bee40c43ff86aed556ff7c497b9c6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6564,6 +6564,16 @@
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
     },
     {
+      "path": "tests/Kern.Tests/InvUntT.cs",
+      "bytes": 1395,
+      "lines": 36,
+      "sha256": "25647d37900ee5e2a1a668eb9c7cae9579983d4eab0a71608f47c7ffa72d178f",
+      "git_blob": "d823a4e69dc9ccb929adaaa11a55895a033c8aa3",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares InvoiceUnitOptionsTests"
+    },
+    {
       "path": "tests/Kern.Tests/JrnRvT.cs",
       "bytes": 8766,
       "lines": 195,
@@ -6682,6 +6692,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
+    },
+    {
+      "path": "tests/Kern.Tests/MtDirTreeT.cs",
+      "bytes": 1502,
+      "lines": 59,
+      "sha256": "0ccded8c0fec7a4d1d71302b9d1cc463015809a929acb18a24fdcec354e766a5",
+      "git_blob": "776e62d68d08011de4679baea390727754a41aad",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares MaterialDirectoryTreeTests"
     },
     {
       "path": "tests/Kern.Tests/MtPstT.cs",
@@ -7505,10 +7525,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 33533,
-      "lines": 677,
-      "sha256": "3cfc7f8e6235583f7ca523634598c0d52db500fb27c29a7fe8d1668f5e51247e",
-      "git_blob": "a95daf65f24f0f22d284d4e4cad3ea74204e09b7",
+      "bytes": 33640,
+      "lines": 678,
+      "sha256": "5a520af4fa053a10fbc90bd6bb24c0aa5e452d565191e3510b18a08f9955c2e9",
+      "git_blob": "7a8ec7360722285ff0107562d26f87e9dbfc0c7a",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -8417,6 +8437,7 @@
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxEngine.cs",
       "app/SvcApp/TaxSvc.cs",
+      "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/UiScaleSvc.cs",
@@ -8965,6 +8986,7 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
+      "tests/Kern.Tests/TreeHierarchyTests.cs",
       "tests/Kern.Tests/TstAsm.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
@@ -9201,6 +9223,7 @@
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxEngine.cs",
       "app/SvcApp/TaxSvc.cs",
+      "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/UiScaleSvc.cs",
@@ -9749,6 +9772,7 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
+      "tests/Kern.Tests/TreeHierarchyTests.cs",
       "tests/Kern.Tests/TstAsm.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
@@ -9917,6 +9941,7 @@
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxEngine.cs",
       "app/SvcApp/TaxSvc.cs",
+      "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/UiScaleSvc.cs",
@@ -10318,6 +10343,7 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
+      "tests/Kern.Tests/TreeHierarchyTests.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
@@ -11490,6 +11516,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/TaxSvc.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/TreeHierarchy.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -14707,6 +14738,11 @@
     ],
     "tests/Kern.Tests/TaxEgT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/TreeHierarchyTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"

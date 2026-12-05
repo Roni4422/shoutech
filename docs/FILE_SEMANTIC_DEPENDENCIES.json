@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "a9e35f6dae35974eaa594ff023731d1462ceed64",
+  "generated_from_commit": "fac6518300b3f6a2a2923712bdc40696a971d4e4",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 467,
+    "csharp_files": 469,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 548901,
+    "resolved_symbol_nodes": 549434,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1843,6 +1843,7 @@
       "app/Views/F2WinUi.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
+      "app/Views/MatCard.xaml.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PickWin.cs",
@@ -2057,6 +2058,7 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/VisuId.cs",
@@ -3724,6 +3726,11 @@
       "src/Infra/OrdDcR.cs",
       "src/Infra/RecRp.cs"
     ],
+    "tests/Kern.Tests/InvUntT.cs": [
+      "app/SvcApp/Inventory.cs",
+      "app/Views/InvoiceWin.cs",
+      "app/Views/MatCard.xaml.cs"
+    ],
     "tests/Kern.Tests/JrnRvT.cs": [
       "src/App/SvcApp/JrnSv.cs",
       "src/Dom/Entty/JournalEntry.cs",
@@ -3789,6 +3796,9 @@
       "app/AppConfig.cs",
       "app/SvcApp/Inventory.cs",
       "app/Views/AppState.cs"
+    ],
+    "tests/Kern.Tests/MtDirTreeT.cs": [
+      "app/Views/MtDrW.xaml.cs"
     ],
     "tests/Kern.Tests/MtPstT.cs": [
       "app/AppConfig.cs",
@@ -5855,6 +5865,7 @@
       "app/Views/RptBase.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/WhsWin.xaml.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
       "tools/FmtT/WarnChecks.cs",
       "tools/NumT/Program.cs"
@@ -6008,6 +6019,7 @@
       "app/Views/CshWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/MtDrW.xaml.cs",
       "app/Views/PickWin.cs",
       "app/Views/SerWin.xaml.cs",
       "tests/Kern.Tests/LookupSearchTests.cs"
@@ -7226,6 +7238,7 @@
       "app/Views/CrmOppWin.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/SalDlW.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/RtrMfT.cs"
     ],
     "app/Views/JrnWin.cs": [
@@ -7276,10 +7289,12 @@
     "app/Views/MatCard.xaml.cs": [
       "App.xaml.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/InvoiceWin.cs",
       "app/Views/MatCard.xaml",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
-      "app/Views/PosWin.cs"
+      "app/Views/PosWin.cs",
+      "tests/Kern.Tests/InvUntT.cs"
     ],
     "app/Views/MatMoveWin.cs": [
       "app/SvcApp/RibbonNav.cs",
@@ -7307,6 +7322,7 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/MtDrW.xaml",
       "app/Views/MWin.xaml.cs",
+      "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/RtrMfT.cs"
     ],
     "app/Views/MtGrW.xaml.cs": [
@@ -9517,7 +9533,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1247,
+    "resource_key_links": 1251,
     "source_path_links": 0
   },
   "native_metrics": {
