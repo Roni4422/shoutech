@@ -391,6 +391,16 @@ namespace Kern.Tests
                     .GetMethod("EnsureSchema", BindingFlags.Public | BindingFlags.Static)!
                     .Invoke(null, null);
 
+                // The round-trip records belong to CAT-9. Seed that parent
+                // through the same repository path used by the material UI.
+                MatRepo.SaveGroup(new MatRepo.MatGroupRec
+                {
+                    Code = "CAT-9",
+                    Name = "Round-trip category",
+                    NameEn = "Round-trip category",
+                    Status = "Active"
+                }, isNew: true);
+
                 return new RoundTripContext(databasePath, settingsField, oldSettings, oldCompany);
             }
             catch
