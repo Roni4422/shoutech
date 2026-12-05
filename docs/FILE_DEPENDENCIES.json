@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "15df4b3031f7e76875ecdde225a968544b426dcf",
+  "generated_from_commit": "a9e35f6dae35974eaa594ff023731d1462ceed64",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1324,6 +1324,16 @@
       "description": "Resolves tax settings and effective-dated rules for the active company."
     },
     {
+      "path": "app/SvcApp/TreeHierarchy.cs",
+      "bytes": 2376,
+      "lines": 67,
+      "sha256": "5fad573e6c2cfdda5f58f3f5739288aef734034cfed9a1c2dde85e65d807dab0",
+      "git_blob": "4aff02397cbc9e6474cee51695d526c314a73daf",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Builds a safe parent-link forest for directory trees. Invalid parent references and cycle-closing edges are left unattached so every group remains reachable from a root node."
+    },
+    {
       "path": "app/SvcApp/Trial.cs",
       "bytes": 21678,
       "lines": 518,
@@ -2415,10 +2425,10 @@
     },
     {
       "path": "app/Views/MtDrW.xaml.cs",
-      "bytes": 54514,
-      "lines": 1671,
-      "sha256": "72fb3289fa264337abf540015e0ef73b53b84eb74b3702c0b84df3248cabd2f4",
-      "git_blob": "c7562b05e243705b1edcf4325c1e142827000fdb",
+      "bytes": 54617,
+      "lines": 1673,
+      "sha256": "815f5c3a54e49ffb87bb1957b8d57b8615f5bf89f7df09a0aaafafdddd0a05a0",
+      "git_blob": "1b581a0e92e734e590a06026167e674557610dea",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "One node of the material directory tree (owner grid spec item 6): a group (category) node carries child groups and materials; a material node is a leaf. IsExpanded binds two-way to the TreeViewItem so the template can swap the folder glyph "
@@ -3875,10 +3885,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 643594,
-      "lines": 15041,
-      "sha256": "93716ab827407890225596a7ffd46054d590047a40b26aa9eb868512f731f5cd",
-      "git_blob": "0c3b65ebc43a243c98f1386e67f9fc830896c60c",
+      "bytes": 647562,
+      "lines": 15139,
+      "sha256": "f69d9b9bbe6bb6e0c459b1b476ab5cb2c2b263ac0b623796054dca9e68ce6e0b",
+      "git_blob": "a46656a71237912195b826677bc1af0b293d9c0f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3887,28 +3897,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2662,
       "lines": 59,
-      "sha256": "cae82c50e513e7738342ada236e8611b29d2fdb00c459952fb88e95209ffdd95",
-      "git_blob": "87211c9f7e5a248d6857fe6d90b6349a5a01e61c",
+      "sha256": "e3e9598212b91eed3718a13a4323989d42cf0abea68dd8080b19e14bad1df844",
+      "git_blob": "a0ad0145cef349c5275ce2aa05ae1983d3f1b2f9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 223633,
-      "lines": 875,
-      "sha256": "15f039ecde6d2c699666be425aee938b0822b17311bb177091b6609d901dfce0",
-      "git_blob": "82d5868f0b7bcf859b49b8a4997edb840244d289",
+      "bytes": 224421,
+      "lines": 879,
+      "sha256": "0e5a85fee62cb6262ed4f76df85ad0f82ee7b62601ce9b5052661284ce94317a",
+      "git_blob": "0795533651e037cf96cd70797eb252da0407c66a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 368511,
-      "lines": 12000,
-      "sha256": "8319bba5add8507b5330f6d56d5807d0a9b3d4e1107cb004400ddf11b811b44d",
-      "git_blob": "67b04f35894faba2da3e83507ded54e10e6c39e2",
+      "bytes": 369385,
+      "lines": 12028,
+      "sha256": "aec6ce0e9ffd7888889f3f2a9f54d9aef27ea11141c5f7d3364f87fe10eb79e9",
+      "git_blob": "616dee1573780d6054f89e326693d066bcba1d30",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6884,6 +6894,16 @@
       "description": "Declares TaxEngineTests"
     },
     {
+      "path": "tests/Kern.Tests/TreeHierarchyTests.cs",
+      "bytes": 2176,
+      "lines": 75,
+      "sha256": "262fd2c4df77b2c8aa28632065d59ac68494e1f146bb5e519a599f1aeae3b4e7",
+      "git_blob": "03becaba36f4a1505e9bfaffca64daa5309c3ad9",
+      "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares TreeHierarchyTests"
+    },
+    {
       "path": "tests/Kern.Tests/TstAsm.cs",
       "bytes": 396,
       "lines": 7,
@@ -8399,6 +8419,7 @@
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
@@ -8913,6 +8934,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
+      "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
       "tests/Kern.Tests/LogSvT.cs",
@@ -8944,6 +8966,7 @@
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TstAsm.cs",
+      "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
@@ -9180,6 +9203,7 @@
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
@@ -9694,6 +9718,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
+      "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
       "tests/Kern.Tests/LogSvT.cs",
@@ -9725,6 +9750,7 @@
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TstAsm.cs",
+      "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
@@ -9893,6 +9919,7 @@
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
@@ -10260,6 +10287,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
+      "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
       "tests/Kern.Tests/LogSvT.cs",
@@ -10290,6 +10318,7 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
+      "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
@@ -11476,7 +11505,10 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/UiScaleSvc.cs": [
-      ".github/workflows/ui-scaling-ci.yml"
+      ".github/workflows/ui-scaling-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/VisuId.cs": [
       ".github/workflows/ui-scaling-ci.yml",
@@ -14496,7 +14528,10 @@
       "README.md"
     ],
     "tests/Kern.Tests/LangDirT.cs": [
-      ".github/workflows/ui-scaling-ci.yml"
+      ".github/workflows/ui-scaling-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/LicT.cs": [
       "docs/FILE_ABBR.md",
@@ -14682,7 +14717,10 @@
       "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/UiScaleMetricsT.cs": [
-      ".github/workflows/ui-scaling-ci.yml"
+      ".github/workflows/ui-scaling-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/Unt1.cs": [
       "docs/FILE_ABBR.md",
