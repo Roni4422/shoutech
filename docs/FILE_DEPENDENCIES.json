@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "37f11892e2761f04031e4ea1523d36611fd1bb68",
+  "generated_from_commit": "f7d71b9e8724df25bbc7171bad00a3562266a109",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -25,40 +25,40 @@
     },
     {
       "path": ".github/workflows/db-parity.yml",
-      "bytes": 3289,
+      "bytes": 3399,
       "lines": 79,
-      "sha256": "0a53424c3af13fea0cb921e992e3e56d253fe5aaa2b471ee6d36f0b2167d9a38",
-      "git_blob": "6aec8c31ed69ff444666816c45202ed89e725a94",
+      "sha256": "4fe03bf1fc7cdde7af00fbaa88c55e0e3870c5b6c1f4b654e3b9dcbd8550f53f",
+      "git_blob": "b61912e23c6f890cd3c67a7916f74da4622ff1ec",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
     },
     {
       "path": ".github/workflows/repository-index.yml",
-      "bytes": 1613,
-      "lines": 53,
-      "sha256": "8024aa6ca84ef671085f8feb005d529187e8758178fad5dfabc63efddf5df225",
-      "git_blob": "94f478d48c8f4ab49156d85feed6c702e51627a5",
+      "bytes": 1632,
+      "lines": 54,
+      "sha256": "aa5222c31531e74ed0085cd4afeed05144c5026a67195c57ec99a35c162f62f6",
+      "git_blob": "2d501c9423750a8a1cb2141c484de5494dcc64c5",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
     },
     {
       "path": ".github/workflows/ui-scaling-ci.yml",
-      "bytes": 3464,
-      "lines": 83,
-      "sha256": "df73dfd78d2545f7758fb4930e2dab93e63e2ba16811bbe0cb1cd5560151ff0f",
-      "git_blob": "999525283273d061882b9324c1646fadbe9ac1f3",
+      "bytes": 3456,
+      "lines": 84,
+      "sha256": "629f1aa96afbfc051a5d2ebc17806a88bb0854368d9f560d73ecd1d99f5dc429",
+      "git_blob": "64525dbbb5ec7916371ffe87d9e5e07c849dcc75",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 6920,
-      "lines": 165,
-      "sha256": "7143fc543bc33885b77d788db76ba745d1b8dd1d1578b1ef363b84305da71dd7",
-      "git_blob": "000b52e3bc0d27abf930c9fc7285b2054470280d",
+      "bytes": 6950,
+      "lines": 166,
+      "sha256": "7ec0b0217d83f23ed5773efab22aa1788164ec59578f0181aada149feaed45c8",
+      "git_blob": "441ab5df5689b4b8e8cebd70ce6d475a2661f3ad",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -3875,10 +3875,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 649057,
-      "lines": 15177,
-      "sha256": "effef5771a07f6fb8c9b62f482751b63078f2b718e39fce3a1865b50266c263f",
-      "git_blob": "3451ad425576af37aac155ce7cb10fba1961039c",
+      "bytes": 649518,
+      "lines": 15187,
+      "sha256": "99c014a0bfcad595841253f67cfd279605213613f3e9d3c1cdc5b6a1ee7525ad",
+      "git_blob": "2842e298ef149cc74dc2d57ac277fd179279310a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3895,10 +3895,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 224844,
-      "lines": 881,
-      "sha256": "a0ce9df12f9608968646f62a008375cfb19c60c110784f1f75fa40a374ba268f",
-      "git_blob": "012bbfed6b9f37ca42912bbebaf0dd268d75412b",
+      "bytes": 225049,
+      "lines": 882,
+      "sha256": "e744653fd0b531a010c7c252bf0a685cdd70b800f30ce415b5513c8bb9558c5a",
+      "git_blob": "b3ede596d6c7a6065c1689ed5de33e3feb30b835",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -7515,10 +7515,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 33533,
-      "lines": 677,
-      "sha256": "3cfc7f8e6235583f7ca523634598c0d52db500fb27c29a7fe8d1668f5e51247e",
-      "git_blob": "a95daf65f24f0f22d284d4e4cad3ea74204e09b7",
+      "bytes": 33640,
+      "lines": 678,
+      "sha256": "5a520af4fa053a10fbc90bd6bb24c0aa5e452d565191e3510b18a08f9955c2e9",
+      "git_blob": "7a8ec7360722285ff0107562d26f87e9dbfc0c7a",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -8943,6 +8943,7 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tests/Kern.Tests/LangDirT.cs",
@@ -9729,6 +9730,7 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tests/Kern.Tests/LangDirT.cs",
@@ -14511,6 +14513,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/InvUntT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/JrnRvT.cs": [
       "docs/FILE_ABBR.md",
