@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fac6518300b3f6a2a2923712bdc40696a971d4e4",
+  "generated_from_commit": "af52dd18d08eb2f32643d7361fa167df37a657a1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2215,10 +2215,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 206772,
+      "bytes": 206780,
       "lines": 4393,
-      "sha256": "252705ea6f6fbd472e1754f32d3fc61a0406866da6e0ba2800880825a1fab794",
-      "git_blob": "5ed8fa12e8902db3395828c1402941064f931c56",
+      "sha256": "08a8df1955c78168a0dc15cbbb908624be8a7a533e36c921b3e2271462a8474c",
+      "git_blob": "94480e44a6ea696a19069c1c2726d237d266dcc5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2605,10 +2605,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 96946,
+      "bytes": 96950,
       "lines": 1591,
-      "sha256": "acf0e1713ee77378daf7e19a2f667f000d79c4cd8666e04ce7699c710dbb4fcc",
-      "git_blob": "37d7d97e0b4b02e242dc78a32400dac2e0441a8f",
+      "sha256": "14ce14e92605ee1407bcd2385b5162c7df9994e1d6d3d5ab9b68f5427f871058",
+      "git_blob": "d3cd6c1520dba0058bddb114fa28e012f204cec1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -3885,40 +3885,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 649354,
-      "lines": 15177,
-      "sha256": "06821ef7a7edf39812b6a6a53af7364f64b2ad3897e4a14b9d21d4355b807ee2",
-      "git_blob": "68c2bf1ba6e240db5ebc478ccd83adaa9c264df3",
+      "bytes": 650873,
+      "lines": 15213,
+      "sha256": "15db325d7e3e19e3e5f696eceee67580aa285d68ef66c9257ea764fe64932bb0",
+      "git_blob": "e7f510be313398c61f6cfc5cab204b05b6b0b554",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2662,
+      "bytes": 2660,
       "lines": 59,
-      "sha256": "222dcb36ddf20ca4b479e6e94b478eebbe875a3efe5a1796b81fb7333629926f",
-      "git_blob": "ba235abffdbf54be294308b996d3327fe48435cf",
+      "sha256": "6650cdf4b7b2d3f1bbc8ed057195efb25571c63c91609b6be5ba93fa25f8df79",
+      "git_blob": "5c2819eed9590fcb1499d69dcc2b9cb1c949bf5c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 224999,
-      "lines": 881,
-      "sha256": "8c275cb498822f05e63dfa2133e0c27f1f2c94b761efa4dda0116525d557b981",
-      "git_blob": "0d981f5ae70fb07d76b5db8e52f761f6eec12846",
+      "bytes": 225416,
+      "lines": 883,
+      "sha256": "41bb37ee2e16a953dde43d19e29efbeb7a95fa21911e09ce2f1312a4d27fb57c",
+      "git_blob": "fee1c7b25e229fab398038c44e5080727ef240a1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 369645,
-      "lines": 12036,
-      "sha256": "8e661630e7d3ca841a4d9d41595e76d0d22c7285321de124849755b1204ae846",
-      "git_blob": "cd9c89df769bee40c43ff86aed556ff7c497b9c6",
+      "bytes": 370172,
+      "lines": 12052,
+      "sha256": "e0fc473578ec950c3a4e31ac75ba793ee9a2c8456df8bbabc50f45a430206edd",
+      "git_blob": "300d09a19d114191ef450404b42c619e84befff5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8953,6 +8953,7 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tests/Kern.Tests/LangDirT.cs",
@@ -8965,6 +8966,7 @@
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
+      "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
@@ -9077,6 +9079,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
@@ -9097,8 +9100,7 @@
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/PartyLedger.cs",
-      "tools/SqlMig/Program.cs",
-      "tools/StDbConv/Program.cs"
+      "tools/SqlMig/Program.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -9739,6 +9741,7 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tests/Kern.Tests/LangDirT.cs",
@@ -9751,6 +9754,7 @@
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
+      "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
@@ -10310,6 +10314,7 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tests/Kern.Tests/LangDirT.cs",
@@ -10322,6 +10327,7 @@
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
+      "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
@@ -11345,6 +11351,7 @@
     ],
     "app/SvcApp/Inventory.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -14540,6 +14547,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/InvUntT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/JrnRvT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -14613,6 +14625,11 @@
     ],
     "tests/Kern.Tests/MtCdTt.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/MtDirTreeT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -15040,7 +15057,6 @@
     ],
     "tools/StDbConv/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
