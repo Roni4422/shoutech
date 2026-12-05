@@ -98,7 +98,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition x:Name="QuickAccessRow" Height="0"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -950,6 +950,7 @@
             <!-- Archive bin: LTR Canvas so RTL shell does not mirror screen sides -->
             <Canvas x:Name="RecycleBinLayer"
                     Grid.Row="3"
+                    Grid.RowSpan="2"
                     FlowDirection="LeftToRight"
                     ClipToBounds="True"
                     IsHitTestVisible="True"
@@ -961,10 +962,7 @@
                         Width="120"
                         Height="130"
                         Canvas.Left="24"
-                        Canvas.Bottom="8"
-                        PreviewMouseLeftButtonDown="RecycleBin_MouseLeftButtonDown"
-                        PreviewMouseMove="RecycleBin_MouseMove"
-                        PreviewMouseLeftButtonUp="RecycleBin_MouseLeftButtonUp"
+                        Canvas.Bottom="6"
                         Click="OnRecycleBinClick">
                     <Grid Width="120" Height="130">
                         <Image Width="130"
