@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - reduce
+      - reduce-v2
     paths:
       - "app/SvcApp/UiScaleSvc.cs"
       - "app/UsrPref.cs"
@@ -19,7 +20,7 @@ on:
       - ".github/workflows/ui-scaling-ci.yml"
   push:
     branches:
-      - feature/compact-dynamic-font-scaling
+      - reduce-v2
   workflow_dispatch:
 
 permissions:

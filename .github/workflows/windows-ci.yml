@@ -7,8 +7,9 @@ on:
       - work/full-app-stabilization-2026-11-18
       - reduce
       - reduce-latest-2026-12-04
+      - reduce-v2
   pull_request:
-    branches: [main, reduce, reduce-latest-2026-12-04]
+    branches: [main, reduce, reduce-latest-2026-12-04, reduce-v2]
   workflow_dispatch:
 
 concurrency:
