@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "966c228221fd1f9a52837514c856cb423cd80023",
+  "generated_from_commit": "7a6e9059b45dd926d2931b94731f5ee00bc978dc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 6950,
-      "lines": 166,
-      "sha256": "7ec0b0217d83f23ed5773efab22aa1788164ec59578f0181aada149feaed45c8",
-      "git_blob": "441ab5df5689b4b8e8cebd70ce6d475a2661f3ad",
+      "bytes": 6993,
+      "lines": 167,
+      "sha256": "3a283918fbc7238c3208c6a7a65a3e2db59298d32d126b65c777a631784261b8",
+      "git_blob": "fed39786b2f4a21ae4ae53523989c026f5996080",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -915,10 +915,10 @@
     },
     {
       "path": "app/SvcApp/GridColumnKeys.cs",
-      "bytes": 1100,
-      "lines": 41,
-      "sha256": "ddaa629df8bb6d7c1552a303685fb39053617cdc85d4e72364be9efd02bc8f6f",
-      "git_blob": "6865e399692f665121e4cb09e619cf1b88c660b9",
+      "bytes": 1297,
+      "lines": 44,
+      "sha256": "d024eae38f729efe472c82dce092c58a9b83c7b57818299e4b7ba27616657efe",
+      "git_blob": "b1b80912b7258e4150ffeb206bb593d4353c04f3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Creates stable, unique preference keys for grid columns whose bindings may legitimately point to the same property."
@@ -3885,10 +3885,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 649706,
-      "lines": 15193,
-      "sha256": "02a190a3f39a66dbac243a14bf4309a52b489e2861eabcd99fe5b36155e77042",
-      "git_blob": "d36e09e7955fb04fa843d8114a3ab5022acb4562",
+      "bytes": 650740,
+      "lines": 15213,
+      "sha256": "863454abbb5bd45f5c2ce50b259adebffd4af5044f44412cb7e901325806069e",
+      "git_blob": "0b0bc1c4ccbaa4eec5725dbf95db070c26462cc9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 225049,
-      "lines": 882,
-      "sha256": "0efb2d09f01a6f9aebaaf89c7223f326a861852eff8fa069d510b5440b82ad5b",
-      "git_blob": "cffab38e57d6fb8883d5f82143804494c016c7b8",
+      "bytes": 225571,
+      "lines": 884,
+      "sha256": "64ccfcf482248bf49ca585433aeb0672e3e441b4e061934c57d87dd8f359a2a4",
+      "git_blob": "5d82ea4e21b204c1f772d8c04e25a6d6684ffe12",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -8407,6 +8407,7 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
+      "app/SvcApp/GridColumnKeys.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -8960,6 +8961,7 @@
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
+      "tests/Kern.Tests/GridColumnKeysTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
@@ -9194,6 +9196,7 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
+      "app/SvcApp/GridColumnKeys.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -9747,6 +9750,7 @@
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
+      "tests/Kern.Tests/GridColumnKeysTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
@@ -11309,6 +11313,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/GridColumnKeys.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "app/SvcApp/GridEngine.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14515,6 +14523,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/GridColumnKeysTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/GrnAgT.cs": [
       "docs/FILE_ABBR.md",
