@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4c9528ff0ade4b9f3e597355563be95f1513a82e",
+  "generated_from_commit": "80341b3758dd75fe2d1271f21ddab6eea9492259",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -965,10 +965,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 161525,
-      "lines": 3323,
-      "sha256": "4d4b503ca74dada65f94f89ad649f2ed4800293fa264a406e2b3436a7decf8b9",
-      "git_blob": "87eac25c44eba0a8567383c5b491526ae189b2bb",
+      "bytes": 162284,
+      "lines": 3340,
+      "sha256": "3a3a25ae414b027a69a46bb5d25c330194181f749a4957383dc03bcbf55590d6",
+      "git_blob": "4a9d57463d9a01015413c8345e4652b0ad230ae3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -3887,8 +3887,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 651155,
       "lines": 15225,
-      "sha256": "16366bf648ceb46cb6db3de072214cbfd86227849b7d1953af22361c15c4010c",
-      "git_blob": "c9061c005f6f4976232bafdb3176c990138864fc",
+      "sha256": "a5da6fd68f2902f193457ee63c3503f3b9bc435a88a4e43f5e12b88871cf28cd",
+      "git_blob": "6b9efb3f232fb3c2b843784b3681aeccfa04389a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3907,8 +3907,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 225571,
       "lines": 884,
-      "sha256": "c2192d4d98d7e495dcb82ad310cc6c887db2b54df739f56bfe923ed8f9e67166",
-      "git_blob": "dcf18a03b462f54b621667a3018a50e4e4856258",
+      "sha256": "702cdefcc5119406098a44f61ca09169f619ff2edca50885b39882442c66244c",
+      "git_blob": "4e4e05406998a2aac546212a3c153895371aebaa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -6695,10 +6695,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 21371,
-      "lines": 486,
-      "sha256": "5321f1b2b12e0cde4519d5f5bcce82646c4317b3bf3fd2526b87bbdbd84ed5bf",
-      "git_blob": "8632106084720d965cab338395b9d947359bb521",
+      "bytes": 21820,
+      "lines": 496,
+      "sha256": "9116bcf1785b8adfd22f75e677cdf2239b6846c273e98a3faec85ce7d4939738",
+      "git_blob": "11147a9df03a3af929d9bbd3b747d23d6629d368",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
