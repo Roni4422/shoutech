@@ -592,12 +592,9 @@ namespace ShouTech.App.Views
             UpdateRecycleBinVisibility();
         }
 
-        // Default placement is anchored tight above the status bar:
-        // the layer occupies the content row directly over the status
-        // bar, so the bin's bottom sits 8px above that row's bottom
-        // edge on every resize/maximize. A user-dragged placement is
-        // preserved instead (saved on drag) and is only hidden when
-        // the viewport can no longer contain it.
+        // Keep the archive-bin shortcut anchored six DIPs above the
+        // status bar. Its horizontal corner mirrors with the UI direction;
+        // resizing and maximizing always recalculate the same stable position.
         private void PositionRecycleBinForViewport()
         {
             if (RecycleBinLayer is null || RecycleBinCornerButton is null)
