@@ -322,16 +322,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             party =>
             {
                 var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-                    && !string.IsNullOrWhiteSpace(party.NameAr)
-                    ? party.NameAr
+                    && !string.IsNullOrWhiteSpace(party.Name)
+                    ? party.Name
                     : party.NameEn;
                 return $"{name}  |  {party.Code}  |  {party.Phone}";
             },
             party =>
             {
                 var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-                    && !string.IsNullOrWhiteSpace(party.NameAr)
-                    ? party.NameAr
+                    && !string.IsNullOrWhiteSpace(party.Name)
+                    ? party.Name
                     : party.NameEn;
                 ApplyParty(party.LedgerId > 0 ? party.LedgerId : null, party.Code, name);
             });
@@ -888,16 +888,30 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         chooserStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         chooserStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         chooserStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var searchPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        // Use explicit columns so the localized F3 caption keeps its
+        // measured width in both LTR and RTL layouts.
+        var searchPanel = new Grid
+        {
+            MinWidth = 360,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        searchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        searchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         var lblSearch = new TextBlock
         {
             Text = Tf("Invoice.QuickSearch", "Quick search (F3)"),
+            MinWidth = 128,
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.None,
+            TextAlignment = TextAlignment.Right,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(2, 0, 2, 0)
         };
         _txtQuickSearch.Width = 220;
         _txtQuickSearch.Margin = new Thickness(2, 0, 2, 0);
         _txtQuickSearch.KeyDown += QuickSearch_KeyDown;
+        Grid.SetColumn(_txtQuickSearch, 1);
         searchPanel.Children.Add(lblSearch);
         searchPanel.Children.Add(_txtQuickSearch);
         Grid.SetColumn(searchPanel, 0);
@@ -1243,10 +1257,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// <summary>Currency lookup plus its equivalence field in one cell.</summary>
     private Grid BuildCurrencyField()
     {
-        var host = new Grid();
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(68) });
+        // Reserve enough width for all three elements. The previous
+        // fixed 68px equivalence slot could force the localized label
+        // into the currency field on compact window widths.
+        var host = new Grid { MinWidth = 212 };
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 60 });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 76 });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76), MinWidth = 76 });
 
         var currency = LookupField(_txtCurrency, () => ResolveCurrencyField(fromSearch: true));
         Grid.SetColumn(currency, 0);
@@ -1258,11 +1275,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(2, 0, 2, 0)
         };
+        equivalenceLabel.MinWidth = 76;
+        equivalenceLabel.TextWrapping = TextWrapping.NoWrap;
+        equivalenceLabel.TextTrimming = TextTrimming.None;
+        equivalenceLabel.TextAlignment = TextAlignment.Right;
         equivalenceLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         Grid.SetColumn(equivalenceLabel, 1);
         host.Children.Add(equivalenceLabel);
 
-        _txtEquivalence.MinWidth = 56;
+        _txtEquivalence.MinWidth = 64;
         Grid.SetColumn(_txtEquivalence, 2);
         host.Children.Add(_txtEquivalence);
         return host;
@@ -2137,22 +2158,26 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             : WarnGate.UnitEquivalent(material.Id, currentUnit);
         if (currentFactor <= 0) currentFactor = 1m;
 
-        var units = new List<(string? Name, decimal Factor, string? Barcode)>
-        {
-            (material.Unit1, material.Unit1Factor, material.Unit1Barcode),
-            (material.Unit2, material.Unit2Factor, material.Unit2Barcode),
-            (material.Unit3, material.Unit3Factor, material.Unit3Barcode),
-            (material.Unit4, material.Unit4Factor, material.Unit4Barcode),
-            (material.Unit5, material.Unit5Factor, material.Unit5Barcode)
-        };
+        var units = new List<(string? Name, decimal Factor, string? Barcode, MatUnitRow? Row)>();
+        foreach (var row in ReadMaterialUnitRows(material))
+            units.Add((row.UnitName, row.Factor ?? 0m, row.Barcode, row));
+
+        // Keep legacy columns as a fallback for older cards whose units_json
+        // has not been populated yet. JSON rows are added first so their
+        // unit-specific factor, barcode and prices remain authoritative.
+        units.Add((material.Unit1, material.Unit1Factor, material.Unit1Barcode, null));
+        units.Add((material.Unit2, material.Unit2Factor, material.Unit2Barcode, null));
+        units.Add((material.Unit3, material.Unit3Factor, material.Unit3Barcode, null));
+        units.Add((material.Unit4, material.Unit4Factor, material.Unit4Barcode, null));
+        units.Add((material.Unit5, material.Unit5Factor, material.Unit5Barcode, null));
 
         var preferredUnit = _doc.IsSalesSide ? material.SalesUnit : material.PurchaseUnit;
         if (!string.IsNullOrWhiteSpace(preferredUnit))
-            units.Add((preferredUnit, 0m, null));
+            units.Add((preferredUnit, 0m, null, null));
         if (!string.IsNullOrWhiteSpace(material.DefaultUnit))
-            units.Add((material.DefaultUnit, 0m, null));
+            units.Add((material.DefaultUnit, 0m, null, null));
         if (!string.IsNullOrWhiteSpace(currentUnit))
-            units.Add((currentUnit, 0m, line.BarcodeText));
+            units.Add((currentUnit, 0m, line.BarcodeText, null));
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in units)
@@ -2177,7 +2202,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var scaledPrice = currentPrice > 0
                 ? currentPrice * factor / currentFactor
                 : 0m;
-            var specificPrice = FindUnitPrice(material, name);
+            var specificPrice = FindUnitPrice(material, name, source.Row);
             var price = specificPrice > 0 ? specificPrice : scaledPrice;
             line.UnitOptions.Add(new InvoiceUnitOption
             {
@@ -2212,7 +2237,23 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
     }
 
-    private decimal FindUnitPrice(MatRepo.MatRec material, string unit)
+    internal static IReadOnlyList<MatUnitRow> ReadMaterialUnitRows(MatRepo.MatRec material)
+    {
+        if (string.IsNullOrWhiteSpace(material.UnitsJson))
+            return Array.Empty<MatUnitRow>();
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<MatUnitRow>>(material.UnitsJson)
+                ?? new List<MatUnitRow>();
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "InvoiceWin.ReadMaterialUnitRows");
+            return Array.Empty<MatUnitRow>();
+        }
+    }
+
+    private decimal FindUnitPrice(MatRepo.MatRec material, string unit, MatUnitRow? unitRow = null)
     {
         var levels = _doc.IsSalesSide
             ? new[] { "Customer", "Sale", "Retail", "Special", "Wholesale", "HalfWholesale", "Distributor", "Export", "Online" }
@@ -2227,7 +2268,32 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     string.Equals(level, item.PriceLevel, StringComparison.OrdinalIgnoreCase));
                 return index < 0 ? int.MaxValue : index;
             });
-        return candidates.FirstOrDefault()?.Price ?? 0m;
+        var listedPrice = candidates.FirstOrDefault()?.Price ?? 0m;
+        if (listedPrice > 0m)
+            return listedPrice;
+
+        if (unitRow is null)
+            return 0m;
+        if (!_doc.IsSalesSide)
+            return unitRow.PricePurchase is > 0m ? unitRow.PricePurchase.Value : 0m;
+
+        // The selected-unit sales resolver replaces this display fallback
+        // with the party/contract/tier result after selection. Show the
+        // material's own unit price here rather than scaling Unit 1's price.
+        foreach (var price in new[]
+        {
+            unitRow.PriceSale,
+            unitRow.PriceRetail,
+            unitRow.PriceWholesale,
+            unitRow.PriceSpecial,
+            unitRow.PriceExport,
+            unitRow.PriceDistributor
+        })
+        {
+            if (price is > 0m)
+                return price.Value;
+        }
+        return 0m;
     }
 
     private bool IsPriceLineValid(string? validFrom, string? validTo)
@@ -3838,31 +3904,89 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 FillLineFromMatch(line, match);
             if (scanQty is decimal weighedQty)
                 line.QtyText = weighedQty.ToString("0.####", CultureInfo.InvariantCulture);
+            RefreshResolvedMaterialLine(line, moveToQuantity: false);
             return;
         }
 
-        // Use the shared SerWin lookup, pre-filtered by the typed fragment
-        // or scanned code. Selection remains scoped to the current company.
-        var picked = SerWin.PickMaterial(this, scanQty is not null ? scanCode : text);
-        if (picked is not null)
+        // Commit the edited cell before opening a modal search window.
+        // The picker must return a material record, which is then applied
+        // directly to the same line object captured from the invoice row.
+        var picked = SerWin.PickMaterials(this, scanQty is not null ? scanCode : text);
+        if (picked.Count > 0)
         {
-            var selected = TaxSvc.MatchMaterial(picked.Code, _doc.TaxProgramCode, _doc.DocDate);
-            if (selected is not null)
-                FillLineFromMatch(line, selected);
-            else
-            {
-                line.MaterialId = picked.Id;
-                line.MaterialCode = picked.Code;
-                line.Description = picked.Name;
-                line.LastMaterialText = picked.Name;
-                LoadLineUnitOptions(line, MatRepo.LoadById(picked.Id));
-            }
+            ApplyPickedMaterials(line, picked);
             if (scanQty is decimal pickedQty)
                 line.QtyText = pickedQty.ToString("0.####", CultureInfo.InvariantCulture);
+            RefreshResolvedMaterialLine(line, moveToQuantity: true);
+            _txtQuickSearch.Clear();
         }
         else if (line.MaterialId is not > 0)
         {
             _lblStatus.Text = Tf("Invoice.MaterialNotMatched", "Material not matched: {0}", text);
+        }
+    }
+
+    private void ApplyPickedMaterials(LineVm target, IReadOnlyList<MatRepo.MatRec> picked)
+    {
+        if (picked.Count == 0 || !_lines.Contains(target))
+            return;
+
+        var insertAt = _lines.IndexOf(target);
+        ApplyPickedMaterial(target, picked[0]);
+        target.NotifyTotals();
+
+        for (var i = 1; i < picked.Count; i++)
+        {
+            var line = new LineVm
+            {
+                TaxCode = _doc.TaxCode ?? string.Empty,
+                TaxRate = _doc.DefaultTaxRate,
+                TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
+                    string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive",
+                WarehouseName = string.IsNullOrWhiteSpace(target.WarehouseName)
+                    ? _txtWarehouse.Text.Trim()
+                    : target.WarehouseName
+            };
+            ApplyPickedMaterial(line, picked[i]);
+            line.NotifyTotals();
+            _lines.Insert(++insertAt, line);
+        }
+
+        _grid.Items.Refresh();
+        _grid.SelectedItem = target;
+        _grid.ScrollIntoView(target);
+    }
+
+    private void ApplyPickedMaterial(LineVm line, MatRepo.MatRec picked)
+    {
+        // Apply the selected directory record first. This keeps the
+        // invoice linked even when tax matching has no active tax record.
+        line.MaterialId = picked.Id;
+        line.MaterialCode = picked.Code;
+        line.Description = picked.Name;
+        line.LastMaterialText = picked.Name;
+
+        var material = MatRepo.LoadById(picked.Id) ?? picked;
+        var match = TaxSvc.MatchMaterial(picked.Code, _doc.TaxProgramCode, _doc.DocDate);
+        if (match is not null)
+            FillLineFromMatch(line, match, material);
+        else
+            LoadLineUnitOptions(line, material);
+    }
+
+    private void RefreshResolvedMaterialLine(LineVm line, bool moveToQuantity)
+    {
+        line.NotifyTotals();
+        _grid.Items.Refresh();
+        if (!_lines.Contains(line))
+            return;
+
+        _grid.SelectedItem = line;
+        _grid.ScrollIntoView(line);
+        if (moveToQuantity && _qtyColumn is not null)
+        {
+            _grid.CurrentCell = new DataGridCellInfo(line, _qtyColumn);
+            _grid.BeginEdit();
         }
     }
 
@@ -3914,18 +4038,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private void PickMaterial()
     {
-        // The Find Material button opens the same directory search
-        // as an unmatched typed entry (previously a focus-only stub).
         if (_grid.SelectedItem is not LineVm line)
         {
             if (_lines.Count == 0)
                 _lines.Add(new LineVm
-            {
-                TaxCode = _doc.TaxCode ?? string.Empty,
-                TaxRate = _doc.DefaultTaxRate,
-                TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
-                    string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive"
-            });
+                {
+                    TaxCode = _doc.TaxCode ?? string.Empty,
+                    TaxRate = _doc.DefaultTaxRate,
+                    TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
+                        string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive",
+                    WarehouseName = _txtWarehouse.Text.Trim()
+                });
             line = _lines[^1];
             _grid.SelectedItem = line;
         }
@@ -3934,19 +4057,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             if (string.IsNullOrWhiteSpace(line.WarehouseName))
                 line.WarehouseName = _txtWarehouse.Text.Trim();
-            var pick = MatDirWin.ShowPicker(this, line.Description);
-            if (pick is not null)
+
+            var picked = SerWin.PickMaterials(this, line.Description);
+            if (picked.Count > 0)
             {
-                ApplyPick(line, pick);
-                _grid.CurrentCell = new DataGridCellInfo(line, _qtyColumn);
-                _grid.BeginEdit();
+                ApplyPickedMaterials(line, picked);
+                RefreshResolvedMaterialLine(line, moveToQuantity: true);
             }
             _grid.Focus();
         }
         catch (Exception exL922)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL922, "InvoiceWin.PickMaterial");
-            // Grid may not be ready during early load.
         }
     }
 
