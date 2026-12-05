@@ -2243,9 +2243,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             return Array.Empty<MatUnitRow>();
         try
         {
-            return System.Text.Json.JsonSerializer.Deserialize<List<MatUnitRow>>(
-                material.UnitsJson,
-                new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            return System.Text.Json.JsonSerializer.Deserialize<List<MatUnitRow>>(material.UnitsJson)
                 ?? new List<MatUnitRow>();
         }
         catch (System.Text.Json.JsonException ex)
