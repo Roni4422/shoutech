@@ -54,7 +54,7 @@ namespace Kern.Tests
                 var names = new List<string>();
                 while (schemaReader.Read()) names.Add(schemaReader.GetString(1));
                 Assert.Contains("name", names);
-                Assert.DoesNotContain("name", names);
+                Assert.DoesNotContain("name_ar", names);
                 Assert.DoesNotContain("name_en", names);
                 using var translationTable = verify.CreateCommand();
                 translationTable.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='material_translations'";
@@ -173,6 +173,32 @@ namespace Kern.Tests
             var saved = MatRepo.Save(FullyPopulated(firstPreview), isNew: true);
             Assert.Equal("0001", saved.Code);
             Assert.Equal("0002", MatRepo.PreviewCode());
+        }
+
+        [Fact]
+        public void PreviewCodeForCategory_PrefixesAndAllocatesWithinTheSelectedCategory()
+        {
+            using var ctx = CreateContext();
+            var category = MatRepo.SaveGroup(new MatRepo.MatGroupRec
+            {
+                Code = "CAT-10",
+                Name = "Category ten",
+                NameEn = "Category ten",
+                Status = "Active"
+            }, isNew: true);
+
+            Assert.True(category.Id > 0);
+            var firstPreview = MatRepo.PreviewCodeForCategory("CAT-10");
+            var secondPreview = MatRepo.PreviewCodeForCategory("CAT-10");
+            Assert.Equal("CAT-100001", firstPreview);
+            Assert.Equal(firstPreview, secondPreview);
+
+            var material = FullyPopulated(firstPreview);
+            material.Category = "CAT-10";
+            var saved = MatRepo.Save(material, isNew: true);
+
+            Assert.Equal(firstPreview, saved.Code);
+            Assert.Equal("CAT-100002", MatRepo.PreviewCodeForCategory("CAT-10"));
         }
 
         [Fact]

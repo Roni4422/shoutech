@@ -1105,6 +1105,43 @@ namespace Kern.Tests
         }
 
         [Fact]
+        public async Task SalesPriceResolver_UsesTheSelectedUnitsOwnCardPrice()
+        {
+            var (_, _, companyId, connectionString, cleanup) = await ChainTests.CreateAsync();
+            try
+            {
+                await using var connection = new SqliteConnection(connectionString);
+                await connection.OpenAsync();
+                await using (var update = connection.CreateCommand())
+                {
+                    update.CommandText = """
+                        UPDATE materials
+                        SET unit1 = 'BOX', unit1_factor = 1,
+                            unit2 = 'PCS', unit2_factor = 0.25,
+                            units_json = '[{"UnitName":"BOX","Factor":1,"PriceSale":50},{"UnitName":"PCS","Factor":0.25,"PriceSale":12.5}]'
+                        WHERE company_id = $company AND material_id = 42;
+                        """;
+                    update.Parameters.AddWithValue("$company", companyId.ToString("D"));
+                    Assert.Equal(1, await update.ExecuteNonQueryAsync());
+                }
+
+                await using var transaction = connection.BeginTransaction();
+                var pcs = SalesPriceResolver.Default.Resolve(
+                    connection, transaction, "SQLite", companyId.ToString("D"),
+                    null, 42, "MAT-42", 1m, "PCS", "SAR", "2026-10-20");
+                var box = SalesPriceResolver.Default.Resolve(
+                    connection, transaction, "SQLite", companyId.ToString("D"),
+                    null, 42, "MAT-42", 1m, "BOX", "SAR", "2026-10-20");
+
+                Assert.Equal(12.5m, pcs.Price);
+                Assert.Equal(50m, box.Price);
+                Assert.Equal(PriceSources.MaterialCard, pcs.Source);
+                Assert.Equal(PriceSources.MaterialCard, box.Source);
+            }
+            finally { cleanup(); }
+        }
+
+        [Fact]
         public async Task OrderAgainstInactiveContract_ThrowsSAL7023_AndExceeding_ThrowsSAL7015()
         {
             var (_, _, companyId, connectionString, cleanup) = await ChainTests.CreateAsync();

@@ -793,6 +793,10 @@ internal static class MatRepo
     internal sealed class MatSupplier { public long Id { get; set; } public string SupplierCode { get; set; } = ""; public string? SupplierItemCode { get; set; } public int LeadTimeDays { get; set; } public decimal MinOrderQty { get; set; } public bool IsPreferred { get; set; } }
 
 
+    internal sealed record MatLookupRec(
+        long Id, string Code, string Name, string ShortName,
+        string SearchName, string AltCode, string Gtin, string SupplierCode);
+
     public static void EnsureSchema()
     {
         var cs = DatabaseRuntime.GetConnectionString();
@@ -876,6 +880,83 @@ internal static class MatRepo
         return rows;
     }
 
+    /// <summary>
+    /// Searches only the current company's live material rows and returns
+    /// a small lookup projection. Full material data is loaded only after
+    /// the user selects a result.
+    /// </summary>
+    public static List<MatLookupRec> SearchLookup(string query, int limit = 8)
+    {
+        var normalized = LookupSearch.Normalize(query);
+        if (normalized.Length == 0)
+            return new();
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            return new();
+
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var command = connection.CreateCommand();
+
+        static string SearchColumn(string column)
+        {
+            var expression = $"LOWER(COALESCE({column}, ''))";
+            var alef = '\u0627';
+            foreach (var variant in new[] { '\u0622', '\u0623', '\u0625', '\u0671' })
+                expression = $"REPLACE({expression}, '{variant}', '{alef}')";
+            expression = $"REPLACE({expression}, '\u0649', '\u064A')";
+            for (var mark = '\u064B'; mark <= '\u065F'; mark++)
+                expression = $"REPLACE({expression}, '{mark}', '')";
+            return $"REPLACE(REPLACE({expression}, '\u0670', ''), '\u0640', '')";
+        }
+
+        var columns = new[]
+        {
+            "code", "name", "short_name", "search_name", "alt_code", "old_code",
+            "supplier_code", "customer_code", "manufacturer_code", "hs_code",
+            "gtin", "sku_external", "pos_name", "group_code", "category",
+            "sub_category", "brand", "model", "color", "size_spec", "grade",
+            "class1", "class2", "class3", "class4", "class5", "product_line",
+            "abc_class", "season", "item_type", "manufacturer", "brand_owner",
+            "catalogue_ref", "tags", "unit1_barcode", "unit2_barcode",
+            "unit3_barcode", "unit4_barcode", "unit5_barcode"
+        };
+        var predicates = string.Join(" OR ", columns.Select(column => $"{SearchColumn(column)} LIKE $query"));
+        command.CommandText = $"""
+            SELECT material_id, code, name, short_name, search_name, alt_code, gtin, supplier_code
+            FROM materials
+            WHERE company_id=$company AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND ({predicates})
+            ORDER BY CASE
+                WHEN {SearchColumn("code")}=$exact THEN 0
+                WHEN {SearchColumn("code")} LIKE $prefix THEN 1
+                WHEN {SearchColumn("name")} LIKE $prefix THEN 2
+                ELSE 3 END,
+                code
+            LIMIT $limit;
+            """;
+        Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        Add(command, "$query", $"%{normalized}%");
+        Add(command, "$exact", normalized);
+        Add(command, "$prefix", $"{normalized}%");
+        Add(command, "$limit", Math.Clamp(limit, 1, 50));
+
+        var rows = new List<MatLookupRec>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            rows.Add(new MatLookupRec(
+                Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(7), CultureInfo.InvariantCulture) ?? string.Empty));
+        }
+        return rows;
+    }
+
     public static List<MatRec> LoadAll()
     {
         var cs = DatabaseRuntime.GetConnectionString();
@@ -946,8 +1027,18 @@ internal static class MatRepo
     // Save allocates under the write transaction and may advance it if another
     // user saves the same preview first.
     public static string PreviewCode(string? groupPrefix = null)
+        => PreviewCodeCore(groupPrefix ?? string.Empty, null);
+
+    public static string PreviewCodeForCategory(string categoryCode)
     {
-        var prefix = groupPrefix ?? string.Empty;
+        var prefix = categoryCode?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(prefix))
+            return PreviewCode();
+        return PreviewCodeCore(prefix, prefix);
+    }
+
+    private static string PreviewCodeCore(string prefix, string? categoryCode)
+    {
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("No connection to the current company database.");
         EnsureSchema();
@@ -956,7 +1047,7 @@ internal static class MatRepo
         using var transaction = connection is SqliteConnection sqliteConnection
             ? sqliteConnection.BeginTransaction(deferred: false)
             : connection.BeginTransaction();
-        var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix);
+        var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix, categoryCode);
         var current = SequenceAllocator.PeekMax(connection, transaction, company, $"MAT:{prefix}");
         transaction.Commit();
         var next = checked(Math.Max(seed, current) + 1);
@@ -997,15 +1088,19 @@ internal static class MatRepo
     }
 
     private static (long Seed, int Width) ReadCodeSeed(
-        DbConnection connection, DbTransaction transaction, string company, string prefix)
+        DbConnection connection, DbTransaction transaction, string company, string prefix,
+        string? categoryCode = null)
     {
         long seed = 0;
         var width = 4;
         using var scan = connection.CreateCommand();
         scan.Transaction = transaction;
-        scan.CommandText = "SELECT code FROM materials WHERE company_id=$company AND code LIKE $p";
+        scan.CommandText = categoryCode is null
+            ? "SELECT code FROM materials WHERE company_id=$company AND code LIKE $p"
+            : "SELECT code FROM materials WHERE company_id=$company AND category=$category AND code LIKE $p";
         Add(scan, "$company", company);
         Add(scan, "$p", prefix + "%");
+        if (categoryCode is not null) Add(scan, "$category", categoryCode);
         using var reader = scan.ExecuteReader();
         while (reader.Read())
         {
@@ -1024,9 +1119,10 @@ internal static class MatRepo
     }
 
     private static string AllocateCode(
-        DbConnection connection, DbTransaction transaction, string company, string prefix)
+        DbConnection connection, DbTransaction transaction, string company, string prefix,
+        string? categoryCode = null)
     {
-        var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix);
+        var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix, categoryCode);
         var allocated = SequenceAllocator.Allocate(
             connection, transaction, DatabaseRuntime.IsPostgreSql(), company, $"MAT:{prefix}", 0, seed);
         return prefix + allocated.ToString("D" + width.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
@@ -1061,13 +1157,14 @@ internal static class MatRepo
         }
         if (isNew)
         {
-            // Grouped materials use the parent group's code as the immutable
-            // leading segment. The suffix is allocated inside this write
-            // transaction so concurrent cashiers cannot consume one code.
+            // The displayed code is a preview only. Allocate it in this save
+            // transaction when it still matches the next generated value;
+            // cancellation therefore never consumes a material number.
             var company = AppState.CurrentCompanyCode ?? string.Empty;
-            var prefix = value.GroupCode?.Trim() ?? string.Empty;
-
-            if (!string.IsNullOrEmpty(prefix))
+            var categoryCode = value.Category?.Trim();
+            var prefix = categoryCode ?? string.Empty;
+            var scopedCategory = string.IsNullOrWhiteSpace(categoryCode) ? null : categoryCode;
+            if (!string.IsNullOrWhiteSpace(categoryCode))
             {
                 using var parentCheck = connection.CreateCommand();
                 parentCheck.Transaction = transaction;
@@ -1078,33 +1175,26 @@ internal static class MatRepo
                     SELECT COUNT(1)
                     FROM material_groups
                     WHERE company_id=$company
-                      AND group_code=$groupCode
+                      AND group_code=$categoryCode
                       AND {activeGroupPredicate};
                     """;
                 Add(parentCheck, "$company", company);
-                Add(parentCheck, "$groupCode", prefix);
+                Add(parentCheck, "$categoryCode", categoryCode);
                 if (Convert.ToInt64(parentCheck.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
-                    throw new InvalidOperationException("The selected parent group is not available in the current company.");
+                    throw new InvalidOperationException("The selected parent category is not available in the current company.");
 
-                if (!value.Code.StartsWith(prefix, StringComparison.Ordinal)
-                    || value.Code.Length <= prefix.Length
-                    || !value.Code[prefix.Length..].All(char.IsDigit))
-                    throw new InvalidOperationException("A grouped material code must start with its parent group code and end with a numeric sequence.");
+                if (!value.Code.StartsWith(categoryCode, StringComparison.Ordinal)
+                    || value.Code.Length <= categoryCode.Length
+                    || !value.Code[categoryCode.Length..].All(char.IsDigit))
+                    throw new InvalidOperationException("A categorized material code must start with its category code and end with a numeric sequence.");
             }
-
-            // The displayed code is a non-consuming preview. Recalculate
-            // using the same group prefix at save time before allocation.
-            var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix);
+            var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix, scopedCategory);
             var nextPreview = checked(Math.Max(seed,
                 SequenceAllocator.PeekMax(connection, transaction, company, $"MAT:{prefix}")) + 1);
-            var expectedPreview = prefix + nextPreview.ToString(
-                "D" + width.ToString(CultureInfo.InvariantCulture),
-                CultureInfo.InvariantCulture);
+            var expectedPreview = prefix + nextPreview.ToString("D" + width.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
             if (string.Equals(value.Code, expectedPreview, StringComparison.Ordinal))
-                value.Code = AllocateCode(connection, transaction, company, prefix);
-
-            if (CodeExistsOn(connection, transaction, value.Code, null))
-                throw new InvalidOperationException("Material code already exists: " + value.Code);
+                value.Code = AllocateCode(connection, transaction, company, prefix, scopedCategory);
+            if (CodeExistsOn(connection, transaction, value.Code, null)) throw new InvalidOperationException("Material code already exists: " + value.Code);
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = "INSERT INTO materials (company_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, category, sub_category, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_by, updated_by) VALUES ($company, $code, $name, $short_name, $search_name, $alt_code, $old_code, $supplier_code, $customer_code, $manufacturer_code, $hs_code, $gtin, $sku_external, $pos_name, $group_code, $category, $sub_category, $brand, $model, $color, $size_spec, $grade, $class1, $class2, $class3, $class4, $class5, $product_line, $abc_class, $season, $item_type, $status, $lifecycle_status, $make_or_buy, $stock_stage, $is_stocked, $is_purchased, $is_sold, $is_produced, $is_service, $weight_net, $weight_gross, $weight_unit, $volume, $volume_unit, $length, $width, $height, $dim_unit, $area, $area_unit, $pack_qty, $units_per_parcel, $origin_country, $manufacturer, $brand_owner, $source, $warranty_months, $catalogue_ref, $web_url, $tags, $unit1, $unit1_factor, $unit1_barcode, $unit2, $unit2_factor, $unit2_barcode, $unit3, $unit3_factor, $unit3_barcode, $unit4, $unit4_factor, $unit4_barcode, $unit5, $unit5_factor, $unit5_barcode, $default_unit, $purchase_unit, $sales_unit, $cost_method, $cost, $standard_cost, $last_purchase_cost, $avg_cost, $cost_currency, $overhead_pct, $landed_cost, $last_purchase_date, $price_retail, $price_wholesale, $price_special, $price_min, $price_list, $price_export, $price_distributor, $price_online, $price_currency, $margin_target_pct, $discount_max_pct, $allow_invoice_disc, $price_includes_tax, $qty_on_hand, $min_qty, $max_qty, $reorder_qty, $safety_stock, $default_warehouse, $shelf_bin, $lead_time_days, $lot_size, $order_multiple, $economic_order_qty, $replenishment_method, $has_expiry, $shelf_life_days, $alert_before_expiry_days, $has_serial, $has_batch, $has_lot, $track_location, $quality_check_required, $is_taxable, $tax_rate, $tax_code, $tax_account, $tax_type, $is_zero_rated, $acc_inventory, $acc_sales, $acc_sales_return, $acc_cogs, $acc_purchase, $acc_purchase_return, $acc_expense, $acc_wip, $allow_sale, $allow_purchase, $allow_return, $allow_negative, $commission_pct, $bonus_qty, $bonus_item_code, $min_sale_qty, $max_sale_qty, $sales_blocked, $image_path, $image_path2, $attachment_path, $description, $notes, $internal_notes, $spec_sheet, $label_text, $units_json, $prices_json, $attributes_json, $is_deleted, $created_by, $updated_by)";
