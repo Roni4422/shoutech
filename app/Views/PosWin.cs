@@ -407,7 +407,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             party =>
             {
                 var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-                    && !string.IsNullOrWhiteSpace(party.NameAr) ? party.NameAr : party.NameEn;
+                    && !string.IsNullOrWhiteSpace(party.Name) ? party.Name : party.NameEn;
                 return $"{name}  |  {party.Code}  |  {party.Phone}";
             },
             party =>
