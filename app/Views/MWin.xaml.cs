@@ -529,6 +529,8 @@ namespace ShouTech.App.Views
             // ShowToolBar governs the quick-access toolbar strip.
             if (QuickAccessBar != null)
                 QuickAccessBar.Visibility = pref.ShowToolBar ? Visibility.Visible : Visibility.Collapsed;
+            if (QuickAccessRow != null)
+                QuickAccessRow.Height = pref.ShowToolBar ? GridLength.Auto : new GridLength(0);
             if (MainStatusBar != null)
                 MainStatusBar.Visibility = pref.ShowStatusBar ? Visibility.Visible : Visibility.Collapsed;
             // Options -> Display: Hijri date beside the Gregorian.
@@ -600,9 +602,6 @@ namespace ShouTech.App.Views
         {
             if (RecycleBinLayer is null || RecycleBinCornerButton is null)
                 return;
-            if (_recycleBinUserPlaced)
-                return;
-
             var width = RecycleBinLayer.ActualWidth;
             var height = RecycleBinLayer.ActualHeight;
             if (width <= 0 || height <= 0)
@@ -615,7 +614,7 @@ namespace ShouTech.App.Views
                 ? RecycleBinCornerButton.ActualHeight
                 : RecycleBinCornerButton.Height;
             var left = IsArabicUi() ? 24 : Math.Max(24, width - buttonWidth - 24);
-            var top = Math.Max(8, height - buttonHeight - 8);
+            var top = Math.Max(0, height - buttonHeight - 6);
             Canvas.SetLeft(RecycleBinCornerButton, left);
             Canvas.SetTop(RecycleBinCornerButton, top);
             RecycleBinCornerButton.FlowDirection = FlowDirection.LeftToRight;
@@ -673,81 +672,8 @@ namespace ShouTech.App.Views
             if (RecycleBinLayer is null || RecycleBinCornerButton is null)
                 return;
 
-            var preferences = UsrPref.Load();
-            var left = preferences.RecycleBinLeft;
-            var top = preferences.RecycleBinTop;
-            _recycleBinUserPlaced = left >= 0 && top >= 0;
-
-            var width = RecycleBinLayer.ActualWidth;
-            var height = RecycleBinLayer.ActualHeight;
-            if (width <= 0 || height <= 0)
-                return;
-
-            if (_recycleBinUserPlaced)
-            {
-                Canvas.SetLeft(RecycleBinCornerButton, left);
-                Canvas.SetTop(RecycleBinCornerButton, top);
-                RecycleBinCornerButton.FlowDirection = FlowDirection.LeftToRight;
-            }
-            else
-            {
-                PositionRecycleBinForViewport();
-            }
+            PositionRecycleBinForViewport();
             UpdateRecycleBinVisibility();
-        }
-
-        private void RecycleBin_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            if (RecycleBinCornerButton is null || RecycleBinLayer is null)
-                return;
-
-            _suppressRecycleBinClick = false;
-            _recycleBinDragOrigin = e.GetPosition(RecycleBinLayer);
-            _recycleBinStartLeft = Canvas.GetLeft(RecycleBinCornerButton);
-            _recycleBinStartTop = Canvas.GetTop(RecycleBinCornerButton);
-            _isDraggingRecycleBin = false;
-            // ButtonBase owns mouse capture so a normal click still raises Click.
-        }
-
-        private void RecycleBin_MouseMove(object sender, MouseEventArgs e)
-        {
-            if (e.LeftButton != MouseButtonState.Pressed ||
-                RecycleBinCornerButton is null || RecycleBinLayer is null ||
-                !RecycleBinCornerButton.IsMouseCaptured)
-                return;
-
-            var current = e.GetPosition(RecycleBinLayer);
-            var dx = current.X - _recycleBinDragOrigin.X;
-            var dy = current.Y - _recycleBinDragOrigin.Y;
-            if (!_isDraggingRecycleBin &&
-                Math.Abs(dx) < SystemParameters.MinimumHorizontalDragDistance &&
-                Math.Abs(dy) < SystemParameters.MinimumVerticalDragDistance)
-                return;
-
-            _isDraggingRecycleBin = true;
-            var maxLeft = Math.Max(0, RecycleBinLayer.ActualWidth - RecycleBinCornerButton.ActualWidth);
-            var maxTop = Math.Max(0, RecycleBinLayer.ActualHeight - RecycleBinCornerButton.ActualHeight);
-            Canvas.SetLeft(RecycleBinCornerButton, Math.Clamp(_recycleBinStartLeft + dx, 0, maxLeft));
-            Canvas.SetTop(RecycleBinCornerButton, Math.Clamp(_recycleBinStartTop + dy, 0, maxTop));
-        }
-
-        private void RecycleBin_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-        {
-            if (RecycleBinCornerButton is null || !RecycleBinCornerButton.IsMouseCaptured)
-                return;
-
-            if (!_isDraggingRecycleBin)
-                return;
-
-            _suppressRecycleBinClick = true;
-            var preferences = UsrPref.Load();
-            preferences.RecycleBinLeft = Canvas.GetLeft(RecycleBinCornerButton);
-            preferences.RecycleBinTop = Canvas.GetTop(RecycleBinCornerButton);
-            _recycleBinUserPlaced = true;
-            preferences.Save();
-            _isDraggingRecycleBin = false;
-
-            // Keep capture intact until ButtonBase processes MouseLeftButtonUp.
         }
 
         private sealed class QuickAccessEntry
@@ -1043,22 +969,9 @@ namespace ShouTech.App.Views
         }
 
         private bool _recycleBinOpen;
-        private bool _recycleBinUserPlaced;
-        private bool _isDraggingRecycleBin;
-        private bool _suppressRecycleBinClick;
-        private Point _recycleBinDragOrigin;
-        private double _recycleBinStartLeft;
-        private double _recycleBinStartTop;
 
         private async void OnRecycleBinClick(object sender, RoutedEventArgs e)
         {
-            if (_suppressRecycleBinClick)
-            {
-                _suppressRecycleBinClick = false;
-                e.Handled = true;
-                return;
-            }
-
             if (_recycleBinOpen)
                 return;
 
