@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "71dd2bc6bc0d08e70a7bedbbcd83b3d73271a5df",
+  "generated_from_commit": "37f11892e2761f04031e4ea1523d36611fd1bb68",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2205,10 +2205,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 206889,
-      "lines": 4395,
-      "sha256": "3c890dcdec2ff994fbff9abdd9ea561749f09e78f43cc031974238f6609ffcaf",
-      "git_blob": "51a43b98f344689c3ea905e6432e6c4f01b20693",
+      "bytes": 206772,
+      "lines": 4393,
+      "sha256": "252705ea6f6fbd472e1754f32d3fc61a0406866da6e0ba2800880825a1fab794",
+      "git_blob": "5ed8fa12e8902db3395828c1402941064f931c56",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -3875,10 +3875,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 649056,
+      "bytes": 649057,
       "lines": 15177,
-      "sha256": "610ffbbe678011f16aca5c2693c3be960c09eaec02a75d5b34603e2083d3b393",
-      "git_blob": "7c41410ea5f3340f558111b84732c2da1db7c150",
+      "sha256": "effef5771a07f6fb8c9b62f482751b63078f2b718e39fce3a1865b50266c263f",
+      "git_blob": "3451ad425576af37aac155ce7cb10fba1961039c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3895,10 +3895,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 224843,
+      "bytes": 224844,
       "lines": 881,
-      "sha256": "6e3018f5e400d966e2b4f522b932a1e91b9da32e2aff15b3f69105074a34e418",
-      "git_blob": "416b8ef267cdf3237611f0ff61fdcb6c08efbba9",
+      "sha256": "a0ce9df12f9608968646f62a008375cfb19c60c110784f1f75fa40a374ba268f",
+      "git_blob": "012bbfed6b9f37ca42912bbebaf0dd268d75412b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -6552,6 +6552,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
+    },
+    {
+      "path": "tests/Kern.Tests/InvUntT.cs",
+      "bytes": 1395,
+      "lines": 36,
+      "sha256": "25647d37900ee5e2a1a668eb9c7cae9579983d4eab0a71608f47c7ffa72d178f",
+      "git_blob": "d823a4e69dc9ccb929adaaa11a55895a033c8aa3",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares InvoiceUnitOptionsTests"
     },
     {
       "path": "tests/Kern.Tests/JrnRvT.cs",
