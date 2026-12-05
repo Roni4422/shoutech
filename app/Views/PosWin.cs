@@ -104,9 +104,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         WindowState = WindowState.Maximized;
         if (_standalone)
         {
-            // The till IS the session window: full work area on
-            // first open (saved standalone geometry wins after
-            // that), no owner, no shell behind it.
+            // The till IS the session window: always use the full
+            // work area, with no owner and no shell behind it.
             Owner = null;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Closing += OnStandaloneClosing;
