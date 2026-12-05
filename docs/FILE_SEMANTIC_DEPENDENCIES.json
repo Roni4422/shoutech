@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "d4aa40a6734e52c7b828a02eb824f702cae275b6",
+  "generated_from_commit": "ed9d677ad0a0332be73cb28c300d883503b1cd89",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 458,
+    "csharp_files": 460,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 542911,
+    "resolved_symbol_nodes": 544259,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -952,12 +952,19 @@
       "app/SvcApp/TaxSvc.cs",
       "app/Views/AppState.cs"
     ],
+    "app/SvcApp/UiScaleSvc.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/UsrPref.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/SvcApp/VisuId.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/ShellContext.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/Win11Chrome.cs",
       "app/UsrPref.cs",
       "app/Views/F2WinUi.cs",
@@ -1113,6 +1120,7 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/ShellContext.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/Win11Chrome.cs",
       "app/SvcApp/WinAct.cs",
@@ -2087,6 +2095,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/SeqSvc.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinPref.cs",
       "app/UsrPref.cs",
@@ -4025,6 +4034,10 @@
     "tests/Kern.Tests/TaxEgT.cs": [
       "app/SvcApp/TaxEngine.cs"
     ],
+    "tests/Kern.Tests/UiScaleMetricsT.cs": [
+      "app/SvcApp/UiScaleSvc.cs",
+      "app/UsrPref.cs"
+    ],
     "tests/Kern.Tests/Unt1.cs": [
       "app/AppConfig.cs",
       "app/BoolVisConv.cs",
@@ -5146,6 +5159,7 @@
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
@@ -5607,6 +5621,7 @@
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/Trial.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
@@ -6314,6 +6329,12 @@
       "tools/FinT/Program.cs",
       "tools/TaxPrg/Program.cs"
     ],
+    "app/SvcApp/UiScaleSvc.cs": [
+      "app/SvcApp/VisuId.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/OptWin.cs",
+      "tests/Kern.Tests/UiScaleMetricsT.cs"
+    ],
     "app/SvcApp/VisuId.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ShellContext.cs",
@@ -6503,6 +6524,7 @@
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Shell.cs",
       "app/SvcApp/ShellContext.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
       "app/Views/AccCdP.xaml.cs",
@@ -6527,6 +6549,7 @@
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
+      "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UsrPfT.cs"
     ],
@@ -8494,6 +8517,7 @@
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/Trial.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
