@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "af52dd18d08eb2f32643d7361fa167df37a657a1",
+  "generated_from_commit": "f759cfb352bae935038f424698561d19beb1ea19",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1475,10 +1475,10 @@
     },
     {
       "path": "app/UsrPref.cs",
-      "bytes": 30268,
-      "lines": 901,
-      "sha256": "f61c71acb33f0a3adeab160c44c5619dd0d1ae456571a3a19d915104c247d531",
-      "git_blob": "ab40d821bf9120f53dd14878692240f1f903cae3",
+      "bytes": 30163,
+      "lines": 897,
+      "sha256": "4c21f31fc88de3548e0e5db67884fe5dcfd06427365cbdc74f2897352e670d5d",
+      "git_blob": "655de66e4488c43cec14261b0c645e5b932eb548",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Optional per-area font overrides. Null inherits the application size."
@@ -2465,10 +2465,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 83316,
-      "lines": 2351,
-      "sha256": "76e44e2e78f7240309c00e8319103152afb539f2c3775587c058d6f9f4901029",
-      "git_blob": "9154a7fb620df13e63496ab30c0564501ae9cb1c",
+      "bytes": 83140,
+      "lines": 2348,
+      "sha256": "e47f6394c531c9c912b9bb7233c5b4db3317a009dfa3f7e70616ead392dedd12",
+      "git_blob": "fcc95fea79829779fc447fa331cfa56db86f95ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3885,10 +3885,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 650873,
-      "lines": 15213,
-      "sha256": "15db325d7e3e19e3e5f696eceee67580aa285d68ef66c9257ea764fe64932bb0",
-      "git_blob": "e7f510be313398c61f6cfc5cab204b05b6b0b554",
+      "bytes": 651429,
+      "lines": 15229,
+      "sha256": "6adca3e3ccb2006e08eb71a643384381b61636c0a4209e389c084a40042e9606",
+      "git_blob": "65160c52392c8c09fdb1dd6f0a256a8754de175f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3897,8 +3897,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "6650cdf4b7b2d3f1bbc8ed057195efb25571c63c91609b6be5ba93fa25f8df79",
-      "git_blob": "5c2819eed9590fcb1499d69dcc2b9cb1c949bf5c",
+      "sha256": "01edaa25f32cfb1e8628ff37947c9a6da9cef7a394b9a3f6cf0c8c3e6160ea32",
+      "git_blob": "e4647e48116ef77848df6fdc9693df73d4d97535",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -3907,8 +3907,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 225416,
       "lines": 883,
-      "sha256": "41bb37ee2e16a953dde43d19e29efbeb7a95fa21911e09ce2f1312a4d27fb57c",
-      "git_blob": "fee1c7b25e229fab398038c44e5080727ef240a1",
+      "sha256": "a4d74ac7465def325cf50820978ed8e9ede586a4eb8a83f69bddc3ce491fd8ce",
+      "git_blob": "c64d01547687d4caf0305ac9cd20db7bcfacd743",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3917,8 +3917,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 370172,
       "lines": 12052,
-      "sha256": "e0fc473578ec950c3a4e31ac75ba793ee9a2c8456df8bbabc50f45a430206edd",
-      "git_blob": "300d09a19d114191ef450404b42c619e84befff5",
+      "sha256": "966856a63e868494de8ced7807b2bae61bf8b9a9a2a47c150879329c74d86c0c",
+      "git_blob": "54ace02e98ecd904ff686dd4693156d7125ea139",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
