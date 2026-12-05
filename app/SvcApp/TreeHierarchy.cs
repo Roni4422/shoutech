@@ -49,8 +49,10 @@ public static class TreeHierarchy
                     break;
                 }
 
-                if (!linkedParents.TryGetValue(ancestor, out ancestor!))
+                if (!linkedParents.TryGetValue(ancestor, out var nextAncestor))
                     break;
+
+                ancestor = nextAncestor;
             }
 
             if (createsCycle)
