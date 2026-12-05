@@ -96,8 +96,10 @@ public static class GridLayoutBehavior
         state.Restoring = true;
         try
         {
+            var keys = GridColumnKeys.MakeUnique(
+                grid.Columns.Select((column, index) => ColumnKey(column, index)));
             var columns = grid.Columns
-                .Select((column, index) => (Column: column, Key: ColumnKey(column, index)))
+                .Select((column, index) => (Column: column, Key: keys[index]))
                 .ToDictionary(item => item.Key, item => item.Column, StringComparer.Ordinal);
 
             foreach (var item in saved.OrderBy(item => item.Order))
@@ -170,10 +172,12 @@ public static class GridLayoutBehavior
             return;
         try
         {
+            var keys = GridColumnKeys.MakeUnique(
+                grid.Columns.Select((column, index) => ColumnKey(column, index)));
             var records = grid.Columns
                 .Select((column, index) => new WinPref.ColumnRec
                 {
-                    Key = ColumnKey(column, index),
+                    Key = keys[index],
                     Visible = column.Visibility == Visibility.Visible,
                     Order = column.DisplayIndex,
                     Width = double.IsFinite(column.ActualWidth) && column.ActualWidth > 30
