@@ -323,7 +323,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             {
                 var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
                     && !string.IsNullOrWhiteSpace(party.NameAr)
-                    ? party.Name
+                    ? party.NameAr
                     : party.NameEn;
                 return $"{name}  |  {party.Code}  |  {party.Phone}";
             },
@@ -331,7 +331,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             {
                 var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
                     && !string.IsNullOrWhiteSpace(party.NameAr)
-                    ? party.Name
+                    ? party.NameAr
                     : party.NameEn;
                 ApplyParty(party.LedgerId > 0 ? party.LedgerId : null, party.Code, name);
             });
