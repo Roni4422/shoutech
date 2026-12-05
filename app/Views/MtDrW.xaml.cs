@@ -550,18 +550,20 @@ private void ApplyFilter(bool loadSelection = true)
                 groupNodes[g.Code] = new MatDirNode(item);
         }
 
-        // Nest sub-groups under their parents; orphans go to the root.
-        var nested = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Nest valid sub-groups under their parents. Missing parents,
+        // self-links and cycle-closing edges remain visible as root nodes.
+        var nested = TreeHierarchy.GetNestedCodes(
+            _groupRecords.Select(g => (g.Code, g.ParentCode)));
         foreach (var g in _groupRecords)
         {
-            if (!string.IsNullOrWhiteSpace(g.ParentCode)
+            if (nested.Contains(g.Code)
+                && !string.IsNullOrWhiteSpace(g.ParentCode)
                 && groupNodes.TryGetValue(g.ParentCode!, out var parent)
                 && groupNodes.TryGetValue(g.Code, out var child)
                 && !ReferenceEquals(parent, child))
             {
                 child.Parent = parent;
                 parent.Children.Add(child);
-                nested.Add(g.Code);
             }
         }
 
