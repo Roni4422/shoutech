@@ -21,6 +21,87 @@ namespace ShouTech.App.Configuration;
 /// <summary>
 /// Handles UI preferences, language, accent color, and window state.
 /// </summary>
+public enum UiFontScope
+{
+    Application,
+    GridCells,
+    GridHeaders,
+    Fields,
+    FieldLabels,
+    Buttons,
+    Menus,
+    WindowTitles,
+    Ribbon,
+    StatusBar
+}
+
+/// <summary>Optional per-area font overrides. Unset areas inherit the application size.</summary>
+public sealed class UiFontSizes
+{
+    public double? GridCells { get; set; }
+    public double? GridHeaders { get; set; }
+    public double? Fields { get; set; }
+    public double? FieldLabels { get; set; }
+    public double? Buttons { get; set; }
+    public double? Menus { get; set; }
+    public double? WindowTitles { get; set; }
+    public double? Ribbon { get; set; }
+    public double? StatusBar { get; set; }
+
+    public double GetValue(UiFontScope scope, double global)
+    {
+        var value = scope switch
+        {
+            UiFontScope.GridCells => GridCells,
+            UiFontScope.GridHeaders => GridHeaders,
+            UiFontScope.Fields => Fields,
+            UiFontScope.FieldLabels => FieldLabels,
+            UiFontScope.Buttons => Buttons,
+            UiFontScope.Menus => Menus,
+            UiFontScope.WindowTitles => WindowTitles,
+            UiFontScope.Ribbon => Ribbon,
+            UiFontScope.StatusBar => StatusBar,
+            _ => null
+        };
+        return Math.Clamp(value ?? global, 10, 20);
+    }
+
+    public void SetValue(UiFontScope scope, double value)
+    {
+        var size = Math.Clamp(value, 10, 20);
+        switch (scope)
+        {
+            case UiFontScope.GridCells: GridCells = size; break;
+            case UiFontScope.GridHeaders: GridHeaders = size; break;
+            case UiFontScope.Fields: Fields = size; break;
+            case UiFontScope.FieldLabels: FieldLabels = size; break;
+            case UiFontScope.Buttons: Buttons = size; break;
+            case UiFontScope.Menus: Menus = size; break;
+            case UiFontScope.WindowTitles: WindowTitles = size; break;
+            case UiFontScope.Ribbon: Ribbon = size; break;
+            case UiFontScope.StatusBar: StatusBar = size; break;
+        }
+    }
+
+    public void Normalize()
+    {
+        GridCells = NormalizeValue(GridCells);
+        GridHeaders = NormalizeValue(GridHeaders);
+        Fields = NormalizeValue(Fields);
+        FieldLabels = NormalizeValue(FieldLabels);
+        Buttons = NormalizeValue(Buttons);
+        Menus = NormalizeValue(Menus);
+        WindowTitles = NormalizeValue(WindowTitles);
+        Ribbon = NormalizeValue(Ribbon);
+        StatusBar = NormalizeValue(StatusBar);
+    }
+
+    private static double? NormalizeValue(double? value)
+        => value.HasValue && double.IsFinite(value.Value)
+            ? Math.Clamp(value.Value, 10, 20)
+            : null;
+}
+
 public sealed class UsrPref
 {
  private static readonly JsonSerializerOptions _jsonOptions = new()
@@ -77,6 +158,8 @@ public sealed class UsrPref
  /// theme default (ApplicationFontFamily resource). Consumed by
  /// VisuId.ApplyShellVisualProperties for every window.</summary>
  public string FontFamily { get; set; } = string.Empty;
+
+ public UiFontSizes FontSizes { get; set; } = new();
 
  public bool CompactMode { get; set; }
 
@@ -396,6 +479,8 @@ public sealed class UsrPref
  /// </summary>
  public void Normalize()
  {
+ FontSizes ??= new UiFontSizes();
+ FontSizes.Normalize();
  bool valid;
 
  // Preferences-file migration. Version 0 files predate
