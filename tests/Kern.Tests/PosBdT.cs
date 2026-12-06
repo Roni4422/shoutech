@@ -204,6 +204,38 @@ public class PosBuildTests
     }
 
     [Fact]
+    public async Task ProductSearch_MatchesAlternateIdentifiersAndArabicNormalizedNames()
+    {
+        using var db = await SeededAsync();
+        await using (var connection = new SqliteConnection($"Data Source={db.DbPath};"))
+        {
+            await connection.OpenAsync();
+            await using var update = connection.CreateCommand();
+            update.CommandText = """
+                UPDATE materials
+                SET alt_code = $alt,
+                    manufacturer_code = $manufacturer,
+                    unit4_barcode = $barcode,
+                    name = $name
+                WHERE company_id = $company AND material_id = 42;
+                """;
+            update.Parameters.AddWithValue("$alt", "ALT-42");
+            update.Parameters.AddWithValue("$manufacturer", "MFG-42");
+            update.Parameters.AddWithValue("$barcode", "UPC-42");
+            update.Parameters.AddWithValue("$name", "\u0623\u062D\u0645\u062F");
+            update.Parameters.AddWithValue("$company", CompanyCode);
+            Assert.Equal(1, await update.ExecuteNonQueryAsync());
+        }
+
+        var repo = new PosRepository("SQLite", $"Data Source={db.DbPath};");
+        Assert.Equal("MAT-42", Assert.Single(await repo.SearchProductsAsync(CompanyCode, "ALT-42")).Code);
+        Assert.Equal("MAT-42", Assert.Single(await repo.SearchProductsAsync(CompanyCode, "MFG-42")).Code);
+        Assert.Equal("MAT-42", Assert.Single(await repo.SearchProductsAsync(CompanyCode, "UPC-42")).Code);
+        Assert.Equal("MAT-42", Assert.Single(await repo.SearchProductsAsync(
+            CompanyCode, "\u0627\u062D\u0645\u062F")).Code);
+    }
+
+    [Fact]
     public async Task HeldBill_Persists_RecallsIdentically_ThenPos1009()
     {
         using var db = await SeededAsync();

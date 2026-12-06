@@ -431,6 +431,7 @@ namespace ShouTech.App.Services
 					{
 						LangDirSv.ApplyToWindow(window, ShellContext.LanguageCode);
 						ApplyTextAlignment(window);
+                        UiScaleSvc.ApplyWindow(window);
 					}
 					catch (Exception exL278) {
 						AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL278, "VisuId.ApplyWindow"); }
@@ -699,6 +700,8 @@ namespace ShouTech.App.Services
                 for (var i = childCount - 1; i >= 0; i--)
                     pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
             }
+
+            UiScaleSvc.ApplyWindow(window);
         }
 
         // ============================================================

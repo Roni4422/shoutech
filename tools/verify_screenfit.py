@@ -21,7 +21,8 @@ verifies, from the XAML/code in app/Views:
        fixed 170-DIP task row is gone;
      - AccCard: the bottom bar is a WrapPanel and the card is 700 wide
        (the 3-pair header strip no longer squeezes fields to ~10 DIP);
-     - PosWin: minimum is 660x360 and the summary rail is scrollable.
+     - PosWin: opens maximized, ignores saved geometry, keeps a compact
+       single-line barcode input, and the summary rail is scrollable.
 
 Usage:
     python3 tools/verify_screenfit.py [--base <git-rev>]
@@ -195,6 +196,14 @@ def main():
     pos = read(VIEWS / "PosWin.cs")
     if "MinWidth = 660; MinHeight = 360" not in pos:
         failures.append("PosWin minimum is not 660x360")
+    if "WindowState = WindowState.Maximized;" not in pos:
+        failures.append("PosWin does not open maximized")
+    if "protected override bool PersistGeometry => false;" not in pos:
+        failures.append("PosWin can restore a non-maximized saved geometry")
+    if "Padding = new Thickness(2, 0, 2, 0)" not in pos:
+        failures.append("PosWin scan input padding is not compact")
+    if "TextWrapping = TextWrapping.NoWrap" not in pos:
+        failures.append("PosWin scan input must remain single-line")
     if "ScrollViewer { Content = summaryLayout" not in pos:
         failures.append("PosWin summary rail is not scrollable")
 

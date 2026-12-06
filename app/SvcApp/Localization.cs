@@ -31,16 +31,36 @@ public static class LangDirSv
         public const string DefaultLanguageCode = "en";
 
         public static bool IsRtl(string? languageCode)
-        {
-            if (string.IsNullOrWhiteSpace(languageCode))
-                return false;
+            => RtlLanguageCodes.Contains(NormalizeLanguageCode(languageCode));
 
-            var code = languageCode.Split('-')[0];
-            return RtlLanguageCodes.Contains(code);
+        public static string ResolveLanguageCode(
+            string? liveLanguageCode,
+            string? commandedLanguageCode,
+            string? preferenceLanguageCode)
+        {
+            if (!string.IsNullOrWhiteSpace(liveLanguageCode))
+                return NormalizeLanguageCode(liveLanguageCode);
+            if (!string.IsNullOrWhiteSpace(commandedLanguageCode))
+                return NormalizeLanguageCode(commandedLanguageCode);
+            if (!string.IsNullOrWhiteSpace(preferenceLanguageCode))
+                return NormalizeLanguageCode(preferenceLanguageCode);
+            return DefaultLanguageCode;
         }
+
+        public static string ResolveStartupLanguageCode(
+            bool hasExplicitPreference,
+            string? savedLanguageCode,
+            string? configuredDefaultLanguageCode)
+            => ResolveLanguageCode(
+                null,
+                hasExplicitPreference ? savedLanguageCode : configuredDefaultLanguageCode,
+                null);
 
         public static FlowDirection GetFlowDirection(string? languageCode)
             => IsRtl(languageCode) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+        public static TextAlignment GetFieldLabelTextAlignment()
+            => TextAlignment.Right;
 
         public static void ApplyCulture(string languageCode)
         {
@@ -98,6 +118,7 @@ public static class LangDirSv
 			var contentAlignment = isRtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
 
 			SetAlignmentResource(app.Resources, "FieldTextAlignment", alignment);
+			SetAlignmentResource(app.Resources, "FormLabelTextAlignment", GetFieldLabelTextAlignment());
 			SetAlignmentResource(app.Resources, "GridHeaderTextAlignment", alignment);
 			SetAlignmentResource(app.Resources, "GridCellTextAlignment", alignment);
 			// Content alignment for controls that place content rather
@@ -144,7 +165,14 @@ public static class LangDirSv
             if (string.IsNullOrWhiteSpace(languageCode))
                 return DefaultLanguageCode;
 
-            return languageCode.Split('-')[0].ToLowerInvariant();
+            var normalized = languageCode.Trim().Replace('_', '-');
+            var separator = normalized.IndexOf('-');
+            if (separator >= 0)
+                normalized = normalized[..separator];
+
+            return string.IsNullOrWhiteSpace(normalized)
+                ? DefaultLanguageCode
+                : normalized.ToLowerInvariant();
         }
     }
 

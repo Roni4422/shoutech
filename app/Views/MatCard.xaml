@@ -700,7 +700,8 @@
                                       Grid.Column="1"
                                       Style="{StaticResource FieldCombo}"
                                       IsEditable="True"
-                                      Margin="0,3,12,3"/>
+                                      Margin="0,3,12,3"
+                                      SelectionChanged="Group_SelectionChanged"/>
 
 
                             <!-- Type -->
@@ -905,7 +906,8 @@
                                       IsEditable="False"
                                       IsTextSearchEnabled="True"
                                       MaxDropDownHeight="260"
-                                      Margin="0,2,12,2"/>
+                                      Margin="0,2,12,2"
+                                      SelectionChanged="Category_SelectionChanged"/>
 
                             <TextBlock Grid.Row="1"
                                        Grid.Column="2"

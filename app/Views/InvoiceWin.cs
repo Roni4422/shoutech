@@ -75,6 +75,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private DataGridTextColumn _taxRateColumn = new();
     private DataGridTextColumn _warehouseColumn = new();
     private DataGridTextColumn _notesColumn = new();
+    private DataGridTextColumn _barcodeColumn = new();
+    private DataGridTextColumn _unitFactorColumn = new();
     private readonly List<Button> _navButtons = new();
     private Grid? _docNoHost;
     private readonly List<(System.Windows.Shapes.Path Path, bool PointToStart)> _docNoChevrons = new();
@@ -108,6 +110,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly TextBox _txtCostCenter = new();
     private readonly TextBox _txtPartyAccount = new();
     private readonly TextBox _txtGoodsAccount = new();
+    private IReadOnlyList<AccRepo.AccRec>? _accountLookupCache;
+    private readonly object _lookupCacheLock = new();
+    private IReadOnlyList<CardStore.LookupRec>? _salesRepLookupCache;
+    private IReadOnlyList<CardStore.LookupRec>? _warehouseLookupCache;
+    private IReadOnlyList<CardStore.LookupRec>? _costCenterLookupCache;
+    private LookupSuggest<MatRepo.MatLookupRec>? _materialSuggest;
 
     // ---- Export header (W5, migration 102) ----
     /// <summary>Export section: shown ONLY for sales invoices (the
@@ -184,6 +192,26 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// <summary>W5: live margin applies to selling documents priced
     /// against stock cost — sales invoices and quotations.</summary>
     private bool MarginApplies => _doc.Kind is InvDocKind.SalesInvoice or InvDocKind.Quotation;
+
+    internal static IReadOnlyList<MatUnitRow> ReadMaterialUnitRows(MatRepo.MatRec material)
+    {
+        if (string.IsNullOrWhiteSpace(material.UnitsJson))
+            return Array.Empty<MatUnitRow>();
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<MatUnitRow>>(material.UnitsJson)
+                ?? new List<MatUnitRow>();
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.NonFatalInternalFailure,
+                ex,
+                "InvoiceWin.ReadMaterialUnitRows");
+            return Array.Empty<MatUnitRow>();
+        }
+    }
 
     public InvoiceWin() : this(InvDocKind.SalesInvoice) { }
 
@@ -301,7 +329,108 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private void WireEvents()
     {
+        _ = new LookupSuggest<Party>(
+            _txtParty,
+            async query =>
+            {
+                var service = AppHost.MasterCards;
+                if (service is null)
+                    return Array.Empty<Party>();
+                var kind = _doc.IsSalesSide ? PartyKinds.Customer : PartyKinds.Supplier;
+                return await service.SearchPartiesAsync(CurrentCompanyCode, kind, query);
+            },
+            party =>
+            {
+                var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrWhiteSpace(party.NameAr)
+                    ? party.NameAr
+                    : party.NameEn;
+                return $"{name}  |  {party.Code}  |  {party.Phone}";
+            },
+            party =>
+            {
+                var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrWhiteSpace(party.NameAr)
+                    ? party.NameAr
+                    : party.NameEn;
+                ApplyParty(party.LedgerId > 0 ? party.LedgerId : null, party.Code, name);
+            });
+
         _txtParty.LostFocus += (_, _) => ResolveParty();
+
+        Task<IReadOnlyList<AccRepo.AccRec>> SearchAccountsAsync(string query)
+            => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                IReadOnlyList<AccRepo.AccRec> accounts;
+                lock (_lookupCacheLock)
+                {
+                    _accountLookupCache ??= AccRepo.LoadAll()
+                        .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                    accounts = _accountLookupCache;
+                }
+                return LookupSearch.Rank(
+                    accounts,
+                    query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code,
+                    take: 8);
+            });
+
+        _ = new LookupSuggest<AccRepo.AccRec>(
+            _txtPartyAccount,
+            SearchAccountsAsync,
+            account => $"{AccountDisplayName(account)}  |  {account.Code}",
+            account => _txtPartyAccount.Text = AccountDisplayName(account));
+        _ = new LookupSuggest<AccRepo.AccRec>(
+            _txtGoodsAccount,
+            SearchAccountsAsync,
+            account => $"{AccountDisplayName(account)}  |  {account.Code}",
+            account => _txtGoodsAccount.Text = AccountDisplayName(account));
+
+        _ = new LookupSuggest<CardStore.LookupRec>(
+            _txtSalesRep,
+            query => Task.Run<IReadOnlyList<CardStore.LookupRec>>(() =>
+            {
+                IReadOnlyList<CardStore.LookupRec> items;
+                lock (_lookupCacheLock)
+                {
+                    _salesRepLookupCache ??= CardStore.LoadSalesReps();
+                    items = _salesRepLookupCache;
+                }
+                return LookupSearch.Rank(items, query, item => item.Name, item => item.Code, take: 8);
+            }),
+            item => $"{item.Name}  |  {item.Code}",
+            item => _txtSalesRep.Text = item.Name);
+        _ = new LookupSuggest<CardStore.LookupRec>(
+            _txtWarehouse,
+            query => Task.Run<IReadOnlyList<CardStore.LookupRec>>(() =>
+            {
+                IReadOnlyList<CardStore.LookupRec> items;
+                lock (_lookupCacheLock)
+                {
+                    _warehouseLookupCache ??= CardStore.LoadWarehouseLookup();
+                    items = _warehouseLookupCache;
+                }
+                return LookupSearch.Rank(items, query, item => item.Name, item => item.Code, take: 8);
+            }),
+            item => $"{item.Name}  |  {item.Code}",
+            item => _txtWarehouse.Text = item.Name);
+        _ = new LookupSuggest<CardStore.LookupRec>(
+            _txtCostCenter,
+            query => Task.Run<IReadOnlyList<CardStore.LookupRec>>(() =>
+            {
+                IReadOnlyList<CardStore.LookupRec> items;
+                lock (_lookupCacheLock)
+                {
+                    _costCenterLookupCache ??= CardStore.LoadCostCenters();
+                    items = _costCenterLookupCache;
+                }
+                return LookupSearch.Rank(items, query, item => item.Name, item => item.Code, take: 8);
+            }),
+            item => $"{item.Code}  |  {item.Name}",
+            item => _txtCostCenter.Text = item.Code);
+
         _txtCurrency.LostFocus += (_, _) => ResolveCurrencyField(fromSearch: false);
         _txtTax.LostFocus += (_, _) => ResolveTaxField(fromSearch: false);
         _txtSalesRep.LostFocus += (_, _) => ResolveLookupField(_txtSalesRep, CardStore.LoadSalesReps(), useCode: false, fromSearch: false);
@@ -595,9 +724,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 string.Equals(x.Name, text, StringComparison.OrdinalIgnoreCase));
             if (match is null)
             {
-                var partials = items.Where(x =>
-                    x.Code.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                    x.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
+                var partials = LookupSearch.Rank(
+                    items,
+                    text,
+                    item => item.Name,
+                    item => item.Code);
                 match = partials.Count == 1 ? partials[0] : null;
                 if (match is null && partials.Count > 1)
                     match = PickWin.ShowPicker(this, Title, partials, text);
@@ -768,21 +899,34 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // Column-chooser strip: the Columns button sits at the END of
         // the grid's header strip (spec item 4), end-aligned so it
         // mirrors with the window.
-        var gridDock = new DockPanel();
+        var gridDock = new DockPanel { LastChildFill = false };
         // Strip above the grid: quick search (F3) at the START side,
         // the column-chooser button at the END of the header strip
         // (owner spec items 3-4 + the Phenix F3 reference); both
         // sides mirror with the window's FlowDirection.
         var chooserStrip = new DockPanel { Margin = new Thickness(4, 2, 4, 2), LastChildFill = false };
-        var searchPanel = new StackPanel { Orientation = Orientation.Horizontal };
+        var searchPanel = new Grid
+        {
+            MinWidth = 360,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        searchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        searchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         var lblSearch = new TextBlock
         {
             Text = Tf("Invoice.QuickSearch", "Quick search (F3)"),
+            MinWidth = 128,
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.None,
+            TextAlignment = TextAlignment.Right,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(6, 0, 6, 0)
+            Margin = new Thickness(2, 0, 2, 0)
         };
         _txtQuickSearch.Width = 220;
+        _txtQuickSearch.Margin = new Thickness(2, 0, 2, 0);
         _txtQuickSearch.KeyDown += QuickSearch_KeyDown;
+        Grid.SetColumn(_txtQuickSearch, 1);
         searchPanel.Children.Add(lblSearch);
         searchPanel.Children.Add(_txtQuickSearch);
         DockPanel.SetDock(searchPanel, Dock.Left);
@@ -804,6 +948,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 e.Handled = true;
             }
         };
+        DockPanel.SetDock(_grid, FlowDirection == FlowDirection.RightToLeft ? Dock.Right : Dock.Left);
         gridDock.Children.Add(_grid);
         var gridHost = new Border
         {
@@ -1127,10 +1272,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// <summary>Currency lookup plus its equivalence field in one cell.</summary>
     private Grid BuildCurrencyField()
     {
-        var host = new Grid();
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+        var host = new Grid { MinWidth = 212 };
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 60 });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 76 });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76), MinWidth = 76 });
 
         var currency = LookupField(_txtCurrency, () => ResolveCurrencyField(fromSearch: true));
         Grid.SetColumn(currency, 0);
@@ -1140,13 +1285,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             Text = Tf("Invoice.Equivalence", "Equivalence"),
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(8, 0, 4, 0)
+            Margin = new Thickness(2, 0, 2, 0)
         };
+        equivalenceLabel.MinWidth = 76;
+        equivalenceLabel.TextWrapping = TextWrapping.NoWrap;
+        equivalenceLabel.TextTrimming = TextTrimming.None;
+        equivalenceLabel.TextAlignment = TextAlignment.Right;
         equivalenceLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         Grid.SetColumn(equivalenceLabel, 1);
         host.Children.Add(equivalenceLabel);
 
-        _txtEquivalence.MinWidth = 60;
+        _txtEquivalence.MinWidth = 64;
         Grid.SetColumn(_txtEquivalence, 2);
         host.Children.Add(_txtEquivalence);
         return host;
@@ -1523,6 +1672,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL546, "InvoiceWin.ConfigureGrid");
         }
 
+        // Stable identity keeps this grid's column layout attached to the
+        // invoice lines even if another table is added to the window later.
+        _grid.Name = "InvoiceLinesGrid";
+
         // Shared grid policy: virtualization, row numbering, keyboard/context
         // behavior and the window's table palette.
         GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
@@ -1535,6 +1688,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _descColumn = TextCol(nameof(LineVm.Description), 180, Tf("Invoice.ColMaterial", "Material"));
         _grid.Columns.Add(_descColumn);
         _unitColumn = TextCol(nameof(LineVm.Unit), 70, Tf("Invoice.ColUnit", "Unit"));
+        _unitColumn.IsReadOnly = true;
         _grid.Columns.Add(_unitColumn);
         _qtyColumn = TextCol(nameof(LineVm.QtyText), 60, Tf("Invoice.ColQty", "Qty"));
         _grid.Columns.Add(_qtyColumn);
@@ -1581,18 +1735,32 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.Columns.Add(_marginColumn);
         _warehouseColumn = TextCol(nameof(LineVm.WarehouseName), 110, Tf("Invoice.ColWarehouse", "Warehouse"));
         _grid.Columns.Add(_warehouseColumn);
+        _barcodeColumn = TextCol(nameof(LineVm.BarcodeText), 125, Tf("Invoice.ColBarcode", "Barcode"));
+        _barcodeColumn.IsReadOnly = true;
+        _grid.Columns.Add(_barcodeColumn);
+        _unitFactorColumn = NumericTextCol(nameof(LineVm.UnitFactorText), 80, Tf("Invoice.ColUnitFactor", "Equivalent"));
+        _unitFactorColumn.IsReadOnly = true;
+        _grid.Columns.Add(_unitFactorColumn);
         // Every other optional column starts hidden; the chooser
         // (visibility + placement) reveals them per user.
-        _codeColumn.Visibility = Visibility.Collapsed;
+        _codeColumn.Visibility = Visibility.Visible;
         _discountColumn.Visibility = Visibility.Collapsed;
-        _taxCodeColumn.Visibility = Visibility.Collapsed;
-        _taxRateColumn.Visibility = Visibility.Collapsed;
+        _taxCodeColumn.Visibility = TaxSvc.IsEnabled && _taxCodes.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        _taxRateColumn.Visibility = TaxSvc.IsEnabled
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         _warehouseColumn.Visibility = Visibility.Collapsed;
         _marginColumn.Visibility = Visibility.Collapsed;
+        _barcodeColumn.Visibility = Visibility.Visible;
+        _unitFactorColumn.Visibility = Visibility.Visible;
 
         ApplySavedColumnLayout();
 
         _grid.CellEditEnding += OnCellEditEnding;
+        _grid.PreparingCellForEdit += AttachMaterialSuggestions;
+        _grid.PreviewKeyDown += OnInvoiceGridPreviewKeyDown;
         _grid.PreviewMouseRightButtonDown += (_, e) =>
         {
             var row = FindGridRow(e.OriginalSource as DependencyObject);
@@ -1886,6 +2054,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         new("TaxRate", _taxRateColumn, "Invoice.ColTax"),
         new("Margin", _marginColumn, "Invoice.ColMargin"),
         new("Warehouse", _warehouseColumn, "Invoice.ColWarehouse"),
+        new("Barcode", _barcodeColumn, "Invoice.ColBarcode"),
+        new("UnitFactor", _unitFactorColumn, "Invoice.ColUnitFactor"),
     };
 
     private string ColumnScope()
@@ -1948,6 +2118,388 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             });
         }
         WinPref.SaveReportColumns(ColumnScope(), recs);
+    }
+
+    private void OnInvoiceGridPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter
+            && e.Key != Key.F4
+            && !(e.Key == Key.Down && Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)))
+            return;
+        if (!ReferenceEquals(_grid.CurrentCell.Column, _unitColumn)
+            || _grid.SelectedItem is not LineVm line
+            || line.MaterialId is not > 0)
+            return;
+
+        e.Handled = true;
+        _grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        _grid.CommitEdit(DataGridEditingUnit.Row, true);
+        PickInvoiceUnit(line);
+    }
+
+    private void LoadLineUnitOptions(LineVm line, MatRepo.MatRec? material = null)
+    {
+        material ??= line.MaterialId is > 0 ? MatRepo.LoadById(line.MaterialId.Value) : null;
+        line.UnitOptions.Clear();
+        if (material is null)
+        {
+            if (!string.IsNullOrWhiteSpace(line.Unit))
+            {
+                var factor = line.MaterialId is > 0
+                    ? WarnGate.UnitEquivalent(line.MaterialId.Value, line.Unit)
+                    : 1m;
+                line.UnitOptions.Add(new InvoiceUnitOption
+                {
+                    Unit = line.Unit,
+                    Factor = factor > 0 ? factor : 1m,
+                    Barcode = line.BarcodeText,
+                    Price = ParseDec(line.UnitPriceText, 0),
+                    TaxCode = line.TaxCode,
+                    TaxRate = line.TaxRate
+                });
+            }
+            return;
+        }
+
+        var currentUnit = line.Unit;
+        var currentPrice = ParseDec(line.UnitPriceText, 0);
+        var currentFactor = string.IsNullOrWhiteSpace(currentUnit)
+            ? 1m
+            : WarnGate.UnitEquivalent(material.Id, currentUnit);
+        if (currentFactor <= 0) currentFactor = 1m;
+
+        var units = new List<(string? Name, decimal Factor, string? Barcode, MatUnitRow? Row)>();
+        foreach (var row in ReadMaterialUnitRows(material))
+            units.Add((row.UnitName, row.Factor ?? 0m, row.Barcode, row));
+
+        // Keep legacy columns as a fallback for older cards whose units_json
+        // has not been populated yet. JSON rows are added first so their
+        // unit-specific factor, barcode and prices remain authoritative.
+        units.Add((material.Unit1, material.Unit1Factor, material.Unit1Barcode, null));
+        units.Add((material.Unit2, material.Unit2Factor, material.Unit2Barcode, null));
+        units.Add((material.Unit3, material.Unit3Factor, material.Unit3Barcode, null));
+        units.Add((material.Unit4, material.Unit4Factor, material.Unit4Barcode, null));
+        units.Add((material.Unit5, material.Unit5Factor, material.Unit5Barcode, null));
+
+        var preferredUnit = _doc.IsSalesSide ? material.SalesUnit : material.PurchaseUnit;
+        if (!string.IsNullOrWhiteSpace(preferredUnit))
+            units.Add((preferredUnit, 0m, null, null));
+        if (!string.IsNullOrWhiteSpace(material.DefaultUnit))
+            units.Add((material.DefaultUnit, 0m, null, null));
+        if (!string.IsNullOrWhiteSpace(currentUnit))
+            units.Add((currentUnit, 0m, line.BarcodeText, null));
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var source in units)
+        {
+            var name = source.Name?.Trim();
+            if (string.IsNullOrWhiteSpace(name) || !seen.Add(name))
+                continue;
+
+            var factor = source.Factor > 0
+                ? source.Factor
+                : WarnGate.UnitEquivalent(material.Id, name);
+            if (factor <= 0) factor = 1m;
+
+            var barcode = source.Barcode?.Trim() ?? string.Empty;
+            if (barcode.Length == 0)
+                barcode = material.ExtraBarcodes.FirstOrDefault(item =>
+                    string.Equals(item.UnitName, name, StringComparison.OrdinalIgnoreCase))?.Barcode ?? string.Empty;
+            if (barcode.Length == 0
+                && string.Equals(name, material.DefaultUnit, StringComparison.OrdinalIgnoreCase))
+                barcode = material.Gtin ?? string.Empty;
+
+            var scaledPrice = currentPrice > 0
+                ? currentPrice * factor / currentFactor
+                : 0m;
+            var specificPrice = FindUnitPrice(material, name, source.Row);
+            var price = specificPrice > 0 ? specificPrice : scaledPrice;
+            line.UnitOptions.Add(new InvoiceUnitOption
+            {
+                Unit = name,
+                Factor = factor,
+                Barcode = barcode,
+                Price = price,
+                TaxCode = line.TaxCode,
+                TaxRate = line.TaxRate
+            });
+        }
+
+        var selected = line.UnitOptions.FirstOrDefault(item =>
+            string.Equals(item.Unit, currentUnit, StringComparison.OrdinalIgnoreCase));
+        selected ??= line.UnitOptions.FirstOrDefault(item =>
+            string.Equals(item.Unit, preferredUnit, StringComparison.OrdinalIgnoreCase));
+        selected ??= line.UnitOptions.FirstOrDefault();
+        if (selected is not null)
+        {
+            // A material always enters the invoice with a real unit.
+            // Prefer the current unit, then the document-side preferred
+            // unit, then the first configured material unit.
+            line.Unit = selected.Unit;
+            line.PreviousUnit = selected.Unit;
+            ApplyUnitMetadata(line, selected);
+
+            // Purchase invoices can use the unit-specific purchase
+            // price immediately. Sales pricing remains with the party
+            // price resolver, which has customer and contract priority.
+            if (!_doc.IsSalesSide && currentPrice <= 0 && selected.Price > 0)
+                line.UnitPriceText = selected.Price.ToString("0.####", CultureInfo.InvariantCulture);
+        }
+    }
+
+        private decimal FindUnitPrice(MatRepo.MatRec material, string unit, MatUnitRow? unitRow = null)
+    {
+        var levels = _doc.IsSalesSide
+            ? new[] { "Customer", "Sale", "Retail", "Special", "Wholesale", "HalfWholesale", "Distributor", "Export", "Online" }
+            : new[] { "Purchase", "LastPurchase" };
+        var candidates = material.PriceLines
+            .Where(item => item.Price > 0
+                && string.Equals(item.UnitName, unit, StringComparison.OrdinalIgnoreCase)
+                && IsPriceLineValid(item.ValidFrom, item.ValidTo))
+            .OrderBy(item =>
+            {
+                var index = Array.FindIndex(levels, level =>
+                    string.Equals(level, item.PriceLevel, StringComparison.OrdinalIgnoreCase));
+                return index < 0 ? int.MaxValue : index;
+            });
+        var listedPrice = candidates.FirstOrDefault()?.Price ?? 0m;
+        if (listedPrice > 0m)
+            return listedPrice;
+
+        if (unitRow is null)
+            return 0m;
+        if (!_doc.IsSalesSide)
+            return unitRow.PricePurchase is > 0m ? unitRow.PricePurchase.Value : 0m;
+
+        // The selected-unit sales resolver replaces this display fallback
+        // with the party/contract/tier result after selection. Show the
+        // material's own unit price here rather than scaling Unit 1's price.
+        foreach (var price in new[]
+        {
+            unitRow.PriceSale,
+            unitRow.PriceRetail,
+            unitRow.PriceWholesale,
+            unitRow.PriceSpecial,
+            unitRow.PriceExport,
+            unitRow.PriceDistributor
+        })
+        {
+            if (price is > 0m)
+                return price.Value;
+        }
+        return 0m;
+    }
+
+    private bool IsPriceLineValid(string? validFrom, string? validTo)
+    {
+        var date = _doc.DocDate.Date;
+        if (DateTime.TryParse(validFrom, CultureInfo.InvariantCulture, DateTimeStyles.None, out var from)
+            && from.Date > date)
+            return false;
+        if (DateTime.TryParse(validTo, CultureInfo.InvariantCulture, DateTimeStyles.None, out var to)
+            && to.Date < date)
+            return false;
+        return true;
+    }
+
+    private static void ApplyUnitMetadata(LineVm line, InvoiceUnitOption option)
+    {
+        line.BarcodeText = option.Barcode;
+        line.UnitFactorText = option.FactorText;
+    }
+
+    private void PickInvoiceUnit(LineVm line)
+    {
+        if (line.MaterialId is not > 0)
+            return;
+        if (line.UnitOptions.Count == 0)
+            LoadLineUnitOptions(line);
+        if (line.UnitOptions.Count == 0)
+            return;
+
+        var picker = new Window
+        {
+            Title = Tf("Invoice.SelectUnit", "Select material unit"),
+            Width = 720,
+            MinWidth = 560,
+            Height = 390,
+            MinHeight = 280,
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.CanResizeWithGrip,
+            FlowDirection = FlowDirection,
+            FontFamily = FontFamily,
+            FontSize = FontSize
+        };
+        picker.SetResourceReference(Window.BackgroundProperty, "BackgroundBrush");
+        picker.SetResourceReference(Window.ForegroundProperty, "TextBrush");
+
+        var root = new DockPanel { Margin = new Thickness(10), LastChildFill = true };
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = FlowDirection == FlowDirection.RightToLeft
+                ? HorizontalAlignment.Left // FlowAlign
+                : HorizontalAlignment.Right, // FlowAlign
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+        var choose = new Button
+        {
+            Content = Tf("Common.Select", "Select"),
+            MinWidth = 92,
+            MinHeight = 28,
+            Margin = new Thickness(4, 0, 0, 0),
+            IsDefault = true
+        };
+        var cancel = new Button
+        {
+            Content = Tf("Common.Cancel", "Cancel"),
+            MinWidth = 92,
+            MinHeight = 28,
+            Margin = new Thickness(4, 0, 0, 0),
+            IsCancel = true
+        };
+        var table = new DataGrid
+        {
+            Name = "InvoiceUnitPickerGrid",
+            AutoGenerateColumns = false,
+            ItemsSource = line.UnitOptions,
+            IsReadOnly = true,
+            CanUserAddRows = false,
+            CanUserDeleteRows = false,
+            CanUserResizeRows = false,
+            SelectionMode = DataGridSelectionMode.Single,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+            HeadersVisibility = DataGridHeadersVisibility.Column,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            FlowDirection = FlowDirection,
+            SelectedItem = line.UnitOptions.FirstOrDefault(item =>
+                string.Equals(item.Unit, line.Unit, StringComparison.OrdinalIgnoreCase))
+        };
+        table.SetResourceReference(StyleProperty, "VisuDataGridStyle");
+        table.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
+        table.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
+        table.SetResourceReference(DataGrid.RowBackgroundProperty, "TableSurfaceBrush");
+        table.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty, "TableAlternateRowBrush");
+
+        void AddColumn(string header, string binding, double width)
+        {
+            table.Columns.Add(new DataGridTextColumn
+            {
+                Header = header,
+                Binding = new Binding(binding),
+                Width = width,
+                IsReadOnly = true
+            });
+        }
+
+        AddColumn(Tf("Invoice.ColUnit", "Unit"), nameof(InvoiceUnitOption.Unit), 105);
+        AddColumn(Tf("Invoice.ColUnitFactor", "Equivalent"), nameof(InvoiceUnitOption.FactorText), 90);
+        AddColumn(Tf("Invoice.ColBarcode", "Barcode"), nameof(InvoiceUnitOption.Barcode), 155);
+        AddColumn(Tf("Invoice.ColUnitPrice", "Unit price"), nameof(InvoiceUnitOption.PriceText), 105);
+        AddColumn(Tf("Invoice.ColTaxCode", "Tax code"), nameof(InvoiceUnitOption.TaxCode), 95);
+        AddColumn(Tf("Invoice.ColTax", "Tax %"), nameof(InvoiceUnitOption.TaxRateText), 70);
+        GridLayoutBehavior.Attach(table, this, 0);
+
+        void Accept()
+        {
+            if (table.SelectedItem is not InvoiceUnitOption selected)
+                return;
+            picker.Tag = selected;
+            picker.DialogResult = true;
+        }
+
+        choose.Click += (_, _) => Accept();
+        actions.Children.Add(choose);
+        actions.Children.Add(cancel);
+        DockPanel.SetDock(actions, Dock.Bottom);
+        root.Children.Add(actions);
+        root.Children.Add(table);
+        picker.Content = root;
+        table.MouseDoubleClick += (_, _) => Accept();
+        picker.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                Accept();
+                e.Handled = true;
+            }
+        };
+
+        if (picker.ShowDialog() == true && picker.Tag is InvoiceUnitOption selectedUnit)
+            ApplyInvoiceUnit(line, selectedUnit);
+    }
+
+    private void ApplyInvoiceUnit(LineVm line, InvoiceUnitOption selected)
+    {
+        var oldUnit = line.Unit;
+        var oldFactor = line.MaterialId is > 0 && !string.IsNullOrWhiteSpace(oldUnit)
+            ? WarnGate.UnitEquivalent(line.MaterialId.Value, oldUnit)
+            : 1m;
+        if (oldFactor <= 0) oldFactor = 1m;
+
+        var price = selected.Price;
+        if (_doc.IsSalesSide)
+        {
+            var resolution = TaxSvc.ResolveSalesPrice(
+                _doc.PartyCode, line.MaterialId, line.MaterialCode,
+                ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode);
+            if (resolution is not null && resolution.Price > 0)
+            {
+                price = resolution.Price;
+                if (resolution.DiscountPct > ParseDec(line.DiscountPctText, 0))
+                    line.DiscountPctText = resolution.DiscountPct.ToString("0.##", CultureInfo.InvariantCulture);
+            }
+        }
+        if (price <= 0 && ParseDec(line.UnitPriceText, 0) > 0)
+            price = ParseDec(line.UnitPriceText, 0) * selected.Factor / oldFactor;
+
+        line.Unit = selected.Unit;
+        line.PreviousUnit = selected.Unit;
+        if (price > 0)
+            line.UnitPriceText = price.ToString("0.####", CultureInfo.InvariantCulture);
+        line.TaxCode = selected.TaxCode;
+        line.TaxRate = selected.TaxRate;
+        ApplyUnitMetadata(line, selected);
+        line.NotifyTotals();
+        WarnDirty = true;
+        RefreshTotals();
+    }
+
+    private void AttachMaterialSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if ((!ReferenceEquals(e.Column, _descColumn) && !ReferenceEquals(e.Column, _codeColumn))
+            || e.EditingElement is not TextBox editor
+            || e.Row.Item is not LineVm line)
+            return;
+
+        _materialSuggest?.Detach();
+        _materialSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
+            editor,
+            query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(
+                () => MatRepo.SearchLookup(query, 8)),
+            material => $"{material.Name}  |  {material.Code}",
+            selected =>
+            {
+                var material = MatRepo.LoadById(selected.Id);
+                if (material is null)
+                    return;
+                var match = TaxSvc.MatchMaterial(material.Code, _doc.TaxProgramCode, _doc.DocDate);
+                if (match is not null)
+                    FillLineFromMatch(line, match, material);
+                else
+                {
+                    line.MaterialId = material.Id;
+                    line.MaterialCode = material.Code;
+                    line.Description = material.Name;
+                    line.LastMaterialText = material.Name;
+                    LoadLineUnitOptions(line, material);
+                }
+                line.NotifyTotals();
+                WarnDirty = true;
+                RefreshTotals();
+            });
     }
 
     private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
@@ -2549,6 +3101,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _lines.Clear();
         foreach (var line in doc.Lines)
             _lines.Add(LineVm.FromLine(line));
+        foreach (var line in _lines.Where(item => item.MaterialId is > 0))
+            LoadLineUnitOptions(line);
         if (_lines.Count == 0)
             _lines.Add(new LineVm
             {
@@ -3344,30 +3898,89 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 FillLineFromMatch(line, match);
             if (scanQty is decimal weighedQty)
                 line.QtyText = weighedQty.ToString("0.####", CultureInfo.InvariantCulture);
+            RefreshResolvedMaterialLine(line, moveToQuantity: false);
             return;
         }
 
-        // Use the shared SerWin lookup, pre-filtered by the typed fragment
-        // or scanned code. Selection remains scoped to the current company.
-        var picked = SerWin.PickMaterial(this, scanQty is not null ? scanCode : text);
-        if (picked is not null)
+        // Commit the edited cell before opening a modal search window.
+        // The picker must return a material record, which is then applied
+        // directly to the same line object captured from the invoice row.
+        var picked = SerWin.PickMaterials(this, scanQty is not null ? scanCode : text);
+        if (picked.Count > 0)
         {
-            var selected = TaxSvc.MatchMaterial(picked.Code, _doc.TaxProgramCode, _doc.DocDate);
-            if (selected is not null)
-                FillLineFromMatch(line, selected);
-            else
-            {
-                line.MaterialId = picked.Id;
-                line.MaterialCode = picked.Code;
-                line.Description = picked.Name;
-                line.LastMaterialText = picked.Name;
-            }
+            ApplyPickedMaterials(line, picked);
             if (scanQty is decimal pickedQty)
                 line.QtyText = pickedQty.ToString("0.####", CultureInfo.InvariantCulture);
+            RefreshResolvedMaterialLine(line, moveToQuantity: true);
+            _txtQuickSearch.Clear();
         }
         else if (line.MaterialId is not > 0)
         {
             _lblStatus.Text = Tf("Invoice.MaterialNotMatched", "Material not matched: {0}", text);
+        }
+    }
+
+    private void ApplyPickedMaterials(LineVm target, IReadOnlyList<MatRepo.MatRec> picked)
+    {
+        if (picked.Count == 0 || !_lines.Contains(target))
+            return;
+
+        var insertAt = _lines.IndexOf(target);
+        ApplyPickedMaterial(target, picked[0]);
+        target.NotifyTotals();
+
+        for (var i = 1; i < picked.Count; i++)
+        {
+            var line = new LineVm
+            {
+                TaxCode = _doc.TaxCode ?? string.Empty,
+                TaxRate = _doc.DefaultTaxRate,
+                TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
+                    string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive",
+                WarehouseName = string.IsNullOrWhiteSpace(target.WarehouseName)
+                    ? _txtWarehouse.Text.Trim()
+                    : target.WarehouseName
+            };
+            ApplyPickedMaterial(line, picked[i]);
+            line.NotifyTotals();
+            _lines.Insert(++insertAt, line);
+        }
+
+        _grid.Items.Refresh();
+        _grid.SelectedItem = target;
+        _grid.ScrollIntoView(target);
+    }
+
+    private void ApplyPickedMaterial(LineVm line, MatRepo.MatRec picked)
+    {
+        // Apply the selected directory record first. This keeps the
+        // invoice linked even when tax matching has no active tax record.
+        line.MaterialId = picked.Id;
+        line.MaterialCode = picked.Code;
+        line.Description = picked.Name;
+        line.LastMaterialText = picked.Name;
+
+        var material = MatRepo.LoadById(picked.Id) ?? picked;
+        var match = TaxSvc.MatchMaterial(picked.Code, _doc.TaxProgramCode, _doc.DocDate);
+        if (match is not null)
+            FillLineFromMatch(line, match, material);
+        else
+            LoadLineUnitOptions(line, material);
+    }
+
+    private void RefreshResolvedMaterialLine(LineVm line, bool moveToQuantity)
+    {
+        line.NotifyTotals();
+        _grid.Items.Refresh();
+        if (!_lines.Contains(line))
+            return;
+
+        _grid.SelectedItem = line;
+        _grid.ScrollIntoView(line);
+        if (moveToQuantity && _qtyColumn is not null)
+        {
+            _grid.CurrentCell = new DataGridCellInfo(line, _qtyColumn);
+            _grid.BeginEdit();
         }
     }
 
@@ -3383,9 +3996,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         line.MaterialCode = pick.Code;
         line.Description = pick.DisplayName;
         line.LastMaterialText = pick.DisplayName;
+        LoadLineUnitOptions(line, MatRepo.LoadById(pick.Id));
     }
 
-    private void FillLineFromMatch(LineVm line, TaxSvc.MaterialMatch match)
+    private void FillLineFromMatch(LineVm line, TaxSvc.MaterialMatch match, MatRepo.MatRec? material = null)
     {
         line.MaterialId = match.Id;
         line.MaterialCode = match.Code;
@@ -3413,22 +4027,22 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (!_doc.IsSalesSide && ParseDec(line.UnitPriceText, 0) == 0 && match.Price > 0)
             line.UnitPriceText = WarnGate.PurchaseDefaultPrice(match.Id, match.Price)
                 .ToString("0.####", CultureInfo.InvariantCulture);
+        LoadLineUnitOptions(line, material);
     }
 
     private void PickMaterial()
     {
-        // The Find Material button opens the same directory search
-        // as an unmatched typed entry (previously a focus-only stub).
         if (_grid.SelectedItem is not LineVm line)
         {
             if (_lines.Count == 0)
                 _lines.Add(new LineVm
-            {
-                TaxCode = _doc.TaxCode ?? string.Empty,
-                TaxRate = _doc.DefaultTaxRate,
-                TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
-                    string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive"
-            });
+                {
+                    TaxCode = _doc.TaxCode ?? string.Empty,
+                    TaxRate = _doc.DefaultTaxRate,
+                    TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
+                        string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive",
+                    WarehouseName = _txtWarehouse.Text.Trim()
+                });
             line = _lines[^1];
             _grid.SelectedItem = line;
         }
@@ -3437,19 +4051,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             if (string.IsNullOrWhiteSpace(line.WarehouseName))
                 line.WarehouseName = _txtWarehouse.Text.Trim();
-            var pick = MatDirWin.ShowPicker(this, line.Description);
-            if (pick is not null)
+
+            var picked = SerWin.PickMaterials(this, line.Description);
+            if (picked.Count > 0)
             {
-                ApplyPick(line, pick);
-                _grid.CurrentCell = new DataGridCellInfo(line, _qtyColumn);
-                _grid.BeginEdit();
+                ApplyPickedMaterials(line, picked);
+                RefreshResolvedMaterialLine(line, moveToQuantity: true);
             }
             _grid.Focus();
         }
         catch (Exception exL922)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL922, "InvoiceWin.PickMaterial");
-            // Grid may not be ready during early load.
         }
     }
 
@@ -3472,6 +4085,19 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         if (!string.IsNullOrEmpty(headerKey))
             col.Header = headerKey; // BaseWin localization may rewrite headers when present
+        return col;
+    }
+
+    private static DataGridTextColumn NumericTextCol(string path, double width, string? headerKey = null)
+    {
+        var col = TextCol(path, width, headerKey);
+        var displayStyle = new Style(typeof(TextBlock));
+        displayStyle.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center));
+        col.ElementStyle = displayStyle;
+
+        var editStyle = new Style(typeof(TextBox));
+        editStyle.Setters.Add(new Setter(TextBox.TextAlignmentProperty, TextAlignment.Center));
+        col.EditingElementStyle = editStyle;
         return col;
     }
 
@@ -3605,6 +4231,19 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.ContextMenu = BuildInvoiceLineContextMenu();
     }
 
+    private sealed class InvoiceUnitOption
+    {
+        public string Unit { get; init; } = string.Empty;
+        public decimal Factor { get; init; } = 1m;
+        public string Barcode { get; init; } = string.Empty;
+        public decimal Price { get; init; }
+        public string TaxCode { get; init; } = string.Empty;
+        public decimal TaxRate { get; init; }
+        public string FactorText => Factor.ToString("0.####", CultureInfo.CurrentCulture);
+        public string PriceText => Price.ToString("N4", CultureInfo.CurrentCulture);
+        public string TaxRateText => TaxRate.ToString("0.##", CultureInfo.CurrentCulture);
+    }
+
     // ---- Line view-model ----
     private sealed class LineVm : INotifyPropertyChanged
     {
@@ -3618,7 +4257,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         private string _taxCode = string.Empty;
         private string _warehouseName = string.Empty;
         private string _notes = string.Empty;
+        private string _barcodeText = string.Empty;
+        private string _unitFactorText = "1";
 
+        public ObservableCollection<InvoiceUnitOption> UnitOptions { get; } = new();
         public long? MaterialId { get; set; }
 
         /// <summary>UI state only (never persisted): the unit
@@ -3642,6 +4284,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         public string TaxCalculationMode { get; set; } = "Exclusive";
         public string WarehouseName { get => _warehouseName; set { _warehouseName = value; OnPropertyChanged(); } }
         public string Notes { get => _notes; set { _notes = value; OnPropertyChanged(); } }
+        public string BarcodeText { get => _barcodeText; set { _barcodeText = value ?? string.Empty; OnPropertyChanged(); } }
+        public string UnitFactorText { get => _unitFactorText; set { _unitFactorText = value ?? "1"; OnPropertyChanged(); } }
         // Return workflow state rides along untouched: the grid does not
         // edit it, but dropping it on save reset damaged/quarantine lines
         // to Good and let them re-enter stock.

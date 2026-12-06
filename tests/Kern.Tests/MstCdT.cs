@@ -402,6 +402,62 @@ public class MasterCardServiceTests
         Assert.Empty(await service.GetPartyBranchesAsync(Company, party.Id));
     }
 
+    [Fact]
+    public async Task PartySearch_FindsAnyCardFieldContactAddressBranch_AndNormalizedPhone()
+    {
+        await using var db = await TestDb.CreateAsync();
+        var service = db.Service;
+        var party = new Party
+        {
+            Kind = PartyKinds.Customer,
+            Code = "80",
+            NameEn = "Customer A",
+            NameAr = "\u0639\u0645\u064A\u0644 \u0623",
+            TaxNo = "TAX-7788",
+            CommercialRegNo = "CR-9900",
+            Phone = "+965 234-235-235",
+            Email = "accounts@example.com"
+        };
+        await service.SavePartyAsync(Company, party, User);
+        await service.SavePartyContactAsync(Company, new PartyContact
+        {
+            PartyId = party.Id,
+            Name = "Purchasing Contact",
+            Mobile = "555-888",
+            Email = "buyer-contact@example.com"
+        }, User);
+        await service.SavePartyAddressAsync(Company, new PartyAddress
+        {
+            PartyId = party.Id,
+            Kind = PartyAddressKinds.Delivery,
+            City = "Al Farwaniyah",
+            District = "Block 4",
+            Address = "Street 12",
+            BuildingNo = "80"
+        }, User);
+        await service.SavePartyBranchAsync(Company, new PartyBranch
+        {
+            PartyId = party.Id,
+            Name = "Farwaniyah Branch",
+            Address = "Branch Road",
+            Phone = "666-777"
+        }, User);
+
+        Assert.Equal(party.Id, Assert.Single(await service.SearchPartiesAsync(Company, "C", "80")).Id);
+        Assert.Equal(party.Id, Assert.Single(await service.SearchPartiesAsync(Company, "C", "TAX-7788")).Id);
+        Assert.Equal(party.Id, Assert.Single(await service.SearchPartiesAsync(Company, "C", "buyer-contact@example.com")).Id);
+        Assert.Equal(party.Id, Assert.Single(await service.SearchPartiesAsync(Company, "C", "Farwaniyah")).Id);
+        Assert.Equal(party.Id, Assert.Single(await service.SearchPartiesAsync(Company, "C", "Block 4")).Id);
+        Assert.Equal(party.Id, Assert.Single(await service.SearchPartiesAsync(Company, "C", "234235235")).Id);
+        Assert.Equal(party.Id, Assert.Single(await service.SearchPartiesAsync(Company, "C", "555888")).Id);
+        Assert.Equal(party.Id, Assert.Single(await service.SearchPartiesAsync(Company, "C", "666777")).Id);
+
+        // Soft-deleted child details must no longer make a party searchable.
+        var address = Assert.Single(await service.GetPartyAddressesAsync(Company, party.Id));
+        await service.DeletePartyAddressAsync(Company, address.Id, User);
+        Assert.Empty(await service.SearchPartiesAsync(Company, "C", "Block 4"));
+    }
+
     private sealed class TestDb : IAsyncDisposable
     {
         private readonly string _path;

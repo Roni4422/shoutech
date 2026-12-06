@@ -365,7 +365,7 @@ public abstract class BaseWin : Window
     protected static readonly Thickness FormFieldMargin = new(0);
 
     /// <summary>Margin of a side label inside a form grid: labels sit tight against their fields.</summary>
-    protected static readonly Thickness FormLabelMargin = new(0);
+    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 1);
 
     /// <summary>
     /// Creates the one shared column grid of a form: <paramref name="pairs"/>
@@ -936,6 +936,8 @@ public abstract class BaseWin : Window
         ApplyFlowDirection();
         ApplyFormLabelStyles();
         ApplyCompactFields();
+        UiScaleSvc.ApplyWindow(this);
+        AttachGridSearch(this);
         ApplyScheduleTint();
         ApplyLocalizedText();
         ApplyPrimaryButtonConvention();
@@ -946,6 +948,24 @@ public abstract class BaseWin : Window
         // clamp runs solely when no saved geometry was restored.
         if (!_geometryRestored)
             ClampToWorkArea();
+    }
+
+    private void AttachGridSearch(DependencyObject root)
+    {
+        var ordinal = 0;
+        AttachGridBehaviors(root, this, ref ordinal);
+    }
+
+    private static void AttachGridBehaviors(DependencyObject root, BaseWin owner, ref int ordinal)
+    {
+        if (root is DataGrid grid)
+        {
+            GridSearchBehavior.Attach(grid);
+            GridLayoutBehavior.Attach(grid, owner, ordinal++);
+        }
+
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+            AttachGridBehaviors(VisualTreeHelper.GetChild(root, index), owner, ref ordinal);
     }
 
     /// <summary>True when WinPref restored a saved geometry for
@@ -1372,6 +1392,7 @@ public abstract class BaseWin : Window
             ApplyFlowDirection();
             ApplyFormLabelStyles();
             ApplyCompactFields();
+            UiScaleSvc.ApplyWindow(this);
             ApplyLocalizedText();
             RelocalizeOverflowMenus();
             OnLanguageChanged();

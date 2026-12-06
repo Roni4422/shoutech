@@ -45,10 +45,9 @@ def cases(path):
     return out
 
 routers = {
-    "RibbonReportRouter": cases(APP / "Services/RibbonReportRouter.cs"),
-    "RibbonNav": cases(APP / "Services/RibbonNav.cs"),
-    "RptNav": cases(APP / "Services/RptNav.cs"),
-    "MainShVM-system": cases(APP / "ViewModels/MainShVM.cs"),
+    "RibbonNav": cases(APP / "SvcApp/RibbonNav.cs"),
+    "RptNav": cases(APP / "SvcApp/RptNav.cs"),
+    "MainShVM-system": cases(APP / "VwMdl/MainShVM.cs"),
 }
 mwin = read(APP / "Views/MWin.xaml.cs")
 mwin_keys = set(re.findall(r'LocProps\.GetKey\(button\)[^)]*?"([^"]+)"', mwin)) | \

@@ -396,7 +396,7 @@ public static class CardStore
     // ------------------------------------------------------------------
 
     /// <summary>One lookup choice: the stored code plus its display name.</summary>
-    public sealed record LookupRec(string Code, string Name);
+    public sealed record LookupRec(string Code, string Name, string SearchText = "");
 
     private static string LookupNotDeleted => DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
     private static string LookupActive => DatabaseRuntime.IsPostgreSql() ? "is_active = TRUE" : "is_active = 1";
@@ -404,26 +404,26 @@ public static class CardStore
     /// <summary>Active currencies of the company (currencies, migration 050).</summary>
     public static IReadOnlyList<LookupRec> LoadCurrencies()
         => LoadLookup(
-            $"SELECT code, name_en, name_ar FROM currencies WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
+            $"SELECT code, name_en, name_ar, symbol FROM currencies WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
             "LoadCurrencies");
 
     /// <summary>Active sales reps of the company (sales_reps, migration 050).</summary>
     public static IReadOnlyList<LookupRec> LoadSalesReps()
         => LoadLookup(
-            $"SELECT code, name_en, name_ar FROM sales_reps WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
+            $"SELECT code, name_en, name_ar, phone FROM sales_reps WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
             "LoadSalesReps");
 
     /// <summary>Active cost centers of the company (cost_centers, migration 031).</summary>
     public static IReadOnlyList<LookupRec> LoadCostCenters()
         => LoadLookup(
-            $"SELECT code, name_en, name_ar FROM cost_centers WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
+            $"SELECT code, name_en, name_ar, notes FROM cost_centers WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
             "LoadCostCenters");
 
     /// <summary>Active warehouses of the company (warehouses); the code is
     /// the numeric warehouse_code text the resolver accepts.</summary>
     public static IReadOnlyList<LookupRec> LoadWarehouseLookup()
         => LoadLookup(
-            $"SELECT CAST(warehouse_code AS TEXT), warehouse_name_en, warehouse_name_ar FROM warehouses WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY warehouse_code;",
+            $"SELECT CAST(warehouse_code AS TEXT), warehouse_name_en, warehouse_name_ar, warehouse_code FROM warehouses WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY warehouse_code;",
             "LoadWarehouseLookup");
 
     private static List<LookupRec> LoadLookup(string sql, string operation)
@@ -443,10 +443,13 @@ public static class CardStore
                 var code = GetText(reader, 0);
                 var nameEn = GetText(reader, 1);
                 var nameAr = GetText(reader, 2);
+                var extra = reader.FieldCount > 3 ? GetText(reader, 3) : string.Empty;
                 var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
                     ? (string.IsNullOrWhiteSpace(nameAr) ? nameEn : nameAr)
                     : (string.IsNullOrWhiteSpace(nameEn) ? nameAr : nameEn);
-                list.Add(new LookupRec(code, string.IsNullOrWhiteSpace(name) ? code : name));
+                var displayName = string.IsNullOrWhiteSpace(name) ? code : name;
+                var searchText = string.Join(" ", code, nameEn, nameAr, extra);
+                list.Add(new LookupRec(code, displayName, searchText));
             }
         }
         catch (Exception ex)

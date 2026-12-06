@@ -122,3 +122,52 @@ complete until each entry has an acceptance result.
 - `docs/STARTUP_PERF_STUDY.md`
 - `tools/PerfT/Program.cs`
 - `.github/workflows/windows-ci.yml`
+
+## Compact dynamic typography and density — 2026-12-05
+
+**Implementation status:** Partial — focused Windows build and unit tests passed; the real WPF visual sweep remains outstanding.
+
+- Options -> Font now selects the entire application or one of nine UI areas: table rows, table headers, input fields, field labels, buttons, menus, window titles, ribbon/toolbar and status bar.
+- Per-area overrides are optional and inherit the global font size when unset. Changing the whole-application size clears old area overrides only when the global value actually changes; saving unrelated Options no longer erases custom area sizes.
+- Legacy preference version 3 used 13 as a sentinel for the theme's 11pt default. Version 4 migrates that legacy value to 11pt while preserving explicit Quick Access choices made after version 3.
+- Compact metric targets at font sizes 10 / 11 / 13 / 16 / 18 / 20:
+  - Single-line fields: 21 / 22 / 25 / 29 / 32 / 35px.
+  - Grid rows: 19 / 20 / 23 / 27 / 29 / 32px.
+  - Grid headers: 21 / 22 / 25 / 29 / 32 / 35px.
+  - Buttons: 31 / 32 / 35 / 39 / 41 / 44px.
+- Internal padding stays deliberately small in both the live visual-tree applier and the base WPF styles, including controls generated after window load: 2px horizontal and 0px vertical for fields; 2px horizontal and 0px vertical for grid cells; 1px horizontal and 0px vertical for inline grid editors; 3px horizontal and 0px vertical for headers; 5px horizontal and 1px vertical for buttons. Paired form labels align to the field-facing edge in LTR and RTL; Options label-to-field spacing is 2px rather than 8px.
+- Grid rows and headers use compact minimum heights with automatic height enabled, so wrapped content can expand instead of being clipped. Inline grid editors inherit the grid font and row minimum. Multiline text fields retain their existing extra-line space and grow only when the selected font requires it.
+- The POS touch surfaces remain exempt from desktop compact scaling. RTL/LTR continues to come from the existing shell language-direction service; this change does not set a fixed flow direction.
+- **Microsoft comparison:** follows Fluent's centralized typography/metric-token principle and Excel's dense grid presentation. The current automated source audits are not a substitute for Windows DPI, keyboard, screen-reader, high-contrast and runtime text-clipping checks.
+- **ERP comparison:** Al Ameen v10 and Phenix v10 remain reference points for dense entry forms and compact schedules; ERPNext and Odoo remain reference points for user-level presentation preferences and responsive data views. This implementation does not claim functional parity with those products; only the measurable font/metric behavior is in scope here.
+- **Automated validation:** the focused Windows build completed with zero warnings and zero errors; all 14 compact scaling tests passed (0 failed, 0 skipped). SQLite and PostgreSQL parity checks also passed on the same code snapshot.
+- **Remaining repository gate:** the broader Windows CI is still blocked before compilation by the pre-existing screen-fit audit for CoaWin (declared minimum 1080x600 exceeds the audit cap 684x384). This file was not changed by the scaling work.
+- **POS workspace and scanner input:** both standalone and shell-launched POS windows now open maximized. POS geometry persistence is disabled so an old saved child-window size cannot override the cashier workspace. The barcode/name input uses 2-DIP horizontal padding, zero vertical padding and single-line text to prevent the visible value from being clipped. The screen-fit audit now asserts these POS rules. The focused Windows build on the POS code commit succeeded with 0 warnings, 0 errors and 40/40 tests; the full Windows workflow remains blocked earlier by the unrelated CoaWin 1080x600 screen-fit declaration.
+
+## Material directory hierarchy and group-prefixed numbering — 2026-12-05
+
+- The material directory now uses the material's `GroupCode` as its authoritative parent link. Group cards nest through `ParentCode`; material cards render as leaves under their assigned group. The older `Category` field remains a separate classification and is only a compatibility fallback when no group code is stored.
+- Creating a material from a selected group defaults the new card to that parent. Creating from a selected material uses that material's group parent.
+- New grouped material codes use the group code as the leading segment and a numeric suffix. Preview and transactional allocation use the same prefix for SQLite and PostgreSQL; save validates that the parent group belongs to the active company and that manually entered codes preserve the parent prefix.
+- Existing material codes are not rewritten when an existing material is moved between groups. This preserves references in posted documents, stock movements, barcodes and integrations; a dedicated controlled renumbering/migration operation would be required before changing established codes.
+- **Microsoft comparison:** the hierarchy follows the familiar parent/child tree model used in Microsoft management consoles and the predictable code-plus-description navigation pattern used in Microsoft Dynamics. Search keeps the matching group context visible rather than flattening the hierarchy.
+- **ERP comparison:** the parent group and child item model is aligned with the category/item browsing pattern found in Al Ameen v10, Phenix v10, ERPNext and Odoo. The implementation preserves separate product classification fields instead of overloading one field for both hierarchy and reporting.
+- **Validation:** source checks confirm GroupCode drives the tree, the selected parent flows into new material cards, and preview/save share the same group prefix. SQLite and PostgreSQL parity and the Windows build/test workflows are running for this revision. The broader Windows UI workflow remains subject to the existing CoaWin screen-fit gate.
+
+## Integration checkpoint — 2026-12-06
+
+### UI, shell and workflow comparison
+
+- **Microsoft Windows 11 / Fluent:** shared visual identity remains centralized; the dashboard clock uses WPF-native ScaleTransform animation rather than unsupported projection APIs. The main shell's caption glyphs are enlarged, the unused quick-access row collapses with its preference, and the dashboard preserves physical left/center/right regions in RTL and LTR. Static audits still do not prove Windows DPI, high-contrast, screen-reader or real-device rendering.
+- **Microsoft Excel / Office:** invoice, order, cheque and cash-entry grids gain shared lookup suggestions, searchable rows, explicit numeric alignment and material-unit options. This is not a claim of full Excel editing parity; clipboard, undo/redo, and large-grid performance still need runtime acceptance.
+- **Al Ameen ERP v10 / Phenix ERP v10:** dense invoice headers, fast account/material lookup, serial and unit selection, and compact form spacing are the relevant comparison points. The current implementation keeps source-document traceability and database-backed records as the acceptance criteria; no parity claim is made without click-through tests.
+- **ERPNext / Odoo:** material group hierarchy, user-level display preferences, multi-language direction, report shortcuts and company-scoped persistence are the comparison points. The implementation preserves ShouTech's SQLite/PostgreSQL provider choice per company and does not copy their multi-provider assumptions.
+
+### Integration changes and evidence
+
+- Per-area font sizes are optional and bounded; unset areas inherit the application font. Legacy quick-access preferences migrate to hidden by default, while explicit current-version choices remain intact.
+- The material directory now exposes the selected group as its parent, retains a compatibility fallback for older records, and opens a new material card prefilled with the selected parent.
+- Invoice lines can use the material card's saved unit rows, barcode and conversion factor. Invalid stored unit JSON is reported and safely treated as no unit rows.
+- The main dashboard rotates two selected learning topics and one ShouTech topic daily. Its ten topic filters and report shortcuts are localized in Arabic, English, French and Turkish; the offline guide contains the expanded knowledge library.
+- SQLite and PostgreSQL parity, migrations, conversion preflight and tests passed on intermediate commit `72c19ae62c423ca1d828ea913678af8d49e585a4`. This evidence predates the later help-window and localization additions; the latest branch head must pass its own CI before any merge.
+- The draft integration branch is not release-ready until Windows CI, UI-scaling CI and both database-provider parity jobs pass on the same latest commit, and the remaining overlapping files receive semantic review.

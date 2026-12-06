@@ -199,3 +199,405 @@ Record the time, window, action being performed, exact error text/code, and whet
 ---
 
 **This guide describes safe operating practices.** Screen labels and available workflows can vary by installed version, enabled modules, permissions, and company configuration. The in-app help should be updated whenever a user-facing workflow changes.
+
+# Professional knowledge library
+
+This reference section expands the short daily dashboard cards into practical learning material. It is educational guidance, not a substitute for the applicable accounting standards, local tax law, a company's approved accounting policy, or professional advice. Examples use fictional amounts and generic account names. Configure account mappings, tax treatment, currencies, and approval limits for each company before using any workflow.
+
+## 17. Accounting foundations
+
+### 17.1 The accounting equation
+
+The basic equation is:
+
+`Assets = Liabilities + Equity`
+
+Every posted transaction must preserve this relationship. Revenue and expenses affect equity through the period's result. A journal entry is balanced when the total debit equals the total credit; balance alone does not prove that the accounts, date, amount, or business purpose are correct.
+
+### 17.2 Accrual accounting and cash accounting
+
+Accrual accounting records income when it is earned and expenses when they are incurred, subject to the applicable recognition rules. Cash accounting focuses on when cash is received or paid. The two views answer different questions.
+
+Example: a business completes a service for 1,000 on credit. Under accrual accounting, it records a receivable and revenue when the recognition conditions are met. When the customer pays later, the business records cash and clears the receivable; it does not recognize the same revenue a second time.
+
+### 17.3 Debit and credit orientation
+
+Debit and credit are sides of an account, not synonyms for increase and decrease across every account type.
+
+- Assets and expenses normally increase with debits.
+- Liabilities, equity and revenue normally increase with credits.
+- A contra account normally has the opposite balance orientation of the account it offsets.
+
+Always inspect the account type and normal balance before interpreting a ledger movement.
+
+### 17.4 Source documents and audit trail
+
+A reliable posting can be traced from the journal to its originating invoice, receipt, payment, stock movement, or approved adjustment. Preserve document number, date, party, currency, user, approval/posting status, and source reference. Correct posted history through an authorized reversal, credit note, or adjustment workflow rather than silently rewriting the original event.
+
+## 18. Chart of accounts design
+
+### 18.1 Build a useful hierarchy
+
+A chart of accounts should reflect the reporting needs of the organization without becoming unnecessarily granular. A typical high-level structure is:
+
+- Assets: cash, bank, receivables, inventory, prepayments, property and equipment.
+- Liabilities: payables, accrued expenses, taxes payable, loans and other obligations.
+- Equity: capital, reserves and retained earnings.
+- Revenue: sales, service income and other operating income.
+- Expenses: cost of sales, payroll, occupancy, utilities, depreciation and administrative costs.
+
+Use parent accounts for grouping and posting accounts for transactions. Do not post directly to a summary account if the accounting design requires it to remain non-postable.
+
+### 18.2 Account codes and naming
+
+Choose a stable numbering convention with room for future accounts. Use consistent names and avoid embedding temporary department names or employee names into permanent account codes. Document the purpose, normal balance, parent, currency restrictions, and reconciliation owner for important control accounts.
+
+### 18.3 Control accounts and subsidiary ledgers
+
+Receivables, payables and inventory control accounts should reconcile to their supporting customer, supplier and item records. A difference may indicate a missing posting, duplicate transaction, incorrect account mapping, unauthorized journal, or timing issue. Investigate the transaction detail; do not force the control account to match by posting an unexplained balancing amount.
+
+## 19. Journals, adjustments and period close
+
+### 19.1 Before posting a journal
+
+Confirm the legal entity and company database, accounting date, open fiscal period, currency, account validity, debit and credit totals, narration, supporting evidence, and approval. Use a clear line description that explains the business purpose.
+
+### 19.2 Common adjusting entries
+
+Examples of adjustments that may be required under the company's accounting policy include:
+
+- Accrued expenses for services received but not yet invoiced.
+- Prepayment amortization for benefits consumed over time.
+- Depreciation of depreciable assets over their useful lives.
+- Allowance for expected credit losses where required.
+- Inventory write-downs when the applicable measurement test requires them.
+- Foreign-currency remeasurement of monetary balances at the appropriate reporting date.
+
+The amount and account mapping depend on evidence, policy, materiality and the applicable reporting framework. Do not copy a prior-period adjustment without checking whether the underlying facts still apply.
+
+### 19.3 Period-end review checklist
+
+1. Confirm all expected sales, purchase, payroll, inventory and bank documents are entered.
+2. Review unposted drafts, rejected documents and transactions dated outside the intended period.
+3. Reconcile bank accounts, cash accounts, customer balances, supplier balances and inventory.
+4. Review suspense, clearing, GRNI and other temporary accounts.
+5. Review accruals, prepayments, depreciation, provisions and foreign-currency balances.
+6. Compare the trial balance with the prior period and budget; investigate unusual movements.
+7. Produce the required financial statements and retain supporting schedules.
+8. Obtain the required review and approval before closing the period.
+
+Close periods in the order required by the company's accounting controls. A closed period should not be reopened informally; use a separately authorized, documented process.
+
+## 20. Receivables, payables and settlement
+
+### 20.1 Invoice, payment and allocation are separate events
+
+An invoice recognizes the commercial and accounting obligation. A receipt or payment records movement of money. Allocation links the settlement to one or more open invoices. Keeping these events distinct supports partial payments, advance balances, credit notes and accurate aging.
+
+### 20.2 Customer receivables review
+
+Review the customer statement and aging by due date, not only by invoice date. Confirm unapplied receipts, credit notes, disputed invoices, unapplied advances and subsequent receipts. Contact the customer using approved communication procedures and record dispute outcomes.
+
+### 20.3 Supplier payables review
+
+Reconcile supplier statements to posted invoices, credit notes, payments and allocations. Investigate missing supplier invoices, duplicate invoices, unmatched credits, payment-in-transit and differences in currency or rounding. Do not pay an invoice twice because a payment voucher has not yet been allocated.
+
+### 20.4 Aging analysis
+
+Aging groups open balances into time bands such as current, 1–30, 31–60, 61–90 and over 90 days. Define whether the report uses invoice date or due date, and make that basis visible. Aging is a prioritization tool; it does not by itself establish collectability or impairment.
+
+## 21. Cash, bank and reconciliation
+
+### 21.1 Cash controls
+
+Assign cash drawers or cash accounts to responsible users. Record opening float, receipts, payments, counted cash and closing differences. Investigate variances promptly and retain the cashier, terminal, business date and approval trail.
+
+### 21.2 Bank reconciliation method
+
+1. Obtain the bank statement for the exact account and period.
+2. Match statement deposits and withdrawals to the cashbook or bank ledger.
+3. Identify outstanding payments, deposits in transit, bank fees, interest and direct debits.
+4. Enter supported missing transactions through the correct voucher or journal process.
+5. Investigate duplicates, incorrect dates, wrong accounts and amount differences.
+6. Confirm that the adjusted bank balance agrees with the adjusted book balance.
+7. Review and approve the reconciliation; retain the statement and matching evidence.
+
+Never create a journal merely to eliminate an unexplained difference. Record the cause and use the appropriate source transaction.
+
+## 22. Inventory and cost management
+
+### 22.1 Quantity and value are different controls
+
+A stock quantity can be correct while its valuation is wrong, and a correct total value can conceal item-level quantity errors. Reconcile both quantities and values by item, warehouse, unit and valuation method.
+
+### 22.2 Stock movement discipline
+
+Use distinct documents for receipts, issues, transfers, returns and adjustments. Each movement should identify the item, unit, quantity, source and destination warehouse where relevant, date, responsible user, and originating document. Transfers should reduce one warehouse and increase another without creating a sale or purchase.
+
+### 22.3 Physical stock count
+
+Prepare a count scope and cutoff, control movements during the count, count independently where practical, record damaged and obsolete items separately, compare counted quantities with system quantities, recount material differences, and approve adjustments before posting. Retain the count sheet and reason for each adjustment.
+
+### 22.4 Costing concepts
+
+Common inventory cost formulas include FIFO and weighted average; the permitted method depends on the reporting framework and company policy. Apply the chosen method consistently to comparable inventory. Include costs necessary to bring inventory to its present location and condition where required, and exclude costs that the applicable standard does not permit to be capitalized.
+
+### 22.5 Slow-moving and obsolete inventory
+
+Review stock age, last movement, expected demand, expiry, damage and expected selling price. Compare cost with net realizable value where IAS 2 applies. A dashboard warning is a review signal, not an automatic write-down decision.
+
+## 23. Financial statements and management reports
+
+### 23.1 Trial balance
+
+The trial balance lists account balances at a point in time or over a selected period. Equal debit and credit totals are a necessary arithmetic check, not proof that every transaction is correctly classified or complete. Review unusual balances, inactive accounts with activity, suspense balances and unexpected sign changes.
+
+### 23.2 Income statement
+
+The income statement explains financial performance over a period. Present revenue, cost of sales, gross profit, operating expenses and other material items with consistent classifications. Compare current results with budget and prior periods and explain significant variances.
+
+### 23.3 Statement of financial position
+
+The statement of financial position reports assets, liabilities and equity at a specific date. Review classification, current/non-current presentation, supporting schedules and reconciliation of material balances.
+
+### 23.4 Cash flow statement
+
+Cash flows are generally classified as operating, investing and financing activities under IAS 7. Profit is not the same as cash generated. Explain material non-cash items and reconcile cash and cash equivalents to the relevant statement-of-financial-position balances.
+
+### 23.5 Report quality checklist
+
+Every professional report should show its title, entity, reporting period, currency, filters, preparation timestamp, data status and source. Use clear units and negative-number conventions. Distinguish totals from subtotals, provide drill-through where supported, and make export columns traceable to the displayed report.
+
+## 24. Excel and data analysis
+
+### 24.1 Prepare data before analysis
+
+Keep one header row, one record per row, consistent data types, stable identifiers, and no merged cells inside the dataset. Preserve the original export as a read-only source before cleaning or transforming it.
+
+### 24.2 Useful Excel tools
+
+- Excel Tables (Ctrl+T) expand automatically and provide consistent filtering.
+- XLOOKUP can retrieve related values by a stable key; validate missing and duplicate keys.
+- SUMIFS can aggregate amounts using multiple criteria such as account, date and branch.
+- PivotTables summarize large transaction sets by account, customer, item, month or branch.
+- Conditional formatting highlights exceptions but should not replace a documented control.
+- Power Query can repeat import and transformation steps; keep the source and transformation steps reviewable.
+
+### 24.3 Reconciliation with Excel
+
+Use stable document IDs to compare two exports. Check row counts, duplicate IDs, missing records, date ranges, currency, sign conventions and rounding. Compare totals by meaningful dimensions before investigating individual rows. Never overwrite the system database with an Excel calculation.
+
+## 25. Internal control, permissions and fraud prevention
+
+### 25.1 Segregation of duties
+
+Where staffing allows, separate transaction creation, approval, custody of assets, payment release and reconciliation. If full separation is not practical, introduce independent review and exception reporting.
+
+### 25.2 Least privilege
+
+Grant each user only the permissions required for their role. Review access when responsibilities change and remove access promptly when no longer required. Shared accounts make accountability and audit trails unreliable.
+
+### 25.3 High-risk change review
+
+Apply additional review to supplier bank details, customer credit limits, account mappings, tax settings, price lists, stock adjustments, manual journals, refunds, user roles and period reopening. Verify sensitive changes through an independent channel.
+
+### 25.4 Audit evidence
+
+Retain the source document, approval, user identity, timestamp, before/after values where applicable, reason, and resulting journal or stock movement. Logs should avoid passwords, authentication tokens and unnecessary personal data.
+
+## 26. International standards quick reference
+
+This section is a navigation aid only. Always consult the current official standard and the company's adopted reporting framework.
+
+| Standard | Subject | Practical focus |
+|---|---|---|
+| IAS 1 | Presentation of financial statements | Structure, minimum content and fair presentation |
+| IAS 2 | Inventories | Cost and net realizable value |
+| IAS 7 | Statement of cash flows | Operating, investing and financing cash flows |
+| IAS 10 | Events after the reporting period | Adjusting and non-adjusting events |
+| IAS 12 | Income taxes | Current and deferred tax accounting |
+| IAS 16 | Property, plant and equipment | Recognition, depreciation and disposal |
+| IAS 19 | Employee benefits | Employee benefit obligations |
+| IAS 21 | Foreign exchange | Foreign-currency transactions and translation |
+| IAS 36 | Impairment of assets | Recoverable amount and impairment indicators |
+| IAS 37 | Provisions and contingencies | Recognition and disclosure criteria |
+| IFRS 9 | Financial instruments | Classification, measurement and expected credit losses |
+| IFRS 15 | Revenue | Recognition for customer contracts |
+| IFRS 16 | Leases | Lessee right-of-use assets and lease liabilities |
+
+## 27. Glossary
+
+- **Accrual:** Recognition of income or expense when earned or incurred rather than only when cash moves.
+- **Allocation:** Linking a receipt or payment to one or more open invoices.
+- **Control account:** General-ledger account reconciled to a detailed subsidiary ledger.
+- **Credit note:** Document that reduces or reverses an amount previously invoiced, subject to the applicable process.
+- **GRNI:** Goods Received Not Invoiced; a liability/clearing balance for received goods not yet invoiced.
+- **Journal:** Accounting record containing debit and credit lines.
+- **Net realizable value:** Estimated selling price less estimated completion and selling costs.
+- **Posting:** Committing an approved document to its accounting, inventory or other controlled ledgers.
+- **Reversal:** A traceable counter-entry linked to the original posted transaction.
+- **Trial balance:** Listing of general-ledger account balances used for arithmetic and review controls.
+
+## 28. Practical learning exercises
+
+### Exercise A — Credit sale and later receipt
+
+A company sells goods for 1,200 on credit. Ignore tax for this exercise. When the sale is recognized, debit Accounts Receivable 1,200 and credit Sales Revenue 1,200. When the customer pays, debit Bank 1,200 and credit Accounts Receivable 1,200. Confirm that the receipt clears the receivable and does not create a second sale.
+
+### Exercise B — Supplier invoice and payment
+
+A company receives a supplier invoice for office services of 450 on credit. Debit the relevant expense 450 and credit Accounts Payable 450. When paid, debit Accounts Payable 450 and credit Bank 450. Confirm that the expense is not recorded again at payment.
+
+### Exercise C — Bank reconciliation
+
+The book balance is 8,500. A bank statement shows 8,250. Investigation identifies a bank fee of 50 not yet recorded and a deposit in transit of 300. Record the supported bank fee, then reconcile the adjusted balances using the outstanding deposit and any other identified timing items. Do not assume the example is complete without checking outstanding payments and all statement lines.
+
+### Exercise D — Inventory count variance
+
+The system quantity is 125 units and the physical count is 121 units. Stop and recount the item, check the cutoff and recent movements, inspect unit conversions and warehouse transfers, and obtain approval before recording any four-unit adjustment. The quantity difference alone does not establish its cause or financial value.
+
+## 29. Official learning and reference sources
+
+Use the official publisher or standard setter for authoritative updates:
+
+- IFRS Foundation: https://www.ifrs.org/issued-standards/list-of-standards/
+- IFRS educational resources: https://www.ifrs.org/
+- Microsoft Excel help and learning: https://support.microsoft.com/excel
+- Microsoft Power Query documentation: https://learn.microsoft.com/power-query/
+- SEC investor education: https://www.investor.gov/
+- Kuwait Ministry of Finance: https://www.mof.gov.kw/
+
+External references may change. Verify the current publication, jurisdiction, effective date and applicability before relying on a rule. Market information must show its provider and timestamp and must never be represented as a guaranteed return or personalized investment recommendation.
+
+## 30. Help content governance
+
+- Every article must have an owner, topic, revision date, language, and review status.
+- Separate accounting principles from ShouTech-specific screen instructions.
+- Mark features as available, configuration-dependent, planned, or not supported; never document a planned feature as if it works today.
+- Link screen instructions to the actual command and F1 topic key. Validate those links when a window or command is renamed.
+- Keep offline help bundled with the application. Online material must be retrieved only from verified sources, cached with source and timestamp, and clearly distinguished from the offline reference.
+- Review standards, tax and regulatory articles when official sources publish changes.
+- Do not copy proprietary Al-Ameen text or screenshots. Use the supplied topic index as a coverage checklist and write original ShouTech guidance.
+
+## 31. Purchasing and supplier settlement — detailed operating guide
+
+This chapter consolidates the current purchase-to-pay operating instructions. Follow the company's approval policy and verify the selected company, supplier, currency, warehouse and fiscal period before posting.
+
+### Purchase-to-pay overview
+
+Use this sequence for a normal supplier purchase:
+
+1. Create and post a Purchase Order.
+2. Receive the goods or services using one or more Goods Receipts.
+3. Create the Supplier Invoice from the received, uninvoiced quantities.
+4. Record the supplier payment using a cash or bank payment voucher.
+5. Allocate the payment to the open supplier invoice in Payment Reconciliation.
+
+A purchase order is a commitment. It does not increase stock or create a supplier payable by itself.
+
+### 1. Create a Request for Quotation (RFQ)
+
+1. Open **Orders → Request for Quotation**.
+2. Enter the request date and response deadline.
+3. Add each material or service, the required quantity, and the unit.
+4. You may leave the supplier fields empty when the same RFQ will be sent to several suppliers.
+5. Save the request as a draft, review the requested lines, and post it when it is ready to be issued.
+6. Print the posted RFQ and send it to the invited suppliers.
+
+The RFQ is a sourcing request; posting it does not receive stock, create a supplier payable, or select a supplier. Supplier response entry, comparison, and award are not yet exposed as complete user-interface workflows.
+
+### 2. Create a Purchase Order
+
+1. Open **Purchases → Purchase Orders**.
+2. Select the supplier and currency.
+3. Add material or service cards, quantities, agreed unit prices, discounts, and the delivery details.
+4. Save the order as a draft and review the totals.
+5. Post the order when it is approved.
+
+Use a material card for each stock item and for each non-stock service. A service card must be configured as non-stock/service so it is expensed rather than added to inventory.
+
+### 3. Receive goods
+
+1. Open the posted purchase order.
+2. Choose **Receive Goods**.
+3. The receipt grid starts with the remaining ordered quantities.
+4. Enter the quantity physically received now. You can receive less than the remaining quantity.
+5. Confirm the warehouse and post the receipt.
+6. Repeat with another receipt when the supplier delivers the balance.
+
+The application prevents receiving more than the remaining purchase-order quantity.
+
+### Accounting effect at receipt
+
+- Stock-tracked materials increase inventory at discounted purchase cost.
+- Non-stock/service items are accrued to the purchase expense account without creating stock movements.
+- The other side is credited to the Goods Received Not Invoiced (GRNI) control account.
+- A receipt does not create a supplier payable.
+
+### 4. Enter the supplier invoice
+
+1. Open the purchase order after at least one goods receipt is posted.
+2. Choose **Create Supplier Invoice**.
+3. The grid shows received quantities that have not yet been invoiced.
+4. Enter the supplier's actual unit prices and discounts.
+5. If the company's tax system is enabled, the tax rate is taken from the company's configured tax rules. If tax is disabled, the tax column is hidden and taxable posting is rejected.
+6. Review the totals and post the supplier invoice.
+
+The invoice cannot exceed the quantities already received and not yet invoiced. If a delivery is still outstanding, receive it before invoicing that quantity.
+
+### Accounting effect at invoice
+
+- GRNI is cleared at the historical base value recorded by the receipt.
+- Differences in supplier price or exchange rate are posted to the purchase variance account.
+- Recoverable input tax is split to the configured input-tax account when available.
+- Accounts Payable is credited for the supplier invoice total.
+- Inventory is not increased again by the supplier invoice.
+
+### 5. Record a supplier payment
+
+1. Open the cash/bank payment voucher window.
+2. Select the supplier as the party.
+3. Select the cash or bank account and enter the payment amount, date, currency, and reference.
+4. Save and post the voucher.
+
+Posting the voucher records the supplier debit and the cash/bank credit. It does not silently mark a specific invoice as paid.
+
+### 6. Allocate the payment
+
+1. Open **Payment Reconciliation**.
+2. Select the supplier.
+3. Select the unallocated payment.
+4. Select the open supplier invoice.
+5. Enter the amount to allocate and confirm.
+
+A payment can be allocated partially or across multiple invoices, subject to the available payment and invoice balances. The invoice's paid amount and the payment's available amount are updated in the same transaction.
+
+### 7. Return goods and create a supplier debit note
+
+1. Open **Purchase Return** from the purchase-invoice actions.
+2. Enter the number of the posted supplier invoice and choose **Load Supplier Invoice**.
+3. Confirm the supplier, invoice currency, and original invoice details.
+4. Enter a return quantity only for the lines being returned. The grid shows invoiced, already returned, and remaining returnable quantities.
+5. Enter the return reason. If batch or serial tracking is enabled for a returned item, complete the capture step when prompted.
+6. Review the debit-note total and post the return.
+
+The application links each returned line to its original supplier-invoice line, preserves the original price and tax settings, allocates header discounts proportionally, and rejects quantities above the remaining returnable amount. The original invoice is retained; the return is a separate posted document with its own audit trail.
+
+**Important:** this window handles a return against an already-posted supplier invoice. A separate physical return directly from a goods receipt before supplier invoicing is not yet available. Do not use a debit note to represent that pre-invoice event.
+
+### 8. Common messages
+
+| Message | What to do |
+|---|---|
+| No received quantity available to invoice | Post a goods receipt first. |
+| Invoice quantity exceeds received, unbilled quantity | Reduce the invoice quantity or post the missing receipt. |
+| Receipt quantity exceeds remaining purchase-order quantity | Check previous receipts and enter only the outstanding quantity. |
+| Tax is disabled for this company | Ask an authorized user to review the company's tax activation decision and tax rules. |
+| Payment or invoice is not listed in reconciliation | Confirm that the supplier, company, document status, and currency are correct; verify that the voucher and invoice are posted. |
+
+### 9. Audit and corrections
+
+- Do not delete posted purchase orders, receipts, invoices, or payment vouchers to correct accounting history.
+- Use the application's authorized reversal, return, or credit-note workflow when available.
+- The current purchase invoice workflow does not yet enforce uniqueness of the supplier's external invoice number or attach the original supplier file. Retain those originals in the approved document-control process until that feature is delivered.
+- Press **F1** from a purchase window to open the relevant help topic when contextual help is enabled.

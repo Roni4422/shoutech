@@ -47,9 +47,26 @@
                   CanUserAddRows="False"
                   CanUserDeleteRows="False"
                   IsReadOnly="True"
+                  SelectionMode="Single"
+                  SelectionUnit="FullRow"
                   Language="en-US"
                   MouseDoubleClick="DgResults_MouseDoubleClick"
+                  PreviewMouseLeftButtonDown="DgResults_PreviewMouseLeftButtonDown"
+                  SelectionChanged="DgResults_SelectionChanged"
                   KeyDown="DgResults_KeyDown">
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                    <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource AccentLight}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
         </DataGrid>
 
         <!-- Buttons -->

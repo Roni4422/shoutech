@@ -37,6 +37,11 @@ public string NameEn { get; init; } = "";
 
 public string? Category { get; init; }
 
+public string? GroupCode { get; init; }
+
+public string? DirectoryParentCode =>
+    !string.IsNullOrWhiteSpace(GroupCode) ? GroupCode.Trim() : Category?.Trim();
+
 public string Status { get; init; } = "Active";
 
 public string ItemType { get; init; } = "";
@@ -76,6 +81,9 @@ public string StatusLabel =>
     string.Equals(Status, "Inactive", StringComparison.OrdinalIgnoreCase)
         ? Loc.Get("MatCard.StatusInactive", "Inactive")
         : Loc.Get("MatCard.StatusActive", "Active");
+
+public bool MatchesSearch(string? query) =>
+    LookupSearch.MatchScore($"{Code} {Name} {NameEn}", query, Code) > 0;
 
 
 }
@@ -434,6 +442,7 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
                 Code = m.Code,
                 Name = m.Name,
                 Category = m.Category,
+                GroupCode = m.GroupCode,
                 Status = m.Status,
                 ItemType = m.ItemType,
                 IsService = m.IsService,
@@ -512,9 +521,7 @@ private static string FirstNonEmpty(params string?[] values)
 // ------------------------------------------------------------------
 
 private static bool Matches(MatDirListItem item, string q)
-    => (item.Code?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-       || (item.Name?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-       || (item.NameEn?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false);
+    => item.MatchesSearch(q);
 
 private void ApplyFilter(bool loadSelection = true)
 {
@@ -541,46 +548,35 @@ private void ApplyFilter(bool loadSelection = true)
                 groupNodes[g.Code] = new MatDirNode(item);
         }
 
-        // Nest sub-groups under their parents; orphans go to the root.
-        var nested = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Nest valid sub-groups under their parents. Missing parents,
+        // self-links and cycle-closing edges remain visible as root nodes.
+        var nested = TreeHierarchy.GetNestedCodes(
+            _groupRecords.Select(g => (g.Code, g.ParentCode)));
         foreach (var g in _groupRecords)
         {
-            if (!string.IsNullOrWhiteSpace(g.ParentCode)
+            if (nested.Contains(g.Code)
+                && !string.IsNullOrWhiteSpace(g.ParentCode)
                 && groupNodes.TryGetValue(g.ParentCode!, out var parent)
                 && groupNodes.TryGetValue(g.Code, out var child)
                 && !ReferenceEquals(parent, child))
             {
                 child.Parent = parent;
                 parent.Children.Add(child);
-                nested.Add(g.Code);
             }
         }
 
-        // A material belongs beneath its category through materials.category.
-        // material_group_items is a separate, optional many-to-many grouping
-        // feature and must not be used to build the category hierarchy.
-        var categoryNodesById = _groupRecords
-            .Where(g => groupNodes.ContainsKey(g.Code))
-            .ToDictionary(
-                group => group.Id.ToString(CultureInfo.InvariantCulture),
-                group => groupNodes[group.Code],
-                StringComparer.OrdinalIgnoreCase);
+        // Category is the directory parent selected on the material card;
+        // GroupCode remains a fallback for older records.
         var categorizedMaterialIds = new HashSet<long>();
         foreach (var material in materialsById.Values.OrderBy(x => x.Code, StringComparer.Ordinal))
         {
-            var category = material.Category?.Trim();
-            if (string.IsNullOrWhiteSpace(category))
+            var parentCode = ResolveCategoryCode(material.DirectoryParentCode);
+            if (string.IsNullOrWhiteSpace(parentCode)
+                || !groupNodes.TryGetValue(parentCode, out var parent))
                 continue;
 
-            MatDirNode? categoryNode = null;
-            if (!groupNodes.TryGetValue(category, out categoryNode))
-                categoryNodesById.TryGetValue(category, out categoryNode);
-
-            if (categoryNode is null)
-                continue;
-
-            var node = new MatDirNode(material) { Parent = categoryNode };
-            categoryNode.Children.Add(node);
+            var node = new MatDirNode(material) { Parent = parent };
+            parent.Children.Add(node);
             categorizedMaterialIds.Add(material.Id);
         }
 
@@ -1254,7 +1250,7 @@ private string? ParentCodeForNewCategory()
         return node.Item.Code;
     if (node.Parent is { IsGroup: true } parent)
         return parent.Item.Code;
-    return ResolveCategoryCode(node.Item.Category);
+    return ResolveCategoryCode(node.Item.DirectoryParentCode);
 }
 
 private string? ResolveCategoryCode(string? category)
@@ -1287,14 +1283,14 @@ private void NewCategory_Click(object sender, RoutedEventArgs e)
 
 private string ResolveCategoryDisplay(MatDirListItem item)
 {
-    var category = item.Category?.Trim();
-    if (string.IsNullOrWhiteSpace(category))
+    var parentCode = item.DirectoryParentCode;
+    if (string.IsNullOrWhiteSpace(parentCode))
         return "-";
-    var code = ResolveCategoryCode(category);
+    var code = ResolveCategoryCode(parentCode);
     var record = code is null
         ? null
         : _groupRecords.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase));
-    return record is null ? category : $"{record.Code}  {DisplayGroupName(record)}";
+    return record is null ? parentCode : $"{record.Code}  {DisplayGroupName(record)}";
 }
 
 private void ShowMaterialSummary(MatDirListItem item)
@@ -1344,11 +1340,21 @@ private void NewMaterial_Click(object sender, RoutedEventArgs e)
     if (!RequirePermission(PermCat.Inventory.ItemCreate))
         return;
 
+    var selected = SelectedNode ?? _loadedNode;
+    var parentGroupCode = selected is null
+        ? null
+        : selected.IsGroup
+            ? selected.Item.Code
+            : selected.Parent is { IsGroup: true } parent
+                ? parent.Item.Code
+                : null;
+
     var window = new MatCard
     {
         Owner = this,
         WindowStartupLocation = WindowStartupLocation.CenterOwner
     };
+    window.SetNewGroup(parentGroupCode);
     window.Closed += (_, _) => Reload();
     window.Show();
 }

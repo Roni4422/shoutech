@@ -79,6 +79,51 @@ public class UsrPrefTests
     }
 
     [Fact]
+    public void FontSizes_NormalizeBoundsAndDiscardNonFiniteValues()
+    {
+        var sizes = new UiFontSizes
+        {
+            GridCells = 9,
+            GridHeaders = 21,
+            Fields = double.NaN
+        };
+
+        sizes.Normalize();
+
+        Assert.Equal(10, sizes.GridCells);
+        Assert.Equal(20, sizes.GridHeaders);
+        Assert.Null(sizes.Fields);
+    }
+
+    [Fact]
+    public void FontSizes_UsesAreaOverrideAndGlobalFallback()
+    {
+        var sizes = new UiFontSizes { GridCells = 14 };
+
+        Assert.Equal(14, sizes.GetValue(UiFontScope.GridCells, 11));
+        Assert.Equal(11, sizes.GetValue(UiFontScope.Fields, 11));
+    }
+
+    [Fact]
+    public void LegacyPreferences_HideQuickAccessAndMigrateThemeFont()
+    {
+        var prefs = FromJson("""{"FontSize":13,"ShowToolBar":true}""");
+
+        Assert.False(prefs.ShowToolBar);
+        Assert.Equal(11, prefs.FontSize);
+        Assert.Equal(4, prefs.PrefsVersion);
+    }
+
+    [Fact]
+    public void CurrentPreferences_PreserveQuickAccessChoice()
+    {
+        var prefs = FromJson("""{"FontSize":15,"ShowToolBar":true,"PrefsVersion":4}""");
+
+        Assert.True(prefs.ShowToolBar);
+        Assert.Equal(15, prefs.FontSize);
+    }
+
+    [Fact]
     public void AutoOpenDecision_OnlyStartupWithRecentCompany()
     {
         Assert.True(ComWin.CanAutoOpenLastCompany(ComWinMode.Startup, 2, 1));

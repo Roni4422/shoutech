@@ -30,6 +30,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private readonly bool _standalone;
     protected override string PrefKey => _standalone ? "PosWinStandalone" : "PosWin";
 
+    protected override bool PersistGeometry => false;
+
     // Touch surface: the till's buttons are the interface itself, so
     // the button-minimum pass does not apply (justified exception,
     // docs/BUTTON_MINIMUM_STUDY.md).
@@ -39,7 +41,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private static readonly Brush Teal = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTealBrush", "#087F8C");
     private static readonly Brush Canvas = ShouTech.App.Services.VisuId.ResolveBrushResource("PosCanvasBrush", "#F3F6F8");
     private static readonly Brush PosBorderBrush = ShouTech.App.Services.VisuId.ResolveBrushResource("PosBorderBrush", "#DCE5EA");
-    private readonly TextBox _scan = new() { MinWidth = 180, FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20), Height = 48, Padding = new Thickness(12, 7, 12, 7), VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly TextBox _scan = new()
+    {
+        MinWidth = 180,
+        FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20),
+        Height = 48,
+        Padding = new Thickness(2, 0, 2, 0),
+        VerticalContentAlignment = VerticalAlignment.Center,
+        TextWrapping = TextWrapping.NoWrap,
+        AcceptsReturn = false,
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
+    };
     private readonly ObservableCollection<PosLine> _cart = new();
     private readonly DataGrid _grid = new() { AutoGenerateColumns = false, CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.Column, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow };
     private readonly TextBlock _subtotal = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Foreground = Ink };
@@ -87,8 +99,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         _standalone = standalone;
         Title = "ShouTech | Point of Sale";
-        Width = 1360; Height = 820; MinWidth = 660; MinHeight = 360; // Step 12 screen-fit: was 1080x680 — larger than the 50% cap at EVERY profile (sweep worst offender). Touch targets keep the TouchControlHeight family; at the minimum the summary rail scrolls and the cart grid scrolls (see BuildUi).
+        Width = 1360; Height = 820; MinWidth = 660; MinHeight = 360;
         Background = Canvas;
+        WindowState = WindowState.Maximized;
         if (_standalone)
         {
             // The till IS the session window: full work area on
@@ -96,7 +109,6 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // that), no owner, no shell behind it.
             Owner = null;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            WindowState = WindowState.Maximized;
             Closing += OnStandaloneClosing;
             Closed += OnStandaloneClosed;
         }
@@ -370,6 +382,39 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         totals.Children.Add(customerTitle);
         _customerCode.ToolTip = "Customer code (blank = walk-in)";
         _customerCode.LostFocus += (_, _) => { ResolveCustomer(); PublishInfoSelection(); };
+        _ = new LookupSuggest<ShouTech.Domain.Entities.Party>(
+            _customerCode,
+            async query =>
+            {
+                if (!AppHost.Permissions.Has(PermCat.Customers.View))
+                    return Array.Empty<ShouTech.Domain.Entities.Party>();
+                var service = AppHost.MasterCards;
+                if (service is null)
+                    return Array.Empty<ShouTech.Domain.Entities.Party>();
+                var rows = await service.SearchPartiesAsync(
+                    AppState.CurrentCompanyCode ?? string.Empty,
+                    ShouTech.Domain.Entities.PartyKinds.Customer,
+                    query);
+                var terminal = PosTermRepo.FindByCode(_terminal);
+                if (string.IsNullOrWhiteSpace(terminal?.CustomerGroupCode))
+                    return rows;
+                return rows.Where(p =>
+                    string.Equals(p.Code, terminal.DefaultCustomerCode, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(PosTermRepo.PartyGroupCodeOf(p.Code), terminal.CustomerGroupCode, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            },
+            party =>
+            {
+                var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrWhiteSpace(party.NameAr) ? party.NameAr : party.NameEn;
+                return $"{name}  |  {party.Code}  |  {party.Phone}";
+            },
+            party =>
+            {
+                _customerCode.Text = party.Code;
+                ResolveCustomer();
+                PublishInfoSelection();
+            });
         totals.Children.Add(_customerCode);
         totals.Children.Add(_customerName);
         var rule = new Border { Height = 1, Background = PosBorderBrush, Margin = new Thickness(0, 13, 0, 13) }; totals.Children.Add(rule);

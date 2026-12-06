@@ -12,7 +12,8 @@
     "Error": "Hata",
     "Success": "Başarılı",
     "Warning": "Uyarı",
-    "Info": "Bilgi"
+    "Info": "Bilgi",
+    "StartupFailed": "Uygulama başlatılamadı: {0}"
   },
   "Menu": {
     "HR": "Insan Kaynaklari",
@@ -1652,7 +1653,8 @@
       "material_id": "Dahili kimlik",
       "code": "Malzeme No",
       "name_ar": "Malzeme adı",
-      "name_en": "İngilizce ad"
+      "name_en": "İngilizce ad",
+      "name": "Malzeme adı"
     },
     "SkippedDuplicates": "Atlanan yinelenen satırlar"
   },
@@ -2324,7 +2326,8 @@
       "lblPgPassword": "PostgreSQL parolası *",
       "lblPgPasswordHint": "PostgreSQL kurulurken seçtiğiniz parola. Yalnızca siz bilirsiniz.",
       "lblPgBundledHint": "Paket PostgreSQL parolası, etkinleştirme sırasında ShouTech çalışanları tarafından belirlenir. Girmeniz gerekmez.",
-      "EnableAutoBackup": "Otomatik yedeklemeyi etkinleştir"
+      "EnableAutoBackup": "Otomatik yedeklemeyi etkinleştir",
+      "lblCompanyName": "Şirket adı (yerel) *"
     },
     "Buttons": {
       "Next": "İleri",
@@ -2729,7 +2732,8 @@
     "Statement": "Hesap Ekstresi",
     "Saved": "Kart başarıyla kaydedildi",
     "ChildrenNotLoaded": "Kişiler, adresler ve şubeler hâlâ yükleniyor. Bekleyin, sonra tekrar kaydedin.",
-    "Deleted": "Kart silindi"
+    "Deleted": "Kart silindi",
+    "Name": "Ad"
   },
   "CostCenter": {
     "Title": "Maliyet Merkezi Kartı",
@@ -2742,7 +2746,8 @@
     "Debit": "Toplam Borç",
     "Credit": "Toplam Alacak",
     "Balance": "Bakiye",
-    "Saved": "Maliyet merkezi başarıyla kaydedildi"
+    "Saved": "Maliyet merkezi başarıyla kaydedildi",
+    "Name": "Ad"
   },
   "CurrencyCard": {
     "Title": "Para Birimi Kartı ve Kurlar",
@@ -2754,7 +2759,8 @@
     "Rate": "Döviz Kuru",
     "MinRate": "Minimum Kur",
     "MaxRate": "Maksimum Kur",
-    "Saved": "Para birimi verileri başarıyla kaydedildi"
+    "Saved": "Para birimi verileri başarıyla kaydedildi",
+    "Name": "Ad"
   },
   "BankCard": {
     "Title": "Banka Kartı ve Hesabı",
@@ -3306,7 +3312,8 @@
     "Field.attr_key": "Özellik",
     "Field.attr_value": "Değer",
     "Field.attr_group": "Özellik Grubu",
-    "Field.sort_order": "Sıralama"
+    "Field.sort_order": "Sıralama",
+    "Field.name": "Ad (Arapça)"
   },
   "Installments": {
     "Title": "Taksitler",
@@ -3886,7 +3893,17 @@
     "UnlicensedMessage": "Bu program lisanslı değil. Etkinleştirmek için Lisans seçeneğini seçin veya 15 günlük denemeyle devam edin.",
     "TrialExpiredMessage": "Deneme süresi sona erdi. Verileriniz korunuyor. Programı etkinleştirmek için Lisans seçeneğini seçin.",
     "ContinueTrial": "Denemeye devam et",
-    "Activate": "Lisans"
+    "Activate": "Lisans",
+    "CustomPackage": "Özel modül paketi",
+    "CustomPackageHint": "Temel ERP modülleri otomatik olarak dahildir. Mevcut lisanslı modüller yükseltme isteklerinde korunur. Özel paket istemek için ek modülleri seçin. Tedarikçi ticari siparişi onaylar ve imzalı lisans oluşturur; lisans içe aktarılana kadar hiçbir modül etkinleştirilmez.",
+    "Module": {
+      "CRM": "CRM",
+      "HR": "İnsan kaynakları",
+      "MFG": "Üretim",
+      "POS": "Satış noktası",
+      "AI": "Yapay zeka desteği",
+      "ADV_RPT": "Gelişmiş raporlar"
+    }
   },
   "Addons": {
     "Title": "Program Eklentileri",
@@ -4107,7 +4124,8 @@
       "AcceptedQty": "Kabul Edilen Miktar",
       "RejectedQty": "Reddedilen Miktar",
       "RejectRate": "Ret %"
-    }
+    },
+    "Name": "Ad"
   },
   "Crm": {
     "Leads": "CRM Adayları",
@@ -4433,7 +4451,8 @@
       "Employee": "Calisan",
       "Year": "Yil",
       "Month": "Ay"
-    }
+    },
+    "Name": "Ad"
   },
   "TaxSetup": {
     "Title": "Vergi Yapılandırması",
@@ -5358,7 +5377,19 @@
     "RestorePriceOnUnitChange": "Birim değişiminde varsayılan fiyatı geri yükle",
     "ScalePriceOnUnitChange": "Birim değişiminde fiyatı faktörle çarp",
     "CompanySaveFailed": "Şirket seçenekleri kaydedilemedi.",
-    "ConfirmExitPrompt": "Programdan çıkılsın mı?"
+    "ConfirmExitPrompt": "Programdan çıkılsın mı?",
+    "FontScope": {
+      "Application": "Tüm uygulama",
+      "GridCells": "Tablo satırları",
+      "GridHeaders": "Tablo başlıkları",
+      "Fields": "Giriş alanları",
+      "FieldLabels": "Alan etiketleri",
+      "Buttons": "Düğmeler",
+      "Menus": "Menüler",
+      "WindowTitles": "Pencere başlıkları",
+      "Ribbon": "Araç çubuğu ve şerit",
+      "StatusBar": "Durum çubuğu"
+    }
   },
   "Print": {
     "Tel": "Tel",
@@ -5674,7 +5705,8 @@
     "Search": "Ara",
     "GrantsCount": "{0} izin · {1} kullanici",
     "AccessDenied": "Izin sablonlarini yonetme yetkiniz yok.",
-    "NewTemplate": "Yeni sablon"
+    "NewTemplate": "Yeni sablon",
+    "Name": "Ad"
   },
   "TaxProg": {
     "Title": "Vergi Programları",
@@ -5781,5 +5813,83 @@
     "Save": "Kapanışı kaydet",
     "Saved": "Kasa kapanışı kaydedildi."
   },
-  "LicenseBinding": "Lisans bağlama türü"
+  "LicenseBinding": "Lisans bağlama türü",
+  "MainDashboard": {
+    "ClockCaption": "YEREL SAAT",
+    "FactsHeader": "GÜNLÜK BİLGİLER",
+    "FactsDisclaimer": "Eğitici bilgiler — canlı borsa fiyatı değildir",
+    "ReportsHeader": "FAVORİ RAPORLAR",
+    "OpenReport": "Aç",
+    "FinancialTitle": "FİNANS VE MUHASEBE",
+    "MarketTitle": "PİYASALAR VE ULUSLARARASI STANDARTLAR",
+    "ProgramTitle": "SHOUTECH",
+    "Financial1": "Tahakkuk esaslı muhasebe, geliri kazanıldığında ve gideri oluştuğunda kaydeder; yalnızca nakit hareketinde değil.",
+    "Financial2": "Çift taraflı muhasebede her yevmiye kaydı dengeli olmalıdır: toplam borç toplam alacağa eşit olmalıdır.",
+    "Financial3": "İşletme sermayesi, dönen varlıklardan kısa vadeli yükümlülüklerin çıkarılmasıyla bulunur ve kısa vadeli likiditeyi gösterir.",
+    "Financial4": "IAS 7 nakit akışlarını işletme, yatırım ve finansman faaliyetleri olarak sınıflandırır.",
+    "Financial5": "IFRS 15'e göre hasılat, edim yükümlülüğü yerine getirildiğinde veya yerine getirildikçe kaydedilir.",
+    "Financial6": "IFRS 16, kiracıların çoğu kiralama için kullanım hakkı varlığı ve kira yükümlülüğü kaydetmesini genel olarak gerektirir.",
+    "Financial7": "IAS 2, stokları maliyet ve net gerçekleşebilir değerden düşük olanıyla ölçer.",
+    "Market1": "Borsa endeksi, belirli bir menkul kıymet sepetinin performansını ölçer; borsadaki tüm şirketleri temsil etmez.",
+    "Market2": "Çeşitlendirme yoğunlaşma riskini azaltabilir, ancak piyasa riskini ortadan kaldırmaz.",
+    "Market3": "Piyasa değeri, hisse fiyatının dolaşımdaki hisse sayısıyla çarpılmasıdır.",
+    "Market4": "Fiyat/kazanç oranı hisse fiyatını hisse başına kazançla karşılaştırır ve sektör bağlamında değerlendirilmelidir.",
+    "Market5": "IFRS 9 finansal varlıkları iş modeli ve sözleşmeye dayalı nakit akışı özelliklerine göre sınıflandırır; beklenen kredi zararlarını da ele alır.",
+    "Market6": "IAS 21 yabancı para işlemlerinin kaydını ve yabancı işletmelerin çevrimini açıklar.",
+    "Market7": "IFRS 13 gerçeğe uygun değeri, piyasa katılımcıları arasındaki düzenli bir işlemdeki çıkış fiyatı olarak tanımlar.",
+    "Program1": "ShouTech, her şirketin muhasebe kayıtlarını o şirket için seçilen veritabanında tutar.",
+    "Program2": "Kaydedilmiş ticari belgeler ortak muhasebe yevmiyesine aktarılır; kasa raporu nakit bileşeni olan işlemleri içerir.",
+    "Program3": "Üretim sarf ve giriş belgeleri izlenebilirlik için kaynak belge referansını korur.",
+    "Program4": "Her şirket kendisi için seçilen SQLite veya PostgreSQL sağlayıcısını kullanır; veritabanı dönüşümü ayrı StDbConv aracıyla yapılır.",
+    "Program5": "Pano, her şirket ve kullanıcı için ayrı kaydedilen sekiz özelleştirilebilir rapor kısayolu sunar.",
+    "Program6": "Arapça sağdan sola; İngilizce, Fransızca ve Türkçe soldan sağa düzen kullanır.",
+    "Program7": "Pencere düzenleri ve pano rapor seçimleri her şirket ve kullanıcı için ayrı kaydedilir.",
+    "FactsSettingsTitle": "Gösterilecek konuları seçin",
+    "FactsSettingsTip": "Günlük bilgileri özelleştir",
+    "FactFinance": "Muhasebe eğitimi",
+    "FactMarkets": "Borsalar ve piyasalar",
+    "FactStandards": "Uluslararası muhasebe standartları",
+    "FactProgram": "ShouTech yardım ve ipuçları",
+    "MarketsTitle": "BORSALAR VE PİYASALAR",
+    "StandardsTitle": "ULUSLARARASI MUHASEBE STANDARTLARI",
+    "Standard1": "IAS 1, finansal tabloların sunumuna ilişkin genel gereklilikleri, yapıyı ve asgari içeriği belirler.",
+    "Standard2": "IAS 2, stokların maliyet ve net gerçekleşebilir değerden düşük olanıyla ölçülmesini gerektirir.",
+    "Standard3": "IFRS 15, müşteri sözleşmelerinden elde edilen hasılatın kaydı için beş aşamalı bir model belirler.",
+    "Standard4": "IFRS 16, kiracıların kira varlık ve yükümlülüklerini genellikle bilançoda göstermesini gerektirir.",
+    "Standard5": "IAS 7 nakit akışlarını işletme, yatırım ve finansman faaliyetleri olarak sınıflandırır.",
+    "Standard6": "IFRS 9, ilgili finansal varlıklar için beklenen kredi zararı modelini içerir.",
+    "Standard7": "IAS 21, döviz kurlarındaki değişimlerin etkilerini ele alır.",
+    "FactExcel": "Excel becerileri",
+    "FactReports": "Profesyonel raporlama",
+    "FactAnalysis": "Finansal analiz",
+    "FactCost": "Maliyet muhasebesi",
+    "FactInventory": "Stok yönetimi",
+    "FactAudit": "İç kontrol ve denetim",
+    "ExcelTitle": "EXCEL BECERİLERİ",
+    "ReportsTitle": "PROFESYONEL RAPORLAMA",
+    "AnalysisTitle": "FİNANSAL ANALİZ",
+    "CostTitle": "MALİYET MUHASEBESİ",
+    "InventoryTitle": "STOK YÖNETİMİ",
+    "AuditTitle": "İÇ KONTROL VE DENETİM",
+    "Excel1": "Yeni satırlarla otomatik genişleyen, tutarlı filtre ve formüller sağlayan yapılandırılmış veriler için Excel Tablosu'nu (Ctrl+T) kullanın.",
+    "Reports1": "Profesyonel bir rapor; dönem, kapsam, filtreler, para birimi, hazırlama tarihi ve veri kaynağını belirtmelidir.",
+    "Analysis1": "Gerçekleşen sonuçları bütçe ve önceki dönemlerle karşılaştırın; önemli sapmaları araştırın.",
+    "Cost1": "Uygun ve tutarlı bir dağıtım temeli seçmeden önce doğrudan ve dolaylı maliyetleri ayırın.",
+    "Inventory1": "Fiziksel stok sayımını sistem miktarlarıyla karşılaştırın ve düzeltmeleri kaydetmeden önce farkları inceleyin.",
+    "Audit1": "Güvenilir bir denetim izi kullanıcıyı, zaman damgasını, değişen değerleri ve önemli değişikliklerin nedenini kaydeder.",
+    "ReportsSettingsTitle": "Rapor kısayollarını özelleştir",
+    "ReportsSettingsTip": "Panoda görünecek raporları seçin"
+  },
+  "CommandPalette": {
+    "Title": "Komutları ara",
+    "Placeholder": "Bir komut veya anahtar sözcük yazın...",
+    "Help": "Gezinmek için Yukarı ve Aşağı, açmak için Enter, kapatmak için Esc tuşlarını kullanın."
+  },
+  "QuickAccess.Customize": "Hızlı Erişimi Özelleştir",
+  "QuickAccess.Hint": "Komutları seçin ve sıralarını değiştirmek için okları kullanın.",
+  "QuickAccess.Up": "Yukarı taşı",
+  "QuickAccess.Down": "Aşağı taşı",
+  "Splash": {
+    "CheckingLanguageAlignment": "Dil ve görüntüleme yönü kontrol ediliyor..."
+  }
 }

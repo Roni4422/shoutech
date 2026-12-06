@@ -12,7 +12,8 @@
     "Error": "Erreur",
     "Success": "Succès",
     "Warning": "Avertissement",
-    "Info": "Information"
+    "Info": "Information",
+    "StartupFailed": "L’application n’a pas pu démarrer : {0}"
   },
   "Menu": {
     "HR": "Ressources humaines",
@@ -1634,7 +1635,8 @@
       "material_id": "ID interne",
       "code": "N° article",
       "name_ar": "Nom de l’article",
-      "name_en": "Nom anglais"
+      "name_en": "Nom anglais",
+      "name": "Nom de l’article"
     },
     "SkippedDuplicates": "Doublons ignorés"
   },
@@ -2324,7 +2326,8 @@
       "lblPgPassword": "Mot de passe PostgreSQL *",
       "lblPgPasswordHint": "Le mot de passe choisi lors de l'installation de PostgreSQL. Vous seul le connaissez.",
       "lblPgBundledHint": "Le mot de passe du PostgreSQL intégré est défini par les employés de ShouTech lors de l'activation. Vous n'avez pas à le saisir.",
-      "EnableAutoBackup": "Activer la sauvegarde automatique"
+      "EnableAutoBackup": "Activer la sauvegarde automatique",
+      "lblCompanyName": "Nom de la société (local) *"
     },
     "Buttons": {
       "Next": "Suivant",
@@ -2729,7 +2732,8 @@
     "Statement": "Relevé de Compte",
     "Saved": "Fiche enregistrée avec succès",
     "ChildrenNotLoaded": "Les contacts, adresses et succursales sont encore en cours de chargement. Attendez, puis enregistrez à nouveau.",
-    "Deleted": "Fiche supprimée"
+    "Deleted": "Fiche supprimée",
+    "Name": "Nom"
   },
   "CostCenter": {
     "Title": "Fiche Centre de Coût",
@@ -2742,7 +2746,8 @@
     "Debit": "Total Débit",
     "Credit": "Total Crédit",
     "Balance": "Solde",
-    "Saved": "Centre de coût enregistré avec succès"
+    "Saved": "Centre de coût enregistré avec succès",
+    "Name": "Nom"
   },
   "CurrencyCard": {
     "Title": "Fiche Devise et Taux",
@@ -2754,7 +2759,8 @@
     "Rate": "Taux de Change",
     "MinRate": "Taux Minimum",
     "MaxRate": "Taux Maximum",
-    "Saved": "Données de devise enregistrées avec succès"
+    "Saved": "Données de devise enregistrées avec succès",
+    "Name": "Nom"
   },
   "BankCard": {
     "Title": "Fiche Banque et Compte",
@@ -3306,7 +3312,8 @@
     "Field.attr_key": "Attribut",
     "Field.attr_value": "Valeur",
     "Field.attr_group": "Groupe d'attributs",
-    "Field.sort_order": "Ordre de tri"
+    "Field.sort_order": "Ordre de tri",
+    "Field.name": "Nom (arabe)"
   },
   "Installments": {
     "Title": "Échéanciers",
@@ -3886,7 +3893,17 @@
     "UnlicensedMessage": "Ce programme n'est pas licencié. Choisissez Licence pour l'activer, ou continuez avec l'essai de 15 jours.",
     "TrialExpiredMessage": "La période d'essai est terminée. Vos données sont préservées. Choisissez Licence pour activer le programme.",
     "ContinueTrial": "Continuer l'essai",
-    "Activate": "Licence"
+    "Activate": "Licence",
+    "CustomPackage": "Pack de modules personnalisé",
+    "CustomPackageHint": "Les modules ERP de base sont inclus automatiquement. Les modules déjà sous licence restent inclus dans les demandes de mise à niveau. Sélectionnez les modules complémentaires pour demander un pack personnalisé. Le fournisseur confirme la commande commerciale et émet une licence signée ; aucun module n'est activé avant l'importation de cette licence.",
+    "Module": {
+      "CRM": "CRM",
+      "HR": "Ressources humaines",
+      "MFG": "Fabrication",
+      "POS": "Point de vente",
+      "AI": "Assistance IA",
+      "ADV_RPT": "Rapports avancés"
+    }
   },
   "Addons": {
     "Title": "Modules complémentaires",
@@ -4107,7 +4124,8 @@
       "AcceptedQty": "Qté acceptée",
       "RejectedQty": "Qté rejetée",
       "RejectRate": "% rejet"
-    }
+    },
+    "Name": "Nom"
   },
   "Crm": {
     "Leads": "Prospects CRM",
@@ -4433,7 +4451,8 @@
       "Employee": "Employe",
       "Year": "Annee",
       "Month": "Mois"
-    }
+    },
+    "Name": "Nom"
   },
   "TaxSetup": {
     "Title": "Configuration fiscale",
@@ -5358,7 +5377,19 @@
     "RestorePriceOnUnitChange": "Restaurer le prix par défaut au changement d'unité",
     "ScalePriceOnUnitChange": "Multiplier le prix par le facteur au changement d'unité",
     "CompanySaveFailed": "Impossible d'enregistrer les options de la société.",
-    "ConfirmExitPrompt": "Quitter le programme ?"
+    "ConfirmExitPrompt": "Quitter le programme ?",
+    "FontScope": {
+      "Application": "Toute l’application",
+      "GridCells": "Lignes des tableaux",
+      "GridHeaders": "En-têtes des tableaux",
+      "Fields": "Champs de saisie",
+      "FieldLabels": "Libellés des champs",
+      "Buttons": "Boutons",
+      "Menus": "Menus",
+      "WindowTitles": "Titres des fenêtres",
+      "Ribbon": "Barre d’outils et ruban",
+      "StatusBar": "Barre d’état"
+    }
   },
   "Print": {
     "Tel": "Tél",
@@ -5674,7 +5705,8 @@
     "Search": "Rechercher",
     "GrantsCount": "{0} autorisations · {1} utilisateurs",
     "AccessDenied": "Vous n'avez pas l'autorisation de gerer les modeles d'autorisations.",
-    "NewTemplate": "Nouveau modele"
+    "NewTemplate": "Nouveau modele",
+    "Name": "Nom"
   },
   "TaxProg": {
     "Title": "Programmes fiscaux",
@@ -5781,5 +5813,83 @@
     "Save": "Enregistrer la clôture",
     "Saved": "Clôture de caisse enregistrée."
   },
-  "LicenseBinding": "Mode de liaison"
+  "LicenseBinding": "Mode de liaison",
+  "MainDashboard": {
+    "ClockCaption": "HEURE LOCALE",
+    "FactsHeader": "INFORMATIONS DU JOUR",
+    "FactsDisclaimer": "Informations pédagogiques — pas de cours boursiers en direct",
+    "ReportsHeader": "RAPPORTS FAVORIS",
+    "OpenReport": "Ouvrir",
+    "FinancialTitle": "FINANCE ET COMPTABILITÉ",
+    "MarketTitle": "MARCHÉS ET NORMES INTERNATIONALES",
+    "ProgramTitle": "SHOUTECH",
+    "Financial1": "La comptabilité d’engagement constate les produits lorsqu’ils sont acquis et les charges lorsqu’elles sont engagées, pas seulement lors des mouvements de trésorerie.",
+    "Financial2": "La comptabilité en partie double exige l’équilibre de chaque écriture : le total des débits doit égaler celui des crédits.",
+    "Financial3": "Le fonds de roulement correspond aux actifs courants moins les passifs courants ; c’est un indicateur de liquidité à court terme.",
+    "Financial4": "IAS 7 classe les flux de trésorerie en activités opérationnelles, d’investissement et de financement.",
+    "Financial5": "Selon IFRS 15, le produit est comptabilisé lorsque l’obligation de prestation est satisfaite, ou au fur et à mesure.",
+    "Financial6": "IFRS 16 impose généralement au preneur de comptabiliser un actif au titre du droit d’utilisation et une dette locative.",
+    "Financial7": "IAS 2 évalue les stocks au plus faible du coût et de la valeur nette de réalisation.",
+    "Market1": "Un indice boursier mesure la performance d’un panier défini de titres, et non celle de toutes les sociétés cotées.",
+    "Market2": "La diversification peut réduire le risque de concentration, mais elle ne supprime pas le risque de marché.",
+    "Market3": "La capitalisation boursière correspond au cours de l’action multiplié par le nombre d’actions en circulation.",
+    "Market4": "Le ratio cours/bénéfice compare le cours d’une action au bénéfice par action et doit être interprété selon le secteur.",
+    "Market5": "IFRS 9 classe les actifs financiers selon le modèle économique et les caractéristiques des flux contractuels ; les pertes de crédit attendues sont également prises en compte.",
+    "Market6": "IAS 21 explique la comptabilisation des opérations en devises et la conversion des activités étrangères.",
+    "Market7": "IFRS 13 définit la juste valeur comme un prix de sortie dans une transaction ordonnée entre participants du marché.",
+    "Program1": "ShouTech conserve les données comptables de chaque société dans la base de données sélectionnée pour cette société.",
+    "Program2": "Les documents commerciaux validés alimentent le journal comptable commun ; le livre de caisse inclut les opérations comportant une part en espèces.",
+    "Program3": "Les sorties et réceptions de fabrication conservent la référence du document source pour assurer la traçabilité.",
+    "Program4": "Chaque société utilise le fournisseur SQLite ou PostgreSQL qui lui est affecté ; la conversion est assurée par l’utilitaire séparé StDbConv.",
+    "Program5": "Le tableau de bord propose huit raccourcis de rapports personnalisables, enregistrés séparément pour chaque société et utilisateur.",
+    "Program6": "L’arabe utilise une disposition de droite à gauche ; l’anglais, le français et le turc utilisent une disposition de gauche à droite.",
+    "Program7": "Les dispositions des fenêtres et les choix de rapports sont enregistrés séparément pour chaque société et utilisateur.",
+    "FactsSettingsTitle": "Choisissez les sujets à afficher",
+    "FactsSettingsTip": "Personnaliser les informations du jour",
+    "FactFinance": "Formation comptable",
+    "FactMarkets": "Bourses et marchés",
+    "FactStandards": "Normes comptables internationales",
+    "FactProgram": "Aide et conseils ShouTech",
+    "MarketsTitle": "BOURSES ET MARCHÉS",
+    "StandardsTitle": "NORMES COMPTABLES INTERNATIONALES",
+    "Standard1": "IAS 1 définit les exigences générales de présentation des états financiers, leur structure et leur contenu minimal.",
+    "Standard2": "IAS 2 impose d’évaluer les stocks au plus faible du coût et de la valeur nette de réalisation.",
+    "Standard3": "IFRS 15 établit un modèle en cinq étapes pour comptabiliser les produits des contrats avec les clients.",
+    "Standard4": "IFRS 16 impose généralement au preneur de comptabiliser les actifs et passifs locatifs au bilan.",
+    "Standard5": "IAS 7 classe les flux de trésorerie en activités opérationnelles, d’investissement et de financement.",
+    "Standard6": "IFRS 9 comprend un modèle de pertes de crédit attendues pour les actifs financiers concernés.",
+    "Standard7": "IAS 21 traite des effets des variations des cours de change.",
+    "FactExcel": "Compétences Excel",
+    "FactReports": "Rapports professionnels",
+    "FactAnalysis": "Analyse financière",
+    "FactCost": "Comptabilité analytique",
+    "FactInventory": "Gestion des stocks",
+    "FactAudit": "Contrôle interne et audit",
+    "ExcelTitle": "COMPÉTENCES EXCEL",
+    "ReportsTitle": "RAPPORTS PROFESSIONNELS",
+    "AnalysisTitle": "ANALYSE FINANCIÈRE",
+    "CostTitle": "COMPTABILITÉ ANALYTIQUE",
+    "InventoryTitle": "GESTION DES STOCKS",
+    "AuditTitle": "CONTRÔLE INTERNE ET AUDIT",
+    "Excel1": "Utilisez les tableaux Excel (Ctrl+T) pour étendre automatiquement les données et conserver des filtres et formules cohérents.",
+    "Reports1": "Un rapport professionnel doit préciser la période, le périmètre, les filtres, la devise, la date de préparation et la source des données.",
+    "Analysis1": "Comparez les résultats réels au budget et aux périodes précédentes, puis examinez les écarts significatifs.",
+    "Cost1": "Séparez les coûts directs et indirects avant de choisir une base de répartition juste et cohérente.",
+    "Inventory1": "Rapprochez les quantités physiques des quantités enregistrées et analysez chaque écart avant de valider un ajustement.",
+    "Audit1": "Une piste d’audit fiable consigne l’utilisateur, l’horodatage, les valeurs modifiées et le motif de chaque changement important.",
+    "ReportsSettingsTitle": "Personnaliser les raccourcis des rapports",
+    "ReportsSettingsTip": "Choisissez les rapports affichés sur le tableau de bord"
+  },
+  "CommandPalette": {
+    "Title": "Rechercher des commandes",
+    "Placeholder": "Saisissez une commande ou un mot-clé...",
+    "Help": "Utilisez Haut et Bas pour naviguer, Entrée pour ouvrir et Échap pour fermer."
+  },
+  "QuickAccess.Customize": "Personnaliser l’accès rapide",
+  "QuickAccess.Hint": "Sélectionnez les commandes et utilisez les flèches pour modifier leur ordre.",
+  "QuickAccess.Up": "Monter",
+  "QuickAccess.Down": "Descendre",
+  "Splash": {
+    "CheckingLanguageAlignment": "Vérification de la langue et du sens d'affichage..."
+  }
 }
