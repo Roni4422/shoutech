@@ -4176,7 +4176,12 @@ public static class InvRepo
             if (string.IsNullOrWhiteSpace(text))
                 return null;
             var needle = text.Trim();
-            var displayCode = needle.Split(new[] { " - " }, 2, StringSplitOptions.None)[0].Trim();
+            var separatorIndex = needle.IndexOf(" - ", StringComparison.Ordinal);
+            var isLegacyCashLabel = string.Equals(needle, "Cash Account", StringComparison.OrdinalIgnoreCase);
+            var isLegacyBankLabel = string.Equals(needle, "Bank Account", StringComparison.OrdinalIgnoreCase);
+            var displayCode = isLegacyCashLabel ? "131"
+                : isLegacyBankLabel ? "132"
+                : separatorIndex >= 0 ? needle[..separatorIndex].Trim() : needle;
             var postable = DatabaseRuntime.IsPostgreSql() ? "is_postable = TRUE" : "is_postable = 1";
             var active = DatabaseRuntime.IsPostgreSql() ? "is_active = TRUE" : "is_active = 1";
             var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
@@ -4207,6 +4212,22 @@ public static class InvRepo
                 return exactByDisplayCode[0].Code;
             if (exactByDisplayCode.Count > 1)
                 return null;
+
+            if ((isLegacyCashLabel || isLegacyBankLabel) && exactByDisplayCode.Count == 0)
+            {
+                var term = isLegacyCashLabel ? "cash" : "bank";
+                var arabicTerm = isLegacyCashLabel
+                    ? "\\u0635\\u0646\\u062F\\u0648\\u0642"
+                    : "\\u0628\\u0646\\u0643";
+                var legacyMatches = candidates.Where(a =>
+                    a.AccountName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    a.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    a.AccountName.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase) ||
+                    a.Name.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (legacyMatches.Count == 1)
+                    return legacyMatches[0].Code;
+                return null;
+            }
 
             var exact = candidates.Where(a =>
                 string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase) ||
