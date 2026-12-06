@@ -5841,7 +5841,7 @@
     "Program2": "Kaydedilmiş ticari belgeler ortak muhasebe yevmiyesine aktarılır; kasa raporu nakit bileşeni olan işlemleri içerir.",
     "Program3": "Üretim sarf ve giriş belgeleri izlenebilirlik için kaynak belge referansını korur.",
     "Program4": "Her şirket kendisi için seçilen SQLite veya PostgreSQL sağlayıcısını kullanır; veritabanı dönüşümü ayrı StDbConv aracıyla yapılır.",
-    "Program5": "Rapor tabloları gerçek veri türlerine göre sıralanır: ilk tıklama azalan, ikinci tıklama artan.",
+    "Program5": "Pano, her şirket ve kullanıcı için ayrı kaydedilen sekiz özelleştirilebilir rapor kısayolu sunar.",
     "Program6": "Arapça sağdan sola; İngilizce, Fransızca ve Türkçe soldan sağa düzen kullanır.",
     "Program7": "Pencere düzenleri ve pano rapor seçimleri her şirket ve kullanıcı için ayrı kaydedilir."
   }
