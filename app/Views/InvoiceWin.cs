@@ -905,15 +905,28 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // (owner spec items 3-4 + the Phenix F3 reference); both
         // sides mirror with the window's FlowDirection.
         var chooserStrip = new DockPanel { Margin = new Thickness(4, 2, 4, 2), LastChildFill = false };
-        var searchPanel = new StackPanel { Orientation = Orientation.Horizontal };
+        var searchPanel = new Grid
+        {
+            MinWidth = 360,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        searchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        searchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         var lblSearch = new TextBlock
         {
             Text = Tf("Invoice.QuickSearch", "Quick search (F3)"),
+            MinWidth = 128,
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.None,
+            TextAlignment = TextAlignment.Right,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(6, 0, 6, 0)
+            Margin = new Thickness(2, 0, 2, 0)
         };
         _txtQuickSearch.Width = 220;
+        _txtQuickSearch.Margin = new Thickness(2, 0, 2, 0);
         _txtQuickSearch.KeyDown += QuickSearch_KeyDown;
+        Grid.SetColumn(_txtQuickSearch, 1);
         searchPanel.Children.Add(lblSearch);
         searchPanel.Children.Add(_txtQuickSearch);
         DockPanel.SetDock(searchPanel, Dock.Left);
@@ -1259,10 +1272,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// <summary>Currency lookup plus its equivalence field in one cell.</summary>
     private Grid BuildCurrencyField()
     {
-        var host = new Grid();
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+        var host = new Grid { MinWidth = 212 };
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 60 });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 76 });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76), MinWidth = 76 });
 
         var currency = LookupField(_txtCurrency, () => ResolveCurrencyField(fromSearch: true));
         Grid.SetColumn(currency, 0);
@@ -1272,13 +1285,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             Text = Tf("Invoice.Equivalence", "Equivalence"),
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(8, 0, 4, 0)
+            Margin = new Thickness(2, 0, 2, 0)
         };
+        equivalenceLabel.MinWidth = 76;
+        equivalenceLabel.TextWrapping = TextWrapping.NoWrap;
+        equivalenceLabel.TextTrimming = TextTrimming.None;
+        equivalenceLabel.TextAlignment = TextAlignment.Right;
         equivalenceLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         Grid.SetColumn(equivalenceLabel, 1);
         host.Children.Add(equivalenceLabel);
 
-        _txtEquivalence.MinWidth = 60;
+        _txtEquivalence.MinWidth = 64;
         Grid.SetColumn(_txtEquivalence, 2);
         host.Children.Add(_txtEquivalence);
         return host;
@@ -1671,6 +1688,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _descColumn = TextCol(nameof(LineVm.Description), 180, Tf("Invoice.ColMaterial", "Material"));
         _grid.Columns.Add(_descColumn);
         _unitColumn = TextCol(nameof(LineVm.Unit), 70, Tf("Invoice.ColUnit", "Unit"));
+        _unitColumn.IsReadOnly = true;
         _grid.Columns.Add(_unitColumn);
         _qtyColumn = TextCol(nameof(LineVm.QtyText), 60, Tf("Invoice.ColQty", "Qty"));
         _grid.Columns.Add(_qtyColumn);
