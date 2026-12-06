@@ -355,18 +355,26 @@ namespace ShouTech.App.Views.Modules
             };
 
             var selected = categories.Where(item => LoadFactFilter(item.Key, true)).ToArray();
-            if (selected.Length > 0)
+            var education = selected.Where(item => item.Key != "Program").ToArray();
+            var program = selected.FirstOrDefault(item => item.Key == "Program");
+            var visible = new List<(string Key, string TitleKey, string Fallback)>();
+            if (education.Length > 0)
             {
-                var startIndex = (DateTime.Today.DayOfYear - 1) % selected.Length;
-                var visibleCount = Math.Min(3, selected.Length);
-                for (var i = 0; i < visibleCount; i++)
-                {
-                    var item = selected[(startIndex + i) % selected.Length];
-                    facts.Add(new DailyFact(
-                        (i + 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture),
-                        Loc.Get($"MainDashboard.{item.TitleKey}", item.Key),
-                        Loc.Get($"MainDashboard.{item.Key}{day}", Loc.Get($"MainDashboard.{item.Key}1", item.Fallback))));
-                }
+                var startIndex = (DateTime.Today.DayOfYear - 1) % education.Length;
+                var educationCount = Math.Min(program.Key is null ? 3 : 2, education.Length);
+                for (var i = 0; i < educationCount; i++)
+                    visible.Add(education[(startIndex + i) % education.Length]);
+            }
+            if (program.Key is not null)
+                visible.Add(program);
+
+            for (var i = 0; i < visible.Count; i++)
+            {
+                var item = visible[i];
+                facts.Add(new DailyFact(
+                    (i + 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture),
+                    Loc.Get($"MainDashboard.{item.TitleKey}", item.Key),
+                    Loc.Get($"MainDashboard.{item.Key}{day}", Loc.Get($"MainDashboard.{item.Key}1", item.Fallback))));
             }
 
             FactsList.ItemsSource = facts;
