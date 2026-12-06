@@ -936,29 +936,32 @@
                     Grid.Row="3"
                     Grid.RowSpan="1"
                     FlowDirection="LeftToRight"
-                    ClipToBounds="True"
+                    ClipToBounds="False"
                     IsHitTestVisible="True"
                     Panel.ZIndex="50"
                     SizeChanged="RecycleBinLayer_SizeChanged">
                 <Button x:Name="RecycleBinCornerButton"
                         Style="{StaticResource RecycleBinIconButtonStyle}"
                         ToolTip="Archive bin"
-                        Width="120"
-                        Height="130"
+                        Width="104"
+                        Height="112"
                         Canvas.Left="24"
                         Canvas.Top="24"
                         PreviewMouseLeftButtonDown="RecycleBin_PreviewMouseLeftButtonDown"
                         PreviewMouseMove="RecycleBin_PreviewMouseMove"
                         PreviewMouseLeftButtonUp="RecycleBin_PreviewMouseLeftButtonUp"
                         Click="OnRecycleBinClick">
-                    <Grid Width="120" Height="130" ClipToBounds="False">
-                        <Image Width="112"
-                               Height="112"
-                               VerticalAlignment="Center"
-                               HorizontalAlignment="Center"
-                               Stretch="Uniform"
-                               RenderOptions.BitmapScalingMode="HighQuality"
-                               Source="pack://application:,,,/Resources/Ico/ArchiveBin.png"/>
+                    <Grid Width="104" Height="112" ClipToBounds="False">
+                        <TextBlock Text="&#xE74D;"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="78"
+                                   FontWeight="Normal"
+                                   Foreground="{DynamicResource ShellRibbonForegroundBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextOptions.TextRenderingMode="ClearType"
+                                   SnapsToDevicePixels="True"/>
                     </Grid>
                 </Button>
             </Canvas>
