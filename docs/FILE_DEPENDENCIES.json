@@ -6545,9 +6545,9 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 92544,
+      "bytes": 94394,
       "lines": 1850,
-      "sha256": "ec22fe0bb2e56dd3c5828bf2b69340803aad1f70acbd22dc9d3c6cd4e2b0ac0b",
+      "sha256": "5fdb1848d4199a8f7255402d05a1136a850d39bc86ca931752faa26c853bca71",
       "git_blob": "7fb9199107b3608bb69c78948a8661d0031b107d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
