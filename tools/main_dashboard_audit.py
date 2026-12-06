@@ -110,9 +110,10 @@ check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today"
 check("ten insight categories persist per company/user",
       len(re.findall(r'Dashboard\.Fact\.\{key\}', code)) >= 1 and
       "WinPref.SaveValue" in code and "WinPref.LoadValue" in code)
-check("insight cards are filtered by the selected topics",
-      "foreach (var (key, titleKey, fallback) in categories)" in code and
-      "if (LoadFactFilter(key, true))" in code)
+check("insight cards are filtered and limited to three daily topics",
+      "var selected = categories.Where(item => LoadFactFilter(item.Key, true)).ToArray();" in code and
+      "var visibleCount = Math.Min(3, selected.Length);" in code and
+      "selected[(startIndex + i) % selected.Length]" in code)
 
 missing_routes = [key for key in report_keys if f'"{key}"' not in routes]
 check("all selectable reports have central routes", not missing_routes, ", ".join(missing_routes))
