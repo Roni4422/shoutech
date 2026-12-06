@@ -193,6 +193,13 @@ check("all offline help headings are navigable by the Help window",
       not re.search(r"^#{4,} ", help_doc, re.M) and
       len(re.findall(r"^#{1,3} ", help_doc, re.M)) >= 45)
 
+check("F1 help maps common windows to matching knowledge chapters",
+      all(key in (ROOT / "app" / "Views" / "HelpWin.cs").read_text(encoding="utf-8")
+          for key in ("CoaWin", "JrnWin", "BankRecWin", "MatCard",
+                      "PurRqW", "RepCard", "ResolveTopicSection")) and
+      "Purchasing and supplier settlement" in
+          (ROOT / "app" / "Views" / "HelpWin.cs").read_text(encoding="utf-8"))
+
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
 
