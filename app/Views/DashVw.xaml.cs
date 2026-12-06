@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Media3D;
 using ShouTech.App.Common;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
@@ -375,52 +376,55 @@ namespace ShouTech.App.Views.Modules
         private void RefreshClock()
         {
             var now = DateTime.Now;
-            AnimateClockDigit(ClockHours, now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture));
-            AnimateClockDigit(ClockMinutes, now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture));
-            AnimateClockDigit(ClockSeconds, now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture));
+            AnimateFlipCard(ClockHoursTop, ClockHoursBottom, ClockHoursFlap, ClockHoursProjection,
+                now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture));
+            AnimateFlipCard(ClockMinutesTop, ClockMinutesBottom, ClockMinutesFlap, ClockMinutesProjection,
+                now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture));
+            AnimateFlipCard(ClockSecondsTop, ClockSecondsBottom, ClockSecondsFlap, ClockSecondsProjection,
+                now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture));
             ClockDate.Text = AppFormat.FormatDate(now);
             if (_shownDate != DateTime.Today)
                 RefreshDailyFacts();
         }
 
-        private static void AnimateClockDigit(TextBlock digit, string value)
+        private static void AnimateFlipCard(
+            TextBlock upper,
+            TextBlock lower,
+            Border flap,
+            PlaneProjection projection,
+            string value)
         {
-            if (digit.Text == value)
+            if (upper.Text == value)
                 return;
 
-            if (digit.RenderTransform is not ScaleTransform scale)
-            {
-                scale = new ScaleTransform(1, 1);
-                digit.RenderTransform = scale;
-                digit.RenderTransformOrigin = new Point(0.5, 0.5);
-            }
+            if (flap.Child is not TextBlock flapText)
+                return;
 
-            var fold = new DoubleAnimation
+            flapText.Text = upper.Text;
+            projection.RotationX = 0;
+            var flip = new DoubleAnimation
             {
-                From = 1,
-                To = 0,
-                Duration = TimeSpan.FromMilliseconds(105),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+                From = 0,
+                To = -88,
+                Duration = TimeSpan.FromMilliseconds(260),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
             };
-            fold.Completed += (_, _) =>
+
+            flip.Completed += (_, _) =>
             {
-                digit.Text = value;
-                var unfold = new DoubleAnimation
-                {
-                    From = 0,
-                    To = 1,
-                    Duration = TimeSpan.FromMilliseconds(135),
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-                };
-                scale.BeginAnimation(
-                    ScaleTransform.ScaleYProperty,
-                    unfold,
+                upper.Text = value;
+                lower.Text = value;
+                flapText.Text = value;
+                projection.BeginAnimation(
+                    PlaneProjection.RotationXProperty,
+                    null,
                     HandoffBehavior.SnapshotAndReplace);
+                projection.RotationX = 0;
             };
 
-            scale.BeginAnimation(
-                ScaleTransform.ScaleYProperty,
-                fold,
+            projection.BeginAnimation(
+                PlaneProjection.RotationXProperty,
+                flip,
                 HandoffBehavior.SnapshotAndReplace);
         }
 
