@@ -382,6 +382,39 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         totals.Children.Add(customerTitle);
         _customerCode.ToolTip = "Customer code (blank = walk-in)";
         _customerCode.LostFocus += (_, _) => { ResolveCustomer(); PublishInfoSelection(); };
+        _ = new LookupSuggest<ShouTech.Domain.Entities.Party>(
+            _customerCode,
+            async query =>
+            {
+                if (!AppHost.Permissions.Has(PermCat.Customers.View))
+                    return Array.Empty<ShouTech.Domain.Entities.Party>();
+                var service = AppHost.MasterCards;
+                if (service is null)
+                    return Array.Empty<ShouTech.Domain.Entities.Party>();
+                var rows = await service.SearchPartiesAsync(
+                    AppState.CurrentCompanyCode ?? string.Empty,
+                    ShouTech.Domain.Entities.PartyKinds.Customer,
+                    query);
+                var terminal = PosTermRepo.FindByCode(_terminal);
+                if (string.IsNullOrWhiteSpace(terminal?.CustomerGroupCode))
+                    return rows;
+                return rows.Where(p =>
+                    string.Equals(p.Code, terminal.DefaultCustomerCode, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(PosTermRepo.PartyGroupCodeOf(p.Code), terminal.CustomerGroupCode, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            },
+            party =>
+            {
+                var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrWhiteSpace(party.NameAr) ? party.NameAr : party.NameEn;
+                return $"{name}  |  {party.Code}  |  {party.Phone}";
+            },
+            party =>
+            {
+                _customerCode.Text = party.Code;
+                ResolveCustomer();
+                PublishInfoSelection();
+            });
         totals.Children.Add(_customerCode);
         totals.Children.Add(_customerName);
         var rule = new Border { Height = 1, Background = PosBorderBrush, Margin = new Thickness(0, 13, 0, 13) }; totals.Children.Add(rule);
