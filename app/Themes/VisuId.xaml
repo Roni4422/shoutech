@@ -2648,6 +2648,7 @@
                             <!-- Title bar -->
 
                             <Border
+                                x:Name="PART_TitleBarSurface"
                                 Grid.Row="0"
                                 Background="{DynamicResource ChromeBackgroundBrush}"
                                 BorderBrush="{DynamicResource ChromeBorderBrush}"
@@ -2811,6 +2812,16 @@
                     <!-- Window state -->
 
                     <ControlTemplate.Triggers>
+
+                        <!-- Match Windows title-bar active/inactive visual states. -->
+                        <Trigger
+                            Property="IsActive"
+                            Value="False">
+                            <Setter
+                                TargetName="PART_TitleBarSurface"
+                                Property="Opacity"
+                                Value="0.72"/>
+                        </Trigger>
 
                         <Trigger
                             Property="WindowState"

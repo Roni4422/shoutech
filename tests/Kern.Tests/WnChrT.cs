@@ -42,6 +42,31 @@ public sealed class WindowChromeMetricsT
         Assert.Contains("\\uE923", mainCode, StringComparison.Ordinal);
         Assert.Contains("\\uE922", mainCode, StringComparison.Ordinal);
 
+        var appXaml = XDocument.Load(Path.Combine(root, "App.xaml"));
+        var mainChromeStyle = appXaml.Descendants()
+            .Single(element => (string?)element.Attribute(x + "Key") == "WindowChromeBarStyle");
+        Assert.Contains(mainChromeStyle.Descendants(), element =>
+            element.Name.LocalName == "DataTrigger" &&
+            (string?)element.Attribute("Value") == "False");
+        Assert.Contains(mainChromeStyle.Descendants(), element =>
+            element.Name.LocalName == "Setter" &&
+            (string?)element.Attribute("Property") == "Opacity" &&
+            (string?)element.Attribute("Value") == "0.72");
+
+        var mainChromeBar = mainWindow.Descendants()
+            .Single(element => (string?)element.Attribute(x + "Name") == "WindowChromeBar");
+        Assert.Equal("{StaticResource WindowChromeBarStyle}", (string?)mainChromeBar.Attribute("Style"));
+
+        var inactiveWindowTrigger = visual.Descendants()
+            .Single(element => element.Name.LocalName == "Trigger" &&
+                (string?)element.Attribute("Property") == "IsActive" &&
+                (string?)element.Attribute("Value") == "False");
+        Assert.Contains(inactiveWindowTrigger.Elements(), element =>
+            element.Name.LocalName == "Setter" &&
+            (string?)element.Attribute("TargetName") == "PART_TitleBarSurface" &&
+            (string?)element.Attribute("Property") == "Opacity" &&
+            (string?)element.Attribute("Value") == "0.72");
+
         var visualText = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
         Assert.Contains("&#xE921;", visualText, StringComparison.Ordinal);
         Assert.Contains("&#xE922;", visualText, StringComparison.Ordinal);

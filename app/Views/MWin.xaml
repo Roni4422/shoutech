@@ -113,6 +113,7 @@
                 <Grid x:Name="WindowChromeBar"
                       Height="40"
                       FlowDirection="LeftToRight"
+                      Style="{StaticResource WindowChromeBarStyle}"
                       HorizontalAlignment="Stretch"
                       Background="{DynamicResource ChromeBackgroundBrush}"
                       shell:WindowChrome.IsHitTestVisibleInChrome="True"
