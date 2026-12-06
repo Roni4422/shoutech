@@ -97,7 +97,7 @@ if root is not None:
           'Grid x:Name="DashboardCanvas"' in xaml and
           xaml.count('FlowDirection="{DynamicResource AppFlowDirection}"') >= 3)
     check("flip clock uses shared theme tokens",
-          all(token in xaml for token in ("ShellRibbonBackgroundBrush", "ShellRibbonForegroundBrush", "ShellContentBorderBrush")) and
+          all(token in xaml for token in ("ShellStatusBarBackgroundBrush", "ShellRibbonForegroundBrush", "ShellContentBorderBrush")) and
           not re.search(r'#[0-9A-Fa-f]{6,8}\\b', xaml))
     check("old dashboard counters removed",
           all(old not in xaml for old in ("CustomersCount", "ProductsCount", "PendingCount")))
