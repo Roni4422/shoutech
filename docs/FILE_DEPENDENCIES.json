@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1d0bdc8418e2015873b49bbb0a232fef94e6fb98",
+  "generated_from_commit": "2b4d48a53c591fd4ca27eca8165a076ae8353dd3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -665,10 +665,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 67045,
-      "lines": 1363,
-      "sha256": "987a8444e4baf97b489c6d197a505590dcb072fd719882b86ff3f0b995b82c3a",
-      "git_blob": "4641cfd21a6cc8052505e2d3ca5bf35be9db71c4",
+      "bytes": 67981,
+      "lines": 1376,
+      "sha256": "8e65dc20f922189024e94b4c0ecd7e6db1d470d01e99d4fcf7592bd4f8d8fc98",
+      "git_blob": "bc38ac3b535eda81bd98163c8d29ea72ae0cc75f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
@@ -985,10 +985,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 358963,
-      "lines": 6215,
-      "sha256": "acf83e0dd79016f9aee44ea7ecb80de98ab3c371fbaf6500bd94e683bbcce09a",
-      "git_blob": "8bb5b1f49b9651ee457fec7fc397ef0191519d94",
+      "bytes": 360076,
+      "lines": 6234,
+      "sha256": "2adec83940903b09386c96203b4376d0df3806359d66214399bcc73f7cb953f5",
+      "git_blob": "8f59f3bedc83d0399af8931e4c3e9b82543fa7b3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -6415,10 +6415,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 16302,
-      "lines": 368,
-      "sha256": "8f04775be8d54bbe0353c0e3826b990a39402621b4e6cd6e518d763d619fb90e",
-      "git_blob": "9bb1bb4a62025d27e0addb0e95c1f6325eafbbd7",
+      "bytes": 16466,
+      "lines": 370,
+      "sha256": "332ca2cf1ee2a5bce8e5a3f6d5dfbb458946194b359800341d20e94ebeaabb1e",
+      "git_blob": "a2f159f3a80dd2674f05b402de0d3ceada4518a1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
@@ -6545,10 +6545,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 94394,
-      "lines": 1850,
-      "sha256": "5fdb1848d4199a8f7255402d05a1136a850d39bc86ca931752faa26c853bca71",
-      "git_blob": "7fb9199107b3608bb69c78948a8661d0031b107d",
+      "bytes": 95685,
+      "lines": 1874,
+      "sha256": "f415c15898739097eb01582db023704a917d0d39a32401bf5b9acda4d9e82243",
+      "git_blob": "dfad91114a79bc67116f0033174dfdc5dfae1fe2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
