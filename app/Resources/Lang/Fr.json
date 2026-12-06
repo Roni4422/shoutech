@@ -5843,6 +5843,21 @@
     "Program4": "Chaque société utilise le fournisseur SQLite ou PostgreSQL qui lui est affecté ; la conversion est assurée par l’utilitaire séparé StDbConv.",
     "Program5": "Le tableau de bord propose huit raccourcis de rapports personnalisables, enregistrés séparément pour chaque société et utilisateur.",
     "Program6": "L’arabe utilise une disposition de droite à gauche ; l’anglais, le français et le turc utilisent une disposition de gauche à droite.",
-    "Program7": "Les dispositions des fenêtres et les choix de rapports sont enregistrés séparément pour chaque société et utilisateur."
+    "Program7": "Les dispositions des fenêtres et les choix de rapports sont enregistrés séparément pour chaque société et utilisateur.",
+    "FactsSettingsTitle": "Afficher des informations sur",
+    "FactsSettingsTip": "Personnaliser les informations du jour",
+    "FactFinance": "Finance et comptabilité",
+    "FactMarkets": "Marchés boursiers",
+    "FactStandards": "Normes internationales",
+    "FactProgram": "Programme ShouTech",
+    "MarketsTitle": "MARCHÉS BOURSIERS",
+    "StandardsTitle": "NORMES COMPTABLES INTERNATIONALES",
+    "Standard1": "IAS 1 définit les exigences générales de présentation des états financiers, leur structure et leur contenu minimal.",
+    "Standard2": "IAS 2 impose d’évaluer les stocks au plus faible du coût et de la valeur nette de réalisation.",
+    "Standard3": "IFRS 15 établit un modèle en cinq étapes pour comptabiliser les produits des contrats avec les clients.",
+    "Standard4": "IFRS 16 impose généralement au preneur de comptabiliser les actifs et passifs locatifs au bilan.",
+    "Standard5": "IAS 7 classe les flux de trésorerie en activités opérationnelles, d’investissement et de financement.",
+    "Standard6": "IFRS 9 comprend un modèle de pertes de crédit attendues pour les actifs financiers concernés.",
+    "Standard7": "IAS 21 traite des effets des variations des cours de change."
   }
 }
