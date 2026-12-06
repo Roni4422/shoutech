@@ -639,7 +639,8 @@ internal static class AccRepo
             var isLegacyCashLabel = string.Equals(text.Trim(), "Cash Account", StringComparison.OrdinalIgnoreCase);
             var isLegacyBankLabel = string.Equals(text.Trim(), "Bank Account", StringComparison.OrdinalIgnoreCase);
             var postable = LoadAll()
-                .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(a.Status, "Active", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
             if (isLegacyCashLabel || isLegacyBankLabel)
