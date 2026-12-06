@@ -105,6 +105,36 @@ public class CoaUnificationTests
     }
 
     [Fact]
+    public async Task SettlementAccountDefaults_ResolveFromThePersistedCompanyChart()
+    {
+        using var db = await SeededCompanyAsync();
+
+        var cash = AccRepo.ResolveCashAccount();
+        var bank = AccRepo.ResolveBankAccount();
+
+        Assert.NotNull(cash);
+        Assert.NotNull(bank);
+        Assert.Equal("131", cash!.Code);
+        Assert.Equal("132", bank!.Code);
+        Assert.StartsWith("131 - ", AccRepo.FormatAccountDisplay(cash));
+        Assert.StartsWith("132 - ", AccRepo.FormatAccountDisplay(bank));
+    }
+
+    [Fact]
+    public async Task SettlementAccountDefaults_FallBackToNamesWhenTemplateCodesAreAbsent()
+    {
+        using var db = await SeededCompanyAsync();
+
+        AccRepo.Delete(AccRepo.LoadAll().Single(x => x.Code == "131"));
+        AccRepo.Delete(AccRepo.LoadAll().Single(x => x.Code == "132"));
+        Seed("139", "13", "Cash Till", "Postable");
+        Seed("133", "13", "Bank Current", "Postable");
+
+        Assert.Equal("139", AccRepo.ResolveCashAccount()?.Code);
+        Assert.Equal("133", AccRepo.ResolveBankAccount()?.Code);
+    }
+
+    [Fact]
     public async Task AccRecBalances_AreComputedFromPostedLines_NotStored()
     {
         using var db = await SeededCompanyAsync();
