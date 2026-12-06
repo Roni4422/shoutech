@@ -138,7 +138,7 @@ TARGET_RE = re.compile(r'TargetType="(?:\{x:Type )?(\w+)\}?"')
 REQUIRED_STYLES = {
     "VisuTextStyle": "FieldTextAlignment",
     "VisuLabelStyle": "FieldContentAlignment",
-    "VisuTextBlockLabelStyle": "FieldTextAlignment",
+    "VisuTextBlockLabelStyle": "FormLabelTextAlignment",
     "VisuTextBoxStyle": "FieldTextAlignment",
     "VisuPasswordBoxStyle": "FieldContentAlignment",
     "VisuComboBoxStyle": "FieldContentAlignment",
@@ -170,7 +170,7 @@ TEXT_STYLE_TARGETS = {
 }
 
 ALIGNMENT_TOKENS = (
-    "FieldTextAlignment", "FieldContentAlignment",
+    "FieldTextAlignment", "FormLabelTextAlignment", "FieldContentAlignment",
     "GridHeaderTextAlignment", "GridCellTextAlignment",
 )
 
