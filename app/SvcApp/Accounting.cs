@@ -483,7 +483,7 @@ internal static class AccRepo
         if (account is null) return string.Empty;
         var isArabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
         string? name;
-        if (isArabic && !string.IsNullOrWhiteSpace(account.Name) && account.Name.Any(ch => ch >= '\u0600' && ch <= '\u06FF'))
+        if (isArabic && !string.IsNullOrWhiteSpace(account.Name) && account.Name.Any(ch => (int)ch >= 0x0600 && (int)ch <= 0x06FF))
         {
             name = account.Name;
         }
