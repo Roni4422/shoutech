@@ -23,11 +23,50 @@
                 <StackPanel HorizontalAlignment="Center">
                     <TextBlock x:Name="ClockCaption" Text="LOCAL TIME" Foreground="{DynamicResource ShellRibbonForegroundBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,7"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" FlowDirection="LeftToRight">
-                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="6" Width="54" Padding="3,7"><Grid><TextBlock x:Name="ClockHours" Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center"/><Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center"/></Grid></Border>
+                        <Grid x:Name="ClockHoursCard" Width="54" Height="58" ClipToBounds="False">
+                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Border Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True">
+                                <TextBlock x:Name="ClockHoursTop" Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="30" Margin="0,0,0,-7"/>
+                            </Border>
+                            <Border Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True">
+                                <TextBlock x:Name="ClockHoursBottom" Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="30" Margin="0,-7,0,0"/>
+                            </Border>
+                            <Border x:Name="ClockHoursFlap" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True" Panel.ZIndex="2">
+                                <TextBlock Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="30" Margin="0,0,0,-7"/>
+                                <Border.Projection><PlaneProjection x:Name="ClockHoursProjection" CenterOfRotationY="1"/></Border.Projection>
+                            </Border>
+                            <Border Grid.RowSpan="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ShellContentBorderBrush}" Panel.ZIndex="3"/>
+                        </Grid>
                         <TextBlock Text=":" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="1,0"/>
-                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="6" Width="48" Padding="3,6"><Grid><TextBlock x:Name="ClockMinutes" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center"/><Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center"/></Grid></Border>
+                        <Grid x:Name="ClockMinutesCard" Width="48" Height="58" ClipToBounds="False">
+                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Border Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True">
+                                <TextBlock x:Name="ClockMinutesTop" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
+                            </Border>
+                            <Border Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True">
+                                <TextBlock x:Name="ClockMinutesBottom" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="25" Margin="0,-6,0,0"/>
+                            </Border>
+                            <Border x:Name="ClockMinutesFlap" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True" Panel.ZIndex="2">
+                                <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
+                                <Border.Projection><PlaneProjection x:Name="ClockMinutesProjection" CenterOfRotationY="1"/></Border.Projection>
+                            </Border>
+                            <Border Grid.RowSpan="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ShellContentBorderBrush}" Panel.ZIndex="3"/>
+                        </Grid>
                         <TextBlock Text=":" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="1,0"/>
-                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="6" Width="48" Padding="3,6"><Grid><TextBlock x:Name="ClockSeconds" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center"/><Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center"/></Grid></Border>
+                        <Grid x:Name="ClockSecondsCard" Width="48" Height="58" ClipToBounds="False">
+                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Border Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True">
+                                <TextBlock x:Name="ClockSecondsTop" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
+                            </Border>
+                            <Border Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True">
+                                <TextBlock x:Name="ClockSecondsBottom" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="25" Margin="0,-6,0,0"/>
+                            </Border>
+                            <Border x:Name="ClockSecondsFlap" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True" Panel.ZIndex="2">
+                                <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
+                                <Border.Projection><PlaneProjection x:Name="ClockSecondsProjection" CenterOfRotationY="1"/></Border.Projection>
+                            </Border>
+                            <Border Grid.RowSpan="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ShellContentBorderBrush}" Panel.ZIndex="3"/>
+                        </Grid>
                     </StackPanel>
                     <TextBlock x:Name="ClockDate" Text=" " Foreground="{DynamicResource ShellRibbonForegroundBrush}" FontSize="12" HorizontalAlignment="Center" Margin="0,7,0,0"/>
                 </StackPanel>
