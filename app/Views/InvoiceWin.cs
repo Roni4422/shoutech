@@ -2247,23 +2247,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
     }
 
-    internal static IReadOnlyList<MatUnitRow> ReadMaterialUnitRows(MatRepo.MatRec material)
-    {
-        if (string.IsNullOrWhiteSpace(material.UnitsJson))
-            return Array.Empty<MatUnitRow>();
-        try
-        {
-            return System.Text.Json.JsonSerializer.Deserialize<List<MatUnitRow>>(material.UnitsJson)
-                ?? new List<MatUnitRow>();
-        }
-        catch (System.Text.Json.JsonException ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "InvoiceWin.ReadMaterialUnitRows");
-            return Array.Empty<MatUnitRow>();
-        }
-    }
-
-    private decimal FindUnitPrice(MatRepo.MatRec material, string unit, MatUnitRow? unitRow = null)
+        private decimal FindUnitPrice(MatRepo.MatRec material, string unit, MatUnitRow? unitRow = null)
     {
         var levels = _doc.IsSalesSide
             ? new[] { "Customer", "Sale", "Retail", "Special", "Wholesale", "HalfWholesale", "Distributor", "Export", "Online" }
