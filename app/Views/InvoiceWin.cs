@@ -3707,6 +3707,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             ResolveParty();
+            if (!EnsureCreditCustomer()) return;
             var doc = CaptureDoc();
             if (doc.DocId <= 0) InvRepo.SaveDraft(doc);
             // Batch/serial capture (Phase B 054): tracked lines are
