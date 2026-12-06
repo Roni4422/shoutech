@@ -554,10 +554,24 @@ internal static class AccRepo
         try
         {
             var needle = LookupSearch.Normalize(text);
-            var displayCode = text.Split(new[] { " - " }, 2, StringSplitOptions.None)[0].Trim();
+            var separatorIndex = text.IndexOf(" - ", StringComparison.Ordinal);
+            var displayCode = separatorIndex >= 0 ? text[..separatorIndex].Trim() : text.Trim();
+            var isLegacyCashLabel = string.Equals(text.Trim(), "Cash Account", StringComparison.OrdinalIgnoreCase);
+            var isLegacyBankLabel = string.Equals(text.Trim(), "Bank Account", StringComparison.OrdinalIgnoreCase);
             var postable = LoadAll()
                 .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
                 .ToList();
+
+            if (isLegacyCashLabel || isLegacyBankLabel)
+            {
+                var legacyDisplay = isLegacyCashLabel ? ResolveCashAccount() : ResolveBankAccount();
+                var legacySeparator = legacyDisplay.IndexOf(" - ", StringComparison.Ordinal);
+                var legacyCode = legacySeparator >= 0 ? legacyDisplay[..legacySeparator].Trim() : legacyDisplay.Trim();
+                var legacyAccount = postable.FirstOrDefault(a =>
+                    string.Equals(a.Code, legacyCode, StringComparison.OrdinalIgnoreCase));
+                if (legacyAccount is not null)
+                    return new AccountMatch(AccountMatchKind.Exact, legacyAccount, 1);
+            }
 
             var exactByDisplayCode = postable.Where(a =>
                 string.Equals(a.Code, displayCode, StringComparison.OrdinalIgnoreCase)).ToList();
