@@ -1393,7 +1393,7 @@
 
         <Setter
             Property="Padding"
-            Value="3,0"/>
+            Value="2,0"/>
 
         <Setter
             Property="VerticalContentAlignment"
@@ -1524,7 +1524,7 @@
 
         <Setter
             Property="Padding"
-            Value="3,0"/>
+            Value="2,0"/>
 
         <Setter
             Property="VerticalContentAlignment"
@@ -2000,14 +2000,14 @@
             <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource VisuTextBoxStyle}">
                 <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
                 <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
-                <Setter Property="Padding" Value="3,0"/>
+                <Setter Property="Padding" Value="1,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
             </Style>
             <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}">
                 <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
                 <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
-                <Setter Property="Padding" Value="3,0"/>
+                <Setter Property="Padding" Value="1,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
             </Style>
@@ -2103,7 +2103,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamilyStrong}"/>
         <Setter Property="FontSize" Value="{DynamicResource TitleFontSize}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Padding" Value="6,1"/>
+        <Setter Property="Padding" Value="3,0"/>
         <Setter Property="BorderBrush" Value="{DynamicResource TableHeaderBorderBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,1,1"/>
         <Setter Property="HorizontalContentAlignment" Value="{DynamicResource FieldContentAlignment}"/>
@@ -2190,7 +2190,7 @@
     </Style>
 
     <Style x:Key="VisuDataGridCellStyle" TargetType="{x:Type DataGridCell}">
-        <Setter Property="Padding" Value="3,0"/>
+        <Setter Property="Padding" Value="2,0"/>
         <Setter Property="BorderThickness" Value="0,0,1,0"/>
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -3149,7 +3149,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
-        <Setter Property="Padding" Value="3,0,1,0"/>
+        <Setter Property="Padding" Value="2,0,2,0"/>
         <Setter Property="HorizontalContentAlignment" Value="{DynamicResource FieldContentAlignment}"/>
         <Setter Property="CalendarStyle" Value="{StaticResource Win11CalendarStyle}"/>
         <Setter Property="Validation.ErrorTemplate" Value="{StaticResource VisuValidationErrorTemplate}"/>
