@@ -377,7 +377,6 @@ namespace ShouTech.App.Views.Modules
             if (digit.Text == value)
                 return;
 
-            digit.Text = value;
             if (digit.RenderTransform is not ScaleTransform scale)
             {
                 scale = new ScaleTransform(1, 1);
@@ -385,15 +384,32 @@ namespace ShouTech.App.Views.Modules
                 digit.RenderTransformOrigin = new Point(0.5, 0.5);
             }
 
+            var fold = new DoubleAnimation
+            {
+                From = 1,
+                To = 0,
+                Duration = TimeSpan.FromMilliseconds(105),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+            };
+            fold.Completed += (_, _) =>
+            {
+                digit.Text = value;
+                var unfold = new DoubleAnimation
+                {
+                    From = 0,
+                    To = 1,
+                    Duration = TimeSpan.FromMilliseconds(135),
+                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+                };
+                scale.BeginAnimation(
+                    ScaleTransform.ScaleYProperty,
+                    unfold,
+                    HandoffBehavior.SnapshotAndReplace);
+            };
+
             scale.BeginAnimation(
                 ScaleTransform.ScaleYProperty,
-                new DoubleAnimation
-                {
-                    From = 0.78,
-                    To = 1,
-                    Duration = TimeSpan.FromMilliseconds(180),
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-                },
+                fold,
                 HandoffBehavior.SnapshotAndReplace);
         }
 
