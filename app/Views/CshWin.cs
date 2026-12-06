@@ -108,6 +108,8 @@ public sealed class CshWin : BaseWin, IWindowMode
         _kind = kind;
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
         _store = store ?? throw new ArgumentNullException(nameof(store));
+        var cashDisplay = AccRepo.ResolveCashAccount();
+        _txtBox.Text = AccRepo.MatchAccount(cashDisplay).Account?.Code ?? string.Empty;
         Width = 920;
         Height = 580;
         MinWidth = 660;
@@ -402,8 +404,6 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtDocNo.Text = AllocateVoucherNumber();
         _txtDocNo.IsReadOnly = true;
         _dtDate.SelectedDate = DateTime.Today;
-        var cashDisplay = AccRepo.ResolveCashAccount();
-        _txtBox.Text = AccRepo.MatchAccount(cashDisplay).Account?.Code ?? string.Empty;
         _txtParty.Text = string.Empty;
         _txtPartyCode.Text = string.Empty;
         _chkAdvance.IsChecked = false;
