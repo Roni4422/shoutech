@@ -5876,6 +5876,8 @@
     "Analysis1": "Comparez les résultats réels au budget et aux périodes précédentes, puis examinez les écarts significatifs.",
     "Cost1": "Séparez les coûts directs et indirects avant de choisir une base de répartition juste et cohérente.",
     "Inventory1": "Rapprochez les quantités physiques des quantités enregistrées et analysez chaque écart avant de valider un ajustement.",
-    "Audit1": "Une piste d’audit fiable consigne l’utilisateur, l’horodatage, les valeurs modifiées et le motif de chaque changement important."
+    "Audit1": "Une piste d’audit fiable consigne l’utilisateur, l’horodatage, les valeurs modifiées et le motif de chaque changement important.",
+    "ReportsSettingsTitle": "Personnaliser les raccourcis des rapports",
+    "ReportsSettingsTip": "Choisissez les rapports affichés sur le tableau de bord"
   }
 }
