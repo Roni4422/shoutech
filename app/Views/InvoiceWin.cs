@@ -742,7 +742,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var pick = CoaWin.ShowPicker(this, text);
         if (pick is not null)
         {
-            var selected = AccRepo.MatchAccount(pick.DisplayName).Account;
+            var selected = AccRepo.MatchAccount(pick.Code).Account;
             field.Text = selected is not null
                 ? AccRepo.FormatAccountDisplay(selected)
                 : pick.DisplayName;
