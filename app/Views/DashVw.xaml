@@ -9,7 +9,7 @@
           d:DesignWidth="1100"
           FlowDirection="{DynamicResource AppFlowDirection}">
 
-    <Grid Margin="18" FlowDirection="LeftToRight">
+    <Grid Margin="18" FlowDirection="LeftToRight" ClipToBounds="True">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="1*"/>
             <ColumnDefinition Width="2*"/>
@@ -35,7 +35,7 @@
                 <TextBlock x:Name="FactsDisclaimer" Text="Educational information — not live market prices" FontSize="9" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap"/>
             </StackPanel>
             <ItemsControl x:Name="FactsList" Grid.Row="2">
-                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate><DataTemplate>
                     <Border Background="{DynamicResource ModuleCardBackgroundBrush}" BorderBrush="{DynamicResource ModuleCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="2,3">
                         <StackPanel>
