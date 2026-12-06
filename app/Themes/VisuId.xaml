@@ -321,7 +321,7 @@
     <Thickness x:Key="MarginFormLabel">0,0,0,2</Thickness>
     <Thickness x:Key="MarginFormField">0,0,0,2</Thickness>
     <System:Double x:Key="WindowChromeButtonHeight">36</System:Double>
-    <System:Double x:Key="WindowChromeButtonFontSize">16</System:Double>
+    <System:Double x:Key="WindowChromeButtonFontSize">24</System:Double>
     <System:Double x:Key="IconButtonFontSize">14</System:Double>
     <System:Double x:Key="TableHeaderHeight">22</System:Double>
     <System:Double x:Key="TableRowHeight">20</System:Double>
