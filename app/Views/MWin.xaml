@@ -939,7 +939,7 @@
                                    SnapsToDevicePixels="True"/>
                     </Grid>
                 </Button>
-            </Canvas>   </Canvas>
+            </Canvas>
         </Grid>
     </Border>
 </ribbon:RibbonWindow>
