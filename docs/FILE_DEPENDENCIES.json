@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "cdcea0b30ffcd38341615d76b5133ed5caa193cc",
+  "generated_from_commit": "59992f2119e8068cdb12a35ee883c1f6475e5eee",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -45,10 +45,10 @@
     },
     {
       "path": ".github/workflows/ui-scaling-ci.yml",
-      "bytes": 3456,
-      "lines": 84,
-      "sha256": "629f1aa96afbfc051a5d2ebc17806a88bb0854368d9f560d73ecd1d99f5dc429",
-      "git_blob": "64525dbbb5ec7916371ffe87d9e5e07c849dcc75",
+      "bytes": 3939,
+      "lines": 93,
+      "sha256": "61056894949257d81ee055081d333acbe27575c2a428292b98b456596a1a50a3",
+      "git_blob": "9db89e4074eccc69c130248c624018e058183962",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -3884,16 +3884,6 @@
       "description": "Documentation: ShouTech ERP — Naming and Abbreviation Reference"
     },
     {
-      "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 651797,
-      "lines": 15241,
-      "sha256": "1763ed669556cc7a290d3e3a57401b37200bdfb7163120a3feff0192344cf94a",
-      "git_blob": "9d78c2b95561edd56165947cf642ae43974292b1",
-      "role": "Structured configuration, localization, or data",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Structured configuration, localization, or data"
-    },
-    {
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
@@ -3902,16 +3892,6 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
-    },
-    {
-      "path": "docs/FILE_INDEX.md",
-      "bytes": 225772,
-      "lines": 885,
-      "sha256": "aac6fbd67a3500b7c58c9d061b9dbedb535557453d43cae5cdd5369e344392f9",
-      "git_blob": "c05be3dcdcff0b7b71237c1e2fd55761108b93f5",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
@@ -7245,10 +7225,10 @@
     },
     {
       "path": "tools/gen_index.py",
-      "bytes": 12869,
-      "lines": 235,
-      "sha256": "a089efb4b0af5f854fe55062c983705bea8c223ca4b16a16070a1082e5323ec7",
-      "git_blob": "6cccb85c7892b7b056cbedf5d3b21ab403b2c52f",
+      "bytes": 13692,
+      "lines": 255,
+      "sha256": "4304543a583c3ccd978a62f92555b9904b121761f6b98e8a93269a7eeb777b35",
+      "git_blob": "1605eb1c9efa00c99c1b92bd2ae1a9c70d446754",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7759,7 +7739,6 @@
       "app/Views/MaintWin.cs",
       "dba/mig/postgresql/sys.sql",
       "dba/mig/sqlite/sys.sql",
-      "docs/FILE_INDEX.md",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tools/bundle_migrations.py",
       "tools/gen_index.py",
@@ -7771,9 +7750,7 @@
       "tools/StDbConv/StDbConv.csproj"
     ],
     ".github/workflows/repository-index.yml": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tools/gen_index.py",
       "tools/RepoG/RepoGraph.csproj"
@@ -7786,8 +7763,6 @@
       "app/UsrPref.cs",
       "app/Views/BaseWin.cs",
       "app/Views/OptWin.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tests/Kern.Tests/LangDirT.cs",
@@ -7797,8 +7772,6 @@
     ],
     ".github/workflows/windows-ci.yml": [
       "dev/LicCr/LicCr.csproj",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tools/audit_new_look.py",
       "tools/gen_index.py",
@@ -7825,7 +7798,6 @@
     "README.md": [
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
-      "docs/FILE_INDEX.md",
       "docs/STRUCTURE_AUDIT.md",
       "tests/Kern.Tests/Kern.Tests.csproj"
     ],
@@ -8053,8 +8025,6 @@
     "docs/ARCHITECTURE.md": [
       "cfg/appset.json",
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "src/App/App.csproj",
       "src/Dom/Dom.csproj",
@@ -8206,7 +8176,6 @@
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/LicCr.csproj",
       "dev/LicCr/MainW.xaml",
-      "docs/FILE_INDEX.md",
       "docs/IntlStd.md",
       "docs/ProcRef.md",
       "docs/TaxRoadmap.md",
@@ -8335,765 +8304,6 @@
       "tools/gen_index.py",
       "tools/migcheck.py"
     ],
-    "docs/FILE_DEPENDENCIES.json": [
-      "app/AppConfig.cs",
-      "app/BoolVisConv.cs",
-      "app/Code128.cs",
-      "app/Common.cs",
-      "app/CtxAct.cs",
-      "app/DocDesign.cs",
-      "app/GrdNav.cs",
-      "app/GrdTbB.cs",
-      "app/InvDoc.cs",
-      "app/LocRes/ErrorCatalog.cs",
-      "app/LocRes/Loc.cs",
-      "app/Resources/COA/american.shc",
-      "app/Resources/COA/coa_eu_us.json",
-      "app/Resources/COA/coa_jo.json",
-      "app/Resources/COA/coa_s.json",
-      "app/Resources/COA/coa_sa.json",
-      "app/Resources/COA/coa_sy.json",
-      "app/Resources/COA/continuous-inventory.shc",
-      "app/Resources/COA/empty.shc",
-      "app/Resources/COA/european.shc",
-      "app/Resources/COA/gulf.shc",
-      "app/Resources/COA/industrial.shc",
-      "app/Resources/COA/iraqi.shc",
-      "app/Resources/COA/job-orders.shc",
-      "app/Resources/COA/jordanian.shc",
-      "app/Resources/COA/Lang/Ar.json",
-      "app/Resources/COA/Lang/En.json",
-      "app/Resources/COA/Lang/Fr.json",
-      "app/Resources/COA/Lang/Tr.json",
-      "app/Resources/COA/lebanese.shc",
-      "app/Resources/COA/profit-centers.shc",
-      "app/Resources/COA/saudi.shc",
-      "app/Resources/COA/simple-french.shc",
-      "app/Resources/COA/simple.shc",
-      "app/Resources/COA/syrian.shc",
-      "app/Resources/COA/turkish.shc",
-      "app/Resources/Errors/Ar.json",
-      "app/Resources/Errors/En.json",
-      "app/Resources/Errors/Errors.json",
-      "app/Resources/Errors/Fr.json",
-      "app/Resources/Errors/Tr.json",
-      "app/Resources/Ico/ArchiveBin.png",
-      "app/Resources/Ico/logo.png",
-      "app/Resources/Ico/spl.png",
-      "app/Resources/Lang/Ar.json",
-      "app/Resources/Lang/En.json",
-      "app/Resources/Lang/Fr.json",
-      "app/Resources/Lang/Tr.json",
-      "app/RibModMap.cs",
-      "app/Rptng/FrmEng.cs",
-      "app/Rptng/InvTpl.cs",
-      "app/Rptng/LabelDesign.cs",
-      "app/Rptng/ReportModels.cs",
-      "app/Rptng/ReportRepo.cs",
-      "app/Rptng/RptDVM.cs",
-      "app/Rptng/RptRend.cs",
-      "app/SvcApp/Accounting.cs",
-      "app/SvcApp/ActCor.cs",
-      "app/SvcApp/Activation.cs",
-      "app/SvcApp/AppHost.cs",
-      "app/SvcApp/Auth.cs",
-      "app/SvcApp/Backup.cs",
-      "app/SvcApp/BatSrC.cs",
-      "app/SvcApp/BcdTplSvc.cs",
-      "app/SvcApp/CardStore.cs",
-      "app/SvcApp/CheckIn.cs",
-      "app/SvcApp/Company.cs",
-      "app/SvcApp/CoOptSvc.cs",
-      "app/SvcApp/CshDrS.cs",
-      "app/SvcApp/Data.cs",
-      "app/SvcApp/DateArw.cs",
-      "app/SvcApp/DocBinSvc.cs",
-      "app/SvcApp/DocSchema.cs",
-      "app/SvcApp/DsgFlS.cs",
-      "app/SvcApp/DtExG.cs",
-      "app/SvcApp/DtExS.cs",
-      "app/SvcApp/EinvSvc.cs",
-      "app/SvcApp/EinvXml.cs",
-      "app/SvcApp/Entitlements.cs",
-      "app/SvcApp/ErrorCatalog.cs",
-      "app/SvcApp/Fingerprint.cs",
-      "app/SvcApp/GridColumnKeys.cs",
-      "app/SvcApp/GridEngine.cs",
-      "app/SvcApp/GridLayoutBehavior.cs",
-      "app/SvcApp/GridSearchBehavior.cs",
-      "app/SvcApp/InfoSvc.cs",
-      "app/SvcApp/Inventory.cs",
-      "app/SvcApp/InvPrn.cs",
-      "app/SvcApp/InvRepo.cs",
-      "app/SvcApp/IServices.cs",
-      "app/SvcApp/License.cs",
-      "app/SvcApp/LicenseGate.cs",
-      "app/SvcApp/Localization.cs",
-      "app/SvcApp/LookupSearch.cs",
-      "app/SvcApp/MatGroupRepo.cs",
-      "app/SvcApp/ModuleMap.cs",
-      "app/SvcApp/NumWords.cs",
-      "app/SvcApp/Online.cs",
-      "app/SvcApp/PdfWrt.cs",
-      "app/SvcApp/Permissions.cs",
-      "app/SvcApp/PosPosting.cs",
-      "app/SvcApp/PosTermRepo.cs",
-      "app/SvcApp/PrCtR.cs",
-      "app/SvcApp/PrefReset.cs",
-      "app/SvcApp/PrintSetSvc.cs",
-      "app/SvcApp/PrnPg.cs",
-      "app/SvcApp/PtyLgS.cs",
-      "app/SvcApp/RbRpR.cs",
-      "app/SvcApp/RcyBnS.cs",
-      "app/SvcApp/RibbonNav.cs",
-      "app/SvcApp/Rpt.cs",
-      "app/SvcApp/RptNav.cs",
-      "app/SvcApp/SchMig.cs",
-      "app/SvcApp/Security.cs",
-      "app/SvcApp/SelfChk.cs",
-      "app/SvcApp/SeqSvc.cs",
-      "app/SvcApp/ShcTemp.cs",
-      "app/SvcApp/Shell.cs",
-      "app/SvcApp/ShellContext.cs",
-      "app/SvcApp/SrtRepo.cs",
-      "app/SvcApp/StkPost.cs",
-      "app/SvcApp/TaxEngine.cs",
-      "app/SvcApp/TaxSvc.cs",
-      "app/SvcApp/Trial.cs",
-      "app/SvcApp/TxRpS.cs",
-      "app/SvcApp/UiScaleSvc.cs",
-      "app/SvcApp/VisuId.cs",
-      "app/SvcApp/WarnGate.cs",
-      "app/SvcApp/Win11Chrome.cs",
-      "app/SvcApp/WinAct.cs",
-      "app/SvcApp/WinPref.cs",
-      "app/SvcApp/XlsxWrt.cs",
-      "app/SvcApp/XptCry.cs",
-      "app/SvcApp/XptServ.cs",
-      "app/Themes/ShMenu.xaml",
-      "app/Themes/ShRibn.xaml",
-      "app/Themes/VisuId.xaml",
-      "app/UsrPref.cs",
-      "app/Views/AccCard.xaml",
-      "app/Views/AccCard.xaml.cs",
-      "app/Views/AccCdP.xaml",
-      "app/Views/AccCdP.xaml.cs",
-      "app/Views/ActLgW.cs",
-      "app/Views/AddonsWin.cs",
-      "app/Views/AppState.cs",
-      "app/Views/AssetWin.cs",
-      "app/Views/BankRecWin.cs",
-      "app/Views/BarWin.cs",
-      "app/Views/BaseWin.cs",
-      "app/Views/BatSrW.cs",
-      "app/Views/BcdDesWin.cs",
-      "app/Views/BcdGenWin.cs",
-      "app/Views/BinWin.xaml",
-      "app/Views/BinWin.xaml.cs",
-      "app/Views/BkpWin.xaml",
-      "app/Views/BkpWin.xaml.cs",
-      "app/Views/BnkCard.cs",
-      "app/Views/BomWin.cs",
-      "app/Views/BudgetWin.cs",
-      "app/Views/CalcW.cs",
-      "app/Views/CashDrawer.cs",
-      "app/Views/CatWin.xaml",
-      "app/Views/CatWin.xaml.cs",
-      "app/Views/CcCard.cs",
-      "app/Views/CcListWin.cs",
-      "app/Views/ChgPwW.cs",
-      "app/Views/ChkWin.cs",
-      "app/Views/ChqListWin.cs",
-      "app/Views/ChqWin.cs",
-      "app/Views/CloAcW.cs",
-      "app/Views/CoaWin.xaml",
-      "app/Views/CoaWin.xaml.cs",
-      "app/Views/ColChW.xaml",
-      "app/Views/ColChW.xaml.cs",
-      "app/Views/ComIvW.cs",
-      "app/Views/CommWin.cs",
-      "app/Views/ComWin.xaml",
-      "app/Views/ComWin.xaml.cs",
-      "app/Views/ContractWin.cs",
-      "app/Views/CrmAcW.cs",
-      "app/Views/CrmCpW.cs",
-      "app/Views/CrmFunnelWin.cs",
-      "app/Views/CrmLeadWin.cs",
-      "app/Views/CrmOppWin.cs",
-      "app/Views/CrmPlW.cs",
-      "app/Views/CshWin.cs",
-      "app/Views/CstCard.cs",
-      "app/Views/CurCard.cs",
-      "app/Views/CusRpW.cs",
-      "app/Views/DashVw.xaml",
-      "app/Views/DashVw.xaml.cs",
-      "app/Views/DatWin.xaml",
-      "app/Views/DatWin.xaml.cs",
-      "app/Views/DefMgW.cs",
-      "app/Views/DelDsW.cs",
-      "app/Views/DocSearchWin.cs",
-      "app/Views/F2WinUi.cs",
-      "app/Views/FinAnW.cs",
-      "app/Views/GrniWin.cs",
-      "app/Views/GrpMgW.cs",
-      "app/Views/HelpWin.cs",
-      "app/Views/HrAtW.cs",
-      "app/Views/HrEmW.cs",
-      "app/Views/HrLeaveWin.cs",
-      "app/Views/HrOrgWins.cs",
-      "app/Views/HrPayrollWin.cs",
-      "app/Views/HrReports.cs",
-      "app/Views/HrStW.cs",
-      "app/Views/InfoWin.cs",
-      "app/Views/InsW.cs",
-      "app/Views/InvDesWin.cs",
-      "app/Views/InvoiceWin.cs",
-      "app/Views/JrnWin.cs",
-      "app/Views/Lang.xaml",
-      "app/Views/Lang.xaml.cs",
-      "app/Views/LangVM.cs",
-      "app/Views/LicenseWin.cs",
-      "app/Views/LogWin.xaml",
-      "app/Views/LogWin.xaml.cs",
-      "app/Views/LookupSuggest.cs",
-      "app/Views/LoyaltyWin.cs",
-      "app/Views/MaintWin.cs",
-      "app/Views/MatCard.xaml",
-      "app/Views/MatCard.xaml.cs",
-      "app/Views/MatMoveWin.cs",
-      "app/Views/MfgListWin.cs",
-      "app/Views/MfgOpsWin.cs",
-      "app/Views/MfgPlanWin.cs",
-      "app/Views/MfgWin.cs",
-      "app/Views/ModWsp.xaml",
-      "app/Views/ModWsp.xaml.cs",
-      "app/Views/MtDrW.xaml",
-      "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml",
-      "app/Views/MtGrW.xaml.cs",
-      "app/Views/MWin.xaml",
-      "app/Views/MWin.xaml.cs",
-      "app/Views/OptWin.cs",
-      "app/Views/OrdTrW.cs",
-      "app/Views/OrdWin.cs",
-      "app/Views/PayRecWin.cs",
-      "app/Views/PerClW.cs",
-      "app/Views/PermTplWin.cs",
-      "app/Views/PickWin.cs",
-      "app/Views/PosCoW.cs",
-      "app/Views/PosReturnWin.cs",
-      "app/Views/PosSalesWin.cs",
-      "app/Views/PosSeW.cs",
-      "app/Views/PosSyncWin.cs",
-      "app/Views/PosTermWin.cs",
-      "app/Views/PosWin.cs",
-      "app/Views/PriceListWin.cs",
-      "app/Views/PrmWin.xaml",
-      "app/Views/PrmWin.xaml.cs",
-      "app/Views/PrnDesWin.cs",
-      "app/Views/ProjWin.cs",
-      "app/Views/PtyMgW.cs",
-      "app/Views/PtySrW.cs",
-      "app/Views/PurAtW.cs",
-      "app/Views/PurLdW.cs",
-      "app/Views/PurMtW.cs",
-      "app/Views/PurRcR.cs",
-      "app/Views/PurRqW.cs",
-      "app/Views/PurRtW.cs",
-      "app/Views/QcAlertWin.cs",
-      "app/Views/QcInspectWin.cs",
-      "app/Views/QcTmW.cs",
-      "app/Views/RecurWin.cs",
-      "app/Views/RepCard.cs",
-      "app/Views/RepostWin.cs",
-      "app/Views/RmaWin.cs",
-      "app/Views/RolloverWin.cs",
-      "app/Views/RptBase.cs",
-      "app/Views/RptGrV.xaml",
-      "app/Views/RptGrV.xaml.cs",
-      "app/Views/RptWinUtil.cs",
-      "app/Views/RstCoW.xaml",
-      "app/Views/RstCoW.xaml.cs",
-      "app/Views/SalDlW.cs",
-      "app/Views/SalExceptWin.cs",
-      "app/Views/SalRpt.cs",
-      "app/Views/SalRtW.cs",
-      "app/Views/SerWin.xaml",
-      "app/Views/SerWin.xaml.cs",
-      "app/Views/SplWin.xaml",
-      "app/Views/SplWin.xaml.cs",
-      "app/Views/StpWiz.xaml",
-      "app/Views/StpWiz.xaml.cs",
-      "app/Views/SupAgingWin.cs",
-      "app/Views/SupCmW.cs",
-      "app/Views/SupportWin.cs",
-      "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
-      "app/Views/TaxReportWin.cs",
-      "app/Views/TaxSetupWin.cs",
-      "app/Views/ToolsWin.cs",
-      "app/Views/UnlW.cs",
-      "app/Views/UpdatesWin.cs",
-      "app/Views/VendorPgWin.cs",
-      "app/Views/WarrantyWin.cs",
-      "app/Views/WhsWin.xaml",
-      "app/Views/WhsWin.xaml.cs",
-      "app/VwMdl/LogWinVM.cs",
-      "app/VwMdl/MainShVM.cs",
-      "app/VwMdl/ModWsVM.cs",
-      "app/VwMdl/PrmWinVM.cs",
-      "app/VwMdl/RbnVM.cs",
-      "cfg/appset.json",
-      "dba/crm.sys",
-      "dba/DBChart.md",
-      "dba/hr.sys",
-      "dba/install.sys",
-      "dba/inv.sys",
-      "dba/mig/checksums.json",
-      "dba/mig/postgresql/acc.sql",
-      "dba/mig/postgresql/card.sql",
-      "dba/mig/postgresql/hr.sql",
-      "dba/mig/postgresql/inv.sql",
-      "dba/mig/postgresql/mfg.sql",
-      "dba/mig/postgresql/pos_tax.sql",
-      "dba/mig/postgresql/pur.sql",
-      "dba/mig/postgresql/sal_crm.sql",
-      "dba/mig/postgresql/sys.sql",
-      "dba/mig/postgresql/vch.sql",
-      "dba/mig/sqlite/acc.sql",
-      "dba/mig/sqlite/card.sql",
-      "dba/mig/sqlite/hr.sql",
-      "dba/mig/sqlite/inv.sql",
-      "dba/mig/sqlite/mfg.sql",
-      "dba/mig/sqlite/pos_tax.sql",
-      "dba/mig/sqlite/pur.sql",
-      "dba/mig/sqlite/sal_crm.sql",
-      "dba/mig/sqlite/sys.sql",
-      "dba/mig/sqlite/vch.sql",
-      "dba/NAV_README.md",
-      "dba/sec.sys",
-      "dev/LicCr/Cli.cs",
-      "dev/LicCr/CrApp.xaml",
-      "dev/LicCr/CrApp.xaml.cs",
-      "dev/LicCr/LicCr.csproj",
-      "dev/LicCr/MainW.xaml",
-      "dev/LicCr/MainW.xaml.cs",
-      "dev/LicCr/Program.cs",
-      "dev/README.md",
-      "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md",
-      "docs/ALAMEEN_CHM_TOPIC_CATALOG.md",
-      "docs/ALAMEEN_OPTIONS_STUDY.md",
-      "docs/ALL_SECTIONS_UPGRADE_STUDY.md",
-      "docs/ARCHITECTURE.md",
-      "docs/BANK_IMPORT_STUDY.md",
-      "docs/BRANCH_COST_NET.md",
-      "docs/BUILD_HR_DESIGN.md",
-      "docs/BUILD_MANUFACTURING.md",
-      "docs/BUILD_PHASEB_054.md",
-      "docs/BUILD_POS.md",
-      "docs/BUTTON_MINIMUM_STUDY.md",
-      "docs/CLEANUP_LOG.md",
-      "docs/COA_ONE_WINDOW_STUDY.md",
-      "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
-      "docs/COMWIN_STARTUP_STUDY.md",
-      "docs/DATABASE_MIGRATIONS.md",
-      "docs/DATE_ARROWS_STUDY.md",
-      "docs/DATWIN_ROUNDTRIP.md",
-      "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
-      "docs/DEMO_TRIAL_STUDY.md",
-      "docs/DEVELOPER_HANDBOOK.md",
-      "docs/DEVELOPER_ROADMAP.md",
-      "docs/DOCUMENT_NUMBERING.md",
-      "docs/ENGINEERING_REFERENCE_LIBRARY.md",
-      "docs/ENGLISH_ONLY_MIGRATION_PLAN.md",
-      "docs/ERROR_CATALOG.md",
-      "docs/ERROR_REPORTING_COVERAGE.md",
-      "docs/EULA_TEMPLATE.md",
-      "docs/FIELDS_TIGHTER_STUDY.md",
-      "docs/FILE_ABBR.md",
-      "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/FINANCIAL_REPORTS_STUDY.md",
-      "docs/FIX_PHASE_STEP1.md",
-      "docs/FIX_POSCHECKOUT_MINIMUM.md",
-      "docs/FORMULA_UPGRADE_STUDY.md",
-      "docs/GRID_PROGRAM.md",
-      "docs/GULF_EINVOICE_STUDY.md",
-      "docs/HR_FORMULA_STUDY.md",
-      "docs/INFO_WINDOW_STUDY.md",
-      "docs/IntlStd.md",
-      "docs/INV_SCHEDULE_STUDY.md",
-      "docs/INVOICE_FAMILY.md",
-      "docs/LICENSING_BUILD.md",
-      "docs/MATCARD_FIXES.md",
-      "docs/MATDIR_ONE_WINDOW_STUDY.md",
-      "docs/MERGE_BATCH1_FOUNDATION.md",
-      "docs/MFG_OPS_STUDY.md",
-      "docs/MODULE_CATALOG.md",
-      "docs/MSBench.md",
-      "docs/MULTI_TAX_STUDY.md",
-      "docs/MWIN_PHENIX_STUDY.md",
-      "docs/new_look_coverage.tsv",
-      "docs/NEW_LOOK_STUDY.md",
-      "docs/NUMBERING_STUDY.md",
-      "docs/OPTWIN_SECTIONS.md",
-      "docs/PERIOD_CLOSE_STUDY.md",
-      "docs/PERMISSIONS_STUDY.md",
-      "docs/PHENIX_V10_EVIDENCE.md",
-      "docs/POS_FAMILY.md",
-      "docs/PRINT_DESIGNER_STUDY.md",
-      "docs/ProcRef.md",
-      "docs/PURCHASE_CYCLE_COMPLETION.md",
-      "docs/PURCHASE_TO_PAY_CYCLE.md",
-      "docs/PURCHASES_F1_GUIDE.md",
-      "docs/QUICK_ACCESS_BAR.md",
-      "docs/QUICK_START.md",
-      "docs/R3_STUDY.md",
-      "docs/R4_STUDY.md",
-      "docs/R5_STUDY.md",
-      "docs/REDUCE_PLAN.md",
-      "docs/REFACTOR.md",
-      "docs/RESET_SETTINGS_STUDY.md",
-      "docs/RIBBON_AUDIT.md",
-      "docs/ribbon_census.tsv",
-      "docs/RIBBON_COMPLETION_INVENTORY.md",
-      "docs/RIBBON_WINDOW_CHECK.md",
-      "docs/rtl_audit.tsv",
-      "docs/RTL_MIRROR_AUDIT.md",
-      "docs/SALE_READINESS.md",
-      "docs/SALES_CYCLE_UPGRADE.md",
-      "docs/SALES_TO_CASH_CYCLE.md",
-      "docs/SCHEDULES_STUDY.md",
-      "docs/SCHEMA_AUDIT_PHASE1.md",
-      "docs/SECURITY_ENTERPRISE.md",
-      "docs/SERVICES_GAP_INVENTORY.md",
-      "docs/SHOUTECH_ERP_EN.md",
-      "docs/SOFT_DELETE_STUDY.md",
-      "docs/STARTUP_PERF_STUDY.md",
-      "docs/STDEVID.md",
-      "docs/STOCK_RESERVATION_STUDY.md",
-      "docs/STPWIZ_DB_STUDY.md",
-      "docs/STRUCTURE_AUDIT.md",
-      "docs/SVC1_STUDY.md",
-      "docs/TaxRoadmap.md",
-      "docs/TaxStatus.md",
-      "docs/TELEMETRY_BACKUP_STUDY.md",
-      "docs/TOOLS_WINDOW_STUDY.md",
-      "docs/UI_2030_AI_REPORT_ASSISTANT.md",
-      "docs/UI_UPGRADE_STUDY.md",
-      "docs/UIchart.md",
-      "docs/USER_GUIDE_EN.md",
-      "docs/usr.md",
-      "docs/VISUAL_PASS.md",
-      "docs/VOUCHER_STANDARDS.md",
-      "docs/WINDOW_PROPORTIONS.md",
-      "docs/WINDOW_STATE.md",
-      "docs/WinFieldAudit.md",
-      "docs/ZERO_WARNING_CLEANUP.md",
-      "packaging/build-installer.ps1",
-      "packaging/README.md",
-      "packaging/ShouTech.iss",
-      "Properties/PublishProfiles/WinX64.pubxml",
-      "sec/CMakeLists.txt",
-      "sec/inc/sec.h",
-      "sec/internal/backup_internal.h",
-      "sec/internal/crypto_internal.h",
-      "sec/internal/keyvault_internal.h",
-      "sec/internal/sec_internal.h",
-      "sec/internal/secure_memory.h",
-      "sec/src/anti_tamper.cpp",
-      "sec/src/backup.cpp",
-      "sec/src/ciph.cpp",
-      "sec/src/crypto.cpp",
-      "sec/src/diagnostics.cpp",
-      "sec/src/dongle.cpp",
-      "sec/src/dpapi.cpp",
-      "sec/src/hardware.cpp",
-      "sec/src/hashing.cpp",
-      "sec/src/integrity.cpp",
-      "sec/src/keyvault.cpp",
-      "sec/src/license.cpp",
-      "sec/src/prot.cpp",
-      "sec/src/random.cpp",
-      "sec/src/runtime_guard.cpp",
-      "sec/src/sec.cpp",
-      "sec/src/session.cpp",
-      "sec/tests/crypto_tests.cpp",
-      "sec/tests/license_tests.cpp",
-      "sec/vcx/sec.vcxproj",
-      "src/App/App.csproj",
-      "src/App/Loc.cs",
-      "src/App/SvcApp/AssetService.cs",
-      "src/App/SvcApp/BankImp.cs",
-      "src/App/SvcApp/BomService.cs",
-      "src/App/SvcApp/BudSv.cs",
-      "src/App/SvcApp/ChqSv.cs",
-      "src/App/SvcApp/CommService.cs",
-      "src/App/SvcApp/CrmService.cs",
-      "src/App/SvcApp/CtrSv.cs",
-      "src/App/SvcApp/DefSv.cs",
-      "src/App/SvcApp/DocAttSvc.cs",
-      "src/App/SvcApp/ErpSvc.cs",
-      "src/App/SvcApp/HrService.cs",
-      "src/App/SvcApp/JrnSv.cs",
-      "src/App/SvcApp/MfgOdS.cs",
-      "src/App/SvcApp/MfgOpS.cs",
-      "src/App/SvcApp/MstCdS.cs",
-      "src/App/SvcApp/OpsSv.cs",
-      "src/App/SvcApp/OrderService.cs",
-      "src/App/SvcApp/PlnSv.cs",
-      "src/App/SvcApp/PosService.cs",
-      "src/App/SvcApp/PrjSv.cs",
-      "src/App/SvcApp/QltSv.cs",
-      "src/App/SvcApp/RecSv.cs",
-      "src/App/SvcApp/RecurService.cs",
-      "src/App/SvcApp/SalChS.cs",
-      "src/Dom/Acctg/ImutJourEnt.cs",
-      "src/Dom/AppError.cs",
-      "src/Dom/BarcodeTpl.cs",
-      "src/Dom/DateSeg.cs",
-      "src/Dom/Dom.csproj",
-      "src/Dom/Entty/Bom.cs",
-      "src/Dom/Entty/Budget.cs",
-      "src/Dom/Entty/Cheque.cs",
-      "src/Dom/Entty/ComDoc.cs",
-      "src/Dom/Entty/Comm.cs",
-      "src/Dom/Entty/Comp.cs",
-      "src/Dom/Entty/Contract.cs",
-      "src/Dom/Entty/Crm.cs",
-      "src/Dom/Entty/Definitions.cs",
-      "src/Dom/Entty/Device.cs",
-      "src/Dom/Entty/EntBase.cs",
-      "src/Dom/Entty/ErpMod.cs",
-      "src/Dom/Entty/FixedAsset.cs",
-      "src/Dom/Entty/FYear.cs",
-      "src/Dom/Entty/GlPosting.cs",
-      "src/Dom/Entty/Hr.cs",
-      "src/Dom/Entty/JournalEntry.cs",
-      "src/Dom/Entty/LicInfo.cs",
-      "src/Dom/Entty/MaintReport.cs",
-      "src/Dom/Entty/MasterCards.cs",
-      "src/Dom/Entty/MfgOps.cs",
-      "src/Dom/Entty/MfgOrder.cs",
-      "src/Dom/Entty/NavMod.cs",
-      "src/Dom/Entty/Operations.cs",
-      "src/Dom/Entty/Planning.cs",
-      "src/Dom/Entty/Pos.cs",
-      "src/Dom/Entty/Pricing.cs",
-      "src/Dom/Entty/Project.cs",
-      "src/Dom/Entty/PurLdC.cs",
-      "src/Dom/Entty/PurMtP.cs",
-      "src/Dom/Entty/PurReqWf.cs",
-      "src/Dom/Entty/Quality.cs",
-      "src/Dom/Entty/Recon.cs",
-      "src/Dom/Entty/Recur.cs",
-      "src/Dom/Entty/Rol.cs",
-      "src/Dom/Entty/Usr.cs",
-      "src/Dom/Enums/ModKey.cs",
-      "src/Dom/ErrorCodes.cs",
-      "src/Dom/Intfc/ICommDocRepo.cs",
-      "src/Dom/Intfc/ICrmR.cs",
-      "src/Dom/Intfc/IHrR.cs",
-      "src/Dom/Intfc/IMstR.cs",
-      "src/Dom/Intfc/IOpsR.cs",
-      "src/Dom/Intfc/IReconRepo.cs",
-      "src/Dom/NumFmt.cs",
-      "src/Dom/Pref.cs",
-      "src/Dom/WarnRules.cs",
-      "src/Infra/AccStR.cs",
-      "src/Infra/AstRp.cs",
-      "src/Infra/BatchSerial.cs",
-      "src/Infra/BomRp.cs",
-      "src/Infra/BudgetGuard.cs",
-      "src/Infra/BudRp.cs",
-      "src/Infra/ChqRp.cs",
-      "src/Infra/ComDocRepo.cs",
-      "src/Infra/ComRp.cs",
-      "src/Infra/CrmRp.cs",
-      "src/Infra/CtrRp.cs",
-      "src/Infra/DbChk.cs",
-      "src/Infra/DbHlth.cs",
-      "src/Infra/DefRp.cs",
-      "src/Infra/DocAttRepo.cs",
-      "src/Infra/DocEvents.cs",
-      "src/Infra/FxRates.cs",
-      "src/Infra/GlPosting.cs",
-      "src/Infra/HrRepository.cs",
-      "src/Infra/Infra.csproj",
-      "src/Infra/JrnCsD.cs",
-      "src/Infra/JrnRp.cs",
-      "src/Infra/LdCAl.cs",
-      "src/Infra/MfgOdR.cs",
-      "src/Infra/MfgOpR.cs",
-      "src/Infra/MigBdR.cs",
-      "src/Infra/MstCdR.cs",
-      "src/Infra/OpsRp.cs",
-      "src/Infra/OrdDcR.cs",
-      "src/Infra/PartyLedger.cs",
-      "src/Infra/PlnRp.cs",
-      "src/Infra/PosRp.cs",
-      "src/Infra/PrjRp.cs",
-      "src/Infra/PtyCrG.cs",
-      "src/Infra/PurLcR.cs",
-      "src/Infra/PurMatchRepo.cs",
-      "src/Infra/PurReqWfRepo.cs",
-      "src/Infra/QltRp.cs",
-      "src/Infra/QualityGate.cs",
-      "src/Infra/RcrRp.cs",
-      "src/Infra/RecRp.cs",
-      "src/Infra/SalesPricing.cs",
-      "src/Infra/SeqAl.cs",
-      "src/Infra/StkRecalcSvc.cs",
-      "src/Infra/StkResv.cs",
-      "src/Infra/StkVlE.cs",
-      "src/Infra/UntEq.cs",
-      "src/Infra/ValMt.cs",
-      "src/Infra/Warranty.cs",
-      "src/Infra/Withholding.cs",
-      "svc/appsettings.json",
-      "svc/OutMWr.cs",
-      "svc/Program.cs",
-      "svc/svc.csproj",
-      "svc/WebSig.cs",
-      "tests/Kern.Tests/BdGdT.cs",
-      "tests/Kern.Tests/BsCcyT.cs",
-      "tests/Kern.Tests/BtSerT.cs",
-      "tests/Kern.Tests/ChBkT.cs",
-      "tests/Kern.Tests/ChMfT.cs",
-      "tests/Kern.Tests/CoaUnT.cs",
-      "tests/Kern.Tests/CrmPlT.cs",
-      "tests/Kern.Tests/DefSvT.cs",
-      "tests/Kern.Tests/DtExT.cs",
-      "tests/Kern.Tests/DtSegT.cs",
-      "tests/Kern.Tests/EinvT.cs",
-      "tests/Kern.Tests/ErpSvT.cs",
-      "tests/Kern.Tests/ErrCtT.cs",
-      "tests/Kern.Tests/GlPstT.cs",
-      "tests/Kern.Tests/GrdNvT.cs",
-      "tests/Kern.Tests/GridColumnKeysTests.cs",
-      "tests/Kern.Tests/GrnAgT.cs",
-      "tests/Kern.Tests/HrPayT.cs",
-      "tests/Kern.Tests/InvPcT.cs",
-      "tests/Kern.Tests/InvUntT.cs",
-      "tests/Kern.Tests/JrnRvT.cs",
-      "tests/Kern.Tests/Kern.Tests.csproj",
-      "tests/Kern.Tests/LangDirT.cs",
-      "tests/Kern.Tests/LicT.cs",
-      "tests/Kern.Tests/LndAlT.cs",
-      "tests/Kern.Tests/LogSvT.cs",
-      "tests/Kern.Tests/LookupSearchTests.cs",
-      "tests/Kern.Tests/MfgBdT.cs",
-      "tests/Kern.Tests/MfgOpT.cs",
-      "tests/Kern.Tests/MntT.cs",
-      "tests/Kern.Tests/MstCdT.cs",
-      "tests/Kern.Tests/MtCdTt.cs",
-      "tests/Kern.Tests/MtDirTreeT.cs",
-      "tests/Kern.Tests/MtPstT.cs",
-      "tests/Kern.Tests/OpsSvT.cs",
-      "tests/Kern.Tests/OrdChT.cs",
-      "tests/Kern.Tests/OrdSvT.cs",
-      "tests/Kern.Tests/PgChT.cs",
-      "tests/Kern.Tests/Ph3SvT.cs",
-      "tests/Kern.Tests/Ph4ScT.cs",
-      "tests/Kern.Tests/PosBdT.cs",
-      "tests/Kern.Tests/PrMtT.cs",
-      "tests/Kern.Tests/PrnDesT.cs",
-      "tests/Kern.Tests/PstCmT.cs",
-      "tests/Kern.Tests/PtyUnT.cs",
-      "tests/Kern.Tests/PurRqT.cs",
-      "tests/Kern.Tests/QltGtT.cs",
-      "tests/Kern.Tests/RbcPmT.cs",
-      "tests/Kern.Tests/RtrMfT.cs",
-      "tests/Kern.Tests/SalChT.cs",
-      "tests/Kern.Tests/SalPsT.cs",
-      "tests/Kern.Tests/SchMgT.cs",
-      "tests/Kern.Tests/StiRtT.cs",
-      "tests/Kern.Tests/TaxEgT.cs",
-      "tests/Kern.Tests/TstAsm.cs",
-      "tests/Kern.Tests/UiScaleMetricsT.cs",
-      "tests/Kern.Tests/Unt1.cs",
-      "tests/Kern.Tests/UntPsT.cs",
-      "tests/Kern.Tests/UsrPfT.cs",
-      "tests/Kern.Tests/ValEnT.cs",
-      "tests/Kern.Tests/WnChrT.cs",
-      "tests/Kern.Tests/WthTxT.cs",
-      "tools/audit_new_look.py",
-      "tools/audit_schedules.py",
-      "tools/audit_window_context.py",
-      "tools/BankT/BankHarness.csproj",
-      "tools/BankT/Program.cs",
-      "tools/BinT/BinHarness.csproj",
-      "tools/BinT/Program.cs",
-      "tools/btncheck.py",
-      "tools/bundle_migrations.py",
-      "tools/DateT/DateHarness.csproj",
-      "tools/DateT/Program.cs",
-      "tools/devfence.py",
-      "tools/EinvT/EinvHarness.csproj",
-      "tools/EinvT/Program.cs",
-      "tools/engcheck.py",
-      "tools/errcheck.py",
-      "tools/FinT/FinHarness.csproj",
-      "tools/FinT/Program.cs",
-      "tools/FmtT/BarCdT.cs",
-      "tools/FmtT/FmtHarness.csproj",
-      "tools/FmtT/Program.cs",
-      "tools/FmtT/PrtCsT.cs",
-      "tools/FmtT/PrtStT.cs",
-      "tools/FmtT/WarnChecks.cs",
-      "tools/gen_index.py",
-      "tools/HrForm/HrFormulaHarness.csproj",
-      "tools/HrForm/Program.cs",
-      "tools/Info/InfoHarness.csproj",
-      "tools/Info/Program.cs",
-      "tools/LicT/LicHarness.csproj",
-      "tools/LicT/Program.cs",
-      "tools/MfgOp/MfgOpsHarness.csproj",
-      "tools/MfgOp/Program.cs",
-      "tools/migcheck.py",
-      "tools/normalize_name_fields.py",
-      "tools/NumT/NumHarness.csproj",
-      "tools/NumT/Program.cs",
-      "tools/P2pT/P2pHarness.csproj",
-      "tools/P2pT/Program.cs",
-      "tools/PerfT/PerfHarness.csproj",
-      "tools/PerfT/Program.cs",
-      "tools/Period/PeriodHarness.csproj",
-      "tools/Period/Program.cs",
-      "tools/Perm/PermHarness.csproj",
-      "tools/Perm/Program.cs",
-      "tools/PosT/PosHarness.csproj",
-      "tools/PosT/Program.cs",
-      "tools/Recalc/Program.cs",
-      "tools/Recalc/RecalcHarness.csproj",
-      "tools/RepoG/Program.cs",
-      "tools/RepoG/RepoGraph.csproj",
-      "tools/Reset/Program.cs",
-      "tools/Reset/ResetHarness.csproj",
-      "tools/ribbon_census.py",
-      "tools/rtl_audit.py",
-      "tools/SalRpt/Program.cs",
-      "tools/SalRpt/SalRptHarness.csproj",
-      "tools/schema_audit.py",
-      "tools/ShFix/Program.cs",
-      "tools/ShFix/ShellFixHarness.csproj",
-      "tools/SqlMig/Program.cs",
-      "tools/SqlMig/SqlMigrator.csproj",
-      "tools/StDbConv/Program.cs",
-      "tools/StDbConv/StDbConv.csproj",
-      "tools/StDevId/Program.cs",
-      "tools/StDevId/StDevId.csproj",
-      "tools/StkRv/Program.cs",
-      "tools/StkRv/StkResvHarness.csproj",
-      "tools/TaxPrg/Program.cs",
-      "tools/TaxPrg/TaxProgHarness.csproj",
-      "tools/Tools/Program.cs",
-      "tools/Tools/ToolsHarness.csproj",
-      "tools/verify_screenfit.py",
-      "tools/W1Tst/Program.cs",
-      "tools/W1Tst/W1Harness.csproj"
-    ],
     "docs/FILE_IMPACT_REPORT.md": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
@@ -9124,765 +8334,6 @@
       "src/Infra/PartyLedger.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
-    ],
-    "docs/FILE_INDEX.md": [
-      "app/AppConfig.cs",
-      "app/BoolVisConv.cs",
-      "app/Code128.cs",
-      "app/Common.cs",
-      "app/CtxAct.cs",
-      "app/DocDesign.cs",
-      "app/GrdNav.cs",
-      "app/GrdTbB.cs",
-      "app/InvDoc.cs",
-      "app/LocRes/ErrorCatalog.cs",
-      "app/LocRes/Loc.cs",
-      "app/Resources/COA/american.shc",
-      "app/Resources/COA/coa_eu_us.json",
-      "app/Resources/COA/coa_jo.json",
-      "app/Resources/COA/coa_s.json",
-      "app/Resources/COA/coa_sa.json",
-      "app/Resources/COA/coa_sy.json",
-      "app/Resources/COA/continuous-inventory.shc",
-      "app/Resources/COA/empty.shc",
-      "app/Resources/COA/european.shc",
-      "app/Resources/COA/gulf.shc",
-      "app/Resources/COA/industrial.shc",
-      "app/Resources/COA/iraqi.shc",
-      "app/Resources/COA/job-orders.shc",
-      "app/Resources/COA/jordanian.shc",
-      "app/Resources/COA/Lang/Ar.json",
-      "app/Resources/COA/Lang/En.json",
-      "app/Resources/COA/Lang/Fr.json",
-      "app/Resources/COA/Lang/Tr.json",
-      "app/Resources/COA/lebanese.shc",
-      "app/Resources/COA/profit-centers.shc",
-      "app/Resources/COA/saudi.shc",
-      "app/Resources/COA/simple-french.shc",
-      "app/Resources/COA/simple.shc",
-      "app/Resources/COA/syrian.shc",
-      "app/Resources/COA/turkish.shc",
-      "app/Resources/Errors/Ar.json",
-      "app/Resources/Errors/En.json",
-      "app/Resources/Errors/Errors.json",
-      "app/Resources/Errors/Fr.json",
-      "app/Resources/Errors/Tr.json",
-      "app/Resources/Ico/ArchiveBin.png",
-      "app/Resources/Ico/logo.png",
-      "app/Resources/Ico/spl.png",
-      "app/Resources/Lang/Ar.json",
-      "app/Resources/Lang/En.json",
-      "app/Resources/Lang/Fr.json",
-      "app/Resources/Lang/Tr.json",
-      "app/RibModMap.cs",
-      "app/Rptng/FrmEng.cs",
-      "app/Rptng/InvTpl.cs",
-      "app/Rptng/LabelDesign.cs",
-      "app/Rptng/ReportModels.cs",
-      "app/Rptng/ReportRepo.cs",
-      "app/Rptng/RptDVM.cs",
-      "app/Rptng/RptRend.cs",
-      "app/SvcApp/Accounting.cs",
-      "app/SvcApp/ActCor.cs",
-      "app/SvcApp/Activation.cs",
-      "app/SvcApp/AppHost.cs",
-      "app/SvcApp/Auth.cs",
-      "app/SvcApp/Backup.cs",
-      "app/SvcApp/BatSrC.cs",
-      "app/SvcApp/BcdTplSvc.cs",
-      "app/SvcApp/CardStore.cs",
-      "app/SvcApp/CheckIn.cs",
-      "app/SvcApp/Company.cs",
-      "app/SvcApp/CoOptSvc.cs",
-      "app/SvcApp/CshDrS.cs",
-      "app/SvcApp/Data.cs",
-      "app/SvcApp/DateArw.cs",
-      "app/SvcApp/DocBinSvc.cs",
-      "app/SvcApp/DocSchema.cs",
-      "app/SvcApp/DsgFlS.cs",
-      "app/SvcApp/DtExG.cs",
-      "app/SvcApp/DtExS.cs",
-      "app/SvcApp/EinvSvc.cs",
-      "app/SvcApp/EinvXml.cs",
-      "app/SvcApp/Entitlements.cs",
-      "app/SvcApp/ErrorCatalog.cs",
-      "app/SvcApp/Fingerprint.cs",
-      "app/SvcApp/GridColumnKeys.cs",
-      "app/SvcApp/GridEngine.cs",
-      "app/SvcApp/GridLayoutBehavior.cs",
-      "app/SvcApp/GridSearchBehavior.cs",
-      "app/SvcApp/InfoSvc.cs",
-      "app/SvcApp/Inventory.cs",
-      "app/SvcApp/InvPrn.cs",
-      "app/SvcApp/InvRepo.cs",
-      "app/SvcApp/IServices.cs",
-      "app/SvcApp/License.cs",
-      "app/SvcApp/LicenseGate.cs",
-      "app/SvcApp/Localization.cs",
-      "app/SvcApp/LookupSearch.cs",
-      "app/SvcApp/MatGroupRepo.cs",
-      "app/SvcApp/ModuleMap.cs",
-      "app/SvcApp/NumWords.cs",
-      "app/SvcApp/Online.cs",
-      "app/SvcApp/PdfWrt.cs",
-      "app/SvcApp/Permissions.cs",
-      "app/SvcApp/PosPosting.cs",
-      "app/SvcApp/PosTermRepo.cs",
-      "app/SvcApp/PrCtR.cs",
-      "app/SvcApp/PrefReset.cs",
-      "app/SvcApp/PrintSetSvc.cs",
-      "app/SvcApp/PrnPg.cs",
-      "app/SvcApp/PtyLgS.cs",
-      "app/SvcApp/RbRpR.cs",
-      "app/SvcApp/RcyBnS.cs",
-      "app/SvcApp/RibbonNav.cs",
-      "app/SvcApp/Rpt.cs",
-      "app/SvcApp/RptNav.cs",
-      "app/SvcApp/SchMig.cs",
-      "app/SvcApp/Security.cs",
-      "app/SvcApp/SelfChk.cs",
-      "app/SvcApp/SeqSvc.cs",
-      "app/SvcApp/ShcTemp.cs",
-      "app/SvcApp/Shell.cs",
-      "app/SvcApp/ShellContext.cs",
-      "app/SvcApp/SrtRepo.cs",
-      "app/SvcApp/StkPost.cs",
-      "app/SvcApp/TaxEngine.cs",
-      "app/SvcApp/TaxSvc.cs",
-      "app/SvcApp/Trial.cs",
-      "app/SvcApp/TxRpS.cs",
-      "app/SvcApp/UiScaleSvc.cs",
-      "app/SvcApp/VisuId.cs",
-      "app/SvcApp/WarnGate.cs",
-      "app/SvcApp/Win11Chrome.cs",
-      "app/SvcApp/WinAct.cs",
-      "app/SvcApp/WinPref.cs",
-      "app/SvcApp/XlsxWrt.cs",
-      "app/SvcApp/XptCry.cs",
-      "app/SvcApp/XptServ.cs",
-      "app/Themes/ShMenu.xaml",
-      "app/Themes/ShRibn.xaml",
-      "app/Themes/VisuId.xaml",
-      "app/UsrPref.cs",
-      "app/Views/AccCard.xaml",
-      "app/Views/AccCard.xaml.cs",
-      "app/Views/AccCdP.xaml",
-      "app/Views/AccCdP.xaml.cs",
-      "app/Views/ActLgW.cs",
-      "app/Views/AddonsWin.cs",
-      "app/Views/AppState.cs",
-      "app/Views/AssetWin.cs",
-      "app/Views/BankRecWin.cs",
-      "app/Views/BarWin.cs",
-      "app/Views/BaseWin.cs",
-      "app/Views/BatSrW.cs",
-      "app/Views/BcdDesWin.cs",
-      "app/Views/BcdGenWin.cs",
-      "app/Views/BinWin.xaml",
-      "app/Views/BinWin.xaml.cs",
-      "app/Views/BkpWin.xaml",
-      "app/Views/BkpWin.xaml.cs",
-      "app/Views/BnkCard.cs",
-      "app/Views/BomWin.cs",
-      "app/Views/BudgetWin.cs",
-      "app/Views/CalcW.cs",
-      "app/Views/CashDrawer.cs",
-      "app/Views/CatWin.xaml",
-      "app/Views/CatWin.xaml.cs",
-      "app/Views/CcCard.cs",
-      "app/Views/CcListWin.cs",
-      "app/Views/ChgPwW.cs",
-      "app/Views/ChkWin.cs",
-      "app/Views/ChqListWin.cs",
-      "app/Views/ChqWin.cs",
-      "app/Views/CloAcW.cs",
-      "app/Views/CoaWin.xaml",
-      "app/Views/CoaWin.xaml.cs",
-      "app/Views/ColChW.xaml",
-      "app/Views/ColChW.xaml.cs",
-      "app/Views/ComIvW.cs",
-      "app/Views/CommWin.cs",
-      "app/Views/ComWin.xaml",
-      "app/Views/ComWin.xaml.cs",
-      "app/Views/ContractWin.cs",
-      "app/Views/CrmAcW.cs",
-      "app/Views/CrmCpW.cs",
-      "app/Views/CrmFunnelWin.cs",
-      "app/Views/CrmLeadWin.cs",
-      "app/Views/CrmOppWin.cs",
-      "app/Views/CrmPlW.cs",
-      "app/Views/CshWin.cs",
-      "app/Views/CstCard.cs",
-      "app/Views/CurCard.cs",
-      "app/Views/CusRpW.cs",
-      "app/Views/DashVw.xaml",
-      "app/Views/DashVw.xaml.cs",
-      "app/Views/DatWin.xaml",
-      "app/Views/DatWin.xaml.cs",
-      "app/Views/DefMgW.cs",
-      "app/Views/DelDsW.cs",
-      "app/Views/DocSearchWin.cs",
-      "app/Views/F2WinUi.cs",
-      "app/Views/FinAnW.cs",
-      "app/Views/GrniWin.cs",
-      "app/Views/GrpMgW.cs",
-      "app/Views/HelpWin.cs",
-      "app/Views/HrAtW.cs",
-      "app/Views/HrEmW.cs",
-      "app/Views/HrLeaveWin.cs",
-      "app/Views/HrOrgWins.cs",
-      "app/Views/HrPayrollWin.cs",
-      "app/Views/HrReports.cs",
-      "app/Views/HrStW.cs",
-      "app/Views/InfoWin.cs",
-      "app/Views/InsW.cs",
-      "app/Views/InvDesWin.cs",
-      "app/Views/InvoiceWin.cs",
-      "app/Views/JrnWin.cs",
-      "app/Views/Lang.xaml",
-      "app/Views/Lang.xaml.cs",
-      "app/Views/LangVM.cs",
-      "app/Views/LicenseWin.cs",
-      "app/Views/LogWin.xaml",
-      "app/Views/LogWin.xaml.cs",
-      "app/Views/LookupSuggest.cs",
-      "app/Views/LoyaltyWin.cs",
-      "app/Views/MaintWin.cs",
-      "app/Views/MatCard.xaml",
-      "app/Views/MatCard.xaml.cs",
-      "app/Views/MatMoveWin.cs",
-      "app/Views/MfgListWin.cs",
-      "app/Views/MfgOpsWin.cs",
-      "app/Views/MfgPlanWin.cs",
-      "app/Views/MfgWin.cs",
-      "app/Views/ModWsp.xaml",
-      "app/Views/ModWsp.xaml.cs",
-      "app/Views/MtDrW.xaml",
-      "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml",
-      "app/Views/MtGrW.xaml.cs",
-      "app/Views/MWin.xaml",
-      "app/Views/MWin.xaml.cs",
-      "app/Views/OptWin.cs",
-      "app/Views/OrdTrW.cs",
-      "app/Views/OrdWin.cs",
-      "app/Views/PayRecWin.cs",
-      "app/Views/PerClW.cs",
-      "app/Views/PermTplWin.cs",
-      "app/Views/PickWin.cs",
-      "app/Views/PosCoW.cs",
-      "app/Views/PosReturnWin.cs",
-      "app/Views/PosSalesWin.cs",
-      "app/Views/PosSeW.cs",
-      "app/Views/PosSyncWin.cs",
-      "app/Views/PosTermWin.cs",
-      "app/Views/PosWin.cs",
-      "app/Views/PriceListWin.cs",
-      "app/Views/PrmWin.xaml",
-      "app/Views/PrmWin.xaml.cs",
-      "app/Views/PrnDesWin.cs",
-      "app/Views/ProjWin.cs",
-      "app/Views/PtyMgW.cs",
-      "app/Views/PtySrW.cs",
-      "app/Views/PurAtW.cs",
-      "app/Views/PurLdW.cs",
-      "app/Views/PurMtW.cs",
-      "app/Views/PurRcR.cs",
-      "app/Views/PurRqW.cs",
-      "app/Views/PurRtW.cs",
-      "app/Views/QcAlertWin.cs",
-      "app/Views/QcInspectWin.cs",
-      "app/Views/QcTmW.cs",
-      "app/Views/RecurWin.cs",
-      "app/Views/RepCard.cs",
-      "app/Views/RepostWin.cs",
-      "app/Views/RmaWin.cs",
-      "app/Views/RolloverWin.cs",
-      "app/Views/RptBase.cs",
-      "app/Views/RptGrV.xaml",
-      "app/Views/RptGrV.xaml.cs",
-      "app/Views/RptWinUtil.cs",
-      "app/Views/RstCoW.xaml",
-      "app/Views/RstCoW.xaml.cs",
-      "app/Views/SalDlW.cs",
-      "app/Views/SalExceptWin.cs",
-      "app/Views/SalRpt.cs",
-      "app/Views/SalRtW.cs",
-      "app/Views/SerWin.xaml",
-      "app/Views/SerWin.xaml.cs",
-      "app/Views/SplWin.xaml",
-      "app/Views/SplWin.xaml.cs",
-      "app/Views/StpWiz.xaml",
-      "app/Views/StpWiz.xaml.cs",
-      "app/Views/SupAgingWin.cs",
-      "app/Views/SupCmW.cs",
-      "app/Views/SupportWin.cs",
-      "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
-      "app/Views/TaxReportWin.cs",
-      "app/Views/TaxSetupWin.cs",
-      "app/Views/ToolsWin.cs",
-      "app/Views/UnlW.cs",
-      "app/Views/UpdatesWin.cs",
-      "app/Views/VendorPgWin.cs",
-      "app/Views/WarrantyWin.cs",
-      "app/Views/WhsWin.xaml",
-      "app/Views/WhsWin.xaml.cs",
-      "app/VwMdl/LogWinVM.cs",
-      "app/VwMdl/MainShVM.cs",
-      "app/VwMdl/ModWsVM.cs",
-      "app/VwMdl/PrmWinVM.cs",
-      "app/VwMdl/RbnVM.cs",
-      "cfg/appset.json",
-      "dba/crm.sys",
-      "dba/DBChart.md",
-      "dba/hr.sys",
-      "dba/install.sys",
-      "dba/inv.sys",
-      "dba/mig/checksums.json",
-      "dba/mig/postgresql/acc.sql",
-      "dba/mig/postgresql/card.sql",
-      "dba/mig/postgresql/hr.sql",
-      "dba/mig/postgresql/inv.sql",
-      "dba/mig/postgresql/mfg.sql",
-      "dba/mig/postgresql/pos_tax.sql",
-      "dba/mig/postgresql/pur.sql",
-      "dba/mig/postgresql/sal_crm.sql",
-      "dba/mig/postgresql/sys.sql",
-      "dba/mig/postgresql/vch.sql",
-      "dba/mig/sqlite/acc.sql",
-      "dba/mig/sqlite/card.sql",
-      "dba/mig/sqlite/hr.sql",
-      "dba/mig/sqlite/inv.sql",
-      "dba/mig/sqlite/mfg.sql",
-      "dba/mig/sqlite/pos_tax.sql",
-      "dba/mig/sqlite/pur.sql",
-      "dba/mig/sqlite/sal_crm.sql",
-      "dba/mig/sqlite/sys.sql",
-      "dba/mig/sqlite/vch.sql",
-      "dba/NAV_README.md",
-      "dba/sec.sys",
-      "dev/LicCr/Cli.cs",
-      "dev/LicCr/CrApp.xaml",
-      "dev/LicCr/CrApp.xaml.cs",
-      "dev/LicCr/LicCr.csproj",
-      "dev/LicCr/MainW.xaml",
-      "dev/LicCr/MainW.xaml.cs",
-      "dev/LicCr/Program.cs",
-      "dev/README.md",
-      "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md",
-      "docs/ALAMEEN_CHM_TOPIC_CATALOG.md",
-      "docs/ALAMEEN_OPTIONS_STUDY.md",
-      "docs/ALL_SECTIONS_UPGRADE_STUDY.md",
-      "docs/ARCHITECTURE.md",
-      "docs/BANK_IMPORT_STUDY.md",
-      "docs/BRANCH_COST_NET.md",
-      "docs/BUILD_HR_DESIGN.md",
-      "docs/BUILD_MANUFACTURING.md",
-      "docs/BUILD_PHASEB_054.md",
-      "docs/BUILD_POS.md",
-      "docs/BUTTON_MINIMUM_STUDY.md",
-      "docs/CLEANUP_LOG.md",
-      "docs/COA_ONE_WINDOW_STUDY.md",
-      "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
-      "docs/COMWIN_STARTUP_STUDY.md",
-      "docs/DATABASE_MIGRATIONS.md",
-      "docs/DATE_ARROWS_STUDY.md",
-      "docs/DATWIN_ROUNDTRIP.md",
-      "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
-      "docs/DEMO_TRIAL_STUDY.md",
-      "docs/DEVELOPER_HANDBOOK.md",
-      "docs/DEVELOPER_ROADMAP.md",
-      "docs/DOCUMENT_NUMBERING.md",
-      "docs/ENGINEERING_REFERENCE_LIBRARY.md",
-      "docs/ENGLISH_ONLY_MIGRATION_PLAN.md",
-      "docs/ERROR_CATALOG.md",
-      "docs/ERROR_REPORTING_COVERAGE.md",
-      "docs/EULA_TEMPLATE.md",
-      "docs/FIELDS_TIGHTER_STUDY.md",
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/FINANCIAL_REPORTS_STUDY.md",
-      "docs/FIX_PHASE_STEP1.md",
-      "docs/FIX_POSCHECKOUT_MINIMUM.md",
-      "docs/FORMULA_UPGRADE_STUDY.md",
-      "docs/GRID_PROGRAM.md",
-      "docs/GULF_EINVOICE_STUDY.md",
-      "docs/HR_FORMULA_STUDY.md",
-      "docs/INFO_WINDOW_STUDY.md",
-      "docs/IntlStd.md",
-      "docs/INV_SCHEDULE_STUDY.md",
-      "docs/INVOICE_FAMILY.md",
-      "docs/LICENSING_BUILD.md",
-      "docs/MATCARD_FIXES.md",
-      "docs/MATDIR_ONE_WINDOW_STUDY.md",
-      "docs/MERGE_BATCH1_FOUNDATION.md",
-      "docs/MFG_OPS_STUDY.md",
-      "docs/MODULE_CATALOG.md",
-      "docs/MSBench.md",
-      "docs/MULTI_TAX_STUDY.md",
-      "docs/MWIN_PHENIX_STUDY.md",
-      "docs/new_look_coverage.tsv",
-      "docs/NEW_LOOK_STUDY.md",
-      "docs/NUMBERING_STUDY.md",
-      "docs/OPTWIN_SECTIONS.md",
-      "docs/PERIOD_CLOSE_STUDY.md",
-      "docs/PERMISSIONS_STUDY.md",
-      "docs/PHENIX_V10_EVIDENCE.md",
-      "docs/POS_FAMILY.md",
-      "docs/PRINT_DESIGNER_STUDY.md",
-      "docs/ProcRef.md",
-      "docs/PURCHASE_CYCLE_COMPLETION.md",
-      "docs/PURCHASE_TO_PAY_CYCLE.md",
-      "docs/PURCHASES_F1_GUIDE.md",
-      "docs/QUICK_ACCESS_BAR.md",
-      "docs/QUICK_START.md",
-      "docs/R3_STUDY.md",
-      "docs/R4_STUDY.md",
-      "docs/R5_STUDY.md",
-      "docs/REDUCE_PLAN.md",
-      "docs/REFACTOR.md",
-      "docs/RESET_SETTINGS_STUDY.md",
-      "docs/RIBBON_AUDIT.md",
-      "docs/ribbon_census.tsv",
-      "docs/RIBBON_COMPLETION_INVENTORY.md",
-      "docs/RIBBON_WINDOW_CHECK.md",
-      "docs/rtl_audit.tsv",
-      "docs/RTL_MIRROR_AUDIT.md",
-      "docs/SALE_READINESS.md",
-      "docs/SALES_CYCLE_UPGRADE.md",
-      "docs/SALES_TO_CASH_CYCLE.md",
-      "docs/SCHEDULES_STUDY.md",
-      "docs/SCHEMA_AUDIT_PHASE1.md",
-      "docs/SECURITY_ENTERPRISE.md",
-      "docs/SERVICES_GAP_INVENTORY.md",
-      "docs/SHOUTECH_ERP_EN.md",
-      "docs/SOFT_DELETE_STUDY.md",
-      "docs/STARTUP_PERF_STUDY.md",
-      "docs/STDEVID.md",
-      "docs/STOCK_RESERVATION_STUDY.md",
-      "docs/STPWIZ_DB_STUDY.md",
-      "docs/STRUCTURE_AUDIT.md",
-      "docs/SVC1_STUDY.md",
-      "docs/TaxRoadmap.md",
-      "docs/TaxStatus.md",
-      "docs/TELEMETRY_BACKUP_STUDY.md",
-      "docs/TOOLS_WINDOW_STUDY.md",
-      "docs/UI_2030_AI_REPORT_ASSISTANT.md",
-      "docs/UI_UPGRADE_STUDY.md",
-      "docs/UIchart.md",
-      "docs/USER_GUIDE_EN.md",
-      "docs/usr.md",
-      "docs/VISUAL_PASS.md",
-      "docs/VOUCHER_STANDARDS.md",
-      "docs/WINDOW_PROPORTIONS.md",
-      "docs/WINDOW_STATE.md",
-      "docs/WinFieldAudit.md",
-      "docs/ZERO_WARNING_CLEANUP.md",
-      "packaging/build-installer.ps1",
-      "packaging/README.md",
-      "packaging/ShouTech.iss",
-      "Properties/PublishProfiles/WinX64.pubxml",
-      "sec/CMakeLists.txt",
-      "sec/inc/sec.h",
-      "sec/internal/backup_internal.h",
-      "sec/internal/crypto_internal.h",
-      "sec/internal/keyvault_internal.h",
-      "sec/internal/sec_internal.h",
-      "sec/internal/secure_memory.h",
-      "sec/src/anti_tamper.cpp",
-      "sec/src/backup.cpp",
-      "sec/src/ciph.cpp",
-      "sec/src/crypto.cpp",
-      "sec/src/diagnostics.cpp",
-      "sec/src/dongle.cpp",
-      "sec/src/dpapi.cpp",
-      "sec/src/hardware.cpp",
-      "sec/src/hashing.cpp",
-      "sec/src/integrity.cpp",
-      "sec/src/keyvault.cpp",
-      "sec/src/license.cpp",
-      "sec/src/prot.cpp",
-      "sec/src/random.cpp",
-      "sec/src/runtime_guard.cpp",
-      "sec/src/sec.cpp",
-      "sec/src/session.cpp",
-      "sec/tests/crypto_tests.cpp",
-      "sec/tests/license_tests.cpp",
-      "sec/vcx/sec.vcxproj",
-      "src/App/App.csproj",
-      "src/App/Loc.cs",
-      "src/App/SvcApp/AssetService.cs",
-      "src/App/SvcApp/BankImp.cs",
-      "src/App/SvcApp/BomService.cs",
-      "src/App/SvcApp/BudSv.cs",
-      "src/App/SvcApp/ChqSv.cs",
-      "src/App/SvcApp/CommService.cs",
-      "src/App/SvcApp/CrmService.cs",
-      "src/App/SvcApp/CtrSv.cs",
-      "src/App/SvcApp/DefSv.cs",
-      "src/App/SvcApp/DocAttSvc.cs",
-      "src/App/SvcApp/ErpSvc.cs",
-      "src/App/SvcApp/HrService.cs",
-      "src/App/SvcApp/JrnSv.cs",
-      "src/App/SvcApp/MfgOdS.cs",
-      "src/App/SvcApp/MfgOpS.cs",
-      "src/App/SvcApp/MstCdS.cs",
-      "src/App/SvcApp/OpsSv.cs",
-      "src/App/SvcApp/OrderService.cs",
-      "src/App/SvcApp/PlnSv.cs",
-      "src/App/SvcApp/PosService.cs",
-      "src/App/SvcApp/PrjSv.cs",
-      "src/App/SvcApp/QltSv.cs",
-      "src/App/SvcApp/RecSv.cs",
-      "src/App/SvcApp/RecurService.cs",
-      "src/App/SvcApp/SalChS.cs",
-      "src/Dom/Acctg/ImutJourEnt.cs",
-      "src/Dom/AppError.cs",
-      "src/Dom/BarcodeTpl.cs",
-      "src/Dom/DateSeg.cs",
-      "src/Dom/Dom.csproj",
-      "src/Dom/Entty/Bom.cs",
-      "src/Dom/Entty/Budget.cs",
-      "src/Dom/Entty/Cheque.cs",
-      "src/Dom/Entty/ComDoc.cs",
-      "src/Dom/Entty/Comm.cs",
-      "src/Dom/Entty/Comp.cs",
-      "src/Dom/Entty/Contract.cs",
-      "src/Dom/Entty/Crm.cs",
-      "src/Dom/Entty/Definitions.cs",
-      "src/Dom/Entty/Device.cs",
-      "src/Dom/Entty/EntBase.cs",
-      "src/Dom/Entty/ErpMod.cs",
-      "src/Dom/Entty/FixedAsset.cs",
-      "src/Dom/Entty/FYear.cs",
-      "src/Dom/Entty/GlPosting.cs",
-      "src/Dom/Entty/Hr.cs",
-      "src/Dom/Entty/JournalEntry.cs",
-      "src/Dom/Entty/LicInfo.cs",
-      "src/Dom/Entty/MaintReport.cs",
-      "src/Dom/Entty/MasterCards.cs",
-      "src/Dom/Entty/MfgOps.cs",
-      "src/Dom/Entty/MfgOrder.cs",
-      "src/Dom/Entty/NavMod.cs",
-      "src/Dom/Entty/Operations.cs",
-      "src/Dom/Entty/Planning.cs",
-      "src/Dom/Entty/Pos.cs",
-      "src/Dom/Entty/Pricing.cs",
-      "src/Dom/Entty/Project.cs",
-      "src/Dom/Entty/PurLdC.cs",
-      "src/Dom/Entty/PurMtP.cs",
-      "src/Dom/Entty/PurReqWf.cs",
-      "src/Dom/Entty/Quality.cs",
-      "src/Dom/Entty/Recon.cs",
-      "src/Dom/Entty/Recur.cs",
-      "src/Dom/Entty/Rol.cs",
-      "src/Dom/Entty/Usr.cs",
-      "src/Dom/Enums/ModKey.cs",
-      "src/Dom/ErrorCodes.cs",
-      "src/Dom/Intfc/ICommDocRepo.cs",
-      "src/Dom/Intfc/ICrmR.cs",
-      "src/Dom/Intfc/IHrR.cs",
-      "src/Dom/Intfc/IMstR.cs",
-      "src/Dom/Intfc/IOpsR.cs",
-      "src/Dom/Intfc/IReconRepo.cs",
-      "src/Dom/NumFmt.cs",
-      "src/Dom/Pref.cs",
-      "src/Dom/WarnRules.cs",
-      "src/Infra/AccStR.cs",
-      "src/Infra/AstRp.cs",
-      "src/Infra/BatchSerial.cs",
-      "src/Infra/BomRp.cs",
-      "src/Infra/BudgetGuard.cs",
-      "src/Infra/BudRp.cs",
-      "src/Infra/ChqRp.cs",
-      "src/Infra/ComDocRepo.cs",
-      "src/Infra/ComRp.cs",
-      "src/Infra/CrmRp.cs",
-      "src/Infra/CtrRp.cs",
-      "src/Infra/DbChk.cs",
-      "src/Infra/DbHlth.cs",
-      "src/Infra/DefRp.cs",
-      "src/Infra/DocAttRepo.cs",
-      "src/Infra/DocEvents.cs",
-      "src/Infra/FxRates.cs",
-      "src/Infra/GlPosting.cs",
-      "src/Infra/HrRepository.cs",
-      "src/Infra/Infra.csproj",
-      "src/Infra/JrnCsD.cs",
-      "src/Infra/JrnRp.cs",
-      "src/Infra/LdCAl.cs",
-      "src/Infra/MfgOdR.cs",
-      "src/Infra/MfgOpR.cs",
-      "src/Infra/MigBdR.cs",
-      "src/Infra/MstCdR.cs",
-      "src/Infra/OpsRp.cs",
-      "src/Infra/OrdDcR.cs",
-      "src/Infra/PartyLedger.cs",
-      "src/Infra/PlnRp.cs",
-      "src/Infra/PosRp.cs",
-      "src/Infra/PrjRp.cs",
-      "src/Infra/PtyCrG.cs",
-      "src/Infra/PurLcR.cs",
-      "src/Infra/PurMatchRepo.cs",
-      "src/Infra/PurReqWfRepo.cs",
-      "src/Infra/QltRp.cs",
-      "src/Infra/QualityGate.cs",
-      "src/Infra/RcrRp.cs",
-      "src/Infra/RecRp.cs",
-      "src/Infra/SalesPricing.cs",
-      "src/Infra/SeqAl.cs",
-      "src/Infra/StkRecalcSvc.cs",
-      "src/Infra/StkResv.cs",
-      "src/Infra/StkVlE.cs",
-      "src/Infra/UntEq.cs",
-      "src/Infra/ValMt.cs",
-      "src/Infra/Warranty.cs",
-      "src/Infra/Withholding.cs",
-      "svc/appsettings.json",
-      "svc/OutMWr.cs",
-      "svc/Program.cs",
-      "svc/svc.csproj",
-      "svc/WebSig.cs",
-      "tests/Kern.Tests/BdGdT.cs",
-      "tests/Kern.Tests/BsCcyT.cs",
-      "tests/Kern.Tests/BtSerT.cs",
-      "tests/Kern.Tests/ChBkT.cs",
-      "tests/Kern.Tests/ChMfT.cs",
-      "tests/Kern.Tests/CoaUnT.cs",
-      "tests/Kern.Tests/CrmPlT.cs",
-      "tests/Kern.Tests/DefSvT.cs",
-      "tests/Kern.Tests/DtExT.cs",
-      "tests/Kern.Tests/DtSegT.cs",
-      "tests/Kern.Tests/EinvT.cs",
-      "tests/Kern.Tests/ErpSvT.cs",
-      "tests/Kern.Tests/ErrCtT.cs",
-      "tests/Kern.Tests/GlPstT.cs",
-      "tests/Kern.Tests/GrdNvT.cs",
-      "tests/Kern.Tests/GridColumnKeysTests.cs",
-      "tests/Kern.Tests/GrnAgT.cs",
-      "tests/Kern.Tests/HrPayT.cs",
-      "tests/Kern.Tests/InvPcT.cs",
-      "tests/Kern.Tests/InvUntT.cs",
-      "tests/Kern.Tests/JrnRvT.cs",
-      "tests/Kern.Tests/Kern.Tests.csproj",
-      "tests/Kern.Tests/LangDirT.cs",
-      "tests/Kern.Tests/LicT.cs",
-      "tests/Kern.Tests/LndAlT.cs",
-      "tests/Kern.Tests/LogSvT.cs",
-      "tests/Kern.Tests/LookupSearchTests.cs",
-      "tests/Kern.Tests/MfgBdT.cs",
-      "tests/Kern.Tests/MfgOpT.cs",
-      "tests/Kern.Tests/MntT.cs",
-      "tests/Kern.Tests/MstCdT.cs",
-      "tests/Kern.Tests/MtCdTt.cs",
-      "tests/Kern.Tests/MtDirTreeT.cs",
-      "tests/Kern.Tests/MtPstT.cs",
-      "tests/Kern.Tests/OpsSvT.cs",
-      "tests/Kern.Tests/OrdChT.cs",
-      "tests/Kern.Tests/OrdSvT.cs",
-      "tests/Kern.Tests/PgChT.cs",
-      "tests/Kern.Tests/Ph3SvT.cs",
-      "tests/Kern.Tests/Ph4ScT.cs",
-      "tests/Kern.Tests/PosBdT.cs",
-      "tests/Kern.Tests/PrMtT.cs",
-      "tests/Kern.Tests/PrnDesT.cs",
-      "tests/Kern.Tests/PstCmT.cs",
-      "tests/Kern.Tests/PtyUnT.cs",
-      "tests/Kern.Tests/PurRqT.cs",
-      "tests/Kern.Tests/QltGtT.cs",
-      "tests/Kern.Tests/RbcPmT.cs",
-      "tests/Kern.Tests/RtrMfT.cs",
-      "tests/Kern.Tests/SalChT.cs",
-      "tests/Kern.Tests/SalPsT.cs",
-      "tests/Kern.Tests/SchMgT.cs",
-      "tests/Kern.Tests/StiRtT.cs",
-      "tests/Kern.Tests/TaxEgT.cs",
-      "tests/Kern.Tests/TstAsm.cs",
-      "tests/Kern.Tests/UiScaleMetricsT.cs",
-      "tests/Kern.Tests/Unt1.cs",
-      "tests/Kern.Tests/UntPsT.cs",
-      "tests/Kern.Tests/UsrPfT.cs",
-      "tests/Kern.Tests/ValEnT.cs",
-      "tests/Kern.Tests/WnChrT.cs",
-      "tests/Kern.Tests/WthTxT.cs",
-      "tools/audit_new_look.py",
-      "tools/audit_schedules.py",
-      "tools/audit_window_context.py",
-      "tools/BankT/BankHarness.csproj",
-      "tools/BankT/Program.cs",
-      "tools/BinT/BinHarness.csproj",
-      "tools/BinT/Program.cs",
-      "tools/btncheck.py",
-      "tools/bundle_migrations.py",
-      "tools/DateT/DateHarness.csproj",
-      "tools/DateT/Program.cs",
-      "tools/devfence.py",
-      "tools/EinvT/EinvHarness.csproj",
-      "tools/EinvT/Program.cs",
-      "tools/engcheck.py",
-      "tools/errcheck.py",
-      "tools/FinT/FinHarness.csproj",
-      "tools/FinT/Program.cs",
-      "tools/FmtT/BarCdT.cs",
-      "tools/FmtT/FmtHarness.csproj",
-      "tools/FmtT/Program.cs",
-      "tools/FmtT/PrtCsT.cs",
-      "tools/FmtT/PrtStT.cs",
-      "tools/FmtT/WarnChecks.cs",
-      "tools/gen_index.py",
-      "tools/HrForm/HrFormulaHarness.csproj",
-      "tools/HrForm/Program.cs",
-      "tools/Info/InfoHarness.csproj",
-      "tools/Info/Program.cs",
-      "tools/LicT/LicHarness.csproj",
-      "tools/LicT/Program.cs",
-      "tools/MfgOp/MfgOpsHarness.csproj",
-      "tools/MfgOp/Program.cs",
-      "tools/migcheck.py",
-      "tools/normalize_name_fields.py",
-      "tools/NumT/NumHarness.csproj",
-      "tools/NumT/Program.cs",
-      "tools/P2pT/P2pHarness.csproj",
-      "tools/P2pT/Program.cs",
-      "tools/PerfT/PerfHarness.csproj",
-      "tools/PerfT/Program.cs",
-      "tools/Period/PeriodHarness.csproj",
-      "tools/Period/Program.cs",
-      "tools/Perm/PermHarness.csproj",
-      "tools/Perm/Program.cs",
-      "tools/PosT/PosHarness.csproj",
-      "tools/PosT/Program.cs",
-      "tools/Recalc/Program.cs",
-      "tools/Recalc/RecalcHarness.csproj",
-      "tools/RepoG/Program.cs",
-      "tools/RepoG/RepoGraph.csproj",
-      "tools/Reset/Program.cs",
-      "tools/Reset/ResetHarness.csproj",
-      "tools/ribbon_census.py",
-      "tools/rtl_audit.py",
-      "tools/SalRpt/Program.cs",
-      "tools/SalRpt/SalRptHarness.csproj",
-      "tools/schema_audit.py",
-      "tools/ShFix/Program.cs",
-      "tools/ShFix/ShellFixHarness.csproj",
-      "tools/SqlMig/Program.cs",
-      "tools/SqlMig/SqlMigrator.csproj",
-      "tools/StDbConv/Program.cs",
-      "tools/StDbConv/StDbConv.csproj",
-      "tools/StDevId/Program.cs",
-      "tools/StDevId/StDevId.csproj",
-      "tools/StkRv/Program.cs",
-      "tools/StkRv/StkResvHarness.csproj",
-      "tools/TaxPrg/Program.cs",
-      "tools/TaxPrg/TaxProgHarness.csproj",
-      "tools/Tools/Program.cs",
-      "tools/Tools/ToolsHarness.csproj",
-      "tools/verify_screenfit.py",
-      "tools/W1Tst/Program.cs",
-      "tools/W1Tst/W1Harness.csproj"
     ],
     "docs/FILE_SEMANTIC_DEPENDENCIES.json": [
       "app/AppConfig.cs",
@@ -10515,7 +8966,6 @@
       "app/Themes/VisuId.xaml",
       "app/Views/InvoiceWin.cs",
       "docs/FILE_ABBR.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/HrRepository.cs",
@@ -10589,9 +9039,7 @@
       "packaging/README.md"
     ],
     "docs/STRUCTURE_AUDIT.md": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tools/gen_index.py"
     ],
@@ -10925,7 +9373,7 @@
       "docs/ALL_SECTIONS_UPGRADE_STUDY.md"
     ],
     "tools/gen_index.py": [
-      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/migcheck.py": [
@@ -10934,8 +9382,6 @@
   },
   "explicit_path_dependents": {
     "Properties/PublishProfiles/WinX64.pubxml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "packaging/README.md"
     ],
     "README.md": [
@@ -10943,1146 +9389,642 @@
     ],
     "app/AppConfig.cs": [
       "docs/BRANCH_COST_NET.md",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/BoolVisConv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Code128.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Common.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/CtxAct.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/DocDesign.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/GrdNav.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/GrdTbB.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/InvDoc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/LocRes/ErrorCatalog.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/LocRes/Loc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
-    "app/Resources/COA/Lang/Ar.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/Lang/En.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/Lang/Fr.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/Lang/Tr.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/american.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/coa_eu_us.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/coa_jo.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/coa_s.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/coa_sa.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/coa_sy.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/continuous-inventory.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/empty.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/european.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/gulf.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/industrial.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/iraqi.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/job-orders.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/jordanian.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/lebanese.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/profit-centers.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/saudi.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/simple-french.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/simple.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/syrian.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/turkish.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Errors/Ar.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "app/Resources/Errors/En.json": [
-      "docs/ERROR_CATALOG.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Errors/Errors.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Errors/Fr.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Errors/Tr.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Ico/ArchiveBin.png": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Ico/logo.png": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Ico/spl.png": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Lang/Ar.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Lang/En.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Lang/Fr.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/Lang/Tr.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/ERROR_CATALOG.md"
     ],
     "app/RibModMap.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Rptng/FrmEng.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Rptng/InvTpl.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Rptng/LabelDesign.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Rptng/ReportModels.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Rptng/ReportRepo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Rptng/RptDVM.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Rptng/RptRend.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Accounting.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/ActCor.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Activation.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/AppHost.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Auth.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Backup.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/BatSrC.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/BcdTplSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/CardStore.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/CheckIn.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/CoOptSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Company.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/CshDrS.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Data.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/DateArw.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/DocBinSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/DocSchema.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/DsgFlS.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/DtExG.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/DtExS.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/EinvSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/EinvXml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Entitlements.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/ErrorCatalog.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Fingerprint.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "app/SvcApp/GridColumnKeys.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "app/SvcApp/GridEngine.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
-    "app/SvcApp/GridLayoutBehavior.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/SvcApp/GridSearchBehavior.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "app/SvcApp/IServices.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/InfoSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/InvPrn.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/InvRepo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Inventory.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/License.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/LicenseGate.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Localization.cs": [
       ".github/workflows/ui-scaling-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
-    "app/SvcApp/LookupSearch.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "app/SvcApp/MatGroupRepo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/ModuleMap.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/NumWords.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Online.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PdfWrt.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Permissions.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PosPosting.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PosTermRepo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PrCtR.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PrefReset.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PrintSetSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PrnPg.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PtyLgS.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/RbRpR.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/RcyBnS.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/RibbonNav.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Rpt.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/RptNav.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/SchMig.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Security.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/SelfChk.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/SeqSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/ShcTemp.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Shell.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/ShellContext.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tools/audit_window_context.py"
     ],
     "app/SvcApp/SrtRepo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/StkPost.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/TaxEngine.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/TaxSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Trial.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/TxRpS.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/UiScaleSvc.cs": [
-      ".github/workflows/ui-scaling-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      ".github/workflows/ui-scaling-ci.yml"
     ],
     "app/SvcApp/VisuId.cs": [
       ".github/workflows/ui-scaling-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/WarnGate.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Win11Chrome.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/WinAct.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/WinPref.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/XlsxWrt.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/XptCry.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/XptServ.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Themes/ShMenu.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Themes/ShRibn.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Themes/VisuId.xaml": [
       ".github/workflows/ui-scaling-ci.yml",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/FIELDS_TIGHTER_STUDY.md",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/REFACTOR.md"
     ],
     "app/UsrPref.cs": [
       ".github/workflows/ui-scaling-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/AccCard.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/AccCard.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/AccCdP.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/AccCdP.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/ActLgW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/AddonsWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/AppState.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/AssetWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BankRecWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BarWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BaseWin.cs": [
       ".github/workflows/ui-scaling-ci.yml",
       "docs/FIELDS_TIGHTER_STUDY.md",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/BatSrW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BcdDesWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BcdGenWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BinWin.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/BinWin.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BkpWin.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/BkpWin.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BnkCard.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BomWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BudgetWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CalcW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CashDrawer.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CatWin.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/CatWin.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CcCard.cs": [
       "docs/BRANCH_COST_NET.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CcListWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ChgPwW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ChkWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ChqListWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ChqWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CloAcW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CoaWin.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/CoaWin.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ColChW.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/ColChW.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ComIvW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ComWin.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/ComWin.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CommWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ContractWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CrmAcW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CrmCpW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CrmFunnelWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CrmLeadWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CrmOppWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CrmPlW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CshWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CstCard.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CurCard.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CusRpW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/DashVw.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/DashVw.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/DatWin.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/DatWin.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/DefMgW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/DelDsW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/DocSearchWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/F2WinUi.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/FinAnW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/GrniWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/GrpMgW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/HelpWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/HrAtW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/HrEmW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/HrLeaveWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/HrOrgWins.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/HrPayrollWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/HrReports.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/HrStW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/InfoWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/InsW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/InvDesWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/InvoiceWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv",
       "docs/REFACTOR.md",
@@ -12090,584 +10032,390 @@
       "tools/audit_window_context.py"
     ],
     "app/Views/JrnWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/Lang.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/Lang.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
-    "app/Views/LangVM.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "app/Views/LicenseWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/LogWin.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/LogWin.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
-    "app/Views/LookupSuggest.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "app/Views/LoyaltyWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/MWin.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/MWin.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/MaintWin.cs": [
       ".github/workflows/db-migrations-smoke.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/MatCard.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/MatCard.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/MatMoveWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/MfgListWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/MfgOpsWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/MfgPlanWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/MfgWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ModWsp.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/ModWsp.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/MtDrW.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/MtDrW.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/MtGrW.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/MtGrW.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/OptWin.cs": [
       ".github/workflows/ui-scaling-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/OrdTrW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/OrdWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PayRecWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PerClW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PermTplWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PickWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PosCoW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PosReturnWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PosSalesWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PosSeW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PosSyncWin.cs": [
       "docs/BRANCH_COST_NET.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PosTermWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PosWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PriceListWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PrmWin.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/PrmWin.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PrnDesWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ProjWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PtyMgW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PtySrW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PurAtW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PurLdW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PurMtW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PurRcR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PurRqW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/PurRtW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/QcAlertWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/QcInspectWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/QcTmW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/RecurWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/RepCard.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/RepostWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/RmaWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/RolloverWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/RptBase.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/RptGrV.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/RptGrV.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/RptWinUtil.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/RstCoW.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/RstCoW.xaml.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SalDlW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SalExceptWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SalRpt.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SalRtW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SerWin.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/SerWin.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SplWin.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/SplWin.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/StpWiz.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/StpWiz.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SupAgingWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SupCmW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SupQtW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SupportWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/TaxProgWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/TaxReportWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/TaxSetupWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/ToolsWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/UnlW.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/UpdatesWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/VendorPgWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/WarrantyWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/WhsWin.xaml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/WhsWin.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/VwMdl/LogWinVM.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/VwMdl/MainShVM.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/VwMdl/ModWsVM.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/VwMdl/PrmWinVM.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/VwMdl/RbnVM.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "cfg/appset.json": [
@@ -12679,8 +10427,6 @@
       "app/SvcApp/SelfChk.cs",
       "DEV.md",
       "docs/ARCHITECTURE.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/LICENSING_BUILD.md",
       "docs/RESET_SETTINGS_STUDY.md",
@@ -12696,217 +10442,79 @@
       "tools/Reset/Program.cs"
     ],
     "dba/DBChart.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/SHOUTECH_ERP_EN.md"
-    ],
-    "dba/NAV_README.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/crm.sys": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/hr.sys": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/install.sys": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/inv.sys": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "dba/mig/checksums.json": [
       "docs/DATABASE_MIGRATIONS.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tools/migcheck.py"
     ],
-    "dba/mig/postgresql/acc.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "dba/mig/postgresql/card.sql": [
-      "docs/BRANCH_COST_NET.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/postgresql/hr.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/postgresql/inv.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/postgresql/mfg.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/postgresql/pos_tax.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/postgresql/pur.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/postgresql/sal_crm.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/BRANCH_COST_NET.md"
     ],
     "dba/mig/postgresql/sys.sql": [
       ".github/workflows/db-migrations-smoke.yml",
       "app/SvcApp/SelfChk.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tools/Reset/Program.cs"
     ],
-    "dba/mig/postgresql/vch.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/sqlite/acc.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "dba/mig/sqlite/card.sql": [
-      "docs/BRANCH_COST_NET.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/sqlite/hr.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/sqlite/inv.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/sqlite/mfg.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/sqlite/pos_tax.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/sqlite/pur.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/sqlite/sal_crm.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/BRANCH_COST_NET.md"
     ],
     "dba/mig/sqlite/sys.sql": [
       ".github/workflows/db-migrations-smoke.yml",
       "app/SvcApp/SelfChk.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tools/Reset/Program.cs"
     ],
-    "dba/mig/sqlite/vch.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/sec.sys": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "dev/LicCr/Cli.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "dev/LicCr/CrApp.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "dev/LicCr/CrApp.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "dev/LicCr/LicCr.csproj": [
       ".github/workflows/windows-ci.yml",
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "dev/LicCr/MainW.xaml": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "dev/LicCr/MainW.xaml.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "dev/LicCr/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "dev/README.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md": [
       "DEV.md",
       "docs/CLEANUP_LOG.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/SECURITY_ENTERPRISE.md"
-    ],
-    "docs/ALAMEEN_CHM_TOPIC_CATALOG.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "docs/ALAMEEN_OPTIONS_STUDY.md": [
       "app/SvcApp/CoOptSvc.cs",
       "app/UsrPref.cs",
       "dba/mig/postgresql/sys.sql",
       "dba/mig/sqlite/sys.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "src/Dom/WarnRules.cs",
       "src/Infra/GlPosting.cs"
     ],
     "docs/ALL_SECTIONS_UPGRADE_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tools/errcheck.py"
     ],
     "docs/ARCHITECTURE.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/MSBench.md",
       "README.md"
     ],
     "docs/BANK_IMPORT_STUDY.md": [
-      "dba/mig/sqlite/vch.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/BRANCH_COST_NET.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "dba/mig/sqlite/vch.sql"
     ],
     "docs/BUILD_HR_DESIGN.md": [
       "dba/mig/postgresql/hr.sql",
       "dba/mig/sqlite/hr.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/HR_FORMULA_STUDY.md",
       "src/App/SvcApp/HrService.cs",
       "src/Dom/Intfc/IHrR.cs",
@@ -12916,13 +10524,9 @@
     "docs/BUILD_MANUFACTURING.md": [
       "dba/mig/postgresql/mfg.sql",
       "dba/mig/sqlite/mfg.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tests/Kern.Tests/MfgBdT.cs"
     ],
     "docs/BUILD_PHASEB_054.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "src/Dom/Intfc/ICrmR.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BtSerT.cs",
@@ -12934,8 +10538,6 @@
       "app/SvcApp/PosPosting.cs",
       "dba/mig/postgresql/pos_tax.sql",
       "dba/mig/sqlite/pos_tax.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "src/App/SvcApp/PosService.cs",
       "src/Dom/Intfc/IOpsR.cs",
       "src/Infra/PosRp.cs",
@@ -12943,46 +10545,18 @@
     ],
     "docs/BUTTON_MINIMUM_STUDY.md": [
       "app/Views/BaseWin.cs",
-      "app/Views/PosWin.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/CLEANUP_LOG.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "app/Views/PosWin.cs"
     ],
     "docs/COA_ONE_WINDOW_STUDY.md": [
       "app/Views/AccCard.xaml.cs",
-      "app/Views/AccCdP.xaml.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "app/Views/AccCdP.xaml.cs"
     ],
     "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/RIBBON_COMPLETION_INVENTORY.md",
       "docs/UI_2030_AI_REPORT_ASSISTANT.md"
     ],
-    "docs/COMWIN_STARTUP_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/DATABASE_MIGRATIONS.md": [
-      "DEV.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/DATE_ARROWS_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/DATWIN_ROUNDTRIP.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "DEV.md"
     ],
     "docs/DEMO_TRIAL_STUDY.md": [
       "app/SvcApp/ActCor.cs",
@@ -12990,33 +10564,19 @@
       "app/SvcApp/Trial.cs",
       "dba/mig/postgresql/sys.sql",
       "dba/mig/sqlite/sys.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tools/LicT/LicHarness.csproj"
     ],
     "docs/DEVELOPER_HANDBOOK.md": [
-      "DEV.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "DEV.md"
     ],
     "docs/DEVELOPER_ROADMAP.md": [
-      "DEV.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "DEV.md"
     ],
     "docs/DOCUMENT_NUMBERING.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/VOUCHER_STANDARDS.md"
     ],
     "docs/ENGINEERING_REFERENCE_LIBRARY.md": [
-      "DEV.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/ENGLISH_ONLY_MIGRATION_PLAN.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "DEV.md"
     ],
     "docs/ERROR_CATALOG.md": [
       "app/SvcApp/AppHost.cs",
@@ -13027,8 +10587,6 @@
       "docs/BUILD_PHASEB_054.md",
       "docs/BUILD_POS.md",
       "docs/ERROR_REPORTING_COVERAGE.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FIX_PHASE_STEP1.md",
       "docs/LICENSING_BUILD.md",
       "docs/MSBench.md",
@@ -13037,74 +10595,34 @@
     "docs/ERROR_REPORTING_COVERAGE.md": [
       "docs/ALL_SECTIONS_UPGRADE_STUDY.md",
       "docs/ERROR_CATALOG.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/MSBench.md"
     ],
-    "docs/EULA_TEMPLATE.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/FIELDS_TIGHTER_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/NEW_LOOK_STUDY.md"
     ],
     "docs/FILE_ABBR.md": [
       "docs/ARCHITECTURE.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/MERGE_BATCH1_FOUNDATION.md",
       "docs/REFACTOR.md",
       "docs/SHOUTECH_ERP_EN.md",
       "README.md"
     ],
-    "docs/FILE_DEPENDENCIES.json": [
-      ".github/workflows/repository-index.yml",
-      ".github/workflows/ui-scaling-ci.yml",
-      ".github/workflows/windows-ci.yml",
-      "docs/ARCHITECTURE.md",
-      "docs/FILE_INDEX.md",
-      "docs/STRUCTURE_AUDIT.md",
-      "tools/gen_index.py"
-    ],
     "docs/FILE_IMPACT_REPORT.md": [
       ".github/workflows/repository-index.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/STRUCTURE_AUDIT.md"
-    ],
-    "docs/FILE_INDEX.md": [
-      ".github/workflows/db-migrations-smoke.yml",
-      ".github/workflows/repository-index.yml",
-      ".github/workflows/ui-scaling-ci.yml",
-      ".github/workflows/windows-ci.yml",
-      "docs/ARCHITECTURE.md",
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/REFACTOR.md",
       "docs/STRUCTURE_AUDIT.md",
-      "README.md"
+      "tools/gen_index.py"
     ],
     "docs/FILE_SEMANTIC_DEPENDENCIES.json": [
       ".github/workflows/repository-index.yml",
       ".github/workflows/ui-scaling-ci.yml",
       "docs/ARCHITECTURE.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/REFACTOR.md",
       "docs/STRUCTURE_AUDIT.md",
       "tools/gen_index.py"
     ],
-    "docs/FINANCIAL_REPORTS_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/FIX_PHASE_STEP1.md": [
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/InvRepo.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "src/Infra/StkRecalcSvc.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/ChBkT.cs",
@@ -13115,102 +10633,42 @@
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/ValEnT.cs"
     ],
-    "docs/FIX_POSCHECKOUT_MINIMUM.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/FORMULA_UPGRADE_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/MFG_OPS_STUDY.md"
     ],
     "docs/GRID_PROGRAM.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/INVOICE_FAMILY.md",
       "docs/REDUCE_PLAN.md",
       "docs/RIBBON_AUDIT.md",
       "docs/UI_UPGRADE_STUDY.md"
     ],
     "docs/GULF_EINVOICE_STUDY.md": [
-      "app/SvcApp/EinvSvc.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/HR_FORMULA_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "app/SvcApp/EinvSvc.cs"
     ],
     "docs/INFO_WINDOW_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/REDUCE_PLAN.md"
     ],
-    "docs/INVOICE_FAMILY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/INV_SCHEDULE_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/IntlStd.md": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "docs/LICENSING_BUILD.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tests/Kern.Tests/LicT.cs",
       "tools/LicT/LicHarness.csproj",
       "tools/LicT/Program.cs"
     ],
     "docs/MATCARD_FIXES.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "src/Infra/UntEq.cs",
       "tests/Kern.Tests/MtCdTt.cs"
     ],
-    "docs/MATDIR_ONE_WINDOW_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/MERGE_BATCH1_FOUNDATION.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/MFG_OPS_STUDY.md": [
       "dba/mig/postgresql/mfg.sql",
-      "dba/mig/sqlite/mfg.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "dba/mig/sqlite/mfg.sql"
     ],
     "docs/MODULE_CATALOG.md": [
-      "DEV.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/MSBench.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/MULTI_TAX_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/MWIN_PHENIX_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "DEV.md"
     ],
     "docs/NEW_LOOK_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tools/audit_new_look.py"
-    ],
-    "docs/NUMBERING_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "docs/OPTWIN_SECTIONS.md": [
       "app/SvcApp/BcdTplSvc.cs",
@@ -13219,8 +10677,6 @@
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/vch.sql",
       "docs/BUILD_POS.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "src/Dom/Entty/Pos.cs"
     ],
     "docs/PERIOD_CLOSE_STUDY.md": [
@@ -13229,8 +10685,6 @@
       "app/Views/PerClW.cs",
       "dba/mig/postgresql/acc.sql",
       "dba/mig/sqlite/acc.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "src/Dom/Entty/Operations.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
@@ -13240,15 +10694,11 @@
     ],
     "docs/PERMISSIONS_STUDY.md": [
       "dba/mig/postgresql/sys.sql",
-      "dba/mig/sqlite/sys.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "dba/mig/sqlite/sys.sql"
     ],
     "docs/PHENIX_V10_EVIDENCE.md": [
       "docs/COMWIN_STARTUP_STUDY.md",
       "docs/DEMO_TRIAL_STUDY.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/MFG_OPS_STUDY.md",
       "docs/OPTWIN_SECTIONS.md",
       "docs/REDUCE_PLAN.md",
@@ -13258,100 +10708,50 @@
       "app/SvcApp/PosTermRepo.cs",
       "dba/mig/postgresql/pos_tax.sql",
       "dba/mig/sqlite/pos_tax.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/PHENIX_V10_EVIDENCE.md",
       "docs/REDUCE_PLAN.md"
-    ],
-    "docs/PRINT_DESIGNER_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/PURCHASES_F1_GUIDE.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "docs/PURCHASE_CYCLE_COMPLETION.md": [
       "dba/mig/postgresql/pur.sql",
       "dba/mig/sqlite/pur.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/P2pT/P2pHarness.csproj",
       "tools/W1Tst/W1Harness.csproj"
     ],
     "docs/PURCHASE_TO_PAY_CYCLE.md": [
-      "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md"
     ],
     "docs/ProcRef.md": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/QUICK_ACCESS_BAR.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "docs/QUICK_START.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/SALE_READINESS.md",
       "ShouTech.ERP.csproj"
     ],
-    "docs/R3_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/R4_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/RIBBON_AUDIT.md"
     ],
     "docs/R5_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/RIBBON_AUDIT.md"
     ],
     "docs/REDUCE_PLAN.md": [
       "App.xaml.cs",
       "app/Views/HelpWin.cs",
-      "docs/EULA_TEMPLATE.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/EULA_TEMPLATE.md"
     ],
     "docs/REFACTOR.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/RIBBON_COMPLETION_INVENTORY.md"
-    ],
-    "docs/RESET_SETTINGS_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "docs/RIBBON_AUDIT.md": [
       "app/SvcApp/RbRpR.cs",
       "app/SvcApp/RibbonNav.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/R3_STUDY.md",
       "docs/REDUCE_PLAN.md"
     ],
-    "docs/RIBBON_COMPLETION_INVENTORY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/RIBBON_WINDOW_CHECK.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/RTL_MIRROR_AUDIT.md": [
       "app/Views/F2WinUi.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/MSBench.md",
       "docs/REDUCE_PLAN.md",
       "docs/UI_UPGRADE_STUDY.md"
@@ -13361,37 +10761,17 @@
       "dba/mig/postgresql/sal_crm.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/inv.sql",
-      "dba/mig/sqlite/sal_crm.sql",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/SALES_TO_CASH_CYCLE.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/SALE_READINESS.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/SCHEDULES_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "dba/mig/sqlite/sal_crm.sql"
     ],
     "docs/SCHEMA_AUDIT_PHASE1.md": [
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/WinFieldAudit.md"
     ],
     "docs/SECURITY_ENTERPRISE.md": [
       "app/SvcApp/Data.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/MSBench.md"
     ],
     "docs/SERVICES_GAP_INVENTORY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/SVC1_STUDY.md"
     ],
     "docs/SHOUTECH_ERP_EN.md": [
@@ -13399,101 +10779,51 @@
       "app/Resources/Lang/En.json",
       "app/Resources/Lang/Fr.json",
       "app/Resources/Lang/Tr.json",
-      "app/Views/HelpWin.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/SOFT_DELETE_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "app/Views/HelpWin.cs"
     ],
     "docs/STARTUP_PERF_STUDY.md": [
       "App.xaml.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Localization.cs",
       "app/Views/SplWin.xaml.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/MSBench.md",
       "tools/PerfT/PerfHarness.csproj"
     ],
-    "docs/STDEVID.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/STOCK_RESERVATION_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/SALES_CYCLE_UPGRADE.md"
     ],
-    "docs/STPWIZ_DB_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/STRUCTURE_AUDIT.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "README.md"
-    ],
-    "docs/SVC1_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "docs/TELEMETRY_BACKUP_STUDY.md": [
       "app/SvcApp/CheckIn.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/LICENSING_BUILD.md"
     ],
-    "docs/TOOLS_WINDOW_STUDY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/TaxRoadmap.md": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "docs/TaxStatus.md": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "docs/UI_2030_AI_REPORT_ASSISTANT.md": [
       "app/Views/MWin.xaml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/RIBBON_COMPLETION_INVENTORY.md",
       "docs/RIBBON_WINDOW_CHECK.md"
     ],
     "docs/UI_UPGRADE_STUDY.md": [
       "app/Themes/VisuId.xaml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/NEW_LOOK_STUDY.md"
-    ],
-    "docs/UIchart.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "docs/USER_GUIDE_EN.md": [
       "app/Views/HelpWin.cs",
       "docs/DEVELOPER_HANDBOOK.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/REDUCE_PLAN.md",
       "ShouTech.ERP.csproj"
     ],
     "docs/VISUAL_PASS.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/MSBench.md",
       "docs/NEW_LOOK_STUDY.md"
-    ],
-    "docs/VOUCHER_STANDARDS.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "docs/WINDOW_PROPORTIONS.md": [
       "app/SvcApp/VisuId.cs",
@@ -13503,1069 +10833,667 @@
       "app/Views/CstCard.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/RptBase.cs",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FIX_PHASE_STEP1.md",
       "docs/UI_UPGRADE_STUDY.md",
       "docs/VISUAL_PASS.md"
     ],
-    "docs/WINDOW_STATE.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/WinFieldAudit.md": [
       "app/SvcApp/ShellContext.cs",
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "tools/audit_window_context.py"
     ],
-    "docs/ZERO_WARNING_CLEANUP.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/new_look_coverage.tsv": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/NEW_LOOK_STUDY.md"
     ],
     "docs/ribbon_census.tsv": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/RIBBON_AUDIT.md",
       "docs/RIBBON_WINDOW_CHECK.md"
     ],
     "docs/rtl_audit.tsv": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/RIBBON_WINDOW_CHECK.md"
     ],
     "docs/usr.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/SECURITY_ENTERPRISE.md"
     ],
     "packaging/README.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/SALE_READINESS.md",
       "docs/STPWIZ_DB_STUDY.md"
     ],
     "packaging/ShouTech.iss": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "packaging/build-installer.ps1"
     ],
     "packaging/build-installer.ps1": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/STPWIZ_DB_STUDY.md",
       "packaging/ShouTech.iss"
     ],
     "sec/CMakeLists.txt": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/inc/sec.h": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/internal/backup_internal.h": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/internal/crypto_internal.h": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/internal/keyvault_internal.h": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/internal/sec_internal.h": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/internal/secure_memory.h": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/anti_tamper.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/backup.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/ciph.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/crypto.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/diagnostics.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/dongle.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/dpapi.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/hardware.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/hashing.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/integrity.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/keyvault.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/license.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/prot.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/random.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/runtime_guard.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/sec.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/src/session.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/tests/crypto_tests.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/tests/license_tests.cpp": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "sec/vcx/sec.vcxproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/App.csproj": [
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
-    "src/App/Loc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "src/App/SvcApp/AssetService.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/BankImp.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/BomService.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/BudSv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/ChqSv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/CommService.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/CrmService.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/CtrSv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/DefSv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/DocAttSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/ErpSvc.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/HrService.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/JrnSv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/MfgOdS.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/MfgOpS.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/MstCdS.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/OpsSv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/OrderService.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/PlnSv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/PosService.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/PrjSv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/QltSv.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/RecSv.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/RecurService.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/SalChS.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
-    "src/Dom/Acctg/ImutJourEnt.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "src/Dom/AppError.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/BarcodeTpl.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/DateSeg.cs": [
       "docs/DATE_ARROWS_STUDY.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Dom.csproj": [
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Bom.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Budget.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Cheque.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/ComDoc.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Comm.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Comp.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Contract.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Crm.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Definitions.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Device.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/EntBase.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/ErpMod.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/FYear.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/FixedAsset.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/GlPosting.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Hr.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/JournalEntry.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/LicInfo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/MaintReport.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/MasterCards.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/MfgOps.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/MfgOrder.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/NavMod.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Operations.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Planning.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Pos.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Pricing.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Project.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/PurLdC.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/PurMtP.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/PurReqWf.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Quality.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Recon.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Recur.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Rol.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Usr.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Enums/ModKey.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/ErrorCodes.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Intfc/ICommDocRepo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Intfc/ICrmR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Intfc/IHrR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Intfc/IMstR.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Intfc/IOpsR.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Intfc/IReconRepo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/NumFmt.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
-    "src/Dom/Pref.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "src/Dom/WarnRules.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/AccStR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/AstRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/BatchSerial.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/BomRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/BudRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/BudgetGuard.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/ChqRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/ComDocRepo.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/REFACTOR.md"
     ],
     "src/Infra/ComRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/CrmRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/CtrRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/DbChk.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/DbHlth.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/DefRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/DocAttRepo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/DocEvents.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/FxRates.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/GlPosting.cs": [
       "docs/BRANCH_COST_NET.md",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/PERIOD_CLOSE_STUDY.md",
       "docs/PURCHASE_TO_PAY_CYCLE.md",
       "docs/VOUCHER_STANDARDS.md"
     ],
     "src/Infra/HrRepository.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/REFACTOR.md"
     ],
     "src/Infra/Infra.csproj": [
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tools/StDbConv/StDbConv.csproj"
     ],
     "src/Infra/JrnCsD.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/JrnRp.cs": [
       "docs/BRANCH_COST_NET.md",
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/LdCAl.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/MfgOdR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/MfgOpR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/MigBdR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/MstCdR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/OpsRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/OrdDcR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/PartyLedger.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/PURCHASE_TO_PAY_CYCLE.md"
     ],
     "src/Infra/PlnRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/PosRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/PrjRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/PtyCrG.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/PurLcR.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/PurMatchRepo.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/PurReqWfRepo.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/QltRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/QualityGate.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/RcrRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/RecRp.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/SalesPricing.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/SeqAl.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/StkRecalcSvc.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/StkResv.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/StkVlE.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/UntEq.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/ValMt.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/Warranty.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/Withholding.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/MULTI_TAX_STUDY.md",
       "docs/PURCHASE_CYCLE_COMPLETION.md"
     ],
     "svc/OutMWr.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "svc/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "svc/WebSig.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
-    "svc/appsettings.json": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "svc/svc.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/BdGdT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/BsCcyT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/BtSerT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/ChBkT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/ChMfT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/CoaUnT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/CrmPlT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/DefSvT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/DtExT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/DtSegT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/EinvT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/ErpSvT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/ErrCtT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/GlPstT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/GrdNvT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "tests/Kern.Tests/GridColumnKeysTests.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/GrnAgT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/HrPayT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/InvPcT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "tests/Kern.Tests/InvUntT.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/JrnRvT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/Kern.Tests.csproj": [
@@ -14574,567 +11502,353 @@
       ".github/workflows/ui-scaling-ci.yml",
       ".github/workflows/windows-ci.yml",
       "DEV.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/STOCK_RESERVATION_STUDY.md",
       "README.md"
     ],
     "tests/Kern.Tests/LangDirT.cs": [
       ".github/workflows/ui-scaling-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/LicT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/LndAlT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/LogSvT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "tests/Kern.Tests/LookupSearchTests.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/MfgBdT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/MfgOpT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/MntT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/MstCdT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/MtCdTt.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "tests/Kern.Tests/MtDirTreeT.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/MtPstT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/OpsSvT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/OrdChT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/OrdSvT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PgChT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/Ph3SvT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/Ph4ScT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PosBdT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PrMtT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PrnDesT.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PstCmT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PtyUnT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PurRqT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/QltGtT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/RbcPmT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/RtrMfT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/SalChT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/SalPsT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/SchMgT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/StiRtT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/TaxEgT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/TstAsm.cs": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "tests/Kern.Tests/UiScaleMetricsT.cs": [
-      ".github/workflows/ui-scaling-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      ".github/workflows/ui-scaling-ci.yml"
     ],
     "tests/Kern.Tests/Unt1.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/UntPsT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/UsrPfT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/ValEnT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "tests/Kern.Tests/WnChrT.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/WthTxT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/BankT/BankHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/BankT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/BinT/BinHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/BinT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/DateT/DateHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/DateT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/EinvT/EinvHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/EinvT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/FinT/FinHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/FinT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/FmtT/BarCdT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/FmtT/FmtHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/FmtT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/FmtT/PrtCsT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/FmtT/PrtStT.cs": [
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/FmtT/WarnChecks.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/HrForm/HrFormulaHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/HrForm/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Info/InfoHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Info/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/LicT/LicHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/LicT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/MfgOp/MfgOpsHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/MfgOp/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/NumT/NumHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/NumT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/P2pT/P2pHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/P2pT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/PerfT/PerfHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/PerfT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/MSBench.md"
     ],
     "tools/Period/PeriodHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Period/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Perm/PermHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Perm/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/PosT/PosHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/PosT/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Recalc/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Recalc/RecalcHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/RepoG/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/RepoG/RepoGraph.csproj": [
       ".github/workflows/repository-index.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Reset/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Reset/ResetHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/SalRpt/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/SalRpt/SalRptHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/ShFix/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/ShFix/ShellFixHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/SqlMig/Program.cs": [
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/SCHEMA_AUDIT_PHASE1.md"
     ],
     "tools/SqlMig/SqlMigrator.csproj": [
       ".github/workflows/db-migrations-smoke.yml",
       ".github/workflows/db-parity.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/StDbConv/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/StDbConv/StDbConv.csproj": [
       ".github/workflows/db-parity.yml",
       "docs/DATABASE_MIGRATIONS.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "tools/StDevId/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "tools/StDevId/StDevId.csproj": [
       ".github/workflows/windows-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "packaging/build-installer.ps1"
     ],
     "tools/StkRv/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/StkRv/StkResvHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/TaxPrg/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/TaxPrg/TaxProgHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Tools/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Tools/ToolsHarness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/W1Tst/Program.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/W1Tst/W1Harness.csproj": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/audit_new_look.py": [
       ".github/workflows/windows-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/NEW_LOOK_STUDY.md",
       "docs/RTL_MIRROR_AUDIT.md"
     ],
     "tools/audit_schedules.py": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/SCHEDULES_STUDY.md"
     ],
     "tools/audit_window_context.py": [
@@ -15143,8 +11857,6 @@
       "docs/BUILD_PHASEB_054.md",
       "docs/BUILD_POS.md",
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FIX_PHASE_STEP1.md",
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/MATCARD_FIXES.md",
@@ -15159,31 +11871,21 @@
       "docs/ZERO_WARNING_CLEANUP.md"
     ],
     "tools/btncheck.py": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "tools/bundle_migrations.py": [
       ".github/workflows/db-migrations-smoke.yml",
       "docs/DATABASE_MIGRATIONS.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/STOCK_RESERVATION_STUDY.md"
     ],
     "tools/devfence.py": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "tools/engcheck.py": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "tools/errcheck.py": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "tools/gen_index.py": [
       ".github/workflows/db-migrations-smoke.yml",
@@ -15192,46 +11894,32 @@
       ".github/workflows/windows-ci.yml",
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/REFACTOR.md",
       "docs/STRUCTURE_AUDIT.md"
     ],
     "tools/migcheck.py": [
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_ABBR.md"
     ],
     "tools/normalize_name_fields.py": [
-      ".github/workflows/windows-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      ".github/workflows/windows-ci.yml"
     ],
     "tools/ribbon_census.py": [
       ".github/workflows/windows-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/RIBBON_WINDOW_CHECK.md"
     ],
     "tools/rtl_audit.py": [
       ".github/workflows/ui-scaling-ci.yml",
       ".github/workflows/windows-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/RIBBON_WINDOW_CHECK.md",
       "docs/RTL_MIRROR_AUDIT.md"
     ],
     "tools/schema_audit.py": [
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/SCHEMA_AUDIT_PHASE1.md",
       "docs/WinFieldAudit.md"
     ],
     "tools/verify_screenfit.py": [
       ".github/workflows/windows-ci.yml",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
       "docs/FIX_PHASE_STEP1.md",
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/RTL_MIRROR_AUDIT.md",
