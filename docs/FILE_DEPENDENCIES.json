@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ca15542eef906e2fd8267076111abb86ef0d53fe",
+  "generated_from_commit": "ae07afa1733e0c94ff1def83b7f636dd9504e21e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -25,30 +25,40 @@
     },
     {
       "path": ".github/workflows/db-parity.yml",
-      "bytes": 2841,
-      "lines": 70,
-      "sha256": "3ffa66f7fc5d3d79b54fce5448338e7b8d6de6f09cb9452c08df8bdefae2d831",
-      "git_blob": "7c2ffdc7d97449231fa48831d8553656f45c0bca",
+      "bytes": 3289,
+      "lines": 79,
+      "sha256": "0a53424c3af13fea0cb921e992e3e56d253fe5aaa2b471ee6d36f0b2167d9a38",
+      "git_blob": "6aec8c31ed69ff444666816c45202ed89e725a94",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
     },
     {
       "path": ".github/workflows/repository-index.yml",
-      "bytes": 1556,
-      "lines": 52,
-      "sha256": "5b8b3cc0848f22ab8b5518bee053c377bd6c47b695a145c35066360ac2be556b",
-      "git_blob": "19a4fd08abe47890bccc2f56c91cdb59f587cfc4",
+      "bytes": 1613,
+      "lines": 53,
+      "sha256": "8024aa6ca84ef671085f8feb005d529187e8758178fad5dfabc63efddf5df225",
+      "git_blob": "94f478d48c8f4ab49156d85feed6c702e51627a5",
+      "role": "Automation workflow or YAML configuration",
+      "area": "CI workflows and repository automation",
+      "description": "Automation workflow or YAML configuration"
+    },
+    {
+      "path": ".github/workflows/ui-scaling-ci.yml",
+      "bytes": 3464,
+      "lines": 83,
+      "sha256": "df73dfd78d2545f7758fb4930e2dab93e63e2ba16811bbe0cb1cd5560151ff0f",
+      "git_blob": "999525283273d061882b9324c1646fadbe9ac1f3",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 4852,
-      "lines": 116,
-      "sha256": "f74cfaec70dc33c0b6a231c800943e0e5631ec30f08c645bbea3a182a9429a31",
-      "git_blob": "67f25fd63d806a72bd6bf17a7e15020e3162e3c9",
+      "bytes": 6920,
+      "lines": 165,
+      "sha256": "7143fc543bc33885b77d788db76ba745d1b8dd1d1578b1ef363b84305da71dd7",
+      "git_blob": "000b52e3bc0d27abf930c9fc7285b2054470280d",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -95,10 +105,10 @@
     },
     {
       "path": "app/AppConfig.cs",
-      "bytes": 27985,
-      "lines": 683,
-      "sha256": "1461947d07981c618e6fb6e4d4ac7c78a1b247a66829bd160fb911521c9dd43e",
-      "git_blob": "08b78f7a99a60863c82637fae1d8c0ef62662a3b",
+      "bytes": 28492,
+      "lines": 693,
+      "sha256": "379b09b36d7edae838e04d2cf41d24b338fad759e1e38b0cd664055e5f4208e2",
+      "git_blob": "096f2bec839fdedf9e1560ef57fd82aed00b8b53",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Development-mode license grant fence. Honored ONLY by Debug builds; Release ignores it entirely."
@@ -457,8 +467,8 @@
       "path": "app/Resources/Errors/Ar.json",
       "bytes": 72201,
       "lines": 1406,
-      "sha256": "49611d40bbd453ccf509f3148d263b59fb5e1b16816ff4b99cd2a2accb082c3e",
-      "git_blob": "32778732377810d447088752c3d2e97eaaa73deb",
+      "sha256": "6f70f650b549bdc66d4d0864a01873443189b4f03f6b2e70663a7ff668d33ec4",
+      "git_blob": "9e266779919d42aa2ee6a3d59643ddb808307ae7",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -467,8 +477,8 @@
       "path": "app/Resources/Errors/En.json",
       "bytes": 58737,
       "lines": 1406,
-      "sha256": "6ba92817599e6ac4bf94f99d9193f98aa1cb0080a8028c582573a1c1c60b6d0f",
-      "git_blob": "abf6b439172ba790ce31363ebe8c5f6f9cb8f083",
+      "sha256": "9432b9ce1d414a336018904e83ac1e4c94ef27276d1545893335f9521b768590",
+      "git_blob": "0ff4bc9ba24c81f850f6ba07674bbb055beb7df4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -487,8 +497,8 @@
       "path": "app/Resources/Errors/Fr.json",
       "bytes": 65407,
       "lines": 1406,
-      "sha256": "2817cbaa3417b481ad1b364713e69c736cf16748e7d0cb4ffd1c97bd0031f565",
-      "git_blob": "d21551801c2c44ad8c1304012b2c1469407990fb",
+      "sha256": "ffc26d1f682d45dff983c9173170a41388bcf25a46dfa667adffae73401ee39b",
+      "git_blob": "7c5ab26784bff4cfa8fcc50ae2136597c1c5ef37",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -497,8 +507,8 @@
       "path": "app/Resources/Errors/Tr.json",
       "bytes": 60582,
       "lines": 1406,
-      "sha256": "d280c0fe0c48c2094bc6e292b0988a633acae691c9805e88e4de2fa6bf8e1e8b",
-      "git_blob": "db497246ee579a90f8b0c7e023edd7d0ec48008e",
+      "sha256": "563da0d6283c1622bc97caf8b6da7a2404c9874b9023e1e61eb6c04e43d4c3f6",
+      "git_blob": "33c711724594d93e7652a4b4ca7c5a544609a493",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -695,10 +705,10 @@
     },
     {
       "path": "app/SvcApp/Auth.cs",
-      "bytes": 62948,
+      "bytes": 62947,
       "lines": 1406,
-      "sha256": "173d9fb1e4e58382bf8a7731d50b03710c904af75e3a375d035a68d2adb3d82f",
-      "git_blob": "8afa3fc17355d19022b1ae0ad5ae756aa922b98c",
+      "sha256": "6093a0f719be3f4a3a590ae08ebeb6e3401c92ea1046bc376f6402a689b2d16c",
+      "git_blob": "f3eae8e93520490702aa87453b02950252f5b316",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code for a failed sign-in (AUTH-2xxx). Carried for coded logging only: the user-facing message deliberately stays the generic invalid-credentials text for every failure, so the code never leaks whether an account exists or is "
@@ -3117,8 +3127,8 @@
       "path": "cfg/appset.json",
       "bytes": 37822,
       "lines": 1431,
-      "sha256": "2c1f52c5dff4134ad902001fd2f2e5861805b95622bdb261ad2784bb1065a033",
-      "git_blob": "f9f7709ba0648bb9a297962f5ecd774092028e0c",
+      "sha256": "d2057cf98c889821818179c35d636770930fcc6ae714b4b3a45dbb3387f64f17",
+      "git_blob": "7adacb902190a394dfee2967f18c77c01402186f",
       "role": "Structured configuration, localization, or data",
       "area": "Non-secret deployment and application defaults",
       "description": "Structured configuration, localization, or data"
@@ -3835,10 +3845,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 641194,
-      "lines": 15007,
-      "sha256": "de113d1036a8b8ca62a75d200e805b74a4c1623947ea1f3a1361d683d47e3658",
-      "git_blob": "a2441fb2188a2c35d416353989d828281048a2fb",
+      "bytes": 641346,
+      "lines": 15013,
+      "sha256": "8b09e980a661a37e858587183e3d6d6efb69637c9268c43ee18eebd46d20d17a",
+      "git_blob": "f8af8552f794dbb71c124bbaa77afd4161e064ab",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3847,8 +3857,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "620a36c26730195a21661f335b0a829af2f345843952b8c1707b0c418623e3ca",
-      "git_blob": "d4cb9f071fce744a07d44388ac3641085644fe6b",
+      "sha256": "4b67eeb95da72ecad0853cd97384586a84f28d4b5249b9a07383e542499a9145",
+      "git_blob": "3b07617aa92ff6c9c871e99f1fac2e2bab9dc9d0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -3857,8 +3867,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 222324,
       "lines": 873,
-      "sha256": "e2d61df9327169f4d94d4b174c534aef780d18ed61745bdf7d51bcab04f2b008",
-      "git_blob": "2064c7a8c9893139f9ab9be16571b287b4e6fa03",
+      "sha256": "a0418e094b8f428a555aab1ab3f0e2a7d55bfad50bbbd2b73ed54e6501134861",
+      "git_blob": "6fa1deddc6dbb93953d2adcbf2363c97d763da2c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3867,8 +3877,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 363964,
       "lines": 11860,
-      "sha256": "af6f526f3ced62efacfe53105b421e7b8f8b74c23b4b187fa548c385e265b8fd",
-      "git_blob": "84f944072c016ca1eb672b3a156259cd166fed56",
+      "sha256": "7a546427094b9071c3311a0e3300ea0a4d57b2d4e30e561d1dfd573644494985",
+      "git_blob": "af14397885d86c2bc28bdfe691aae74fa720f484",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4045,10 +4055,10 @@
     },
     {
       "path": "docs/MSBench.md",
-      "bytes": 12432,
-      "lines": 102,
-      "sha256": "f45d5e44244c5e5eeefaf13848e9c4e3c414e9ad6b3bcc7b75687ae62e957048",
-      "git_blob": "1fda31c9237ba3116c5fd390c7eb6ad120f1b085",
+      "bytes": 13858,
+      "lines": 124,
+      "sha256": "b97fa9974c26ac26586432af9afff7f4216ed7673c6054928eef2f39a5846f22",
+      "git_blob": "f2510ddf41edf4fa3dc929b624b359c6b00ca674",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft Product Engineering Benchmark"
@@ -4395,10 +4405,10 @@
     },
     {
       "path": "docs/SECURITY_ENTERPRISE.md",
-      "bytes": 3386,
-      "lines": 70,
-      "sha256": "3f3388c7cdb8b45ac32624e3be065aeb799be5f126aaa4562055f040fe4cbeeb",
-      "git_blob": "da935fa2444e4c75fd1cdd191335ff4b4327b7f1",
+      "bytes": 3576,
+      "lines": 72,
+      "sha256": "cd22b77a839fabf00b6e8d3b8c3b02e60fd54aec7e945c348c70b50891e4bc73",
+      "git_blob": "3d1f99ca57ba31ea981c6f7b518238488321dda0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Enterprise Security Controls (Phase 4)"
@@ -6665,10 +6675,10 @@
     },
     {
       "path": "tests/Kern.Tests/Ph4ScT.cs",
-      "bytes": 9574,
-      "lines": 254,
-      "sha256": "81db2e886c893b42e15edaa97d2f58bd773cb16e5b755af4147d9945cfd34e31",
-      "git_blob": "9690ef34930165e3d1eb0decea4cb577079ae067",
+      "bytes": 9872,
+      "lines": 258,
+      "sha256": "b6c4c25ed6c40a4fa664b8debb28dcb1d7d51e5878f0997ebd9b70010b566f3d",
+      "git_blob": "b0f88bf61080147a20f8c5893a230d565385803b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase 4 enterprise security tests: password policy, login lockout state machine, SQL identifier safety, and webhook HMAC-SHA256 signing. (Database-backed lockout enforcement is covered by the runtime smoke harness against a migrated SQLite "
@@ -7636,7 +7646,6 @@
       "tools/SqlMig/SqlMigrator.csproj"
     ],
     ".github/workflows/db-parity.yml": [
-      "build/ShouTech.sln",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tools/SqlMig/SqlMigrator.csproj",
       "tools/StDbConv/StDbConv.csproj"
@@ -7649,14 +7658,31 @@
       "tools/gen_index.py",
       "tools/RepoG/RepoGraph.csproj"
     ],
+    ".github/workflows/ui-scaling-ci.yml": [
+      "app/SvcApp/Localization.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/Themes/VisuId.xaml",
+      "app/UsrPref.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/OptWin.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tests/Kern.Tests/Kern.Tests.csproj",
+      "tools/gen_index.py",
+      "tools/rtl_audit.py"
+    ],
     ".github/workflows/windows-ci.yml": [
-      "build/ShouTech.sln",
       "dev/LicCr/LicCr.csproj",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "tests/Kern.Tests/Kern.Tests.csproj",
+      "tools/audit_new_look.py",
       "tools/gen_index.py",
-      "tools/StDevId/StDevId.csproj"
+      "tools/ribbon_census.py",
+      "tools/rtl_audit.py",
+      "tools/StDevId/StDevId.csproj",
+      "tools/verify_screenfit.py"
     ],
     "App.xaml.cs": [
       "docs/REDUCE_PLAN.md",
@@ -11202,6 +11228,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Localization.cs": [
+      ".github/workflows/ui-scaling-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
@@ -11368,6 +11395,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/VisuId.cs": [
+      ".github/workflows/ui-scaling-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
@@ -11419,6 +11447,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Themes/VisuId.xaml": [
+      ".github/workflows/ui-scaling-ci.yml",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/FIELDS_TIGHTER_STUDY.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -11428,6 +11457,7 @@
       "docs/REFACTOR.md"
     ],
     "app/UsrPref.cs": [
+      ".github/workflows/ui-scaling-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
@@ -11494,6 +11524,7 @@
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BaseWin.cs": [
+      ".github/workflows/ui-scaling-ci.yml",
       "docs/FIELDS_TIGHTER_STUDY.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
@@ -12044,6 +12075,7 @@
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/OptWin.cs": [
+      ".github/workflows/ui-scaling-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
@@ -12473,8 +12505,6 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "build/ShouTech.sln": [
-      ".github/workflows/db-parity.yml",
-      ".github/workflows/windows-ci.yml",
       "DEV.md",
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -12881,6 +12911,7 @@
     ],
     "docs/FILE_DEPENDENCIES.json": [
       ".github/workflows/repository-index.yml",
+      ".github/workflows/ui-scaling-ci.yml",
       ".github/workflows/windows-ci.yml",
       "docs/ARCHITECTURE.md",
       "docs/FILE_INDEX.md",
@@ -12896,6 +12927,7 @@
     "docs/FILE_INDEX.md": [
       ".github/workflows/db-migrations-smoke.yml",
       ".github/workflows/repository-index.yml",
+      ".github/workflows/ui-scaling-ci.yml",
       ".github/workflows/windows-ci.yml",
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
@@ -12906,6 +12938,7 @@
     ],
     "docs/FILE_SEMANTIC_DEPENDENCIES.json": [
       ".github/workflows/repository-index.yml",
+      ".github/workflows/ui-scaling-ci.yml",
       "docs/ARCHITECTURE.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -14373,6 +14406,7 @@
     "tests/Kern.Tests/Kern.Tests.csproj": [
       ".github/workflows/db-migrations-smoke.yml",
       ".github/workflows/db-parity.yml",
+      ".github/workflows/ui-scaling-ci.yml",
       ".github/workflows/windows-ci.yml",
       "DEV.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -14909,6 +14943,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/audit_new_look.py": [
+      ".github/workflows/windows-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/NEW_LOOK_STUDY.md",
@@ -14970,6 +15005,7 @@
     "tools/gen_index.py": [
       ".github/workflows/db-migrations-smoke.yml",
       ".github/workflows/repository-index.yml",
+      ".github/workflows/ui-scaling-ci.yml",
       ".github/workflows/windows-ci.yml",
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
@@ -14984,11 +15020,14 @@
       "docs/FILE_INDEX.md"
     ],
     "tools/ribbon_census.py": [
+      ".github/workflows/windows-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/RIBBON_WINDOW_CHECK.md"
     ],
     "tools/rtl_audit.py": [
+      ".github/workflows/ui-scaling-ci.yml",
+      ".github/workflows/windows-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/RIBBON_WINDOW_CHECK.md",
@@ -15002,6 +15041,7 @@
       "docs/WinFieldAudit.md"
     ],
     "tools/verify_screenfit.py": [
+      ".github/workflows/windows-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FIX_PHASE_STEP1.md",
