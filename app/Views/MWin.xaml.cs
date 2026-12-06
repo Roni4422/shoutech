@@ -1936,6 +1936,11 @@ namespace ShouTech.App.Views
             _currentTab = string.Empty;
         }
 
+        public void ShowReportsTab()
+        {
+            ShowRibbonTab("TabReports");
+        }
+
         private void ShowRibbonTab(
             string tabName)
         {
