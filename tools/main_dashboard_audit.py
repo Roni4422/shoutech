@@ -93,6 +93,7 @@ check("report preferences are loaded and saved per company/user",
       "AppState.CurrentCompanyCode" in code and
       "AppState.CurrentUser?.Username" in code)
 check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
+check("clock digits use a subtle flip transition", "AnimateClockDigit" in code and "DoubleAnimation" in code and "QuadraticEase" in code)
 check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
 
 missing_routes = [key for key in report_keys if f'"{key}"' not in routes]
