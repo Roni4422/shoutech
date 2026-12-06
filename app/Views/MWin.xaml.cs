@@ -790,15 +790,6 @@ namespace ShouTech.App.Views
             return appLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
         }
 
-        private void InitializeRecycleBinPosition()
-        {
-            if (RecycleBinLayer is null || RecycleBinCornerButton is null)
-                return;
-
-            PositionRecycleBinForViewport();
-            UpdateRecycleBinVisibility();
-        }
-
         private sealed class QuickAccessEntry
         {
             public required string ActionKey { get; init; }
