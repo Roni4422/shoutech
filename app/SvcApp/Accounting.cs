@@ -457,11 +457,11 @@ internal static class AccRepo
 
     /// <summary>Resolve the company's active, postable cash account from its persisted chart.</summary>
     public static AccRec? ResolveCashAccount()
-        => ResolveSettlementAccount("131", "صندوق", "نقدية", "Cash");
+        => ResolveSettlementAccount("131", "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629", "Cash");
 
     /// <summary>Resolve the company's active, postable bank account from its persisted chart.</summary>
     public static AccRec? ResolveBankAccount()
-        => ResolveSettlementAccount("132", "بنك", "مصرف", "Bank");
+        => ResolveSettlementAccount("132", "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641", "Bank");
 
     private static AccRec? ResolveSettlementAccount(string preferredCode, params string[] nameTerms)
     {
