@@ -5841,7 +5841,7 @@
     "Program2": "Les documents commerciaux validés alimentent le journal comptable commun ; le livre de caisse inclut les opérations comportant une part en espèces.",
     "Program3": "Les sorties et réceptions de fabrication conservent la référence du document source pour assurer la traçabilité.",
     "Program4": "Chaque société utilise le fournisseur SQLite ou PostgreSQL qui lui est affecté ; la conversion est assurée par l’utilitaire séparé StDbConv.",
-    "Program5": "Les grilles de rapport trient les valeurs typées : premier clic décroissant, deuxième clic croissant.",
+    "Program5": "Le tableau de bord propose huit raccourcis de rapports personnalisables, enregistrés séparément pour chaque société et utilisateur.",
     "Program6": "L’arabe utilise une disposition de droite à gauche ; l’anglais, le français et le turc utilisent une disposition de gauche à droite.",
     "Program7": "Les dispositions des fenêtres et les choix de rapports sont enregistrés séparément pour chaque société et utilisateur."
   }
