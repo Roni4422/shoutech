@@ -2180,6 +2180,7 @@
     "PaymentCash": "Cash",
     "PaymentCredit": "Credit",
     "PaymentChecks": "Checks",
+    "CreditRequiresParty": "Select a valid customer before saving a credit sales invoice.",
     "ReceiptNo": "Receipt no.",
     "Reference": "Reference",
     "Branch": "Branch",
