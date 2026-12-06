@@ -5945,6 +5945,8 @@
     "Analysis1": "Compare actual results with budget and prior periods; investigate material variances instead of relying on totals alone.",
     "Cost1": "Separate direct costs from indirect costs before selecting a fair and consistent allocation basis.",
     "Inventory1": "Reconcile physical stock counts with system quantities and investigate every difference before posting adjustments.",
-    "Audit1": "A reliable audit trail records the user, timestamp, changed values and reason for each important change."
+    "Audit1": "A reliable audit trail records the user, timestamp, changed values and reason for each important change.",
+    "ReportsSettingsTitle": "Customize report shortcuts",
+    "ReportsSettingsTip": "Choose which reports appear on the dashboard"
   }
 }
