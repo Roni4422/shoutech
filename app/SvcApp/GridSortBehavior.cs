@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Globalization;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Controls;
@@ -66,7 +68,18 @@ public static class GridSortBehavior
             using (view.DeferRefresh())
             {
                 view.SortDescriptions.Clear();
-                view.SortDescriptions.Add(new SortDescription(propertyPath, direction));
+                if (TryGetIndexerKey(propertyPath, out var key))
+                {
+                    if (view is not ListCollectionView listView)
+                        return;
+                    listView.CustomSort = new DictionaryValueComparer(key, direction);
+                }
+                else
+                {
+                    if (view is ListCollectionView listView)
+                        listView.CustomSort = null;
+                    view.SortDescriptions.Add(new SortDescription(propertyPath, direction));
+                }
             }
 
             foreach (var item in grid.Columns)
@@ -83,6 +96,79 @@ public static class GridSortBehavior
                 ex,
                 "GridSortBehavior.Sort");
         }
+    }
+
+    private static bool TryGetIndexerKey(string path, out string key)
+    {
+        key = string.Empty;
+        if (path.Length < 3 || path[0] != '[' || path[^1] != ']')
+            return false;
+
+        key = path[1..^1].Trim();
+        return key.Length > 0;
+    }
+
+    private sealed class DictionaryValueComparer : IComparer
+    {
+        private readonly string _key;
+        private readonly ListSortDirection _direction;
+
+        public DictionaryValueComparer(string key, ListSortDirection direction)
+        {
+            _key = key;
+            _direction = direction;
+        }
+
+        public int Compare(object? left, object? right)
+        {
+            var leftValue = ReadDictionaryValue(left, _key);
+            var rightValue = ReadDictionaryValue(right, _key);
+            var result = CompareValues(leftValue, rightValue);
+            return _direction == ListSortDirection.Descending ? -result : result;
+        }
+    }
+
+    private static object? ReadDictionaryValue(object? item, string key)
+    {
+        if (item is IDictionary<string, object?> generic
+            && generic.TryGetValue(key, out var genericValue))
+            return genericValue;
+
+        if (item is IDictionary dictionary && dictionary.Contains(key))
+            return dictionary[key];
+
+        return null;
+    }
+
+    private static int CompareValues(object? left, object? right)
+    {
+        if (ReferenceEquals(left, right))
+            return 0;
+        if (left is null)
+            return -1;
+        if (right is null)
+            return 1;
+
+        if (left is IComparable comparable)
+        {
+            try
+            {
+                if (left.GetType() == right.GetType())
+                    return comparable.CompareTo(right);
+
+                var targetType = Nullable.GetUnderlyingType(left.GetType()) ?? left.GetType();
+                var converted = Convert.ChangeType(right, targetType, CultureInfo.InvariantCulture);
+                return comparable.CompareTo(converted);
+            }
+            catch
+            {
+                // Mixed or non-convertible values fall back to stable text comparison.
+            }
+        }
+
+        return StringComparer.CurrentCulture.Compare(
+            Convert.ToString(left, CultureInfo.CurrentCulture),
+            Convert.ToString(right, CultureInfo.CurrentCulture));
     }
 
     private static string? GetBindingPath(DataGridColumn column)
