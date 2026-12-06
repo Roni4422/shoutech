@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ShouTech.App.Services;
 
 namespace ShouTech.App.Reporting.Invoices;
 
@@ -396,8 +397,8 @@ public sealed class InvDoc
         _ => "Goods Account"
     };
 
-    public static string DefaultCashAccountName() => "Cash Account";
-    public static string DefaultBankAccountName() => "Bank Account";
+    public static string DefaultCashAccountName() => AccRepo.FormatAccountDisplay(AccRepo.ResolveCashAccount());
+    public static string DefaultBankAccountName() => AccRepo.FormatAccountDisplay(AccRepo.ResolveBankAccount());
     public static string DefaultWarehouseName() => "Main Warehouse";
 
     public void RenumberLines()
