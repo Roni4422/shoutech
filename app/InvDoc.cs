@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ShouTech.App.Services;
 
 namespace ShouTech.App.Reporting.Invoices;
 
@@ -396,8 +397,8 @@ public sealed class InvDoc
         _ => "Goods Account"
     };
 
-    public static string DefaultCashAccountName() => "Cash Account";
-    public static string DefaultBankAccountName() => "Bank Account";
+    public static string DefaultCashAccountName() => AccRepo.ResolveCashAccount();
+    public static string DefaultBankAccountName() => AccRepo.ResolveBankAccount();
     public static string DefaultWarehouseName() => "Main Warehouse";
 
     public void RenumberLines()
@@ -422,7 +423,7 @@ public sealed class InvDoc
         {
             case InvPaymentMethod.Cash:
                 if (string.IsNullOrWhiteSpace(PartyAccountName) ||
-                    PartyAccountName == DefaultBankAccountName() ||
+                    string.Equals(PartyAccountName, DefaultBankAccountName(), StringComparison.OrdinalIgnoreCase) ||
                     partyJustResolved)
                     PartyAccountName = DefaultCashAccountName();
                 break;
@@ -434,7 +435,7 @@ public sealed class InvDoc
                 break;
             case InvPaymentMethod.Checks:
                 if (string.IsNullOrWhiteSpace(PartyAccountName) ||
-                    PartyAccountName == DefaultCashAccountName() ||
+                    string.Equals(PartyAccountName, DefaultCashAccountName(), StringComparison.OrdinalIgnoreCase) ||
                     partyJustResolved)
                     PartyAccountName = DefaultBankAccountName();
                 break;
