@@ -633,6 +633,8 @@ def recycle_bin_layout_failures():
         failures.append("recycle bin position must be scoped to the active company and user")
     if "Math.Clamp(oldLeft" not in code or "Math.Clamp(oldTop" not in code:
         failures.append("recycle bin position must be clamped to the visible workspace")
+    if "WindowState == WindowState.Minimized" not in code:
+        failures.append("minimizing the main window must not change the recycle-bin position")
     if "PositionRecycleBinForViewport" in code or "height - buttonHeight - 6" in code:
         failures.append("obsolete fixed status-bar anchoring must be removed")
     return failures
