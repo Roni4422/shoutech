@@ -2388,7 +2388,15 @@
     "PriceApplied": "تم تطبيق السعر على {0} سطر، ولا يوجد سعر مطابق لـ {1} سطر.",
     "PriceSale": "سعر البيع",
     "EInvoice": "فاتورة إلكترونية",
-    "EInvoiceStatus": "الفاتورة الإلكترونية: {0}","EInvoiceNone":"غير مرسلة","EInvoiceValidated":"جاهزة للإرسال","EInvoiceCleared":"معتمدة","EInvoiceReported":"مبلغة","EInvoiceRejected":"مرفوضة","EInvoiceFailed":"فشلت","EInvoiceGenerated":"تم إنشاؤها","CreditRequiresParty":"يجب تحديد عميل قبل حفظ فاتورة المبيعات الآجلة."
+    "EInvoiceStatus": "الفاتورة الإلكترونية: {0}",
+    "EInvoiceNone": "غير مرسلة",
+    "EInvoiceValidated": "جاهزة للإرسال",
+    "EInvoiceCleared": "معتمدة",
+    "EInvoiceReported": "مبلغة",
+    "EInvoiceRejected": "مرفوضة",
+    "EInvoiceFailed": "فشلت",
+    "EInvoiceGenerated": "تم إنشاؤها",
+    "CreditRequiresParty": "يجب تحديد عميل قبل حفظ فاتورة المبيعات الآجلة."
   },
   "Vouchers": {
     "PermissionDenied": "ليس لديك صلاحية لهذا الإجراء.",
