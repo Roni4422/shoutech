@@ -574,89 +574,7 @@ namespace ShouTech.App.Views
             return appLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
         }
 
-        private void InitializeRecycleBinPosition()
-        {
-            if (RecycleBinLayer is null || RecycleBinCornerButton is null)
-                return;
-
-            var preferences = UsrPref.Load();
-            var left = preferences.RecycleBinLeft;
-            var top = preferences.RecycleBinTop;
-            _recycleBinUserPlaced = left >= 0 && top >= 0;
-
-            var width = RecycleBinLayer.ActualWidth;
-            var height = RecycleBinLayer.ActualHeight;
-            if (width <= 0 || height <= 0)
-                return;
-
-            if (_recycleBinUserPlaced)
-            {
-                Canvas.SetLeft(RecycleBinCornerButton, left);
-                Canvas.SetTop(RecycleBinCornerButton, top);
-                RecycleBinCornerButton.FlowDirection = FlowDirection.LeftToRight;
-            }
-            else
-            {
-                PositionRecycleBinForViewport();
-            }
-            UpdateRecycleBinVisibility();
-        }
-
-        private void RecycleBin_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            if (RecycleBinCornerButton is null || RecycleBinLayer is null)
-                return;
-
-            _suppressRecycleBinClick = false;
-            _recycleBinDragOrigin = e.GetPosition(RecycleBinLayer);
-            _recycleBinStartLeft = Canvas.GetLeft(RecycleBinCornerButton);
-            _recycleBinStartTop = Canvas.GetTop(RecycleBinCornerButton);
-            _isDraggingRecycleBin = false;
-            // ButtonBase owns mouse capture so a normal click still raises Click.
-        }
-
-        private void RecycleBin_MouseMove(object sender, MouseEventArgs e)
-        {
-            if (e.LeftButton != MouseButtonState.Pressed ||
-                RecycleBinCornerButton is null || RecycleBinLayer is null ||
-                !RecycleBinCornerButton.IsMouseCaptured)
-                return;
-
-            var current = e.GetPosition(RecycleBinLayer);
-            var dx = current.X - _recycleBinDragOrigin.X;
-            var dy = current.Y - _recycleBinDragOrigin.Y;
-            if (!_isDraggingRecycleBin &&
-                Math.Abs(dx) < SystemParameters.MinimumHorizontalDragDistance &&
-                Math.Abs(dy) < SystemParameters.MinimumVerticalDragDistance)
-                return;
-
-            _isDraggingRecycleBin = true;
-            var maxLeft = Math.Max(0, RecycleBinLayer.ActualWidth - RecycleBinCornerButton.ActualWidth);
-            var maxTop = Math.Max(0, RecycleBinLayer.ActualHeight - RecycleBinCornerButton.ActualHeight);
-            Canvas.SetLeft(RecycleBinCornerButton, Math.Clamp(_recycleBinStartLeft + dx, 0, maxLeft));
-            Canvas.SetTop(RecycleBinCornerButton, Math.Clamp(_recycleBinStartTop + dy, 0, maxTop));
-        }
-
-        private void RecycleBin_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-        {
-            if (RecycleBinCornerButton is null || !RecycleBinCornerButton.IsMouseCaptured)
-                return;
-
-            if (!_isDraggingRecycleBin)
-                return;
-
-            _suppressRecycleBinClick = true;
-            var preferences = UsrPref.Load();
-            preferences.RecycleBinLeft = Canvas.GetLeft(RecycleBinCornerButton);
-            preferences.RecycleBinTop = Canvas.GetTop(RecycleBinCornerButton);
-            _recycleBinUserPlaced = true;
-            preferences.Save();
-            _isDraggingRecycleBin = false;
-
-            // Keep capture intact until ButtonBase processes MouseLeftButtonUp.
-        }
-
-        // Quick Access Bar: each navigation button carries the same action key
+                                        // Quick Access Bar: each navigation button carries the same action key
         // the ribbon uses in its Tag, and is routed through the exact chain the
         // ribbon click uses (RibbonReportRouter -> RibbonNav -> RptNav ->
         // MainShVM.HandleRibbonAction), so a quick-bar button always opens the
@@ -745,13 +663,13 @@ namespace ShouTech.App.Views
             }
         }
 
+        private const string RecycleBinLeftPrefKey = "FloatingLeft";
+        private const string RecycleBinTopPrefKey = "FloatingTop";
         private bool _recycleBinOpen;
-        private bool _recycleBinUserPlaced;
-        private bool _isDraggingRecycleBin;
+        private bool _recycleBinDragging;
         private bool _suppressRecycleBinClick;
         private Point _recycleBinDragOrigin;
-        private double _recycleBinStartLeft;
-        private double _recycleBinStartTop;
+        private Point _recycleBinPositionOrigin;
 
         private async void OnRecycleBinClick(object sender, RoutedEventArgs e)
         {
