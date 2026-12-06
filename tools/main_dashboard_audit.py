@@ -189,6 +189,10 @@ check("purchase help states current workflow boundaries",
       "not yet exposed as complete user-interface workflows" in help_doc and
       "A separate physical return directly from a goods receipt" in help_doc)
 
+check("all offline help headings are navigable by the Help window",
+      not re.search(r"^#{4,} ", help_doc, re.M) and
+      len(re.findall(r"^#{1,3} ", help_doc, re.M)) >= 45)
+
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
 
