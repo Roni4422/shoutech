@@ -431,6 +431,7 @@ namespace ShouTech.App.Services
 					{
 						LangDirSv.ApplyToWindow(window, ShellContext.LanguageCode);
 						ApplyTextAlignment(window);
+                        UiScaleSvc.ApplyWindow(window);
 					}
 					catch (Exception exL278) {
 						AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL278, "VisuId.ApplyWindow"); }
