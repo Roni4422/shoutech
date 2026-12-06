@@ -123,8 +123,9 @@ public static class GridSortBehavior
         {
             var leftValue = ReadDictionaryValue(left, _key);
             var rightValue = ReadDictionaryValue(right, _key);
-            var result = CompareValues(leftValue, rightValue);
-            return _direction == ListSortDirection.Descending ? -result : result;
+            return _direction == ListSortDirection.Descending
+                ? CompareValues(rightValue, leftValue)
+                : CompareValues(leftValue, rightValue);
         }
     }
 
