@@ -378,14 +378,14 @@ namespace ShouTech.App.Views.Modules
         {
             var now = DateTime.Now;
             var animate = _clockInitialized;
-            AnimateFlipCard(ClockHoursTop, ClockHoursBottom, ClockHoursFlap, ClockHoursProjection,
-                ClockHoursBottomFlap, ClockHoursBottomProjection,
+            AnimateFlipCard(ClockHoursTop, ClockHoursBottom, ClockHoursFlap, ClockHoursScale,
+                ClockHoursBottomFlap, ClockHoursBottomScale,
                 now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture), animate);
-            AnimateFlipCard(ClockMinutesTop, ClockMinutesBottom, ClockMinutesFlap, ClockMinutesProjection,
-                ClockMinutesBottomFlap, ClockMinutesBottomProjection,
+            AnimateFlipCard(ClockMinutesTop, ClockMinutesBottom, ClockMinutesFlap, ClockMinutesScale,
+                ClockMinutesBottomFlap, ClockMinutesBottomScale,
                 now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture), animate);
-            AnimateFlipCard(ClockSecondsTop, ClockSecondsBottom, ClockSecondsFlap, ClockSecondsProjection,
-                ClockSecondsBottomFlap, ClockSecondsBottomProjection,
+            AnimateFlipCard(ClockSecondsTop, ClockSecondsBottom, ClockSecondsFlap, ClockSecondsScale,
+                ClockSecondsBottomFlap, ClockSecondsBottomScale,
                 now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture), animate);
             _clockInitialized = true;
             ClockDate.Text = AppFormat.FormatDate(now);
@@ -397,9 +397,9 @@ namespace ShouTech.App.Views.Modules
             TextBlock upper,
             TextBlock lower,
             Border upperFlap,
-            PlaneProjection upperProjection,
+            ScaleTransform upperScale,
             Border lowerFlap,
-            PlaneProjection lowerProjection,
+            ScaleTransform lowerScale,
             string value,
             bool animate)
         {
@@ -413,25 +413,25 @@ namespace ShouTech.App.Views.Modules
                 lower.Text = value;
                 upperFlapText.Text = value;
                 lowerFlapText.Text = value;
-                upperProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
-                lowerProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
-                upperProjection.RotationX = 0;
-                lowerProjection.RotationX = 0;
+                upperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                lowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                upperScale.ScaleY = 1;
+                lowerScale.ScaleY = 1;
                 return;
             }
 
             upperFlapText.Text = upper.Text;
             lowerFlapText.Text = value;
-            upperProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
-            lowerProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
-            upperProjection.RotationX = 0;
-            lowerProjection.RotationX = 90;
+            upperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            lowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            upperScale.ScaleY = 1;
+            lowerScale.ScaleY = 0;
             upper.Text = value;
 
             var upperFlip = new DoubleAnimation
             {
-                From = 0,
-                To = -90,
+                From = 1,
+                To = 0,
                 Duration = TimeSpan.FromMilliseconds(240),
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
             };
@@ -439,13 +439,13 @@ namespace ShouTech.App.Views.Modules
             upperFlip.Completed += (_, _) =>
             {
                 upperFlapText.Text = value;
-                upperProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
-                upperProjection.RotationX = 0;
+                upperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                upperScale.ScaleY = 1;
 
                 var lowerFlip = new DoubleAnimation
                 {
-                    From = 90,
-                    To = 0,
+                    From = 0,
+                    To = 1,
                     Duration = TimeSpan.FromMilliseconds(240),
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                 };
@@ -454,18 +454,18 @@ namespace ShouTech.App.Views.Modules
                 {
                     lower.Text = value;
                     lowerFlapText.Text = value;
-                    lowerProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
-                    lowerProjection.RotationX = 0;
+                    lowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                    lowerScale.ScaleY = 1;
                 };
 
-                lowerProjection.BeginAnimation(
-                    PlaneProjection.RotationXProperty,
+                lowerScale.BeginAnimation(
+                    ScaleTransform.ScaleYProperty,
                     lowerFlip,
                     HandoffBehavior.SnapshotAndReplace);
             };
 
-            upperProjection.BeginAnimation(
-                PlaneProjection.RotationXProperty,
+            upperScale.BeginAnimation(
+                ScaleTransform.ScaleYProperty,
                 upperFlip,
                 HandoffBehavior.SnapshotAndReplace);
         }
