@@ -130,7 +130,7 @@ check("report shortcut choices persist per company and user",
       "AppState.CurrentCompanyCode" in code and
       "AppState.CurrentUser?.Username" in code)
 check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
-check("clock digits use a subtle flip transition", "AnimateClockDigit" in code and "DoubleAnimation" in code and "QuadraticEase" in code)
+check("clock digits use a split-flap hinge transition", "AnimateFlipCard" in code and "PlaneProjection.RotationXProperty" in code and "CubicEase" in code and "AnimateClockDigit" not in code)
 check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
 check("ten insight categories persist per company/user",
       len(re.findall(r'Dashboard\.Fact\.\{key\}', code)) >= 1 and
