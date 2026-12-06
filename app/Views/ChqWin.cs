@@ -642,7 +642,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     account => account.Code,
                     take: 8);
             }),
-            account => $"{account.Name}  |  {account.Code}",
+            AccRepo.FormatAccountDisplay,
             account =>
             {
                 row.AccountCode = account.Code;
