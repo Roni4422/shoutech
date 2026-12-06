@@ -4222,13 +4222,15 @@ public static class InvRepo
                 a.NameAr.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
             return partial.Count == 1 ? partial[0].Code : null;
         }
-        var headerSettleAccount = ResolveHeaderAccount(doc.PartyAccountName);
+        var usesHeaderSettlement = doc.PaymentMethod == InvPaymentMethod.Cash ||
+            doc.PaymentMethod == InvPaymentMethod.Checks;
+        var headerSettleAccount = usesHeaderSettlement
+            ? ResolveHeaderAccount(doc.PartyAccountName)
+            : null;
         var headerGoodsAccount = ResolveHeaderAccount(doc.GoodsAccountName);
-        // A typed header account that does not resolve to exactly one
-        // postable chart account must block posting: silently falling
-        // back to the default cash/material account books the document
-        // to an account the user never chose.
-        if (!string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
+        // Cash and cheque documents carry a chart account in this field;
+        // credit documents carry the selected party name instead.
+        if (usesHeaderSettlement && !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
         if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null)
             throw new InvalidOperationException($"The goods account '{doc.GoodsAccountName.Trim()}' does not match exactly one postable chart account.");
