@@ -52,19 +52,19 @@ except ET.ParseError as exc:
 
 if root is not None:
     x_ns = "{http://schemas.microsoft.com/winfx/2006/xaml}Name"
-    slot_names = {f"ReportSlot{i}" for i in range(1, 9)}
-    actual_slots = {
-        node.attrib.get(x_ns)
-        for node in root.iter()
-        if node.attrib.get(x_ns, "").startswith("ReportSlot")
-    }
-    check("exactly eight report selectors", actual_slots == slot_names, str(actual_slots))
-
-    open_buttons = [
+    report_items = [
         node for node in root.iter()
-        if node.tag.endswith("Button") and node.attrib.get("Click") == "OpenReportClick"
+        if node.tag.endswith("TextBlock") and node.attrib.get("MouseLeftButtonUp") == "OpenReportShortcut"
     ]
-    check("exactly eight report open actions", len(open_buttons) == 8, str(len(open_buttons)))
+    check("plain-text report shortcuts", len(report_items) == 1 and
+          'ItemsControl x:Name="ReportsList"' in xaml and
+          'Text="{Binding Title}"' in xaml and "OpenReportShortcut" in code, str(len(report_items)))
+    check("report panel has no combo boxes or open buttons",
+          "ReportSlot" not in xaml and "OpenReportClick" not in xaml)
+    check("dashboard clock and insights occupy physical left column",
+          '<Grid Grid.Column="0" Margin="0,0,8,0"' in xaml)
+    check("dashboard report shortcuts occupy physical right column",
+          '<Border Grid.Column="2" Margin="8,0,0,0"' in xaml)
 
     for name in ("ClockHours", "ClockMinutes", "ClockSeconds", "ClockDate"):
         check(f"flip clock component {name}", any(node.attrib.get(x_ns) == name for node in root.iter()))
@@ -113,11 +113,9 @@ check("exactly eight default report selections", len(default_keys) == 8, str(len
 check("default reports are valid catalog entries",
       len(default_keys) == 8 and all(key in report_keys for key in default_keys))
 check("report opening uses the central report router", "RptNav.TryHandle(key, owner)" in code)
-check("report preferences are loaded and saved per company/user",
-      "WinPref.LoadValue(PreferenceScope()" in code and
-      "WinPref.SaveValue(" in code and
-      "AppState.CurrentCompanyCode" in code and
-      "AppState.CurrentUser?.Username" in code)
+check("report shortcuts are localized and use the central router",
+      "DefaultReportKeys" in code and "Loc.Get(key, key)" in code and
+      "RptNav.TryHandle(key, owner)" in code)
 check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
 check("clock digits use a subtle flip transition", "AnimateClockDigit" in code and "DoubleAnimation" in code and "QuadraticEase" in code)
 check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
@@ -199,6 +197,14 @@ check("F1 help maps common windows to matching knowledge chapters",
                       "PurRqW", "RepCard", "ResolveTopicSection")) and
       "Purchasing and supplier settlement" in
           (ROOT / "app" / "Views" / "HelpWin.cs").read_text(encoding="utf-8"))
+
+main_xaml = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
+main_code = (ROOT / "app" / "Views" / "MWin.xaml.cs").read_text(encoding="utf-8")
+app_xaml = (ROOT / "App.xaml").read_text(encoding="utf-8")
+check("main shell caption buttons use Windows glyph font and native symbol set",
+      'FontFamily" Value="Segoe MDL2 Assets"' in app_xaml and
+      all(glyph in main_xaml for glyph in ("&#xE921;", "&#xE922;", "&#xE8BB;")) and
+      '"\\uE923;"' in main_code and '"\\uE922;"' in main_code)
 
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
