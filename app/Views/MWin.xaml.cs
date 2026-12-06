@@ -630,6 +630,13 @@ namespace ShouTech.App.Views
 
         private async void OnRecycleBinClick(object sender, RoutedEventArgs e)
         {
+            if (_suppressRecycleBinClick)
+            {
+                _suppressRecycleBinClick = false;
+                e.Handled = true;
+                return;
+            }
+
             if (_recycleBinOpen)
                 return;
 
