@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Threading;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
 using ShouTech.Domain.Entities;
@@ -21,6 +22,8 @@ public sealed class PartySearchWin : BaseWin
     protected override string? ScheduleTintName => "Mauve";
     private readonly TextBox _txtQuery = new();
     private readonly ComboBox _cbKind = new();
+    private readonly DispatcherTimer _searchTimer = new(DispatcherPriority.Background);
+    private int _searchVersion;
     private readonly DataGrid _grid = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _searchButton = new();
@@ -48,6 +51,12 @@ public sealed class PartySearchWin : BaseWin
         MinHeight = 380;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
+        _searchTimer.Interval = TimeSpan.FromMilliseconds(275);
+        _searchTimer.Tick += async (_, _) =>
+        {
+            _searchTimer.Stop();
+            await SearchAsync();
+        };
         Loaded += OnLoaded;
     }
 
@@ -115,10 +124,27 @@ public sealed class PartySearchWin : BaseWin
         DockPanel.SetDock(_searchButton, Dock.Right);
         searchPanel.Children.Add(_searchButton);
         searchPanel.Children.Add(searchForm);
+        _txtQuery.TextChanged += (_, _) =>
+        {
+            if (!IsLoaded)
+                return;
+            _searchTimer.Stop();
+            _searchTimer.Start();
+        };
+        _cbKind.SelectionChanged += (_, _) =>
+        {
+            if (!IsLoaded)
+                return;
+            _searchTimer.Stop();
+            _searchTimer.Start();
+        };
         _txtQuery.KeyDown += async (_, args) =>
         {
             if (args.Key == System.Windows.Input.Key.Enter)
+            {
+                _searchTimer.Stop();
                 await SearchAsync();
+            }
         };
         DockPanel.SetDock(searchPanel, Dock.Top);
         root.Children.Add(searchPanel);
@@ -162,6 +188,7 @@ public sealed class PartySearchWin : BaseWin
 
     private async Task SearchAsync()
     {
+        var version = ++_searchVersion;
         try
         {
             var service = AppHost.MasterCards;
@@ -171,6 +198,8 @@ public sealed class PartySearchWin : BaseWin
                 return;
             }
             var rows = await service.SearchPartiesAsync(CurrentCompanyCode, SelectedKind(), _txtQuery.Text.Trim());
+            if (version != _searchVersion)
+                return;
             _results.Clear();
             _results.AddRange(rows);
             _grid.ItemsSource = null;

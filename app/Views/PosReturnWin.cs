@@ -50,6 +50,7 @@ public sealed class PosReturnWin : BaseWin
     private readonly Button _postExchangeButton = new();
     private readonly DockPanel _exchangePanel = new();
     private readonly TextBox _newCode = new();
+    private LookupSuggest<MatRepo.MatLookupRec>? _newMaterialSuggest;
     private readonly TextBox _newQty = new() { Text = "1" };
     private readonly Button _addLineButton = new();
     private readonly ObservableCollection<ExchangeRow> _exchangeRows = new();
@@ -165,6 +166,11 @@ public sealed class PosReturnWin : BaseWin
         var addForm = F2Ui.CreateFormGrid(3);
         addForm.Margin = new Thickness(0, 8, 0, 4);
         F2Ui.AddField(_labels, addForm, 0, 0, "POS.ExchangeNewCode", _newCode);
+        _newMaterialSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
+            _newCode,
+            query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(() => MatRepo.SearchLookup(query, 8)),
+            material => $"{material.Name}  |  {material.Code}  |  {material.Gtin}",
+            material => _newCode.Text = material.Code);
         F2Ui.AddField(_labels, addForm, 0, 1, "POS.Col.Qty", _newQty);
         F2Ui.StyleButton(_addLineButton, "POS.AddItem");
         _addLineButton.Click += (_, _) => AddExchangeLine();

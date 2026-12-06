@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Threading;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
 using ShouTech.Domain.Entities;
@@ -22,6 +23,9 @@ public sealed class PartyManagerWin : BaseWin
 {
     protected override string? ScheduleTintName => "Blush";
     private readonly ComboBox _cbKind = new();
+    private readonly TextBox _txtSearch = new();
+    private readonly DispatcherTimer _searchTimer = new(DispatcherPriority.Background);
+    private int _searchVersion;
     private readonly DataGrid _grid = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _newButton = new();
@@ -40,6 +44,12 @@ public sealed class PartyManagerWin : BaseWin
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
+        _searchTimer.Interval = TimeSpan.FromMilliseconds(275);
+        _searchTimer.Tick += async (_, _) =>
+        {
+            _searchTimer.Stop();
+            await RefreshAsync(_txtSearch.Text);
+        };
         Loaded += OnLoaded;
     }
 
@@ -99,10 +109,17 @@ public sealed class PartyManagerWin : BaseWin
         DockPanel.SetDock(barBorder, Dock.Bottom);
         root.Children.Add(barBorder);
 
-        var filterPanel = CreateFormGrid(1);
+        var filterPanel = CreateFormGrid(2);
         filterPanel.Margin = new Thickness(0, 0, 0, 8);
         AddFormField(filterPanel, 0, 0, "MasterCards.Kind", _cbKind);
-        _cbKind.SelectionChanged += async (_, _) => await RefreshAsync();
+        AddFormField(filterPanel, 0, 1, "MasterCards.Search", _txtSearch);
+        _txtSearch.TextChanged += (_, _) =>
+        {
+            _searchVersion++;
+            _searchTimer.Stop();
+            _searchTimer.Start();
+        };
+        _cbKind.SelectionChanged += async (_, _) => await RefreshAsync(_txtSearch.Text);
         DockPanel.SetDock(filterPanel, Dock.Top);
         root.Children.Add(filterPanel);
 
@@ -149,8 +166,9 @@ public sealed class PartyManagerWin : BaseWin
         _ => null
     };
 
-    private async Task RefreshAsync()
+    private async Task RefreshAsync(string? query = null)
     {
+        var version = ++_searchVersion;
         try
         {
             var service = AppHost.MasterCards;
@@ -159,11 +177,19 @@ public sealed class PartyManagerWin : BaseWin
                 _statusBar.Text = T("MasterCards.ServiceUnavailable");
                 return;
             }
-            var parties = await service.GetPartiesAsync(CurrentCompanyCode, SelectedKind());
+            var parties = string.IsNullOrWhiteSpace(query)
+                ? await service.GetPartiesAsync(CurrentCompanyCode, SelectedKind())
+                : await service.SearchPartiesAsync(CurrentCompanyCode, SelectedKind(), query.Trim());
+            if (version != _searchVersion)
+                return;
             _rows.Clear();
             foreach (var party in parties)
             {
+                if (version != _searchVersion)
+                    return;
                 var balance = await service.GetPartyBalanceAsync(CurrentCompanyCode, party.Kind, party.Code);
+                if (version != _searchVersion)
+                    return;
                 _rows.Add(new PartyRow
                 {
                     Id = party.Id,

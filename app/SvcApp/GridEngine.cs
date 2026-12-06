@@ -40,5 +40,6 @@ public static class GridEngine
         DataGridTableBehavior.SetEnableCellInteraction(grid, true);
         if (enableContextMenu)
             DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
+        GridSearchBehavior.Attach(grid);
     }
 }

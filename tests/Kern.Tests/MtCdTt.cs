@@ -31,13 +31,13 @@ namespace Kern.Tests
         public void SaveLoad_RoundTripsEveryCardField()
         {
             using var ctx = CreateContext();
-            var saved = MatRepo.Save(FullyPopulated("RT-001"), isNew: true);
+            var saved = MatRepo.Save(FullyPopulated("CAT-90001"), isNew: true);
             Assert.True(saved.Id > 0);
 
             var m = MatRepo.LoadById(saved.Id);
             Assert.NotNull(m);
 
-            Assert.Equal("RT-001", m!.Code);
+            Assert.Equal("CAT-90001", m!.Code);
             Assert.Equal("Round trip material", m.Name);
             using (var verify = new SqliteConnection($"Data Source={ctx.DatabasePath};"))
             {
@@ -54,7 +54,7 @@ namespace Kern.Tests
                 var names = new List<string>();
                 while (schemaReader.Read()) names.Add(schemaReader.GetString(1));
                 Assert.Contains("name", names);
-                Assert.DoesNotContain("name", names);
+                Assert.DoesNotContain("name_ar", names);
                 Assert.DoesNotContain("name_en", names);
                 using var translationTable = verify.CreateCommand();
                 translationTable.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='material_translations'";
@@ -155,7 +155,7 @@ namespace Kern.Tests
         public void NextCode_UsesDocumentSequenceSchema()
         {
             using var ctx = CreateContext();
-            MatRepo.Save(FullyPopulated("MAT-0007"), isNew: true);
+            MatRepo.Save(FullyPopulated("MAT-0007", category: null), isNew: true);
 
             Assert.Equal("MAT-0008", MatRepo.NextCode("MAT-"));
         }
@@ -170,17 +170,43 @@ namespace Kern.Tests
             Assert.Equal("0001", firstPreview);
             Assert.Equal(firstPreview, secondPreview);
 
-            var saved = MatRepo.Save(FullyPopulated(firstPreview), isNew: true);
+            var saved = MatRepo.Save(FullyPopulated(firstPreview, category: null), isNew: true);
             Assert.Equal("0001", saved.Code);
             Assert.Equal("0002", MatRepo.PreviewCode());
+        }
+
+        [Fact]
+        public void PreviewCodeForCategory_PrefixesAndAllocatesWithinTheSelectedCategory()
+        {
+            using var ctx = CreateContext();
+            var category = MatRepo.SaveGroup(new MatRepo.MatGroupRec
+            {
+                Code = "CAT-10",
+                Name = "Category ten",
+                NameEn = "Category ten",
+                Status = "Active"
+            }, isNew: true);
+
+            Assert.True(category.Id > 0);
+            var firstPreview = MatRepo.PreviewCodeForCategory("CAT-10");
+            var secondPreview = MatRepo.PreviewCodeForCategory("CAT-10");
+            Assert.Equal("CAT-100001", firstPreview);
+            Assert.Equal(firstPreview, secondPreview);
+
+            var material = FullyPopulated(firstPreview);
+            material.Category = "CAT-10";
+            var saved = MatRepo.Save(material, isNew: true);
+
+            Assert.Equal(firstPreview, saved.Code);
+            Assert.Equal("CAT-100002", MatRepo.PreviewCodeForCategory("CAT-10"));
         }
 
         [Fact]
         public void Update_ReplacesOwnChildren_AndNeverTouchesAnotherMaterial()
         {
             using var ctx = CreateContext();
-            var a = MatRepo.Save(FullyPopulated("RT-A"), isNew: true);
-            var bRecord = FullyPopulated("RT-B");
+            var a = MatRepo.Save(FullyPopulated("CAT-90001"), isNew: true);
+            var bRecord = FullyPopulated("CAT-90002");
             bRecord.ExtraBarcodes[0].Barcode = "EXTRA-2";
             bRecord.Attributes = new List<MatAttrRow>
             {
@@ -211,14 +237,14 @@ namespace Kern.Tests
             Assert.Contains("g250", bReloaded.UnitsJson);
         }
 
-        private static MatRepo.MatRec FullyPopulated(string code) => new()
+        private static MatRepo.MatRec FullyPopulated(string code, string? category = "CAT-9") => new()
         {
             Code = code,
             Name = "Round trip material",
             GroupCode = "GRP-1",
             Status = "Inactive",
             ItemType = "Kit",
-            Category = "CAT-9",
+            Category = category,
             Brand = "BrandX",
             Model = "ModelY",
             Color = "Purple",
@@ -364,6 +390,16 @@ namespace Kern.Tests
                     .GetType("ShouTech.App.Services.MatRepo")!
                     .GetMethod("EnsureSchema", BindingFlags.Public | BindingFlags.Static)!
                     .Invoke(null, null);
+
+                // The round-trip records belong to CAT-9. Seed that parent
+                // through the same repository path used by the material UI.
+                MatRepo.SaveGroup(new MatRepo.MatGroupRec
+                {
+                    Code = "CAT-9",
+                    Name = "Round-trip category",
+                    NameEn = "Round-trip category",
+                    Status = "Active"
+                }, isNew: true);
 
                 return new RoundTripContext(databasePath, settingsField, oldSettings, oldCompany);
             }

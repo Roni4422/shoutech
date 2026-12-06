@@ -11,6 +11,13 @@ GRAPH = ROOT / "docs" / "FILE_DEPENDENCIES.json"
 SKIP = {".git", ".vs", ".idea", ".cache", ".venv", "venv", "bin", "obj", "dist", "publish",
         "artifacts", "coverage", "TestResults", "__pycache__", ".pytest_cache", ".mypy_cache",
         ".ruff_cache", ".tox", "node_modules", "packages"}
+GENERATED_INDEX_OUTPUTS = {"docs/FILE_INDEX.md", "docs/FILE_DEPENDENCIES.json"}
+GENERATED_REPORTS = {
+    "docs/FILE_INDEX.md",
+    "docs/FILE_DEPENDENCIES.json",
+    "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+    "docs/FILE_IMPACT_REPORT.md",
+}
 PURPOSE = {
     ".github": "CI workflows and repository automation",
     "app": "Desktop presentation layer and user interaction",
@@ -56,7 +63,13 @@ def tracked_files() -> list[str]:
         raw = git("ls-files", "-z").decode("utf-8")
     except (OSError, subprocess.CalledProcessError, UnicodeDecodeError) as exc:
         raise SystemExit("Unable to enumerate tracked repository files with Git") from exc
-    return [p for p in raw.split("\0") if p and not any(part in SKIP for part in Path(p).parts)]
+    # Never hash an index file into the index itself: that creates a recursive
+    # checksum/size change every time the generated inventory is committed.
+    return [
+        p for p in raw.split("\0")
+        if p and p not in GENERATED_INDEX_OUTPUTS
+        and not any(part in SKIP for part in Path(p).parts)
+    ]
 
 def blob_ids() -> dict[str, str]:
     result = {}
@@ -187,7 +200,14 @@ def main() -> None:
     for source, targets in edges.items():
         for target in targets:
             reverse[target].append(source)
-    commit = git("rev-parse", "HEAD").decode().strip()
+    # Use the latest source commit, not a generated-index-only commit.
+    # This keeps the source marker stable after the workflow commits its own outputs.
+    commit = git(
+        "log", "-1", "--format=%H", "--", ".",
+        *(f":(exclude){path}" for path in sorted(GENERATED_REPORTS)),
+    ).decode().strip()
+    if not commit:
+        commit = git("rev-parse", "HEAD").decode().strip()
     graph = {
         "schema_version": 1, "generated_from_commit": commit,
         "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
