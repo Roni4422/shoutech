@@ -52,10 +52,10 @@ namespace ShouTech.App.Views.Modules
             "Reports.JournalList"
         ];
 
-        private readonly ComboBox[] _reportSlots;
+        
         private readonly (string Key, CheckBox Control)[] _factFilters;
         private readonly DispatcherTimer _clockTimer;
-        private bool _initializingReports;
+        
         private bool _initializingFactFilters;
         private bool _subscribed;
         private DateTime _shownDate;
@@ -71,11 +71,6 @@ namespace ShouTech.App.Views.Modules
         public DashVw()
         {
             InitializeComponent();
-            _reportSlots =
-            [
-                ReportSlot1, ReportSlot2, ReportSlot3, ReportSlot4,
-                ReportSlot5, ReportSlot6, ReportSlot7, ReportSlot8
-            ];
             _factFilters =
             [
                 ("Finance", FactFinanceCheck), ("Markets", FactMarketsCheck),
@@ -249,48 +244,12 @@ namespace ShouTech.App.Views.Modules
                 "Educational information — not live market prices");
             ReportsHeader.Text = Loc.Get("MainDashboard.ReportsHeader", "FAVORITE REPORTS");
 
-            var options = ReportKeys
+            var options = DefaultReportKeys
                 .Select(key => new ReportOption(key, Loc.Get(key, key)))
                 .ToArray();
+            ReportsList.ItemsSource = options;
 
-            _initializingReports = true;
-            try
-            {
-                for (var i = 0; i < _reportSlots.Length; i++)
-                {
-                    var slot = _reportSlots[i];
-                    var selectedKey = WinPref.LoadValue(PreferenceScope(), ReportPreferenceKey(i));
-                    if (string.IsNullOrWhiteSpace(selectedKey))
-                        selectedKey = DefaultReportKeys[i];
-                    if (!ReportKeys.Contains(selectedKey, StringComparer.Ordinal))
-                        selectedKey = DefaultReportKeys[i];
-
-                    slot.ItemsSource = options;
-                    slot.DisplayMemberPath = nameof(ReportOption.Title);
-                    slot.SelectedValuePath = nameof(ReportOption.Key);
-                    slot.SelectedValue = selectedKey;
-                }
-            }
-            finally
-            {
-                _initializingReports = false;
-            }
-
-            OpenReportButtonsText();
             RefreshDailyFacts();
-        }
-
-        private void OpenReportButtonsText()
-        {
-            var text = Loc.Get("MainDashboard.OpenReport", "Open");
-            foreach (var button in FindVisualChildren<Button>(this))
-            {
-                if (button.Tag is int index && index >= 0 && index < _reportSlots.Length)
-                    button.Content = text;
-                else if (button.Tag is string raw && int.TryParse(raw, out index) &&
-                         index >= 0 && index < _reportSlots.Length)
-                    button.Content = text;
-            }
         }
 
         private void LoadFactFilters()
@@ -413,27 +372,9 @@ namespace ShouTech.App.Views.Modules
                 HandoffBehavior.SnapshotAndReplace);
         }
 
-        private void ReportSelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void OpenReportShortcut(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            if (_initializingReports || sender is not ComboBox slot ||
-                slot.Tag is not string raw || !int.TryParse(raw, out var index) ||
-                index < 0 || index >= _reportSlots.Length ||
-                slot.SelectedValue is not string key)
-                return;
-
-            WinPref.SaveValue(
-                PreferenceScope(),
-                ReportPreferenceKey(index),
-                key);
-        }
-
-        private void OpenReportClick(object sender, RoutedEventArgs e)
-        {
-            if (sender is not Button button ||
-                button.Tag is not string raw ||
-                !int.TryParse(raw, out var index) ||
-                index < 0 || index >= _reportSlots.Length ||
-                _reportSlots[index].SelectedValue is not string key)
+            if (sender is not TextBlock item || item.Tag is not string key)
                 return;
 
             try
