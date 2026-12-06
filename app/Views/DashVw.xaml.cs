@@ -54,9 +54,11 @@ namespace ShouTech.App.Views.Modules
 
         
         private readonly (string Key, CheckBox Control)[] _factFilters;
+        private readonly ComboBox[] _reportSlots;
         private readonly DispatcherTimer _clockTimer;
         
         private bool _initializingFactFilters;
+        private bool _initializingReports;
         private bool _subscribed;
         private DateTime _shownDate;
         private Window? _dashboardWindow;
@@ -78,6 +80,11 @@ namespace ShouTech.App.Views.Modules
                 ("Reports", FactReportsCheck), ("Analysis", FactAnalysisCheck),
                 ("Cost", FactCostCheck), ("Inventory", FactInventoryCheck),
                 ("Audit", FactAuditCheck), ("Program", FactProgramCheck)
+            ];
+            _reportSlots =
+            [
+                ReportSlot1, ReportSlot2, ReportSlot3, ReportSlot4,
+                ReportSlot5, ReportSlot6, ReportSlot7, ReportSlot8
             ];
             _clockTimer = new DispatcherTimer
             {
@@ -244,12 +251,57 @@ namespace ShouTech.App.Views.Modules
                 "Educational information — not live market prices");
             ReportsHeader.Text = Loc.Get("MainDashboard.ReportsHeader", "FAVORITE REPORTS");
 
-            var options = DefaultReportKeys
+            ReportsSettingsTitle.Text = Loc.Get("MainDashboard.ReportsSettingsTitle", "Customize report shortcuts");
+            ReportsSettingsButton.ToolTip = Loc.Get("MainDashboard.ReportsSettingsTip", "Customize report shortcuts");
+            var options = ReportKeys
                 .Select(key => new ReportOption(key, Loc.Get(key, key)))
                 .ToArray();
-            ReportsList.ItemsSource = options;
 
+            _initializingReports = true;
+            try
+            {
+                for (var i = 0; i < _reportSlots.Length; i++)
+                {
+                    var slot = _reportSlots[i];
+                    var selectedKey = WinPref.LoadValue(PreferenceScope(), ReportPreferenceKey(i));
+                    if (string.IsNullOrWhiteSpace(selectedKey))
+                        selectedKey = DefaultReportKeys[i];
+                    if (!ReportKeys.Contains(selectedKey, StringComparer.Ordinal))
+                        selectedKey = DefaultReportKeys[i];
+
+                    slot.ItemsSource = options;
+                    slot.DisplayMemberPath = nameof(ReportOption.Title);
+                    slot.SelectedValuePath = nameof(ReportOption.Key);
+                    slot.SelectedValue = selectedKey;
+                }
+            }
+            finally
+            {
+                _initializingReports = false;
+            }
+
+            RefreshReportShortcuts();
             RefreshDailyFacts();
+        }
+
+        private void RefreshReportShortcuts()
+        {
+            ReportsList.ItemsSource = _reportSlots
+                .Select(slot => slot.SelectedItem as ReportOption)
+                .Where(option => option is not null)
+                .ToArray();
+        }
+
+        private void ReportSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_initializingReports || sender is not ComboBox slot ||
+                slot.Tag is not string raw || !int.TryParse(raw, out var index) ||
+                index < 0 || index >= _reportSlots.Length ||
+                slot.SelectedValue is not string key)
+                return;
+
+            WinPref.SaveValue(PreferenceScope(), ReportPreferenceKey(index), key);
+            RefreshReportShortcuts();
         }
 
         private void LoadFactFilters()
@@ -391,6 +443,9 @@ namespace ShouTech.App.Views.Modules
                 AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "DashVw.OpenReport");
             }
         }
+
+        private static string ReportPreferenceKey(int index) =>
+            $"Dashboard.Report.{index + 1}";
 
         private static string PreferenceScope()
         {
