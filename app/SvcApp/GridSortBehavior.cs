@@ -1,0 +1,184 @@
+using System;
+using System.Collections;
+using System.Globalization;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows.Controls;
+using System.Windows.Data;
+using ShouTech.Domain;
+
+namespace ShouTech.App.Services;
+
+/// <summary>
+/// Applies one predictable sort contract to every standard ERP grid:
+/// first click descending, second click on the same header ascending.
+/// Sorting is performed by the bound value, not its formatted cell text.
+/// </summary>
+public static class GridSortBehavior
+{
+    private sealed class SortState
+    {
+        public DataGridColumn? Column { get; set; }
+        public ListSortDirection? Direction { get; set; }
+    }
+
+    private static readonly ConditionalWeakTable<DataGrid, SortState> States = new();
+
+    public static void Attach(DataGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        if (States.TryGetValue(grid, out _))
+            return;
+
+        var state = new SortState();
+        States.Add(grid, state);
+        grid.CanUserSortColumns = true;
+        grid.Sorting += (_, args) => Sort(grid, state, args);
+    }
+
+    public static ListSortDirection NextDirection(bool sameColumn, ListSortDirection? currentDirection)
+    {
+        if (!sameColumn || currentDirection != ListSortDirection.Descending)
+            return ListSortDirection.Descending;
+
+        return ListSortDirection.Ascending;
+    }
+
+    private static void Sort(DataGrid grid, SortState state, DataGridSortingEventArgs args)
+    {
+        args.Handled = true;
+
+        var column = args.Column;
+        var propertyPath = column.SortMemberPath;
+        if (string.IsNullOrWhiteSpace(propertyPath))
+            propertyPath = GetBindingPath(column);
+
+        if (string.IsNullOrWhiteSpace(propertyPath) || grid.ItemsSource is null)
+            return;
+
+        var view = CollectionViewSource.GetDefaultView(grid.ItemsSource);
+        if (view is null || !view.CanSort)
+            return;
+
+        var sameColumn = ReferenceEquals(state.Column, column);
+        var direction = NextDirection(sameColumn, state.Direction);
+
+        try
+        {
+            using (view.DeferRefresh())
+            {
+                view.SortDescriptions.Clear();
+                if (TryGetIndexerKey(propertyPath, out var key))
+                {
+                    if (view is not ListCollectionView listView)
+                        return;
+                    listView.CustomSort = new DictionaryValueComparer(key, direction);
+                }
+                else
+                {
+                    if (view is ListCollectionView listView)
+                        listView.CustomSort = null;
+                    view.SortDescriptions.Add(new SortDescription(propertyPath, direction));
+                }
+            }
+
+            foreach (var item in grid.Columns)
+                item.SortDirection = null;
+
+            column.SortDirection = direction;
+            state.Column = column;
+            state.Direction = direction;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.NonFatalInternalFailure,
+                ex,
+                "GridSortBehavior.Sort");
+        }
+    }
+
+    private static bool TryGetIndexerKey(string path, out string key)
+    {
+        key = string.Empty;
+        if (path.Length < 3 || path[0] != '[' || path[^1] != ']')
+            return false;
+
+        key = path[1..^1].Trim();
+        return key.Length > 0;
+    }
+
+    private sealed class DictionaryValueComparer : IComparer
+    {
+        private readonly string _key;
+        private readonly ListSortDirection _direction;
+
+        public DictionaryValueComparer(string key, ListSortDirection direction)
+        {
+            _key = key;
+            _direction = direction;
+        }
+
+        public int Compare(object? left, object? right)
+        {
+            var leftValue = ReadDictionaryValue(left, _key);
+            var rightValue = ReadDictionaryValue(right, _key);
+            var result = CompareValues(leftValue, rightValue);
+            return _direction == ListSortDirection.Descending ? -result : result;
+        }
+    }
+
+    private static object? ReadDictionaryValue(object? item, string key)
+    {
+        if (item is IDictionary<string, object?> generic
+            && generic.TryGetValue(key, out var genericValue))
+            return genericValue;
+
+        if (item is IDictionary dictionary && dictionary.Contains(key))
+            return dictionary[key];
+
+        return null;
+    }
+
+    private static int CompareValues(object? left, object? right)
+    {
+        if (ReferenceEquals(left, right))
+            return 0;
+        if (left is null)
+            return -1;
+        if (right is null)
+            return 1;
+
+        if (left is IComparable comparable)
+        {
+            try
+            {
+                if (left.GetType() == right.GetType())
+                    return comparable.CompareTo(right);
+
+                var targetType = Nullable.GetUnderlyingType(left.GetType()) ?? left.GetType();
+                var converted = Convert.ChangeType(right, targetType, CultureInfo.InvariantCulture);
+                return comparable.CompareTo(converted);
+            }
+            catch
+            {
+                // Mixed or non-convertible values fall back to stable text comparison.
+            }
+        }
+
+        return StringComparer.CurrentCulture.Compare(
+            Convert.ToString(left, CultureInfo.CurrentCulture),
+            Convert.ToString(right, CultureInfo.CurrentCulture));
+    }
+
+    private static string? GetBindingPath(DataGridColumn column)
+    {
+        return column switch
+        {
+            DataGridBoundColumn bound when bound.Binding is Binding binding => binding.Path?.Path,
+            DataGridComboBoxColumn combo => (combo.SelectedValueBinding as Binding)?.Path?.Path
+                ?? (combo.SelectedItemBinding as Binding)?.Path?.Path,
+            _ => null
+        };
+    }
+}
