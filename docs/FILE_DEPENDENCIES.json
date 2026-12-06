@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6d2859b7af45e9c224b922d010b81a9192a93c56",
+  "generated_from_commit": "eaab24241b15932ab17250fafb59fc70c7f9b9ac",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 6920,
-      "lines": 165,
-      "sha256": "7143fc543bc33885b77d788db76ba745d1b8dd1d1578b1ef363b84305da71dd7",
-      "git_blob": "000b52e3bc0d27abf930c9fc7285b2054470280d",
+      "bytes": 7036,
+      "lines": 168,
+      "sha256": "1bb8e1aff1718385110337415d6f86bc66a98c527ab76f68dc4f5923a379b176",
+      "git_blob": "5cf7721af21e7960b2a689c21436f5933cd0fe60",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 651904,
-      "lines": 15251,
-      "sha256": "6409a2c90cf6c789f01a2e6054559340214844a46d36adf5fad3d5c252aa2502",
-      "git_blob": "8df64ea9454be4a7a551a7b0f509714da2d57014",
+      "bytes": 652819,
+      "lines": 15271,
+      "sha256": "da60e1a9c7f681f490cdd3a681afdc165533897ac76f659585712262a05f07cb",
+      "git_blob": "5591b535f80e56a901455f38f9c48e5db76ed31f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3925,10 +3925,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 225759,
-      "lines": 886,
-      "sha256": "199bbdbb480f542607b3a8577e8a5cc6aaa4b7e56c137fd6ec0e0f209d0c046c",
-      "git_blob": "9b114ed72e17ac866b2e53a92ca8760b8c7f84d5",
+      "bytes": 226162,
+      "lines": 888,
+      "sha256": "589b5168e11060a6431bb499693d003cc13d088c40fa88b9ea8053a02496cbf0",
+      "git_blob": "94fe47140353dbe954af2137205c70004e83bf61",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -7325,10 +7325,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 13402,
-      "lines": 243,
-      "sha256": "c3be4ded519c2c611a867be77fc7333f7bf70a85ba00af3cd8c7d87cc3da8b1e",
-      "git_blob": "a2b904dd56d41a7b88da75c3d5b6cb331a11a713",
+      "bytes": 13671,
+      "lines": 246,
+      "sha256": "391e9bb21c3065540d0d4a683a06ec25d71c5b0a801fbb15b37fb85ee2894ea8",
+      "git_blob": "145d041f1143970522e15222f8050a68f1d97ed7",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7555,10 +7555,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 22079,
-      "lines": 476,
-      "sha256": "978ba836cdf3ee057e09352b9d7c7233c47ad10007aebc657e4d6fda72566e63",
-      "git_blob": "b6192c68c8af2762c74749d74203a0dd4a930442",
+      "bytes": 22651,
+      "lines": 482,
+      "sha256": "ce0a15b959a7585e80963c210a28172ada4c5bffc54a168278b951f33f2e344a",
+      "git_blob": "825ef64794abd86f3e4ae8a4fcf74ebf6a45ffe5",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7822,6 +7822,7 @@
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tools/audit_new_look.py",
       "tools/gen_index.py",
+      "tools/main_dashboard_audit.py",
       "tools/ribbon_census.py",
       "tools/rtl_audit.py",
       "tools/StDevId/StDevId.csproj",
@@ -8754,6 +8755,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVOICE_FAMILY.md",
       "docs/LICENSING_BUILD.md",
+      "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
       "docs/MERGE_BATCH1_FOUNDATION.md",
@@ -9075,6 +9077,7 @@
       "tools/Info/Program.cs",
       "tools/LicT/LicHarness.csproj",
       "tools/LicT/Program.cs",
+      "tools/main_dashboard_audit.py",
       "tools/MfgOp/MfgOpsHarness.csproj",
       "tools/MfgOp/Program.cs",
       "tools/migcheck.py",
@@ -9544,6 +9547,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVOICE_FAMILY.md",
       "docs/LICENSING_BUILD.md",
+      "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
       "docs/MERGE_BATCH1_FOUNDATION.md",
@@ -9865,6 +9869,7 @@
       "tools/Info/Program.cs",
       "tools/LicT/LicHarness.csproj",
       "tools/LicT/Program.cs",
+      "tools/main_dashboard_audit.py",
       "tools/MfgOp/MfgOpsHarness.csproj",
       "tools/MfgOp/Program.cs",
       "tools/migcheck.py",
@@ -13208,6 +13213,10 @@
       "tools/LicT/LicHarness.csproj",
       "tools/LicT/Program.cs"
     ],
+    "docs/MAIN_DASHBOARD_STUDY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/MATCARD_FIXES.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -15231,6 +15240,11 @@
       "docs/FILE_INDEX.md",
       "docs/REFACTOR.md",
       "docs/STRUCTURE_AUDIT.md"
+    ],
+    "tools/main_dashboard_audit.py": [
+      ".github/workflows/windows-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tools/migcheck.py": [
       "docs/FILE_ABBR.md",
