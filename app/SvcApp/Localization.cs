@@ -31,13 +31,7 @@ public static class LangDirSv
         public const string DefaultLanguageCode = "en";
 
         public static bool IsRtl(string? languageCode)
-        {
-            if (string.IsNullOrWhiteSpace(languageCode))
-                return false;
-
-            var code = languageCode.Split('-')[0];
-            return RtlLanguageCodes.Contains(code);
-        }
+            => RtlLanguageCodes.Contains(NormalizeLanguageCode(languageCode));
 
         public static FlowDirection GetFlowDirection(string? languageCode)
             => IsRtl(languageCode) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
@@ -144,7 +138,14 @@ public static class LangDirSv
             if (string.IsNullOrWhiteSpace(languageCode))
                 return DefaultLanguageCode;
 
-            return languageCode.Split('-')[0].ToLowerInvariant();
+            var normalized = languageCode.Trim().Replace('_', '-');
+            var separator = normalized.IndexOf('-');
+            if (separator >= 0)
+                normalized = normalized[..separator];
+
+            return string.IsNullOrWhiteSpace(normalized)
+                ? DefaultLanguageCode
+                : normalized.ToLowerInvariant();
         }
     }
 
