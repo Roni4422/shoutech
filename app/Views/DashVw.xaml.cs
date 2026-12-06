@@ -225,11 +225,19 @@ namespace ShouTech.App.Views.Modules
                 ("Program", "ProgramTitle", "ShouTech keeps each company's accounting records in its selected company database.")
             };
 
-            foreach (var (key, titleKey, fallback) in categories)
+            var selected = categories.Where(item => LoadFactFilter(item.Key, true)).ToArray();
+            if (selected.Length > 0)
             {
-                if (LoadFactFilter(key, true))
-                    facts.Add(new DailyFact((facts.Count + 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture),
-                        Loc.Get($"MainDashboard.{titleKey}", key), Loc.Get($"MainDashboard.{key}{day}", Loc.Get($"MainDashboard.{key}1", fallback))));
+                var startIndex = (DateTime.Today.DayOfYear - 1) % selected.Length;
+                var visibleCount = Math.Min(3, selected.Length);
+                for (var i = 0; i < visibleCount; i++)
+                {
+                    var item = selected[(startIndex + i) % selected.Length];
+                    facts.Add(new DailyFact(
+                        (i + 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture),
+                        Loc.Get($"MainDashboard.{item.TitleKey}", item.Key),
+                        Loc.Get($"MainDashboard.{item.Key}{day}", Loc.Get($"MainDashboard.{item.Key}1", item.Fallback))));
+                }
             }
 
             FactsList.ItemsSource = facts;
