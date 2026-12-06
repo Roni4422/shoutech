@@ -199,3 +199,38 @@ Record the time, window, action being performed, exact error text/code, and whet
 ---
 
 **This guide describes safe operating practices.** Screen labels and available workflows can vary by installed version, enabled modules, permissions, and company configuration. The in-app help should be updated whenever a user-facing workflow changes.
+
+
+## Daily learning library
+
+The main dashboard can show short learning cards from the local help library when an internet connection is unavailable. Users can choose which subjects appear in the dashboard settings menu. The local library covers the following subjects:
+
+### Accounting education
+Accrual accounting recognizes revenue when earned and expenses when incurred. Double-entry bookkeeping requires total debits to equal total credits. Reconcile subsidiary ledgers with their control accounts and investigate differences before closing a period.
+
+### Stock exchanges and markets
+A market index tracks a defined basket of securities and does not represent every listed company. Market capitalization is generally calculated as the share price multiplied by shares outstanding. Market data shown by external providers must display its source and timestamp.
+
+### International accounting standards
+IAS 1 addresses the presentation of financial statements. IAS 2 covers inventory measurement at the lower of cost and net realizable value. IAS 7 classifies cash flows into operating, investing and financing activities. IFRS 15 provides a framework for revenue from customer contracts. IFRS 16 addresses lease accounting.
+
+### Excel skills
+Use Excel Tables (Ctrl+T) for structured datasets that expand with new rows. Use named ranges and clear column headings. Validate imported data, preserve source values, and check formulas after sorting or filtering.
+
+### Professional reporting
+A professional report should identify its reporting period, scope, filters, currency, preparation date and data source. Separate summary indicators from detailed transactions, and make totals traceable to their underlying records.
+
+### Financial analysis
+Compare actual results with budget and prior periods. Investigate material variances, consider seasonality, and distinguish cash flow from accounting profit. Explain assumptions and avoid presenting forecasts as actual results.
+
+### Cost accounting
+Separate direct costs from indirect costs before selecting a consistent allocation basis. Document the allocation method and apply it consistently across comparable production batches and periods.
+
+### Inventory management
+Reconcile physical counts with system quantities. Review slow-moving and obsolete stock, maintain traceable receipts and issues, and investigate differences before posting stock adjustments.
+
+### Internal control and audit
+A reliable audit trail records the user, timestamp, changed values and reason for each important change. Separate authorization, custody and recording duties where practical, and review unusual adjustments.
+
+### ShouTech help and tips
+Company data is isolated in the database selected for that company. Posted commercial documents feed the accounting journal and retain source references. User dashboard preferences are stored separately by company and user.
