@@ -123,7 +123,7 @@
                                 <Border Background="{DynamicResource ShellContentBorderBrush}"
                                         CornerRadius="5"
                                         Padding="7,4"
-                                        HorizontalAlignment="Left"
+                                        HorizontalAlignment="Center"
                                         Margin="0,0,0,12">
                                     <TextBlock Text="{Binding Category}"
                                                FontSize="10"
