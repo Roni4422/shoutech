@@ -15,11 +15,16 @@ DOC = ROOT / "docs" / "MAIN_DASHBOARD_STUDY.md"
 LANGS = ("En", "Ar", "Fr", "Tr")
 REQUIRED = [
     "ClockCaption", "FactsHeader", "FactsDisclaimer", "ReportsHeader",
-    "OpenReport", "FinancialTitle", "MarketTitle", "ProgramTitle",
+    "OpenReport", "FinancialTitle", "MarketTitle", "MarketsTitle", "StandardsTitle", "ProgramTitle",
+    "FactsSettingsTitle", "FactsSettingsTip", "FactFinance", "FactMarkets",
+    "FactStandards", "FactExcel", "FactReports", "FactAnalysis", "FactCost",
+    "FactInventory", "FactAudit", "FactProgram", "ExcelTitle", "ReportsTitle",
+    "AnalysisTitle", "CostTitle", "InventoryTitle", "AuditTitle", "Excel1",
+    "Reports1", "Analysis1", "Cost1", "Inventory1", "Audit1",
 ]
 for index in range(1, 8):
     REQUIRED.extend(
-        (f"Financial{index}", f"Market{index}", f"Program{index}")
+        (f"Financial{index}", f"Market{index}", f"Standard{index}", f"Program{index}")
     )
 
 failures = []
@@ -62,9 +67,13 @@ if root is not None:
     for name in ("ClockHours", "ClockMinutes", "ClockSeconds", "ClockDate"):
         check(f"flip clock component {name}", any(node.attrib.get(x_ns) == name for node in root.iter()))
 
-    check("three daily insight cards stack vertically",
+    check("daily insight cards stack vertically",
           '<ItemsControl.ItemTemplate>' in xaml and
           '<StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>' in xaml)
+    check("daily insight settings expose ten category checkboxes",
+          all(f'Fact{name}Check' in xaml for name in
+              ("Finance", "Markets", "Standards", "Excel", "Reports", "Analysis", "Cost", "Inventory", "Audit", "Program"))
+          and xaml.count('Checked="FactFilterChanged"') == 10)
     check("main layout preserves exact 25:50:25 dashboard proportions",
           xaml.count('ColumnDefinition Width="1*"') == 2 and
           'ColumnDefinition Width="2*"' in xaml)
@@ -98,6 +107,12 @@ check("report preferences are loaded and saved per company/user",
 check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
 check("clock digits use a subtle flip transition", "AnimateClockDigit" in code and "DoubleAnimation" in code and "QuadraticEase" in code)
 check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
+check("ten insight categories persist per company/user",
+      len(re.findall(r'Dashboard\.Fact\.\{key\}', code)) >= 1 and
+      "WinPref.SaveValue" in code and "WinPref.LoadValue" in code)
+check("insight cards are filtered by the selected topics",
+      "foreach (var (key, titleKey, fallback) in categories)" in code and
+      "if (LoadFactFilter(key, true))" in code)
 
 missing_routes = [key for key in report_keys if f'"{key}"' not in routes]
 check("all selectable reports have central routes", not missing_routes, ", ".join(missing_routes))
