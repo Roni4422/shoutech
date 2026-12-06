@@ -4088,6 +4088,19 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         return col;
     }
 
+    private static DataGridTextColumn NumericTextCol(string path, double width, string? headerKey = null)
+    {
+        var col = TextCol(path, width, headerKey);
+        var displayStyle = new Style(typeof(TextBlock));
+        displayStyle.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center));
+        col.ElementStyle = displayStyle;
+
+        var editStyle = new Style(typeof(TextBox));
+        editStyle.Setters.Add(new Setter(TextBox.TextAlignmentProperty, TextAlignment.Center));
+        col.EditingElementStyle = editStyle;
+        return col;
+    }
+
 
     private static TextBlock SectionTitle(string key)
         => new()
