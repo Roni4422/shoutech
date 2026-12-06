@@ -936,6 +936,7 @@ public abstract class BaseWin : Window
         ApplyFlowDirection();
         ApplyFormLabelStyles();
         ApplyCompactFields();
+        UiScaleSvc.ApplyWindow(this);
         AttachGridSearch(this);
         ApplyScheduleTint();
         ApplyLocalizedText();
@@ -1391,6 +1392,7 @@ public abstract class BaseWin : Window
             ApplyFlowDirection();
             ApplyFormLabelStyles();
             ApplyCompactFields();
+            UiScaleSvc.ApplyWindow(this);
             ApplyLocalizedText();
             RelocalizeOverflowMenus();
             OnLanguageChanged();
