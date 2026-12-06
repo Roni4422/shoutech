@@ -741,13 +741,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         var pick = CoaWin.ShowPicker(this, text);
         if (pick is not null)
-            field.Text = pick.DisplayName;
+            field.Text = AccRepo.FindById(pick.Id) is { } account
+                ? AccountDisplayName(account)
+                : pick.DisplayName;
     }
 
     private static string AccountDisplayName(AccRepo.AccRec account)
-        => string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
-            : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
+        => AccRepo.FormatAccountDisplay(account);
 
     private void OnPaymentMethodChanged()
     {
@@ -3608,6 +3608,20 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
     }
 
+    private bool ValidateCreditParty(InvDoc doc)
+    {
+        if (doc.PaymentMethod != InvPaymentMethod.Credit
+            || doc.Kind is not (InvDocKind.SalesInvoice or InvDocKind.PurchaseInvoice))
+            return true;
+
+        if (doc.PartyId is not null && !string.IsNullOrWhiteSpace(doc.PartyName))
+            return true;
+
+        ShowWarn("Invoice.CreditRequiresParty");
+        _txtParty.Focus();
+        return false;
+    }
+
     private void SaveDraft()
     {
         if (!EnsureDocPermission(_doc.DocId > 0 ? "update" : "create", "SaveDraft")) return;
@@ -3617,6 +3631,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             ResolveParty();
             var doc = CaptureDoc();
+            if (!ValidateCreditParty(doc)) return;
             if (doc.Lines.Count == 0) { ShowWarn("Invoice.NeedLines"); return; }
             InvRepo.SaveDraft(doc);
             LoadedDocumentId = doc.DocId;
@@ -3693,6 +3708,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             ResolveParty();
             var doc = CaptureDoc();
+            if (!ValidateCreditParty(doc)) return;
             if (doc.DocId <= 0) InvRepo.SaveDraft(doc);
             // Batch/serial capture (Phase B 054): tracked lines are
             // captured in the picker before posting; cancelling the
