@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d8f82f52e658a8b07efd319d34b8c35ee4509786",
+  "generated_from_commit": "eaddeb303cce4dff7969d129a9f94576658629f8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3907,8 +3907,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 653288,
       "lines": 15285,
-      "sha256": "9aa4bd3a0293eb93f9d7f5827ed81619c68f5900da9fd42d28d9e8f5595afa98",
-      "git_blob": "97ae6a01dd42fa8ef020cb59165b10912f08736d",
+      "sha256": "d303b3670c2fe0c126839c9af19f8fca85b59cf767d58e23e40623a98d62c33c",
+      "git_blob": "97edfb7bbc8128b099df1f18479254b71db3083d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3927,8 +3927,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 226163,
       "lines": 888,
-      "sha256": "cb9a23470ce4f7aa69cfe6a890ae78104936beae6bf1dc62b62e10661314513c",
-      "git_blob": "130a14d33e1f3100a86f7bcbfb8c59cd3ea812a0",
+      "sha256": "869657df4ef393f6f5f3f79cf052822dc2bfa6f77f813add74d27ae4bd51571d",
+      "git_blob": "8191df86cfa585013dc65be7ba1c6391cedac5fe",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -6715,10 +6715,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 1502,
+      "bytes": 1500,
       "lines": 59,
-      "sha256": "0ccded8c0fec7a4d1d71302b9d1cc463015809a929acb18a24fdcec354e766a5",
-      "git_blob": "776e62d68d08011de4679baea390727754a41aad",
+      "sha256": "1a4bbd4d1f56151ca560492ea39d89f4b9f16c91fd03d156fa6ba19a9255a859",
+      "git_blob": "f7b57cac14433b2d21d9359699791734ae41db44",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
