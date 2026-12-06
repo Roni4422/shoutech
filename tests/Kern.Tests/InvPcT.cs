@@ -1572,6 +1572,7 @@ public sealed class InvPostCorrectnessTests
         // refund is refused with SAL-7010 and the return stays a draft
         // with no ledger effects.
         var creditNote = BuildReturn(original, party, qty: 1m, refund: 10m, InvPaymentMethod.Cash);
+        creditNote.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(creditNote);
         var error = Assert.Throws<AppError>(() => InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor));
         Assert.Equal(ErrorCodes.AllocationExceedsOpenAmount, error.Code);
