@@ -4,6 +4,8 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using ShouTech.App.Common;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
@@ -178,12 +180,37 @@ namespace ShouTech.App.Views.Modules
         private void RefreshClock()
         {
             var now = DateTime.Now;
-            ClockHours.Text = now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture);
-            ClockMinutes.Text = now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture);
-            ClockSeconds.Text = now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture);
+            AnimateClockDigit(ClockHours, now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture));
+            AnimateClockDigit(ClockMinutes, now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture));
+            AnimateClockDigit(ClockSeconds, now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture));
             ClockDate.Text = AppFormat.FormatDate(now);
             if (_shownDate != DateTime.Today)
                 RefreshDailyFacts();
+        }
+
+        private static void AnimateClockDigit(TextBlock digit, string value)
+        {
+            if (digit.Text == value)
+                return;
+
+            digit.Text = value;
+            if (digit.RenderTransform is not ScaleTransform scale)
+            {
+                scale = new ScaleTransform(1, 1);
+                digit.RenderTransform = scale;
+                digit.RenderTransformOrigin = new Point(0.5, 0.5);
+            }
+
+            scale.BeginAnimation(
+                ScaleTransform.ScaleYProperty,
+                new DoubleAnimation
+                {
+                    From = 0.78,
+                    To = 1,
+                    Duration = TimeSpan.FromMilliseconds(180),
+                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+                },
+                HandoffBehavior.SnapshotAndReplace);
         }
 
         private void ReportSelectionChanged(object sender, SelectionChangedEventArgs e)
