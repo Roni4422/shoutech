@@ -217,8 +217,9 @@ check("F1 help maps common windows to matching knowledge chapters",
 main_xaml = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
 main_code = (ROOT / "app" / "Views" / "MWin.xaml.cs").read_text(encoding="utf-8")
 app_xaml = (ROOT / "App.xaml").read_text(encoding="utf-8")
-check("main shell caption buttons use Windows glyph font and native symbol set",
+check("main shell caption buttons use enlarged Windows glyphs without resizing hit targets",
       'FontFamily" Value="Segoe MDL2 Assets"' in app_xaml and
+      '<Setter Property="FontSize" Value="22"/>' in app_xaml and
       all(glyph in main_xaml for glyph in ("&#xE921;", "&#xE922;", "&#xE8BB;")) and
       '"\\uE923;"' in main_code and '"\\uE922;"' in main_code)
 
