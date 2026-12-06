@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "543f998b55438d5c67854ecedaf46a9344809b88",
+  "generated_from_commit": "4361f90eb657cae75f995123cdec58331402cbb6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2455,20 +2455,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 79453,
+      "bytes": 79477,
       "lines": 957,
-      "sha256": "2c29d72cd09e9acf7eb7ae54175e51f1f10366bed70a93703e4fc29dd570d225",
-      "git_blob": "e85f3b174be933fc79683b92bef81277cc90ae15",
+      "sha256": "35ca152edb5cc437e0b62fe265c92647287592421e1a879025cee7c8e531791a",
+      "git_blob": "af8ecb560de2341daa69caf7ae4f13b2b9f2d834",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 66158,
-      "lines": 1975,
-      "sha256": "897736f5f4e3a33071093c80e6441c87f4c19d09b5f19f993313127aaee4f7bb",
-      "git_blob": "f47f69dd8f5ac428ef778b77698499de6c8a6fa6",
+      "bytes": 66336,
+      "lines": 1977,
+      "sha256": "58642a343c0ed177fe63d22f91e51f9f34e88f135f2dc97a78f9cf37f8bc88b2",
+      "git_blob": "d04382cf76cae9f28c1235646a4cce9729eb3ff6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 642958,
-      "lines": 15053,
-      "sha256": "3dbafabb646c51ae14f46537faa1a7b46af56dc08b3e772f62b53263539ddbfe",
-      "git_blob": "8d7c069593489a2985ffcdf81abc4f028aa39b3f",
+      "bytes": 649675,
+      "lines": 15185,
+      "sha256": "318e581771c2e5861b50ede32b5aa29a4695903457eed76be1de87ad29495c0c",
+      "git_blob": "6d350081b007fa465be74a45b2dadaaf5fe4c7f4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3925,10 +3925,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 222513,
-      "lines": 874,
-      "sha256": "975ce8b9dbdbc1609b76832c1255bd62f9509e581e20050524b01b990a3fc873",
-      "git_blob": "90683c8bbe398eb4f2ea4d7383e54967c0553f27",
+      "bytes": 225759,
+      "lines": 886,
+      "sha256": "e5e8a4f20e2014ecfe755efd74b4295ea9f437a69d61be2045d68851543c6d6b",
+      "git_blob": "400578936cd28aee3cfb012a67c456905e31b358",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -8424,6 +8424,8 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridEngine.cs",
+      "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -8432,6 +8434,7 @@
       "app/SvcApp/License.cs",
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/NumWords.cs",
@@ -8461,8 +8464,10 @@
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxEngine.cs",
       "app/SvcApp/TaxSvc.cs",
+      "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
@@ -8556,6 +8561,7 @@
       "app/Views/LicenseWin.cs",
       "app/Views/LogWin.xaml",
       "app/Views/LogWin.xaml.cs",
+      "app/Views/LookupSuggest.cs",
       "app/Views/LoyaltyWin.cs",
       "app/Views/MaintWin.cs",
       "app/Views/MatCard.xaml",
@@ -8975,16 +8981,20 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
+      "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
       "tests/Kern.Tests/LogSvT.cs",
+      "tests/Kern.Tests/LookupSearchTests.cs",
       "tests/Kern.Tests/MfgBdT.cs",
       "tests/Kern.Tests/MfgOpT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
+      "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
@@ -9006,7 +9016,9 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
+      "tests/Kern.Tests/TreeHierarchyTests.cs",
       "tests/Kern.Tests/TstAsm.cs",
+      "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
@@ -9202,6 +9214,8 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridEngine.cs",
+      "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -9210,6 +9224,7 @@
       "app/SvcApp/License.cs",
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/NumWords.cs",
@@ -9239,8 +9254,10 @@
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxEngine.cs",
       "app/SvcApp/TaxSvc.cs",
+      "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
@@ -9334,6 +9351,7 @@
       "app/Views/LicenseWin.cs",
       "app/Views/LogWin.xaml",
       "app/Views/LogWin.xaml.cs",
+      "app/Views/LookupSuggest.cs",
       "app/Views/LoyaltyWin.cs",
       "app/Views/MaintWin.cs",
       "app/Views/MatCard.xaml",
@@ -9753,16 +9771,20 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
+      "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
       "tests/Kern.Tests/LogSvT.cs",
+      "tests/Kern.Tests/LookupSearchTests.cs",
       "tests/Kern.Tests/MfgBdT.cs",
       "tests/Kern.Tests/MfgOpT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
+      "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
@@ -9784,7 +9806,9 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
+      "tests/Kern.Tests/TreeHierarchyTests.cs",
       "tests/Kern.Tests/TstAsm.cs",
+      "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
@@ -11313,6 +11337,14 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/SvcApp/GridLayoutBehavior.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "app/SvcApp/GridSearchBehavior.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "app/SvcApp/IServices.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
@@ -11356,6 +11388,10 @@
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/LookupSearch.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "app/SvcApp/MatGroupRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -11507,6 +11543,10 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/SvcApp/TreeHierarchy.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "app/SvcApp/Trial.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -11518,7 +11558,9 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/UiScaleSvc.cs": [
-      ".github/workflows/ui-scaling-ci.yml"
+      ".github/workflows/ui-scaling-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "app/SvcApp/VisuId.cs": [
       ".github/workflows/ui-scaling-ci.yml",
@@ -12092,6 +12134,10 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
+    ],
+    "app/Views/LookupSuggest.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "app/Views/LoyaltyWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14523,6 +14569,10 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/InvUntT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "tests/Kern.Tests/JrnRvT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -14542,7 +14592,9 @@
       "README.md"
     ],
     "tests/Kern.Tests/LangDirT.cs": [
-      ".github/workflows/ui-scaling-ci.yml"
+      ".github/workflows/ui-scaling-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/LicT.cs": [
       "docs/FILE_ABBR.md",
@@ -14561,6 +14613,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/LookupSearchTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/MfgBdT.cs": [
       "docs/FILE_ABBR.md",
@@ -14591,6 +14647,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/MtDirTreeT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/MtPstT.cs": [
       "docs/FILE_ABBR.md",
@@ -14717,13 +14777,19 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/TreeHierarchyTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "tests/Kern.Tests/TstAsm.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/UiScaleMetricsT.cs": [
-      ".github/workflows/ui-scaling-ci.yml"
+      ".github/workflows/ui-scaling-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/Unt1.cs": [
       "docs/FILE_ABBR.md",
