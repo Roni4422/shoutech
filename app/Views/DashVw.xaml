@@ -17,9 +17,9 @@
             <ColumnDefinition Width="2*"/>
             <ColumnDefinition Width="1*"/>
         </Grid.ColumnDefinitions>
-        <Grid Grid.Column="2" Margin="8,0,0,0" FlowDirection="{DynamicResource AppFlowDirection}">
+        <Grid Grid.Column="0" Margin="0,0,8,0" FlowDirection="{DynamicResource AppFlowDirection}">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <Border Grid.Row="0" Background="{DynamicResource ShellRibbonBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,0,0,8">
+            <Border Grid.Row="0" Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="8,4" Margin="0,0,0,8">
                 <StackPanel HorizontalAlignment="Center">
                     <TextBlock x:Name="ClockCaption" Text="LOCAL TIME" Foreground="{DynamicResource ShellRibbonForegroundBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,7"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" FlowDirection="LeftToRight">
@@ -90,22 +90,21 @@
             </ItemsControl>
         </Grid>
         <Grid Grid.Column="1" x:Name="FutureLogoArea" Margin="8,0" Background="Transparent" FlowDirection="LeftToRight"/>
-        <Border Grid.Column="0" Margin="0,0,8,0" FlowDirection="{DynamicResource AppFlowDirection}" Background="{DynamicResource ShellContentBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8" MinWidth="0">
+        <Border Grid.Column="2" Margin="8,0,0,0" FlowDirection="{DynamicResource AppFlowDirection}" Background="Transparent" BorderThickness="0" Padding="8,4" MinWidth="0">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <TextBlock x:Name="ReportsHeader" Text="FAVORITE REPORTS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="3,2,3,7" TextWrapping="Wrap"/>
-                <Grid Grid.Row="1">
-                    <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <ComboBox x:Name="ReportSlot1" Grid.Row="0" Grid.Column="0" Tag="0" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="0" Grid.Column="1" Tag="0" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot2" Grid.Row="1" Grid.Column="0" Tag="1" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="1" Grid.Column="1" Tag="1" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot3" Grid.Row="2" Grid.Column="0" Tag="2" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="2" Grid.Column="1" Tag="2" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot4" Grid.Row="3" Grid.Column="0" Tag="3" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="3" Grid.Column="1" Tag="3" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot5" Grid.Row="4" Grid.Column="0" Tag="4" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="4" Grid.Column="1" Tag="4" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot6" Grid.Row="5" Grid.Column="0" Tag="5" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="5" Grid.Column="1" Tag="5" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot7" Grid.Row="6" Grid.Column="0" Tag="6" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="6" Grid.Column="1" Tag="6" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot8" Grid.Row="7" Grid.Column="0" Tag="7" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="7" Grid.Column="1" Tag="7" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                </Grid>
+                <TextBlock x:Name="ReportsHeader" Text="REPORTS" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="2,0,2,8" TextWrapping="Wrap"/>
+                <ItemsControl x:Name="ReportsList" Grid.Row="1">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Title}" Tag="{Binding Key}" FontSize="14"
+                                       Foreground="{DynamicResource PrimaryBrush}" Margin="2,5"
+                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                       Cursor="Hand" MouseLeftButtonUp="OpenReportShortcut"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Grid>
         </Border>
         </Grid>
