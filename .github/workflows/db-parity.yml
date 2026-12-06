@@ -3,13 +3,13 @@ name: Database Parity Check
 on:
   workflow_dispatch:
   pull_request:
-    branches: [ "main", "reduce", "reduce-latest-2026-12-04", "reduce-v2" ]
+    branches: [ "main", "reduce", "reduce-latest-2026-12-04", "reduce-v2", "integrate/reduce-inventory-pos-v2" ]
   push:
-    branches: [ "reduce", "reduce-latest-2026-12-04", "reduce-v2" ]
+    branches: [ "reduce", "reduce-latest-2026-12-04", "reduce-v2", "integrate/reduce-inventory-pos-v2" ]
   workflow_run:
     workflows: ["Windows CI"]
     types: [completed]
-    branches: [reduce, reduce-v2]
+    branches: [reduce, reduce-v2, integrate/reduce-inventory-pos-v2]
 
 jobs:
   test-parity:
