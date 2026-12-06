@@ -182,21 +182,21 @@
                     </Grid.ColumnDefinitions>
 
                     <ComboBox x:Name="ReportSlot1" Grid.Row="0" Grid.Column="0" Tag="0" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="0" Grid.Column="1" Tag="0" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <Button Grid.Row="0" Grid.Column="1" Tag="0" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
                     <ComboBox x:Name="ReportSlot2" Grid.Row="1" Grid.Column="0" Tag="1" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="1" Grid.Column="1" Tag="1" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <Button Grid.Row="1" Grid.Column="1" Tag="1" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
                     <ComboBox x:Name="ReportSlot3" Grid.Row="2" Grid.Column="0" Tag="2" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="2" Grid.Column="1" Tag="2" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <Button Grid.Row="2" Grid.Column="1" Tag="2" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
                     <ComboBox x:Name="ReportSlot4" Grid.Row="3" Grid.Column="0" Tag="3" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="3" Grid.Column="1" Tag="3" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <Button Grid.Row="3" Grid.Column="1" Tag="3" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
                     <ComboBox x:Name="ReportSlot5" Grid.Row="4" Grid.Column="0" Tag="4" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="4" Grid.Column="1" Tag="4" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <Button Grid.Row="4" Grid.Column="1" Tag="4" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
                     <ComboBox x:Name="ReportSlot6" Grid.Row="5" Grid.Column="0" Tag="5" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="5" Grid.Column="1" Tag="5" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <Button Grid.Row="5" Grid.Column="1" Tag="5" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
                     <ComboBox x:Name="ReportSlot7" Grid.Row="6" Grid.Column="0" Tag="6" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="6" Grid.Column="1" Tag="6" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <Button Grid.Row="6" Grid.Column="1" Tag="6" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
                     <ComboBox x:Name="ReportSlot8" Grid.Row="7" Grid.Column="0" Tag="7" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="7" Grid.Column="1" Tag="7" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <Button Grid.Row="7" Grid.Column="1" Tag="7" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
                 </Grid>
             </Grid>
         </Border>
