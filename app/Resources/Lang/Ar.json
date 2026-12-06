@@ -2395,7 +2395,8 @@
     "EInvoiceReported": "مبلغة",
     "EInvoiceRejected": "مرفوضة",
     "EInvoiceFailed": "فشلت",
-    "EInvoiceGenerated": "تم إنشاؤها"
+    "EInvoiceGenerated": "تم إنشاؤها",
+    "CreditRequiresParty": "يجب تحديد عميل قبل حفظ فاتورة المبيعات الآجلة."
   },
   "Vouchers": {
     "PermissionDenied": "ليس لديك صلاحية لهذا الإجراء.",

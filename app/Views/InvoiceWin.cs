@@ -360,13 +360,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _ = new LookupSuggest<AccRepo.AccRec>(
             _txtPartyAccount,
             SearchAccountsAsync,
-            account => $"{AccountDisplayName(account)}  |  {account.Code}",
-            account => _txtPartyAccount.Text = AccountDisplayName(account));
+            account => AccRepo.FormatAccountDisplay(account),
+            account => _txtPartyAccount.Text = AccRepo.FormatAccountDisplay(account));
         _ = new LookupSuggest<AccRepo.AccRec>(
             _txtGoodsAccount,
             SearchAccountsAsync,
-            account => $"{AccountDisplayName(account)}  |  {account.Code}",
-            account => _txtGoodsAccount.Text = AccountDisplayName(account));
+            account => AccRepo.FormatAccountDisplay(account),
+            account => _txtGoodsAccount.Text = AccRepo.FormatAccountDisplay(account));
 
         _ = new LookupSuggest<CardStore.LookupRec>(
             _txtSalesRep,
@@ -733,7 +733,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var match = AccRepo.MatchAccount(text);
             if (match is { Kind: AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial, Account: not null })
             {
-                field.Text = AccountDisplayName(match.Account);
+                field.Text = AccRepo.FormatAccountDisplay(match.Account);
                 return;
             }
             if (match is { Kind: AccRepo.AccountMatchKind.None })
@@ -741,13 +741,27 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         var pick = CoaWin.ShowPicker(this, text);
         if (pick is not null)
-            field.Text = pick.DisplayName;
+        {
+            var selected = AccRepo.MatchAccount(pick.Code).Account;
+            field.Text = selected is not null
+                ? AccRepo.FormatAccountDisplay(selected)
+                : pick.DisplayName;
+        }
     }
 
-    private static string AccountDisplayName(AccRepo.AccRec account)
-        => string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
-            : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
+    private bool EnsureCreditCustomer()
+    {
+        if (_doc.Kind != InvDocKind.SalesInvoice || _doc.PaymentMethod != InvPaymentMethod.Credit)
+            return true;
+
+        if (_doc.PartyId is long partyId && partyId > 0 &&
+            !string.IsNullOrWhiteSpace(_doc.PartyName))
+            return true;
+
+        ShowWarn("Invoice.CreditRequiresParty");
+        _txtParty.Focus();
+        return false;
+    }
 
     private void OnPaymentMethodChanged()
     {
@@ -778,8 +792,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 break;
         }
 
-        // Always editable
-        _txtPartyAccount.IsReadOnly = false;
         ApplyAccountGate();
     }
 
@@ -2607,6 +2619,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyId = null;
             _doc.PartyCode = string.Empty;
             _doc.PartyName = string.Empty;
+            if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+                _txtPartyAccount.Clear();
             return;
         }
         (long? Id, string Code, string Name)? found;
@@ -2623,6 +2637,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyId = null;
             _doc.PartyCode = string.Empty;
             _doc.PartyName = string.Empty;
+            if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+                _txtPartyAccount.Clear();
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -2639,6 +2655,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     _doc.PartyId = null;
                     _doc.PartyCode = string.Empty;
                     _doc.PartyName = string.Empty;
+                    if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+                        _txtPartyAccount.Clear();
                 }
             }
             return;
@@ -3019,6 +3037,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.SalesRepName = doc.SalesRepName;
         _doc.CostCenter = doc.CostCenter;
         _doc.PartyAccountName = doc.PartyAccountName;
+        if (_doc.PaymentMethod == InvPaymentMethod.Credit && _doc.PartyId is > 0)
+            _doc.PartyAccountName = _doc.PartyName;
+        else if (_doc.PaymentMethod == InvPaymentMethod.Cash
+            && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
+                || string.Equals(_doc.PartyAccountName, "Cash Account", StringComparison.OrdinalIgnoreCase)))
+            _doc.PartyAccountName = InvDoc.DefaultCashAccountName();
+        else if (_doc.PaymentMethod == InvPaymentMethod.Checks
+            && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
+                || string.Equals(_doc.PartyAccountName, "Bank Account", StringComparison.OrdinalIgnoreCase)))
+            _doc.PartyAccountName = InvDoc.DefaultBankAccountName();
         _doc.GoodsAccountName = string.IsNullOrWhiteSpace(doc.GoodsAccountName)
             ? InvDoc.DefaultGoodsAccountName(doc.Kind)
             : doc.GoodsAccountName;
@@ -3576,6 +3604,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         var allowed = AppHost.Permissions.HasDoc(PermCat.Documents.Key(docCode, "ACCOUNT"), generic);
         _txtPartyAccount.IsEnabled = allowed;
+        _txtPartyAccount.IsReadOnly = _doc.PaymentMethod == InvPaymentMethod.Credit;
         _txtGoodsAccount.IsEnabled = allowed;
     }
 
@@ -3616,6 +3645,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             ResolveParty();
+            if (!EnsureCreditCustomer()) return;
             var doc = CaptureDoc();
             if (doc.Lines.Count == 0) { ShowWarn("Invoice.NeedLines"); return; }
             InvRepo.SaveDraft(doc);
@@ -3692,6 +3722,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             ResolveParty();
+            if (!EnsureCreditCustomer()) return;
             var doc = CaptureDoc();
             if (doc.DocId <= 0) InvRepo.SaveDraft(doc);
             // Batch/serial capture (Phase B 054): tracked lines are

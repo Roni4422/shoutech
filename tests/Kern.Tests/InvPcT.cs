@@ -75,6 +75,125 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task CreditSalesInvoice_RequiresResolvedCustomerBeforeSaving()
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        doc.PartyId = null;
+        doc.PartyCode = string.Empty;
+        doc.PartyName = string.Empty;
+
+        var error = Assert.Throws<InvalidOperationException>(() => InvRepo.SaveDraft(doc));
+        Assert.Contains("customer", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, doc.DocId);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_FormattedCashAccountResolvesToChartCodeDuringPosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-CASH-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = "131 - Cash";
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var cashLine = SingleEntry(db, "SAL", doc.DocId).Lines.Single(x => x.Code == "131");
+        Assert.Equal(40m, cashLine.Debit);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_WithPaidCashAndNoChartAccount_IsRejectedAtPosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-NO-CASH-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = string.Empty;
+        InvRepo.SaveDraft(doc);
+
+        var error = Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+        Assert.Contains("cash or bank account", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_WithPaidChequeAndNoBankAccount_IsRejectedAtPosting()
+    {
+        using var db = await SeededAsync();
+        AccRepo.Delete(AccRepo.LoadAll().Single(account => account.Code == "132"));
+        var party = await SavePartyAsync(db, "C", "CUST-NO-BANK-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Checks);
+        doc.PartyAccountName = string.Empty;
+        InvRepo.SaveDraft(doc);
+
+        var error = Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+        Assert.Contains("cash or bank account", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_FormattedBankAccountResolvesToChartCodeDuringPosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-BANK-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Checks);
+        doc.PartyAccountName = "132 - Banks";
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var bankLine = SingleEntry(db, "SAL", doc.DocId).Lines.Single(x => x.Code == "132");
+        Assert.Equal(40m, bankLine.Debit);
+    }
+
+    [Fact]
+    public async Task CreditSalesInvoice_PartyNameIsNotResolvedAsSettlementAccount()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-CREDIT-PARTY-NAME", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Credit);
+        doc.PartyAccountName = party.NameEn;
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var entry = SingleEntry(db, "SAL", doc.DocId);
+        Assert.Contains(entry.Lines, line => line.Code == "1201" && line.Debit == 100m);
+        Assert.DoesNotContain(entry.Lines, line => line.Code == "131" && line.Debit > 0m);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_LegacySettlementLabelsResolveToTemplateAccounts()
+    {
+        using var db = await SeededAsync();
+        var cashParty = await SavePartyAsync(db, "C", "CUST-LEGACY-CASH", 100000m);
+        var cashDoc = BuildDoc(InvDocKind.SalesInvoice, cashParty.LedgerId, cashParty.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 20m,
+            method: InvPaymentMethod.Cash);
+        cashDoc.PartyAccountName = "Cash Account";
+        InvRepo.SaveDraft(cashDoc);
+        InvRepo.Post(cashDoc.DocId, cashDoc.Kind, Actor);
+
+        var bankParty = await SavePartyAsync(db, "C", "CUST-LEGACY-BANK", 100000m);
+        var bankDoc = BuildDoc(InvDocKind.SalesInvoice, bankParty.LedgerId, bankParty.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 20m,
+            method: InvPaymentMethod.Checks);
+        bankDoc.PartyAccountName = "Bank Account";
+        InvRepo.SaveDraft(bankDoc);
+        InvRepo.Post(bankDoc.DocId, bankDoc.Kind, Actor);
+
+        Assert.Equal(20m, SingleEntry(db, "SAL", cashDoc.DocId).Lines.Single(x => x.Code == "131").Debit);
+        Assert.Equal(20m, SingleEntry(db, "SAL", bankDoc.DocId).Lines.Single(x => x.Code == "132").Debit);
+    }
+
+    [Fact]
     public async Task SupplierInvoice_ExternalReferenceIsUniquePerCompanyAndSupplier()
     {
         using var db = await SeededAsync();
@@ -750,7 +869,8 @@ public sealed class InvPostCorrectnessTests
         using var db = await SeededAsync();
         var beforeStock = StockQty(db);
         var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
-            qty: 2m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 2m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Cash);
         InvRepo.SaveDraft(doc);
 
         Assert.Throws<InvalidOperationException>(
@@ -771,7 +891,8 @@ public sealed class InvPostCorrectnessTests
     {
         using var db = await SeededAsync();
         var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
-            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Cash);
         doc.Lines[0].WarehouseName = "Line Warehouse";
         InvRepo.SaveDraft(doc);
 
@@ -828,7 +949,8 @@ public sealed class InvPostCorrectnessTests
     {
         using var db = await SeededAsync();
         var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
-            qty: 1m, price: 25m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 1m, price: 25m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Cash);
         doc.DocNo = string.Empty;
 
         InvRepo.SaveDraft(doc);
@@ -1058,6 +1180,7 @@ public sealed class InvPostCorrectnessTests
         var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, "CUST-1",
             qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 100m,
             method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
@@ -1381,6 +1504,7 @@ public sealed class InvPostCorrectnessTests
         var first = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
             qty: 5m, price: 20m, taxRate: 0m, discount: 0m, extra: 0m, paid: 100m,
             method: InvPaymentMethod.Cash);
+        first.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(first);
         InvRepo.Post(first.DocId, first.Kind, Actor);
 
@@ -1419,11 +1543,13 @@ public sealed class InvPostCorrectnessTests
         var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
             qty: 5m, price: 40m, taxRate: 0m, discount: 0m, extra: 0m, paid: 120m,
             method: InvPaymentMethod.Cash);
+        original.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(original);
         InvRepo.Post(original.DocId, original.Kind, Actor);
 
         // Return total 80, of which 30 is handed back in cash.
         var creditNote = BuildReturn(original, party, qty: 2m, refund: 30m, InvPaymentMethod.Cash);
+        creditNote.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(creditNote);
         InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
 
@@ -1462,6 +1588,7 @@ public sealed class InvPostCorrectnessTests
         // refund is refused with SAL-7010 and the return stays a draft
         // with no ledger effects.
         var creditNote = BuildReturn(original, party, qty: 1m, refund: 10m, InvPaymentMethod.Cash);
+        creditNote.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(creditNote);
         var error = Assert.Throws<AppError>(() => InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor));
         Assert.Equal(ErrorCodes.AllocationExceedsOpenAmount, error.Code);

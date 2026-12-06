@@ -108,6 +108,8 @@ public sealed class CshWin : BaseWin, IWindowMode
         _kind = kind;
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
         _store = store ?? throw new ArgumentNullException(nameof(store));
+        var cashDisplay = AccRepo.ResolveCashAccount();
+        _txtBox.Text = AccRepo.MatchAccount(cashDisplay).Account?.Code ?? string.Empty;
         Width = 920;
         Height = 580;
         MinWidth = 660;
@@ -224,7 +226,8 @@ public sealed class CshWin : BaseWin, IWindowMode
             query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
             {
                 _accountLookupCache ??= AccRepo.LoadAll()
-                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 return LookupSearch.Rank(
                     _accountLookupCache,
@@ -233,7 +236,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                     account => account.Code,
                     take: 8);
             }),
-            account => $"{AccountDisplayName(account)}  |  {account.Code}",
+            AccRepo.FormatAccountDisplay,
             account => _txtBox.Text = account.Code);
         AddFormField(headerForm, 0, 3, _kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty);
         AddFormField(headerForm, 1, 0, "Invoice.Total", _txtAmount);
@@ -1015,7 +1018,8 @@ public sealed class CshWin : BaseWin, IWindowMode
             query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
             {
                 _accountLookupCache ??= AccRepo.LoadAll()
-                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 return LookupSearch.Rank(
                     _accountLookupCache,
@@ -1024,7 +1028,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                     account => account.Code,
                     take: 8);
             }),
-            account => $"{AccountDisplayName(account)}  |  {account.Code}",
+            AccRepo.FormatAccountDisplay,
             account => ApplyAccount(line, account.Code, AccountDisplayName(account)));
     }
 

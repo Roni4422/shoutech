@@ -83,6 +83,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private DataGridTextColumn _memoColumn = null!;
     private LookupSuggest<AccRepo.AccRec>? _accountSuggest;
     private LookupSuggest<AccRepo.AccRec>? _boxAccountSuggest;
+    private LookupSuggest<AccRepo.AccRec>? _depositBankSuggest;
     private IReadOnlyList<AccRepo.AccRec>? _accountLookupCache;
     private readonly ObservableCollection<ChqVm> _cheques = new();
     private bool _saved;
@@ -92,6 +93,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     public ChqWin(ChqKind kind)
     {
         _kind = kind;
+        _txtDepositBank.Text = AccRepo.MatchAccount(AccRepo.ResolveBankAccount()).Account?.Code ?? string.Empty;
         Width = 980;
         Height = 600;
         MinWidth = 660;
@@ -228,7 +230,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
             query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
             {
                 _accountLookupCache ??= AccRepo.LoadAll()
-                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 return LookupSearch.Rank(
                     _accountLookupCache,
@@ -237,11 +240,29 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     account => account.Code,
                     take: 8);
             }),
-            account => $"{account.Name}  |  {account.Code}",
+            AccRepo.FormatAccountDisplay,
             account => _txtBox.Text = account.Code);
         AddFormField(headerForm, 0, 3, "Vouchers.Currency", _txtCur);
         AddFormField(headerForm, 1, 0, "Vouchers.Memo", _txtMemo, spanPairs: 2);
         AddFormField(headerForm, 1, 2, "Cheques.DepositBankAccount", _txtDepositBank);
+        _depositBankSuggest = new LookupSuggest<AccRepo.AccRec>(
+            _txtDepositBank,
+            query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                _accountLookupCache ??= AccRepo.LoadAll()
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                return LookupSearch.Rank(
+                    _accountLookupCache,
+                    query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code,
+                    take: 8);
+            }),
+            AccRepo.FormatAccountDisplay,
+            account => _txtDepositBank.Text = account.Code);
+        _txtDepositBank.LostFocus += (_, _) => ResolveDepositBank();
         AddFormField(headerForm, 1, 3, "Cheques.EndorsedToAccount", _txtEndorseTo);
         AddFormField(headerForm, 2, 0, "Cheques.BounceFee", _txtBounceFee);
         Grid.SetRow(headerForm, 0);
@@ -313,7 +334,6 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _dtDate.SelectedDate = DateTime.Today;
         _txtBox.Text = string.Empty;
         _txtMemo.Text = string.Empty;
-        _txtDepositBank.Text = string.Empty;
         _txtEndorseTo.Text = string.Empty;
         _txtBounceFee.Text = string.Empty;
         _cheques.Clear();
@@ -612,7 +632,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
             query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
             {
                 _accountLookupCache ??= AccRepo.LoadAll()
-                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 return LookupSearch.Rank(
                     _accountLookupCache,
@@ -621,7 +642,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     account => account.Code,
                     take: 8);
             }),
-            account => $"{account.Name}  |  {account.Code}",
+            AccRepo.FormatAccountDisplay,
             account =>
             {
                 row.AccountCode = account.Code;
@@ -638,6 +659,24 @@ public sealed class ChqWin : BaseWin, IWindowMode
                 ResolveAccountEntry(row);
             RefreshSummary();
         }));
+    }
+
+    private void ResolveDepositBank()
+    {
+        var text = _txtDepositBank.Text.Trim();
+        if (text.Length == 0)
+            return;
+
+        var match = AccRepo.MatchAccount(text);
+        if (match is { Kind: AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial, Account: not null })
+        {
+            _txtDepositBank.Text = match.Account.Code;
+            return;
+        }
+
+        var pick = CoaWin.ShowPicker(this, text);
+        if (pick is not null)
+            _txtDepositBank.Text = pick.Code;
     }
 
     private void ResolveAccountEntry(ChqVm row)

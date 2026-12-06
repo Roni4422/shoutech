@@ -427,6 +427,9 @@ public static class InvRepo
         ArgumentNullException.ThrowIfNull(doc);
         if (doc.Status != InvDocStatus.Draft)
             throw new InvalidOperationException("Only Draft documents can be overwritten. Posted or in-progress documents require reconciliation or a return document.");
+        if (doc.Kind == InvDocKind.SalesInvoice && doc.PaymentMethod == InvPaymentMethod.Credit &&
+            (doc.PartyId is not long partyId || partyId <= 0 || string.IsNullOrWhiteSpace(doc.PartyName)))
+            throw new InvalidOperationException("A customer must be selected for a credit sales invoice.");
 
         DocSchema.Ensure();
         doc.RenumberLines();
@@ -4161,18 +4164,23 @@ public static class InvRepo
             }
         }
 
-        // Header accounts (owner header spec 2026-12-01): the account
-        // and goods-account fields are honored when they resolve to a
-        // real chart account. The settlement leg uses the header
-        // account for cash/checks documents; the goods legs use the
-        // header goods account as the fallback behind each material's
-        // own account. Unresolved legacy free text keeps the previous
-        // constant behavior, so old documents post exactly as before.
+        // Header accounts (owner header spec 2026-12-01): cash/check
+        // documents resolve their settlement field against the active
+        // chart; credit documents store the selected party name there.
+        // Paid sales receipts/refunds require a valid chart account,
+        // while empty legacy values in other flows retain their prior
+        // default-account behavior.
         string? ResolveHeaderAccount(string? text)
         {
             if (string.IsNullOrWhiteSpace(text))
                 return null;
             var needle = text.Trim();
+            var separatorIndex = needle.IndexOf(" - ", StringComparison.Ordinal);
+            var isLegacyCashLabel = string.Equals(needle, "Cash Account", StringComparison.OrdinalIgnoreCase);
+            var isLegacyBankLabel = string.Equals(needle, "Bank Account", StringComparison.OrdinalIgnoreCase);
+            var displayCode = isLegacyCashLabel ? "131"
+                : isLegacyBankLabel ? "132"
+                : separatorIndex >= 0 ? needle[..separatorIndex].Trim() : needle;
             var postable = DatabaseRuntime.IsPostgreSql() ? "is_postable = TRUE" : "is_postable = 1";
             var active = DatabaseRuntime.IsPostgreSql() ? "is_active = TRUE" : "is_active = 1";
             var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
@@ -4197,6 +4205,30 @@ public static class InvRepo
                     Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
                     Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty));
             }
+            var exactByDisplayCode = candidates.Where(a =>
+                string.Equals(a.Code, displayCode, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (exactByDisplayCode.Count == 1)
+                return exactByDisplayCode[0].Code;
+            if (exactByDisplayCode.Count > 1)
+                return null;
+
+            if ((isLegacyCashLabel || isLegacyBankLabel) && exactByDisplayCode.Count == 0)
+            {
+                var term = isLegacyCashLabel ? "cash" : "bank";
+                var arabicTerms = isLegacyCashLabel
+                    ? new[] { "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629" }
+                    : new[] { "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641" };
+                var legacyMatches = candidates.Where(a =>
+                    a.AccountName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    a.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    arabicTerms.Any(arabicTerm =>
+                        a.AccountName.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase) ||
+                        a.Name.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase))).ToList();
+                if (legacyMatches.Count == 1)
+                    return legacyMatches[0].Code;
+                return null;
+            }
+
             var exact = candidates.Where(a =>
                 string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(a.AccountName, needle, StringComparison.OrdinalIgnoreCase) ||
@@ -4211,13 +4243,15 @@ public static class InvRepo
                 a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
             return partial.Count == 1 ? partial[0].Code : null;
         }
-        var headerSettleAccount = ResolveHeaderAccount(doc.PartyAccountName);
+        var usesHeaderSettlement = doc.PaymentMethod == InvPaymentMethod.Cash ||
+            doc.PaymentMethod == InvPaymentMethod.Checks;
+        var headerSettleAccount = usesHeaderSettlement
+            ? ResolveHeaderAccount(doc.PartyAccountName)
+            : null;
         var headerGoodsAccount = ResolveHeaderAccount(doc.GoodsAccountName);
-        // A typed header account that does not resolve to exactly one
-        // postable chart account must block posting: silently falling
-        // back to the default cash/material account books the document
-        // to an account the user never chose.
-        if (!string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
+        // Cash and cheque documents carry a chart account in this field;
+        // credit documents carry the selected party name instead.
+        if (usesHeaderSettlement && !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
         if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null)
             throw new InvalidOperationException($"The goods account '{doc.GoodsAccountName.Trim()}' does not match exactly one postable chart account.");
@@ -4238,6 +4272,10 @@ public static class InvRepo
             case InvDocKind.PosSale:
             {
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
+                if (doc.Kind == InvDocKind.SalesInvoice && paid > 0m &&
+                    (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
+                    headerSettleAccount is null)
+                    throw new InvalidOperationException("Select a valid cash or bank account from the chart of accounts before posting the paid amount.");
                 if (doc.Kind == InvDocKind.PosSale && doc.PosTenderLegs is { } tenderLegs)
                 {
                     // Method tenders (migration 136): each collected
@@ -4365,6 +4403,10 @@ public static class InvRepo
                 // the unpaid remainder to Receivable — so invoice + return
                 // net to zero on EVERY account, cash/bank included.
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
+                if (paid > 0m &&
+                    (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
+                    headerSettleAccount is null)
+                    throw new InvalidOperationException("Select a valid cash or bank account from the chart of accounts before posting the refund.");
                 if (doc.PosTenderLegs is { } refundLegs)
                 {
                     // Method refund (migration 136): money goes back

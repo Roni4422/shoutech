@@ -120,6 +120,34 @@ public class CoaUnificationTests
     }
 
     [Fact]
+    public async Task SettlementAccounts_PreferTemplateCodesAndAcceptFormattedDisplay()
+    {
+        using var db = await SeededCompanyAsync();
+
+        Assert.Equal("131 - Cash", AccRepo.ResolveCashAccount());
+        Assert.Equal("132 - Banks", AccRepo.ResolveBankAccount());
+
+        var match = AccRepo.MatchAccount("131 - Cash");
+        Assert.Equal(AccRepo.AccountMatchKind.Exact, match.Kind);
+        Assert.Equal("131", match.Account?.Code);
+        Assert.Equal("131", AccRepo.MatchAccount("Cash Account").Account?.Code);
+        Assert.Equal("132", AccRepo.MatchAccount("Bank Account").Account?.Code);
+    }
+
+    [Fact]
+    public async Task SettlementAccounts_FallBackToUniqueCashAndBankNames()
+    {
+        using var db = await SeededCompanyAsync();
+        AccRepo.Delete(AccRepo.LoadAll().Single(x => x.Code == "131"));
+        AccRepo.Delete(AccRepo.LoadAll().Single(x => x.Code == "132"));
+        Seed("135", "13", "Petty Cash", "Postable");
+        Seed("136", "13", "Main Bank", "Postable");
+
+        Assert.Equal("135 - Petty Cash", AccRepo.ResolveCashAccount());
+        Assert.Equal("136 - Main Bank", AccRepo.ResolveBankAccount());
+    }
+
+    [Fact]
     public async Task LifecycleGuard_BlocksPostedAccount_AllowsUnusedAccount()
     {
         using var db = await SeededCompanyAsync();

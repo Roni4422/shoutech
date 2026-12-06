@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d801e86fbbf27b8768e856f7df5b4e6e8a912d48",
+  "generated_from_commit": "28f4756d7bcbc2c79bda270fc35c9ce4cbd9ea02",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -25,40 +25,40 @@
     },
     {
       "path": ".github/workflows/db-parity.yml",
-      "bytes": 3399,
+      "bytes": 3508,
       "lines": 79,
-      "sha256": "4fe03bf1fc7cdde7af00fbaa88c55e0e3870c5b6c1f4b654e3b9dcbd8550f53f",
-      "git_blob": "b61912e23c6f890cd3c67a7916f74da4622ff1ec",
+      "sha256": "11dd574b0bb792eb619bbd16b257d192d4b0541ae16f40c0aa09fa934103a28c",
+      "git_blob": "b88b308cf17ace49bce70f3fc7280625c02c69b6",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
     },
     {
       "path": ".github/workflows/repository-index.yml",
-      "bytes": 1632,
-      "lines": 54,
-      "sha256": "aa5222c31531e74ed0085cd4afeed05144c5026a67195c57ec99a35c162f62f6",
-      "git_blob": "2d501c9423750a8a1cb2141c484de5494dcc64c5",
+      "bytes": 1675,
+      "lines": 55,
+      "sha256": "8231b8dca6fa090ab3e39746c219e870a474a2cded7f7bb6e018442b1496e1fb",
+      "git_blob": "5e3f1841e1ff75077d7411363090f31ac1f460cc",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
     },
     {
       "path": ".github/workflows/ui-scaling-ci.yml",
-      "bytes": 3965,
-      "lines": 94,
-      "sha256": "84eb54489346def657553b77268863352d0349d6eaef7779219fe280fbf71820",
-      "git_blob": "1994a5d6e1cc5e776cf2cde2ae21e976b625870b",
+      "bytes": 4051,
+      "lines": 96,
+      "sha256": "b81dc9ee9ea3eeaf59923a50b58bb6ca522673958741d4c0338322f19e311368",
+      "git_blob": "b63047c2d8dff282b032cafb0ae9275747e2b313",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 6993,
+      "bytes": 7028,
       "lines": 167,
-      "sha256": "3a283918fbc7238c3208c6a7a65a3e2db59298d32d126b65c777a631784261b8",
-      "git_blob": "fed39786b2f4a21ae4ae53523989c026f5996080",
+      "sha256": "983bb48fd723b07ff7d19c58c6f51715d3ebef5d0c64315ae9c597892a55502d",
+      "git_blob": "aa6c70869e07d65955d22f5f3d6d7d57f6549ad8",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -185,10 +185,10 @@
     },
     {
       "path": "app/InvDoc.cs",
-      "bytes": 21066,
-      "lines": 443,
-      "sha256": "5270dc4781d7c835f05f9167695c9e0696293e93717b22481739244f5b820183",
-      "git_blob": "e58a5cdb7cf5375402eb8a15b291cc595389a407",
+      "bytes": 21222,
+      "lines": 444,
+      "sha256": "3cc8e127b67e28afd06b828758188ed982a6ef053463753ffe66b9d66b751df3",
+      "git_blob": "9a710b1d24a455e13e9828cc4b1446579cad4b44",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Commercial document kinds used across sales and purchases."
@@ -545,20 +545,20 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 328428,
-      "lines": 6016,
-      "sha256": "27d4c524774b5997633a09ee4fa76de22365f55444d694f7a3f198dd00bd3ecf",
-      "git_blob": "1b6fdaeb1131fd1cd07a071885868694d83503fd",
+      "bytes": 328544,
+      "lines": 6017,
+      "sha256": "36eddfebeb23eda3735df2a32eef77217d9d77e3d4370f2cdd5a074db7f9cbfd",
+      "git_blob": "3f6cd76afab5a3930b24aac39c767ac37e3f9462",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 246685,
-      "lines": 5886,
-      "sha256": "85bc021c954657b7eaefdbcbff6c403176ce4be8fba3887c87e2ba6d076a31ba",
-      "git_blob": "5b480c8025d0ae45de554d9377a46fed6b741e41",
+      "bytes": 246772,
+      "lines": 5887,
+      "sha256": "073bf951afa80eaae607a701780ce65520d9b0035440504741340b184455d27d",
+      "git_blob": "3420215d8c2931815ca4fb1c85df72c0bcc9af14",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -665,10 +665,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 63571,
-      "lines": 1295,
-      "sha256": "b404487d107f66213a67e53bcb86b135e5aada3cf623bf2a6f09470c655aee9f",
-      "git_blob": "3d40407fe985e5beb9e3a3f59376501cf88486dd",
+      "bytes": 68564,
+      "lines": 1391,
+      "sha256": "2d2b0fc419d9b5784bf03364104bfc4658adaa1dd9ce65b6759173bca57fec7c",
+      "git_blob": "899e53f5e382c95780e584144448606738ed7d7e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
@@ -985,10 +985,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 357283,
-      "lines": 6193,
-      "sha256": "d83fc400457cb362d31bc60145796d48b8f3b4ad7dde93789dba79c697388eb6",
-      "git_blob": "3a40ddd69ed1410326b31ad62dadedbb84b6b739",
+      "bytes": 360211,
+      "lines": 6235,
+      "sha256": "2bdc171d2f9b3681017470a44f42cd7f61473887196f9eec17ffc61e7d3abc44",
+      "git_blob": "96c37b7b747a656e26cacdacc258c12bf16f753b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/ChqWin.cs",
-      "bytes": 34917,
-      "lines": 741,
-      "sha256": "804933cd61b9fbaaf065d2c6efe817f8812f97cfcc4746f11a3a884e61db22d3",
-      "git_blob": "eedf0da13568c9b8650d78193d0905a7d7d142ae",
+      "bytes": 36744,
+      "lines": 780,
+      "sha256": "b372549e3f274a8a5eff01ac2c4f320d066d532ad8e6069c35b884e10ea01871",
+      "git_blob": "3dc5b39b6392e66b90772fc1a49be7cf8c128f1c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque batch window (RS-4): each grid row is an individual cheque sharing the header context (date, portfolio/box account, currency). Save inserts the batch and posts ONE receipt/payment journal entry PER CHEQUE through ChequeService (Step "
@@ -1955,10 +1955,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 59185,
-      "lines": 1222,
-      "sha256": "02730f095da651acb77f903f6ee7e09297363a5f6f35bbf45fa5eb4db4ead153",
-      "git_blob": "7b75126a0bf83036b745ca14e3e54700f1d80079",
+      "bytes": 59471,
+      "lines": 1226,
+      "sha256": "3c89fa855cb396d96fc3ca1a1e195f728dde8029ffe6de7dbf162cb057f67c99",
+      "git_blob": "cdd8af939093a836ac545619280c7a6f30df599d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -2215,10 +2215,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 206772,
-      "lines": 4393,
-      "sha256": "252705ea6f6fbd472e1754f32d3fc61a0406866da6e0ba2800880825a1fab794",
-      "git_blob": "5ed8fa12e8902db3395828c1402941064f931c56",
+      "bytes": 208251,
+      "lines": 4424,
+      "sha256": "46ca65bf7f44c315af7ede3b7e29f53999e0f7d8e47614cbf1e1e448c43c6d49",
+      "git_blob": "b7f34ebb465e5a5dc40d5412b75fe618bd5d0bac",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -6415,10 +6415,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 15262,
-      "lines": 342,
-      "sha256": "4b5ec63af8cbb48aa0e922b101eab48445e05a2acc134e07c6fcd06d4f602d13",
-      "git_blob": "ba5a7709682d74bea1fcc3b0b5ed7f6ab2dc45cb",
+      "bytes": 16466,
+      "lines": 370,
+      "sha256": "332ca2cf1ee2a5bce8e5a3f6d5dfbb458946194b359800341d20e94ebeaabb1e",
+      "git_blob": "a2f159f3a80dd2674f05b402de0d3ceada4518a1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
@@ -6545,10 +6545,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 90725,
-      "lines": 1771,
-      "sha256": "1e76e03d4c18ce43171d64c8b07ec27b3345f2791099af063bb734a8fe169ca3",
-      "git_blob": "50ce69139335a85415e98b8b6917e771a08d7da7",
+      "bytes": 96905,
+      "lines": 1898,
+      "sha256": "6b8a533d006b1978ee311dd2b00ba6fc9399401266bebfc564fd7ccfc0101dba",
+      "git_blob": "3061d126c9ae4f9cb605f7f8d4ea3a6f045bfaf8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
