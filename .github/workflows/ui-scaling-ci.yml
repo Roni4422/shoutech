@@ -5,6 +5,7 @@ on:
     branches:
       - reduce
       - reduce-v2
+      - integrate/reduce-inventory-pos-v2
     paths:
       - "app/SvcApp/UiScaleSvc.cs"
       - "app/UsrPref.cs"
@@ -22,6 +23,7 @@ on:
   push:
     branches:
       - reduce-v2
+      - integrate/reduce-inventory-pos-v2
   workflow_dispatch:
 
 permissions:
