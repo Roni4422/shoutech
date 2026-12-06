@@ -2525,6 +2525,10 @@
 		TargetType="{x:Type Button}"
 		BasedOn="{StaticResource VisuChromeButtonStyle}">
 
+		<!-- Keep the close glyph neutral until the pointer enters the button. -->
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}"/>
+
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type Button}">
