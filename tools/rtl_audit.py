@@ -568,6 +568,8 @@ def classify_pin(path, lines, i, line):
         return "central FlowAlign implementation"
     if name == "DashVw.xaml" and 'FlowDirection="LeftToRight"' in line:
         return "digital clock digits keep chronological order"
+    if name == "DashVw.xaml" and 'x:Name="DashboardCanvas"' in line and 'HorizontalAlignment="Left"' in line:
+        return "fixed dashboard physical canvas anchor"
     if name in ("MWin.xaml", "MWin.xaml.cs"):
         return "caption cluster / recycle-bin coordinate canvas"
     if "PART_" in window or "SortArrow" in window or "Knob" in window \
