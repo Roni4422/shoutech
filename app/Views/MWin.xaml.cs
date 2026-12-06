@@ -926,8 +926,8 @@ namespace ShouTech.App.Views
 
             MaximizeButton.Content =
                 maximized
-                    ? "\uE923;"
-                    : "\uE922;";
+                    ? "\uE923"
+                    : "\uE922";
 
             MaximizeButton.ToolTip =
                 maximized
