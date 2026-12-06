@@ -360,13 +360,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _ = new LookupSuggest<AccRepo.AccRec>(
             _txtPartyAccount,
             SearchAccountsAsync,
-            account => $"{AccountDisplayName(account)}  |  {account.Code}",
-            account => _txtPartyAccount.Text = AccountDisplayName(account));
+            account => AccRepo.FormatAccountDisplay(account),
+            account => _txtPartyAccount.Text = AccRepo.FormatAccountDisplay(account));
         _ = new LookupSuggest<AccRepo.AccRec>(
             _txtGoodsAccount,
             SearchAccountsAsync,
-            account => $"{AccountDisplayName(account)}  |  {account.Code}",
-            account => _txtGoodsAccount.Text = AccountDisplayName(account));
+            account => AccRepo.FormatAccountDisplay(account),
+            account => _txtGoodsAccount.Text = AccRepo.FormatAccountDisplay(account));
 
         _ = new LookupSuggest<CardStore.LookupRec>(
             _txtSalesRep,
@@ -733,7 +733,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var match = AccRepo.MatchAccount(text);
             if (match is { Kind: AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial, Account: not null })
             {
-                field.Text = AccountDisplayName(match.Account);
+                field.Text = AccRepo.FormatAccountDisplay(match.Account);
                 return;
             }
             if (match is { Kind: AccRepo.AccountMatchKind.None })
@@ -741,13 +741,27 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         var pick = CoaWin.ShowPicker(this, text);
         if (pick is not null)
-            field.Text = pick.DisplayName;
+        {
+            var selected = AccRepo.MatchAccount(pick.DisplayName).Account;
+            field.Text = selected is not null
+                ? AccRepo.FormatAccountDisplay(selected)
+                : pick.DisplayName;
+        }
     }
 
-    private static string AccountDisplayName(AccRepo.AccRec account)
-        => string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
-            : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
+    private bool EnsureCreditCustomer()
+    {
+        if (_doc.Kind != InvDocKind.SalesInvoice || _doc.PaymentMethod != InvPaymentMethod.Credit)
+            return true;
+
+        if (_doc.PartyId is long partyId && partyId > 0 &&
+            !string.IsNullOrWhiteSpace(_doc.PartyName))
+            return true;
+
+        ShowWarn("Invoice.CreditRequiresParty");
+        _txtParty.Focus();
+        return false;
+    }
 
     private void OnPaymentMethodChanged()
     {
@@ -3616,6 +3630,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             ResolveParty();
+            if (!EnsureCreditCustomer()) return;
             var doc = CaptureDoc();
             if (doc.Lines.Count == 0) { ShowWarn("Invoice.NeedLines"); return; }
             InvRepo.SaveDraft(doc);
