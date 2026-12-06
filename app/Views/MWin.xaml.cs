@@ -377,19 +377,13 @@ namespace ShouTech.App.Views
             UpdateRecycleBinVisibility();
         }
 
-        // Default placement is anchored tight above the status bar:
-        // the layer occupies the content row directly over the status
-        // bar, so the bin's bottom sits 8px above that row's bottom
-        // edge on every resize/maximize. A user-dragged placement is
-        // preserved instead (saved on drag) and is only hidden when
-        // the viewport can no longer contain it.
+        // Keep the archive-bin shortcut anchored six DIPs above the
+        // status bar. Its horizontal corner mirrors with the UI direction;
+        // resizing and maximizing always recalculate the same stable position.
         private void PositionRecycleBinForViewport()
         {
             if (RecycleBinLayer is null || RecycleBinCornerButton is null)
                 return;
-            if (_recycleBinUserPlaced)
-                return;
-
             var width = RecycleBinLayer.ActualWidth;
             var height = RecycleBinLayer.ActualHeight;
             if (width <= 0 || height <= 0)
@@ -402,7 +396,7 @@ namespace ShouTech.App.Views
                 ? RecycleBinCornerButton.ActualHeight
                 : RecycleBinCornerButton.Height;
             var left = IsArabicUi() ? 24 : Math.Max(24, width - buttonWidth - 24);
-            var top = Math.Max(8, height - buttonHeight - 8);
+            var top = Math.Max(0, height - buttonHeight - 6);
             Canvas.SetLeft(RecycleBinCornerButton, left);
             Canvas.SetTop(RecycleBinCornerButton, top);
             RecycleBinCornerButton.FlowDirection = FlowDirection.LeftToRight;
@@ -627,22 +621,9 @@ namespace ShouTech.App.Views
         }
 
         private bool _recycleBinOpen;
-        private bool _recycleBinUserPlaced;
-        private bool _isDraggingRecycleBin;
-        private bool _suppressRecycleBinClick;
-        private Point _recycleBinDragOrigin;
-        private double _recycleBinStartLeft;
-        private double _recycleBinStartTop;
 
         private async void OnRecycleBinClick(object sender, RoutedEventArgs e)
         {
-            if (_suppressRecycleBinClick)
-            {
-                _suppressRecycleBinClick = false;
-                e.Handled = true;
-                return;
-            }
-
             if (_recycleBinOpen)
                 return;
 
