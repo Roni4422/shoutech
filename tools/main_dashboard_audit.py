@@ -79,10 +79,22 @@ if root is not None:
     check("main layout preserves exact 25:50:25 dashboard proportions",
           xaml.count('ColumnDefinition Width="1*"') == 2 and
           'ColumnDefinition Width="2*"' in xaml)
-    check("dashboard clips content at the window bounds during resize",
+    check("dashboard uses a fixed-size canvas inside a clipping viewport",
+          'x:Name="DashboardViewport"' in xaml and
+          'x:Name="DashboardCanvas"' in xaml and
+          'HorizontalAlignment="Left" VerticalAlignment="Top"' in xaml and
           'ClipToBounds="True"' in xaml)
+    check("dashboard canvas size is captured once and preserved during resize",
+          "DashboardCanvas.Width = DashboardViewport.ActualWidth" in code and
+          "DashboardCanvas.Height = DashboardViewport.ActualHeight" in code and
+          "_fixedCanvasInitialized" in code)
+    check("dashboard viewport tracks resize edges and restores full view",
+          "OnDashboardWindowSizeChanged" in code and
+          "OnDashboardWindowStateChanged" in code and
+          "ApplyDashboardCanvasOffset" in code)
     check("physical dashboard columns remain stable in RTL and LTR",
-          'Grid Margin="18" FlowDirection="LeftToRight"' in xaml and
+          'Grid x:Name="DashboardViewport" Margin="18" ClipToBounds="True"' in xaml and
+          'Grid x:Name="DashboardCanvas"' in xaml and
           xaml.count('FlowDirection="{DynamicResource AppFlowDirection}"') >= 3)
     check("flip clock uses shared theme tokens",
           all(token in xaml for token in ("ShellRibbonBackgroundBrush", "ShellRibbonForegroundBrush", "ShellContentBorderBrush")) and
