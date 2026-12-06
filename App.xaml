@@ -35,8 +35,8 @@
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-                <Setter Property="FontFamily" Value="{DynamicResource WindowChromeSymbolFontFamily}"/>
-                <Setter Property="FontSize" Value="{DynamicResource WindowChromeButtonFontSize}"/>
+                <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+                <Setter Property="FontSize" Value="22"/>
                 <Setter Property="Cursor" Value="Hand"/>
 
                 <Setter Property="Template">
