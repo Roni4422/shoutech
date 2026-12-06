@@ -454,9 +454,6 @@ namespace ShouTech.App.Views.Modules
             return $"{company}/{user}/MWin";
         }
 
-        private static string ReportPreferenceKey(int index) =>
-            $"Dashboard.Report.{index + 1}";
-
         private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent)
             where T : DependencyObject
         {
