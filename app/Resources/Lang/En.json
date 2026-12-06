@@ -55,7 +55,8 @@
     "Success": "Success",
     "Title": "ShouTech ERP",
     "Version": "Version",
-    "Warning": "Warning"
+    "Warning": "Warning",
+    "StartupFailed": "The application could not start: {0}"
   },
   "Backup": {
     "Close": "Close",
@@ -2365,7 +2366,8 @@
     "Statement": "Statement",
     "Saved": "Card saved successfully",
     "ChildrenNotLoaded": "Contacts, addresses and branches are still loading. Wait for them, then save again.",
-    "Deleted": "Card deleted"
+    "Deleted": "Card deleted",
+    "Name": "Name"
   },
   "CostCenter": {
     "Title": "Cost Center Card",
@@ -2378,7 +2380,8 @@
     "Debit": "Total Debit",
     "Credit": "Total Credit",
     "Balance": "Balance",
-    "Saved": "Cost center saved successfully"
+    "Saved": "Cost center saved successfully",
+    "Name": "Name"
   },
   "CurrencyCard": {
     "Title": "Currency Card & Rates",
@@ -2390,7 +2393,8 @@
     "Rate": "Exchange Rate",
     "MinRate": "Min Rate",
     "MaxRate": "Max Rate",
-    "Saved": "Currency data saved successfully"
+    "Saved": "Currency data saved successfully",
+    "Name": "Name"
   },
   "BankCard": {
     "Title": "Bank Card & Account",
@@ -2757,7 +2761,8 @@
       "lblPgPassword": "PostgreSQL password *",
       "lblPgPasswordHint": "The password you chose when PostgreSQL was installed. Only you know it.",
       "lblPgBundledHint": "The bundled PostgreSQL password is set by ShouTech employees during activation. You do not need to enter it.",
-      "EnableAutoBackup": "Enable automatic backup"
+      "EnableAutoBackup": "Enable automatic backup",
+      "lblCompanyName": "Company name (local) *"
     },
     "Buttons": {
       "Next": "Next",
@@ -3344,7 +3349,8 @@
     "Field.attr_key": "Attribute",
     "Field.attr_value": "Value",
     "Field.attr_group": "Attribute Group",
-    "Field.sort_order": "Sort Order"
+    "Field.sort_order": "Sort Order",
+    "Field.name": "Name (Arabic)"
   },
   "Installments": {
     "Title": "Installments",
@@ -3970,7 +3976,17 @@
     "UnlicensedMessage": "This program is not licensed. Choose License to activate it, or continue with the 15-day trial.",
     "TrialExpiredMessage": "The trial period has ended. Your data is preserved. Choose License to activate the program.",
     "ContinueTrial": "Continue to trial",
-    "Activate": "License"
+    "Activate": "License",
+    "CustomPackage": "Custom module package",
+    "CustomPackageHint": "Core ERP modules are included automatically. Already licensed modules remain included in upgrade requests. Select optional modules to request a custom package. Your supplier confirms the commercial order and issues a signed license; no module is enabled until that license is imported.",
+    "Module": {
+      "CRM": "CRM",
+      "HR": "Human Resources",
+      "MFG": "Manufacturing",
+      "POS": "Point of Sale",
+      "AI": "AI assistance",
+      "ADV_RPT": "Advanced reports"
+    }
   },
   "Addons": {
     "Title": "Program Add-ons",
@@ -4176,7 +4192,8 @@
       "AcceptedQty": "Accepted Qty",
       "RejectedQty": "Rejected Qty",
       "RejectRate": "Reject %"
-    }
+    },
+    "Name": "Name"
   },
   "Crm": {
     "Leads": "CRM Leads",
@@ -4502,7 +4519,8 @@
       "Employee": "Employee",
       "Year": "Year",
       "Month": "Month"
-    }
+    },
+    "Name": "Name"
   },
   "RecordNavigation": {
     "Number": "No.",
@@ -5439,7 +5457,19 @@
     "RestorePriceOnUnitChange": "Restore default price on unit change",
     "ScalePriceOnUnitChange": "Scale price by factor on unit change",
     "CompanySaveFailed": "Company options could not be saved.",
-    "ConfirmExitPrompt": "Exit the program?"
+    "ConfirmExitPrompt": "Exit the program?",
+    "FontScope": {
+      "Application": "Entire application",
+      "GridCells": "Table rows",
+      "GridHeaders": "Table headers",
+      "Fields": "Input fields",
+      "FieldLabels": "Field labels",
+      "Buttons": "Buttons",
+      "Menus": "Menus",
+      "WindowTitles": "Window titles",
+      "Ribbon": "Toolbar and ribbon",
+      "StatusBar": "Status bar"
+    }
   },
   "Print": {
     "Tel": "Tel",
@@ -5744,7 +5774,8 @@
     "Search": "Search",
     "GrantsCount": "{0} permissions · {1} users",
     "AccessDenied": "You do not have permission to manage permission templates.",
-    "NewTemplate": "New template"
+    "NewTemplate": "New template",
+    "Name": "Name"
   },
   "TaxProg": {
     "Title": "Tax Programs",
@@ -5917,5 +5948,17 @@
     "Audit1": "A reliable audit trail records the user, timestamp, changed values and reason for each important change.",
     "ReportsSettingsTitle": "Customize report shortcuts",
     "ReportsSettingsTip": "Choose which reports appear on the dashboard"
+  },
+  "CommandPalette": {
+    "Title": "Search commands",
+    "Placeholder": "Type a command or keyword...",
+    "Help": "Use Up and Down to move, Enter to open, Esc to close."
+  },
+  "QuickAccess.Customize": "Customize Quick Access",
+  "QuickAccess.Hint": "Select commands and use the arrows to change their order.",
+  "QuickAccess.Up": "Move up",
+  "QuickAccess.Down": "Move down",
+  "Splash": {
+    "CheckingLanguageAlignment": "Checking language and display direction..."
   }
 }
