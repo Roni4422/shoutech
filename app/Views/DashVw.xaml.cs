@@ -6,7 +6,6 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Media3D;
 using ShouTech.App.Common;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
