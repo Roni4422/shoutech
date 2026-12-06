@@ -38,7 +38,7 @@
                                HorizontalAlignment="Center"
                                Opacity="0.78"
                                Margin="0,0,0,8"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" FlowDirection="LeftToRight">
                         <Border Background="#101820" BorderBrush="#536170" BorderThickness="1"
                                 CornerRadius="8" Padding="12,9" Width="82">
                             <Grid>
