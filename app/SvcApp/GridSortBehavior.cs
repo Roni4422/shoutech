@@ -1,10 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Controls;
 using System.Windows.Data;
-using ShouTech.App.Localization;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
 
