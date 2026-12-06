@@ -4248,7 +4248,7 @@ public static class InvRepo
         if (!isCreditSettlement && !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
         if (doc.Kind == InvDocKind.SalesInvoice
-            && doc.PaymentMethod is InvPaymentMethod.Cash or InvPaymentMethod.Checks
+            && (doc.PaymentMethod is InvPaymentMethod.Cash or InvPaymentMethod.Checks)
             && headerSettleAccount is null)
             throw new InvalidOperationException(
                 "The selected cash or bank settlement account is not configured as an active postable account in the chart of accounts.");
