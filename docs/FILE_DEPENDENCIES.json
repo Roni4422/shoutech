@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "92653371c37e36d562b48b33937e3f3972573fc9",
+  "generated_from_commit": "7733a5765c7a1f674edb9b662fc712ad2e547431",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -665,10 +665,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 65602,
-      "lines": 1362,
-      "sha256": "6c53636dc4dd395fdce7fc28a77c604ae501c902883bcf60cc7426abd638d987",
-      "git_blob": "fcc84646aaa78cc389e353dc8548eb84f38df5fa",
+      "bytes": 65682,
+      "lines": 1363,
+      "sha256": "1e92076e968baae4a695aea8b9441f045c19514ae0b6c4c766114c2fbf1ded79",
+      "git_blob": "4641cfd21a6cc8052505e2d3ca5bf35be9db71c4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
@@ -985,10 +985,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 352671,
-      "lines": 6214,
-      "sha256": "faf9538256520508dd9136d7343db50d23806c4f5c9fc67acd36bf8033e3a2a4",
-      "git_blob": "9d608a9bf6cf9a2c5cd0a313328a16fc951befc2",
+      "bytes": 352748,
+      "lines": 6215,
+      "sha256": "27dcac120db9d620ba65af8e9a304015bc596090d46d7334908a1755848cd0b6",
+      "git_blob": "8bb5b1f49b9651ee457fec7fc397ef0191519d94",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
