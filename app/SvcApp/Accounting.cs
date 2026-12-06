@@ -504,7 +504,6 @@ internal static class AccRepo
             : $"{account.Code.Trim()} - {name}";
     }
 
-    // Settlement defaults remain company-scoped and use the chart window localization rules.
     /// <summary>Resolves the company cash account, preferring template code 131.</summary>
     public static string ResolveCashAccount()
         => ResolveSettlementAccount("131",
@@ -640,7 +639,8 @@ internal static class AccRepo
             var isLegacyCashLabel = string.Equals(text.Trim(), "Cash Account", StringComparison.OrdinalIgnoreCase);
             var isLegacyBankLabel = string.Equals(text.Trim(), "Bank Account", StringComparison.OrdinalIgnoreCase);
             var postable = LoadAll()
-                .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(a.Status, "Active", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
             if (isLegacyCashLabel || isLegacyBankLabel)
