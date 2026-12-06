@@ -31,13 +31,13 @@ namespace Kern.Tests
         public void SaveLoad_RoundTripsEveryCardField()
         {
             using var ctx = CreateContext();
-            var saved = MatRepo.Save(FullyPopulated("RT-001"), isNew: true);
+            var saved = MatRepo.Save(FullyPopulated("CAT-90001"), isNew: true);
             Assert.True(saved.Id > 0);
 
             var m = MatRepo.LoadById(saved.Id);
             Assert.NotNull(m);
 
-            Assert.Equal("RT-001", m!.Code);
+            Assert.Equal("CAT-90001", m!.Code);
             Assert.Equal("Round trip material", m.Name);
             using (var verify = new SqliteConnection($"Data Source={ctx.DatabasePath};"))
             {
@@ -155,7 +155,7 @@ namespace Kern.Tests
         public void NextCode_UsesDocumentSequenceSchema()
         {
             using var ctx = CreateContext();
-            MatRepo.Save(FullyPopulated("MAT-0007"), isNew: true);
+            MatRepo.Save(FullyPopulated("MAT-0007", category: null), isNew: true);
 
             Assert.Equal("MAT-0008", MatRepo.NextCode("MAT-"));
         }
@@ -170,7 +170,7 @@ namespace Kern.Tests
             Assert.Equal("0001", firstPreview);
             Assert.Equal(firstPreview, secondPreview);
 
-            var saved = MatRepo.Save(FullyPopulated(firstPreview), isNew: true);
+            var saved = MatRepo.Save(FullyPopulated(firstPreview, category: null), isNew: true);
             Assert.Equal("0001", saved.Code);
             Assert.Equal("0002", MatRepo.PreviewCode());
         }
@@ -205,8 +205,8 @@ namespace Kern.Tests
         public void Update_ReplacesOwnChildren_AndNeverTouchesAnotherMaterial()
         {
             using var ctx = CreateContext();
-            var a = MatRepo.Save(FullyPopulated("RT-A"), isNew: true);
-            var bRecord = FullyPopulated("RT-B");
+            var a = MatRepo.Save(FullyPopulated("CAT-90001"), isNew: true);
+            var bRecord = FullyPopulated("CAT-90002");
             bRecord.ExtraBarcodes[0].Barcode = "EXTRA-2";
             bRecord.Attributes = new List<MatAttrRow>
             {
@@ -237,14 +237,14 @@ namespace Kern.Tests
             Assert.Contains("g250", bReloaded.UnitsJson);
         }
 
-        private static MatRepo.MatRec FullyPopulated(string code) => new()
+        private static MatRepo.MatRec FullyPopulated(string code, string? category = "CAT-9") => new()
         {
             Code = code,
             Name = "Round trip material",
             GroupCode = "GRP-1",
             Status = "Inactive",
             ItemType = "Kit",
-            Category = "CAT-9",
+            Category = category,
             Brand = "BrandX",
             Model = "ModelY",
             Color = "Purple",
