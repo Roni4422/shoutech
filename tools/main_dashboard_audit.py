@@ -52,13 +52,16 @@ except ET.ParseError as exc:
 
 if root is not None:
     x_ns = "{http://schemas.microsoft.com/winfx/2006/xaml}Name"
-    report_items = [
+    report_links = [
         node for node in root.iter()
-        if node.tag.endswith("TextBlock") and node.attrib.get("MouseLeftButtonUp") == "OpenReportShortcut"
+        if node.tag.endswith("Hyperlink") and node.attrib.get("Click") == "OpenReportShortcut"
     ]
-    check("plain-text report shortcuts", len(report_items) == 1 and
+    check("report shortcuts are hyperlinks", len(report_links) == 1 and
           'ItemsControl x:Name="ReportsList"' in xaml and
-          'Text="{Binding Title}"' in xaml and "OpenReportShortcut" in code, str(len(report_items)))
+          'Run Text="{Binding Title}"' in xaml and "OpenReportShortcut" in code, str(len(report_links)))
+    check("reports header has one workspace action",
+          'x:Name="ReportsHeaderButton"' in xaml and
+          'Click="OpenReportsHome"' in xaml and "OpenReportsHome" in code)
     check("report panel has no combo boxes or open buttons",
           xaml.count('<ComboBox x:Name="ReportSlot') == 8 and "OpenReportClick" not in xaml)
     check("dashboard clock and insights occupy physical left column",
@@ -73,7 +76,7 @@ if root is not None:
               f"AnimateFlipCard({name}Top" in code)
     check("clock uses hinged 3D upper-flap rotation",
           "PlaneProjection.RotationXProperty" in code and
-          "To = -88" in code and "AnimateClockDigit" not in code)
+          "To = -90" in code and "ClockHoursBottomProjection" in xaml and "AnimateClockDigit" not in code)
     check("clock date remains visible",
           any(node.attrib.get(x_ns) == "ClockDate" for node in root.iter()))
 
@@ -223,10 +226,11 @@ main_xaml = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
 check("recycle bin is absent from the status bar",
       'x:Name="BinStatusItem"' not in main_xaml and
       'x:Name="RecycleBinButton"' not in main_xaml)
-check("floating recycle bin image fits inside its hit target",
-      '<Grid Width="120" Height="130" ClipToBounds="False">' in main_xaml and
-      '<Image Width="112"' in main_xaml and
-      'Height="112"' in main_xaml)
+check("floating recycle bin uses a complete native vector glyph within its hit target",
+      '<Grid Width="104" Height="112" ClipToBounds="False">' in main_xaml and
+      'Text="&#xE74D;"' in main_xaml and
+      'FontFamily="Segoe MDL2 Assets"' in main_xaml and
+      'ClipToBounds="False"' in main_xaml)
 
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
