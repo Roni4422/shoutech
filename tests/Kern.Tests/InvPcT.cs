@@ -154,6 +154,30 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task SalesInvoice_LegacySettlementLabelsResolveToTemplateAccounts()
+    {
+        using var db = await SeededAsync();
+        var cashParty = await SavePartyAsync(db, "C", "CUST-LEGACY-CASH", 100000m);
+        var cashDoc = BuildDoc(InvDocKind.SalesInvoice, cashParty.LedgerId, cashParty.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 20m,
+            method: InvPaymentMethod.Cash);
+        cashDoc.PartyAccountName = "Cash Account";
+        InvRepo.SaveDraft(cashDoc);
+        InvRepo.Post(cashDoc.DocId, cashDoc.Kind, Actor);
+
+        var bankParty = await SavePartyAsync(db, "C", "CUST-LEGACY-BANK", 100000m);
+        var bankDoc = BuildDoc(InvDocKind.SalesInvoice, bankParty.LedgerId, bankParty.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 20m,
+            method: InvPaymentMethod.Checks);
+        bankDoc.PartyAccountName = "Bank Account";
+        InvRepo.SaveDraft(bankDoc);
+        InvRepo.Post(bankDoc.DocId, bankDoc.Kind, Actor);
+
+        Assert.Equal(20m, SingleEntry(db, "SAL", cashDoc.DocId).Lines.Single(x => x.Code == "131").Debit);
+        Assert.Equal(20m, SingleEntry(db, "SAL", bankDoc.DocId).Lines.Single(x => x.Code == "132").Debit);
+    }
+
+    [Fact]
     public async Task SupplierInvoice_ExternalReferenceIsUniquePerCompanyAndSupplier()
     {
         using var db = await SeededAsync();
