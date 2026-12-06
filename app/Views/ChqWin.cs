@@ -93,6 +93,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     public ChqWin(ChqKind kind)
     {
         _kind = kind;
+        _txtDepositBank.Text = AccRepo.MatchAccount(AccRepo.ResolveBankAccount()).Account?.Code ?? string.Empty;
         Width = 980;
         Height = 600;
         MinWidth = 660;
@@ -333,7 +334,6 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _dtDate.SelectedDate = DateTime.Today;
         _txtBox.Text = string.Empty;
         _txtMemo.Text = string.Empty;
-        _txtDepositBank.Text = AccRepo.MatchAccount(AccRepo.ResolveBankAccount()).Account?.Code ?? string.Empty;
         _txtEndorseTo.Text = string.Empty;
         _txtBounceFee.Text = string.Empty;
         _cheques.Clear();
