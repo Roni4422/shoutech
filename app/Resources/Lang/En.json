@@ -2150,6 +2150,7 @@
     "StatusDraft": "Draft",
     "StatusPosted": "Posted",
     "Saved": "Draft saved",
+    "CreditRequiresParty": "A credit invoice requires a registered customer or supplier.",
     "Posted": "Invoice posted",
     "NeedLines": "Add at least one line",
     "ConfirmPost": "Post this invoice? It cannot be edited after posting.",

@@ -455,6 +455,56 @@ internal static class AccRepo
         transaction.Commit();
     }
 
+    /// <summary>Resolve the company's active, postable cash account from its persisted chart.</summary>
+    public static AccRec? ResolveCashAccount()
+        => ResolveSettlementAccount("131", "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629", "Cash");
+
+    /// <summary>Resolve the company's active, postable bank account from its persisted chart.</summary>
+    public static AccRec? ResolveBankAccount()
+        => ResolveSettlementAccount("132", "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641", "Bank");
+
+    private static AccRec? ResolveSettlementAccount(string preferredCode, params string[] nameTerms)
+    {
+        try
+        {
+            var accounts = LoadAll()
+                .Where(a => string.Equals(a.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var preferred = accounts.FirstOrDefault(a =>
+                string.Equals(a.Code, preferredCode, StringComparison.OrdinalIgnoreCase));
+            if (preferred is not null)
+                return preferred;
+
+            return accounts.FirstOrDefault(a =>
+                nameTerms.Any(term =>
+                    a.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || a.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase)));
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "AccRepo.ResolveSettlementAccount");
+            return null;
+        }
+    }
+
+    /// <summary>Formats a persisted account for UI display without inventing a fallback caption.</summary>
+    public static string FormatAccountDisplay(AccRec? account)
+    {
+        if (account is null)
+            return string.Empty;
+
+        var isArabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
+        var name = isArabic
+            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
+            : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
+
+        return string.IsNullOrWhiteSpace(name)
+            ? account.Code
+            : $"{account.Code} - {name}";
+    }
+
     public static List<AccRec> LoadAll()
     {
         var cs = DatabaseRuntime.GetConnectionString();

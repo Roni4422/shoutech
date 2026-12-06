@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d801e86fbbf27b8768e856f7df5b4e6e8a912d48",
+  "generated_from_commit": "c8d82e0cf014533c91d3dbd92ee732caeea36513",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -185,10 +185,10 @@
     },
     {
       "path": "app/InvDoc.cs",
-      "bytes": 21066,
-      "lines": 443,
-      "sha256": "5270dc4781d7c835f05f9167695c9e0696293e93717b22481739244f5b820183",
-      "git_blob": "e58a5cdb7cf5375402eb8a15b291cc595389a407",
+      "bytes": 21184,
+      "lines": 444,
+      "sha256": "9a83400a51214bfe24e96cd91d7afe3aed23c72bc3d7984eb41deba9375db46d",
+      "git_blob": "19fb60fb4a55c3567bceb6a2ca096d2883e83250",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Commercial document kinds used across sales and purchases."
@@ -545,20 +545,20 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 328428,
-      "lines": 6016,
-      "sha256": "27d4c524774b5997633a09ee4fa76de22365f55444d694f7a3f198dd00bd3ecf",
-      "git_blob": "1b6fdaeb1131fd1cd07a071885868694d83503fd",
+      "bytes": 328555,
+      "lines": 6017,
+      "sha256": "f647c8d90a2b829371db64bbd44ebe2a9cfce89aec69e9281974df43bcd5e254",
+      "git_blob": "2d8bc6be96783846569b795fff2f133cee35ebd5",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 246685,
-      "lines": 5886,
-      "sha256": "85bc021c954657b7eaefdbcbff6c403176ce4be8fba3887c87e2ba6d076a31ba",
-      "git_blob": "5b480c8025d0ae45de554d9377a46fed6b741e41",
+      "bytes": 246777,
+      "lines": 5887,
+      "sha256": "3eb8b98fcc5e6d5ddf598a6e1f95ba1b43b9bce5ffae5ad126b18c19fea40d5f",
+      "git_blob": "1225e9b34aa80639503e6c8159955b9e7df0809d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -665,10 +665,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 63571,
-      "lines": 1295,
-      "sha256": "b404487d107f66213a67e53bcb86b135e5aada3cf623bf2a6f09470c655aee9f",
-      "git_blob": "3d40407fe985e5beb9e3a3f59376501cf88486dd",
+      "bytes": 65894,
+      "lines": 1345,
+      "sha256": "d06be7f54523e6f5104ad2d9556eaf5a428afa413469c48a07034b1fe33aa9a0",
+      "git_blob": "79137d4f56cbf8dfcd3e62f042cbe2516a294eeb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
@@ -2215,10 +2215,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 206772,
-      "lines": 4393,
-      "sha256": "252705ea6f6fbd472e1754f32d3fc61a0406866da6e0ba2800880825a1fab794",
-      "git_blob": "5ed8fa12e8902db3395828c1402941064f931c56",
+      "bytes": 207211,
+      "lines": 4409,
+      "sha256": "42ec55b4514d2491b9db0069ca266e69c1028e36623303a038b9dca1f238c0da",
+      "git_blob": "92c76eea08f80f786cd13847ecc977d68162bc2a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -6415,10 +6415,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 15262,
-      "lines": 342,
-      "sha256": "4b5ec63af8cbb48aa0e922b101eab48445e05a2acc134e07c6fcd06d4f602d13",
-      "git_blob": "ba5a7709682d74bea1fcc3b0b5ed7f6ab2dc45cb",
+      "bytes": 16391,
+      "lines": 372,
+      "sha256": "0a06857c390ac1e507c72b40ae22738278329cb9d00d88917b4e98de630c00a0",
+      "git_blob": "53ea8db376f7a510af77e3a85a4c614d927bbdc7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
