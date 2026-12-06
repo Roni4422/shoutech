@@ -700,6 +700,8 @@ namespace ShouTech.App.Services
                 for (var i = childCount - 1; i >= 0; i--)
                     pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
             }
+
+            UiScaleSvc.ApplyWindow(window);
         }
 
         // ============================================================
