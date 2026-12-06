@@ -122,23 +122,25 @@ namespace ShouTech.App.Views.Modules
 
         private void InitializeFixedDashboardCanvas()
         {
-            if (_fixedCanvasInitialized)
-                return;
-
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
                 if (!IsLoaded || DashboardViewport.ActualWidth <= 0 || DashboardViewport.ActualHeight <= 0)
                     return;
 
-                DashboardCanvas.Width = DashboardViewport.ActualWidth;
-                DashboardCanvas.Height = DashboardViewport.ActualHeight;
-                DashboardCanvas.RenderTransform = new TranslateTransform();
-                _fixedCanvasInitialized = true;
+                if (!_fixedCanvasInitialized)
+                {
+                    DashboardCanvas.Width = DashboardViewport.ActualWidth;
+                    DashboardCanvas.Height = DashboardViewport.ActualHeight;
+                    DashboardCanvas.RenderTransform = new TranslateTransform();
+                    _fixedCanvasInitialized = true;
+                }
 
-                _dashboardWindow = Window.GetWindow(this);
-                if (_dashboardWindow is null)
+                var owner = Window.GetWindow(this);
+                if (owner is null || ReferenceEquals(_dashboardWindow, owner))
                     return;
 
+                DetachDashboardWindow();
+                _dashboardWindow = owner;
                 CaptureWindowGeometry();
                 _dashboardWindow.SizeChanged += OnDashboardWindowSizeChanged;
                 _dashboardWindow.LocationChanged += OnDashboardWindowLocationChanged;
