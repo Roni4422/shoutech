@@ -14,7 +14,7 @@ public sealed class MaterialDirectoryTreeTests
             GroupCode = "GRP-01"
         };
 
-        Assert.Equal("CAT-10", item.DirectoryParentCode);
+        Assert.Equal("GRP-01", item.DirectoryParentCode);
     }
 
     [Fact]
@@ -22,11 +22,11 @@ public sealed class MaterialDirectoryTreeTests
     {
         var item = new MatDirListItem
         {
-            Category = " ",
-            GroupCode = "GRP-01"
+            Category = "CAT-10",
+            GroupCode = " "
         };
 
-        Assert.Equal("GRP-01", item.DirectoryParentCode);
+        Assert.Equal("CAT-10", item.DirectoryParentCode);
     }
 
     [Fact]
