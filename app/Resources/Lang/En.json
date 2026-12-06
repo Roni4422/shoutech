@@ -2256,7 +2256,8 @@
     "EInvoiceReported": "reported",
     "EInvoiceRejected": "rejected",
     "EInvoiceFailed": "failed",
-    "EInvoiceGenerated": "generated"
+    "EInvoiceGenerated": "generated",
+    "CreditRequiresParty": "Select a customer before saving a credit sales invoice."
   },
   "Vouchers": {
     "PermissionDenied": "You do not have permission for this action.",
