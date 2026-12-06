@@ -153,3 +153,21 @@ complete until each entry has an acceptance result.
 - **Microsoft comparison:** the hierarchy follows the familiar parent/child tree model used in Microsoft management consoles and the predictable code-plus-description navigation pattern used in Microsoft Dynamics. Search keeps the matching group context visible rather than flattening the hierarchy.
 - **ERP comparison:** the parent group and child item model is aligned with the category/item browsing pattern found in Al Ameen v10, Phenix v10, ERPNext and Odoo. The implementation preserves separate product classification fields instead of overloading one field for both hierarchy and reporting.
 - **Validation:** source checks confirm GroupCode drives the tree, the selected parent flows into new material cards, and preview/save share the same group prefix. SQLite and PostgreSQL parity and the Windows build/test workflows are running for this revision. The broader Windows UI workflow remains subject to the existing CoaWin screen-fit gate.
+
+## Integration checkpoint — 2026-12-06
+
+### UI, shell and workflow comparison
+
+- **Microsoft Windows 11 / Fluent:** shared visual identity remains centralized; the dashboard clock uses WPF-native ScaleTransform animation rather than unsupported projection APIs. The main shell's caption glyphs are enlarged, the unused quick-access row collapses with its preference, and the dashboard preserves physical left/center/right regions in RTL and LTR. Static audits still do not prove Windows DPI, high-contrast, screen-reader or real-device rendering.
+- **Microsoft Excel / Office:** invoice, order, cheque and cash-entry grids gain shared lookup suggestions, searchable rows, explicit numeric alignment and material-unit options. This is not a claim of full Excel editing parity; clipboard, undo/redo, and large-grid performance still need runtime acceptance.
+- **Al Ameen ERP v10 / Phenix ERP v10:** dense invoice headers, fast account/material lookup, serial and unit selection, and compact form spacing are the relevant comparison points. The current implementation keeps source-document traceability and database-backed records as the acceptance criteria; no parity claim is made without click-through tests.
+- **ERPNext / Odoo:** material group hierarchy, user-level display preferences, multi-language direction, report shortcuts and company-scoped persistence are the comparison points. The implementation preserves ShouTech's SQLite/PostgreSQL provider choice per company and does not copy their multi-provider assumptions.
+
+### Integration changes and evidence
+
+- Per-area font sizes are optional and bounded; unset areas inherit the application font. Legacy quick-access preferences migrate to hidden by default, while explicit current-version choices remain intact.
+- The material directory now exposes the selected group as its parent, retains a compatibility fallback for older records, and opens a new material card prefilled with the selected parent.
+- Invoice lines can use the material card's saved unit rows, barcode and conversion factor. Invalid stored unit JSON is reported and safely treated as no unit rows.
+- The main dashboard rotates two selected learning topics and one ShouTech topic daily. Its ten topic filters and report shortcuts are localized in Arabic, English, French and Turkish; the offline guide contains the expanded knowledge library.
+- SQLite and PostgreSQL parity, migrations, conversion preflight and tests passed on intermediate commit `72c19ae62c423ca1d828ea913678af8d49e585a4`. This evidence predates the later help-window and localization additions; the latest branch head must pass its own CI before any merge.
+- The draft integration branch is not release-ready until Windows CI, UI-scaling CI and both database-provider parity jobs pass on the same latest commit, and the remaining overlapping files receive semantic review.
