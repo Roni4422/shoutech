@@ -233,6 +233,12 @@ main_xaml = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
 check("recycle bin is absent from the status bar",
       'x:Name="BinStatusItem"' not in main_xaml and
       'x:Name="RecycleBinButton"' not in main_xaml)
+
+check("hidden quick-access toolbar releases its shell row",
+      'x:Name="QuickAccessRow"' in main_xaml and
+      'x:Name="QuickAccessBar" Grid.Row="2"' in main_xaml and
+      "QuickAccessRow.Height = pref.ShowToolBar ? GridLength.Auto : new GridLength(0);" in main_code and
+      "public bool ShowToolBar { get; set; }" in (ROOT / "app" / "UsrPref.cs").read_text(encoding="utf-8"))
 check("floating recycle bin uses a complete native vector glyph within its hit target",
       '<Grid Width="104" Height="112" ClipToBounds="False">' in main_xaml and
       'Text="&#xE74D;"' in main_xaml and
