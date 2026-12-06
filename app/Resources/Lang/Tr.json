@@ -5876,6 +5876,8 @@
     "Analysis1": "Gerçekleşen sonuçları bütçe ve önceki dönemlerle karşılaştırın; önemli sapmaları araştırın.",
     "Cost1": "Uygun ve tutarlı bir dağıtım temeli seçmeden önce doğrudan ve dolaylı maliyetleri ayırın.",
     "Inventory1": "Fiziksel stok sayımını sistem miktarlarıyla karşılaştırın ve düzeltmeleri kaydetmeden önce farkları inceleyin.",
-    "Audit1": "Güvenilir bir denetim izi kullanıcıyı, zaman damgasını, değişen değerleri ve önemli değişikliklerin nedenini kaydeder."
+    "Audit1": "Güvenilir bir denetim izi kullanıcıyı, zaman damgasını, değişen değerleri ve önemli değişikliklerin nedenini kaydeder.",
+    "ReportsSettingsTitle": "Rapor kısayollarını özelleştir",
+    "ReportsSettingsTip": "Panoda görünecek raporları seçin"
   }
 }
