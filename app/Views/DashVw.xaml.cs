@@ -229,7 +229,7 @@ namespace ShouTech.App.Views.Modules
             {
                 if (LoadFactFilter(key, true))
                     facts.Add(new DailyFact((facts.Count + 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture),
-                        Loc.Get($"MainDashboard.{titleKey}", key), Loc.Get($"MainDashboard.{key}{day}", fallback)));
+                        Loc.Get($"MainDashboard.{titleKey}", key), Loc.Get($"MainDashboard.{key}{day}", Loc.Get($"MainDashboard.{key}1", fallback))));
             }
 
             FactsList.ItemsSource = facts;
