@@ -474,11 +474,12 @@ namespace ShouTech.App.Views.Modules
         {
             try
             {
-                var owner = Window.GetWindow(this);
-                if (!RptNav.TryHandle("Menu.Reports", owner))
+                if (Window.GetWindow(this) is MWin mainWindow)
+                    mainWindow.ShowReportsTab();
+                else
                     AppHost.Errors.Report(
                         ErrorCodes.NavigationFailed,
-                        new InvalidOperationException("The reports workspace route is not registered."),
+                        new InvalidOperationException("The main reports workspace is unavailable."),
                         "DashVw.OpenReportsHome");
             }
             catch (Exception ex)
