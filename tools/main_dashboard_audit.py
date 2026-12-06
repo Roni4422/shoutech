@@ -177,6 +177,18 @@ check("help content governance distinguishes planned features from available wor
       "configuration-dependent, planned, or not supported" in help_doc and
       "Do not copy proprietary Al-Ameen text or screenshots" in help_doc)
 
+check("offline help includes detailed purchase-to-pay procedures",
+      all(section in help_doc for section in (
+          "## 31. Purchasing and supplier settlement",
+          "Request for Quotation (RFQ)", "Create a Purchase Order",
+          "Receive goods", "Enter the supplier invoice",
+          "Record a supplier payment", "Allocate the payment",
+          "Return goods and create a supplier debit note",
+          "pre-invoice event")))
+check("purchase help states current workflow boundaries",
+      "not yet exposed as complete user-interface workflows" in help_doc and
+      "A separate physical return directly from a goods receipt" in help_doc)
+
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
 
