@@ -280,9 +280,10 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
 
     private static void CollectMatches(AccountNode node, string q, List<AccountNode> result)
     {
-        if (node.Code.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            node.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            node.NameEn.Contains(q, StringComparison.OrdinalIgnoreCase))
+        if (LookupSearch.MatchScore(
+                $"{node.Code} {node.Name} {node.NameEn}",
+                q,
+                node.Code) > 0)
             result.Add(node);
 
         foreach (var child in node.Children)
