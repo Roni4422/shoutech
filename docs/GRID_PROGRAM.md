@@ -412,3 +412,26 @@ unclaimed tint. PermTplWin claims Myrtle (PERM L4 2026-11-24).
 | TaxSetupWin | Wicker |
 | ToolsWin | Hickory |
 | WarrantyWin | Reed |
+
+## Shared header sorting — invoices, vouchers and reports
+
+The standard grid contract includes a shared sortable-header behavior through `GridEngine`; the custom report designer grid attaches the same behavior directly because it owns dynamically generated columns.
+
+- First click on a sortable column: descending (largest/newest first).
+- Second click on that same column: ascending (smallest/oldest first).
+- Clicking a different column starts descending for the newly selected column; only one active sort key is retained.
+- Sorting applies to the complete bound collection, including rows outside the current viewport and while a search filter is active.
+- Values are sorted by their underlying typed values, not formatted cell text. This keeps amounts and quantities numeric and dates chronological. Dynamic report rows backed by dictionary fields use a typed value comparer for their indexer bindings.
+- Columns without a usable sort path remain non-sorting rather than sorting by their visible caption or formatted text.
+
+### Benchmark decision
+
+| Reference | Header interaction | ShouTech decision |
+|---|---|---|
+| Microsoft Excel / Microsoft data grids | Familiar header-based sorting and visible direction state | Keep the familiar header affordance; use the owner's explicit descending-first cycle |
+| ERPNext | Sortable list/report columns | Apply the same behavior consistently to invoice, voucher and report grids |
+| Odoo | Sortable list-view columns | Keep one active column and make direction changes predictable |
+| Al-Ameen ERP v10 | Legacy desktop table workflow | Preserve direct header operation without copying legacy visuals |
+| Phenix ERP v10 | Desktop ERP grid workflow | Apply the same behavior across document and report families |
+
+The descending-first choice is an explicit ShouTech operating rule, not a claim that every benchmark uses that initial direction. The visual indicator must always match the active direction, and sorting must not mutate or reorder the persisted source records.
