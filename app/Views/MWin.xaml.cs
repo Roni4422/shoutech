@@ -313,7 +313,9 @@ namespace ShouTech.App.Views
             // The ribbon is the main navigation and stays visible;
             // ShowToolBar governs the quick-access toolbar strip.
             if (QuickAccessBar != null)
-                QuickAccessBar.Visibility = Visibility.Collapsed;
+                QuickAccessBar.Visibility = pref.ShowToolBar ? Visibility.Visible : Visibility.Collapsed;
+            if (QuickAccessRow != null)
+                QuickAccessRow.Height = pref.ShowToolBar ? GridLength.Auto : new GridLength(0);
             if (MainStatusBar != null)
                 MainStatusBar.Visibility = pref.ShowStatusBar ? Visibility.Visible : Visibility.Collapsed;
             // Options -> Display: Hijri date beside the Gregorian.
