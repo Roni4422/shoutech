@@ -5,123 +5,188 @@
           xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
           xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
           mc:Ignorable="d"
-          d:DesignHeight="500"
-          d:DesignWidth="900">
+          d:DesignHeight="560"
+          d:DesignWidth="1100"
+          FlowDirection="{DynamicResource AppFlowDirection}">
 
+    <Grid Margin="18">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*"/>
+            <ColumnDefinition Width="1*"/>
+        </Grid.ColumnDefinitions>
 
-<ScrollViewer VerticalScrollBarVisibility="Auto"
-              Padding="24">
+        <Grid Grid.Column="0" Margin="0,0,12,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
-    <StackPanel>
-
-        <TextBlock Text="🏢"
-                   FontSize="{DynamicResource FontSize56}"
-                   HorizontalAlignment="Center"/>
-
-        <TextBlock loc:LocProps.Key="Shell.AppName"
-                   FontSize="{DynamicResource FontSize28}"
-                   FontWeight="Bold"
-                   Foreground="{DynamicResource TextBrush}"
-                   HorizontalAlignment="Center"
-                   Margin="0,12,0,4"/>
-
-        <TextBlock loc:LocProps.Key="Shell.EnterpriseEdition"
-                   FontSize="{DynamicResource FontSize16}"
-                   Foreground="{DynamicResource TextSecondaryBrush}"
-                   HorizontalAlignment="Center"/>
-
-        <TextBlock loc:LocProps.Key="Shell.SelectTabHint"
-                   FontSize="{DynamicResource FontSize14}"
-                   Foreground="{DynamicResource TextTertiaryBrush}"
-                   HorizontalAlignment="Center"
-                   Margin="0,8,0,24"/>
-
-        <UniformGrid Columns="3"
-                     Margin="0,0,0,16">
-
-            <!-- Customers -->
-
-            <Border Background="{DynamicResource ModuleCardBackgroundBrush}"
-                    BorderBrush="{DynamicResource ModuleCardBorderBrush}"
+            <Border Grid.Row="0"
+                    Background="{DynamicResource ShellRibbonBackgroundBrush}"
+                    BorderBrush="{DynamicResource ShellContentBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="8"
+                    CornerRadius="12"
                     Padding="20"
-                    Margin="6">
-
-                <StackPanel>
-
-                    <TextBlock loc:LocProps.Key="Dashboard.TotalCustomers"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               FontSize="{DynamicResource FontSize13}"/>
-
-                    <TextBlock x:Name="CustomersCount"
-                               Text="—"
-                               FontSize="{DynamicResource FontSize28}"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryBrush}"
-                               Margin="0,8,0,0"/>
-
+                    Margin="0,0,0,16">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="ClockCaption"
+                               Text="LOCAL TIME"
+                               Foreground="{DynamicResource ShellRibbonForegroundBrush}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Opacity="0.78"
+                               Margin="0,0,0,8"/>
+                    <Border Background="#101820"
+                            BorderBrush="#536170"
+                            BorderThickness="1"
+                            CornerRadius="9"
+                            Padding="22,10"
+                            MinWidth="310"
+                            HorizontalAlignment="Center">
+                        <Grid>
+                            <TextBlock x:Name="ClockTime"
+                                       Text="00:00:00"
+                                       FontFamily="Consolas"
+                                       FontSize="48"
+                                       FontWeight="Bold"
+                                       Foreground="#F4F7FB"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       TextOptions.TextFormattingMode="Display"/>
+                            <Border Height="1"
+                                    Background="#667789"
+                                    VerticalAlignment="Center"
+                                    Opacity="0.75"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="ClockDate"
+                               Text=" "
+                               Foreground="{DynamicResource ShellRibbonForegroundBrush}"
+                               FontSize="13"
+                               HorizontalAlignment="Center"
+                               Margin="0,10,0,0"
+                               Opacity="0.85"/>
                 </StackPanel>
-
             </Border>
 
-            <!-- Products -->
+            <Grid Grid.Row="1" Margin="2,0,2,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="FactsHeader"
+                           Text="DAILY INSIGHTS"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextBrush}"
+                           VerticalAlignment="Center"/>
+                <TextBlock x:Name="FactsDisclaimer"
+                           Grid.Column="1"
+                           Text="Educational information — not live market prices"
+                           FontSize="10"
+                           Foreground="{DynamicResource TextTertiaryBrush}"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           MaxWidth="250"
+                           TextAlignment="End"/>
+            </Grid>
 
-            <Border Background="{DynamicResource ModuleCardBackgroundBrush}"
-                    BorderBrush="{DynamicResource ModuleCardBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="20"
-                    Margin="6">
+            <ItemsControl x:Name="FactsList" Grid.Row="2">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="3"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{DynamicResource ModuleCardBackgroundBrush}"
+                                BorderBrush="{DynamicResource ModuleCardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="16"
+                                Margin="5">
+                            <StackPanel>
+                                <Border Background="{DynamicResource ShellContentBorderBrush}"
+                                        CornerRadius="5"
+                                        Padding="7,4"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding Category}"
+                                               FontSize="10"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource TextBrush}"/>
+                                </Border>
+                                <TextBlock Text="{Binding Number}"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryBrush}"
+                                           Margin="0,0,0,7"/>
+                                <TextBlock Text="{Binding Text}"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource TextBrush}"
+                                           TextWrapping="Wrap"
+                                           LineHeight="20"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
 
-                <StackPanel>
+        <Border Grid.Column="1"
+                Background="{DynamicResource ShellContentBackgroundBrush}"
+                BorderBrush="{DynamicResource ShellContentBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="12"
+                MinWidth="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="ReportsHeader"
+                           Text="FAVORITE REPORTS"
+                           FontSize="15"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextBrush}"
+                           Margin="4,3,4,12"/>
+                <Grid Grid.Row="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="42"/>
+                        <RowDefinition Height="42"/>
+                        <RowDefinition Height="42"/>
+                        <RowDefinition Height="42"/>
+                        <RowDefinition Height="42"/>
+                        <RowDefinition Height="42"/>
+                        <RowDefinition Height="42"/>
+                        <RowDefinition Height="42"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-                    <TextBlock loc:LocProps.Key="Dashboard.TotalProducts"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               FontSize="{DynamicResource FontSize13}"/>
-
-                    <TextBlock x:Name="ProductsCount"
-                               Text="—"
-                               FontSize="{DynamicResource FontSize28}"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource SecondaryBrush}"
-                               Margin="0,8,0,0"/>
-
-                </StackPanel>
-
-            </Border>
-
-            <!-- Pending approvals -->
-
-            <Border Background="{DynamicResource ModuleCardBackgroundBrush}"
-                    BorderBrush="{DynamicResource ModuleCardBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="20"
-                    Margin="6">
-
-                <StackPanel>
-
-                    <TextBlock loc:LocProps.Key="Dashboard.PendingApprovals"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               FontSize="{DynamicResource FontSize13}"/>
-
-                    <TextBlock x:Name="PendingCount"
-                               Text="—"
-                               FontSize="{DynamicResource FontSize28}"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource WarningBrush}"
-                               Margin="0,8,0,0"/>
-
-                </StackPanel>
-
-            </Border>
-
-        </UniformGrid>
-
-    </StackPanel>
-
-</ScrollViewer>
-
-
+                    <ComboBox x:Name="ReportSlot1" Grid.Row="0" Grid.Column="0" Tag="0" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
+                    <Button Grid.Row="0" Grid.Column="1" Tag="0" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot2" Grid.Row="1" Grid.Column="0" Tag="1" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
+                    <Button Grid.Row="1" Grid.Column="1" Tag="1" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot3" Grid.Row="2" Grid.Column="0" Tag="2" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
+                    <Button Grid.Row="2" Grid.Column="1" Tag="2" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot4" Grid.Row="3" Grid.Column="0" Tag="3" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
+                    <Button Grid.Row="3" Grid.Column="1" Tag="3" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot5" Grid.Row="4" Grid.Column="0" Tag="4" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
+                    <Button Grid.Row="4" Grid.Column="1" Tag="4" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot6" Grid.Row="5" Grid.Column="0" Tag="5" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
+                    <Button Grid.Row="5" Grid.Column="1" Tag="5" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot7" Grid.Row="6" Grid.Column="0" Tag="6" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
+                    <Button Grid.Row="6" Grid.Column="1" Tag="6" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot8" Grid.Row="7" Grid.Column="0" Tag="7" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
+                    <Button Grid.Row="7" Grid.Column="1" Tag="7" Content="Open" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
 </UserControl>
