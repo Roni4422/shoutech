@@ -35,6 +35,10 @@
                                 <TextBlock Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="30" Margin="0,0,0,-7"/>
                                 <Border.Projection><PlaneProjection x:Name="ClockHoursProjection" CenterOfRotationY="1"/></Border.Projection>
                             </Border>
+                            <Border x:Name="ClockHoursBottomFlap" Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True" Panel.ZIndex="2">
+                                <TextBlock Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="30" Margin="0,-7,0,0"/>
+                                <Border.Projection><PlaneProjection x:Name="ClockHoursBottomProjection" CenterOfRotationY="0" RotationX="90"/></Border.Projection>
+                            </Border>
                             <Border Grid.RowSpan="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ShellContentBorderBrush}" Panel.ZIndex="3"/>
                         </Grid>
                         <TextBlock Text=":" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="1,0"/>
@@ -50,6 +54,10 @@
                                 <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
                                 <Border.Projection><PlaneProjection x:Name="ClockMinutesProjection" CenterOfRotationY="1"/></Border.Projection>
                             </Border>
+                            <Border x:Name="ClockMinutesBottomFlap" Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True" Panel.ZIndex="2">
+                                <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="25" Margin="0,-6,0,0"/>
+                                <Border.Projection><PlaneProjection x:Name="ClockMinutesBottomProjection" CenterOfRotationY="0" RotationX="90"/></Border.Projection>
+                            </Border>
                             <Border Grid.RowSpan="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ShellContentBorderBrush}" Panel.ZIndex="3"/>
                         </Grid>
                         <TextBlock Text=":" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="1,0"/>
@@ -64,6 +72,10 @@
                             <Border x:Name="ClockSecondsFlap" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True" Panel.ZIndex="2">
                                 <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
                                 <Border.Projection><PlaneProjection x:Name="ClockSecondsProjection" CenterOfRotationY="1"/></Border.Projection>
+                            </Border>
+                            <Border x:Name="ClockSecondsBottomFlap" Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True" Panel.ZIndex="2">
+                                <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="25" Margin="0,-6,0,0"/>
+                                <Border.Projection><PlaneProjection x:Name="ClockSecondsBottomProjection" CenterOfRotationY="0" RotationX="90"/></Border.Projection>
                             </Border>
                             <Border Grid.RowSpan="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ShellContentBorderBrush}" Panel.ZIndex="3"/>
                         </Grid>
