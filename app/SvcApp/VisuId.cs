@@ -425,7 +425,10 @@ namespace ShouTech.App.Services
 
 			ApplyWindowStyle(window);
 			ApplyWindowRendering(window);
-			ApplyWindowChrome(window);
+			if (window is not INativeWindowChrome)
+				ApplyWindowChrome(window);
+			else
+				WindowChrome.SetWindowChrome(window, null);
 			AttachWindowBehavior(window);
 
 			// Re-apply direction AFTER the style/template is applied so the
