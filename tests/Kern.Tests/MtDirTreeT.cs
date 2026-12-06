@@ -6,7 +6,7 @@ namespace Kern.Tests;
 public sealed class MaterialDirectoryTreeTests
 {
     [Fact]
-    public void DirectoryParentCode_PrefersSelectedCategoryOverOperationalGroup()
+    public void DirectoryParentCode_PrefersOperationalGroupOverClassification()
     {
         var item = new MatDirListItem
         {
@@ -18,7 +18,7 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
-    public void DirectoryParentCode_UsesLegacyGroupWhenCategoryIsMissing()
+    public void DirectoryParentCode_UsesLegacyCategoryWhenGroupIsMissing()
     {
         var item = new MatDirListItem
         {
