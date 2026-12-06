@@ -620,9 +620,17 @@ internal static class AccRepo
         try
         {
             var needle = LookupSearch.Normalize(text);
+            var displayCode = text.Split(new[] { " - " }, 2, StringSplitOptions.None)[0].Trim();
             var postable = LoadAll()
                 .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
                 .ToList();
+
+            var exactByDisplayCode = postable.Where(a =>
+                string.Equals(a.Code, displayCode, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (exactByDisplayCode.Count == 1)
+                return new AccountMatch(AccountMatchKind.Exact, exactByDisplayCode[0], 1);
+            if (exactByDisplayCode.Count > 1)
+                return new AccountMatch(AccountMatchKind.Ambiguous, null, exactByDisplayCode.Count);
 
             var exact = postable.Where(a =>
                 LookupSearch.Normalize(a.Code) == needle
