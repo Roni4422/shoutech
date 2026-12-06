@@ -754,7 +754,7 @@ namespace ShouTech.App.Views
             e.Handled = true;
         }
 
-        private string RecycleBinPreferenceScope()
+        private static string RecycleBinPreferenceScope()
         {
             var company = AppState.CurrentCompanyCode ?? "no-company";
             var user = AppState.CurrentUser?.Username ?? "anonymous";
