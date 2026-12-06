@@ -39,6 +39,11 @@ public string? Category { get; init; }
 
 public string? GroupCode { get; init; }
 
+// The Category field is the directory parent selected on MatCard.
+// GroupCode is retained only as a compatibility fallback for older rows.
+public string? DirectoryParentCode =>
+    !string.IsNullOrWhiteSpace(Category) ? Category.Trim() : GroupCode?.Trim();
+
 public string Status { get; init; } = "Active";
 
 public string ItemType { get; init; } = "";
@@ -78,6 +83,9 @@ public string StatusLabel =>
     string.Equals(Status, "Inactive", StringComparison.OrdinalIgnoreCase)
         ? Loc.Get("MatCard.StatusInactive", "Inactive")
         : Loc.Get("MatCard.StatusActive", "Active");
+
+public bool MatchesSearch(string? query) =>
+    LookupSearch.MatchScore($"{Code} {Name} {NameEn}", query, Code) > 0;
 
 
 }
@@ -515,9 +523,7 @@ private static string FirstNonEmpty(params string?[] values)
 // ------------------------------------------------------------------
 
 private static bool Matches(MatDirListItem item, string q)
-    => (item.Code?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-       || (item.Name?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-       || (item.NameEn?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false);
+    => item.MatchesSearch(q);
 
 private void ApplyFilter(bool loadSelection = true)
 {
@@ -559,13 +565,12 @@ private void ApplyFilter(bool loadSelection = true)
             }
         }
 
-        // A material is a child of its assigned material group. GroupCode
-        // is the authoritative parent link; Category is only a legacy
-        // fallback for records created before the group field was wired.
+        // Category is the directory parent selected on the material card;
+        // GroupCode remains a fallback for older records.
         var categorizedMaterialIds = new HashSet<long>();
         foreach (var material in materialsById.Values.OrderBy(x => x.Code, StringComparer.Ordinal))
         {
-            var parentCode = ResolveCategoryCode(FirstNonEmpty(material.GroupCode, material.Category));
+            var parentCode = ResolveCategoryCode(material.DirectoryParentCode);
             if (string.IsNullOrWhiteSpace(parentCode)
                 || !groupNodes.TryGetValue(parentCode, out var parent))
                 continue;
@@ -1245,7 +1250,7 @@ private string? ParentCodeForNewCategory()
         return node.Item.Code;
     if (node.Parent is { IsGroup: true } parent)
         return parent.Item.Code;
-    return ResolveCategoryCode(node.Item.Category);
+    return ResolveCategoryCode(node.Item.DirectoryParentCode);
 }
 
 private string? ResolveCategoryCode(string? category)
@@ -1278,14 +1283,14 @@ private void NewCategory_Click(object sender, RoutedEventArgs e)
 
 private string ResolveCategoryDisplay(MatDirListItem item)
 {
-    var groupCode = FirstNonEmpty(item.GroupCode, item.Category);
-    if (string.IsNullOrWhiteSpace(groupCode))
+    var parentCode = item.DirectoryParentCode;
+    if (string.IsNullOrWhiteSpace(parentCode))
         return "-";
-    var code = ResolveCategoryCode(groupCode);
+    var code = ResolveCategoryCode(parentCode);
     var record = code is null
         ? null
         : _groupRecords.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase));
-    return record is null ? groupCode : $"{record.Code}  {DisplayGroupName(record)}";
+    return record is null ? parentCode : $"{record.Code}  {DisplayGroupName(record)}";
 }
 
 private void ShowMaterialSummary(MatDirListItem item)

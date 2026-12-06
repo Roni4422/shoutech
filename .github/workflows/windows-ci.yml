@@ -8,6 +8,7 @@ on:
       - reduce
       - reduce-latest-2026-12-04
       - reduce-v2
+      - integrate/reduce-inventory-pos-v2
   pull_request:
     branches: [main, reduce, reduce-latest-2026-12-04, reduce-v2]
   workflow_dispatch:

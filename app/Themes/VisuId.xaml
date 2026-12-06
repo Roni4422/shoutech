@@ -320,8 +320,8 @@
     <System:Double x:Key="MultilineFieldHeight">36</System:Double>
     <Thickness x:Key="MarginFormLabel">0,0,0,2</Thickness>
     <Thickness x:Key="MarginFormField">0,0,0,2</Thickness>
-    <System:Double x:Key="WindowChromeButtonHeight">36</System:Double>
-    <System:Double x:Key="WindowChromeButtonFontSize">16</System:Double>
+    <System:Double x:Key="WindowChromeButtonHeight">40</System:Double>
+    <System:Double x:Key="WindowChromeButtonFontSize">20</System:Double>
     <System:Double x:Key="IconButtonFontSize">14</System:Double>
     <System:Double x:Key="TableHeaderHeight">22</System:Double>
     <System:Double x:Key="TableRowHeight">20</System:Double>
@@ -329,7 +329,7 @@
     <System:Double x:Key="CompactFontSize">11</System:Double>
     <System:Double x:Key="WindowChromeFontSize">11</System:Double>
     <FontFamily x:Key="ShellChromeFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="WindowChromeSymbolFontFamily">Segoe UI Symbol</FontFamily>
+    <FontFamily x:Key="WindowChromeSymbolFontFamily">Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="MonospaceFontFamily">Consolas</FontFamily>
 
     <!-- Shared, deliberately restrained elevation effects. -->
@@ -353,12 +353,12 @@
          ========================================================= -->
 
     <!-- These are Double because the target properties require Double. -->
-    <System:Double x:Key="ChromeHeight">36</System:Double>
-    <System:Double x:Key="ChromeButtonWidth">48</System:Double>
+    <System:Double x:Key="ChromeHeight">40</System:Double>
+    <System:Double x:Key="ChromeButtonWidth">52</System:Double>
 
     <!-- These are GridLength because Grid definitions require GridLength. -->
-    <GridLength x:Key="ChromeRowHeight">36</GridLength>
-    <GridLength x:Key="ChromeButtonColumnWidth">48</GridLength>
+    <GridLength x:Key="ChromeRowHeight">40</GridLength>
+    <GridLength x:Key="ChromeButtonColumnWidth">52</GridLength>
 
     <Thickness x:Key="ChromeResizeBorderThickness">6</Thickness>
     <CornerRadius x:Key="ChromeCornerRadius">8</CornerRadius>
@@ -2648,6 +2648,7 @@
                             <!-- Title bar -->
 
                             <Border
+                                x:Name="PART_TitleBarSurface"
                                 Grid.Row="0"
                                 Background="{DynamicResource ChromeBackgroundBrush}"
                                 BorderBrush="{DynamicResource ChromeBorderBrush}"
@@ -2711,7 +2712,7 @@
                                         ToolTip="Minimize">
 
                                         <TextBlock
-                                            Text="&#x2500;"
+                                            Text="&#xE921;"
                                             FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
                                             FontSize="{DynamicResource WindowChromeButtonFontSize}"
                                             HorizontalAlignment="Center"
@@ -2734,7 +2735,7 @@
                                             ToolTip="Maximize">
 
                                             <TextBlock
-                                                Text="&#x25A1;"
+                                                Text="&#xE922;"
                                                 FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
                                                 FontSize="{DynamicResource WindowChromeButtonFontSize}"
                                                 HorizontalAlignment="Center"
@@ -2755,7 +2756,7 @@
                                             Visibility="Collapsed">
 
                                             <TextBlock
-                                                Text="&#x2750;"
+                                                Text="&#xE923;"
                                                 FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
                                                 FontSize="{DynamicResource WindowChromeButtonFontSize}"
                                                 HorizontalAlignment="Center"
@@ -2777,7 +2778,7 @@
                                         ToolTip="Close">
 
                                         <TextBlock
-                                            Text="&#x00D7;"
+                                            Text="&#xE8BB;"
                                             FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
                                             FontSize="{DynamicResource WindowChromeButtonFontSize}"
                                             HorizontalAlignment="Center"
@@ -2811,6 +2812,16 @@
                     <!-- Window state -->
 
                     <ControlTemplate.Triggers>
+
+                        <!-- Match Windows title-bar active/inactive visual states. -->
+                        <Trigger
+                            Property="IsActive"
+                            Value="False">
+                            <Setter
+                                TargetName="PART_TitleBarSurface"
+                                Property="Opacity"
+                                Value="0.72"/>
+                        </Trigger>
 
                         <Trigger
                             Property="WindowState"
