@@ -75,6 +75,52 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task CreditSalesInvoice_RequiresResolvedCustomerBeforeSaving()
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        doc.PartyId = null;
+        doc.PartyCode = string.Empty;
+        doc.PartyName = string.Empty;
+
+        var error = Assert.Throws<InvalidOperationException>(() => InvRepo.SaveDraft(doc));
+        Assert.Contains("customer", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, doc.DocId);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_FormattedCashAccountResolvesToChartCodeDuringPosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-CASH-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = "131 - Cash";
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var cashLine = SingleEntry(db, "SAL", doc.DocId).Lines.Single(x => x.Code == "131");
+        Assert.Equal(40m, cashLine.Debit);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_WithPaidCashAndNoChartAccount_IsRejectedAtPosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-NO-CASH-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = string.Empty;
+        InvRepo.SaveDraft(doc);
+
+        var error = Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+        Assert.Contains("cash or bank account", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task SupplierInvoice_ExternalReferenceIsUniquePerCompanyAndSupplier()
     {
         using var db = await SeededAsync();
