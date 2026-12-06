@@ -204,10 +204,7 @@ def main() -> None:
     # This keeps the source marker stable after the workflow commits its own outputs.
     commit = git(
         "log", "-1", "--format=%H", "--", ".",
-        ":(exclude)docs/FILE_INDEX.md",
-        ":(exclude)docs/FILE_DEPENDENCIES.json",
-        ":(exclude)docs/FILE_SEMANTIC_DEPENDENCIES.json",
-        ":(exclude)docs/FILE_IMPACT_REPORT.md",
+        *(f":(exclude){path}" for path in sorted(GENERATED_REPORTS)),
     ).decode().strip()
     if not commit:
         commit = git("rev-parse", "HEAD").decode().strip()
