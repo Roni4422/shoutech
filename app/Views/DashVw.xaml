@@ -9,7 +9,9 @@
           d:DesignWidth="1100"
           FlowDirection="{DynamicResource AppFlowDirection}">
 
-    <Grid Margin="18" FlowDirection="LeftToRight" ClipToBounds="True">
+    <Grid x:Name="DashboardViewport" Margin="18" ClipToBounds="True">
+        <Grid x:Name="DashboardCanvas" HorizontalAlignment="Left" VerticalAlignment="Top"
+              FlowDirection="LeftToRight" ClipToBounds="True">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="1*"/>
             <ColumnDefinition Width="2*"/>
@@ -107,5 +109,6 @@
                 </Grid>
             </Grid>
         </Border>
+        </Grid>
     </Grid>
 </UserControl>
