@@ -79,6 +79,9 @@ jobs:
       - name: Verify window screen-fit constraints
         run: python tools/verify_screenfit.py
 
+      - name: Audit main dashboard layout and personalization
+        run: python tools/main_dashboard_audit.py
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
