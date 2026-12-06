@@ -621,6 +621,12 @@ namespace ShouTech.App.Views
         }
 
         private bool _recycleBinOpen;
+        private bool _recycleBinUserPlaced;
+        private bool _isDraggingRecycleBin;
+        private bool _suppressRecycleBinClick;
+        private Point _recycleBinDragOrigin;
+        private double _recycleBinStartLeft;
+        private double _recycleBinStartTop;
 
         private async void OnRecycleBinClick(object sender, RoutedEventArgs e)
         {
