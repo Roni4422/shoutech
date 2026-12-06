@@ -121,6 +121,38 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task SalesInvoice_WithPaidChequeAndNoBankAccount_IsRejectedAtPosting()
+    {
+        using var db = await SeededAsync();
+        AccRepo.Delete(AccRepo.LoadAll().Single(account => account.Code == "132"));
+        var party = await SavePartyAsync(db, "C", "CUST-NO-BANK-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Checks);
+        doc.PartyAccountName = string.Empty;
+        InvRepo.SaveDraft(doc);
+
+        var error = Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+        Assert.Contains("cash or bank account", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_FormattedBankAccountResolvesToChartCodeDuringPosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-BANK-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Checks);
+        doc.PartyAccountName = "132 - Banks";
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var bankLine = SingleEntry(db, "SAL", doc.DocId).Lines.Single(x => x.Code == "132");
+        Assert.Equal(40m, bankLine.Debit);
+    }
+
+    [Fact]
     public async Task CreditSalesInvoice_PartyNameIsNotResolvedAsSettlementAccount()
     {
         using var db = await SeededAsync();
