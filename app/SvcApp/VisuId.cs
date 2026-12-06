@@ -47,20 +47,31 @@ namespace ShouTech.App.Services
         private const string VisuIdUri =
             "pack://application:,,,/Themes/VisuId.xaml";
 
+        private static bool _chromeSymbolFontFamilyResolved;
+
         private static void ApplyChromeSymbolFontFamily()
         {
-            if (Application.Current is not { } application)
+            if (_chromeSymbolFontFamilyResolved ||
+                Application.Current is not { } application)
                 return;
 
-            var fontFamily = Fonts.SystemFontFamilies.Any(
-                family => string.Equals(
-                    family.Source,
-                    "Segoe Fluent Icons",
-                    StringComparison.OrdinalIgnoreCase))
-                ? "Segoe Fluent Icons"
-                : "Segoe MDL2 Assets";
+            var fontFamily = "Segoe MDL2 Assets";
+            try
+            {
+                if (Fonts.SystemFontFamilies.Any(
+                    family => string.Equals(
+                        family.Source,
+                        "Segoe Fluent Icons",
+                        StringComparison.OrdinalIgnoreCase)))
+                    fontFamily = "Segoe Fluent Icons";
+            }
+            catch
+            {
+                // Keep the Windows 10-compatible symbol font as the safe fallback.
+            }
 
             application.Resources["WindowChromeSymbolFontFamily"] = fontFamily;
+            _chromeSymbolFontFamilyResolved = true;
         }
 
         /// <summary>CompactMode density: central sizes shrink when
