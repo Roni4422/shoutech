@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d801e86fbbf27b8768e856f7df5b4e6e8a912d48",
+  "generated_from_commit": "ac4c28d9952b4ff3e406142c62db94ee1f9decaf",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1467,8 +1467,8 @@
       "path": "app/Themes/VisuId.xaml",
       "bytes": 249521,
       "lines": 5035,
-      "sha256": "68a00d0e5b05c118f413d78d9a440c975dbd184396950663f8dd90feaf796a88",
-      "git_blob": "73d7629ccc9fe865c7d3845bfbeaea670eed63ee",
+      "sha256": "35144ab727d97cfb9c5533a2d7245b163f4b782fca5ea5f495c8983112077855",
+      "git_blob": "d439e380946960ca703fa36f2fc8b001a7bb1b03",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2457,8 +2457,8 @@
       "path": "app/Views/MWin.xaml",
       "bytes": 80823,
       "lines": 981,
-      "sha256": "13f5d0376f2574d917089285717f4a9dcea6124deb826081c767d57f537fa1b5",
-      "git_blob": "a5feeed9679aa26fd884fc7ed9b3f4607e3cf7cc",
+      "sha256": "53b48a0a60537cb6f0f37d85b8f5ca67cfb7687999189a486d89d7abc22bfedb",
+      "git_blob": "c4cf81ceb0aa9a45d957355ee51f413b44c8b4be",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -6967,8 +6967,8 @@
       "path": "tests/Kern.Tests/WnChrT.cs",
       "bytes": 5961,
       "lines": 117,
-      "sha256": "95df7fe39a30b850bf52536469ef3ccc8726c53df30fabc13362622b55103ed8",
-      "git_blob": "19a3873dc52c7c859da7a84ea59e626f40106757",
+      "sha256": "f25e44c19b49d1a26e62b5fd8c0d08353338b92cd46f6f4ecd61a16adb834874",
+      "git_blob": "64c919f36e9b390c8725b13bd24e0e7d7c354b93",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares WindowChromeMetricsT"
