@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fd616603e94e20b269fe6387ec9d7ddce34c10da",
+  "generated_from_commit": "7e79e86531d7b1c3cf633f62d882df25e5b9c296",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1365,10 +1365,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 57542,
-      "lines": 1528,
-      "sha256": "6300230de34098bcc06d775a278d93eacf51efe30565a79450046924cd3ba31b",
-      "git_blob": "17253ae4e14d021b48bcce935c86092bf2997c3b",
+      "bytes": 58535,
+      "lines": 1556,
+      "sha256": "cdf84e6fefc6fcb43e97ce90c4228f33adc5c515e84449dea9fafba0d626ab62",
+      "git_blob": "7e6515e90cf19f50226cd0491db7a99533f21ec7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1465,10 +1465,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 248998,
+      "bytes": 249000,
       "lines": 5024,
-      "sha256": "81517fb5f6fda5f574405d8c2a17af40e1f44cb6a34afbe3728c5502cd3a51d8",
-      "git_blob": "601f7d52e128e1d5f9842354cbdc8861a0a09bf5",
+      "sha256": "e3ede9c37fca9988d5f18821a2096eac2bcadeee70cb81b3682970f8436fa3d0",
+      "git_blob": "077183e06115304e94a6beb9b0fac22c8cc9f6bd",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2455,20 +2455,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 80738,
+      "bytes": 80754,
       "lines": 980,
-      "sha256": "8e01e91603d0fb045d0b5ebd9205b7c202b2e404fa6a44472450862937e64953",
-      "git_blob": "8e9ac81e7f18e6de846190e2ccccb7897dbb2ab8",
+      "sha256": "b6b2d086f2bb82bc28bde92fcea3a0d853d66468b2c3b323117841570a46c61a",
+      "git_blob": "ef059a8e53e0cd51f18eb427f821382d668a13d1",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 82519,
+      "bytes": 82525,
       "lines": 2324,
-      "sha256": "27ae6e8fe8a90ef17b2b17c48e20c35ed27f1fd05c5971013ea12b6d94add7a4",
-      "git_blob": "88acc1165f9de0ff48a0081394868d93f68ba40b",
+      "sha256": "9c3d2db94f1334500d10b147aaac1c9a3ab4f9dac6e96ddc33b2e5cf5150ac4e",
+      "git_blob": "487a3032d99612147daf739e868df0dfcce5bdba",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3887,8 +3887,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 651155,
       "lines": 15225,
-      "sha256": "f778e50b72c92fc858bdfcf6f076a31b284a316f3a2bd215b861996dc3a42f6d",
-      "git_blob": "4ddbbb98c3f652b686313e3a1e05647b0ab245a2",
+      "sha256": "8295cf77383d452fdb26067d52fe775f8384190a4c4788c71db4e95351d26ebf",
+      "git_blob": "12569dc630918b29cb65d4f1a984dbd6c4bdfbbc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3907,8 +3907,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 225571,
       "lines": 884,
-      "sha256": "02d708f419c3ca91951a9fa995e10d8c604f8beb9a3bb2b85de034a68ca34667",
-      "git_blob": "53e144bd6d978230d4e9a475bd63fbf3eedbbbb9",
+      "sha256": "e6347efde5f827578182231a3f8f855b1a9e5b5d419bb7c589b298f8560bc698",
+      "git_blob": "fa75aa0b130edc09d93e377eb33425ee9445957d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -6982,6 +6982,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 6 — valuation unification (Phase B migration 053). Pins, against real migrated SQLite databases: * the pure ValuationMath invariants (weighted average, FIFO/LIFO layer order, residue absorption, negative-layer settlement); * "
+    },
+    {
+      "path": "tests/Kern.Tests/WnChrT.cs",
+      "bytes": 4434,
+      "lines": 92,
+      "sha256": "d95e2c3d6ff97ffdc751fde42017f4ff8cb323e8e536d17f785ea821305cab4c",
+      "git_blob": "544ae467465e8b5f5ded2e432ec58f1fc9280fa6",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares WindowChromeMetricsT"
     },
     {
       "path": "tests/Kern.Tests/WthTxT.cs",
