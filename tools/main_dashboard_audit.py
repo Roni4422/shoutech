@@ -152,6 +152,31 @@ check("offline daily learning library is documented in Help",
           "International accounting standards", "Excel skills",
           "Professional reporting", "Financial analysis", "Cost accounting",
           "Inventory management", "Internal control and audit", "ShouTech help and tips")))
+check("offline help includes professional accounting and operational chapters",
+      all(section in help_doc for section in (
+          "## 17. Accounting foundations", "## 18. Chart of accounts design",
+          "## 19. Journals, adjustments and period close",
+          "## 20. Receivables, payables and settlement",
+          "## 21. Cash, bank and reconciliation",
+          "## 22. Inventory and cost management",
+          "## 23. Financial statements and management reports",
+          "## 24. Excel and data analysis",
+          "## 25. Internal control, permissions and fraud prevention",
+          "## 26. International standards quick reference",
+          "## 27. Glossary", "## 28. Practical learning exercises",
+          "## 29. Official learning and reference sources",
+          "## 30. Help content governance")))
+check("offline help contains worked examples and a learning glossary",
+      all(term in help_doc for term in (
+          "Exercise A — Credit sale and later receipt",
+          "Exercise B — Supplier invoice and payment",
+          "Exercise C — Bank reconciliation",
+          "Exercise D — Inventory count variance",
+          "Net realizable value", "Control account", "Segregation of duties")))
+check("help content governance distinguishes planned features from available workflows",
+      "configuration-dependent, planned, or not supported" in help_doc and
+      "Do not copy proprietary Al-Ameen text or screenshots" in help_doc)
+
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
 
