@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "bf0a47e649dfd38198523269b2b484eeb5ec2eb0",
+  "generated_from_commit": "1b701df3ecb8d80bd5e152759f96e073cc4c4c65",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -985,10 +985,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 352574,
-      "lines": 6212,
-      "sha256": "530fd63652fb4b0c7e463c39fbecb2715d02b0a938ea8baad0f6e5d8ac27d4fa",
-      "git_blob": "aff1d317fa40b991366862676bf6d9afacc29e92",
+      "bytes": 352671,
+      "lines": 6214,
+      "sha256": "faf9538256520508dd9136d7343db50d23806c4f5c9fc67acd36bf8033e3a2a4",
+      "git_blob": "9d608a9bf6cf9a2c5cd0a313328a16fc951befc2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -6545,10 +6545,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 91021,
-      "lines": 1817,
-      "sha256": "997ba520369619f0230bc66443805422828bcfd4fa3ec17fcc262b4c81d6c4d6",
-      "git_blob": "f2c8fdad544e26dded31a7cb642a018c7dd0461b",
+      "bytes": 91831,
+      "lines": 1834,
+      "sha256": "05db5898cb0524ef9c339fe24d8e5c4cd563a131f6aefe2acfa59917e88b7ce9",
+      "git_blob": "1f94bc8819902a737f2830da215a8225c8490096",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
