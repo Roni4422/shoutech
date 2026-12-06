@@ -250,7 +250,7 @@ namespace ShouTech.App.Views.Modules
             FactsDisclaimer.Text = Loc.Get(
                 "MainDashboard.FactsDisclaimer",
                 "Educational information — not live market prices");
-            ReportsHeader.Text = Loc.Get("MainDashboard.ReportsHeader", "FAVORITE REPORTS");
+            ReportsHeaderButton.Content = Loc.Get("MainDashboard.ReportsHeader", "FAVORITE REPORTS");
 
             ReportsSettingsTitle.Text = Loc.Get("MainDashboard.ReportsSettingsTitle", "Customize report shortcuts");
             ReportsSettingsButton.ToolTip = Loc.Get("MainDashboard.ReportsSettingsTip", "Customize report shortcuts");
