@@ -12,6 +12,7 @@ XAML = ROOT / "app" / "Views" / "DashVw.xaml"
 CODE = ROOT / "app" / "Views" / "DashVw.xaml.cs"
 ROUTES = ROOT / "app" / "SvcApp" / "RptNav.cs"
 DOC = ROOT / "docs" / "MAIN_DASHBOARD_STUDY.md"
+HELP_DOC = ROOT / "docs" / "USER_GUIDE_EN.md"
 LANGS = ("En", "Ar", "Fr", "Tr")
 REQUIRED = [
     "ClockCaption", "FactsHeader", "FactsDisclaimer", "ReportsHeader",
@@ -40,6 +41,7 @@ xaml = XAML.read_text(encoding="utf-8")
 code = CODE.read_text(encoding="utf-8")
 routes = ROUTES.read_text(encoding="utf-8")
 doc = DOC.read_text(encoding="utf-8")
+help_doc = HELP_DOC.read_text(encoding="utf-8")
 
 try:
     root = ET.fromstring(xaml)
@@ -131,6 +133,13 @@ for language in LANGS:
 check("dashboard study compares Microsoft and ERP benchmarks",
       all(token in doc for token in ("Microsoft Dynamics", "Phenix ERP v10",
                                      "Al-Ameen ERP v10", "ERPNext", "Odoo")))
+check("offline daily learning library is documented in Help",
+      "## Daily learning library" in help_doc and
+      all(topic in help_doc for topic in (
+          "Accounting education", "Stock exchanges and markets",
+          "International accounting standards", "Excel skills",
+          "Professional reporting", "Financial analysis", "Cost accounting",
+          "Inventory management", "Internal control and audit", "ShouTech help and tips")))
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
 
