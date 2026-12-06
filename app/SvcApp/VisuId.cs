@@ -47,6 +47,22 @@ namespace ShouTech.App.Services
         private const string VisuIdUri =
             "pack://application:,,,/Themes/VisuId.xaml";
 
+        private static void ApplyChromeSymbolFontFamily()
+        {
+            if (Application.Current is not { } application)
+                return;
+
+            var fontFamily = Fonts.SystemFontFamilies.Any(
+                family => string.Equals(
+                    family.Source,
+                    "Segoe Fluent Icons",
+                    StringComparison.OrdinalIgnoreCase))
+                ? "Segoe Fluent Icons"
+                : "Segoe MDL2 Assets";
+
+            application.Resources["WindowChromeSymbolFontFamily"] = fontFamily;
+        }
+
         /// <summary>CompactMode density: central sizes shrink when
         /// the user enables compact mode in Options.</summary>
         private static double DensityFactor => UsrPref.Load().CompactMode ? 0.88 : 1.0;
@@ -409,6 +425,7 @@ namespace ShouTech.App.Services
 			ArgumentNullException.ThrowIfNull(window);
 
 			EnsureVisualIdentityLoaded();
+			ApplyChromeSymbolFontFamily();
 
 			// Windows 11 DWM chrome (rounded corners + Mica), best effort.
 			Win11Chrome.Apply(window);

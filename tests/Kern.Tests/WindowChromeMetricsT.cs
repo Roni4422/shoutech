@@ -16,6 +16,8 @@ public sealed class WindowChromeMetricsT
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
 
         var visual = XDocument.Load(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        Assert.Equal("Segoe MDL2 Assets", visual.Descendants()
+            .Single(element => (string?)element.Attribute(x + "Key") == "WindowChromeSymbolFontFamily").Value);
         Assert.Equal(40d, ResourceDouble(visual, x, "ChromeHeight"));
         Assert.Equal(52d, ResourceDouble(visual, x, "ChromeButtonWidth"));
         Assert.Equal(40d, ResourceDouble(visual, x, "ChromeRowHeight"));
@@ -31,6 +33,32 @@ public sealed class WindowChromeMetricsT
         var firstShellRow = mainWindow.Descendants()
             .First(element => element.Name.LocalName == "RowDefinition");
         Assert.Equal(40d, ParseDouble((string?)firstShellRow.Attribute("Height")));
+
+        Assert.Equal("\uE921", MainButtonContent(mainWindow, x, "MinimizeButton"));
+        Assert.Equal("\uE922", MainButtonContent(mainWindow, x, "MaximizeButton"));
+        Assert.Equal("\uE8BB", MainButtonContent(mainWindow, x, "CloseButton"));
+
+        var mainCode = File.ReadAllText(Path.Combine(root, "app", "Views", "MWin.xaml.cs"));
+        Assert.Contains("\\uE923", mainCode, StringComparison.Ordinal);
+        Assert.Contains("\\uE922", mainCode, StringComparison.Ordinal);
+
+        var visualText = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        Assert.Contains("&#xE921;", visualText, StringComparison.Ordinal);
+        Assert.Contains("&#xE922;", visualText, StringComparison.Ordinal);
+        Assert.Contains("&#xE923;", visualText, StringComparison.Ordinal);
+        Assert.Contains("&#xE8BB;", visualText, StringComparison.Ordinal);
+
+        var visualService = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "VisuId.cs"));
+        Assert.Contains("Segoe Fluent Icons", visualService, StringComparison.Ordinal);
+        Assert.Contains("Segoe MDL2 Assets", visualService, StringComparison.Ordinal);
+    }
+
+    private static string MainButtonContent(XDocument document, XNamespace x, string name)
+    {
+        var button = document.Descendants()
+            .Single(element => (string?)element.Attribute(x + "Name") == name);
+        return (string?)button.Attribute("Content")
+            ?? throw new InvalidOperationException($"The {name} glyph is missing.");
     }
 
     private static double ResourceDouble(XDocument document, XNamespace x, string key)

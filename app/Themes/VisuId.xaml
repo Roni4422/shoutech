@@ -329,7 +329,7 @@
     <System:Double x:Key="CompactFontSize">11</System:Double>
     <System:Double x:Key="WindowChromeFontSize">11</System:Double>
     <FontFamily x:Key="ShellChromeFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="WindowChromeSymbolFontFamily">Segoe UI Symbol</FontFamily>
+    <FontFamily x:Key="WindowChromeSymbolFontFamily">Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="MonospaceFontFamily">Consolas</FontFamily>
 
     <!-- Shared, deliberately restrained elevation effects. -->
@@ -2711,7 +2711,7 @@
                                         ToolTip="Minimize">
 
                                         <TextBlock
-                                            Text="&#x2500;"
+                                            Text="&#xE921;"
                                             FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
                                             FontSize="{DynamicResource WindowChromeButtonFontSize}"
                                             HorizontalAlignment="Center"
@@ -2734,7 +2734,7 @@
                                             ToolTip="Maximize">
 
                                             <TextBlock
-                                                Text="&#x25A1;"
+                                                Text="&#xE922;"
                                                 FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
                                                 FontSize="{DynamicResource WindowChromeButtonFontSize}"
                                                 HorizontalAlignment="Center"
@@ -2755,7 +2755,7 @@
                                             Visibility="Collapsed">
 
                                             <TextBlock
-                                                Text="&#x2750;"
+                                                Text="&#xE923;"
                                                 FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
                                                 FontSize="{DynamicResource WindowChromeButtonFontSize}"
                                                 HorizontalAlignment="Center"
@@ -2777,7 +2777,7 @@
                                         ToolTip="Close">
 
                                         <TextBlock
-                                            Text="&#x00D7;"
+                                            Text="&#xE8BB;"
                                             FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
                                             FontSize="{DynamicResource WindowChromeButtonFontSize}"
                                             HorizontalAlignment="Center"
