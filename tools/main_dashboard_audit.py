@@ -227,7 +227,7 @@ check("main shell caption buttons use enlarged Windows glyphs without resizing h
       'FontFamily" Value="Segoe MDL2 Assets"' in app_xaml and
       '<Setter Property="FontSize" Value="22"/>' in app_xaml and
       all(glyph in main_xaml for glyph in ("&#xE921;", "&#xE922;", "&#xE8BB;")) and
-      '"\\uE923;"' in main_code and '"\\uE922;"' in main_code)
+      '"\\uE923"' in main_code and '"\\uE922"' in main_code)
 
 main_xaml = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
 check("recycle bin is absent from the status bar",
@@ -238,6 +238,19 @@ check("floating recycle bin uses a complete native vector glyph within its hit t
       'Text="&#xE74D;"' in main_xaml and
       'FontFamily="Segoe MDL2 Assets"' in main_xaml and
       'ClipToBounds="False"' in main_xaml)
+
+check("floating recycle bin remains draggable and persists its company-user position",
+      all(name in main_xaml for name in (
+          'PreviewMouseLeftButtonDown="RecycleBin_PreviewMouseLeftButtonDown"',
+          'PreviewMouseMove="RecycleBin_PreviewMouseMove"',
+          'PreviewMouseLeftButtonUp="RecycleBin_PreviewMouseLeftButtonUp"')) and
+      all(name in main_code for name in (
+          "RecycleBin_PreviewMouseLeftButtonDown",
+          "RecycleBin_PreviewMouseMove",
+          "RecycleBin_PreviewMouseLeftButtonUp",
+          "RecycleBinPreferenceScope",
+          "SaveRecycleBinPosition",
+          "WinPref.SaveValue")))
 
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
