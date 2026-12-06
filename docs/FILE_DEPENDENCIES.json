@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4361f90eb657cae75f995123cdec58331402cbb6",
+  "generated_from_commit": "6d2859b7af45e9c224b922d010b81a9192a93c56",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -85,10 +85,10 @@
     },
     {
       "path": "App.xaml",
-      "bytes": 26085,
+      "bytes": 26014,
       "lines": 443,
-      "sha256": "203b83b694f1ea4498500fa6324577090da9579e0ac2b6237050b3d9d1d86cf0",
-      "git_blob": "56011bbdb02e062d8d674dac3073ed00bc72121d",
+      "sha256": "00625a3bd01e9073ce56efd6f302efa910961e59aadc2afdb2432cdb269b08c6",
+      "git_blob": "30d38a23c776df2c0e856a7b0574ec8d4510da02",
       "role": "WPF UI or resource markup",
       "area": "Repository root and build metadata",
       "description": "WPF markup for ShouTech.App.App"
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 326770,
-      "lines": 5985,
-      "sha256": "d14a1b3958ed1043c7871baf0278613a9e98548b556410ff3e2a64ed5b85a064",
-      "git_blob": "6ed7674830b4e5d4263b34d35b7eb4cd0bc12727",
+      "bytes": 334527,
+      "lines": 6051,
+      "sha256": "726a8a96cb63a966def2660639c8176d743445bba74009ab2400e3852f968b87",
+      "git_blob": "80d89ad2e332bed3b437b76b5a94003b02533fe3",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 245400,
-      "lines": 5855,
-      "sha256": "fa9ed16cc9740c012d57c087f8af1e4c7b8ce61439aa548e44b389186095b3db",
-      "git_blob": "71d071a0ca2829f47dc5c018052f4b690ef3bce7",
+      "bytes": 250915,
+      "lines": 5921,
+      "sha256": "2cdca9eb85f9b906f3569df9dcf8eb7a8d5403549a687573ee55b7a37c169268",
+      "git_blob": "a131d9363c34333f69c51d9304613272e2476bd4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 267047,
-      "lines": 5785,
-      "sha256": "724d0644f032aed8cefeb5ea77ade4fac3862ad2336e0f3ee70f7d73dcd59e67",
-      "git_blob": "8fcabd1ca329989b37db43f2cd25a897e0e56f70",
+      "bytes": 273429,
+      "lines": 5851,
+      "sha256": "e15d10d68c43f9d34f98b1ae698855dcef911d26d0f247d9665abf13ba287399",
+      "git_blob": "27988acd36c79c41627c003b75e752c6932295a7",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 251700,
-      "lines": 5785,
-      "sha256": "bff9afcf060560918be89d881f4f92147a55c359c661c51ba7a6990cc33efae4",
-      "git_blob": "9bfd9c628c71786c320b2954e9418f3d95fd2e76",
+      "bytes": 257633,
+      "lines": 5851,
+      "sha256": "acd88e244b4233a6f5450f37c23a8dfb3a88809a7f28add2699eda3131b198ab",
+      "git_blob": "1a2c4ba2bfbdc19a5f376e7128427dbb45224412",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1995,20 +1995,20 @@
     },
     {
       "path": "app/Views/DashVw.xaml",
-      "bytes": 4783,
-      "lines": 127,
-      "sha256": "326ca64937cd786d6c361ed38e5aa2c61647c4b80cc470b64d5a6ed5d1e50240",
-      "git_blob": "5e3e1e336cc6d495b645ef1686f9254bbdd68942",
+      "bytes": 21147,
+      "lines": 192,
+      "sha256": "f2d064c511afd7f20ea0ffef86ef71383d4322a06c0520f1600d18131cbe3383",
+      "git_blob": "9aebfe562dbdc1a0f065ff5d74af238f9a9f1101",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.DashVw"
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 1289,
-      "lines": 43,
-      "sha256": "e42dcbee363d71b903b9c43b84d1d4be401fc0a9a8626bfb8b56f494131b0c96",
-      "git_blob": "92e65191d9e2d9a68dc69f95de6c5e22e957a50a",
+      "bytes": 22499,
+      "lines": 542,
+      "sha256": "c971802ec68d1b8726ad6e1367d4038d4b2270f88f21b2e8cc2a246b3472c47a",
+      "git_blob": "e550d090d9109c7cf6152aad1636c4610bb5b242",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares DashVw"
@@ -2465,10 +2465,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 66336,
-      "lines": 1977,
-      "sha256": "58642a343c0ed177fe63d22f91e51f9f34e88f135f2dc97a78f9cf37f8bc88b2",
-      "git_blob": "d04382cf76cae9f28c1235646a4cce9729eb3ff6",
+      "bytes": 66440,
+      "lines": 1982,
+      "sha256": "d3b793b70e1fdf7b3068b1757d33bbee6b11e6e95263924e36f4ac6be8c0132c",
+      "git_blob": "ba0c1be2eb0a952931e317468459d1bf627f94f1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 649675,
-      "lines": 15185,
-      "sha256": "318e581771c2e5861b50ede32b5aa29a4695903457eed76be1de87ad29495c0c",
-      "git_blob": "6d350081b007fa465be74a45b2dadaaf5fe4c7f4",
+      "bytes": 651904,
+      "lines": 15251,
+      "sha256": "6409a2c90cf6c789f01a2e6054559340214844a46d36adf5fad3d5c252aa2502",
+      "git_blob": "8df64ea9454be4a7a551a7b0f509714da2d57014",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3927,8 +3927,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 225759,
       "lines": 886,
-      "sha256": "e5e8a4f20e2014ecfe755efd74b4295ea9f437a69d61be2045d68851543c6d6b",
-      "git_blob": "400578936cd28aee3cfb012a67c456905e31b358",
+      "sha256": "199bbdbb480f542607b3a8577e8a5cc6aaa4b7e56c137fd6ec0e0f209d0c046c",
+      "git_blob": "9b114ed72e17ac866b2e53a92ca8760b8c7f84d5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4062,6 +4062,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Licensing & protection build (feat/licensing)"
+    },
+    {
+      "path": "docs/MAIN_DASHBOARD_STUDY.md",
+      "bytes": 4545,
+      "lines": 40,
+      "sha256": "b748d4982be43dc551b3615d11c402655775e078308e06a4b6905170b262ef79",
+      "git_blob": "73bba0053d57c06af4c1c0292b5f964b791125a2",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Main dashboard redesign"
     },
     {
       "path": "docs/MATCARD_FIXES.md",
@@ -4635,10 +4645,10 @@
     },
     {
       "path": "docs/USER_GUIDE_EN.md",
-      "bytes": 13046,
-      "lines": 201,
-      "sha256": "3bff5a5743961a33bb2a288022c3d4796b0af55f0ad620522ccdb7fd2eae159c",
-      "git_blob": "7d34ded0a16748ee604ee34b0de0a1d1a61a6c9d",
+      "bytes": 39917,
+      "lines": 603,
+      "sha256": "83540915e14cad3dea18a2b6c639157d35c46719ac1891797ace37f8540e2180",
+      "git_blob": "938cbfc744b4219a6b3785dbd635cbabe97d3fab",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — User Guide"
@@ -7312,6 +7322,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "The §6.1 server double at the HttpMessageHandler seam: report/verdict/initiate/parts/complete with per-part SHA-256 checks and retention-3 pruning. Records every request so legs can prove what did NOT happen (the retired /sync path)."
+    },
+    {
+      "path": "tools/main_dashboard_audit.py",
+      "bytes": 13402,
+      "lines": 243,
+      "sha256": "c3be4ded519c2c611a867be77fc7333f7bf70a85ba00af3cd8c7d87cc3da8b1e",
+      "git_blob": "a2b904dd56d41a7b88da75c3d5b6cb331a11a713",
+      "role": "Developer automation or verification script",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "Developer automation or verification script"
     },
     {
       "path": "tools/MfgOp/MfgOpsHarness.csproj",
