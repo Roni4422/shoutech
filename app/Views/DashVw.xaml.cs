@@ -166,12 +166,12 @@ namespace ShouTech.App.Views.Modules
             var market = Loc.Get($"MainDashboard.Market{day}", "Market indices track a defined basket of securities; they do not represent every listed company.");
             var program = Loc.Get($"MainDashboard.Program{day}", "ShouTech keeps company accounting data isolated in the selected company database.");
 
-            FactsList.ItemsSource =
-            [
+            FactsList.ItemsSource = new[]
+            {
                 new DailyFact("01", Loc.Get("MainDashboard.FinancialTitle", "FINANCE & ACCOUNTING"), financial),
                 new DailyFact("02", Loc.Get("MainDashboard.MarketTitle", "MARKETS & GLOBAL STANDARDS"), market),
                 new DailyFact("03", Loc.Get("MainDashboard.ProgramTitle", "SHOUTECH"), program)
-            ];
+            };
             _shownDate = DateTime.Today;
         }
 
