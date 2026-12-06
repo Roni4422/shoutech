@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "eaab24241b15932ab17250fafb59fc70c7f9b9ac",
+  "generated_from_commit": "2db26d34e146bb4f522b25a7fd998d7edf817aa9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1365,10 +1365,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 55187,
-      "lines": 1478,
-      "sha256": "397264e48b788d1ac01cddcaebcb19d49c963e030aa14aab3928b3b5cbdc3e96",
-      "git_blob": "c469cb3cd9b8b8314e71d8d7188af8a12cbe80f8",
+      "bytes": 55234,
+      "lines": 1480,
+      "sha256": "6ca9569a0fe9ebb85a2cd4ff3d38fb100c4cb24426e01f0106aa403375a7d27a",
+      "git_blob": "3c4eb40864421f1f69b07a48ad066dfee166d0fe",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1467,8 +1467,8 @@
       "path": "app/Themes/VisuId.xaml",
       "bytes": 248622,
       "lines": 5004,
-      "sha256": "2cf2478c1c5b4cbb9662d4ffd9bb2475dbe0e0d74cc768632f4ae98d894ca009",
-      "git_blob": "e6d9ecb76f8d9eecfb1d6e90c7d9a19035a9c96a",
+      "sha256": "ae4926e6556582aeba7c0be4fc54b43691adfbaed64ebbad5947eabd0cf334c2",
+      "git_blob": "d12045e4cbc87a066a90e97139d76f34c05550d3",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2215,10 +2215,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 178473,
-      "lines": 3768,
-      "sha256": "d1b9740366a746e62dec0cde29a706f0d4576427ac0408e0dacb6fe3af129c89",
-      "git_blob": "7f757aec152c9196798d00f851e7a484aced8409",
+      "bytes": 206314,
+      "lines": 4395,
+      "sha256": "578517f9b370af32e8eea82d740895fedfcf2d2e74cb4e82bb5d4be6eeb42748",
+      "git_blob": "a472310b4978c2e9eebe21b5bf66355ee13576d1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2455,20 +2455,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 79477,
-      "lines": 957,
-      "sha256": "35ca152edb5cc437e0b62fe265c92647287592421e1a879025cee7c8e531791a",
-      "git_blob": "af8ecb560de2341daa69caf7ae4f13b2b9f2d834",
+      "bytes": 79284,
+      "lines": 955,
+      "sha256": "ecefc83ce96f051db5758bc0afb7003cb383fc0568e4c39d9a70728b3af89d22",
+      "git_blob": "67f35f087371bdb499c436d787952794f4cbb421",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 66440,
-      "lines": 1982,
-      "sha256": "d3b793b70e1fdf7b3068b1757d33bbee6b11e6e95263924e36f4ac6be8c0132c",
-      "git_blob": "ba0c1be2eb0a952931e317468459d1bf627f94f1",
+      "bytes": 65736,
+      "lines": 1963,
+      "sha256": "1bc46f15e9987c352a92e05ad1545aa4b85b6575878db77063138aeb945a1236",
+      "git_blob": "4abf3cf5c2ca81e8e6b446cc26a3a8dd6e000b3e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -2605,10 +2605,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 94585,
-      "lines": 1555,
-      "sha256": "4d7305fb97dbf523552467eb353d05a6e3bde5258c1e0606e5791d25c9176a06",
-      "git_blob": "066331ef9b94d7a58d371cd114c59fc8beabd21e",
+      "bytes": 96280,
+      "lines": 1588,
+      "sha256": "790b947705e7b0e2b47bc1afabea94da27c591836fdbacea06234a624508f905",
+      "git_blob": "fb0e3e8541ca395ad3778357718bd73f9b3b2bee",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 652819,
-      "lines": 15271,
-      "sha256": "da60e1a9c7f681f490cdd3a681afdc165533897ac76f659585712262a05f07cb",
-      "git_blob": "5591b535f80e56a901455f38f9c48e5db76ed31f",
+      "bytes": 653287,
+      "lines": 15285,
+      "sha256": "5cbeb5ed987d3de54530e10b3b700dbe007646932bb1ae3607d85552870e93fa",
+      "git_blob": "4c2845f2eeea6234004f0018fc6946ba7c10c053",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3927,8 +3927,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 226162,
       "lines": 888,
-      "sha256": "589b5168e11060a6431bb499693d003cc13d088c40fa88b9ea8053a02496cbf0",
-      "git_blob": "94fe47140353dbe954af2137205c70004e83bf61",
+      "sha256": "4eb079f3f81c387d3f0509ff182afaa09b481b063b238e05373802b441fdd49c",
+      "git_blob": "d90fe66dfd1dd4f5443bcf7b01fcb33c46cab366",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
