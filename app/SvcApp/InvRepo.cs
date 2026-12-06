@@ -4197,6 +4197,17 @@ public static class InvRepo
                     Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
                     Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty));
             }
+            var separator = needle.IndexOf(" - ", StringComparison.Ordinal);
+            if (separator > 0)
+            {
+                var codePrefix = needle[..separator].Trim();
+                var byDisplayCode = candidates.Where(a =>
+                    string.Equals(a.Code, codePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (byDisplayCode.Count == 1)
+                    return byDisplayCode[0].Code;
+                if (byDisplayCode.Count > 1)
+                    return null;
+            }
             var exact = candidates.Where(a =>
                 string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(a.AccountName, needle, StringComparison.OrdinalIgnoreCase) ||
@@ -4211,14 +4222,36 @@ public static class InvRepo
                 a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
             return partial.Count == 1 ? partial[0].Code : null;
         }
-        var headerSettleAccount = ResolveHeaderAccount(doc.PartyAccountName);
+        var isCreditSettlement = doc.PaymentMethod == InvPaymentMethod.Credit;
+        var headerSettleAccount = isCreditSettlement ? null : ResolveHeaderAccount(doc.PartyAccountName);
+        if (!isCreditSettlement
+            && (doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn)
+            && (string.IsNullOrWhiteSpace(doc.PartyAccountName)
+                || (doc.PaymentMethod == InvPaymentMethod.Cash
+                    && string.Equals(doc.PartyAccountName.Trim(), "Cash Account", StringComparison.OrdinalIgnoreCase))
+                || (doc.PaymentMethod == InvPaymentMethod.Checks
+                    && string.Equals(doc.PartyAccountName.Trim(), "Bank Account", StringComparison.OrdinalIgnoreCase))))
+        {
+            var isBank = doc.PaymentMethod == InvPaymentMethod.Checks;
+            var defaultCode = isBank ? "132" : "131";
+            var resourceKey = isBank ? "CoaWin.AccountNames.132" : "CoaWin.AccountNames.131";
+            var fallbackName = isBank ? "Bank" : "Cash";
+            headerSettleAccount = ResolveHeaderAccount(defaultCode)
+                ?? ResolveHeaderAccount(AppHost.Localization.GetString(resourceKey, "ar", fallbackName))
+                ?? ResolveHeaderAccount(fallbackName);
+        }
         var headerGoodsAccount = ResolveHeaderAccount(doc.GoodsAccountName);
         // A typed header account that does not resolve to exactly one
         // postable chart account must block posting: silently falling
         // back to the default cash/material account books the document
         // to an account the user never chose.
-        if (!string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
+        if (!isCreditSettlement && !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
+        if (doc.Kind == InvDocKind.SalesInvoice
+            && doc.PaymentMethod is InvPaymentMethod.Cash or InvPaymentMethod.Checks
+            && headerSettleAccount is null)
+            throw new InvalidOperationException(
+                "The selected cash or bank settlement account is not configured as an active postable account in the chart of accounts.");
         if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null)
             throw new InvalidOperationException($"The goods account '{doc.GoodsAccountName.Trim()}' does not match exactly one postable chart account.");
 
