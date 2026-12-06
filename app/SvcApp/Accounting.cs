@@ -538,6 +538,67 @@ internal static class AccRepo
         return result;
     }
 
+    /// <summary>Resolve the active, postable cash account from the current company's chart.</summary>
+    public static AccRec? ResolveCashAccount()
+        => ResolveSettlementAccount("131", "CoaWin.AccountNames.131",
+            "Cash", "Cash Account", "Cash Box", "Cash in Hand");
+
+    /// <summary>Resolve the active, postable bank account from the current company's chart.</summary>
+    public static AccRec? ResolveBankAccount()
+        => ResolveSettlementAccount("132", "CoaWin.AccountNames.132",
+            "Bank", "Bank Account", "Banks", "Bank Current Account");
+
+    /// <summary>Format a chart account as its stable code plus the active UI-language name.</summary>
+    public static string FormatAccountDisplay(AccRec account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        var isArabic = string.Equals(Localization.GetEffectiveLanguageCode(), "ar", StringComparison.OrdinalIgnoreCase);
+        var name = isArabic
+            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
+            : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
+        return string.IsNullOrWhiteSpace(name) ? account.Code : $"{account.Code} - {name.Trim()}";
+    }
+
+    private static AccRec? ResolveSettlementAccount(string preferredCode, string resourceKey, params string[] aliases)
+    {
+        try
+        {
+            var accounts = LoadAll()
+                .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(a.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var preferred = accounts.FirstOrDefault(a =>
+                string.Equals(a.Code, preferredCode, StringComparison.OrdinalIgnoreCase));
+            if (preferred is not null)
+                return preferred;
+
+            var localized = AppHost.Localization.GetString(
+                resourceKey, "ar", aliases.FirstOrDefault() ?? preferredCode);
+            var terms = aliases.Append(localized)
+                .Where(term => !string.IsNullOrWhiteSpace(term))
+                .Select(LookupSearch.Normalize)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var exact = accounts.Where(account => terms.Any(term =>
+                LookupSearch.Normalize(account.Name) == term
+                || LookupSearch.Normalize(account.NameEn) == term)).ToList();
+            if (exact.Count == 1)
+                return exact[0];
+            if (exact.Count > 1)
+                return null;
+
+            var partial = accounts.Where(account => terms.Any(term =>
+                LookupSearch.Normalize(account.Name).Contains(term, StringComparison.OrdinalIgnoreCase)
+                || LookupSearch.Normalize(account.NameEn).Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
+            return partial.Count == 1 ? partial[0] : null;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "AccRepo.ResolveSettlementAccount");
+            return null;
+        }
+    }
+
     public enum AccountMatchKind { None, Exact, UniquePartial, Ambiguous }
 
     public sealed record AccountMatch(AccountMatchKind Kind, AccRec? Account, int MatchCount);
@@ -562,8 +623,20 @@ internal static class AccRepo
         {
             var needle = LookupSearch.Normalize(text);
             var postable = LoadAll()
-                .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(a.Status, "Active", StringComparison.OrdinalIgnoreCase))
                 .ToList();
+
+            var separator = text.IndexOf(" - ", StringComparison.Ordinal);
+            if (separator > 0)
+            {
+                var codePrefix = LookupSearch.Normalize(text[..separator]);
+                var byDisplayCode = postable.Where(a => LookupSearch.Normalize(a.Code) == codePrefix).ToList();
+                if (byDisplayCode.Count == 1)
+                    return new AccountMatch(AccountMatchKind.Exact, byDisplayCode[0], 1);
+                if (byDisplayCode.Count > 1)
+                    return new AccountMatch(AccountMatchKind.Ambiguous, null, byDisplayCode.Count);
+            }
 
             var exact = postable.Where(a =>
                 LookupSearch.Normalize(a.Code) == needle
