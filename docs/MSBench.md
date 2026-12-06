@@ -122,3 +122,34 @@ complete until each entry has an acceptance result.
 - `docs/STARTUP_PERF_STUDY.md`
 - `tools/PerfT/Program.cs`
 - `.github/workflows/windows-ci.yml`
+
+## Compact dynamic typography and density — 2026-12-05
+
+**Implementation status:** Partial — focused Windows build and unit tests passed; the real WPF visual sweep remains outstanding.
+
+- Options -> Font now selects the entire application or one of nine UI areas: table rows, table headers, input fields, field labels, buttons, menus, window titles, ribbon/toolbar and status bar.
+- Per-area overrides are optional and inherit the global font size when unset. Changing the whole-application size clears old area overrides only when the global value actually changes; saving unrelated Options no longer erases custom area sizes.
+- Legacy preference version 3 used 13 as a sentinel for the theme's 11pt default. Version 4 migrates that legacy value to 11pt while preserving explicit Quick Access choices made after version 3.
+- Compact metric targets at font sizes 10 / 11 / 13 / 16 / 18 / 20:
+  - Single-line fields: 21 / 22 / 25 / 29 / 32 / 35px.
+  - Grid rows: 19 / 20 / 23 / 27 / 29 / 32px.
+  - Grid headers: 21 / 22 / 25 / 29 / 32 / 35px.
+  - Buttons: 31 / 32 / 35 / 39 / 41 / 44px.
+- Internal padding stays deliberately small in both the live visual-tree applier and the base WPF styles, including controls generated after window load: 2px horizontal and 0px vertical for fields; 2px horizontal and 0px vertical for grid cells; 1px horizontal and 0px vertical for inline grid editors; 3px horizontal and 0px vertical for headers; 5px horizontal and 1px vertical for buttons. Paired form labels align to the field-facing edge in LTR and RTL; Options label-to-field spacing is 2px rather than 8px.
+- Grid rows and headers use compact minimum heights with automatic height enabled, so wrapped content can expand instead of being clipped. Inline grid editors inherit the grid font and row minimum. Multiline text fields retain their existing extra-line space and grow only when the selected font requires it.
+- The POS touch surfaces remain exempt from desktop compact scaling. RTL/LTR continues to come from the existing shell language-direction service; this change does not set a fixed flow direction.
+- **Microsoft comparison:** follows Fluent's centralized typography/metric-token principle and Excel's dense grid presentation. The current automated source audits are not a substitute for Windows DPI, keyboard, screen-reader, high-contrast and runtime text-clipping checks.
+- **ERP comparison:** Al Ameen v10 and Phenix v10 remain reference points for dense entry forms and compact schedules; ERPNext and Odoo remain reference points for user-level presentation preferences and responsive data views. This implementation does not claim functional parity with those products; only the measurable font/metric behavior is in scope here.
+- **Automated validation:** the focused Windows build completed with zero warnings and zero errors; all 14 compact scaling tests passed (0 failed, 0 skipped). SQLite and PostgreSQL parity checks also passed on the same code snapshot.
+- **Remaining repository gate:** the broader Windows CI is still blocked before compilation by the pre-existing screen-fit audit for CoaWin (declared minimum 1080x600 exceeds the audit cap 684x384). This file was not changed by the scaling work.
+- **POS workspace and scanner input:** both standalone and shell-launched POS windows now open maximized. POS geometry persistence is disabled so an old saved child-window size cannot override the cashier workspace. The barcode/name input uses 2-DIP horizontal padding, zero vertical padding and single-line text to prevent the visible value from being clipped. The screen-fit audit now asserts these POS rules. The focused Windows build on the POS code commit succeeded with 0 warnings, 0 errors and 40/40 tests; the full Windows workflow remains blocked earlier by the unrelated CoaWin 1080x600 screen-fit declaration.
+
+## Material directory hierarchy and group-prefixed numbering — 2026-12-05
+
+- The material directory now uses the material's `GroupCode` as its authoritative parent link. Group cards nest through `ParentCode`; material cards render as leaves under their assigned group. The older `Category` field remains a separate classification and is only a compatibility fallback when no group code is stored.
+- Creating a material from a selected group defaults the new card to that parent. Creating from a selected material uses that material's group parent.
+- New grouped material codes use the group code as the leading segment and a numeric suffix. Preview and transactional allocation use the same prefix for SQLite and PostgreSQL; save validates that the parent group belongs to the active company and that manually entered codes preserve the parent prefix.
+- Existing material codes are not rewritten when an existing material is moved between groups. This preserves references in posted documents, stock movements, barcodes and integrations; a dedicated controlled renumbering/migration operation would be required before changing established codes.
+- **Microsoft comparison:** the hierarchy follows the familiar parent/child tree model used in Microsoft management consoles and the predictable code-plus-description navigation pattern used in Microsoft Dynamics. Search keeps the matching group context visible rather than flattening the hierarchy.
+- **ERP comparison:** the parent group and child item model is aligned with the category/item browsing pattern found in Al Ameen v10, Phenix v10, ERPNext and Odoo. The implementation preserves separate product classification fields instead of overloading one field for both hierarchy and reporting.
+- **Validation:** source checks confirm GroupCode drives the tree, the selected parent flows into new material cards, and preview/save share the same group prefix. SQLite and PostgreSQL parity and the Windows build/test workflows are running for this revision. The broader Windows UI workflow remains subject to the existing CoaWin screen-fit gate.
