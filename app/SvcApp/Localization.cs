@@ -33,6 +33,29 @@ public static class LangDirSv
         public static bool IsRtl(string? languageCode)
             => RtlLanguageCodes.Contains(NormalizeLanguageCode(languageCode));
 
+        public static string ResolveLanguageCode(
+            string? liveLanguageCode,
+            string? commandedLanguageCode,
+            string? preferenceLanguageCode)
+        {
+            if (!string.IsNullOrWhiteSpace(liveLanguageCode))
+                return NormalizeLanguageCode(liveLanguageCode);
+            if (!string.IsNullOrWhiteSpace(commandedLanguageCode))
+                return NormalizeLanguageCode(commandedLanguageCode);
+            if (!string.IsNullOrWhiteSpace(preferenceLanguageCode))
+                return NormalizeLanguageCode(preferenceLanguageCode);
+            return DefaultLanguageCode;
+        }
+
+        public static string ResolveStartupLanguageCode(
+            bool hasExplicitPreference,
+            string? savedLanguageCode,
+            string? configuredDefaultLanguageCode)
+            => ResolveLanguageCode(
+                null,
+                hasExplicitPreference ? savedLanguageCode : configuredDefaultLanguageCode,
+                null);
+
         public static FlowDirection GetFlowDirection(string? languageCode)
             => IsRtl(languageCode) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
