@@ -3050,10 +3050,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_doc.PaymentMethod == InvPaymentMethod.Credit && _doc.PartyId is > 0)
             _doc.PartyAccountName = _doc.PartyName;
         else if (_doc.PaymentMethod == InvPaymentMethod.Cash
-            && string.Equals(_doc.PartyAccountName, "Cash Account", StringComparison.OrdinalIgnoreCase))
+            && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
+                || string.Equals(_doc.PartyAccountName, "Cash Account", StringComparison.OrdinalIgnoreCase)))
             _doc.PartyAccountName = InvDoc.DefaultCashAccountName();
         else if (_doc.PaymentMethod == InvPaymentMethod.Checks
-            && string.Equals(_doc.PartyAccountName, "Bank Account", StringComparison.OrdinalIgnoreCase))
+            && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
+                || string.Equals(_doc.PartyAccountName, "Bank Account", StringComparison.OrdinalIgnoreCase)))
             _doc.PartyAccountName = InvDoc.DefaultBankAccountName();
         _doc.GoodsAccountName = string.IsNullOrWhiteSpace(doc.GoodsAccountName)
             ? InvDoc.DefaultGoodsAccountName(doc.Kind)
