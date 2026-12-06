@@ -792,8 +792,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 break;
         }
 
-        // Always editable
-        _txtPartyAccount.IsReadOnly = false;
         ApplyAccountGate();
     }
 
@@ -2621,6 +2619,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyId = null;
             _doc.PartyCode = string.Empty;
             _doc.PartyName = string.Empty;
+            if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+                _txtPartyAccount.Clear();
             return;
         }
         (long? Id, string Code, string Name)? found;
@@ -2637,6 +2637,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyId = null;
             _doc.PartyCode = string.Empty;
             _doc.PartyName = string.Empty;
+            if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+                _txtPartyAccount.Clear();
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -2653,6 +2655,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     _doc.PartyId = null;
                     _doc.PartyCode = string.Empty;
                     _doc.PartyName = string.Empty;
+                    if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+                        _txtPartyAccount.Clear();
                 }
             }
             return;
@@ -3590,6 +3594,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         var allowed = AppHost.Permissions.HasDoc(PermCat.Documents.Key(docCode, "ACCOUNT"), generic);
         _txtPartyAccount.IsEnabled = allowed;
+        _txtPartyAccount.IsReadOnly = _doc.PaymentMethod == InvPaymentMethod.Credit;
         _txtGoodsAccount.IsEnabled = allowed;
     }
 
