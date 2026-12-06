@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2b4d48a53c591fd4ca27eca8165a076ae8353dd3",
+  "generated_from_commit": "e6c3db8357c2d0ecc835216104f13dc60fe6b891",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -665,10 +665,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 67981,
-      "lines": 1376,
-      "sha256": "8e65dc20f922189024e94b4c0ecd7e6db1d470d01e99d4fcf7592bd4f8d8fc98",
-      "git_blob": "bc38ac3b535eda81bd98163c8d29ea72ae0cc75f",
+      "bytes": 68470,
+      "lines": 1390,
+      "sha256": "4a0f81f93f258b8bd510bd2dc1334deca884931c79fa7435f062647d0550f044",
+      "git_blob": "00a468d70edd8d6be283f9ba841be73994da9c58",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
