@@ -18,21 +18,21 @@ public sealed class WindowChromeMetricsT
         var visual = XDocument.Load(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
         Assert.Equal("Segoe MDL2 Assets", visual.Descendants()
             .Single(element => (string?)element.Attribute(x + "Key") == "WindowChromeSymbolFontFamily").Value);
-        Assert.Equal(40d, ResourceDouble(visual, x, "ChromeHeight"));
-        Assert.Equal(52d, ResourceDouble(visual, x, "ChromeButtonWidth"));
-        Assert.Equal(40d, ResourceDouble(visual, x, "ChromeRowHeight"));
-        Assert.Equal(52d, ResourceDouble(visual, x, "ChromeButtonColumnWidth"));
-        Assert.Equal(40d, ResourceDouble(visual, x, "WindowChromeButtonHeight"));
-        Assert.Equal(20d, ResourceDouble(visual, x, "WindowChromeButtonFontSize"));
+        Assert.Equal(48d, ResourceDouble(visual, x, "ChromeHeight"));
+        Assert.Equal(60d, ResourceDouble(visual, x, "ChromeButtonWidth"));
+        Assert.Equal(48d, ResourceDouble(visual, x, "ChromeRowHeight"));
+        Assert.Equal(60d, ResourceDouble(visual, x, "ChromeButtonColumnWidth"));
+        Assert.Equal(48d, ResourceDouble(visual, x, "WindowChromeButtonHeight"));
+        Assert.Equal(24d, ResourceDouble(visual, x, "WindowChromeButtonFontSize"));
 
         var mainWindow = XDocument.Load(Path.Combine(root, "app", "Views", "MWin.xaml"));
         var chromeBar = mainWindow.Descendants()
             .Single(element => (string?)element.Attribute(x + "Name") == "WindowChromeBar");
-        Assert.Equal(40d, ParseDouble((string?)chromeBar.Attribute("Height")));
+        Assert.Equal(48d, ParseDouble((string?)chromeBar.Attribute("Height")));
 
         var firstShellRow = mainWindow.Descendants()
             .First(element => element.Name.LocalName == "RowDefinition");
-        Assert.Equal(40d, ParseDouble((string?)firstShellRow.Attribute("Height")));
+        Assert.Equal(48d, ParseDouble((string?)firstShellRow.Attribute("Height")));
 
         Assert.Equal("\uE921", MainButtonContent(mainWindow, x, "MinimizeButton"));
         Assert.Equal("\uE922", MainButtonContent(mainWindow, x, "MaximizeButton"));
