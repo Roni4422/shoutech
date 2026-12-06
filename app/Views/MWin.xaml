@@ -96,8 +96,8 @@
         <Grid Background="{DynamicResource ShellUnifiedLightBrush}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="36"/>
-                <RowDefinition x:Name="QuickAccessRow" Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition x:Name="QuickAccessRow" Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
