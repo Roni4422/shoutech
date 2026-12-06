@@ -4216,14 +4216,15 @@ public static class InvRepo
             if ((isLegacyCashLabel || isLegacyBankLabel) && exactByDisplayCode.Count == 0)
             {
                 var term = isLegacyCashLabel ? "cash" : "bank";
-                var arabicTerm = isLegacyCashLabel
-                    ? "\\u0635\\u0646\\u062F\\u0648\\u0642"
-                    : "\\u0628\\u0646\\u0643";
+                var arabicTerms = isLegacyCashLabel
+                    ? new[] { "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629" }
+                    : new[] { "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641" };
                 var legacyMatches = candidates.Where(a =>
                     a.AccountName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                     a.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    a.AccountName.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase) ||
-                    a.Name.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase)).ToList();
+                    arabicTerms.Any(arabicTerm =>
+                        a.AccountName.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase) ||
+                        a.Name.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase))).ToList();
                 if (legacyMatches.Count == 1)
                     return legacyMatches[0].Code;
                 return null;
