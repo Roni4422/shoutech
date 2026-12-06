@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e8d597362e092280f7d5b0c7d44f2cb49428301e",
+  "generated_from_commit": "28f4756d7bcbc2c79bda270fc35c9ce4cbd9ea02",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/ChqWin.cs",
-      "bytes": 34917,
-      "lines": 741,
-      "sha256": "804933cd61b9fbaaf065d2c6efe817f8812f97cfcc4746f11a3a884e61db22d3",
-      "git_blob": "eedf0da13568c9b8650d78193d0905a7d7d142ae",
+      "bytes": 36744,
+      "lines": 780,
+      "sha256": "b372549e3f274a8a5eff01ac2c4f320d066d532ad8e6069c35b884e10ea01871",
+      "git_blob": "3dc5b39b6392e66b90772fc1a49be7cf8c128f1c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque batch window (RS-4): each grid row is an individual cheque sharing the header context (date, portfolio/box account, currency). Save inserts the batch and posts ONE receipt/payment journal entry PER CHEQUE through ChequeService (Step "
@@ -1955,10 +1955,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 59185,
-      "lines": 1222,
-      "sha256": "02730f095da651acb77f903f6ee7e09297363a5f6f35bbf45fa5eb4db4ead153",
-      "git_blob": "7b75126a0bf83036b745ca14e3e54700f1d80079",
+      "bytes": 59471,
+      "lines": 1226,
+      "sha256": "3c89fa855cb396d96fc3ca1a1e195f728dde8029ffe6de7dbf162cb057f67c99",
+      "git_blob": "cdd8af939093a836ac545619280c7a6f30df599d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
