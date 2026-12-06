@@ -5813,5 +5813,36 @@
   "QuickAccess.Down": "Aşağı taşı",
   "Splash": {
     "CheckingLanguageAlignment": "Dil ve görüntüleme yönü kontrol ediliyor..."
+  },
+  "MainDashboard": {
+    "ClockCaption": "YEREL SAAT",
+    "FactsHeader": "GÜNLÜK BİLGİLER",
+    "FactsDisclaimer": "Eğitici bilgiler — canlı borsa fiyatı değildir",
+    "ReportsHeader": "FAVORİ RAPORLAR",
+    "OpenReport": "Aç",
+    "FinancialTitle": "FİNANS VE MUHASEBE",
+    "MarketTitle": "PİYASALAR VE ULUSLARARASI STANDARTLAR",
+    "ProgramTitle": "SHOUTECH",
+    "Financial1": "Tahakkuk esaslı muhasebe, geliri kazanıldığında ve gideri oluştuğunda kaydeder; yalnızca nakit hareketinde değil.",
+    "Financial2": "Çift taraflı muhasebede her yevmiye kaydı dengeli olmalıdır: toplam borç toplam alacağa eşit olmalıdır.",
+    "Financial3": "İşletme sermayesi, dönen varlıklardan kısa vadeli yükümlülüklerin çıkarılmasıyla bulunur ve kısa vadeli likiditeyi gösterir.",
+    "Financial4": "IAS 7 nakit akışlarını işletme, yatırım ve finansman faaliyetleri olarak sınıflandırır.",
+    "Financial5": "IFRS 15'e göre hasılat, edim yükümlülüğü yerine getirildiğinde veya yerine getirildikçe kaydedilir.",
+    "Financial6": "IFRS 16, kiracıların çoğu kiralama için kullanım hakkı varlığı ve kira yükümlülüğü kaydetmesini genel olarak gerektirir.",
+    "Financial7": "IAS 2, stokları maliyet ve net gerçekleşebilir değerden düşük olanıyla ölçer.",
+    "Market1": "Borsa endeksi, belirli bir menkul kıymet sepetinin performansını ölçer; borsadaki tüm şirketleri temsil etmez.",
+    "Market2": "Çeşitlendirme yoğunlaşma riskini azaltabilir, ancak piyasa riskini ortadan kaldırmaz.",
+    "Market3": "Piyasa değeri, hisse fiyatının dolaşımdaki hisse sayısıyla çarpılmasıdır.",
+    "Market4": "Fiyat/kazanç oranı hisse fiyatını hisse başına kazançla karşılaştırır ve sektör bağlamında değerlendirilmelidir.",
+    "Market5": "IFRS 9 finansal varlıkları iş modeli ve sözleşmeye dayalı nakit akışı özelliklerine göre sınıflandırır; beklenen kredi zararlarını da ele alır.",
+    "Market6": "IAS 21 yabancı para işlemlerinin kaydını ve yabancı işletmelerin çevrimini açıklar.",
+    "Market7": "IFRS 13 gerçeğe uygun değeri, piyasa katılımcıları arasındaki düzenli bir işlemdeki çıkış fiyatı olarak tanımlar.",
+    "Program1": "ShouTech, her şirketin muhasebe kayıtlarını o şirket için seçilen veritabanında tutar.",
+    "Program2": "Kaydedilmiş ticari belgeler ortak muhasebe yevmiyesine aktarılır; kasa raporu nakit bileşeni olan işlemleri içerir.",
+    "Program3": "Üretim sarf ve giriş belgeleri izlenebilirlik için kaynak belge referansını korur.",
+    "Program4": "Her şirket kendisi için seçilen SQLite veya PostgreSQL sağlayıcısını kullanır; veritabanı dönüşümü ayrı StDbConv aracıyla yapılır.",
+    "Program5": "Rapor tabloları gerçek veri türlerine göre sıralanır: ilk tıklama azalan, ikinci tıklama artan.",
+    "Program6": "Arapça sağdan sola; İngilizce, Fransızca ve Türkçe soldan sağa düzen kullanır.",
+    "Program7": "Pencere düzenleri ve pano rapor seçimleri her şirket ve kullanıcı için ayrı kaydedilir."
   }
 }
