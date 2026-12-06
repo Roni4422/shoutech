@@ -414,6 +414,40 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
     }
 
+    public void SetNewGroup(string? groupCode)
+    {
+        if (!_isNew || !_isEditing || string.IsNullOrWhiteSpace(groupCode))
+            return;
+
+        SetCombo(CmbCategory, groupCode.Trim());
+        RefreshNewMaterialCodePreview();
+    }
+
+    private void RefreshNewMaterialCodePreview()
+    {
+        if (!_isNew || !_isEditing)
+            return;
+
+        try
+        {
+            if (!ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement)
+                return;
+            var categoryCode = GetComboKey(CmbCategory)?.Trim() ?? string.Empty;
+            TxtCode.Text = ToWesternDigits(string.IsNullOrWhiteSpace(categoryCode)
+                ? MatRepo.PreviewCode()
+                : MatRepo.PreviewCodeForCategory(categoryCode));
+            TxtCode.IsReadOnly = false;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.RefreshNewMaterialCodePreview");
+            TxtCode.Clear();
+            MessageBox.Show(this,
+                L("MatCard.ErrNumberGeneration", "A new material number could not be generated. Check the company database and numbering configuration, then try again."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     // ================================================================
     //  Restore owner window when this dialog closes
     // ================================================================
