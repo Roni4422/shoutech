@@ -595,6 +595,12 @@ namespace ShouTech.App.Views
 
         private void RecycleBinLayer_SizeChanged(object sender, SizeChangedEventArgs e)
         {
+            if (WindowState == WindowState.Minimized)
+            {
+                UpdateRecycleBinVisibility();
+                return;
+            }
+
             if (ClampRecycleBinPosition())
                 SaveRecycleBinPosition();
             UpdateRecycleBinVisibility();
