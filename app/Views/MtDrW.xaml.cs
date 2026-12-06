@@ -37,6 +37,11 @@ public string NameEn { get; init; } = "";
 
 public string? Category { get; init; }
 
+public string? GroupCode { get; init; }
+
+public string? DirectoryParentCode =>
+    !string.IsNullOrWhiteSpace(Category) ? Category.Trim() : GroupCode?.Trim();
+
 public string Status { get; init; } = "Active";
 
 public string ItemType { get; init; } = "";
@@ -76,6 +81,9 @@ public string StatusLabel =>
     string.Equals(Status, "Inactive", StringComparison.OrdinalIgnoreCase)
         ? Loc.Get("MatCard.StatusInactive", "Inactive")
         : Loc.Get("MatCard.StatusActive", "Active");
+
+public bool MatchesSearch(string? query) =>
+    LookupSearch.MatchScore($"{Code} {Name} {NameEn}", query, Code) > 0;
 
 
 }
