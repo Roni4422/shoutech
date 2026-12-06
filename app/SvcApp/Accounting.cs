@@ -620,7 +620,8 @@ internal static class AccRepo
         try
         {
             var needle = LookupSearch.Normalize(text);
-            var displayCode = text.Split(new[] { " - " }, 2, StringSplitOptions.None)[0].Trim();
+            var separatorIndex = text.IndexOf(" - ", StringComparison.Ordinal);
+            var displayCode = separatorIndex >= 0 ? text[..separatorIndex].Trim() : text.Trim();
             var postable = LoadAll()
                 .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
                 .ToList();
