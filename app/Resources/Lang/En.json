@@ -5910,7 +5910,7 @@
     "Program2": "Posted commercial documents feed the shared accounting journal; cashbook reporting includes transactions with a cash component.",
     "Program3": "Manufacturing issues and receipts retain their source-document reference for traceability.",
     "Program4": "A company can use its selected SQLite or PostgreSQL provider; database conversion is handled by the separate StDbConv utility.",
-    "Program5": "ShouTech report grids support typed column sorting: first click descending, second click ascending.",
+    "Program5": "The dashboard provides eight customizable report shortcuts saved separately for each company and user.",
     "Program6": "Arabic uses right-to-left layout, while English, French and Turkish use left-to-right layout.",
     "Program7": "Window layouts and dashboard report choices are saved separately for each company and user."
   }
