@@ -2249,7 +2249,15 @@
     "PriceApplied": "Price applied to {0} line(s); no matching price was found for {1} line(s).",
     "PriceSale": "Sale price",
     "EInvoice": "E-Invoice",
-    "EInvoiceStatus": "E-invoice: {0}","EInvoiceNone":"not sent","EInvoiceValidated":"ready to send","EInvoiceCleared":"cleared","EInvoiceReported":"reported","EInvoiceRejected":"rejected","EInvoiceFailed":"failed","EInvoiceGenerated":"generated","CreditRequiresParty":"Select a customer before saving a credit sales invoice."
+    "EInvoiceStatus": "E-invoice: {0}",
+    "EInvoiceNone": "not sent",
+    "EInvoiceValidated": "ready to send",
+    "EInvoiceCleared": "cleared",
+    "EInvoiceReported": "reported",
+    "EInvoiceRejected": "rejected",
+    "EInvoiceFailed": "failed",
+    "EInvoiceGenerated": "generated",
+    "CreditRequiresParty": "Select a customer before saving a credit sales invoice."
   },
   "Vouchers": {
     "PermissionDenied": "You do not have permission for this action.",
