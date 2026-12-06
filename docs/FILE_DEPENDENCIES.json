@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "80341b3758dd75fe2d1271f21ddab6eea9492259",
+  "generated_from_commit": "b7d3d57d53fcd1630b7cc515812a662f1e4f1ca5",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3887,8 +3887,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 651155,
       "lines": 15225,
-      "sha256": "a5da6fd68f2902f193457ee63c3503f3b9bc435a88a4e43f5e12b88871cf28cd",
-      "git_blob": "6b9efb3f232fb3c2b843784b3681aeccfa04389a",
+      "sha256": "859ab9d2a4bfafa631d7f89afa53757f7c3e2624ac146a4190d20fefd8b4b262",
+      "git_blob": "b866ba68610440d1e7bf89098fdb40a176668f4f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3907,8 +3907,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 225571,
       "lines": 884,
-      "sha256": "702cdefcc5119406098a44f61ca09169f619ff2edca50885b39882442c66244c",
-      "git_blob": "4e4e05406998a2aac546212a3c153895371aebaa",
+      "sha256": "290864c92663a4a7c928d1b24a3920dd7eaf3c95b4cb04b598d6043656a3c65c",
+      "git_blob": "57c4cd523a35a348ed7699bb56a86573e3f48550",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -6695,10 +6695,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 21820,
+      "bytes": 21897,
       "lines": 496,
-      "sha256": "9116bcf1785b8adfd22f75e677cdf2239b6846c273e98a3faec85ce7d4939738",
-      "git_blob": "11147a9df03a3af929d9bbd3b747d23d6629d368",
+      "sha256": "c48cb89f8f3f17c4c23bb452128020c6b522e4c286e27169c7584c6baa65ec60",
+      "git_blob": "28be88425c14402f66dee67d185935bbc63df7ef",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
