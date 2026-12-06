@@ -428,9 +428,27 @@ namespace ShouTech.App.Views.Modules
                 HandoffBehavior.SnapshotAndReplace);
         }
 
-        private void OpenReportShortcut(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void OpenReportsHome(object sender, RoutedEventArgs e)
         {
-            if (sender is not TextBlock item || item.Tag is not string key)
+            try
+            {
+                var owner = Window.GetWindow(this);
+                if (!RptNav.TryHandle("Menu.Reports", owner))
+                    AppHost.Errors.Report(
+                        ErrorCodes.NavigationFailed,
+                        new InvalidOperationException("The reports workspace route is not registered."),
+                        "DashVw.OpenReportsHome");
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "DashVw.OpenReportsHome");
+            }
+        }
+
+        private void OpenReportShortcut(object sender, RoutedEventArgs e)
+        {
+            if (sender is not System.Windows.Documents.Hyperlink link ||
+                link.Tag is not string key)
                 return;
 
             try
