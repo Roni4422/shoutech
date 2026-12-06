@@ -59,6 +59,14 @@ namespace ShouTech.App.Views.Modules
         private bool _initializingFactFilters;
         private bool _subscribed;
         private DateTime _shownDate;
+        private Window? _dashboardWindow;
+        private double _lastWindowLeft;
+        private double _lastWindowTop;
+        private double _lastWindowWidth;
+        private double _lastWindowHeight;
+        private double _canvasOffsetX;
+        private double _canvasOffsetY;
+        private bool _fixedCanvasInitialized;
 
         public DashVw()
         {
@@ -94,6 +102,7 @@ namespace ShouTech.App.Views.Modules
             }
 
             UiLoczr.ApplyToRoot(this);
+            InitializeFixedDashboardCanvas();
             LoadFactFilters();
             RefreshLocalizedContent();
             RefreshClock();
@@ -103,11 +112,117 @@ namespace ShouTech.App.Views.Modules
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             _clockTimer.Stop();
+            DetachDashboardWindow();
             if (_subscribed)
             {
                 AppHost.Localization.LanguageChanged -= OnLanguageChanged;
                 _subscribed = false;
             }
+        }
+
+        private void InitializeFixedDashboardCanvas()
+        {
+            if (_fixedCanvasInitialized)
+                return;
+
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                if (!IsLoaded || DashboardViewport.ActualWidth <= 0 || DashboardViewport.ActualHeight <= 0)
+                    return;
+
+                DashboardCanvas.Width = DashboardViewport.ActualWidth;
+                DashboardCanvas.Height = DashboardViewport.ActualHeight;
+                DashboardCanvas.RenderTransform = new TranslateTransform();
+                _fixedCanvasInitialized = true;
+
+                _dashboardWindow = Window.GetWindow(this);
+                if (_dashboardWindow is null)
+                    return;
+
+                CaptureWindowGeometry();
+                _dashboardWindow.SizeChanged += OnDashboardWindowSizeChanged;
+                _dashboardWindow.LocationChanged += OnDashboardWindowLocationChanged;
+                _dashboardWindow.StateChanged += OnDashboardWindowStateChanged;
+            }));
+        }
+
+        private void DetachDashboardWindow()
+        {
+            if (_dashboardWindow is null)
+                return;
+
+            _dashboardWindow.SizeChanged -= OnDashboardWindowSizeChanged;
+            _dashboardWindow.LocationChanged -= OnDashboardWindowLocationChanged;
+            _dashboardWindow.StateChanged -= OnDashboardWindowStateChanged;
+            _dashboardWindow = null;
+        }
+
+        private void CaptureWindowGeometry()
+        {
+            if (_dashboardWindow is null)
+                return;
+
+            _lastWindowLeft = _dashboardWindow.Left;
+            _lastWindowTop = _dashboardWindow.Top;
+            _lastWindowWidth = _dashboardWindow.ActualWidth;
+            _lastWindowHeight = _dashboardWindow.ActualHeight;
+        }
+
+        private void OnDashboardWindowLocationChanged(object? sender, EventArgs e)
+        {
+            if (_dashboardWindow is null)
+                return;
+
+            if (Math.Abs(_dashboardWindow.ActualWidth - _lastWindowWidth) < 0.5 &&
+                Math.Abs(_dashboardWindow.ActualHeight - _lastWindowHeight) < 0.5)
+                CaptureWindowGeometry();
+        }
+
+        private void OnDashboardWindowSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (_dashboardWindow is null || !_fixedCanvasInitialized)
+                return;
+
+            var currentLeft = _dashboardWindow.Left;
+            var currentTop = _dashboardWindow.Top;
+            var currentWidth = _dashboardWindow.ActualWidth;
+            var currentHeight = _dashboardWindow.ActualHeight;
+            var oldRight = _lastWindowLeft + _lastWindowWidth;
+            var oldBottom = _lastWindowTop + _lastWindowHeight;
+            var newRight = currentLeft + currentWidth;
+            var newBottom = currentTop + currentHeight;
+            var leftDelta = Math.Abs(currentLeft - _lastWindowLeft);
+            var rightDelta = Math.Abs(newRight - oldRight);
+            var topDelta = Math.Abs(currentTop - _lastWindowTop);
+            var bottomDelta = Math.Abs(newBottom - oldBottom);
+
+            if (leftDelta > 0.5 && leftDelta < rightDelta)
+                _canvasOffsetX -= currentLeft - _lastWindowLeft;
+            if (topDelta > 0.5 && topDelta < bottomDelta)
+                _canvasOffsetY -= currentTop - _lastWindowTop;
+
+            ApplyDashboardCanvasOffset();
+            CaptureWindowGeometry();
+        }
+
+        private void OnDashboardWindowStateChanged(object? sender, EventArgs e)
+        {
+            _canvasOffsetX = 0;
+            _canvasOffsetY = 0;
+            ApplyDashboardCanvasOffset();
+            CaptureWindowGeometry();
+        }
+
+        private void ApplyDashboardCanvasOffset()
+        {
+            if (DashboardCanvas.RenderTransform is not TranslateTransform transform)
+            {
+                transform = new TranslateTransform();
+                DashboardCanvas.RenderTransform = transform;
+            }
+
+            transform.X = _canvasOffsetX;
+            transform.Y = _canvasOffsetY;
         }
 
         private void OnLanguageChanged(object? sender, EventArgs e)
