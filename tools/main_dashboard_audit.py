@@ -67,6 +67,12 @@ if root is not None:
     check("main layout reserves three quarters for insights and one quarter for reports",
           'ColumnDefinition Width="3*"' in xaml and
           'ColumnDefinition Width="1*"' in xaml)
+    check("physical dashboard columns remain stable in RTL and LTR",
+          'Grid Margin="18" FlowDirection="LeftToRight"' in xaml and
+          xaml.count('FlowDirection="{DynamicResource AppFlowDirection}"') >= 3)
+    check("flip clock uses shared theme tokens",
+          all(token in xaml for token in ("ShellRibbonBackgroundBrush", "ShellRibbonForegroundBrush", "ShellContentBorderBrush")) and
+          not re.search(r'#[0-9A-Fa-f]{6,8}\\b', xaml))
     check("old dashboard counters removed",
           all(old not in xaml for old in ("CustomersCount", "ProductsCount", "PendingCount")))
 
