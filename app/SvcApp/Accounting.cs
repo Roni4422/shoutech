@@ -476,6 +476,65 @@ internal static class AccRepo
         return result;
     }
 
+    /// <summary>Formats an account using the active UI language and keeps its code visible.</summary>
+    public static string FormatAccountDisplay(AccRec? account)
+    {
+        if (account is null) return string.Empty;
+        var isArabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
+        var name = isArabic
+            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
+            : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
+        name = name?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(name)
+            ? account.Code.Trim()
+            : $"{account.Code.Trim()} - {name}";
+    }
+
+    /// <summary>Resolves the company cash account, preferring template code 131.</summary>
+    public static string ResolveCashAccount()
+        => ResolveSettlementAccount("131",
+            "cash", "cash box", "cash on hand", "petty cash",
+            "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629");
+
+    /// <summary>Resolves the company bank account, preferring template code 132.</summary>
+    public static string ResolveBankAccount()
+        => ResolveSettlementAccount("132",
+            "bank", "banks", "bank account",
+            "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641");
+
+    private static string ResolveSettlementAccount(string preferredCode, params string[] nameTerms)
+    {
+        try
+        {
+            var postable = LoadAll()
+                .Where(account =>
+                    string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var preferred = postable.FirstOrDefault(account =>
+                string.Equals(account.Code, preferredCode, StringComparison.OrdinalIgnoreCase));
+            if (preferred is not null)
+                return FormatAccountDisplay(preferred);
+
+            var matches = postable.Where(account =>
+                nameTerms.Any(term =>
+                    account.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    account.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+
+            var defaults = matches.Where(account => account.IsDefault).ToList();
+            var selected = defaults.Count == 1
+                ? defaults[0]
+                : matches.Count == 1 ? matches[0] : null;
+            return FormatAccountDisplay(selected);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "AccRepo.ResolveSettlementAccount");
+            return string.Empty;
+        }
+    }
     /// <summary>Account codes used as closing targets
     /// (chart_of_accounts.closing_account_id) — the accounts the
     /// ShowClosingAccounts display option governs.</summary>
@@ -561,9 +620,17 @@ internal static class AccRepo
         try
         {
             var needle = LookupSearch.Normalize(text);
+            var displayCode = text.Split(new[] { " - " }, 2, StringSplitOptions.None)[0].Trim();
             var postable = LoadAll()
                 .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
                 .ToList();
+
+            var exactByDisplayCode = postable.Where(a =>
+                string.Equals(a.Code, displayCode, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (exactByDisplayCode.Count == 1)
+                return new AccountMatch(AccountMatchKind.Exact, exactByDisplayCode[0], 1);
+            if (exactByDisplayCode.Count > 1)
+                return new AccountMatch(AccountMatchKind.Ambiguous, null, exactByDisplayCode.Count);
 
             var exact = postable.Where(a =>
                 LookupSearch.Normalize(a.Code) == needle
