@@ -152,7 +152,7 @@ public sealed class UsrPref
  // Display
  // ================================================================
 
- public double FontSize { get; set; } = 13;
+ public double FontSize { get; set; } = 11;
 
  /// <summary>Program font family (Options -> Font). Empty = the
  /// theme default (ApplicationFontFamily resource). Consumed by
@@ -163,7 +163,7 @@ public sealed class UsrPref
 
  public bool CompactMode { get; set; }
 
- public bool ShowToolBar { get; set; } = true;
+ public bool ShowToolBar { get; set; }
 
  public bool ShowStatusBar { get; set; } = true;
 
@@ -358,7 +358,7 @@ public sealed class UsrPref
  /// (see the migration there).</summary>
  public int PrefsVersion { get; set; }
 
- private const int CurrentPrefsVersion = 2;
+ private const int CurrentPrefsVersion = 4;
 
  /// <summary>Open the most recent company directly at startup
  /// instead of waiting for a pick in the company window
@@ -497,14 +497,18 @@ public sealed class UsrPref
  AutoOpenLastCompany = false;
  }
 
- // Version 2 restores the main-window quick-access bar: it is
- // part of the shell (previous MWin versions always showed it),
- // so stored files that hid it migrate back to shown once.
- // The Options ShowToolBar checkbox still governs it afterwards.
- if (PrefsVersion < CurrentPrefsVersion)
+ // Version 3 makes the quick-access strip opt-in by default.
+ // Preserve the user's choice in files already migrated to v3 or later.
+ if (PrefsVersion < 3)
+     ShowToolBar = false;
+
+ // Version 4 aligns the legacy default font with the shared 11pt theme.
+ // Keep explicit font choices and the user's draggable recycle-bin position.
+ if (PrefsVersion < 4)
  {
- ShowToolBar = true;
- PrefsVersion = CurrentPrefsVersion;
+     if (Math.Abs(FontSize - 13d) < 0.01)
+         FontSize = 11;
+     PrefsVersion = CurrentPrefsVersion;
  }
 
  // Language — must be a bare supported code (ar/en/fr/tr).
