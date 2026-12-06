@@ -4176,7 +4176,8 @@ public static class InvRepo
             if (string.IsNullOrWhiteSpace(text))
                 return null;
             var needle = text.Trim();
-            var displayCode = needle.Split(new[] { " - " }, 2, StringSplitOptions.None)[0].Trim();
+            var separatorIndex = needle.IndexOf(" - ", StringComparison.Ordinal);
+            var displayCode = separatorIndex >= 0 ? needle[..separatorIndex].Trim() : needle;
             var postable = DatabaseRuntime.IsPostgreSql() ? "is_postable = TRUE" : "is_postable = 1";
             var active = DatabaseRuntime.IsPostgreSql() ? "is_active = TRUE" : "is_active = 1";
             var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
