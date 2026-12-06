@@ -574,9 +574,14 @@ internal static class AccRepo
             if (preferred is not null)
                 return preferred;
 
-            var localized = AppHost.Localization.GetString(
-                resourceKey, "ar", aliases.FirstOrDefault() ?? preferredCode);
-            var terms = aliases.Append(localized)
+            var localized = new[]
+            {
+                AppHost.Localization.GetString(resourceKey, "ar", aliases.FirstOrDefault() ?? preferredCode),
+                AppHost.Localization.GetString("POS.Cash", "ar", "Cash"),
+                AppHost.Localization.GetString("Invoice.PaymentCash", "ar", "Cash"),
+                AppHost.Localization.GetString("Banks.Title", "ar", "Bank")
+            };
+            var terms = aliases.Concat(localized)
                 .Where(term => !string.IsNullOrWhiteSpace(term))
                 .Select(LookupSearch.Normalize)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
