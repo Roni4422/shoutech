@@ -929,22 +929,6 @@
                 <StatusBarItem x:Name="BackupAlertStatusItem" Visibility="Collapsed">
                     <TextBlock x:Name="BackupAlertText" FontWeight="SemiBold"/>
                 </StatusBarItem>
-                <StatusBarItem x:Name="BinStatusItem"
-                               local:FlowAlign.AlignStart="True"
-                               HorizontalContentAlignment="{DynamicResource FieldContentAlignment}">
-                    <Button x:Name="RecycleBinButton"
-                            Style="{StaticResource RecycleBinIconButtonStyle}"
-                            ToolTip="Archive bin"
-                            Width="36"
-                            Height="30"
-                            Margin="6,0,8,0"
-                            Click="OnRecycleBinClick">
-                        <Image Width="24" Height="24"
-                               Stretch="Uniform"
-                               RenderOptions.BitmapScalingMode="HighQuality"
-                               Source="pack://application:,,,/Resources/Ico/ArchiveBin.png"/>
-                    </Button>
-                </StatusBarItem>
                             </StatusBar>
 
             <!-- Archive bin: LTR Canvas so RTL shell does not mirror screen sides -->
@@ -967,10 +951,10 @@
                         PreviewMouseMove="RecycleBin_PreviewMouseMove"
                         PreviewMouseLeftButtonUp="RecycleBin_PreviewMouseLeftButtonUp"
                         Click="OnRecycleBinClick">
-                    <Grid Width="120" Height="130">
-                        <Image Width="130"
-                               Height="130"
-                               VerticalAlignment="Top"
+                    <Grid Width="120" Height="130" ClipToBounds="False">
+                        <Image Width="112"
+                               Height="112"
+                               VerticalAlignment="Center"
                                HorizontalAlignment="Center"
                                Stretch="Uniform"
                                RenderOptions.BitmapScalingMode="HighQuality"
