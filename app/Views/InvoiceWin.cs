@@ -185,6 +185,26 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// against stock cost — sales invoices and quotations.</summary>
     private bool MarginApplies => _doc.Kind is InvDocKind.SalesInvoice or InvDocKind.Quotation;
 
+    internal static IReadOnlyList<MatUnitRow> ReadMaterialUnitRows(MatRepo.MatRec material)
+    {
+        if (string.IsNullOrWhiteSpace(material.UnitsJson))
+            return Array.Empty<MatUnitRow>();
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<MatUnitRow>>(material.UnitsJson)
+                ?? new List<MatUnitRow>();
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.NonFatalInternalFailure,
+                ex,
+                "InvoiceWin.ReadMaterialUnitRows");
+            return Array.Empty<MatUnitRow>();
+        }
+    }
+
     public InvoiceWin() : this(InvDocKind.SalesInvoice) { }
 
     public InvoiceWin(InvDocKind kind)
