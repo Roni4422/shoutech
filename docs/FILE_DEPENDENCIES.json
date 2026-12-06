@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "31859628b901bef18073935759f3196917c0f311",
+  "generated_from_commit": "d8f82f52e658a8b07efd319d34b8c35ee4509786",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2335,10 +2335,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 106984,
-      "lines": 2603,
-      "sha256": "12dee6b90319d8520caffd848df78209261bc56ac95d4fb456908fb3a4211b72",
-      "git_blob": "2b141e5e29249b496fd77c8e1eea97c96bf1ec92",
+      "bytes": 106861,
+      "lines": 2601,
+      "sha256": "b9d88d1aa5902ad16f75696f603b4bd85faa047bb6bdbcbf154b04af2953529f",
+      "git_blob": "30e416e6da39b7893f001ef804dab388b69d8e5b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -2425,10 +2425,10 @@
     },
     {
       "path": "app/Views/MtDrW.xaml.cs",
-      "bytes": 54656,
+      "bytes": 54657,
       "lines": 1678,
-      "sha256": "b1ed0fdcf7db9f763a51644ae90975d8a9d1cae5faabf17f07af51b52687f61b",
-      "git_blob": "90e1bb52df67ba33b2c5c4cb91c638ec3cee8677",
+      "sha256": "f11bb19971e713cc48a789411edd6553f7923664431c4436989f0d9c94bc948c",
+      "git_blob": "0d8a85858f9b97078e53c198196340d9886c37b9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "One node of the material directory tree (owner grid spec item 6): a group (category) node carries child groups and materials; a material node is a leaf. IsExpanded binds two-way to the TreeViewItem so the template can swap the folder glyph "
@@ -3907,8 +3907,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 653288,
       "lines": 15285,
-      "sha256": "d3c07a9346bec147bc56afeff859cde9ddc9d8feee346ee996b646d83b8502e5",
-      "git_blob": "61730b9e738f0fcd8c93adef36474b640edb6036",
+      "sha256": "9aa4bd3a0293eb93f9d7f5827ed81619c68f5900da9fd42d28d9e8f5595afa98",
+      "git_blob": "97ae6a01dd42fa8ef020cb59165b10912f08736d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3927,8 +3927,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 226163,
       "lines": 888,
-      "sha256": "cc15c05191920e50fd611ecbf45992862f1f1be0d04cb86f28ee89735f8acb96",
-      "git_blob": "06587789398805f3df56d463f89f6f0e0ecfd6f7",
+      "sha256": "cb9a23470ce4f7aa69cfe6a890ae78104936beae6bf1dc62b62e10661314513c",
+      "git_blob": "130a14d33e1f3100a86f7bcbfb8c59cd3ea812a0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
