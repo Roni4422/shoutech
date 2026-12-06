@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
@@ -68,7 +68,7 @@ public static class RptQuery
         DocSchema.Ensure();
         var sql = """
             SELECT a.account_code AS Code,
-                   COALESCE(a.name, a.account_name) AS Name,
+                   COALESCE(a.name_ar, a.account_name) AS Name,
                    a.account_name AS NameEn,
                    COALESCE(SUM(m.opening), 0) AS Opening,
                    COALESCE(SUM(m.debit), 0) AS Debit,
@@ -93,7 +93,7 @@ public static class RptQuery
                 WHERE jc.company_code = $company AND j.status IN (1, 2) AND j.entry_date < $to
             ) m ON m.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-            GROUP BY a.account_id, a.account_code, a.name, a.account_name
+            GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name
             ORDER BY a.account_code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
@@ -121,7 +121,7 @@ public static class RptQuery
             SELECT Code, Type, Name, NameEn, Amount FROM (
                 SELECT a.account_code AS Code,
                        a.account_type AS Type,
-                       COALESCE(a.name, a.account_name) AS Name,
+                       COALESCE(a.name_ar, a.account_name) AS Name,
                        a.account_name AS NameEn,
                        CASE WHEN a.account_type IN ('LIABILITY', 'EQUITY')
                             THEN SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0))
@@ -139,7 +139,7 @@ public static class RptQuery
                   AND j.status IN (1, 2)
                   AND j.entry_date < $to
                   AND a.account_type IN ('ASSET', 'LIABILITY', 'EQUITY')
-                GROUP BY a.account_id, a.account_code, a.name, a.account_name, a.account_type
+                GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type
                 UNION ALL
                 SELECT 'EARNINGS' AS Code,
                        'EQUITY' AS Type,
@@ -177,7 +177,7 @@ public static class RptQuery
             SELECT a.account_code AS Code,
                    a.account_type AS Type,
                    COALESCE(p.account_code, '') AS ParentCode,
-                   COALESCE(a.name, a.account_name) AS Name,
+                   COALESCE(a.name_ar, a.account_name) AS Name,
                    a.account_name AS NameEn,
                    CASE WHEN a.account_type = 'REVENUE'
                         THEN SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0))
@@ -204,7 +204,7 @@ public static class RptQuery
                     AND child.parent_account_id = a.account_id
                     AND CAST(child.is_deleted AS TEXT) IN ('0', 'false')
               )
-            GROUP BY a.account_id, a.account_code, a.name, a.account_name, a.account_type, p.account_code
+            GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type, p.account_code
             HAVING ABS(SUM(COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0))) > 0.0001
             ORDER BY a.account_code;
             """;
@@ -532,7 +532,7 @@ public static class RptQuery
         // the English name with the Arabic name as fallback (RP-5).
         const string sql = """
             SELECT c.code AS Code,
-                   COALESCE(NULLIF(c.name_en, ''), c.name, '') AS Name,
+                   COALESCE(NULLIF(c.name_en, ''), c.name_ar, '') AS Name,
                    COALESCE(c.name_en, '') AS NameEn,
                    COALESCE(c.phone, '') AS Phone,
                    COALESCE(bal.balance, 0) AS Balance,
@@ -559,7 +559,7 @@ public static class RptQuery
         // pre-unification report printed payables negative).
         const string sql = """
             SELECT s.code AS Code,
-                   COALESCE(NULLIF(s.name_en, ''), s.name, '') AS Name,
+                   COALESCE(NULLIF(s.name_en, ''), s.name_ar, '') AS Name,
                    COALESCE(s.name_en, '') AS NameEn,
                    COALESCE(s.phone, '') AS Phone,
                    COALESCE(bal.balance, 0) AS Balance
@@ -585,7 +585,7 @@ public static class RptQuery
                    d.doc_no AS DocNo,
                    d.doc_kind AS Kind,
                    COALESCE(c.code, '') AS PartyCode,
-                   COALESCE(NULLIF(c.name_en, ''), c.name, d.party_name) AS PartyName,
+                   COALESCE(NULLIF(c.name_en, ''), c.name_ar, d.party_name) AS PartyName,
                    COALESCE(d.subtotal, 0) AS Subtotal,
                    COALESCE(d.tax_amount, 0) AS Tax,
                    COALESCE(d.grand_total, 0) AS Total,
@@ -616,7 +616,7 @@ public static class RptQuery
                    d.doc_no AS DocNo,
                    d.doc_kind AS Kind,
                    COALESCE(s.code, '') AS PartyCode,
-                   COALESCE(NULLIF(s.name_en, ''), s.name, d.party_name) AS PartyName,
+                   COALESCE(NULLIF(s.name_en, ''), s.name_ar, d.party_name) AS PartyName,
                    COALESCE(d.subtotal, 0) AS Subtotal,
                    COALESCE(d.tax_amount, 0) AS Tax,
                    COALESCE(d.grand_total, 0) AS Total,
@@ -649,7 +649,7 @@ public static class RptQuery
         const string sql = """
             WITH supplier_ledger AS (
                 SELECT p.code AS SupplierCode,
-                       COALESCE(NULLIF(p.name_en, ''), p.name, '') AS SupplierName,
+                       COALESCE(NULLIF(p.name_en, ''), p.name_ar, '') AS SupplierName,
                        l.ledger_id AS LedgerId,
                        l.entry_date AS EntryDate,
                        COALESCE(l.doc_no, '') AS DocumentNo,
@@ -702,7 +702,7 @@ public static class RptQuery
         const string sql = """
             WITH customer_ledger AS (
                 SELECT p.code AS CustomerCode,
-                       COALESCE(NULLIF(p.name_en, ''), p.name, '') AS CustomerName,
+                       COALESCE(NULLIF(p.name_en, ''), p.name_ar, '') AS CustomerName,
                        l.ledger_id AS LedgerId,
                        l.entry_date AS EntryDate,
                        COALESCE(l.doc_no, '') AS DocumentNo,
@@ -749,7 +749,7 @@ public static class RptQuery
             SELECT r.doc_date AS ReceiptDate,
                    r.doc_no AS ReceiptNo,
                    po.doc_no AS PurchaseOrderNo,
-                   COALESCE(NULLIF(s.name_en, ''), s.name, r.party_name, '') AS SupplierName,
+                   COALESCE(NULLIF(s.name_en, ''), s.name_ar, r.party_name, '') AS SupplierName,
                    COALESCE(l.material_code, '') AS MaterialCode,
                    l.description AS Description,
                    l.qty AS ReceivedQty,
@@ -1167,7 +1167,7 @@ public static class RptQuery
             SELECT d.doc_no AS InvoiceNo,
                    d.doc_date AS InvoiceDate,
                    COALESCE(s.code, '') AS SupplierCode,
-                   COALESCE(NULLIF(s.name_en, ''), s.name, d.party_name, '') AS SupplierName,
+                   COALESCE(NULLIF(s.name_en, ''), s.name_ar, d.party_name, '') AS SupplierName,
                    COALESCE(d.currency_code, '') AS CurrencyCode,
                    COALESCE(d.grand_total, 0) AS InvoiceAmount,
                    COALESCE(d.grand_total, 0) * COALESCE(NULLIF(d.exchange_rate, 0), 1) AS InvoiceBaseAmount,
@@ -1238,7 +1238,7 @@ public static class RptQuery
             : $"(julianday($asOf) - julianday({ageBasis}))";
         var sql = $"""
             SELECT p.code AS Code,
-                   COALESCE(NULLIF(p.name_en, ''), p.name, '') AS Name,
+                   COALESCE(NULLIF(p.name_en, ''), p.name_ar, '') AS Name,
                    COALESCE(SUM(CASE WHEN {ageDays} <= 30 THEN {amount} ELSE 0 END), 0) AS Bucket0_30,
                    COALESCE(SUM(CASE WHEN {ageDays} > 30 AND {ageDays} <= 60 THEN {amount} ELSE 0 END), 0) AS Bucket31_60,
                    COALESCE(SUM(CASE WHEN {ageDays} > 60 AND {ageDays} <= 90 THEN {amount} ELSE 0 END), 0) AS Bucket61_90,
@@ -1251,7 +1251,7 @@ public static class RptQuery
             LEFT JOIN {docTable} d
               ON d.doc_id = l.doc_id
             WHERE p.company_id = $company AND p.kind = $pk AND CAST(p.is_deleted AS TEXT) IN ('0', 'false') AND CAST(p.is_active AS TEXT) IN ('1', 'true')
-            GROUP BY p.code, p.name_en, p.name
+            GROUP BY p.code, p.name_en, p.name_ar
             HAVING ABS(COALESCE(SUM({amount}), 0)) > 0.0001
             ORDER BY p.code;
             """;
@@ -1282,7 +1282,7 @@ public static class RptQuery
                    d.doc_date AS InvoiceDate,
                    COALESCE(d.due_date, d.doc_date) AS DueDate,
                    COALESCE(s.code, '') AS SupplierCode,
-                   COALESCE(NULLIF(s.name_en, ''), s.name, d.party_name, '') AS SupplierName,
+                   COALESCE(NULLIF(s.name_en, ''), s.name_ar, d.party_name, '') AS SupplierName,
                    COALESCE(d.currency_code, '') AS CurrencyCode,
                    COALESCE(d.grand_total, 0) - COALESCE(d.paid_amount, 0) AS OpenAmount,
                    (COALESCE(d.grand_total, 0) - COALESCE(d.paid_amount, 0))
@@ -1444,15 +1444,15 @@ public static class RptQuery
             if (values.Length >= 4)
             {
                 var code = Convert.ToString(values[1], CultureInfo.InvariantCulture) ?? "";
-                var primaryName = Convert.ToString(values[2], CultureInfo.InvariantCulture) ?? "";
+                var nameAr = Convert.ToString(values[2], CultureInfo.InvariantCulture) ?? "";
                 var nameEn = Convert.ToString(values[3], CultureInfo.InvariantCulture) ?? "";
-                var displayName = string.Equals(App.CurrentLanguageCode, "en", StringComparison.OrdinalIgnoreCase)
-                    && !string.IsNullOrWhiteSpace(nameEn)
-                    ? nameEn
-                    : (string.IsNullOrWhiteSpace(primaryName) ? nameEn : primaryName);
+                var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                    || string.IsNullOrWhiteSpace(nameEn)
+                    ? nameAr
+                    : nameEn;
                 list.Add(new(
                     Convert.ToString(values[0], CultureInfo.InvariantCulture) ?? "",
-                    $"{code} — {displayName}"));
+                    $"{code} — {name}"));
             }
         }
         return list;
@@ -2019,7 +2019,7 @@ public static class RptQuery
         DocSchema.Ensure();
         var sql = PgBoolFix("""
             SELECT a.account_code AS AccountCode,
-                   a.name AS AccountName,
+                   a.name_ar AS AccountName,
                    COALESCE(NULLIF(l.cost_center, ''), '-') AS CostCenter,
                    COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Debit,
                    COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) AS Credit,
@@ -2030,7 +2030,7 @@ public static class RptQuery
             INNER JOIN companies co ON co.company_id = j.company_id
             WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY a.account_code, a.name, COALESCE(NULLIF(l.cost_center, ''), '-')
+            GROUP BY a.account_code, a.name_ar, COALESCE(NULLIF(l.cost_center, ''), '-')
             ORDER BY CostCenter, AccountCode;
             """);
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
@@ -2127,7 +2127,7 @@ public static class RptQuery
         DocSchema.Ensure();
         var sql = PgBoolFix("""
             SELECT a.account_code AS AccountCode,
-                   a.name AS AccountName,
+                   a.name_ar AS AccountName,
                    substr(CAST(j.entry_date AS TEXT), 1, 7) AS Month,
                    COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Debit,
                    COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) AS Credit,
@@ -2138,7 +2138,7 @@ public static class RptQuery
             INNER JOIN companies co ON co.company_id = j.company_id
             WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY a.account_code, a.name, substr(CAST(j.entry_date AS TEXT), 1, 7)
+            GROUP BY a.account_code, a.name_ar, substr(CAST(j.entry_date AS TEXT), 1, 7)
             ORDER BY AccountCode, Month;
             """);
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
@@ -2245,7 +2245,7 @@ public static class RptQuery
         var cutoff = FmtDate(DateTime.Today.AddDays(-Math.Max(0, days)));
         var sql = PgBoolFix("""
             SELECT a.account_code AS AccountCode,
-                   COALESCE(a.name, a.account_name) AS AccountName,
+                   COALESCE(a.name_ar, a.account_name) AS AccountName,
                    COALESCE(SUM(m.debit), 0) AS Debit,
                    COALESCE(SUM(m.credit), 0) AS Credit,
                    COALESCE(SUM(m.debit - m.credit), 0) AS Balance,
@@ -2259,7 +2259,7 @@ public static class RptQuery
                 WHERE j.status = 1
             ) m ON m.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-            GROUP BY a.account_id, a.account_code, a.name, a.account_name
+            GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name
             HAVING ABS(COALESCE(SUM(m.debit - m.credit), 0)) > 0.0001
               AND COALESCE(MAX(m.entry_date), '0001-01-01') < $cutoff
             ORDER BY a.account_code;
@@ -2273,7 +2273,7 @@ public static class RptQuery
         DocSchema.Ensure();
         const string sql = """
             SELECT COALESCE(c.code, CAST(pl.party_id AS TEXT)) AS PartyCode,
-                   COALESCE(NULLIF(c.name_en, ''), c.name, '') AS PartyName,
+                   COALESCE(NULLIF(c.name_en, ''), c.name_ar, '') AS PartyName,
                    COALESCE(SUM(COALESCE(pl.base_debit, pl.debit)), 0) AS Invoiced,
                    COALESCE(SUM(COALESCE(pl.base_credit, pl.credit)), 0) AS Collected,
                    COALESCE(SUM(COALESCE(pl.base_debit, pl.debit) - COALESCE(pl.base_credit, pl.credit)), 0) AS Balance,
@@ -2281,7 +2281,7 @@ public static class RptQuery
             FROM party_ledger pl
             LEFT JOIN parties c ON c.ledger_id = pl.party_id AND c.company_id = pl.company_id AND c.kind = 'C'
             WHERE pl.company_id = $company AND pl.party_kind = 'C'
-            GROUP BY pl.party_id, c.code, c.name_en, c.name
+            GROUP BY pl.party_id, c.code, c.name_en, c.name_ar
             HAVING ABS(COALESCE(SUM(COALESCE(pl.base_debit, pl.debit)), 0)) > 0.0001
             ORDER BY PartyCode;
             """;
@@ -2294,7 +2294,7 @@ public static class RptQuery
         DocSchema.Ensure();
         var sql = PgBoolFix("""
             SELECT a.account_code AS AccountCode,
-                   a.name AS AccountName,
+                   a.name_ar AS AccountName,
                    COALESCE(SUM(CASE WHEN j.entry_date >= $f1 AND j.entry_date <= $t1 THEN COALESCE(l.base_debit, l.debit) ELSE 0 END), 0) AS Debit1,
                    COALESCE(SUM(CASE WHEN j.entry_date >= $f1 AND j.entry_date <= $t1 THEN COALESCE(l.base_credit, l.credit) ELSE 0 END), 0) AS Credit1,
                    COALESCE(SUM(CASE WHEN j.entry_date >= $f1 AND j.entry_date <= $t1 THEN COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit) ELSE 0 END), 0) AS Balance1,
@@ -2309,7 +2309,7 @@ public static class RptQuery
             INNER JOIN companies co ON co.company_id = j.company_id
             WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND ((j.entry_date >= $f1 AND j.entry_date <= $t1) OR (j.entry_date >= $f2 AND j.entry_date <= $t2))
-            GROUP BY a.account_code, a.name
+            GROUP BY a.account_code, a.name_ar
             ORDER BY AccountCode;
             """);
         return await QueryAsync(sql, ct, ("$company", Company),
@@ -2482,7 +2482,7 @@ public static class RptQuery
         DocSchema.Ensure();
         const string sql = """
             SELECT COALESCE(c.code, CAST(pl.party_id AS TEXT)) AS PartyCode,
-                   COALESCE(NULLIF(c.name_en, ''), c.name, '') AS PartyName,
+                   COALESCE(NULLIF(c.name_en, ''), c.name_ar, '') AS PartyName,
                    COALESCE(c.phone, '') AS Phone,
                    COALESCE(SUM(COALESCE(pl.base_debit, pl.debit)), 0) AS Invoiced,
                    COALESCE(SUM(COALESCE(pl.base_credit, pl.credit)), 0) AS Collected,
@@ -2491,7 +2491,7 @@ public static class RptQuery
             FROM party_ledger pl
             LEFT JOIN parties c ON c.ledger_id = pl.party_id AND c.company_id = pl.company_id AND c.kind = 'C'
             WHERE pl.company_id = $company AND pl.party_kind = 'C'
-            GROUP BY pl.party_id, c.code, c.name_en, c.name, c.phone
+            GROUP BY pl.party_id, c.code, c.name_en, c.name_ar, c.phone
             HAVING COALESCE(SUM(COALESCE(pl.base_debit, pl.debit) - COALESCE(pl.base_credit, pl.credit)), 0) > 0.0001
             ORDER BY OldestDate, Balance DESC;
             """;
@@ -2508,7 +2508,7 @@ public static class RptQuery
         DocSchema.Ensure();
         const string sql = """
             SELECT t.owner_code AS PartyCode,
-                   COALESCE(NULLIF(c.name_en, ''), c.name, t.owner_code) AS PartyName,
+                   COALESCE(NULLIF(c.name_en, ''), c.name_ar, t.owner_code) AS PartyName,
                    COALESCE(SUM(t.target_amount), 0) AS Target,
                    COALESCE((SELECT SUM(d.grand_total) FROM sales_documents d
                      WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
@@ -2518,7 +2518,7 @@ public static class RptQuery
             LEFT JOIN parties c ON c.company_id = t.company_id AND c.kind = 'C' AND c.code = t.owner_code
             WHERE t.company_id = $company AND t.owner_kind = 'PARTY'
               AND t.period_start >= $from AND t.period_start <= $to
-            GROUP BY t.owner_code, c.name_en, c.name
+            GROUP BY t.owner_code, c.name_en, c.name_ar
             UNION ALL
             SELECT d.party_code, COALESCE(MAX(d.party_name), d.party_code), 0,
                    COALESCE(SUM(d.grand_total), 0)
@@ -2612,7 +2612,7 @@ public static class RptQuery
                    COALESCE(d.party_code, '') AS PartyCode,
                    COALESCE(d.party_name, '') AS PartyName,
                    COALESCE(d.return_reason_code, '') AS ReasonCode,
-                   COALESCE(NULLIF(r.name_en, ''), r.name, d.return_reason_code, '') AS ReasonName,
+                   COALESCE(NULLIF(r.name_en, ''), r.name_ar, d.return_reason_code, '') AS ReasonName,
                    COALESCE(d.subtotal, 0) AS Subtotal,
                    COALESCE(d.tax_amount, 0) AS Tax,
                    COALESCE(d.grand_total, 0) AS Total,
@@ -2696,7 +2696,7 @@ public static class RptQuery
         DocSchema.Ensure();
         const string sql = """
             SELECT p.code AS PartyCode,
-                   COALESCE(NULLIF(p.name_en, ''), p.name, '') AS PartyName,
+                   COALESCE(NULLIF(p.name_en, ''), p.name_ar, '') AS PartyName,
                    substr(CAST(p.created_at AS TEXT), 1, 10) AS CreatedDate,
                    COALESCE(p.created_by, '') AS CreatedBy
             FROM parties p
@@ -2959,7 +2959,7 @@ public static class RptQuery
         DocSchema.Ensure();
         var sql = PgBoolFix("""
             SELECT a.account_code AS AccountCode,
-                   a.name AS AccountName,
+                   a.name_ar AS AccountName,
                    COALESCE(SUM(l.debit), 0) AS Debit,
                    COALESCE(SUM(l.credit), 0) AS Credit,
                    COALESCE(SUM(l.debit - l.credit), 0) AS Balance
@@ -2973,7 +2973,7 @@ public static class RptQuery
                 WHERE j.status = 1
             ) l ON l.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-            GROUP BY a.account_code, a.name
+            GROUP BY a.account_code, a.name_ar
             ORDER BY a.account_code;
             """);
         return await QueryAsync(sql, ct, ("$company", Company));
@@ -2985,7 +2985,7 @@ public static class RptQuery
         DocSchema.Ensure();
         var sql = PgBoolFix($"""
             SELECT a.account_code AS AccountCode,
-                   a.name AS AccountName,
+                   a.name_ar AS AccountName,
                    COALESCE(SUM(l.debit), 0) AS Debit,
                    COALESCE(SUM(l.credit), 0) AS Credit,
                    COALESCE(SUM(l.debit - l.credit), 0) AS Balance
@@ -2998,7 +2998,7 @@ public static class RptQuery
                 WHERE j.status = 1
             ) l ON l.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {BankAccountSql}
-            GROUP BY a.account_code, a.name
+            GROUP BY a.account_code, a.name_ar
             ORDER BY a.account_code;
             """);
         return await QueryAsync(sql, ct, ("$company", Company));
@@ -3087,8 +3087,8 @@ public static class RptQuery
     {
         DocSchema.Ensure();
         var sql = PgBoolFix("""
-            SELECT COALESCE(NULLIF(s.name_en, ''), s.name, '') AS Stage,
-                   COALESCE(s.name, '') AS StageAr,
+            SELECT COALESCE(NULLIF(s.name_en, ''), s.name_ar, '') AS Stage,
+                   COALESCE(s.name_ar, '') AS StageAr,
                    COUNT(o.opp_id) AS OppCount,
                    COALESCE(SUM(COALESCE(o.expected_amount, 0)), 0) AS RawTotal,
                    COALESCE(SUM(COALESCE(o.expected_amount, 0) * COALESCE(o.probability, 0) / 100.0), 0) AS WeightedTotal
@@ -3097,7 +3097,7 @@ public static class RptQuery
               ON o.company_id = s.company_id AND o.stage_id = s.stage_id AND CAST(o.is_deleted AS TEXT) IN ('0', 'false')
              AND CAST(o.expected_close_date AS TEXT) >= $from AND CAST(o.expected_close_date AS TEXT) <= $to
             WHERE s.company_id = $company AND CAST(s.is_deleted AS TEXT) IN ('0', 'false') AND CAST(s.is_active AS TEXT) IN ('1', 'true') AND s.stage_type = 'Open'
-            GROUP BY s.stage_id, s.name_en, s.name, s.sequence
+            GROUP BY s.stage_id, s.name_en, s.name_ar, s.sequence
             ORDER BY s.sequence;
             """);
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
@@ -3183,8 +3183,8 @@ public static class RptQuery
         DocSchema.Ensure();
         var sql = PgBoolFix("""
             SELECT o.title AS Title,
-                   COALESCE(NULLIF(p.name_en, ''), p.name, '') AS PartyName,
-                   COALESCE(p.name, '') AS PartyName,
+                   COALESCE(NULLIF(p.name_en, ''), p.name_ar, '') AS PartyName,
+                   COALESCE(p.name_ar, '') AS PartyNameAr,
                    COALESCE(o.expected_amount, 0) AS Amount,
                    o.expected_close_date AS ExpectedClose,
                    act.LastActivity AS LastActivity,

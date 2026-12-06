@@ -1,4 +1,4 @@
-// ========================================================================
+﻿// ========================================================================
 // FILE: Services/Accounting.cs
 // PROJECT: SHOUTECH ERP — Accounting (COA + journal service)
 // Merged: IAccServ + AccServ + AccRepo
@@ -366,7 +366,7 @@ internal static class AccRepo
 
     private static string SelectColumnsSql() => $"""
         SELECT CAST(a.account_id AS TEXT), a.account_code, p.account_code,
-               COALESCE(a.name, a.account_name), a.account_name,
+               COALESCE(a.name_ar, a.account_name), a.account_name,
                CASE WHEN a.is_postable THEN 'Postable' ELSE 'Summary' END,
                CASE WHEN a.is_active THEN 'Active' ELSE 'Disabled' END,
                a.risk, a.cost_center_mode, a.allow_reconcile,
@@ -390,71 +390,6 @@ internal static class AccRepo
         ) bal ON bal.aid = a.account_id
         """ + Environment.NewLine;
 
-    private static void RepairMissingParentLinks(DbConnection connection, string companyGuid)
-    {
-        using var transaction = connection.BeginTransaction();
-        var accounts = new List<(string Id, string Code, bool MissingParent)>();
-        using (var select = connection.CreateCommand())
-        {
-            select.Transaction = transaction;
-            select.CommandText = $"""
-                SELECT CAST(account_id AS TEXT), account_code, parent_account_id IS NULL
-                FROM chart_of_accounts
-                WHERE company_id=$company AND is_deleted={FalseLiteral}
-                ORDER BY LENGTH(account_code), account_code;
-                """;
-            Add(select, "$company", CompanyValue(companyGuid));
-            using var reader = select.ExecuteReader();
-            while (reader.Read())
-                accounts.Add((Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!, reader.GetString(1), Convert.ToBoolean(reader.GetValue(2), CultureInfo.InvariantCulture)));
-        }
-
-        var byCode = accounts.ToDictionary(x => x.Code, x => x.Id, StringComparer.OrdinalIgnoreCase);
-        foreach (var account in accounts.Where(x => x.MissingParent))
-        {
-            var parent = byCode.Keys
-                .Where(code => code.Length < account.Code.Length &&
-                    account.Code.StartsWith(code, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(code => code.Length)
-                .FirstOrDefault();
-            if (parent is null)
-                continue;
-
-            using var update = connection.CreateCommand();
-            update.Transaction = transaction;
-            update.CommandText = $"""
-                UPDATE chart_of_accounts
-                SET parent_account_id=$parent, updated_at=CURRENT_TIMESTAMP
-                WHERE account_id=$id AND company_id=$company
-                  AND parent_account_id IS NULL AND is_deleted={FalseLiteral};
-                """;
-            Add(update, "$parent", AccountValue(byCode[parent]));
-            Add(update, "$id", AccountValue(account.Id));
-            Add(update, "$company", CompanyValue(companyGuid));
-            update.ExecuteNonQuery();
-        }
-
-        using (var promote = connection.CreateCommand())
-        {
-            promote.Transaction = transaction;
-            promote.CommandText = $"""
-                UPDATE chart_of_accounts AS parent
-                SET is_postable={FalseLiteral}, updated_at=CURRENT_TIMESTAMP
-                WHERE parent.company_id=$company AND parent.is_deleted={FalseLiteral}
-                  AND parent.is_postable <> {FalseLiteral}
-                  AND EXISTS (
-                      SELECT 1 FROM chart_of_accounts child
-                      WHERE child.company_id=parent.company_id
-                        AND child.parent_account_id=parent.account_id
-                        AND child.is_deleted={FalseLiteral});
-                """;
-            Add(promote, "$company", CompanyValue(companyGuid));
-            promote.ExecuteNonQuery();
-        }
-
-        transaction.Commit();
-    }
-
     public static List<AccRec> LoadAll()
     {
         var cs = DatabaseRuntime.GetConnectionString();
@@ -468,7 +403,6 @@ internal static class AccRepo
             ORDER BY a.account_code;
             """;
         Add(command, "$company", CompanyValue(companyGuid));
-        RepairMissingParentLinks(connection, companyGuid);
         using var reader = command.ExecuteReader();
         var result = new List<AccRec>();
         while (reader.Read())
@@ -706,23 +640,6 @@ internal static class AccRepo
 
             var parentId = ResolveParentId(connection, transaction, companyGuid, value.ParentCode, current?.Id);
             var closingId = ResolveParentId(connection, transaction, companyGuid, value.ClosingCode, current?.Id);
-
-            if (current is not null && HasChildrenOnConnection(connection, transaction, current.Id))
-                value = value with { PostingMode = "Summary" };
-
-            if (parentId is not null)
-            {
-                using var promoteParent = connection.CreateCommand();
-                promoteParent.Transaction = transaction;
-                promoteParent.CommandText = $"""
-                    UPDATE chart_of_accounts
-                    SET is_postable={FalseLiteral}, updated_at=CURRENT_TIMESTAMP
-                    WHERE company_id=$company AND account_id=$parent AND is_deleted={FalseLiteral};
-                    """;
-                Add(promoteParent, "$company", CompanyValue(companyGuid));
-                Add(promoteParent, "$parent", AccountValue(parentId));
-                promoteParent.ExecuteNonQuery();
-            }
 
             if (current is null)
             {
@@ -1168,7 +1085,7 @@ internal static class AccRepo
     }
 
     private static string InsertSql() => $"""
-        INSERT INTO chart_of_accounts(account_id,company_id,account_code,account_name,name,account_type,
+        INSERT INTO chart_of_accounts(account_id,company_id,account_code,account_name,name_ar,account_type,
             parent_account_id,is_postable,is_active,is_deleted,risk,cost_center_mode,
             allow_reconcile,taxable,foreign_currency,cost_required,budget,is_default,tax_rate,description,
             closing_account_id,warning_side,account_side,estimated_budget,currency_code,exchange_parity,reconciliation_date)
@@ -1177,7 +1094,7 @@ internal static class AccRepo
         """;
 
     private static string UpdateSql() => $"""
-        UPDATE chart_of_accounts SET account_code=$code,account_name=$en,name=$ar,account_type=$type,
+        UPDATE chart_of_accounts SET account_code=$code,account_name=$en,name_ar=$ar,account_type=$type,
             parent_account_id=$parent,is_postable=$postable,is_active=$active,risk=$risk,cost_center_mode=$cc,
             allow_reconcile=$reconcile,taxable=$taxable,foreign_currency=$foreign,cost_required=$costreq,
             budget=$budget,is_default=$default,tax_rate=$tax,description=$desc,

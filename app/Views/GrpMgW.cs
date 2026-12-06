@@ -37,7 +37,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
     private readonly ObservableCollection<GroupRow> _rows = new();
     private readonly TextBox _txtCode = new();
     private readonly TextBox _txtNameEn = new();
-    private readonly TextBox _txtName = new();
+    private readonly TextBox _txtNameAr = new();
     private readonly CheckBox _chkActive = new() { IsChecked = true };
     private readonly ComboBox _cmbPartyKind = new();
     private readonly ComboBox _cmbParent = new();
@@ -114,7 +114,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         editor.Margin = new Thickness(0, 0, 0, 8);
         AddFormField(editor, 0, 0, "MasterCards.Code", _txtCode);
         AddFormField(editor, 0, 1, "MasterCards.NameEn", _txtNameEn);
-        AddFormField(editor, 0, 2, "MasterCards.Name", _txtName);
+        AddFormField(editor, 0, 2, "MasterCards.NameAr", _txtNameAr);
         AddFormField(editor, 0, 3, "MasterCards.Active", _chkActive);
         if (_kind == GroupKind.Party)
         {
@@ -144,7 +144,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         _grid.ItemsSource = _rows;
         _grid.Columns.Add(TextCol(nameof(GroupRow.Code), 130));
         _grid.Columns.Add(TextCol(nameof(GroupRow.NameEn), 240));
-        _grid.Columns.Add(TextCol(nameof(GroupRow.Name), 240));
+        _grid.Columns.Add(TextCol(nameof(GroupRow.NameAr), 240));
         _grid.Columns.Add(TextCol(nameof(GroupRow.ActiveText), 80));
         _grid.SelectionChanged += (_, _) =>
         {
@@ -153,7 +153,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
                 _editingId = row.Id;
                 _txtCode.Text = row.Code;
                 _txtNameEn.Text = row.NameEn;
-                _txtName.Text = row.Name;
+                _txtNameAr.Text = row.NameAr;
                 _chkActive.IsChecked = row.IsActive;
                 _loadedPartyKind = row.PartyKind;
                 _loadedParentId = row.ParentId;
@@ -181,12 +181,12 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
             if (_kind == GroupKind.Party)
             {
                 foreach (var group in await AppHost.MasterCards.GetPartyGroupsAsync(CurrentCompanyCode))
-                    _rows.Add(new GroupRow { Id = group.Id, PartyKind = group.Kind, ParentId = group.ParentId, Code = group.Code, NameEn = group.NameEn, Name = group.Name ?? "", IsActive = group.IsActive });
+                    _rows.Add(new GroupRow { Id = group.Id, PartyKind = group.Kind, ParentId = group.ParentId, Code = group.Code, NameEn = group.NameEn, NameAr = group.NameAr ?? "", IsActive = group.IsActive });
             }
             else
             {
                 foreach (var group in await AppHost.MasterCards.GetSalesRepGroupsAsync(CurrentCompanyCode))
-                    _rows.Add(new GroupRow { Id = group.Id, Code = group.Code, NameEn = group.NameEn, Name = group.Name ?? "", IsActive = group.IsActive });
+                    _rows.Add(new GroupRow { Id = group.Id, Code = group.Code, NameEn = group.NameEn, NameAr = group.NameAr ?? "", IsActive = group.IsActive });
             }
             _lblStatus.Text = $"{T("DocSearch.Results")}: {_rows.Count}";
         }
@@ -229,7 +229,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         _editingId = null;
         _txtCode.Text = string.Empty;
         _txtNameEn.Text = string.Empty;
-        _txtName.Text = string.Empty;
+        _txtNameAr.Text = string.Empty;
         _chkActive.IsChecked = true;
         _loadedPartyKind = PartyKinds.Customer;
         _loadedParentId = null;
@@ -258,7 +258,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
                     ParentId = _cmbParent.SelectedItem is GroupRow parent ? parent.Id : null,
                     Code = _txtCode.Text.Trim(),
                     NameEn = _txtNameEn.Text.Trim(),
-                    Name = string.IsNullOrWhiteSpace(_txtName.Text) ? null : _txtName.Text.Trim(),
+                    NameAr = string.IsNullOrWhiteSpace(_txtNameAr.Text) ? null : _txtNameAr.Text.Trim(),
                     IsActive = _chkActive.IsChecked == true
                 };
                 _editingId = await AppHost.MasterCards.SavePartyGroupAsync(CurrentCompanyCode, group, CurrentUserId);
@@ -270,7 +270,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
                     Id = _editingId ?? Guid.NewGuid(),
                     Code = _txtCode.Text.Trim(),
                     NameEn = _txtNameEn.Text.Trim(),
-                    Name = string.IsNullOrWhiteSpace(_txtName.Text) ? null : _txtName.Text.Trim(),
+                    NameAr = string.IsNullOrWhiteSpace(_txtNameAr.Text) ? null : _txtNameAr.Text.Trim(),
                     IsActive = _chkActive.IsChecked == true
                 };
                 _editingId = await AppHost.MasterCards.SaveSalesRepGroupAsync(CurrentCompanyCode, group, CurrentUserId);
@@ -325,7 +325,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         {
             _grid.Columns[0].Header = T("MasterCards.Code");
             _grid.Columns[1].Header = T("MasterCards.NameEn");
-            _grid.Columns[2].Header = T("MasterCards.Name");
+            _grid.Columns[2].Header = T("MasterCards.NameAr");
             _grid.Columns[3].Header = T("MasterCards.Active");
         }
         RefreshLocalizedContent(Content as DependencyObject);
@@ -365,7 +365,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         public Guid Id { get; set; }
         public string Code { get; set; } = "";
         public string NameEn { get; set; } = "";
-        public string Name { get; set; } = "";
+        public string NameAr { get; set; } = "";
         public bool IsActive { get; set; }
         public string PartyKind { get; set; } = PartyKinds.Customer;
         public Guid? ParentId { get; set; }

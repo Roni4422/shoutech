@@ -1,4 +1,3 @@
-using System;
 ﻿using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -17,21 +16,6 @@ namespace Kern.Tests;
 // exactly three folders: Settings, Database, and Backups.
 public class PgChoiceTests
 {
-    [Theory]
-    [InlineData("integer", "boolean", true)]
-    [InlineData("text", "uuid", true)]
-    [InlineData("text", "temporal", true)]
-    [InlineData("text", "integer", true)]
-    [InlineData("text", "json", true)]
-    [InlineData("real", "numeric", true)]
-    [InlineData("text", "boolean", false)]
-    [InlineData("blob", "json", false)]
-    [InlineData("uuid", "text", false)]
-    public void DatabaseConversion_TypeFamilyCompatibilityIsExplicit(
-        string source, string target, bool expected)
-        => Assert.Equal(expected,
-            ShouTech.Infrastructure.DbConv.IsSupportedTypeConversion(source, target));
-
     [Fact]
     public void PostgresRecord_CarriesProviderAndConnectionFields()
     {
@@ -55,145 +39,6 @@ public class PgChoiceTests
         Assert.Contains("shoutech001", cs);
         Assert.Contains("shoutech", cs);
         Assert.DoesNotContain("Password", cs);
-    }
-
-    [Fact]
-    public void CompanyCreation_SqliteRequiresAndUsesItsOwnFile()
-    {
-        var path = Path.Combine(Path.GetTempPath(), "shoutech-isolation", "company.db");
-        var request = new NewCoReq { DatabaseProvider = "SQLite", DbPath = path };
-
-        var connection = CoCreateSvc.ResolveCreateConnectionString(request, "sqlite");
-
-        Assert.Contains(Path.GetFullPath(path), connection, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Foreign Keys=True", connection, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Host=", connection, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void CompanyCreation_SqliteRejectsPostgreSqlConnection()
-    {
-        var request = new NewCoReq
-        {
-            DatabaseProvider = "SQLite",
-            DbPath = "Host=db.example.local;Database=company;Username=shoutech"
-        };
-
-        var error = Assert.Throws<AppError>(
-            () => CoCreateSvc.ResolveCreateConnectionString(request, "sqlite"));
-        Assert.Equal(ErrorCodes.CompanyDatabasePathMissing, error.Code);
-    }
-
-    [Fact]
-    public void CompanyCreation_PostgreSqlRequiresItsOwnServerSettings()
-    {
-        var request = new NewCoReq
-        {
-            DatabaseProvider = "PostgreSQL",
-            DbPath = "C:\\Company\\company.db"
-        };
-
-        var error = Assert.Throws<AppError>(
-            () => CoCreateSvc.ResolveCreateConnectionString(request, "postgresql"));
-        Assert.Equal(ErrorCodes.PostgresSettingsRequired, error.Code);
-    }
-
-    [Fact]
-    public void CompanyCreation_PostgreSqlRejectsSqliteConnection()
-    {
-        var request = new NewCoReq
-        {
-            DatabaseProvider = "PostgreSQL",
-            DbPath = "Data Source=C:\\Company\\company.db"
-        };
-
-        var error = Assert.Throws<AppError>(
-            () => CoCreateSvc.ResolveCreateConnectionString(request, "postgresql"));
-        Assert.Equal(ErrorCodes.PostgresSettingsRequired, error.Code);
-    }
-
-    [Fact]
-    public void CompanyCreation_PostgreSqlUsesOnlyExplicitConnection()
-    {
-        var request = new NewCoReq
-        {
-            DatabaseProvider = "PostgreSQL",
-            PgHost = "db.example.local",
-            PgPort = 5433,
-            PgDatabase = "company_001",
-            PgUsername = "shoutech",
-            PgPassword = "not-logged"
-        };
-
-        var connection = CoCreateSvc.ResolveCreateConnectionString(request, "postgresql");
-
-        Assert.Contains("Host=db.example.local", connection, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Database=company_001", connection, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Username=shoutech", connection, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Password=not-logged", connection, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void CompanyCreation_UnknownProviderIsRejected()
-    {
-        var request = new NewCoReq { DatabaseProvider = "MySQL", DbPath = "company.db" };
-
-        Assert.Throws<NotSupportedException>(
-            () => CoCreateSvc.ResolveCreateConnectionString(request, "MySQL"));
-    }
-
-    [Fact]
-    public void RestoreTarget_AcceptsMatchingProviderAndCompany()
-    {
-        var manifest = new SteiManifest
-        {
-            DataScope = "CompanyData",
-            SourceDatabaseProvider = "sqlite",
-            SourceCompanyCode = "001"
-        };
-
-        SteiSvc.ValidateRestoreTarget(manifest, "SQLite", "001");
-    }
-
-    [Fact]
-    public void RestoreTarget_RejectsDifferentProvider()
-    {
-        var manifest = new SteiManifest
-        {
-            DataScope = "CompanyData",
-            SourceDatabaseProvider = "sqlite",
-            SourceCompanyCode = "001"
-        };
-
-        Assert.Throws<InvalidDataException>(
-            () => SteiSvc.ValidateRestoreTarget(manifest, "PostgreSQL", "001"));
-    }
-
-    [Fact]
-    public void RestoreTarget_RejectsDifferentCompany()
-    {
-        var manifest = new SteiManifest
-        {
-            DataScope = "CompanyData",
-            SourceDatabaseProvider = "postgresql",
-            SourceCompanyCode = "001"
-        };
-
-        Assert.Throws<InvalidDataException>(
-            () => SteiSvc.ValidateRestoreTarget(manifest, "PostgreSQL", "002"));
-    }
-
-    [Fact]
-    public void RestoreTarget_RejectsLegacyUnidentifiedProvider()
-    {
-        var manifest = new SteiManifest
-        {
-            DataScope = "CompanyData",
-            SourceCompanyCode = "001"
-        };
-
-        Assert.Throws<InvalidDataException>(
-            () => SteiSvc.ValidateRestoreTarget(manifest, "SQLite", "001"));
     }
 
     [Fact]

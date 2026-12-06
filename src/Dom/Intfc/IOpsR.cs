@@ -1,4 +1,4 @@
-using ShouTech.Domain.Entities;
+﻿using ShouTech.Domain.Entities;
 
 namespace ShouTech.Domain.Interfaces;
 

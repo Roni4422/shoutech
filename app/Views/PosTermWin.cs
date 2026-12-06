@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -33,7 +33,7 @@ public sealed class PosTermWin : BaseWin
     private readonly DataGrid _grid = new();
     private readonly TextBox _code = new();
     private readonly TextBox _nameEn = new();
-    private readonly TextBox _name = new();
+    private readonly TextBox _nameAr = new();
     private readonly ComboBox _warehouse = new() { IsEditable = true };
     private readonly ComboBox _cashAccount = new() { IsEditable = true };
     private readonly ComboBox _bankAccount = new() { IsEditable = true };
@@ -118,7 +118,7 @@ public sealed class PosTermWin : BaseWin
         form.Margin = new Thickness(0, 8, 0, 4);
         F2Ui.AddField(_labels, form, 0, 0, "PosTerm.Code", _code);
         F2Ui.AddField(_labels, form, 0, 1, "PosTerm.Name", _nameEn);
-        F2Ui.AddField(_labels, form, 0, 2, "PosTerm.Name", _name);
+        F2Ui.AddField(_labels, form, 0, 2, "PosTerm.NameAr", _nameAr);
         F2Ui.AddField(_labels, form, 1, 0, "PosTerm.Warehouse", _warehouse);
         F2Ui.AddField(_labels, form, 1, 1, "PosTerm.CashAccount", _cashAccount);
         F2Ui.AddField(_labels, form, 1, 2, "PosTerm.BankAccount", _bankAccount);
@@ -227,7 +227,7 @@ public sealed class PosTermWin : BaseWin
         _grid.SelectedItem = null;
         _code.Clear();
         _nameEn.Clear();
-        _name.Clear();
+        _nameAr.Clear();
         _warehouse.Text = string.Empty;
         _cashAccount.Text = string.Empty;
         _bankAccount.Text = string.Empty;
@@ -258,7 +258,7 @@ public sealed class PosTermWin : BaseWin
         _current = rec;
         _code.Text = rec.Code;
         _nameEn.Text = rec.NameEn;
-        _name.Text = rec.Name;
+        _nameAr.Text = rec.NameAr;
         _warehouse.Text = rec.WarehouseCode ?? string.Empty;
         _cashAccount.Text = rec.CashAccountCode ?? string.Empty;
         _bankAccount.Text = rec.BankAccountCode ?? string.Empty;
@@ -321,7 +321,7 @@ public sealed class PosTermWin : BaseWin
                 _current?.Id ?? string.Empty,
                 _code.Text.Trim(),
                 _nameEn.Text.Trim(),
-                _name.Text.Trim(),
+                _nameAr.Text.Trim(),
                 Blank(_warehouse.Text), Blank(_cashAccount.Text), Blank(_bankAccount.Text),
                 Blank(_drawer.Text), Blank(_printer.Text), Blank(_customer.Text),
                 Blank(_priceLevel.Text), Blank(_users.Text),

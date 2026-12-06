@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -6,7 +6,6 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
-using WpfApp = System.Windows.Application;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
@@ -215,7 +214,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         // aligned across rows; the memo spans the first two pairs
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
-        headerForm.Margin = new Thickness(0, 0, 0, 2);
+        headerForm.Margin = new Thickness(0, 0, 0, 8);
         AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
         AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
         AddFormField(headerForm, 0, 2, "Vouchers.Treasury", _txtBox);
@@ -257,7 +256,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _bankColumn = TextCol(nameof(ChqVm.BankName), 140);
         _branchColumn = TextCol(nameof(ChqVm.Branch), 100);
         _dueDateColumn = TextCol(nameof(ChqVm.DueDateText), 100);
-        _amountColumn = TextCol(nameof(ChqVm.AmountText), 110, numeric: true);
+        _amountColumn = TextCol(nameof(ChqVm.AmountText), 110);
         _drawerColumn = TextCol(nameof(ChqVm.Drawer), 150);
         _accountColumn = TextCol(nameof(ChqVm.AccountCode), 100);
         _statusColumn = TextCol(nameof(ChqVm.Status), 100, readOnly: true);
@@ -635,18 +634,13 @@ public sealed class ChqWin : BaseWin, IWindowMode
         btn.SetResourceReference(StyleProperty, "VisuButtonStyle");
     }
 
-    private static DataGridTextColumn TextCol(string path, double width, bool readOnly = false, bool numeric = false)
-    {
-        var column = new DataGridTextColumn
+    private static DataGridTextColumn TextCol(string path, double width, bool readOnly = false)
+        => new()
         {
             Binding = new Binding(path) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
             Width = width,
             IsReadOnly = readOnly
         };
-        if (numeric && WpfApp.Current?.TryFindResource("VisuDataGridNumericCellStyle") is Style numericStyle)
-            column.CellStyle = numericStyle;
-        return column;
-    }
 
     private sealed class ChqVm : INotifyPropertyChanged
     {

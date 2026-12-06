@@ -38,7 +38,7 @@ public sealed class CrmService
     public Task SaveStageAsync(string companyId, CrmStage stage, string userId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stage);
-        if (string.IsNullOrWhiteSpace(stage.NameEn) && string.IsNullOrWhiteSpace(stage.Name))
+        if (string.IsNullOrWhiteSpace(stage.NameEn) && string.IsNullOrWhiteSpace(stage.NameAr))
             throw new InvalidOperationException("Stage name is required.");
         if (!CrmStageTypes.All.Contains(stage.StageType))
             throw new InvalidOperationException($"Unknown stage type '{stage.StageType}'.");
@@ -59,7 +59,7 @@ public sealed class CrmService
     public Task SaveLostReasonAsync(string companyId, CrmLostReason reason, string userId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reason);
-        if (string.IsNullOrWhiteSpace(reason.NameEn) && string.IsNullOrWhiteSpace(reason.Name))
+        if (string.IsNullOrWhiteSpace(reason.NameEn) && string.IsNullOrWhiteSpace(reason.NameAr))
             throw new InvalidOperationException("Lost reason name is required.");
         return _repository.SaveLostReasonAsync(RequireCompany(companyId), reason, RequireUser(userId), cancellationToken);
     }

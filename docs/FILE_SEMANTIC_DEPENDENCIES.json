@@ -1,18 +1,17 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "d4aa40a6734e52c7b828a02eb824f702cae275b6",
+  "generated_from_commit": "ca15542eef906e2fd8267076111abb86ef0d53fe",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 458,
+    "csharp_files": 457,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 542911,
+    "resolved_symbol_nodes": 537698,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
   "csharp_symbol_dependencies": {
     "App.xaml.cs": [
-      "app/AppConfig.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Company.cs",
@@ -154,7 +153,6 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/IServices.cs",
-      "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/Online.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs"
@@ -330,7 +328,6 @@
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/ShcTemp.cs",
       "app/SvcApp/TaxEngine.cs",
-      "app/UsrPref.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -571,9 +568,6 @@
       "App.xaml.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
-      "app/SvcApp/IServices.cs",
-      "app/UsrPref.cs",
-      "app/Views/F2WinUi.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/MatGroupRepo.cs": [
@@ -1039,7 +1033,6 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
-      "app/SvcApp/CardStore.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/IServices.cs",
@@ -1121,7 +1114,6 @@
       "app/Views/AppState.cs",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/CstCard.cs",
-      "app/Views/F2WinUi.cs",
       "app/Views/HelpWin.cs",
       "app/Views/InfoWin.cs",
       "app/Views/JrnWin.cs",
@@ -1873,7 +1865,6 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
-      "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/Trial.cs",
@@ -2055,7 +2046,6 @@
       "app/UsrPref.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AppState.cs",
-      "app/Views/BaseWin.cs",
       "app/Views/BinWin.xaml.cs",
       "app/Views/BkpWin.xaml.cs",
       "app/Views/CatWin.xaml.cs",
@@ -2671,7 +2661,6 @@
       "app/SvcApp/ShcTemp.cs",
       "app/SvcApp/TaxEngine.cs",
       "app/SvcApp/VisuId.cs",
-      "app/UsrPref.cs",
       "app/Views/ComWin.xaml.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
@@ -2869,7 +2858,6 @@
       "app/SvcApp/ActCor.cs"
     ],
     "dev/LicCr/MainW.xaml.cs": [
-      "app/SvcApp/ActCor.cs",
       "dev/LicCr/Cli.cs"
     ],
     "dev/LicCr/Program.cs": [
@@ -3187,9 +3175,6 @@
       "src/Infra/GlPosting.cs",
       "src/Infra/PartyLedger.cs",
       "src/Infra/SalesPricing.cs"
-    ],
-    "src/Infra/DbChk.cs": [
-      "src/Infra/MigBdR.cs"
     ],
     "src/Infra/DbHlth.cs": [
       "src/Dom/Intfc/IMstR.cs"
@@ -3674,9 +3659,6 @@
       "src/Infra/JrnCsD.cs",
       "src/Infra/JrnRp.cs"
     ],
-    "tests/Kern.Tests/LangDirT.cs": [
-      "app/SvcApp/Localization.cs"
-    ],
     "tests/Kern.Tests/LicT.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/ActCor.cs",
@@ -3684,7 +3666,6 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/IServices.cs",
-      "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/Trial.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
@@ -3791,11 +3772,9 @@
     ],
     "tests/Kern.Tests/PgChT.cs": [
       "app/AppConfig.cs",
-      "app/SvcApp/Backup.cs",
       "app/SvcApp/Company.cs",
       "src/Dom/AppError.cs",
-      "src/Dom/ErrorCodes.cs",
-      "src/Infra/DbChk.cs"
+      "src/Dom/ErrorCodes.cs"
     ],
     "tests/Kern.Tests/Ph3SvT.cs": [
       "src/App/SvcApp/AssetService.cs",
@@ -4058,7 +4037,6 @@
       "app/Views/AppState.cs"
     ],
     "tests/Kern.Tests/UsrPfT.cs": [
-      "app/SvcApp/Localization.cs",
       "app/UsrPref.cs",
       "app/Views/ComWin.xaml.cs"
     ],
@@ -4421,9 +4399,12 @@
       "src/Infra/MigBdR.cs",
       "tools/StDbConv/Program.cs"
     ],
+    "tools/StDbConv/DbChk.cs": [
+      "src/Infra/MigBdR.cs"
+    ],
     "tools/StDbConv/Program.cs": [
-      "src/Infra/DbChk.cs",
-      "tools/SqlMig/Program.cs"
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/DbChk.cs"
     ],
     "tools/StkRv/Program.cs": [
       "app/AppConfig.cs",
@@ -4509,9 +4490,6 @@
       "app/Themes/ShMenu.xaml",
       "app/Themes/VisuId.xaml"
     ],
-    "app/Themes/VisuId.xaml": [
-      "App.xaml"
-    ],
     "app/Views/AccCard.xaml": [
       "app/Themes/VisuId.xaml",
       "app/Views/AccCard.xaml.cs"
@@ -4560,7 +4538,6 @@
       "app/Views/DatWin.xaml.cs"
     ],
     "app/Views/Lang.xaml": [
-      "App.xaml",
       "app/Themes/VisuId.xaml",
       "app/Views/Lang.xaml.cs"
     ],
@@ -4614,7 +4591,6 @@
       "app/Views/SerWin.xaml.cs"
     ],
     "app/Views/SplWin.xaml": [
-      "App.xaml",
       "app/Themes/VisuId.xaml",
       "app/Views/SplWin.xaml.cs"
     ],
@@ -4736,17 +4712,14 @@
   },
   "reverse_dependents": {
     "App.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/BkpWin.xaml",
       "app/Views/CatWin.xaml",
       "app/Views/ColChW.xaml",
       "app/Views/ComWin.xaml",
-      "app/Views/Lang.xaml",
       "app/Views/LogWin.xaml",
       "app/Views/MatCard.xaml",
       "app/Views/MWin.xaml",
       "app/Views/RstCoW.xaml",
-      "app/Views/SplWin.xaml",
       "app/Views/StpWiz.xaml"
     ],
     "App.xaml.cs": [
@@ -4789,7 +4762,6 @@
       "app/VwMdl/PrmWinVM.cs"
     ],
     "app/AppConfig.cs": [
-      "App.xaml.cs",
       "app/SvcApp/Activation.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
@@ -5078,7 +5050,6 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/Trial.cs",
       "dev/LicCr/Cli.cs",
-      "dev/LicCr/MainW.xaml.cs",
       "tests/Kern.Tests/LicT.cs",
       "tools/LicT/Program.cs"
     ],
@@ -5356,7 +5327,6 @@
       "app/Views/ToolsWin.cs",
       "app/VwMdl/MainShVM.cs",
       "tests/Kern.Tests/DtExT.cs",
-      "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/StiRtT.cs",
@@ -5377,7 +5347,6 @@
       "tools/FmtT/BarCdT.cs"
     ],
     "app/SvcApp/CardStore.cs": [
-      "app/Views/AccCdP.xaml.cs",
       "app/Views/BarWin.cs",
       "app/Views/ChqWin.cs",
       "app/Views/CshWin.cs",
@@ -5826,7 +5795,6 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
-      "app/SvcApp/Localization.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/RcyBnS.cs",
@@ -5908,19 +5876,14 @@
       "app/Views/VendorPgWin.cs",
       "app/VwMdl/LogWinVM.cs",
       "app/VwMdl/MainShVM.cs",
-      "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/Unt1.cs",
-      "tests/Kern.Tests/UsrPfT.cs",
       "tools/PerfT/Program.cs"
     ],
     "app/SvcApp/MatGroupRepo.cs": [
       "app/Views/MtGrW.xaml.cs"
     ],
     "app/SvcApp/ModuleMap.cs": [
-      "app/SvcApp/Activation.cs",
-      "app/SvcApp/Entitlements.cs",
-      "app/Views/LicenseWin.cs",
-      "tests/Kern.Tests/LicT.cs"
+      "app/SvcApp/Entitlements.cs"
     ],
     "app/SvcApp/NumWords.cs": [
       "app/SvcApp/InvPrn.cs",
@@ -6497,9 +6460,7 @@
     ],
     "app/UsrPref.cs": [
       "App.xaml.cs",
-      "app/SvcApp/Company.cs",
       "app/SvcApp/InvPrn.cs",
-      "app/SvcApp/Localization.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Shell.cs",
       "app/SvcApp/ShellContext.cs",
@@ -6525,7 +6486,6 @@
       "app/Views/PosWin.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SplWin.xaml.cs",
-      "app/Views/StpWiz.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UsrPfT.cs"
@@ -6733,7 +6693,6 @@
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MtGrW.xaml.cs",
-      "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
       "app/Views/OrdWin.cs",
@@ -6950,14 +6909,12 @@
       "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/F2WinUi.cs": [
-      "app/SvcApp/Localization.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
       "app/Views/AssetWin.cs",
       "app/Views/BankRecWin.cs",
       "app/Views/BarWin.cs",
-      "app/Views/BaseWin.cs",
       "app/Views/BatSrW.cs",
       "app/Views/BcdDesWin.cs",
       "app/Views/BcdGenWin.cs",
@@ -8911,10 +8868,6 @@
       "src/Infra/SalesPricing.cs",
       "tests/Kern.Tests/SalPsT.cs"
     ],
-    "src/Infra/DbChk.cs": [
-      "tests/Kern.Tests/PgChT.cs",
-      "tools/StDbConv/Program.cs"
-    ],
     "src/Infra/DbHlth.cs": [
       "app/SvcApp/AppHost.cs",
       "tests/Kern.Tests/RbcPmT.cs",
@@ -9081,11 +9034,11 @@
     ],
     "src/Infra/MigBdR.cs": [
       "app/SvcApp/SchMig.cs",
-      "src/Infra/DbChk.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/SchMgT.cs",
-      "tools/SqlMig/Program.cs"
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/DbChk.cs"
     ],
     "src/Infra/MstCdR.cs": [
       "app/SvcApp/AppHost.cs",
@@ -9353,6 +9306,9 @@
       "tools/Tools/Program.cs",
       "tools/W1Tst/Program.cs"
     ],
+    "tools/StDbConv/DbChk.cs": [
+      "tools/StDbConv/Program.cs"
+    ],
     "tools/StDbConv/Program.cs": [
       "svc/Program.cs",
       "tools/BankT/Program.cs",
@@ -9385,7 +9341,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1251,
+    "resource_key_links": 1194,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -10628,7 +10584,7 @@
             ]
           }
         ],
-        "line": 389
+        "line": 392
       },
       {
         "slot": "Quality",
@@ -10650,7 +10606,7 @@
             ]
           }
         ],
-        "line": 390
+        "line": 393
       },
       {
         "slot": "Crm",
@@ -10672,7 +10628,7 @@
             ]
           }
         ],
-        "line": 391
+        "line": 394
       },
       {
         "slot": "Warranties",
@@ -10687,7 +10643,7 @@
             ]
           }
         ],
-        "line": 392
+        "line": 395
       },
       {
         "slot": "Commissions",
@@ -10709,7 +10665,7 @@
             ]
           }
         ],
-        "line": 393
+        "line": 396
       },
       {
         "slot": "Contracts",
@@ -10731,7 +10687,7 @@
             ]
           }
         ],
-        "line": 394
+        "line": 397
       },
       {
         "slot": "Recurring",
@@ -10767,7 +10723,7 @@
             ]
           }
         ],
-        "line": 395
+        "line": 398
       },
       {
         "slot": "Hr",
@@ -10789,7 +10745,7 @@
             ]
           }
         ],
-        "line": 396
+        "line": 399
       },
       {
         "slot": "Pos",
@@ -10811,7 +10767,7 @@
             ]
           }
         ],
-        "line": 397
+        "line": 400
       },
       {
         "slot": "Projects",
@@ -10833,7 +10789,7 @@
             ]
           }
         ],
-        "line": 398
+        "line": 401
       },
       {
         "slot": "Assets",
@@ -10855,7 +10811,7 @@
             ]
           }
         ],
-        "line": 399
+        "line": 402
       },
       {
         "slot": "Reconciliation",
@@ -10877,7 +10833,7 @@
             ]
           }
         ],
-        "line": 400
+        "line": 403
       },
       {
         "slot": "MasterCards",
@@ -10899,7 +10855,7 @@
             ]
           }
         ],
-        "line": 401
+        "line": 404
       },
       {
         "slot": "Cheques",
@@ -10921,7 +10877,7 @@
             ]
           }
         ],
-        "line": 402
+        "line": 405
       },
       {
         "slot": "Manufacturing",
@@ -10943,7 +10899,7 @@
             ]
           }
         ],
-        "line": 403
+        "line": 406
       },
       {
         "slot": "Boms",
@@ -10965,7 +10921,7 @@
             ]
           }
         ],
-        "line": 404
+        "line": 407
       },
       {
         "slot": "MfgOps",
@@ -10987,7 +10943,7 @@
             ]
           }
         ],
-        "line": 405
+        "line": 408
       },
       {
         "slot": "Planning",
@@ -11009,7 +10965,7 @@
             ]
           }
         ],
-        "line": 406
+        "line": 409
       },
       {
         "slot": "PurchaseRequisitions",
@@ -11031,7 +10987,7 @@
             ]
           }
         ],
-        "line": 408
+        "line": 411
       },
       {
         "slot": "Definitions",
@@ -11053,7 +11009,7 @@
             ]
           }
         ],
-        "line": 409
+        "line": 412
       },
       {
         "slot": "Operations",
@@ -11082,7 +11038,7 @@
             ]
           }
         ],
-        "line": 410
+        "line": 413
       },
       {
         "slot": "License",
@@ -11097,7 +11053,7 @@
             ]
           }
         ],
-        "line": 446
+        "line": 449
       },
       {
         "slot": "Audit",
@@ -11112,7 +11068,7 @@
             ]
           }
         ],
-        "line": 457
+        "line": 460
       },
       {
         "slot": "PurchaseAttachments",
@@ -11134,7 +11090,7 @@
             ]
           }
         ],
-        "line": 461
+        "line": 464
       },
       {
         "slot": "PurchaseMatch",
@@ -11156,7 +11112,7 @@
             ]
           }
         ],
-        "line": 462
+        "line": 465
       },
       {
         "slot": "PurchaseLandedCosts",
@@ -11178,7 +11134,7 @@
             ]
           }
         ],
-        "line": 466
+        "line": 469
       },
       {
         "slot": "Budgets",
@@ -11200,7 +11156,7 @@
             ]
           }
         ],
-        "line": 524
+        "line": 527
       },
       {
         "slot": "Quality",
@@ -11222,7 +11178,7 @@
             ]
           }
         ],
-        "line": 525
+        "line": 528
       },
       {
         "slot": "Crm",
@@ -11244,7 +11200,7 @@
             ]
           }
         ],
-        "line": 526
+        "line": 529
       },
       {
         "slot": "Warranties",
@@ -11259,7 +11215,7 @@
             ]
           }
         ],
-        "line": 527
+        "line": 530
       },
       {
         "slot": "Commissions",
@@ -11281,7 +11237,7 @@
             ]
           }
         ],
-        "line": 528
+        "line": 531
       },
       {
         "slot": "Contracts",
@@ -11303,7 +11259,7 @@
             ]
           }
         ],
-        "line": 529
+        "line": 532
       },
       {
         "slot": "Recurring",
@@ -11339,7 +11295,7 @@
             ]
           }
         ],
-        "line": 530
+        "line": 533
       },
       {
         "slot": "Hr",
@@ -11361,7 +11317,7 @@
             ]
           }
         ],
-        "line": 531
+        "line": 534
       },
       {
         "slot": "Pos",
@@ -11383,7 +11339,7 @@
             ]
           }
         ],
-        "line": 532
+        "line": 535
       },
       {
         "slot": "Projects",
@@ -11405,7 +11361,7 @@
             ]
           }
         ],
-        "line": 533
+        "line": 536
       },
       {
         "slot": "Assets",
@@ -11427,7 +11383,7 @@
             ]
           }
         ],
-        "line": 534
+        "line": 537
       },
       {
         "slot": "Reconciliation",
@@ -11449,7 +11405,7 @@
             ]
           }
         ],
-        "line": 535
+        "line": 538
       },
       {
         "slot": "Manufacturing",
@@ -11471,7 +11427,7 @@
             ]
           }
         ],
-        "line": 536
+        "line": 539
       },
       {
         "slot": "Boms",
@@ -11493,7 +11449,7 @@
             ]
           }
         ],
-        "line": 537
+        "line": 540
       },
       {
         "slot": "MfgOps",
@@ -11515,7 +11471,7 @@
             ]
           }
         ],
-        "line": 538
+        "line": 541
       },
       {
         "slot": "Planning",
@@ -11537,7 +11493,7 @@
             ]
           }
         ],
-        "line": 539
+        "line": 542
       },
       {
         "slot": "PurchaseRequisitions",
@@ -11559,7 +11515,7 @@
             ]
           }
         ],
-        "line": 541
+        "line": 544
       },
       {
         "slot": "PurchaseAttachments",
@@ -11581,7 +11537,7 @@
             ]
           }
         ],
-        "line": 542
+        "line": 545
       },
       {
         "slot": "PurchaseMatch",
@@ -11603,7 +11559,7 @@
             ]
           }
         ],
-        "line": 543
+        "line": 546
       },
       {
         "slot": "PurchaseLandedCosts",
@@ -11625,7 +11581,7 @@
             ]
           }
         ],
-        "line": 547
+        "line": 550
       },
       {
         "slot": "JournalStore",
@@ -11641,7 +11597,7 @@
             ]
           }
         ],
-        "line": 741
+        "line": 755
       }
     ],
     "note": "Generic Microsoft.Extensions.DependencyInjection registrations are semantically bound. AppHost construction slots are inferred from direct object creation inside assignments; factories, reflection and registrations outside scanned C# scope may be absent."

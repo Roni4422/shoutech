@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -206,7 +206,7 @@ public sealed class SalesDeliveryWin : BaseWin
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        var header = new Grid { Margin = new Thickness(0, 0, 0, 2) };
+        var header = new Grid { Margin = new Thickness(0, 0, 0, 10) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -226,11 +226,11 @@ public sealed class SalesDeliveryWin : BaseWin
         _grid.Columns.Add(TextColumn("ItemCode", "SalesDelivery.ItemCode", 115, true));
         _grid.Columns.Add(TextColumn("Description", "SalesDelivery.Description", 2, true));
         _grid.Columns.Add(TextColumn("Unit", "SalesDelivery.Unit", 75, true));
-        _grid.Columns.Add(TextColumn("OrderedQty", "SalesDelivery.Ordered", 95, true, numeric: true));
-        _grid.Columns.Add(TextColumn("DeliveredQty", "SalesDelivery.Delivered", 95, true, numeric: true));
-        _grid.Columns.Add(TextColumn("RemainingQty", "SalesDelivery.Remaining", 95, true, numeric: true));
-        _grid.Columns.Add(TextColumn("QtyToDeliver", "SalesDelivery.ToDeliver", 110, false, numeric: true));
-        _grid.Columns.Add(TextColumn("PickedQty", "SalesDelivery.Picked", 100, false, numeric: true));
+        _grid.Columns.Add(TextColumn("OrderedQty", "SalesDelivery.Ordered", 95, true));
+        _grid.Columns.Add(TextColumn("DeliveredQty", "SalesDelivery.Delivered", 95, true));
+        _grid.Columns.Add(TextColumn("RemainingQty", "SalesDelivery.Remaining", 95, true));
+        _grid.Columns.Add(TextColumn("QtyToDeliver", "SalesDelivery.ToDeliver", 110, false));
+        _grid.Columns.Add(TextColumn("PickedQty", "SalesDelivery.Picked", 100, false));
         Grid.SetRow(_grid, 1);
         layout.Children.Add(_grid);
 
@@ -241,8 +241,8 @@ public sealed class SalesDeliveryWin : BaseWin
 
     private void AddHeaderField(Grid grid, int column, string labelKey, Control control)
     {
-        var panel = new StackPanel { Margin = new Thickness(0, 0, 2, 0) };
-        var label = new TextBlock { Text = T(labelKey), Margin = new Thickness(0, 0, 0, 2) };
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
+        var label = new TextBlock { Text = T(labelKey), Margin = new Thickness(0, 0, 0, 4) };
         _headerLabels.Add((label, labelKey));
         panel.Children.Add(label);
         control.Margin = new Thickness(0, 0, 0, 2);
@@ -251,19 +251,14 @@ public sealed class SalesDeliveryWin : BaseWin
         grid.Children.Add(panel);
     }
 
-    private DataGridTextColumn TextColumn(string path, string headerKey, double width, bool readOnly, bool numeric = false)
-    {
-        var column = new DataGridTextColumn
+    private static DataGridTextColumn TextColumn(string path, string headerKey, double width, bool readOnly)
+        => new()
         {
             Header = T(headerKey),
             Binding = new Binding(path) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
             Width = width <= 2 ? new DataGridLength(width, DataGridLengthUnitType.Star) : new DataGridLength(width),
             IsReadOnly = readOnly
         };
-        if (numeric)
-            column.ElementStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
-        return column;
-    }
 
     private static void StyleButton(Button button, string key)
     {

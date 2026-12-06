@@ -14,7 +14,7 @@
   ],
   "metadata": {
     "nameKey": "COA.Template.CONT-INV",
-    "name": "Perpetual Inventory Chart",
+    "nameAr": "Perpetual Inventory Chart",
     "nameEn": "Perpetual Inventory Chart",
     "latinName": "Perpetual Inventory Chart",
     "framework": "Proposed sector-specific chart; not a statutory unified chart. Configure local reporting and operational mappings before production use.",

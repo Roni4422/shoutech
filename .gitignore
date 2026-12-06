@@ -126,5 +126,3 @@ yarn-error.log*
 *.cache
 *.pid
 *.seed
-# Local developer license
-/dev/developer-license.dat

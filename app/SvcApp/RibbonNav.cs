@@ -288,7 +288,6 @@ public static class RibbonNav
         {
             var pref = UsrPref.Load();
             pref.Lang = code;
-            pref.LangSet = true;
             pref.Save();
             App.SetApplicationLanguage(code);
         }

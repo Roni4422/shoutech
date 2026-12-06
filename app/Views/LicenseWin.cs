@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Services;
-using ShouTech.App.Navigation;
 using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
@@ -36,9 +35,6 @@ public sealed class LicenseWin : BaseWin
     private readonly Button _verdictButton = new();
     private readonly Button _closeButton = new();
     private readonly Button _activationButton = new();
-    private readonly GroupBox _moduleRequestGroup = new();
-    private readonly TextBlock _moduleRequestHint = new();
-    private readonly List<(string ModuleKey, CheckBox Control)> _moduleChoices = new();
 
     public LicenseWin()
     {
@@ -62,7 +58,6 @@ public sealed class LicenseWin : BaseWin
             return;
         }
         _renewButton.IsEnabled = true;
-        InitializeModuleChoices();
         ShowInfo();
     }
 
@@ -92,29 +87,6 @@ public sealed class LicenseWin : BaseWin
         _renewNote.Margin = new Thickness(0, 0, 0, 8);
         DockPanel.SetDock(_renewNote, Dock.Top);
         content.Children.Add(_renewNote);
-
-        var modulePanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-        _moduleRequestHint.TextWrapping = TextWrapping.Wrap;
-        _moduleRequestHint.Margin = new Thickness(0, 0, 0, 6);
-        modulePanel.Children.Add(_moduleRequestHint);
-        var moduleOptions = new WrapPanel();
-        foreach (var moduleKey in ModuleMap.PurchasableAddOnModules)
-        {
-            var choice = new CheckBox
-            {
-                Tag = moduleKey,
-                Margin = new Thickness(0, 0, 14, 6),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            _moduleChoices.Add((moduleKey, choice));
-            moduleOptions.Children.Add(choice);
-        }
-        modulePanel.Children.Add(moduleOptions);
-        _moduleRequestGroup.Content = modulePanel;
-        _moduleRequestGroup.Padding = new Thickness(8, 4, 8, 2);
-        DockPanel.SetDock(_moduleRequestGroup, Dock.Top);
-        content.Children.Add(_moduleRequestGroup);
-
         content.Children.Add(_info);
         root.Children.Add(content);
 
@@ -125,10 +97,6 @@ public sealed class LicenseWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("License.Title");
-        _moduleRequestGroup.Header = T("License.CustomPackage");
-        _moduleRequestHint.Text = T("License.CustomPackageHint");
-        foreach (var (moduleKey, control) in _moduleChoices)
-            control.Content = T($"License.Module.{moduleKey}");
         foreach (var b in new[] { _validateButton, _renewButton, _activationButton, _checkInButton, _uploadButton, _verdictButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
@@ -280,28 +248,10 @@ public sealed class LicenseWin : BaseWin
     /// through the verified import; otherwise the request is saved
     /// as a file for the supplier, whose activation file is
     /// imported with the Import button above.</summary>
-    private void InitializeModuleChoices()
-    {
-        var snapshot = AppHost.Entitlements?.Current;
-        var licensed = snapshot?.Modules;
-        var isTrial = snapshot?.IsTrial == true;
-        foreach (var (moduleKey, control) in _moduleChoices)
-        {
-            var alreadyLicensed = licensed?.Contains(moduleKey) ?? false;
-            control.IsChecked = alreadyLicensed;
-            control.IsEnabled = isTrial || !alreadyLicensed;
-        }
-    }
-
     private async Task ActivationRequestAsync()
     {
         try
         {
-            var requestedAddOns = _moduleChoices
-                .Where(choice => choice.Control.IsChecked == true)
-                .Select(choice => choice.ModuleKey)
-                .ToArray();
-
             if (AppState.CurrentUser is not null && !AppHost.Permissions.Has(PermCat.Licensing.Renew))
                 throw new InvalidOperationException(T("License.PermissionDenied"));
             if (AppHost.Entitlements is null)
@@ -319,7 +269,7 @@ public sealed class LicenseWin : BaseWin
                     return;
                 if (send == MessageBoxResult.Yes)
                 {
-                    var snapshot = await activation.SendRequestOnlineAsync(AppHost.Entitlements, requestedAddOns);
+                    var snapshot = await activation.SendRequestOnlineAsync(AppHost.Entitlements);
                     ShowInfo();
                     if (snapshot is not null)
                         _statusBar.Text = T("License.ActivationRequestSent");
@@ -327,7 +277,7 @@ public sealed class LicenseWin : BaseWin
                 }
             }
 
-            var requestJson = await activation.BuildRequestAsync(requestedAddOns);
+            var requestJson = await activation.BuildRequestAsync();
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
                 Filter = "ShouTech activation request (*.streq)|*.streq|All files (*.*)|*.*",

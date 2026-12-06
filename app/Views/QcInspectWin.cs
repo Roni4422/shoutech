@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -549,14 +549,14 @@ public sealed class QcInspectWin : BaseWin
             Width = new DataGridLength(width)
         };
         if (numeric)
-            column.ElementStyle = CenterAlignStyle;
+            column.ElementStyle = RightAlignStyle;
         _headers.Add((column, key));
         return column;
     }
 
-    private static readonly Style CenterAlignStyle = new(typeof(TextBlock))
+    private static readonly Style RightAlignStyle = new(typeof(TextBlock))
     {
-        Setters = { new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center) }
+        Setters = { new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right) }
     };
 
     private static void StyleButton(Button button, string key)

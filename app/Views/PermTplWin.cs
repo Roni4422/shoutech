@@ -32,12 +32,12 @@ public sealed class PermTplWin : BaseWin
     private readonly TextBlock _lblScope = new();
     private readonly TextBox _txtCode = new();
     private readonly TextBox _txtNameEn = new();
-    private readonly TextBox _txtName = new();
+    private readonly TextBox _txtNameAr = new();
     private readonly TextBox _txtDesc = new();
     private readonly CheckBox _chkActive = new();
     private readonly TextBlock _lblCode = new();
     private readonly TextBlock _lblNameEn = new();
-    private readonly TextBlock _lblName = new();
+    private readonly TextBlock _lblNameAr = new();
     private readonly TextBlock _lblDesc = new();
     private readonly TextBlock _lblGrants = new();
     private readonly ListBox _lstFamilies = new();
@@ -109,7 +109,7 @@ public sealed class PermTplWin : BaseWin
             _groups = await PermAdminSvc.LoadGroupsAsync();
             _lstTemplates.ItemsSource = _templates.Select(t => new ListBoxItem
             {
-                Content = $"{t.Code} — {(IsArabic ? t.Name : t.NameEn)}",
+                Content = $"{t.Code} — {(IsArabic ? t.NameAr : t.NameEn)}",
                 Tag = t
             }).ToList();
             _cmbUser.ItemsSource = _users;
@@ -142,7 +142,7 @@ public sealed class PermTplWin : BaseWin
         _editingSystem = row.IsSystem;
         _txtCode.Text = row.Code;
         _txtNameEn.Text = row.NameEn;
-        _txtName.Text = row.Name;
+        _txtNameAr.Text = row.NameAr;
         _txtDesc.Text = row.Description ?? string.Empty;
         _chkActive.IsChecked = row.IsActive;
         _lblScope.Text = row.IsSystem
@@ -175,7 +175,7 @@ public sealed class PermTplWin : BaseWin
         _editingSystem = false;
         _txtCode.Text = string.Empty;
         _txtNameEn.Text = string.Empty;
-        _txtName.Text = string.Empty;
+        _txtNameAr.Text = string.Empty;
         _txtDesc.Text = string.Empty;
         _chkActive.IsChecked = true;
         _lblScope.Text = L("PermTpl.CompanyTemplate", "Company template");
@@ -190,7 +190,7 @@ public sealed class PermTplWin : BaseWin
     private void ApplyReadOnly()
     {
         var editable = !_editingSystem;
-        foreach (var tb in new[] { _txtCode, _txtNameEn, _txtName, _txtDesc })
+        foreach (var tb in new[] { _txtCode, _txtNameEn, _txtNameAr, _txtDesc })
             tb.IsEnabled = editable;
         _chkActive.IsEnabled = editable;
         _btnSave.IsEnabled = editable;
@@ -358,7 +358,7 @@ public sealed class PermTplWin : BaseWin
             _lblStatus.Text = L("PermTpl.CodeRequired", "Enter a template code.");
             return;
         }
-        if (_txtNameEn.Text.Trim().Length == 0 && _txtName.Text.Trim().Length == 0)
+        if (_txtNameEn.Text.Trim().Length == 0 && _txtNameAr.Text.Trim().Length == 0)
         {
             _lblStatus.Text = L("PermTpl.NameRequired", "Enter a template name.");
             return;
@@ -367,7 +367,7 @@ public sealed class PermTplWin : BaseWin
         {
             _btnSave.IsEnabled = false;
             var id = await PermTplSvc.SaveTemplateAsync(_editingId, code,
-                _txtNameEn.Text.Trim(), _txtName.Text.Trim(), _txtDesc.Text.Trim(),
+                _txtNameEn.Text.Trim(), _txtNameAr.Text.Trim(), _txtDesc.Text.Trim(),
                 _chkActive.IsChecked == true, _checkedGrants.ToList(), _assignedUsers.ToList());
             _lblStatus.Text = L("PermTpl.Saved", "Template saved.");
             await ReloadAsync(id);
@@ -521,7 +521,7 @@ public sealed class PermTplWin : BaseWin
             meta.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         AddMetaField(meta, _lblCode, _txtCode, 0, 0);
         AddMetaField(meta, _lblNameEn, _txtNameEn, 0, 2);
-        AddMetaField(meta, _lblName, _txtName, 1, 0);
+        AddMetaField(meta, _lblNameAr, _txtNameAr, 1, 0);
         AddMetaField(meta, _lblDesc, _txtDesc, 1, 2);
         _chkActive.Margin = new Thickness(2, 6, 2, 2);
         Grid.SetRow(_chkActive, 2);
@@ -696,7 +696,7 @@ public sealed class PermTplWin : BaseWin
         _lblTemplates.Text = L("PermTpl.Templates", "Templates");
         _lblCode.Text = L("PermTpl.Code", "Code");
         _lblNameEn.Text = L("PermTpl.NameEn", "Name (English)");
-        _lblName.Text = L("PermTpl.Name", "Name (Arabic)");
+        _lblNameAr.Text = L("PermTpl.NameAr", "Name (Arabic)");
         _lblDesc.Text = L("PermTpl.Description", "Description");
         _chkActive.Content = L("PermTpl.Active", "Active");
         _lblGrants.Text = L("PermTpl.Grants", "Permissions");

@@ -201,7 +201,7 @@ public sealed class CcListWin : BaseWin
             {
                 Id = center.Id,
                 Code = center.Code,
-                DisplayName = new string(' ', depth * 3) + (string.IsNullOrWhiteSpace(center.NameEn) ? center.Name ?? center.Code : center.NameEn),
+                DisplayName = new string(' ', depth * 3) + (string.IsNullOrWhiteSpace(center.NameEn) ? center.NameAr ?? center.Code : center.NameEn),
                 ParentCode = center.ParentId.HasValue && byId.TryGetValue(center.ParentId.Value, out var parent) ? parent.Code : string.Empty,
                 IsGroup = center.IsGroup,
                 IsActive = center.IsActive,
@@ -342,11 +342,18 @@ public sealed class CcListWin : BaseWin
             Binding = new Binding(path),
             Width = new DataGridLength(width)
         };
-        if (numeric || center)
+        if (numeric)
+            column.ElementStyle = RightAlignStyle;
+        else if (center)
             column.ElementStyle = CenterAlignStyle;
         _headers.Add((column, key));
         return column;
     }
+
+    private static readonly Style RightAlignStyle = new(typeof(TextBlock))
+    {
+        Setters = { new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right) }
+    };
 
     private static readonly Style CenterAlignStyle = new(typeof(TextBlock))
     {

@@ -123,15 +123,9 @@ internal partial class AccCardPanel : UserControl
         SelectParent(parent);
         SelectClosing(closing);
         var companyCurrency = UsrPref.Load().CurrencyCode;
-        var currencyCode = SelectedCurrencyCode() ?? CmbCurrency.Text;
-        var currencies = CardStore.LoadCurrencies()
-            .Select(item => item.Code + " - " + item.Name)
-            .ToList();
-        if (!string.IsNullOrWhiteSpace(companyCurrency) &&
-            !currencies.Any(item => item.StartsWith(companyCurrency + " -", StringComparison.OrdinalIgnoreCase)))
-            currencies.Insert(0, companyCurrency);
-        CmbCurrency.ItemsSource = currencies;
-        SelectCurrency(string.IsNullOrWhiteSpace(currencyCode) ? companyCurrency : currencyCode);
+        CmbCurrency.ItemsSource = string.IsNullOrWhiteSpace(companyCurrency)
+            ? new List<string>()
+            : new List<string> { companyCurrency };
         RefreshOptionLists();
     }
 
@@ -194,7 +188,7 @@ internal partial class AccCardPanel : UserControl
     {
         if (_readOnlyMode) return;
         LoadAccount(null, parentCode);
-        TxtName.Focus();
+        TxtNameAr.Focus();
     }
 
     /// <summary>Blank read-only card (no selection).</summary>
@@ -204,7 +198,7 @@ internal partial class AccCardPanel : UserControl
         _isNew = false;
         _isEditing = false;
         TxtCode.Clear();
-        TxtName.Clear();
+        TxtNameAr.Clear();
         TxtNameEn.Clear();
         TxtDescription.Clear();
         TxtTaxRate.Text = "0";
@@ -229,7 +223,7 @@ internal partial class AccCardPanel : UserControl
         RecordChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void FocusName() => TxtName.Focus();
+    public void FocusName() => TxtNameAr.Focus();
 
     /// <summary>Overrides the displayed debit/credit totals (balance = debit − credit).</summary>
     public void SetBalances(decimal debit, decimal credit)
@@ -241,7 +235,7 @@ internal partial class AccCardPanel : UserControl
 
     private void SetFieldsEditable(bool editable)
     {
-        foreach (var box in new[] { TxtName, TxtNameEn, TxtDescription, TxtTaxRate, TxtEstBudget, TxtParity })
+        foreach (var box in new[] { TxtNameAr, TxtNameEn, TxtDescription, TxtTaxRate, TxtEstBudget, TxtParity })
             box.IsReadOnly = !editable;
         foreach (var combo in new[] { CmbParent, CmbStatus, CmbRisk, CmbPostingMode, CmbCostCenter, CmbClosing, CmbWarningSide, CmbAccountSide, CmbCurrency })
             combo.IsEnabled = editable;
@@ -256,7 +250,7 @@ internal partial class AccCardPanel : UserControl
         if (_current is null)
         {
             TxtCode.Clear();
-            TxtName.Clear();
+            TxtNameAr.Clear();
             TxtNameEn.Clear();
             TxtDescription.Clear();
             TxtTaxRate.Text = "0";
@@ -274,7 +268,7 @@ internal partial class AccCardPanel : UserControl
             SelectValue(CmbWarningSide, "NONE");
             SelectValue(CmbAccountSide, "BOTH");
             TxtEstBudget.Text = "0";
-            SelectCurrency(UsrPref.Load().CurrencyCode);
+            CmbCurrency.Text = UsrPref.Load().CurrencyCode;
             TxtParity.Text = "1.00000";
             DtReconcile.SelectedDate = null;
             SetBalances(0, 0);
@@ -285,7 +279,7 @@ internal partial class AccCardPanel : UserControl
         }
 
         TxtCode.Text = _current.Code;
-        TxtName.Text = _current.Name;
+        TxtNameAr.Text = _current.Name;
         TxtNameEn.Text = _current.NameEn;
         SelectParent(_current.ParentCode);
         SelectValue(CmbStatus, _current.Status);
@@ -303,7 +297,7 @@ internal partial class AccCardPanel : UserControl
         SelectValue(CmbWarningSide, _current.WarningSide);
         SelectValue(CmbAccountSide, _current.AccountSide);
         TxtEstBudget.Text = _current.EstimatedBudget.ToString(CultureInfo.InvariantCulture);
-        SelectCurrency(_current.CurrencyCode);
+        CmbCurrency.Text = _current.CurrencyCode ?? string.Empty;
         TxtParity.Text = _current.ExchangeParity.ToString("0.00000", CultureInfo.InvariantCulture);
         DtReconcile.SelectedDate = DateTime.TryParse(_current.ReconciliationDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var recDate)
             ? recDate
@@ -313,7 +307,7 @@ internal partial class AccCardPanel : UserControl
     }
 
     private string Snapshot() => string.Join("\u001f",
-        TxtCode.Text, TxtName.Text, TxtNameEn.Text, TxtDescription.Text,
+        TxtCode.Text, TxtNameAr.Text, TxtNameEn.Text, TxtDescription.Text,
         TxtTaxRate.Text, TxtEstBudget.Text, TxtParity.Text, CmbCurrency.Text,
         SelectedValue(CmbStatus), SelectedValue(CmbRisk), SelectedValue(CmbPostingMode),
         SelectedValue(CmbCostCenter), SelectedValue(CmbWarningSide), SelectedValue(CmbAccountSide),
@@ -321,33 +315,6 @@ internal partial class AccCardPanel : UserControl
         ChkReconcile.IsChecked, ChkTaxable.IsChecked, ChkForeign.IsChecked,
         ChkCostRequired.IsChecked, ChkBudget.IsChecked, ChkDefault.IsChecked,
         DtReconcile.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-
-    private void SelectCurrency(string? currencyCode)
-    {
-        if (string.IsNullOrWhiteSpace(currencyCode))
-        {
-            CmbCurrency.SelectedIndex = -1;
-            CmbCurrency.Text = string.Empty;
-            return;
-        }
-
-        var code = currencyCode.Trim();
-        var match = CmbCurrency.Items.Cast<object>()
-            .FirstOrDefault(item => item.ToString()?.StartsWith(code + " -", StringComparison.OrdinalIgnoreCase) == true);
-        if (match is not null)
-            CmbCurrency.SelectedItem = match;
-        else
-            CmbCurrency.Text = code;
-    }
-
-    private string? SelectedCurrencyCode()
-    {
-        var text = CmbCurrency.SelectedItem?.ToString() ?? CmbCurrency.Text;
-        if (string.IsNullOrWhiteSpace(text))
-            return null;
-        var dash = text.IndexOf(" -", StringComparison.Ordinal);
-        return (dash > 0 ? text[..dash] : text).Trim();
-    }
 
     private void SelectParent(string? parentCode)
     {
@@ -425,7 +392,7 @@ internal partial class AccCardPanel : UserControl
         _isEditing = true;
         SetFieldsEditable(true);
         _snapshot = Snapshot();
-        TxtName.Focus();
+        TxtNameAr.Focus();
     }
 
     /// <summary>Validates and persists the card. Returns true when saved.</summary>
@@ -439,8 +406,8 @@ internal partial class AccCardPanel : UserControl
         }
 
         var code = TxtCode.Text.Trim();
-        var name = TxtName.Text.Trim();
-        if (code.Length == 0 || name.Length == 0)
+        var nameAr = TxtNameAr.Text.Trim();
+        if (code.Length == 0 || nameAr.Length == 0)
         {
             ShowMsg(T("AccCard.MsgMissingData"), T("AccCard.MissingDataTitle"), MessageBoxImage.Warning);
             return false;
@@ -491,7 +458,7 @@ internal partial class AccCardPanel : UserControl
         }
 
         var value = new AccRepo.AccRec(
-            _current?.Id ?? string.Empty, code, parent, name, TxtNameEn.Text.Trim(),
+            _current?.Id ?? string.Empty, code, parent, nameAr, TxtNameEn.Text.Trim(),
             SelectedValue(CmbPostingMode) ?? "Postable",
             SelectedValue(CmbStatus) ?? "Active", SelectedValue(CmbRisk) ?? "Low",
             SelectedValue(CmbCostCenter) ?? "Unspecified", ChkReconcile.IsChecked == true,
@@ -502,7 +469,7 @@ internal partial class AccCardPanel : UserControl
             WarningSide: SelectedValue(CmbWarningSide) ?? "NONE",
             AccountSide: SelectedValue(CmbAccountSide) ?? "BOTH",
             EstimatedBudget: estBudget,
-            CurrencyCode: SelectedCurrencyCode(),
+            CurrencyCode: string.IsNullOrWhiteSpace(CmbCurrency.Text) ? null : CmbCurrency.Text.Trim(),
             ExchangeParity: parity,
             ReconciliationDate: DtReconcile.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 

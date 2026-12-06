@@ -347,7 +347,7 @@ permission_templates(
   template_id   INTEGER PK / BIGINT IDENTITY,
   company_id    TEXT / UUID NULL,          -- NULL/'' = global
   template_code TEXT NOT NULL,
-  name_en TEXT NOT NULL, name TEXT NOT NULL,
+  name_en TEXT NOT NULL, name_ar TEXT NOT NULL,
   description TEXT NULL,
   is_system INTEGER/BOOLEAN NOT NULL DEFAULT 0,
   is_active ... DEFAULT 1/TRUE,

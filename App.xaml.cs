@@ -1,4 +1,4 @@
-// ========================================================================
+﻿// ========================================================================
 // FILE: App.xaml.cs
 // PROJECT: SHOUTECH ERP V10
 // PURPOSE: Application bootstrap, DI container, lifecycle, unhandled
@@ -192,101 +192,9 @@ namespace ShouTech.App
         public ILocSvc Localization { get; } = new LocSvc();
 
         // ====================================================================
-        // CURRENT LANGUAGE & CENTRAL ALIGNMENT COMMAND
+        // CURRENT LANGUAGE
         // ====================================================================
         public static string CurrentLanguageCode { get; private set; } = "en";
-        public static string CommandedLanguageCode { get; private set; } = "en";
-        public static FlowDirection CommandedFlowDirection { get; private set; } = FlowDirection.LeftToRight;
-        public static bool StartupAlignmentCommandIssued { get; private set; }
-        public static event EventHandler? AlignmentCommanded;
-
-        private static void UpdateAppFlowDirectionResource(FlowDirection flow)
-        {
-            try
-            {
-                if (Current?.Resources == null)
-                    return;
-
-                SetAppFlowDirectionInDictionary(Current.Resources, flow);
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "App.UpdateAppFlowDirectionResource");
-            }
-        }
-
-        private static void SetAppFlowDirectionInDictionary(ResourceDictionary dictionary, FlowDirection flow)
-        {
-            if (dictionary.Contains("AppFlowDirection"))
-                dictionary["AppFlowDirection"] = flow;
-
-            foreach (ResourceDictionary merged in dictionary.MergedDictionaries)
-                SetAppFlowDirectionInDictionary(merged, flow);
-        }
-
-        public static void CommandLanguageAndAlignmentFromSplash(string? langCode, string source = "SplWin")
-        {
-            var normalized = NormalizeLanguageCode(langCode);
-            var flow = LangDirSv.GetFlowDirection(normalized);
-
-            CommandedLanguageCode = normalized;
-            CommandedFlowDirection = flow;
-            StartupAlignmentCommandIssued = true;
-
-            UpdateAppFlowDirectionResource(flow);
-            SetApplicationLanguage(normalized);
-
-            try
-            {
-                LangDirSv.SenseAndFlipAllOpenWindows(source);
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "App.CommandLanguageAndAlignmentFromSplash.Sense");
-            }
-
-            try
-            {
-                ShellContext.SyncAllInternalWindowsWithMainWindow();
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "App.CommandLanguageAndAlignmentFromSplash.Context");
-            }
-
-            try
-            {
-                AlignmentCommanded?.Invoke(null, EventArgs.Empty);
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "App.CommandLanguageAndAlignmentFromSplash.Event");
-            }
-
-            try
-            {
-                AppHost.Logging?.LogLifecycle("ALIGNMENT-COMMAND", $"Source={source}; Lang={normalized}; Flow={flow}");
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "App.CommandLanguageAndAlignmentFromSplash.Log");
-            }
-        }
-
-        public static void EnforceCommandedWindowAlignment(Window? window, string reason = "WindowLoaded")
-        {
-            if (window == null)
-                return;
-
-            try
-            {
-                ShellContext.ApplyToWindow(window);
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, $"App.EnforceCommandedWindowAlignment({reason})");
-            }
-        }
 
         // ====================================================================
         // APPLICATION LANGUAGE
@@ -295,9 +203,6 @@ namespace ShouTech.App
         {
             langCode = NormalizeLanguageCode(langCode);
             CurrentLanguageCode = langCode;
-            CommandedLanguageCode = langCode;
-            CommandedFlowDirection = LangDirSv.GetFlowDirection(langCode);
-            UpdateAppFlowDirectionResource(CommandedFlowDirection);
 
             try { LangDirSv.ApplyCulture(langCode); }
             catch (Exception exL239)
@@ -319,21 +224,15 @@ namespace ShouTech.App
             {
                 try { LangDirSv.ApplyToAllWindows(langCode); } catch (Exception exL250) {
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL250, "App.xaml.SetApplicationLanguage"); }
-                try { LangDirSv.SenseAndFlipAllOpenWindows("App.SetApplicationLanguage"); } catch (Exception exSense) {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exSense, "App.xaml.SetApplicationLanguage.Sense"); }
                 try { UiLoczr.ScheduleApplyToAllWindows(); } catch (Exception exL251) {
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL251, "App.xaml.SetApplicationLanguage"); }
-                try { ShellContext.SyncAllInternalWindowsWithMainWindow(); } catch (Exception exSync) {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exSync, "App.xaml.SetApplicationLanguage.Sync"); }
-                try { AlignmentCommanded?.Invoke(null, EventArgs.Empty); } catch (Exception exEvt) {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exEvt, "App.xaml.SetApplicationLanguage.Event"); }
             }
 
             try
             {
-                if (Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
+                if (Current?.Dispatcher != null)
                 {
-                    dispatcher.BeginInvoke(
+                    Current.Dispatcher.BeginInvoke(
                         DispatcherPriority.Background,
                         new Action(ApplyUi));
                 }
@@ -505,12 +404,10 @@ namespace ShouTech.App
             {
                 pref = UsrPref.Load();
 
-                var configuredDefaultLanguage = AppCfgSvc.Current.Languages?.Default;
-                pref.Lang = NormalizeLanguageCode(
-                    LangDirSv.ResolveStartupLanguageCode(
-                        pref.LangSet,
-                        pref.Lang,
-                        configuredDefaultLanguage));
+                if (string.IsNullOrWhiteSpace(pref.Lang))
+                    pref.Lang = "en";
+
+                pref.Lang = NormalizeLanguageCode(pref.Lang);
             }
             catch (Exception exL363)
             {
@@ -782,8 +679,9 @@ namespace ShouTech.App
                     // THE shell-context application point: every window —
                     // BaseWin-derived or Window-derived — receives the
                     // shell's CURRENT language/direction + context stamps
-                    // and runtime RTL subtree sense-and-flip pass.
-                    EnforceCommandedWindowAlignment(window, "GlobalWindowLoaded");
+                    // here, resolved at open time from the central holders
+                    // (see Services/ShellContext.cs).
+                    ShellContext.ApplyToWindow(window);
 
                     AppHost.Logging.LogLifecycle(
                         "Window loaded",
@@ -797,23 +695,23 @@ namespace ShouTech.App
                     if (window is not SplWin)
                         ApplyCustomTitleBarColor(window);
 
-                    void OnContentRendered(object? _, EventArgs __)
-                    {
-                        window.ContentRendered -= OnContentRendered;
-                        EnforceCommandedWindowAlignment(window, "ContentRendered");
-                    }
-
-                    window.ContentRendered -= OnContentRendered;
-                    window.ContentRendered += OnContentRendered;
-
                     // Re-apply the shell context once the visual tree is
-                    // fully built so late-created chrome/templates adopt the
-                    // commanded direction and full MWin context.
+                    // fully built. This is what makes the custom chrome
+                    // (VisuWindowStyle) adopt the correct direction even
+                    // when the window was already created before the
+                    // language changed.
                     window.Dispatcher.BeginInvoke(
                         DispatcherPriority.Loaded,
                         new Action(() =>
                         {
-                            EnforceCommandedWindowAlignment(window, "DispatcherLoaded");
+                            try
+                            {
+                                ShellContext.ApplyToWindow(window);
+                            }
+                            catch (Exception exL585)
+                            {
+                                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL585, "App.xaml.GlobalWindowLoaded");
+                            }
                         }));
                 }
             }
@@ -1005,11 +903,13 @@ namespace ShouTech.App
             if (!pref.LangSet)
             {
                 bool accepted = false;
-                string chosen = NormalizeLanguageCode(pref.Lang);
+                string chosen = "en";
 
                 try
                 {
-                    var langWin = new Lang(pref.Lang);
+                    var langWin =
+                        _serviceProvider?.GetService<Lang>()
+                        ?? new Lang();
 
                     accepted = langWin.ShowDialog() == true;
 

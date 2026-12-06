@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS mfg_order_lines (
 
 CREATE INDEX IF NOT EXISTS ix_mfg_order_lines_order
     ON mfg_order_lines(order_id);
--- @shoutech-migration 056_quality.sql 06BCE4C95C1A6B1ADACAD99DAF100E77E829B9BFD9B2D02822240D17F7D336A1 30725D4C09FF113E1999AB6F5DE315B88C64260372BAAF01A5671225BA781E81 30725D4C09FF113E1999AB6F5DE315B88C64260372BAAF01A5671225BA781E81 30725D4C09FF113E1999AB6F5DE315B88C64260372BAAF01A5671225BA781E81
+-- @shoutech-migration 056_quality.sql B8D6044C64D43DFDBE7FCA8CC3C9481AD61715B303D88FDA2A6B4E21B30E1897 1B5036818BB91E5D23CAC3D408F36AF60F40118550CEBD2E2099794ED98E723F 1B5036818BB91E5D23CAC3D408F36AF60F40118550CEBD2E2099794ED98E723F 1B5036818BB91E5D23CAC3D408F36AF60F40118550CEBD2E2099794ED98E723F
 -- ============================================================================
 -- 056 - Quality management (SQLite)
 --
@@ -135,7 +135,7 @@ CREATE TABLE IF NOT EXISTS quality_parameters (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     param_type TEXT NOT NULL DEFAULT 'Numeric'
         CHECK (param_type IN ('Numeric','Value','PassFail')),
     unit TEXT,
@@ -158,7 +158,7 @@ CREATE TABLE IF NOT EXISTS quality_templates (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     inspection_type TEXT NOT NULL DEFAULT 'Incoming'
         CHECK (inspection_type IN ('Incoming','InProcess','Outgoing')),
     is_active INTEGER NOT NULL DEFAULT 1,
@@ -298,24 +298,24 @@ ALTER TABLE materials ADD COLUMN qc_outgoing_required INTEGER NOT NULL DEFAULT 0
 ALTER TABLE warehouses ADD COLUMN is_quarantine INTEGER NOT NULL DEFAULT 0;
 
 -- ---- Permissions (028/038/053/054/055 pattern) --------------------------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.PARAM.VIEW','Quality Parameter - View','QUALITY','PARAM','VIEW','Quality Parameter - View','Quality Parameter - View','View quality inspection parameters (Phase B 056)',349,0);
-UPDATE permissions SET group_code='QUALITY',feature_code='PARAM',operation_code='VIEW',name='Quality Parameter - View',name_en='Quality Parameter - View',display_order=349,is_sensitive=0 WHERE permission_code='QUALITY.PARAM.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.PARAM.EDIT','Quality Parameter - Edit','QUALITY','PARAM','EDIT','Quality Parameter - Edit','Quality Parameter - Edit','Create and edit quality inspection parameters (Phase B 056)',350,0);
-UPDATE permissions SET group_code='QUALITY',feature_code='PARAM',operation_code='EDIT',name='Quality Parameter - Edit',name_en='Quality Parameter - Edit',display_order=350,is_sensitive=0 WHERE permission_code='QUALITY.PARAM.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.VIEW','Quality Template - View','QUALITY','TEMPLATE','VIEW','Quality Template - View','Quality Template - View','View quality inspection templates (Phase B 056)',351,0);
-UPDATE permissions SET group_code='QUALITY',feature_code='TEMPLATE',operation_code='VIEW',name='Quality Template - View',name_en='Quality Template - View',display_order=351,is_sensitive=0 WHERE permission_code='QUALITY.TEMPLATE.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.EDIT','Quality Template - Edit','QUALITY','TEMPLATE','EDIT','Quality Template - Edit','Quality Template - Edit','Create and edit quality inspection templates and material assignments (Phase B 056)',352,0);
-UPDATE permissions SET group_code='QUALITY',feature_code='TEMPLATE',operation_code='EDIT',name='Quality Template - Edit',name_en='Quality Template - Edit',display_order=352,is_sensitive=0 WHERE permission_code='QUALITY.TEMPLATE.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.VIEW','Quality Inspection - View','QUALITY','INSPECT','VIEW','Quality Inspection - View','Quality Inspection - View','View quality inspections and the pending-inspection worklist (Phase B 056)',353,0);
-UPDATE permissions SET group_code='QUALITY',feature_code='INSPECT',operation_code='VIEW',name='Quality Inspection - View',name_en='Quality Inspection - View',display_order=353,is_sensitive=0 WHERE permission_code='QUALITY.INSPECT.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.EDIT','Quality Inspection - Record Results','QUALITY','INSPECT','EDIT','Quality Inspection - Record Results','Quality Inspection - Record Results','Record inspection readings and results (Phase B 056)',354,0);
-UPDATE permissions SET group_code='QUALITY',feature_code='INSPECT',operation_code='EDIT',name='Quality Inspection - Record Results',name_en='Quality Inspection - Record Results',display_order=354,is_sensitive=0 WHERE permission_code='QUALITY.INSPECT.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.COMPLETE','Quality Inspection - Complete and Release','QUALITY','INSPECT','COMPLETE','Quality Inspection - Complete and Release','Quality Inspection - Complete and Release','Complete an inspection: release accepted stock from quarantine and disposition rejected stock (Phase B 056)',355,1);
-UPDATE permissions SET group_code='QUALITY',feature_code='INSPECT',operation_code='COMPLETE',name='Quality Inspection - Complete and Release',name_en='Quality Inspection - Complete and Release',display_order=355,is_sensitive=1 WHERE permission_code='QUALITY.INSPECT.COMPLETE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.ALERT.VIEW','Quality Alert - View','QUALITY','ALERT','VIEW','Quality Alert - View','Quality Alert - View','View quality alerts (failed, overdue and gate-warning) (Phase B 056)',356,0);
-UPDATE permissions SET group_code='QUALITY',feature_code='ALERT',operation_code='VIEW',name='Quality Alert - View',name_en='Quality Alert - View',display_order=356,is_sensitive=0 WHERE permission_code='QUALITY.ALERT.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.ALERT.EDIT','Quality Alert - Manage','QUALITY','ALERT','EDIT','Quality Alert - Manage','Quality Alert - Manage','Work and close quality alerts with root cause and corrective action (Phase B 056)',357,0);
-UPDATE permissions SET group_code='QUALITY',feature_code='ALERT',operation_code='EDIT',name='Quality Alert - Manage',name_en='Quality Alert - Manage',display_order=357,is_sensitive=0 WHERE permission_code='QUALITY.ALERT.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.PARAM.VIEW','Quality Parameter - View','QUALITY','PARAM','VIEW','Quality Parameter - View','Quality Parameter - View','View quality inspection parameters (Phase B 056)',349,0);
+UPDATE permissions SET group_code='QUALITY',feature_code='PARAM',operation_code='VIEW',name_ar='Quality Parameter - View',name_en='Quality Parameter - View',display_order=349,is_sensitive=0 WHERE permission_code='QUALITY.PARAM.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.PARAM.EDIT','Quality Parameter - Edit','QUALITY','PARAM','EDIT','Quality Parameter - Edit','Quality Parameter - Edit','Create and edit quality inspection parameters (Phase B 056)',350,0);
+UPDATE permissions SET group_code='QUALITY',feature_code='PARAM',operation_code='EDIT',name_ar='Quality Parameter - Edit',name_en='Quality Parameter - Edit',display_order=350,is_sensitive=0 WHERE permission_code='QUALITY.PARAM.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.VIEW','Quality Template - View','QUALITY','TEMPLATE','VIEW','Quality Template - View','Quality Template - View','View quality inspection templates (Phase B 056)',351,0);
+UPDATE permissions SET group_code='QUALITY',feature_code='TEMPLATE',operation_code='VIEW',name_ar='Quality Template - View',name_en='Quality Template - View',display_order=351,is_sensitive=0 WHERE permission_code='QUALITY.TEMPLATE.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.EDIT','Quality Template - Edit','QUALITY','TEMPLATE','EDIT','Quality Template - Edit','Quality Template - Edit','Create and edit quality inspection templates and material assignments (Phase B 056)',352,0);
+UPDATE permissions SET group_code='QUALITY',feature_code='TEMPLATE',operation_code='EDIT',name_ar='Quality Template - Edit',name_en='Quality Template - Edit',display_order=352,is_sensitive=0 WHERE permission_code='QUALITY.TEMPLATE.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.VIEW','Quality Inspection - View','QUALITY','INSPECT','VIEW','Quality Inspection - View','Quality Inspection - View','View quality inspections and the pending-inspection worklist (Phase B 056)',353,0);
+UPDATE permissions SET group_code='QUALITY',feature_code='INSPECT',operation_code='VIEW',name_ar='Quality Inspection - View',name_en='Quality Inspection - View',display_order=353,is_sensitive=0 WHERE permission_code='QUALITY.INSPECT.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.EDIT','Quality Inspection - Record Results','QUALITY','INSPECT','EDIT','Quality Inspection - Record Results','Quality Inspection - Record Results','Record inspection readings and results (Phase B 056)',354,0);
+UPDATE permissions SET group_code='QUALITY',feature_code='INSPECT',operation_code='EDIT',name_ar='Quality Inspection - Record Results',name_en='Quality Inspection - Record Results',display_order=354,is_sensitive=0 WHERE permission_code='QUALITY.INSPECT.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.COMPLETE','Quality Inspection - Complete and Release','QUALITY','INSPECT','COMPLETE','Quality Inspection - Complete and Release','Quality Inspection - Complete and Release','Complete an inspection: release accepted stock from quarantine and disposition rejected stock (Phase B 056)',355,1);
+UPDATE permissions SET group_code='QUALITY',feature_code='INSPECT',operation_code='COMPLETE',name_ar='Quality Inspection - Complete and Release',name_en='Quality Inspection - Complete and Release',display_order=355,is_sensitive=1 WHERE permission_code='QUALITY.INSPECT.COMPLETE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.ALERT.VIEW','Quality Alert - View','QUALITY','ALERT','VIEW','Quality Alert - View','Quality Alert - View','View quality alerts (failed, overdue and gate-warning) (Phase B 056)',356,0);
+UPDATE permissions SET group_code='QUALITY',feature_code='ALERT',operation_code='VIEW',name_ar='Quality Alert - View',name_en='Quality Alert - View',display_order=356,is_sensitive=0 WHERE permission_code='QUALITY.ALERT.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.ALERT.EDIT','Quality Alert - Manage','QUALITY','ALERT','EDIT','Quality Alert - Manage','Quality Alert - Manage','Work and close quality alerts with root cause and corrective action (Phase B 056)',357,0);
+UPDATE permissions SET group_code='QUALITY',feature_code='ALERT',operation_code='EDIT',name_ar='Quality Alert - Manage',name_en='Quality Alert - Manage',display_order=357,is_sensitive=0 WHERE permission_code='QUALITY.ALERT.EDIT';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -326,7 +326,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('QUALITY.PARAM.VIEW','QUALITY.TEMPLATE.VIEW','QUALITY.INSPECT.VIEW','QUALITY.ALERT.VIEW');
--- @shoutech-migration 058_manufacturing_bom_planning.sql B15182B7663FEE7CEC393DD26E1611C6B1AE7FEF9CF4C5239536CA99F8EB2863 26BD37842DF60EFC76833A776CD943AF82E3459D68009AB7BA0AD7C1D29065F5 26BD37842DF60EFC76833A776CD943AF82E3459D68009AB7BA0AD7C1D29065F5 26BD37842DF60EFC76833A776CD943AF82E3459D68009AB7BA0AD7C1D29065F5
+-- @shoutech-migration 058_manufacturing_bom_planning.sql 08F304D5D4229C7B32143E51126182AEABC304E9519A81A855D012A3A54F0FC8 D9C7541351D944F6B5A478456EB01303CA0D6AAC7142A03B6ABE8FB2D9B972C8 D9C7541351D944F6B5A478456EB01303CA0D6AAC7142A03B6ABE8FB2D9B972C8 D9C7541351D944F6B5A478456EB01303CA0D6AAC7142A03B6ABE8FB2D9B972C8
 -- ============================================================================
 -- 058 - Manufacturing build-out: BOM master, staged workflow, WIP/variance
 --       GL support and MRP-lite planning (SQLite)
@@ -584,12 +584,12 @@ CREATE INDEX IF NOT EXISTS ix_mfg_purchase_suggestions_run
     ON mfg_purchase_suggestions(company_id, run_id, status);
 
 -- ---- Permissions (028/038/053-057 pattern; display_order continues at 366) -----
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('MFG.PLANNING.VIEW','Manufacturing Planning - View','MANUFACTURING','PLANNING','VIEW','Manufacturing Planning - View','Manufacturing Planning - View','View manufacturing planning runs and suggestions (Build 058)',366,0);
-UPDATE permissions SET group_code='MANUFACTURING',feature_code='PLANNING',operation_code='VIEW',name='Manufacturing Planning - View',name_en='Manufacturing Planning - View',display_order=366,is_sensitive=0 WHERE permission_code='MFG.PLANNING.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('MFG.PLANNING.RUN','Manufacturing Planning - Run','MANUFACTURING','PLANNING','RUN','Manufacturing Planning - Run','Manufacturing Planning - Run','Run MRP-lite planning (Build 058)',367,0);
-UPDATE permissions SET group_code='MANUFACTURING',feature_code='PLANNING',operation_code='RUN',name='Manufacturing Planning - Run',name_en='Manufacturing Planning - Run',display_order=367,is_sensitive=0 WHERE permission_code='MFG.PLANNING.RUN';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('MFG.PLANNING.CONVERT','Manufacturing Planning - Convert','MANUFACTURING','PLANNING','CONVERT','Manufacturing Planning - Convert','Manufacturing Planning - Convert','Convert planned orders and purchase suggestions into real documents (Build 058)',368,1);
-UPDATE permissions SET group_code='MANUFACTURING',feature_code='PLANNING',operation_code='CONVERT',name='Manufacturing Planning - Convert',name_en='Manufacturing Planning - Convert',display_order=368,is_sensitive=1 WHERE permission_code='MFG.PLANNING.CONVERT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MFG.PLANNING.VIEW','Manufacturing Planning - View','MANUFACTURING','PLANNING','VIEW','Manufacturing Planning - View','Manufacturing Planning - View','View manufacturing planning runs and suggestions (Build 058)',366,0);
+UPDATE permissions SET group_code='MANUFACTURING',feature_code='PLANNING',operation_code='VIEW',name_ar='Manufacturing Planning - View',name_en='Manufacturing Planning - View',display_order=366,is_sensitive=0 WHERE permission_code='MFG.PLANNING.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MFG.PLANNING.RUN','Manufacturing Planning - Run','MANUFACTURING','PLANNING','RUN','Manufacturing Planning - Run','Manufacturing Planning - Run','Run MRP-lite planning (Build 058)',367,0);
+UPDATE permissions SET group_code='MANUFACTURING',feature_code='PLANNING',operation_code='RUN',name_ar='Manufacturing Planning - Run',name_en='Manufacturing Planning - Run',display_order=367,is_sensitive=0 WHERE permission_code='MFG.PLANNING.RUN';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MFG.PLANNING.CONVERT','Manufacturing Planning - Convert','MANUFACTURING','PLANNING','CONVERT','Manufacturing Planning - Convert','Manufacturing Planning - Convert','Convert planned orders and purchase suggestions into real documents (Build 058)',368,1);
+UPDATE permissions SET group_code='MANUFACTURING',feature_code='PLANNING',operation_code='CONVERT',name_ar='Manufacturing Planning - Convert',name_en='Manufacturing Planning - Convert',display_order=368,is_sensitive=1 WHERE permission_code='MFG.PLANNING.CONVERT';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -600,7 +600,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('MFG.PLANNING.VIEW');
--- @shoutech-migration 147_mfg_operations.sql FC3EB0E23C349B9111C2E0EF02CC919E1C3B5364334320BD7847ED9BE232BA24 226CF2E94CC25610A012AEC476086B8A6EA7EEBDB0F75DD5641247AF77FBB3EE 226CF2E94CC25610A012AEC476086B8A6EA7EEBDB0F75DD5641247AF77FBB3EE 226CF2E94CC25610A012AEC476086B8A6EA7EEBDB0F75DD5641247AF77FBB3EE
+-- @shoutech-migration 147_mfg_operations.sql A8EE46C68995978AE7E2ACC1F8BC8014594F572B9861F432AF96DF4404DDE972 676B4D080C5414CFDAECBE332A98F5A4B4B358F3F6F539191D947F6731288DB1 676B4D080C5414CFDAECBE332A98F5A4B4B358F3F6F539191D947F6731288DB1 676B4D080C5414CFDAECBE332A98F5A4B4B358F3F6F539191D947F6731288DB1
 -- 147 - Manufacturing operations: work centers, BOM routing steps,
 -- job cards and time tracking (docs/MFG_OPS_STUDY.md).
 -- Work centers carry the hourly rate; BOM operations are the routing;
@@ -687,10 +687,10 @@ CREATE INDEX IF NOT EXISTS ix_mfg_job_time_card
     ON mfg_job_time(job_card_id, created_at);
 
 -- Permissions for the new windows (seeded like the MFG.BOM rows).
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('MFG.WORKCENTER.VIEW','Work Centers - View','MANUFACTURING','WORKCENTER','VIEW','مراكز العمل - عرض','Work Centers - View','صلاحية تشغيلية ضمن قسم التصنيع',164,0);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('MFG.WORKCENTER.MANAGE','Work Centers - Manage','MANUFACTURING','WORKCENTER','MANAGE','مراكز العمل - إدارة','Work Centers - Manage','صلاحية تشغيلية ضمن قسم التصنيع',165,1);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('MFG.JOBCARD.VIEW','Job Cards - View','MANUFACTURING','JOBCARD','VIEW','بطاقات العمل - عرض','Job Cards - View','صلاحية تشغيلية ضمن قسم التصنيع',166,0);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('MFG.JOBCARD.EXECUTE','Job Cards - Execute','MANUFACTURING','JOBCARD','EXECUTE','بطاقات العمل - تنفيذ','Job Cards - Execute','صلاحية تشغيلية ضمن قسم التصنيع',167,1);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MFG.WORKCENTER.VIEW','Work Centers - View','MANUFACTURING','WORKCENTER','VIEW','مراكز العمل - عرض','Work Centers - View','صلاحية تشغيلية ضمن قسم التصنيع',164,0);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MFG.WORKCENTER.MANAGE','Work Centers - Manage','MANUFACTURING','WORKCENTER','MANAGE','مراكز العمل - إدارة','Work Centers - Manage','صلاحية تشغيلية ضمن قسم التصنيع',165,1);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MFG.JOBCARD.VIEW','Job Cards - View','MANUFACTURING','JOBCARD','VIEW','بطاقات العمل - عرض','Job Cards - View','صلاحية تشغيلية ضمن قسم التصنيع',166,0);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MFG.JOBCARD.EXECUTE','Job Cards - Execute','MANUFACTURING','JOBCARD','EXECUTE','بطاقات العمل - تنفيذ','Job Cards - Execute','صلاحية تشغيلية ضمن قسم التصنيع',167,1);
 
 -- Widen the production-event type CHECK for operation time events.
 -- SQLite cannot alter a CHECK in place, so the table is rebuilt

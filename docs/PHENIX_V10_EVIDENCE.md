@@ -97,7 +97,7 @@ live confirmation of the auto-numbering rule.
 Owner-confirmed 2026-11-24 17:49 (transcription §6 of the notes
 file). A PosTermWin comparison + gap-build step is QUEUED after the
 numbering workstream (owner directive 17:50). Field verdicts:
-- Latin name — COVERED (terminals carry name/name_en).
+- Latin name — COVERED (terminals carry name_ar/name_en).
 - **Per-point DOCUMENT-TYPE binding** (out-document = sales invoice
   type; returns document type) — **GAP, to build**.
 - Cash account — COVERED; **separate cashbox-CLOSING account —

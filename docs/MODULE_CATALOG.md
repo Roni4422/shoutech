@@ -56,17 +56,6 @@ The issuer also supports custom module selections (--modules) and therefore cust
 
 Commercial prices, discounts, renewals, upgrade proration and sales quotations are intentionally not embedded in the executable or signed module list. They belong in the vendor's commercial catalog/CRM and must be added as a separate management workflow. Adding an add-on later means issuing a replacement signed license with the union of existing and newly purchased module keys; never silently remove previously purchased modules during an upgrade.
 
-### Customer-selected custom packages
-
-The License window now lets the customer select enforced add-on modules before creating an activation request. The four core ERP entitlements (ACC, INV, SALES, PURCH) are always included. The selectable add-ons are CRM, HR, MFG, POS, AI and ADV_RPT; the selector deliberately excludes module keys that are not yet enforced by the live module gate.
-
-The signed activation request contains the selected module keys together with the installation fingerprint, company identity and requested limits; it contains no business records. Existing non-trial entitlements are merged into upgrade requests, including legacy keys not yet offered for new sales. Previously licensed add-ons are checked and locked in the customer selector; trial selections can be narrowed.
-
-The vendor License Creator verifies the request signature when it is opened, preloads its company, module scope and limits, and verifies the request again in the issuance CLI. The vendor confirms the commercial order, issues a signed license for the approved scope, and the customer imports that file through the existing signature-verification path. A request does not itself activate a module.
-
-This is a custom-scope request and offline license-issuance workflow, not an in-app payment checkout. A live price catalog, quote approval, payment provider, order status and renewal/proration workflow remain unimplemented and must not be represented as completed purchases.
-
-
 Package membership is a vendor-side default, not proof that every listed module is production-complete. See the module status vocabulary above and record acceptance evidence before selling a module as complete.
 
 ## Architectural ownership map

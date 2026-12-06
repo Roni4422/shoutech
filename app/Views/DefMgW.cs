@@ -165,7 +165,7 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
                 Width = new DataGridLength(column.Type is DefColumnType.Number or DefColumnType.Integer ? 110 : 150)
             };
             if (column.Type is DefColumnType.Number or DefColumnType.Integer)
-                gridColumn.ElementStyle = CenterAlignStyle;
+                gridColumn.ElementStyle = RightAlignStyle;
             _headers.Add((gridColumn, $"Definitions.Field.{column.Name}"));
             _grid.Columns.Add(gridColumn);
         }
@@ -404,6 +404,11 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
     }
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);
+
+    private static readonly Style RightAlignStyle = new(typeof(TextBlock))
+    {
+        Setters = { new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right) }
+    };
 
     private static readonly Style CenterAlignStyle = new(typeof(TextBlock))
     {

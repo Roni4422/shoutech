@@ -5,7 +5,7 @@
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         loc:LocProps.WindowKey="CoaWin.Title"
         Title="Chart of accounts"
-        Width="1400" Height="760" MinWidth="1080" MinHeight="600" SizeToContent="Manual"
+        Width="1280" Height="780" MinWidth="660" MinHeight="360" SizeToContent="Manual"
         WindowStartupLocation="Manual"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"

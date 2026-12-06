@@ -8,8 +8,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Input;
-using System.Windows.Automation;
-using System.Windows.Controls.Primitives;
 using ShouTech.App.Services;
 using ShouTech.App.Configuration;
 using ShouTech.App.Localization;
@@ -363,11 +361,11 @@ public abstract class BaseWin : Window
     // RTL and pushed Arabic labels to the far edge of their columns.
     // ================================================================
 
-    /// <summary>Two-pixel spacing below every form field.</summary>
-    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 2);
+    /// <summary>Margin of a field inside a form grid: compact fields sit tight, with no space around fields.</summary>
+    protected static readonly Thickness FormFieldMargin = new(0);
 
-    /// <summary>Two-pixel row rhythm for labels, aligned with their fields.</summary>
-    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 1);
+    /// <summary>Margin of a side label inside a form grid: labels sit tight against their fields.</summary>
+    protected static readonly Thickness FormLabelMargin = new(0);
 
     /// <summary>
     /// Creates the one shared column grid of a form: <paramref name="pairs"/>
@@ -533,11 +531,11 @@ public abstract class BaseWin : Window
         {
             Orientation = Orientation.Horizontal,
             FlowDirection = this.FlowDirection,
+            HorizontalAlignment = this.FlowDirection == FlowDirection.RightToLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0),
             Tag = "RecordNavigationBar"
         };
-        FlowAlign.Start(bar);
 
         var label = new TextBlock
         {
@@ -632,7 +630,7 @@ public abstract class BaseWin : Window
     {
         var rtl = FlowDirection == FlowDirection.RightToLeft;
         panel.FlowDirection = FlowDirection;
-        FlowAlign.Start(panel);
+        panel.HorizontalAlignment = rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
 
         foreach (UIElement child in panel.Children)
         {
@@ -662,7 +660,7 @@ public abstract class BaseWin : Window
         foreach (UIElement child in grid.Children)
         {
             if (child is FrameworkElement element)
-                element.Margin = new Thickness(0, 0, 0, 2);
+                element.Margin = new Thickness(0);
         }
     }
 
@@ -733,21 +731,12 @@ public abstract class BaseWin : Window
             var (current, insideDataGrid) = pending.Pop();
             var childInsideDataGrid = insideDataGrid || current is DataGrid;
 
-            if (!insideDataGrid && current is Panel panel &&
-                !string.Equals(panel.Tag as string, "SharedFormGrid", StringComparison.Ordinal) &&
-                PanelContainsField(panel))
+            if (!insideDataGrid && current is Panel panel && PanelContainsField(panel))
             {
                 foreach (UIElement child in panel.Children)
                 {
                     if (child is FrameworkElement childElement && childElement.TemplatedParent == null)
-                    {
-                        var m = childElement.Margin;
-                        childElement.Margin = new Thickness(
-                            m.Left > 0 ? 2 : 0,
-                            0,
-                            m.Right > 0 ? 2 : 0,
-                            0);
-                    }
+                        childElement.Margin = new Thickness(0);
                 }
             }
 
@@ -756,10 +745,7 @@ public abstract class BaseWin : Window
                 element.TemplatedParent == null &&
                 IsCompactField(element))
             {
-                var isCompositeChild = VisualTreeHelper.GetParent(element) is Panel parentPanel &&
-                    !string.Equals(parentPanel.Tag as string, "SharedFormGrid", StringComparison.Ordinal) &&
-                    parentPanel.Children.Count > 1;
-                element.Margin = isCompositeChild ? new Thickness(0) : new Thickness(0, 0, 0, 2);
+                element.Margin = new Thickness(0);
                 element.ClearValue(FrameworkElement.MinHeightProperty);
                 element.ClearValue(FrameworkElement.MaxHeightProperty);
                 var multiline = element is TextBox textBox && textBox.AcceptsReturn;
@@ -943,106 +929,6 @@ public abstract class BaseWin : Window
         }
     }
 
-    private static readonly DependencyProperty GeneratedAutomationNameProperty =
-        DependencyProperty.RegisterAttached(
-            "GeneratedAutomationName",
-            typeof(string),
-            typeof(BaseWin),
-            new PropertyMetadata(null));
-
-    private static readonly DependencyProperty AutomationHookedProperty =
-        DependencyProperty.RegisterAttached(
-            "AutomationHooked",
-            typeof(bool),
-            typeof(BaseWin),
-            new PropertyMetadata(false));
-
-    private static void OnAutomationElementLoaded(object sender, RoutedEventArgs e)
-    {
-        if (e.OriginalSource is DependencyObject element)
-            ApplyAutomationNamesCore(element);
-    }
-
-    /// <summary>
-    /// Supplies a localized UI Automation name for actionable controls that
-    /// do not already expose one. Explicit names are preserved; generated
-    /// names are refreshed after language changes.
-    /// </summary>
-    public static void ApplyAutomationNames(DependencyObject root)
-    {
-        if (root == null)
-            return;
-
-        if (root is UIElement ui &&
-            !(bool)ui.GetValue(AutomationHookedProperty))
-        {
-            ui.SetValue(AutomationHookedProperty, true);
-            ui.AddHandler(
-                FrameworkElement.LoadedEvent,
-                new RoutedEventHandler(OnAutomationElementLoaded),
-                true);
-        }
-
-        ApplyAutomationNamesCore(root);
-    }
-
-    private static void ApplyAutomationNamesCore(DependencyObject root)
-    {
-        var pending = new Stack<DependencyObject>();
-        var visited = new HashSet<DependencyObject>();
-        pending.Push(root);
-
-        while (pending.Count > 0)
-        {
-            var current = pending.Pop();
-            if (!visited.Add(current))
-                continue;
-
-            if (current is ButtonBase or MenuItem)
-            {
-                var existing = AutomationProperties.GetName(current);
-                var generated = current.GetValue(GeneratedAutomationNameProperty) as string;
-                if (string.IsNullOrWhiteSpace(existing) ||
-                    (!string.IsNullOrWhiteSpace(generated) &&
-                     string.Equals(existing, generated, StringComparison.Ordinal)))
-                {
-                    var key = LocProps.GetKey((FrameworkElement)current);
-                    var next = !string.IsNullOrWhiteSpace(key)
-                        ? T(key)
-                        : current switch
-                        {
-                            ButtonBase button => ReadAutomationText(button.Content),
-                            MenuItem item => ReadAutomationText(item.Header),
-                            _ => null
-                        };
-
-                    if (string.IsNullOrWhiteSpace(next))
-                        next = ReadAutomationText(ToolTipService.GetToolTip(current));
-
-                    if (!string.IsNullOrWhiteSpace(next))
-                    {
-                        AutomationProperties.SetName(current, next.Trim());
-                        current.SetValue(GeneratedAutomationNameProperty, next.Trim());
-                    }
-                }
-            }
-
-            foreach (var child in LogicalTreeHelper.GetChildren(current))
-            {
-                if (child is DependencyObject node)
-                    pending.Push(node);
-            }
-        }
-    }
-
-    private static string? ReadAutomationText(object? value) => value switch
-    {
-        string text => text,
-        AccessText access => access.Text,
-        TextBlock block => block.Text,
-        _ => null
-    };
-
     private void OnBaseLoaded(object sender, RoutedEventArgs e)
     {
         ApplyBehaviorPreferences();
@@ -1050,10 +936,8 @@ public abstract class BaseWin : Window
         ApplyFlowDirection();
         ApplyFormLabelStyles();
         ApplyCompactFields();
-        UiScaleSvc.ApplyWindow(this);
         ApplyScheduleTint();
         ApplyLocalizedText();
-        ApplyAutomationNames(this);
         ApplyPrimaryButtonConvention();
         ApplyButtonMinimum();
         HookLanguageChanged();
@@ -1488,9 +1372,7 @@ public abstract class BaseWin : Window
             ApplyFlowDirection();
             ApplyFormLabelStyles();
             ApplyCompactFields();
-            UiScaleSvc.ApplyWindow(this);
             ApplyLocalizedText();
-            ApplyAutomationNames(this);
             RelocalizeOverflowMenus();
             OnLanguageChanged();
         }));

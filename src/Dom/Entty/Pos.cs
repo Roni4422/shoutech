@@ -207,7 +207,7 @@ public sealed class PosPaymentMethod
 {
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public string Kind { get; set; } = "Cash";
     public string? GlAccountCode { get; set; }
     public string? SettlementBankCode { get; set; }
@@ -221,7 +221,7 @@ public sealed class PosPaymentMethod
     public string DisplayName => string.IsNullOrWhiteSpace(NameEn) ? Code : NameEn;
     public string DisplayNameFor(string? languageCode)
         => languageCode is not null && languageCode.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
-            && !string.IsNullOrWhiteSpace(Name) ? Name! : DisplayName;
+            && !string.IsNullOrWhiteSpace(NameAr) ? NameAr! : DisplayName;
 }
 
 /// <summary>Pure payment-method mapping / commission math (L7) — no

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -145,7 +145,6 @@ public sealed class BatchSerialPickerWin : BaseWin
                 Width = new DataGridLength(130),
                 IsReadOnly = !isReceipt
             });
-            var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
             if (!isReceipt)
             {
                 _batchGrid.Columns.Add(new DataGridTextColumn
@@ -153,16 +152,14 @@ public sealed class BatchSerialPickerWin : BaseWin
                     Header = T("BatchSerial.OnHand"),
                     Binding = new System.Windows.Data.Binding(nameof(BatchRow.OnHand)) { StringFormat = "N3" },
                     Width = new DataGridLength(90),
-                    IsReadOnly = true,
-                    ElementStyle = numericStyle
+                    IsReadOnly = true
                 });
             }
             _batchGrid.Columns.Add(new DataGridTextColumn
             {
                 Header = T("BatchSerial.Qty"),
                 Binding = new System.Windows.Data.Binding(nameof(BatchRow.Qty)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N3" },
-                Width = new DataGridLength(90),
-                ElementStyle = numericStyle
+                Width = new DataGridLength(90)
             });
         }
 

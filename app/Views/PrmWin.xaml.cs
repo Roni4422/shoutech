@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using ShouTech.App.Services;
 using ShouTech.App.Localization;

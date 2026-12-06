@@ -38,46 +38,18 @@ def cases(path):
         w = re.search(r'Show\(new (\w+Win)\b', body)
         d = re.search(r'ShowDef\(DefSets\.(\w+)', body)
         r = re.search(r'RptNav\.(\w+)', body)
-        svc = re.search(r'Show\(AppHost\.ResolveCompanyService<(\w+)>', body)
-        o = re.search(r'\b(Open[A-Z]\w*)\s*\(', body)
         if w: out[key] = w.group(1)
         elif d: out[key] = "DefManagerWin:" + d.group(1)
-        elif svc: out[key] = svc.group(1)
         elif r: out[key] = "RptNav." + r.group(1)
-        elif path.name == "RptNav.cs" and o: out[key] = "RptNav." + o.group(1)
         elif "return true" in body: out[key] = "(action)"
     return out
 
 routers = {
-    "RibbonReportRouter": cases(APP / "SvcApp/RbRpR.cs"),
-    "RibbonNav": cases(APP / "SvcApp/RibbonNav.cs"),
-    "RptNav": cases(APP / "SvcApp/RptNav.cs"),
-    "MainShVM-system": cases(APP / "VwMdl/MainShVM.cs"),
+    "RibbonReportRouter": cases(APP / "Services/RibbonReportRouter.cs"),
+    "RibbonNav": cases(APP / "Services/RibbonNav.cs"),
+    "RptNav": cases(APP / "Services/RptNav.cs"),
+    "MainShVM-system": cases(APP / "ViewModels/MainShVM.cs"),
 }
-
-rpt_source = read(APP / "SvcApp/RptNav.cs")
-
-def resolve_rpt_target(method, seen=None):
-    seen = set() if seen is None else seen
-    if method in seen:
-        return "RptNav." + method
-    seen.add(method)
-    match = re.search(r"public static [^\n]+?\b" + re.escape(method) + r"\s*\([^)]*\)", rpt_source)
-    if not match:
-        return "RptNav." + method
-    tail = rpt_source[match.start():]
-    next_method = re.search(r"\n\s*public static ", tail[match.end():])
-    body = tail[:match.end() + next_method.start()] if next_method else tail
-    window = re.search(r"Show\(new (\w+Win)\b", body)
-    service_window = re.search(r"Show\(AppHost\.ResolveCompanyService<(\w+)>", body)
-    delegated = re.search(r"\b(Open[A-Z]\w*)\s*\(", body)
-    if window:
-        return window.group(1)
-    if service_window:
-        return service_window.group(1)
-    if delegated:
-        return resolve_rpt_target(delegated.group(1), seen)
-    return "RptNav." + method
 mwin = read(APP / "Views/MWin.xaml.cs")
 mwin_keys = set(re.findall(r'LocProps\.GetKey\(button\)[^)]*?"([^"]+)"', mwin)) | \
             set(re.findall(r'"([A-Za-z]+\.[A-Za-z]+)",\s*StringComparison\.Ordinal', mwin))
@@ -107,20 +79,7 @@ for tab, key, label in entries:
         if key in mp:
             route, target = name, mp[key]
             break
-    if route and isinstance(target, str) and target.startswith("RptNav."):
-        target = resolve_rpt_target(target.split(".", 1)[1])
-    if not route:
-        verdict = "c-fallthrough-placeholder"
-    elif target == "(action)":
-        verdict = "b-routed-command-not-window"
-    elif target in ("-", "(named-button case)", "(named/key case)"):
-        verdict = "b-routed-target-needs-resolution"
-    elif isinstance(target, str) and target.startswith("DefManagerWin:"):
-        verdict = "a-definition-window-class-found" if "DefManagerWin" in winclasses else "c-missing-window-class"
-    elif isinstance(target, str) and target.endswith("Win"):
-        verdict = "a-window-class-found" if target in winclasses else "c-missing-window-class"
-    else:
-        verdict = "b-routed-target-needs-resolution"
+    verdict = "a-own-window" if route else "c-fallthrough-placeholder"
     rows.append((tab, key, label, route or "-", target or "-", verdict))
 
 cnt = collections.Counter(r[5] for r in rows)

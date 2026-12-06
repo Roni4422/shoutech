@@ -10,19 +10,13 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows;
 using System.Windows.Media;
 using System;
 
-using ShouTech.App.Views;
-using ShouTech.App.Configuration;
 using ShouTech.Domain;
 namespace ShouTech.App.Services
 {
@@ -37,73 +31,16 @@ public static class LangDirSv
         public const string DefaultLanguageCode = "en";
 
         public static bool IsRtl(string? languageCode)
-            => RtlLanguageCodes.Contains(NormalizeLanguageCode(languageCode));
+        {
+            if (string.IsNullOrWhiteSpace(languageCode))
+                return false;
+
+            var code = languageCode.Split('-')[0];
+            return RtlLanguageCodes.Contains(code);
+        }
 
         public static FlowDirection GetFlowDirection(string? languageCode)
             => IsRtl(languageCode) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-
-        // The logical end edge of a paired label is always the field-facing edge.
-        // WPF mirrors this alignment together with the containing RTL grid.
-        public static TextAlignment GetFieldLabelTextAlignment()
-            => TextAlignment.Right;
-
-        /// <summary>
-        /// Resolves the one active language used by localization, window direction,
-        /// and alignment. Live catalog state wins; the application command and
-        /// persisted preference are bootstrap fallbacks only.
-        /// </summary>
-        public static string ResolveLanguageCode(
-            string? liveLanguageCode,
-            string? commandedLanguageCode,
-            string? preferenceLanguageCode)
-        {
-            if (!string.IsNullOrWhiteSpace(liveLanguageCode))
-                return NormalizeLanguageCode(liveLanguageCode);
-            if (!string.IsNullOrWhiteSpace(commandedLanguageCode))
-                return NormalizeLanguageCode(commandedLanguageCode);
-            if (!string.IsNullOrWhiteSpace(preferenceLanguageCode))
-                return NormalizeLanguageCode(preferenceLanguageCode);
-            return DefaultLanguageCode;
-        }
-
-        /// <summary>
-        /// Resolves first-run language. An explicit user choice wins;
-        /// otherwise the application configuration supplies the default.
-        /// </summary>
-        public static string ResolveStartupLanguageCode(
-            bool hasExplicitPreference,
-            string? savedLanguageCode,
-            string? configuredDefaultLanguageCode)
-            => ResolveLanguageCode(
-                null,
-                hasExplicitPreference ? savedLanguageCode : configuredDefaultLanguageCode,
-                null);
-
-        public static string GetEffectiveLanguageCode()
-        {
-            string? live = null;
-            try
-            {
-                if (System.Windows.Application.Current is App)
-                    live = AppHost.Localization.GetCurrentLanguage();
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "LangDirSv.GetEffectiveLanguageCode");
-            }
-
-            string? preference = null;
-            if (string.IsNullOrWhiteSpace(live) && string.IsNullOrWhiteSpace(App.CurrentLanguageCode))
-            {
-                try { preference = UsrPref.Load().Lang; }
-                catch (Exception ex)
-                {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "LangDirSv.GetEffectiveLanguageCode.Preference");
-                }
-            }
-
-            return ResolveLanguageCode(live, App.CurrentLanguageCode, preference);
-        }
 
         public static void ApplyCulture(string languageCode)
         {
@@ -121,7 +58,7 @@ public static class LangDirSv
 			if (window == null)
 				return;
 
-			var code = NormalizeLanguageCode(languageCode ?? GetEffectiveLanguageCode());
+			var code = NormalizeLanguageCode(languageCode ?? App.CurrentLanguageCode);
 			var isRtl = IsRtl(code);
 
 			// Update application-wide alignment resources first.
@@ -157,23 +94,27 @@ public static class LangDirSv
 			var app = System.Windows.Application.Current;
 			if (app == null) return;
 
-			// General text, grid cells and headers use reading-start alignment.
-			// Paired form labels use the logical end edge so they stay adjacent
-			// to their fields when the whole form is mirrored for RTL.
-			const TextAlignment alignment = TextAlignment.Left;
-			var fieldLabelAlignment = LangDirSv.GetFieldLabelTextAlignment();
-			const HorizontalAlignment contentAlignment = HorizontalAlignment.Left;
+			var alignment = isRtl ? TextAlignment.Right : TextAlignment.Left;
+			var contentAlignment = isRtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
 
-			SetAlignmentResource(app.Resources, "AppFlowDirection",
-				isRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight);
 			SetAlignmentResource(app.Resources, "FieldTextAlignment", alignment);
-			SetAlignmentResource(app.Resources, "FormLabelTextAlignment", fieldLabelAlignment);
 			SetAlignmentResource(app.Resources, "GridHeaderTextAlignment", alignment);
 			SetAlignmentResource(app.Resources, "GridCellTextAlignment", alignment);
+			// Content alignment for controls that place content rather
+			// than text (PasswordBox, ComboBox, check/radio captions,
+			// list/grid headers): same reading-start edge, so content
+			// sticks right in Arabic and left in en/fr/tr. Consumed via
+			// DynamicResource, which also resolves inside popups and
+			// dialogs where a Window-ancestor trigger cannot.
 			SetAlignmentResource(app.Resources, "FieldContentAlignment", contentAlignment);
 
-			SetAlignmentResource(app.Resources, "LblMargin", new Thickness(0, 0, 2, 2));
-			SetAlignmentResource(app.Resources, "FieldMargin", new Thickness(0, 0, 2, 2));
+			SetAlignmentResource(app.Resources, "LblMargin", isRtl
+				? new Thickness(5, 0, 0, 0)
+				: new Thickness(0, 0, 5, 0));
+
+			SetAlignmentResource(app.Resources, "FieldMargin", isRtl
+				? new Thickness(12, 2, 0, 2)
+				: new Thickness(0, 2, 12, 2));
 		}
 
 		private static void SetAlignmentResource(ResourceDictionary dictionary, string key, object value)
@@ -181,70 +122,13 @@ public static class LangDirSv
 			// The central theme dictionary carries LTR defaults for these
 			// keys. Write the live value into the application dictionary
 			// AND into every merged dictionary that defines the key, so a
-			// DynamicResource lookup can never resolve a stale value
-			// from the theme while the window itself is RTL.
+			// DynamicResource lookup can never resolve a stale Left value
+			// from the theme while the window itself is RTL (the
+			// direction/alignment conflict reported 2026-12-04).
 			dictionary[key] = value;
 			foreach (var merged in dictionary.MergedDictionaries)
 				SetAlignmentResource(merged, key, value);
 		}
-
-        public static readonly DependencyProperty PreserveLtrProperty =
-            DependencyProperty.RegisterAttached(
-                "PreserveLtr",
-                typeof(bool),
-                typeof(LangDirSv),
-                new PropertyMetadata(false));
-
-        public static bool GetPreserveLtr(DependencyObject obj) =>
-            (bool)obj.GetValue(PreserveLtrProperty);
-
-        public static void SetPreserveLtr(DependencyObject obj, bool value) =>
-            obj.SetValue(PreserveLtrProperty, value);
-
-        public sealed class RtlSenseReport
-        {
-            public required string WindowType { get; init; }
-            public required string LanguageCode { get; init; }
-            public required FlowDirection TargetFlowDirection { get; init; }
-            public required FlowDirection WindowFlowDirection { get; init; }
-            public int FlippedSubtreeCount { get; init; }
-            public int AlignedPopupCount { get; init; }
-            public int ExemptedLtrCount { get; init; }
-            public string NativeExStyleHex { get; init; } = "0x0";
-            public bool NativeLayoutRtlActive { get; init; }
-            public bool NativeRightOrRtlReading { get; init; }
-            public bool Compliant => WindowFlowDirection == TargetFlowDirection && !NativeLayoutRtlActive;
-        }
-
-        private const int GwlExStyle = -20;
-        private const long WsExRight = 0x00001000L;
-        private const long WsExRtlReading = 0x00002000L;
-        private const long WsExLayoutRtl = 0x00400000L;
-
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
-        private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
-
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
-        private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
-
-        private static long GetWindowExStyleSafe(Window window)
-        {
-            try
-            {
-                var hwnd = new WindowInteropHelper(window).Handle;
-                if (hwnd == IntPtr.Zero)
-                    return 0;
-
-                return Environment.Is64BitProcess
-                    ? GetWindowLongPtr64(hwnd, GwlExStyle).ToInt64()
-                    : GetWindowLong32(hwnd, GwlExStyle);
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "LangDirSv.GetWindowExStyleSafe");
-                return 0;
-            }
-        }
 
         public static void ApplyToAllWindows(string languageCode)
         {
@@ -255,186 +139,12 @@ public static class LangDirSv
                 ApplyToWindow(window, languageCode);
         }
 
-        public static RtlSenseReport SenseAndFlipWindow(Window window, string? reason = null)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            var code = GetEffectiveLanguageCode();
-            var targetFlow = GetFlowDirection(code);
-            var windowType = window.GetType().Name;
-
-            if (window.FlowDirection != targetFlow)
-                ApplyToWindow(window, code);
-            else
-                UpdateApplicationAlignmentResources(IsRtl(code));
-
-            var flipped = 0;
-            var popupsAligned = 0;
-            var exempted = 0;
-
-            try
-            {
-                var isCalcWindow = string.Equals(windowType, "CalcW", StringComparison.Ordinal);
-                var visited = new HashSet<DependencyObject>();
-                var pending = new Stack<(DependencyObject Node, bool InsideExemptSubtree)>();
-                pending.Push((window, isCalcWindow));
-
-                while (pending.Count > 0)
-                {
-                    var (current, parentExempt) = pending.Pop();
-                    if (!visited.Add(current))
-                        continue;
-
-                    var isSelfExempt = parentExempt || IsRtlSenseExempt(current);
-                    if (isSelfExempt)
-                    {
-                        if (!ReferenceEquals(current, window))
-                            exempted++;
-                    }
-                    else if (current is FrameworkElement element && !ReferenceEquals(element, window))
-                    {
-                        var flowSource = DependencyPropertyHelper.GetValueSource(
-                            element, FrameworkElement.FlowDirectionProperty);
-                        if (flowSource.BaseValueSource == BaseValueSource.Local &&
-                            element.FlowDirection != targetFlow)
-                        {
-                            element.ClearValue(FrameworkElement.FlowDirectionProperty);
-                            flipped++;
-                        }
-
-                        if (element.ContextMenu is { } menu && menu.FlowDirection != targetFlow)
-                        {
-                            menu.FlowDirection = targetFlow;
-                            popupsAligned++;
-                        }
-
-                        if (element.ToolTip is ToolTip tip && tip.FlowDirection != targetFlow)
-                        {
-                            tip.FlowDirection = targetFlow;
-                            popupsAligned++;
-                        }
-                    }
-
-                    foreach (var child in EnumerateSenseChildren(current))
-                        pending.Push((child, isSelfExempt));
-                }
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "LangDirSv.SenseAndFlipWindow");
-            }
-
-            var exStyle = GetWindowExStyleSafe(window);
-            var report = new RtlSenseReport
-            {
-                WindowType = windowType,
-                LanguageCode = code,
-                TargetFlowDirection = targetFlow,
-                WindowFlowDirection = window.FlowDirection,
-                FlippedSubtreeCount = flipped,
-                AlignedPopupCount = popupsAligned,
-                ExemptedLtrCount = exempted,
-                NativeExStyleHex = $"0x{exStyle:X}",
-                NativeLayoutRtlActive = (exStyle & WsExLayoutRtl) != 0,
-                NativeRightOrRtlReading = (exStyle & (WsExRight | WsExRtlReading)) != 0
-            };
-
-            try
-            {
-                AppHost.Logging?.LogLifecycle(
-                    "RTL-SENSE",
-                    $"Reason={reason ?? "Unspecified"}; Window={report.WindowType}; " +
-                    $"Lang={report.LanguageCode}; Target={report.TargetFlowDirection}; " +
-                    $"Actual={report.WindowFlowDirection}; Flipped={report.FlippedSubtreeCount}; " +
-                    $"Popups={report.AlignedPopupCount}; Exempt={report.ExemptedLtrCount}; " +
-                    $"ExStyle={report.NativeExStyleHex}; NativeRtl={report.NativeRightOrRtlReading}; " +
-                    $"LayoutRtl={report.NativeLayoutRtlActive}; Compliant={report.Compliant}");
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "LangDirSv.SenseAndFlipWindow.Log");
-            }
-
-            return report;
-        }
-
-        public static void SenseAndFlipAllOpenWindows(string? reason = null)
-        {
-            if (System.Windows.Application.Current is null)
-                return;
-
-            foreach (Window window in System.Windows.Application.Current.Windows)
-            {
-                try
-                {
-                    SenseAndFlipWindow(window, reason);
-                }
-                catch (Exception ex)
-                {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "LangDirSv.SenseAndFlipAllOpenWindows");
-                }
-            }
-        }
-
-        public static RtlSenseReport VerifyWindowRtlCompliance(Window window) =>
-            SenseAndFlipWindow(window, "VerifyCompliance");
-
-        private static bool IsRtlSenseExempt(DependencyObject node)
-        {
-            if (FlowAlign.GetLtrContent(node) || GetPreserveLtr(node))
-                return true;
-
-            if (node is FrameworkElement fe)
-            {
-                if (fe.Name is "RecycleBinLayer" or "RecycleBinCornerButton" or "CalcDisplay"
-                    or "WindowChromeBar" or "PART_TitleBarChrome")
-                    return true;
-
-                if (fe is DataGridColumnHeader || fe is DataGridCell)
-                {
-                    var alignment = fe.GetValue(TextBlock.TextAlignmentProperty);
-                    if (alignment is TextAlignment.Right && FlowAlign.GetLtrContent(fe))
-                        return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static IEnumerable<DependencyObject> EnumerateSenseChildren(DependencyObject current)
-        {
-            var seen = new HashSet<DependencyObject>();
-            if (current is Visual or System.Windows.Media.Media3D.Visual3D)
-            {
-                var count = VisualTreeHelper.GetChildrenCount(current);
-                for (var i = count - 1; i >= 0; i--)
-                {
-                    var child = VisualTreeHelper.GetChild(current, i);
-                    if (seen.Add(child))
-                        yield return child;
-                }
-            }
-
-            foreach (var child in LogicalTreeHelper.GetChildren(current))
-            {
-                if (child is DependencyObject dep && seen.Add(dep))
-                    yield return dep;
-            }
-        }
-
         public static string NormalizeLanguageCode(string? languageCode)
         {
             if (string.IsNullOrWhiteSpace(languageCode))
                 return DefaultLanguageCode;
 
-            var normalized = languageCode.Trim().Replace('_', '-');
-            var separator = normalized.IndexOf('-');
-            if (separator >= 0)
-                normalized = normalized[..separator];
-
-            return string.IsNullOrWhiteSpace(normalized)
-                ? DefaultLanguageCode
-                : normalized.ToLowerInvariant();
+            return languageCode.Split('-')[0].ToLowerInvariant();
         }
     }
 

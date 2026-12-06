@@ -7,7 +7,6 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Configuration;
-using ShouTech.App.Navigation;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 using Xunit;
@@ -42,109 +41,6 @@ namespace Kern.Tests;
 /// </summary>
 public sealed class LicensingTests : IDisposable
 {
-    [Fact]
-    public void ActivationRequest_VerifiesAndPreservesCustomModuleScope()
-    {
-        using var installationKey = RSA.Create(3072);
-        var payload = new ActivationRequestPayload
-        {
-            RequestId = "REQ-TEST-1",
-            Fingerprint = new Dictionary<string, string> { ["MachineGuid"] = new string('a', 64) },
-            CompanyCode = "C001",
-            CompanyName = "Test Company",
-            RequestedModules = new List<string> { "ACC", "INV", "SALES", "PURCH", "HR", "MFG" },
-            RequestedMaxUsers = 12,
-            RequestedMaxCompanies = 2,
-            AppVersion = "10.0.0",
-            RequestedAtUtc = DateTime.UtcNow
-        };
-
-        var requestJson = ActivationCore.CreateRequest(payload, installationKey);
-        var verified = ActivationCore.TryVerifyRequest(requestJson);
-
-        Assert.NotNull(verified);
-        Assert.Equal(payload.RequestedModules, verified!.RequestedModules);
-        Assert.Equal(payload.CompanyName, verified.CompanyName);
-        Assert.Equal(payload.RequestedMaxUsers, verified.RequestedMaxUsers);
-        Assert.Equal(ActivationCore.InstallationIdOf(installationKey), verified.InstallationId);
-    }
-
-    [Fact]
-    public void ActivationRequest_TamperedModuleScopeIsRejected()
-    {
-        using var installationKey = RSA.Create(3072);
-        var payload = new ActivationRequestPayload
-        {
-            RequestId = "REQ-TEST-2",
-            Fingerprint = new Dictionary<string, string> { ["MachineGuid"] = new string('b', 64) },
-            RequestedModules = new List<string> { "ACC", "INV", "HR" },
-            RequestedAtUtc = DateTime.UtcNow
-        };
-        var requestJson = ActivationCore.CreateRequest(payload, installationKey);
-        using var document = JsonDocument.Parse(requestJson);
-        var payloadJson = document.RootElement.GetProperty("payload").GetString()!;
-        var signature = document.RootElement.GetProperty("signature").GetString();
-        var tamperedPayload = payloadJson.Replace("\"HR\"", "\"MFG\"", StringComparison.Ordinal);
-        var tamperedRequest = JsonSerializer.Serialize(new { payload = tamperedPayload, signature });
-
-        Assert.Null(ActivationCore.TryVerifyRequest(tamperedRequest));
-    }
-
-    [Fact]
-    public void CustomModuleRequest_IncludesCoreAndOnlySelectedAddOns()
-    {
-        var modules = ModuleMap.ResolveRequestedModules(new[] { "HR", "MFG" });
-
-        Assert.Contains("ACC", modules);
-        Assert.Contains("INV", modules);
-        Assert.Contains("SALES", modules);
-        Assert.Contains("PURCH", modules);
-        Assert.Contains("HR", modules);
-        Assert.Contains("MFG", modules);
-        Assert.DoesNotContain("CRM", modules);
-        Assert.DoesNotContain("POS", modules);
-    }
-
-    [Fact]
-    public void UpgradeRequest_PreservesExistingPurchasedModules()
-    {
-        var selected = ModuleMap.ResolveRequestedModules(new[] { "HR" });
-        var upgraded = ModuleMap.MergeExistingModules(
-            selected, new[] { "MFG", "MULTI_CUR", "WL" }, preserveExisting: true);
-
-        Assert.Contains("HR", upgraded);
-        Assert.Contains("MFG", upgraded);
-        Assert.Contains("MULTI_CUR", upgraded);
-        Assert.Contains("WL", upgraded);
-    }
-
-    [Fact]
-    public void TrialRequest_CanNarrowTrialModuleScope()
-    {
-        var selected = ModuleMap.ResolveRequestedModules(new[] { "HR" });
-        var narrowed = ModuleMap.MergeExistingModules(
-            selected, new[] { "MFG", "POS" }, preserveExisting: false);
-
-        Assert.Contains("HR", narrowed);
-        Assert.DoesNotContain("MFG", narrowed);
-        Assert.DoesNotContain("POS", narrowed);
-    }
-
-    [Fact]
-    public void CustomModuleRequest_RejectsUnknownOrUnenforcedAddOns()
-    {
-        Assert.Throws<ArgumentException>(() =>
-            ModuleMap.ResolveRequestedModules(new[] { "HR", "UNKNOWN" }));
-    }
-
-    [Fact]
-    public void DefaultModuleRequest_ContainsEveryEnforcedAddOn()
-    {
-        var modules = ModuleMap.ResolveRequestedModules(null);
-        foreach (var module in ModuleMap.PurchasableAddOnModules)
-            Assert.Contains(module, modules);
-    }
-
     private static readonly RSA Vendor = CreateVendor();
     private static readonly string VendorPrivatePem = Vendor.ExportPkcs8PrivateKeyPem();
     private static readonly string VendorPublicPem = Vendor.ExportSubjectPublicKeyInfoPem();

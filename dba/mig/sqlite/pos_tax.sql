@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 
 CREATE INDEX IF NOT EXISTS ix_support_tickets_company_kind
     ON support_tickets(company_id, kind, status);
--- @shoutech-migration 066_pos_sessions.sql B83E918EBADB8543788F891E89079F57DE3A83B11D4E91AD8D66837B28169D31 CAA200904EF2ADA3C218DB393315F2497C25A7E4F0F8A9C77423FFFE61C89377 CAA200904EF2ADA3C218DB393315F2497C25A7E4F0F8A9C77423FFFE61C89377 CAA200904EF2ADA3C218DB393315F2497C25A7E4F0F8A9C77423FFFE61C89377
+-- @shoutech-migration 066_pos_sessions.sql 254FA3C18850577EE659225C6A9D4081B7B38DB629A8AA772C148D07DF5091C4 B11AE06D3C4F151D33E84CFD6F0F4462153A5D69ED2D22BAFC295BEF8CD01471 B11AE06D3C4F151D33E84CFD6F0F4462153A5D69ED2D22BAFC295BEF8CD01471 B11AE06D3C4F151D33E84CFD6F0F4462153A5D69ED2D22BAFC295BEF8CD01471
 -- ============================================================================
 -- 066 - POS full build (SQLite)
 --
@@ -204,12 +204,12 @@ CREATE INDEX IF NOT EXISTS ix_sales_documents_pos_session
 -- OVERRIDE (applying a discount at the till -- sensitive), holding /
 -- recalling bills, and the session-less bypass (sensitive: selling
 -- outside a session is an audited exception, never an accident).
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('POS.DISCOUNT.OVERRIDE','POS Discount - Override','POS','DISCOUNT','OVERRIDE','POS Discount - Override','POS Discount - Override','Apply line or bill discounts at the till (Build POS 066)',383,1);
-UPDATE permissions SET group_code='POS',feature_code='DISCOUNT',operation_code='OVERRIDE',name='POS Discount - Override',name_en='POS Discount - Override',display_order=383,is_sensitive=1 WHERE permission_code='POS.DISCOUNT.OVERRIDE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('POS.HOLD.MANAGE','POS Hold - Manage','POS','HOLD','MANAGE','POS Hold - Manage','POS Hold - Manage','Park (hold) and recall POS bills (Build POS 066)',384,0);
-UPDATE permissions SET group_code='POS',feature_code='HOLD',operation_code='MANAGE',name='POS Hold - Manage',name_en='POS Hold - Manage',display_order=384,is_sensitive=0 WHERE permission_code='POS.HOLD.MANAGE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('POS.SESSION.BYPASS','POS Session - Bypass','POS','SESSION','BYPASS','POS Session - Bypass','POS Session - Bypass','Sell without an open session when the company enables session-less mode (Build POS 066)',385,1);
-UPDATE permissions SET group_code='POS',feature_code='SESSION',operation_code='BYPASS',name='POS Session - Bypass',name_en='POS Session - Bypass',display_order=385,is_sensitive=1 WHERE permission_code='POS.SESSION.BYPASS';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.DISCOUNT.OVERRIDE','POS Discount - Override','POS','DISCOUNT','OVERRIDE','POS Discount - Override','POS Discount - Override','Apply line or bill discounts at the till (Build POS 066)',383,1);
+UPDATE permissions SET group_code='POS',feature_code='DISCOUNT',operation_code='OVERRIDE',name_ar='POS Discount - Override',name_en='POS Discount - Override',display_order=383,is_sensitive=1 WHERE permission_code='POS.DISCOUNT.OVERRIDE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.HOLD.MANAGE','POS Hold - Manage','POS','HOLD','MANAGE','POS Hold - Manage','POS Hold - Manage','Park (hold) and recall POS bills (Build POS 066)',384,0);
+UPDATE permissions SET group_code='POS',feature_code='HOLD',operation_code='MANAGE',name_ar='POS Hold - Manage',name_en='POS Hold - Manage',display_order=384,is_sensitive=0 WHERE permission_code='POS.HOLD.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.SESSION.BYPASS','POS Session - Bypass','POS','SESSION','BYPASS','POS Session - Bypass','POS Session - Bypass','Sell without an open session when the company enables session-less mode (Build POS 066)',385,1);
+UPDATE permissions SET group_code='POS',feature_code='SESSION',operation_code='BYPASS',name_ar='POS Session - Bypass',name_en='POS Session - Bypass',display_order=385,is_sensitive=1 WHERE permission_code='POS.SESSION.BYPASS';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -311,17 +311,17 @@ ALTER TABLE company_tax_rules ADD COLUMN data_status TEXT NOT NULL DEFAULT 'USER
 
 CREATE INDEX IF NOT EXISTS ix_company_tax_rules_status
     ON company_tax_rules(company_code, country_code, data_status, is_active);
--- @shoutech-migration 071_tax_permissions.sql E4C35E137C8418580635D3BEB8AF773401C3864FA1487CD1599761DBF378894F EB5755248C4A9590157A88A50FEE0BDA23ADFE6960E16BA306FA86BF42C0844E EB5755248C4A9590157A88A50FEE0BDA23ADFE6960E16BA306FA86BF42C0844E EB5755248C4A9590157A88A50FEE0BDA23ADFE6960E16BA306FA86BF42C0844E
+-- @shoutech-migration 071_tax_permissions.sql 09B528AC41CFCE6291C92319D4FD18EE0A86A99DE90D7FB42ADF36F6262D190E C719B94388F4FEA92281658940D361644CA2558297C738F483CF7455F9334A9E C719B94388F4FEA92281658940D361644CA2558297C738F483CF7455F9334A9E 0FE8CC8D66912BA8B385C3AA10C6FE508DD0AABD7EA7A1E9C9FB76EB8E310137 3417A7082BC945F91C8A38363B5FA8D7FC7A1AC3A9BC21100BCEF4F8CA83EF54 C719B94388F4FEA92281658940D361644CA2558297C738F483CF7455F9334A9E
 -- 071 - Tax configuration and reporting permissions.
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES ('ACC.TAX.VIEW','Tax Configuration - View','ACCOUNTING','TAX','VIEW','Tax configuration access','Tax Configuration - View','View the company tax jurisdiction, rates, and tax accounts.',351,0);
 UPDATE permissions SET group_code='ACCOUNTING',feature_code='TAX',operation_code='VIEW',name_en='Tax Configuration - View',display_order=351,is_sensitive=0 WHERE permission_code='ACC.TAX.VIEW';
 
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES ('ACC.TAX.MANAGE','Tax Configuration - Manage','ACCOUNTING','TAX','MANAGE','Tax configuration management','Tax Configuration - Manage','Create and maintain effective-dated tax rules and account mappings.',352,1);
 UPDATE permissions SET group_code='ACCOUNTING',feature_code='TAX',operation_code='MANAGE',name_en='Tax Configuration - Manage',display_order=352,is_sensitive=1 WHERE permission_code='ACC.TAX.MANAGE';
 
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES ('ACC.TAX.REPORT.VIEW','Tax Reports - View','ACCOUNTING','TAX','REPORT_VIEW','Tax report access','Tax Reports - View','View tax transaction registers and tax period summaries.',353,0);
 UPDATE permissions SET group_code='ACCOUNTING',feature_code='TAX',operation_code='REPORT_VIEW',name_en='Tax Reports - View',display_order=353,is_sensitive=0 WHERE permission_code='ACC.TAX.REPORT.VIEW';
 
@@ -369,7 +369,7 @@ ALTER TABLE sales_document_lines
 ALTER TABLE purchase_document_lines
     ADD COLUMN tax_calculation_mode TEXT NOT NULL DEFAULT 'Exclusive'
     CHECK (tax_calculation_mode IN ('Exclusive', 'Inclusive'));
--- @shoutech-migration 104_pos_remainder.sql 44B24BBC5E0B75D896C76FA07DD306E949A023C28DEC67701264AAA3F977F058 28FAC1DCE9AD5F2B91CC9B6A4C69279DAC03A5EBD8BE37508F94BE43C6CC4868 28FAC1DCE9AD5F2B91CC9B6A4C69279DAC03A5EBD8BE37508F94BE43C6CC4868 28FAC1DCE9AD5F2B91CC9B6A4C69279DAC03A5EBD8BE37508F94BE43C6CC4868
+-- @shoutech-migration 104_pos_remainder.sql 79261BB4B98E79D9872968D417ABEACEB68CC394FEFFCB1BC6BF1A3824903792 4A46A3D02DE67E404BD22FC841FE4F86442CC1E5EFEA0F49EBA1E6499C04723C 4A46A3D02DE67E404BD22FC841FE4F86442CC1E5EFEA0F49EBA1E6499C04723C 4A46A3D02DE67E404BD22FC841FE4F86442CC1E5EFEA0F49EBA1E6499C04723C
 -- ============================================================================
 -- 104 - POS remainder (SQLite) — sales cycle W9, owner spec §6 remainder
 --
@@ -467,13 +467,13 @@ CREATE INDEX IF NOT EXISTS ix_sales_documents_exchange_ref
     ON sales_documents(company_id, exchange_ref) WHERE is_deleted = 0;
 
 -- ---- Permission: POS.EXPENSE.MANAGE -------------------------------------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('POS.EXPENSE.MANAGE','POS Expense - Manage','POS','EXPENSE','MANAGE','مصروفات نقاط البيع - إدارة','POS Expense - Manage','Record cash paid out of the drawer during an open POS session (sales cycle W9, migration 104)',401,1);
-UPDATE permissions SET group_code='POS',feature_code='EXPENSE',operation_code='MANAGE',name='مصروفات نقاط البيع - إدارة',name_en='POS Expense - Manage',display_order=401,is_sensitive=1 WHERE permission_code='POS.EXPENSE.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.EXPENSE.MANAGE','POS Expense - Manage','POS','EXPENSE','MANAGE','مصروفات نقاط البيع - إدارة','POS Expense - Manage','Record cash paid out of the drawer during an open POS session (sales cycle W9, migration 104)',401,1);
+UPDATE permissions SET group_code='POS',feature_code='EXPENSE',operation_code='MANAGE',name_ar='مصروفات نقاط البيع - إدارة',name_en='POS Expense - Manage',display_order=401,is_sensitive=1 WHERE permission_code='POS.EXPENSE.MANAGE';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('POS.EXPENSE.MANAGE');
--- @shoutech-migration 114_withholding_tax.sql 1079FFC52F4E4CD3B320E7F4C4E578736CAEBF55CAE4496AD8394A4DAC07C1B3 1A6DD7DAC02FF12B7320B22DA486271462F0D0A263A459667486E4B04F31263B 1A6DD7DAC02FF12B7320B22DA486271462F0D0A263A459667486E4B04F31263B 1A6DD7DAC02FF12B7320B22DA486271462F0D0A263A459667486E4B04F31263B
+-- @shoutech-migration 114_withholding_tax.sql D57D4076143D5DAD8EE05B7814DF7B995F410FFDB110DEB364E709A330463E6E E9C3D6AEBB6DD2AB4622C82F6C2423386BFA402D06E451B577CD3AFCBF6E12CF E9C3D6AEBB6DD2AB4622C82F6C2423386BFA402D06E451B577CD3AFCBF6E12CF E9C3D6AEBB6DD2AB4622C82F6C2423386BFA402D06E451B577CD3AFCBF6E12CF
 -- 114 - Withholding tax / TDS (SQLite, W1). Withholding is a first-class
 -- category of the EXISTING tax engine (migrations 067-091): a company tax
 -- rule may be marked as a withholding rule, carrying its own rate, the
@@ -548,7 +548,7 @@ CREATE INDEX IF NOT EXISTS ix_tax_transactions_withholding
 -- 2211 Payroll Taxes; 2215 is free in every template). New companies
 -- receive it from the COA templates (cod/app/src/Resources/COA/*.shc).
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name, account_type,
+    (account_id, company_id, account_code, account_name, name_ar, account_type,
      parent_account_id, is_postable, is_active, is_deleted)
 SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
        substr(lower(hex(randomblob(2))), 2) || '-a' ||
@@ -720,7 +720,7 @@ SET tax_program_code = COALESCE((
     WHERE r.tax_code = purchase_documents.tax_code
     ORDER BY r.effective_from DESC LIMIT 1), 'DEFAULT')
 WHERE COALESCE(tax_code, '') <> '';
--- @shoutech-migration 136_pos_optwin_behaviours.sql EBF68E88668ECFFCB8F4D8513CF0897AEF6F4B14848A47630BAF648CE0416477 307023B9A34AFDBA0B4D85760E126BBBE75B5F06D32EFF277AF13C204DD7F9EB 307023B9A34AFDBA0B4D85760E126BBBE75B5F06D32EFF277AF13C204DD7F9EB 307023B9A34AFDBA0B4D85760E126BBBE75B5F06D32EFF277AF13C204DD7F9EB
+-- @shoutech-migration 136_pos_optwin_behaviours.sql ED27BDB2DEB59262D8B001EB5277763A15E73A88F5847D1F4E93853BD636E502 06CD79E2FBE3B6FCBB235160784D65929AA90C63122B28573FA0607F5FB685D2 06CD79E2FBE3B6FCBB235160784D65929AA90C63122B28573FA0607F5FB685D2 06CD79E2FBE3B6FCBB235160784D65929AA90C63122B28573FA0607F5FB685D2
 -- 136 - OptWin L4 POS behaviours + L5 loyalty + L7 payment-method tenders (SQLite).
 -- pos_settings gains the governed POS behaviours; pos_sale_tenders gains
 -- the Points tender type plus payment-method / GL / commission / points
@@ -782,7 +782,7 @@ CREATE INDEX IF NOT EXISTS ix_pos_tenders_method
 ALTER TABLE payment_methods ADD COLUMN commission_cap REAL NOT NULL DEFAULT 0 CHECK (commission_cap >= 0);
 ALTER TABLE payment_methods ADD COLUMN shortcut TEXT;
 INSERT OR IGNORE INTO payment_methods
-    (id, company_id, code, name_en, name, kind, gl_account_code, is_pos_enabled, pos_sort_order, shortcut, created_by)
+    (id, company_id, code, name_en, name_ar, kind, gl_account_code, is_pos_enabled, pos_sort_order, shortcut, created_by)
 VALUES ('seed-pm-credit', '', 'CREDIT', 'On account', NULL, 'Other', '1201', 1, 8, 'F8', 'seed');
 UPDATE payment_methods SET shortcut = 'F6' WHERE company_id = '' AND code = 'CASH' AND (shortcut IS NULL OR shortcut = '');
 UPDATE payment_methods SET shortcut = 'F7' WHERE company_id = '' AND code = 'VISA' AND (shortcut IS NULL OR shortcut = '');

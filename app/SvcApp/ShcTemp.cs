@@ -74,7 +74,7 @@ public sealed class CoaTemplateV5
 public sealed class CoaMetadata
 {
     [JsonPropertyName("nameKey")] public string NameKey { get; set; } = "";
-    [JsonPropertyName("name")] public string? Name { get; set; }
+    [JsonPropertyName("nameAr")] public string? NameAr { get; set; }
     [JsonPropertyName("nameEn")] public string? NameEn { get; set; }
     [JsonPropertyName("latinName")] public string? LatinName { get; set; }
     [JsonPropertyName("framework")] public string? Framework { get; set; }
@@ -473,7 +473,7 @@ public static class CoaTemplatesSvc
                     Code = template.TemplateCode,
                     Kind = template.TemplateKind,
                     Country = template.Country,
-                    Name = template.Metadata.Name
+                    NameAr = template.Metadata.NameAr
                         ?? template.Metadata.LatinName
                         ?? template.TemplateCode,
                     NameEn = template.Metadata.NameEn
@@ -548,11 +548,11 @@ public sealed class CoaTemplateInfo
     public string Code { get; set; } = "";
     public string Kind { get; set; } = "";
     public string? Country { get; set; }
-    public string Name { get; set; } = "";
+    public string NameAr { get; set; } = "";
     public string NameEn { get; set; } = "";
     public int AccountCount { get; set; }
     public int BillCount { get; set; }
     public bool HasManufacturing { get; set; }
 
-    public override string ToString() => $"{Code} - {Name} ({AccountCount} accounts)";
+    public override string ToString() => $"{Code} - {NameAr} ({AccountCount} accounts)";
 }

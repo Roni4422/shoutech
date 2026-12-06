@@ -37,12 +37,11 @@ internal static class Program
             Console.WriteLine($"Target integrity: {report.TargetIntegrity}");
             foreach (var issue in report.SourceMigrationIssues) Console.Error.WriteLine("SOURCE: " + issue);
             foreach (var issue in report.TargetMigrationIssues) Console.Error.WriteLine("TARGET: " + issue);
-            foreach (var issue in report.SchemaIssues) Console.Error.WriteLine("SCHEMA: " + issue);
             foreach (var item in report.Blockers) Console.Error.WriteLine("BLOCKER: " + item);
             foreach (var item in report.Warnings) Console.WriteLine("WARNING: " + item);
             Console.WriteLine(report.PreflightPassed
-                ? "Structural preflight passed. No data was copied; row-level conversion validation and full parity gates are still required before any write or cutover."
-                : "Structural preflight failed. Resolve all blockers before conversion.");
+                ? "Preflight passed. No data was copied and cutover is not authorized."
+                : "Preflight failed. Resolve all blockers before conversion.");
             return report.PreflightPassed ? 0 : 4;
         }
         catch (Exception ex)

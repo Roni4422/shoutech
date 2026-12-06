@@ -1,4 +1,4 @@
-<local:BaseWin x:Class="ShouTech.App.Views.MatDirWin"
+﻿<local:BaseWin x:Class="ShouTech.App.Views.MatDirWin"
      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
      xmlns:local="clr-namespace:ShouTech.App.Views"
@@ -268,31 +268,31 @@
                                 </Grid.RowDefinitions>
 
                                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Card No." loc:LocProps.Key="CatWin.AutoNo" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtCatCardNo" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" local:FlowAlign.LtrContent="True" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TxtCatCardNo" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" local:FlowAlign.LtrContent="True" Margin="0,0,0,6"/>
 
                                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Item Code" loc:LocProps.Key="CatWin.ItemCode" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatCode" Grid.Row="1" Grid.Column="1" MaxLength="40" local:FlowAlign.LtrContent="True" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
+                                <TextBox x:Name="TxtCatCode" Grid.Row="1" Grid.Column="1" MaxLength="40" local:FlowAlign.LtrContent="True" Margin="0,0,0,6" TextChanged="CategoryField_Changed"/>
 
                                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Item Name" loc:LocProps.Key="CatWin.ItemName" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatName" Grid.Row="2" Grid.Column="1" MaxLength="120" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
+                                <TextBox x:Name="TxtCatName" Grid.Row="2" Grid.Column="1" MaxLength="120" Margin="0,0,0,6" TextChanged="CategoryField_Changed"/>
 
                                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Latin Name" loc:LocProps.Key="CatWin.NameLatin" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatNameEn" Grid.Row="3" Grid.Column="1" MaxLength="120" local:FlowAlign.LtrContent="True" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
+                                <TextBox x:Name="TxtCatNameEn" Grid.Row="3" Grid.Column="1" MaxLength="120" local:FlowAlign.LtrContent="True" Margin="0,0,0,6" TextChanged="CategoryField_Changed"/>
 
                                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Parent Category" loc:LocProps.Key="CatWin.Parent" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatParent" Grid.Row="4" Grid.Column="1" IsReadOnly="True" Margin="0,0,0,2"/>
+                                <TextBox x:Name="TxtCatParent" Grid.Row="4" Grid.Column="1" IsReadOnly="True" Margin="0,0,0,6"/>
 
                                 <TextBlock Grid.Row="5" Grid.Column="0" Text="Warehouse" loc:LocProps.Key="CatWin.Warehouse" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <ComboBox x:Name="CmbCatWarehouse" Grid.Row="5" Grid.Column="1" DisplayMemberPath="Display" Margin="0,0,0,2" SelectionChanged="CategoryWarehouse_Changed"/>
+                                <ComboBox x:Name="CmbCatWarehouse" Grid.Row="5" Grid.Column="1" DisplayMemberPath="Display" Margin="0,0,0,6" SelectionChanged="CategoryWarehouse_Changed"/>
 
                                 <TextBlock Grid.Row="6" Grid.Column="0" Text="General Specifications" loc:LocProps.Key="CatWin.GeneralSpecs" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatSpecs" Grid.Row="6" Grid.Column="1" Height="{StaticResource MultilineFieldHeight}" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="2000" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
+                                <TextBox x:Name="TxtCatSpecs" Grid.Row="6" Grid.Column="1" Height="{StaticResource MultilineFieldHeight}" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="2000" Margin="0,0,0,6" TextChanged="CategoryField_Changed"/>
 
                                 <TextBlock Grid.Row="7" Grid.Column="0" Text="Notes" loc:LocProps.Key="Inventory.MaterialTreeTexts.Notes" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatNotes" Grid.Row="7" Grid.Column="1" Height="{StaticResource MultilineFieldHeight}" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="2000" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
+                                <TextBox x:Name="TxtCatNotes" Grid.Row="7" Grid.Column="1" Height="{StaticResource MultilineFieldHeight}" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="2000" Margin="0,0,0,6" TextChanged="CategoryField_Changed"/>
 
                                 <TextBlock Grid.Row="8" Grid.Column="0" Text="Item Image" loc:LocProps.Key="CatWin.Image" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <Grid Grid.Row="8" Grid.Column="1" Margin="0,0,0,2">
+                                <Grid Grid.Row="8" Grid.Column="1" Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
@@ -301,7 +301,7 @@
                                         <Image x:Name="ImgCatPreview" Stretch="Uniform" Margin="3"/>
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <Button x:Name="BtnCatPickImage" Content="Choose Image..." loc:LocProps.Key="CatWin.PickImage" Margin="0,0,0,2" HorizontalAlignment="Stretch" Click="PickCategoryImage_Click"/>
+                                        <Button x:Name="BtnCatPickImage" Content="Choose Image..." loc:LocProps.Key="CatWin.PickImage" Margin="0,0,0,6" HorizontalAlignment="Stretch" Click="PickCategoryImage_Click"/>
                                         <Button x:Name="BtnCatClearImage" Content="Remove Image" loc:LocProps.Key="CatWin.ClearImage" HorizontalAlignment="Stretch" Click="ClearCategoryImage_Click"/>
                                     </StackPanel>
                                 </Grid>
@@ -331,28 +331,28 @@
                                 </Grid.RowDefinitions>
 
                                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Code" loc:LocProps.Key="Inventory.MaterialTreeTexts.Code" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatCode" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" local:FlowAlign.LtrContent="True" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TxtMatCode" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" local:FlowAlign.LtrContent="True" Margin="0,0,0,6"/>
 
                                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Name" loc:LocProps.Key="Inventory.MaterialTreeTexts.Name" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatName" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TxtMatName" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Group" loc:LocProps.Key="MatCard.Group" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatCategory" Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Category" loc:LocProps.Key="Inventory.MaterialTreeTexts.Category" Style="{StaticResource VisuTextBlockLabelStyle}"/>
+                                <TextBlock x:Name="TxtMatCategory" Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
                                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Status" loc:LocProps.Key="Inventory.MaterialTreeTexts.Status" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatStatus" Grid.Row="3" Grid.Column="1" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TxtMatStatus" Grid.Row="3" Grid.Column="1" Margin="0,0,0,6"/>
 
                                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Type" loc:LocProps.Key="Inventory.MaterialTreeTexts.Type" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatType" Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TxtMatType" Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
                                 <TextBlock Grid.Row="5" Grid.Column="0" Text="Unit" loc:LocProps.Key="Inventory.MaterialTreeTexts.Unit" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatUnit" Grid.Row="5" Grid.Column="1" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TxtMatUnit" Grid.Row="5" Grid.Column="1" Margin="0,0,0,6"/>
 
                                 <TextBlock Grid.Row="6" Grid.Column="0" Text="Barcode" loc:LocProps.Key="Inventory.MaterialTreeTexts.Barcode" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatBarcode" Grid.Row="6" Grid.Column="1" local:FlowAlign.LtrContent="True" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TxtMatBarcode" Grid.Row="6" Grid.Column="1" local:FlowAlign.LtrContent="True" Margin="0,0,0,6"/>
 
                                 <TextBlock Grid.Row="7" Grid.Column="0" Text="Stock" loc:LocProps.Key="Inventory.MaterialTreeTexts.Stock" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatStock" Grid.Row="7" Grid.Column="1" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TxtMatStock" Grid.Row="7" Grid.Column="1" Margin="0,0,0,6"/>
 
                                 <TextBlock Grid.Row="8" Grid.Column="0" Text="Flags" loc:LocProps.Key="Inventory.MaterialTreeTexts.Flags" Style="{StaticResource VisuTextBlockLabelStyle}"/>
                                 <TextBlock x:Name="TxtMatFlags" Grid.Row="8" Grid.Column="1" TextWrapping="Wrap"/>

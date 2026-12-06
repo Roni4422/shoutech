@@ -22,13 +22,13 @@ ALTER TABLE stock_balances
 
 ALTER TABLE stock_movements
     ALTER COLUMN quantity TYPE numeric(18,6) USING quantity::numeric(18,6);
--- @shoutech-migration 015_inventory_schema.sql 45F5ECAA377CFE7405EEB105A000A3E8E87B1C5C39EC03935AA0815C21998879 77B9D62F069737DF8B98530950A54800FCBD472E5660B82B97EFB1EC936062C5 77B9D62F069737DF8B98530950A54800FCBD472E5660B82B97EFB1EC936062C5 77B9D62F069737DF8B98530950A54800FCBD472E5660B82B97EFB1EC936062C5
+-- @shoutech-migration 015_inventory_schema.sql D0858628CD741F42852E00759440C76F452339F54EA3E0B7EC5256C246CCB995 9F091925145C22213D423B5C531916312C9B1BB8003C18CD21A3AB41CCC29C3F 9F091925145C22213D423B5C531916312C9B1BB8003C18CD21A3AB41CCC29C3F 58F71D5B0F3D21B1B935A483BB9E3040B250DFB2985456F7C4D6393223CE2A97 9970822F457732B437AB82E89AA3C3D65C816CFC03242006161B3F279DE76C16 9F091925145C22213D423B5C531916312C9B1BB8003C18CD21A3AB41CCC29C3F
 -- Inventory schema is owned by DBA migrations. Service code must not create tables.
         CREATE TABLE IF NOT EXISTS materials (
             material_id BIGSERIAL PRIMARY KEY,
             company_id TEXT NOT NULL DEFAULT '',
             code TEXT NOT NULL,
-            name TEXT NOT NULL,
+            name_ar TEXT NOT NULL,
             name_en TEXT NOT NULL DEFAULT '',
             name_print_ar TEXT NOT NULL DEFAULT '',
             name_print_en TEXT NOT NULL DEFAULT '',
@@ -328,7 +328,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_warehouses_company_cardno
     ON warehouses(company_id, card_no) WHERE card_no > 0 AND is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_warehouses_company
     ON warehouses(company_id, is_active) WHERE is_deleted = 0;
--- @shoutech-migration 053_valuation_engine.sql 4B5DE93E094943FD9969F5AA7FDD9EF9FF6BB5C8C4BFBDEAD5C56A0F2876D503 FEEDCD0932AD51A04B3101A7EF5638CE8FE4A9F20C79A8BF7FD3BD9ED8E9AC07 FEEDCD0932AD51A04B3101A7EF5638CE8FE4A9F20C79A8BF7FD3BD9ED8E9AC07 FEEDCD0932AD51A04B3101A7EF5638CE8FE4A9F20C79A8BF7FD3BD9ED8E9AC07
+-- @shoutech-migration 053_valuation_engine.sql 0971E45599109448274E02FEFD5218CCD198D4C3AF9D1F8F52CEAD00CED78C11 31E0161041FD006B6FF46A8F33405C86F4D5A2A858C531BB7740E6C23FEEAB77 31E0161041FD006B6FF46A8F33405C86F4D5A2A858C531BB7740E6C23FEEAB77 31E0161041FD006B6FF46A8F33405C86F4D5A2A858C531BB7740E6C23FEEAB77
 -- ============================================================================
 -- 053 - Stock valuation engine (PostgreSQL)
 -- PostgreSQL counterpart of sqlite/053_valuation_engine.sql (Fix Phase
@@ -409,8 +409,8 @@ WHERE b.is_deleted = FALSE AND b.available_qty > 0
                     AND l.warehouse_id = b.warehouse_id
                     AND l.material_id = b.material_id);
 
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.VIEW','Inventory Valuation - View','INVENTORY','VALUATION','VIEW','Inventory Valuation - View','Inventory Valuation - View','View inventory valuation (Phase B 053)',340,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.RECALC','Inventory Valuation - Recalculate Costs','INVENTORY','VALUATION','RECALC','Inventory Valuation - Recalculate Costs','Inventory Valuation - Recalculate Costs','Run the Recalculate Costs job (Phase B 053)',341,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.VIEW','Inventory Valuation - View','INVENTORY','VALUATION','VIEW','Inventory Valuation - View','Inventory Valuation - View','View inventory valuation (Phase B 053)',340,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.RECALC','Inventory Valuation - Recalculate Costs','INVENTORY','VALUATION','RECALC','Inventory Valuation - Recalculate Costs','Inventory Valuation - Recalculate Costs','Run the Recalculate Costs job (Phase B 053)',341,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -421,7 +421,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = true AND p.is_active = true AN
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('INV.VALUATION.VIEW') ON CONFLICT DO NOTHING;
--- @shoutech-migration 054_batch_serial.sql 878E8CD05F3BDC2B4CF3E45143C811771444A08A5E1EFFEF4B81675DF04988F6 463DDD59A6B259A0206EFF64843FFD1904B8E493EB573498A186579C4E960131 463DDD59A6B259A0206EFF64843FFD1904B8E493EB573498A186579C4E960131 463DDD59A6B259A0206EFF64843FFD1904B8E493EB573498A186579C4E960131
+-- @shoutech-migration 054_batch_serial.sql 378972280E371C1A3E032EA677644CBD81274D64B4454637D252EB0D214483DE 903C0C08567D51475336002F69095EE4EF0408A39C9CE8C3FFEDCC49BAA9C66B 903C0C08567D51475336002F69095EE4EF0408A39C9CE8C3FFEDCC49BAA9C66B 903C0C08567D51475336002F69095EE4EF0408A39C9CE8C3FFEDCC49BAA9C66B
 -- ============================================================================
 -- 054 - Batch / serial tracking (PostgreSQL)
 -- PostgreSQL counterpart of sqlite/054_batch_serial.sql (Phase B design
@@ -510,10 +510,10 @@ CREATE INDEX IF NOT EXISTS ix_stock_movement_allocations_batch
 CREATE INDEX IF NOT EXISTS ix_stock_movement_allocations_serial
     ON stock_movement_allocations(serial_id, stock_movement_id);
 
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.VIEW','Inventory Batch - View','INVENTORY','BATCH','VIEW','Inventory Batch - View','Inventory Batch - View','View batches, batch balances and batch traceability (Phase B 054)',342,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.MANAGE','Inventory Batch - Manage','INVENTORY','BATCH','MANAGE','Inventory Batch - Manage','Inventory Batch - Manage','Create and maintain batches (Phase B 054)',343,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.SERIAL.VIEW','Inventory Serial - View','INVENTORY','SERIAL','VIEW','Inventory Serial - View','Inventory Serial - View','View serial numbers and serial traceability (Phase B 054)',344,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','INVENTORY','BATCH','EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','Inventory Batch - Issue Expired Batch','Issue an expired batch anyway; the override is recorded on the movement allocations (Phase B 054, decision B1)',345,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.VIEW','Inventory Batch - View','INVENTORY','BATCH','VIEW','Inventory Batch - View','Inventory Batch - View','View batches, batch balances and batch traceability (Phase B 054)',342,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.MANAGE','Inventory Batch - Manage','INVENTORY','BATCH','MANAGE','Inventory Batch - Manage','Inventory Batch - Manage','Create and maintain batches (Phase B 054)',343,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.SERIAL.VIEW','Inventory Serial - View','INVENTORY','SERIAL','VIEW','Inventory Serial - View','Inventory Serial - View','View serial numbers and serial traceability (Phase B 054)',344,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','INVENTORY','BATCH','EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','Inventory Batch - Issue Expired Batch','Issue an expired batch anyway; the override is recorded on the movement allocations (Phase B 054, decision B1)',345,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -539,7 +539,7 @@ ALTER TABLE sales_documents ADD COLUMN IF NOT EXISTS target_warehouse_id INTEGER
 ALTER TABLE sales_documents ADD COLUMN IF NOT EXISTS target_warehouse_name TEXT;
 ALTER TABLE purchase_documents ADD COLUMN IF NOT EXISTS target_warehouse_id INTEGER;
 ALTER TABLE purchase_documents ADD COLUMN IF NOT EXISTS target_warehouse_name TEXT;
--- @shoutech-migration 076_stock_posting_operations.sql 155844514D2D7836F0B895EE928A037D8B979C214B2269F0CD4F8468FEBF6F87 7C1AE9F1610D8E1E0773AEA289FEDBAB420F0E4F10A5E68CA13C081FA0A18024 7C1AE9F1610D8E1E0773AEA289FEDBAB420F0E4F10A5E68CA13C081FA0A18024 7C1AE9F1610D8E1E0773AEA289FEDBAB420F0E4F10A5E68CA13C081FA0A18024
+-- @shoutech-migration 076_stock_posting_operations.sql 155844514D2D7836F0B895EE928A037D8B979C214B2269F0CD4F8468FEBF6F87 7C1AE9F1610D8E1E0773AEA289FEDBAB420F0E4F10A5E68CA13C081FA0A18024 7C1AE9F1610D8E1E0773AEA289FEDBAB420F0E4F10A5E68CA13C081FA0A18024 6AD41CDD1F2028FDF73ACF93E1AC2E5E7F29D7880F24C8AC786194ACA9A4707C 94BF0E684456B288ECC166BDAA819776960D2BC0E3BAD15D95382526FD6BF186 7C1AE9F1610D8E1E0773AEA289FEDBAB420F0E4F10A5E68CA13C081FA0A18024
 -- Durable idempotency receipts for dedicated stock posting engines.
 -- The receipt is committed in the same transaction as all stock movements.
 CREATE TABLE IF NOT EXISTS stock_posting_operations (
@@ -574,7 +574,7 @@ ALTER TABLE material_stock_movements
     ADD COLUMN IF NOT EXISTS original_source_document_line_id BIGINT;
 CREATE INDEX IF NOT EXISTS ix_stock_movements_original_line
     ON material_stock_movements(company_id, original_source_document_line_id, stock_movement_id);
--- @shoutech-migration 094_stock_delivered_not_billed.sql C3B3E8048B2CD9B8A0F64A525C930191645A36C91E4A740BA09A97F742ABC90C AF4ECBB037068DD34536B12C171C305A047A8F34A113AC2A53B2BA158C3DD9C9 AF4ECBB037068DD34536B12C171C305A047A8F34A113AC2A53B2BA158C3DD9C9 AF4ECBB037068DD34536B12C171C305A047A8F34A113AC2A53B2BA158C3DD9C9
+-- @shoutech-migration 094_stock_delivered_not_billed.sql 9227B8AC9CD15E01BB789F0AC81993BA34EE63917B1EA3EE49ECE9EE2860968C 6585EADD6DC4E0C064313D6C54F3739473D4F4633EF032E254A0A348C002F390 6585EADD6DC4E0C064313D6C54F3739473D4F4633EF032E254A0A348C002F390 6585EADD6DC4E0C064313D6C54F3739473D4F4633EF032E254A0A348C002F390
 -- ============================================================================
 -- 094 - Stock Delivered But Not Billed account (PostgreSQL)
 --
@@ -608,7 +608,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_movements_original_line
 -- ============================================================================
 
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name, account_type,
+    (account_id, company_id, account_code, account_name, name_ar, account_type,
      parent_account_id, is_postable, is_active, is_deleted)
 SELECT md5(c.company_id::text || ':094:1215')::uuid,
        c.company_id,

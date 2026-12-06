@@ -20,7 +20,6 @@
         FontSize="{DynamicResource StartupShellFontSize}"
         Background="{DynamicResource ShellUnifiedLightBrush}"
         Foreground="{DynamicResource TextBrush}"
-        FlowDirection="{DynamicResource AppFlowDirection}"
         StateChanged="OnWindowStateChanged">
 
 
@@ -98,7 +97,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition x:Name="QuickAccessRow" Height="0"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -112,7 +111,6 @@
                     Padding="0">
                 <Grid x:Name="WindowChromeBar"
                       Height="36"
-                      FlowDirection="LeftToRight"
                       HorizontalAlignment="Stretch"
                       Background="{DynamicResource ChromeBackgroundBrush}"
                       shell:WindowChrome.IsHitTestVisibleInChrome="True"
@@ -122,14 +120,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock x:Name="WindowChromeTitleText"
-                               Grid.Column="0"
-                               Margin="14,0,8,0"
-                               VerticalAlignment="Center"
-                               HorizontalAlignment="Left"
-                               TextAlignment="Left"
-                               Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
-                               Style="{DynamicResource VisuChromeTitleStyle}"/>
+                    <Border Grid.Column="0" Background="Transparent"/>
 
                     <StackPanel Grid.Column="1"
                                 Orientation="Horizontal"
@@ -168,14 +159,7 @@
             <ribbon:Ribbon Grid.Row="1" x:Name="RibbonControl"
                            Background="Transparent"
                            Foreground="{DynamicResource ShellRibbonForegroundBrush}"
-                           IsMinimized="True"
-                           ShowQuickAccessToolBarOnTop="False">
-                <ribbon:Ribbon.ApplicationMenu>
-                    <ribbon:RibbonApplicationMenu Visibility="Collapsed"/>
-                </ribbon:Ribbon.ApplicationMenu>
-                <ribbon:Ribbon.QuickAccessToolBar>
-                    <ribbon:RibbonQuickAccessToolBar Visibility="Collapsed"/>
-                </ribbon:Ribbon.QuickAccessToolBar>
+                           IsMinimized="False">
 
                 <ribbon:RibbonTab x:Name="TabFile" Header="File">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.FileOperations" Header="Operations">
@@ -640,24 +624,16 @@
             </ribbon:Ribbon>
 
 
-            <!-- Quick Access Bar: optional user-visible strip directly under the ribbon.
+            <!-- Quick Access Bar: always visible, directly under the ribbon.
                  Text-only buttons (no icons): each button's caption is its
                  localized key (loc:LocProps.Key), same text as its tooltip.
                  Tag = the same navigation key the ribbon uses; routed by
                  OnQuickAccessClick through RibbonReportRouter / RibbonNav /
                  RptNav. -->
             <Border x:Name="QuickAccessBar" Grid.Row="2" Visibility="Collapsed" Style="{StaticResource QuickAccessBarStyle}">
-                <Border.ContextMenu>
-                    <ContextMenu>
-                        <MenuItem loc:LocProps.Key="QuickAccess.Customize"
-                                  Header="Customize Quick Access"
-                                  Click="OnCustomizeQuickAccessClick"/>
-                    </ContextMenu>
-                </Border.ContextMenu>
                 <WrapPanel x:Name="QuickAccessPanel" Orientation="Horizontal">
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="Dashboard.Title"
-                            Tag="Dashboard.Title"
                             Content="Executive Dashboard"
                             loc:LocProps.ToolTipKey="Dashboard.Title"
                             ToolTip="Executive Dashboard"
@@ -800,7 +776,6 @@
                             Click="OnQuickAccessClick"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="Menu.Reports"
-                            Tag="Menu.Reports"
                             Content="Reports"
                             loc:LocProps.ToolTipKey="Menu.Reports"
                             ToolTip="Reports"
@@ -950,7 +925,6 @@
             <!-- Archive bin: LTR Canvas so RTL shell does not mirror screen sides -->
             <Canvas x:Name="RecycleBinLayer"
                     Grid.Row="3"
-                    Grid.RowSpan="2"
                     FlowDirection="LeftToRight"
                     ClipToBounds="True"
                     IsHitTestVisible="True"
@@ -962,7 +936,10 @@
                         Width="120"
                         Height="130"
                         Canvas.Left="24"
-                        Canvas.Bottom="6"
+                        Canvas.Bottom="8"
+                        PreviewMouseLeftButtonDown="RecycleBin_MouseLeftButtonDown"
+                        PreviewMouseMove="RecycleBin_MouseMove"
+                        PreviewMouseLeftButtonUp="RecycleBin_MouseLeftButtonUp"
                         Click="OnRecycleBinClick">
                     <Grid Width="120" Height="130">
                         <Image Width="130"

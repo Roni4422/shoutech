@@ -428,7 +428,7 @@ public class MasterCardServiceTests
                 CREATE TABLE permissions (
                     permission_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     permission_code TEXT UNIQUE, permission_name TEXT, group_code TEXT,
-                    feature_code TEXT, operation_code TEXT, name TEXT, name_en TEXT,
+                    feature_code TEXT, operation_code TEXT, name_ar TEXT, name_en TEXT,
                     description TEXT, display_order INTEGER, is_sensitive INTEGER, is_active INTEGER DEFAULT 1
                 );
                 CREATE TABLE roles (role_id INTEGER PRIMARY KEY AUTOINCREMENT, role_code TEXT, is_active INTEGER DEFAULT 1);

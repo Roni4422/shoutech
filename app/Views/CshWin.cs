@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -265,8 +265,6 @@ public sealed class CshWin : BaseWin, IWindowMode
         _accountCodeColumn = TextCol(nameof(CshLineVm.AccountCode), 120);
         _accountNameColumn = TextCol(nameof(CshLineVm.AccountName), 220);
         _amountColumn = TextCol(nameof(CshLineVm.AmountText), 110);
-        if (TryFindResource("VisuDataGridNumericCellStyle") is Style cshNumStyle)
-            _amountColumn.CellStyle = cshNumStyle;
         _costCenterColumn = TextCol(nameof(CshLineVm.CostCenter), 110);
         _invoiceRefColumn = TextCol(nameof(CshLineVm.InvoiceRef), 100);
         _memoColumn = TextCol(nameof(CshLineVm.Memo), 200);
@@ -284,7 +282,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         var chooserStrip = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 0, 0, 2)
+            Margin = new Thickness(0, 0, 0, 4)
         };
         FlowAlign.SetAlignEnd(chooserStrip, true);
         StyleButton(_btnColumns, "Common.Columns");

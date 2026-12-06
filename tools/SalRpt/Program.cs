@@ -71,7 +71,7 @@ Exec($"""
     INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, warehouse_name_en)
       VALUES ('{CompanyCode}', 1, 'Main', 'Main');
     INSERT INTO materials (company_id, code, name) VALUES ('{CompanyCode}', 'M1', 'Material 1');
-    INSERT INTO srt_return_reasons (reason_id, company_id, code, name_en, name)
+    INSERT INTO srt_return_reasons (reason_id, company_id, code, name_en, name_ar)
       VALUES ('r1', '{CompanyCode}', 'DMG', 'Damaged goods', 'Damaged goods');
     INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, party_code, party_name, warehouse_id, warehouse_name, subtotal, tax_amount, grand_total, status)
       VALUES ('{CompanyCode}', 'SAL', 'S1', '2026-01-10', 'C1', 'Customer One', 1, 'Main', 1000, 150, 1150, 'Posted');

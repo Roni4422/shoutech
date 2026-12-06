@@ -898,7 +898,7 @@ public sealed class PosRepository : IPosRepository
         // payment_methods company_id '' = global shape).
         var byCode = new Dictionary<string, PosPaymentMethod>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT code, name_en, name, kind, gl_account_code, settlement_bank_code,
+            SELECT code, name_en, name_ar, kind, gl_account_code, settlement_bank_code,
                    commission_pct, commission_cap, commission_account_code, requires_reference,
                    shortcut, pos_sort_order, company_id
             FROM payment_methods
@@ -914,7 +914,7 @@ public sealed class PosRepository : IPosRepository
             {
                 Code = ReadString(reader, 0) ?? string.Empty,
                 NameEn = ReadString(reader, 1) ?? string.Empty,
-                Name = ReadString(reader, 2),
+                NameAr = ReadString(reader, 2),
                 Kind = ReadString(reader, 3) ?? "Other",
                 GlAccountCode = ReadString(reader, 4),
                 SettlementBankCode = ReadString(reader, 5),

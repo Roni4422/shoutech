@@ -2009,7 +2009,7 @@ public static class InvRepo
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = $"""
-            SELECT code, name_en, name, kind, gl_account_code, settlement_bank_code,
+            SELECT code, name_en, name_ar, kind, gl_account_code, settlement_bank_code,
                    commission_pct, commission_cap, commission_account_code, requires_reference,
                    shortcut, pos_sort_order
             FROM payment_methods
@@ -2024,7 +2024,7 @@ public static class InvRepo
             {
                 Code = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
                 NameEn = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
-                Name = reader.IsDBNull(2) ? null : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture),
+                NameAr = reader.IsDBNull(2) ? null : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture),
                 Kind = Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "Other",
                 GlAccountCode = reader.IsDBNull(4) ? null : Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture),
                 SettlementBankCode = reader.IsDBNull(5) ? null : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture),
@@ -4176,11 +4176,11 @@ public static class InvRepo
             var postable = DatabaseRuntime.IsPostgreSql() ? "is_postable = TRUE" : "is_postable = 1";
             var active = DatabaseRuntime.IsPostgreSql() ? "is_active = TRUE" : "is_active = 1";
             var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
-            var candidates = new List<(string Code, string AccountName, string Name)>();
+            var candidates = new List<(string Code, string Name, string NameAr)>();
             using var cmd = connection.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = $"""
-                SELECT account_code, account_name, COALESCE(name, '')
+                SELECT account_code, account_name, COALESCE(name_ar, '')
                 FROM chart_of_accounts
                 WHERE CAST(company_id AS TEXT) = $company AND {postable} AND {active} AND {notDeleted}
                 ORDER BY account_code;
@@ -4199,16 +4199,16 @@ public static class InvRepo
             }
             var exact = candidates.Where(a =>
                 string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(a.AccountName, needle, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(a.Name, needle, StringComparison.OrdinalIgnoreCase)).ToList();
+                string.Equals(a.Name, needle, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(a.NameAr, needle, StringComparison.OrdinalIgnoreCase)).ToList();
             if (exact.Count == 1)
                 return exact[0].Code;
             if (exact.Count > 1)
                 return null;
             var partial = candidates.Where(a =>
                 a.Code.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
-                a.AccountName.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
-                a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
+                a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+                a.NameAr.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
             return partial.Count == 1 ? partial[0].Code : null;
         }
         var headerSettleAccount = ResolveHeaderAccount(doc.PartyAccountName);

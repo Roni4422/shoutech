@@ -18,13 +18,13 @@ CREATE INDEX IF NOT EXISTS ix_stock_balances_company_warehouse_active
 
 -- SQLite NUMERIC affinity does not enforce scale, but this documents the canonical precision.
 -- Application validation remains responsible for limiting quantities to six decimal places.
--- @shoutech-migration 013_inventory_schema.sql 27474291A75F56FE68D43712689589FE211561A5A31E2808B94D2DDA4688D676 FC0C015B6D9C515EC999C49A801A16E9C5790B507AD760460FDA471943D15AF0 FC0C015B6D9C515EC999C49A801A16E9C5790B507AD760460FDA471943D15AF0 FC0C015B6D9C515EC999C49A801A16E9C5790B507AD760460FDA471943D15AF0
+-- @shoutech-migration 013_inventory_schema.sql 8E422C2A69DCE2E07D232D7332148F722F02AE8268BD3D7A393347851B2ABD45 42B11DC8F3E221536E6958CEA65E152BFB492BDE04EF83CB9941954144140F6F 42B11DC8F3E221536E6958CEA65E152BFB492BDE04EF83CB9941954144140F6F 363506DFD3BA941BBF186374C6334E2C859E5DF6D7BD2EE0E9919A9CCE74D5CA 6BDBC151DD9B58899A3FFCA3E64CCCCE933A2A350C5C3774CC7684431E6E6297 799B667DE17FF1B878E9DFA3A1D1581C9630F238CA8E9DE877D309D1BDF6309C DA882FD10581100C102C273B05ABF903F6D6FB76DCDC8202B6636C28173DB832 42B11DC8F3E221536E6958CEA65E152BFB492BDE04EF83CB9941954144140F6F
 -- Inventory schema is owned by DBA migrations. Service code must not create tables.
         CREATE TABLE IF NOT EXISTS materials (
             material_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
             company_id TEXT NOT NULL DEFAULT '',
             code TEXT NOT NULL,
-            name TEXT NOT NULL,
+            name_ar TEXT NOT NULL,
             name_en TEXT NOT NULL DEFAULT '',
             name_print_ar TEXT NOT NULL DEFAULT '',
             name_print_en TEXT NOT NULL DEFAULT '',
@@ -367,7 +367,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_warehouses_company_cardno
     ON warehouses(company_id, card_no) WHERE card_no > 0 AND is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_warehouses_company
     ON warehouses(company_id, is_active) WHERE is_deleted = 0;
--- @shoutech-migration 053_valuation_engine.sql 907BE7FFD3B1AB42C43C2F90A3E9CAF2A866A931B6A9DBFA8948EE7BA8C14FF0 6FC39A1AF51E9DF2962135846B1869586C73B74948F366D3804DBBD9D000B031 6FC39A1AF51E9DF2962135846B1869586C73B74948F366D3804DBBD9D000B031 6FC39A1AF51E9DF2962135846B1869586C73B74948F366D3804DBBD9D000B031
+-- @shoutech-migration 053_valuation_engine.sql A05D7BF20ECD795649421AA5DE63711BE5D89658A9C7A74D5679111633171651 1934698311C37E803072FB813E80A5074EFF7C9DC8A07E1F562E3C14DE06395C 1934698311C37E803072FB813E80A5074EFF7C9DC8A07E1F562E3C14DE06395C 1934698311C37E803072FB813E80A5074EFF7C9DC8A07E1F562E3C14DE06395C
 -- ============================================================================
 -- 053 - Stock valuation engine (SQLite)
 --
@@ -506,10 +506,10 @@ WHERE b.is_deleted = 0 AND b.available_qty > 0
                     AND l.material_id = b.material_id);
 
 -- ---- Permissions (028/038 pattern) -------------------------------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.VIEW','Inventory Valuation - View','INVENTORY','VALUATION','VIEW','Inventory Valuation - View','Inventory Valuation - View','View inventory valuation (Phase B 053)',340,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='VALUATION',operation_code='VIEW',name='Inventory Valuation - View',name_en='Inventory Valuation - View',display_order=340,is_sensitive=0 WHERE permission_code='INV.VALUATION.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.RECALC','Inventory Valuation - Recalculate Costs','INVENTORY','VALUATION','RECALC','Inventory Valuation - Recalculate Costs','Inventory Valuation - Recalculate Costs','Run the Recalculate Costs job (Phase B 053)',341,1);
-UPDATE permissions SET group_code='INVENTORY',feature_code='VALUATION',operation_code='RECALC',name='Inventory Valuation - Recalculate Costs',name_en='Inventory Valuation - Recalculate Costs',display_order=341,is_sensitive=1 WHERE permission_code='INV.VALUATION.RECALC';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.VIEW','Inventory Valuation - View','INVENTORY','VALUATION','VIEW','Inventory Valuation - View','Inventory Valuation - View','View inventory valuation (Phase B 053)',340,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='VALUATION',operation_code='VIEW',name_ar='Inventory Valuation - View',name_en='Inventory Valuation - View',display_order=340,is_sensitive=0 WHERE permission_code='INV.VALUATION.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.RECALC','Inventory Valuation - Recalculate Costs','INVENTORY','VALUATION','RECALC','Inventory Valuation - Recalculate Costs','Inventory Valuation - Recalculate Costs','Run the Recalculate Costs job (Phase B 053)',341,1);
+UPDATE permissions SET group_code='INVENTORY',feature_code='VALUATION',operation_code='RECALC',name_ar='Inventory Valuation - Recalculate Costs',name_en='Inventory Valuation - Recalculate Costs',display_order=341,is_sensitive=1 WHERE permission_code='INV.VALUATION.RECALC';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -520,7 +520,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('INV.VALUATION.VIEW');
--- @shoutech-migration 054_batch_serial.sql 6BB6DD27970B6054195C9AE2BD0FE013AEEDACB9F963BBF785AAE7CC6DC5DB66 39213E936B403F66EB860D1F29C3670A68BBFD03B87A0AAD2731EBEF456B89E8 39213E936B403F66EB860D1F29C3670A68BBFD03B87A0AAD2731EBEF456B89E8 39213E936B403F66EB860D1F29C3670A68BBFD03B87A0AAD2731EBEF456B89E8
+-- @shoutech-migration 054_batch_serial.sql 5948DDA323C245300895EF52C37A3BE16D6C4E155CC87927774F23385CD9A7C7 7DE09ABAFF0791B46D984696432DD5FABDC940C9F84866D090A5A4431E8D88E9 7DE09ABAFF0791B46D984696432DD5FABDC940C9F84866D090A5A4431E8D88E9 7DE09ABAFF0791B46D984696432DD5FABDC940C9F84866D090A5A4431E8D88E9
 -- ============================================================================
 -- 054 - Batch / serial tracking (SQLite)
 --
@@ -654,14 +654,14 @@ CREATE INDEX IF NOT EXISTS ix_stock_movement_allocations_serial
     ON stock_movement_allocations(serial_id, stock_movement_id);
 
 -- ---- Permissions (028/038/053 pattern) -----------------------------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.VIEW','Inventory Batch - View','INVENTORY','BATCH','VIEW','Inventory Batch - View','Inventory Batch - View','View batches, batch balances and batch traceability (Phase B 054)',342,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='VIEW',name='Inventory Batch - View',name_en='Inventory Batch - View',display_order=342,is_sensitive=0 WHERE permission_code='INV.BATCH.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.MANAGE','Inventory Batch - Manage','INVENTORY','BATCH','MANAGE','Inventory Batch - Manage','Inventory Batch - Manage','Create and maintain batches (Phase B 054)',343,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='MANAGE',name='Inventory Batch - Manage',name_en='Inventory Batch - Manage',display_order=343,is_sensitive=0 WHERE permission_code='INV.BATCH.MANAGE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.SERIAL.VIEW','Inventory Serial - View','INVENTORY','SERIAL','VIEW','Inventory Serial - View','Inventory Serial - View','View serial numbers and serial traceability (Phase B 054)',344,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='SERIAL',operation_code='VIEW',name='Inventory Serial - View',name_en='Inventory Serial - View',display_order=344,is_sensitive=0 WHERE permission_code='INV.SERIAL.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','INVENTORY','BATCH','EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','Inventory Batch - Issue Expired Batch','Issue an expired batch anyway; the override is recorded on the movement allocations (Phase B 054, decision B1)',345,1);
-UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='EXPIREDOVERRIDE',name='Inventory Batch - Issue Expired Batch',name_en='Inventory Batch - Issue Expired Batch',display_order=345,is_sensitive=1 WHERE permission_code='INV.BATCH.EXPIREDOVERRIDE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.VIEW','Inventory Batch - View','INVENTORY','BATCH','VIEW','Inventory Batch - View','Inventory Batch - View','View batches, batch balances and batch traceability (Phase B 054)',342,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='VIEW',name_ar='Inventory Batch - View',name_en='Inventory Batch - View',display_order=342,is_sensitive=0 WHERE permission_code='INV.BATCH.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.MANAGE','Inventory Batch - Manage','INVENTORY','BATCH','MANAGE','Inventory Batch - Manage','Inventory Batch - Manage','Create and maintain batches (Phase B 054)',343,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='MANAGE',name_ar='Inventory Batch - Manage',name_en='Inventory Batch - Manage',display_order=343,is_sensitive=0 WHERE permission_code='INV.BATCH.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.SERIAL.VIEW','Inventory Serial - View','INVENTORY','SERIAL','VIEW','Inventory Serial - View','Inventory Serial - View','View serial numbers and serial traceability (Phase B 054)',344,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='SERIAL',operation_code='VIEW',name_ar='Inventory Serial - View',name_en='Inventory Serial - View',display_order=344,is_sensitive=0 WHERE permission_code='INV.SERIAL.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','INVENTORY','BATCH','EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','Inventory Batch - Issue Expired Batch','Issue an expired batch anyway; the override is recorded on the movement allocations (Phase B 054, decision B1)',345,1);
+UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='EXPIREDOVERRIDE',name_ar='Inventory Batch - Issue Expired Batch',name_en='Inventory Batch - Issue Expired Batch',display_order=345,is_sensitive=1 WHERE permission_code='INV.BATCH.EXPIREDOVERRIDE';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -699,7 +699,7 @@ ALTER TABLE sales_documents ADD COLUMN target_warehouse_name TEXT;
 ALTER TABLE purchase_documents ADD COLUMN target_warehouse_id INTEGER;
 -- @if-column-missing purchase_documents.target_warehouse_name
 ALTER TABLE purchase_documents ADD COLUMN target_warehouse_name TEXT;
--- @shoutech-migration 076_stock_posting_operations.sql EC12AD07AFEBC96DEFECA940564FA2ED84A2761D59C4A2BC63BF568EC555F676 C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E
+-- @shoutech-migration 076_stock_posting_operations.sql EC12AD07AFEBC96DEFECA940564FA2ED84A2761D59C4A2BC63BF568EC555F676 C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E 1F237BE1A4C72BDCD973024D2092DCB9A8BD97EEEBD0E5B11EB3B78DE168065B 9D439577FCDEB9F0BA286386BB099B02AD13ACC5BBE2B7D3DFE61C715589AA6E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E
 -- Durable idempotency receipts for dedicated stock posting engines.
 -- The receipt is committed in the same transaction as all stock movements.
 CREATE TABLE IF NOT EXISTS stock_posting_operations (
@@ -737,7 +737,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_movements_source_line
 ALTER TABLE material_stock_movements ADD COLUMN original_source_document_line_id INTEGER;
 CREATE INDEX IF NOT EXISTS ix_stock_movements_original_line
     ON material_stock_movements(company_id, original_source_document_line_id, stock_movement_id);
--- @shoutech-migration 094_stock_delivered_not_billed.sql 0B1AE34B8440DD913EB04017620988680FCAB0D076C4ABCE99DF2A4485F5E9EE 40F8E4779B9359B35F17F65E75AD2859BDB419D14F0CD6A89B0E017FBD2E0CE5 40F8E4779B9359B35F17F65E75AD2859BDB419D14F0CD6A89B0E017FBD2E0CE5 40F8E4779B9359B35F17F65E75AD2859BDB419D14F0CD6A89B0E017FBD2E0CE5
+-- @shoutech-migration 094_stock_delivered_not_billed.sql 8B1D9F114C21AA233711448EC0FD96E5B38A4ACB1A45E4602106DC7D435BE799 D2A8918A3FCC6D43513DDBE77D0E1C929828347E5EFA06785183EB01A1A36DD8 D2A8918A3FCC6D43513DDBE77D0E1C929828347E5EFA06785183EB01A1A36DD8 D2A8918A3FCC6D43513DDBE77D0E1C929828347E5EFA06785183EB01A1A36DD8
 -- ============================================================================
 -- 094 - Stock Delivered But Not Billed account (SQLite)
 --
@@ -770,7 +770,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_movements_original_line
 -- ============================================================================
 
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name, account_type,
+    (account_id, company_id, account_code, account_name, name_ar, account_type,
      parent_account_id, is_postable, is_active, is_deleted)
 SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
        substr(lower(hex(randomblob(2))), 2) || '-a' ||

@@ -84,7 +84,7 @@ public sealed class CrmRepository : ICrmRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction, """
-                    INSERT INTO crm_stages (stage_id, company_id, name_en, name, sequence, probability, stage_type, is_active, created_by)
+                    INSERT INTO crm_stages (stage_id, company_id, name_en, name_ar, sequence, probability, stage_type, is_active, created_by)
                     VALUES (@id, @c, @en, @ar, @seq, @prob, @type, @active, @user)
                     """);
                 BindStage(insert, companyId, stage, userId);
@@ -93,7 +93,7 @@ public sealed class CrmRepository : ICrmRepository
             else
             {
                 await using var update = CreateCommand(connection, transaction, $"""
-                    UPDATE crm_stages SET name_en = @en, name = @ar, sequence = @seq, probability = @prob,
+                    UPDATE crm_stages SET name_en = @en, name_ar = @ar, sequence = @seq, probability = @prob,
                         stage_type = @type, is_active = @active, updated_by = @user, updated_at = {NowExpr}
                     WHERE company_id = @c AND stage_id = @id AND {NotDeleted}
                     """);
@@ -122,7 +122,7 @@ public sealed class CrmRepository : ICrmRepository
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         await using var command = CreateCommand(connection, null, $"""
-            SELECT reason_id, name_en, name, is_active FROM crm_lost_reasons
+            SELECT reason_id, name_en, name_ar, is_active FROM crm_lost_reasons
             WHERE company_id = @c AND {NotDeleted} ORDER BY name_en
             """);
         Add(command, "@c", companyId.Trim());
@@ -134,7 +134,7 @@ public sealed class CrmRepository : ICrmRepository
             {
                 Id = ReadGuid(reader, 0),
                 NameEn = ReadString(reader, 1) ?? string.Empty,
-                Name = ReadString(reader, 2) ?? string.Empty,
+                NameAr = ReadString(reader, 2) ?? string.Empty,
                 IsActive = Truthy(reader.GetValue(3))
             });
         }
@@ -156,7 +156,7 @@ public sealed class CrmRepository : ICrmRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction, """
-                    INSERT INTO crm_lost_reasons (reason_id, company_id, name_en, name, is_active, created_by)
+                    INSERT INTO crm_lost_reasons (reason_id, company_id, name_en, name_ar, is_active, created_by)
                     VALUES (@id, @c, @en, @ar, @active, @user)
                     """);
                 BindReason(insert, companyId, reason, userId);
@@ -165,7 +165,7 @@ public sealed class CrmRepository : ICrmRepository
             else
             {
                 await using var update = CreateCommand(connection, transaction, $"""
-                    UPDATE crm_lost_reasons SET name_en = @en, name = @ar, is_active = @active,
+                    UPDATE crm_lost_reasons SET name_en = @en, name_ar = @ar, is_active = @active,
                         updated_by = @user, updated_at = {NowExpr}
                     WHERE company_id = @c AND reason_id = @id AND {NotDeleted}
                     """);
@@ -446,7 +446,7 @@ public sealed class CrmRepository : ICrmRepository
                 ledgerId = await NextLedgerIdAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
                 partyName = !string.IsNullOrWhiteSpace(lead.Organization) ? lead.Organization!.Trim() : lead.LeadName.Trim();
                 await using (var insert = CreateCommand(connection, transaction, """
-                    INSERT INTO parties (id, company_id, kind, code, name_en, name, party_group_id, tax_no,
+                    INSERT INTO parties (id, company_id, kind, code, name_en, name_ar, party_group_id, tax_no,
                         commercial_reg_no, credit_limit, credit_days, price_tier, gl_account_code, phone, mobile,
                         email, address, is_active, notes, created_by, ledger_id)
                     VALUES (@id, @c, 'C', @code, @nameEn, NULL, NULL, NULL, NULL, 0, 30, NULL, NULL,
@@ -1400,7 +1400,7 @@ public sealed class CrmRepository : ICrmRepository
         foreach (var (en, ar, seq, prob, type) in DefaultStages)
         {
             await using var insert = CreateCommand(connection, transaction, """
-                INSERT INTO crm_stages (stage_id, company_id, name_en, name, sequence, probability, stage_type, is_active, created_by)
+                INSERT INTO crm_stages (stage_id, company_id, name_en, name_ar, sequence, probability, stage_type, is_active, created_by)
                 VALUES (@id, @c, @en, @ar, @seq, @prob, @type, @active, @user)
                 """);
             Add(insert, "@id", FormatGuid(Guid.NewGuid()));
@@ -1428,7 +1428,7 @@ public sealed class CrmRepository : ICrmRepository
         foreach (var name in DefaultLostReasons)
         {
             await using var insert = CreateCommand(connection, transaction, """
-                INSERT INTO crm_lost_reasons (reason_id, company_id, name_en, name, is_active, created_by)
+                INSERT INTO crm_lost_reasons (reason_id, company_id, name_en, name_ar, is_active, created_by)
                 VALUES (@id, @c, @en, '', @active, @user)
                 """);
             Add(insert, "@id", FormatGuid(Guid.NewGuid()));
@@ -1443,7 +1443,7 @@ public sealed class CrmRepository : ICrmRepository
     private async Task<IReadOnlyList<CrmStage>> ReadStagesAsync(DbConnection connection, DbTransaction? transaction, string companyId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT stage_id, name_en, name, sequence, probability, stage_type, is_active
+            SELECT stage_id, name_en, name_ar, sequence, probability, stage_type, is_active
             FROM crm_stages WHERE company_id = @c AND {NotDeleted} ORDER BY sequence, name_en
             """);
         Add(command, "@c", companyId.Trim());
@@ -1455,7 +1455,7 @@ public sealed class CrmRepository : ICrmRepository
             {
                 Id = ReadGuid(reader, 0),
                 NameEn = ReadString(reader, 1) ?? string.Empty,
-                Name = ReadString(reader, 2) ?? string.Empty,
+                NameAr = ReadString(reader, 2) ?? string.Empty,
                 Sequence = Convert.ToInt32(reader.GetValue(3), CultureInfo.InvariantCulture),
                 Probability = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
                 StageType = ReadString(reader, 5) ?? CrmStageTypes.Open,
@@ -1848,7 +1848,7 @@ public sealed class CrmRepository : ICrmRepository
         Add(command, "@id", FormatGuid(s.Id));
         Add(command, "@c", companyId.Trim());
         Add(command, "@en", s.NameEn.Trim());
-        Add(command, "@ar", s.Name.Trim());
+        Add(command, "@ar", s.NameAr.Trim());
         Add(command, "@seq", s.Sequence);
         Add(command, "@prob", s.Probability);
         Add(command, "@type", s.StageType);
@@ -1861,7 +1861,7 @@ public sealed class CrmRepository : ICrmRepository
         Add(command, "@id", FormatGuid(r.Id));
         Add(command, "@c", companyId.Trim());
         Add(command, "@en", r.NameEn.Trim());
-        Add(command, "@ar", r.Name.Trim());
+        Add(command, "@ar", r.NameAr.Trim());
         Add(command, "@active", BoolValue(r.IsActive));
         Add(command, "@user", RequireUser(userId));
     }

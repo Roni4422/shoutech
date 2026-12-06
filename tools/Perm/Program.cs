@@ -294,7 +294,7 @@ Check("audit: template lifecycle rows written",
     $"{ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type LIKE 'PERM_TEMPLATE%'")}");
 
 // ------------------------------------------------------- company scoping
-Exec($"INSERT INTO permission_templates (company_id, template_code, name, name_en, is_system, is_active) VALUES ('{company2Id:D}', 'FOREIGN', 'F', 'F', 0, 1);");
+Exec($"INSERT INTO permission_templates (company_id, template_code, name_ar, name_en, is_system, is_active) VALUES ('{company2Id:D}', 'FOREIGN', 'F', 'F', 0, 1);");
 var foreignId = ScalarLong("SELECT template_id FROM permission_templates WHERE template_code = 'FOREIGN'");
 Exec($"INSERT INTO permission_template_grants (template_id, permission_id) VALUES ({foreignId}, {PermId("ACC.JOURNAL.CREATE")});");
 Exec($"INSERT INTO user_permission_templates (user_id, template_id, assigned_by) VALUES ('{minId:D}', {foreignId}, 'harness');");

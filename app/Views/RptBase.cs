@@ -419,8 +419,7 @@ public abstract class RptBase : BaseWin
             var style = new Style(typeof(TextBlock));
             if (RptRend.IsNumeric(col.Type))
             {
-                style.Setters.Add(new Setter(FlowAlign.LtrContentProperty, true));
-                style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center));
+                style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
             }
             else if (col.Type is RptColType.Date or RptColType.DateTime)
             {
@@ -428,9 +427,20 @@ public abstract class RptBase : BaseWin
             }
             else
             {
-                // Text cells inherit FlowDirection from the window/grid, so
-                // TextAlignment.Left always places text at the reading-start edge.
+                // Text cells align to the reading-start edge: left in
+                // LTR, right in Arabic (trigger on the window's live
+                // FlowDirection, so a language switch re-aligns too).
                 style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Left));
+                var rtl = new DataTrigger
+                {
+                    Binding = new Binding(nameof(FrameworkElement.FlowDirection))
+                    {
+                        RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(Window), 1)
+                    },
+                    Value = FlowDirection.RightToLeft
+                };
+                rtl.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+                style.Triggers.Add(rtl);
             }
             style.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(1, 0, 1, 0)));
             style.Setters.Add(new Setter(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center));

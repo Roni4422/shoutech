@@ -1,4 +1,4 @@
--- @shoutech-migration 057_crm.sql 913FC7D8633B5868EB9E6C652E211ACF2F6880FAF68ADE00C27DABA77C0228E4 D6BC9B879B16A4469D66B7ADF24D74D87AF9366733DF73833E8CEB46EAD3F5E6 D6BC9B879B16A4469D66B7ADF24D74D87AF9366733DF73833E8CEB46EAD3F5E6 D6BC9B879B16A4469D66B7ADF24D74D87AF9366733DF73833E8CEB46EAD3F5E6
+-- @shoutech-migration 057_crm.sql 337DB92BB63514C4998C95A2742E84FB0893ECB8F3ADBA50B5F2842CBD5A8115 D406F90B27CD295A6EA9C99CDD740159DCB43CD1633B6DE8B822D60F38DA1E1D D406F90B27CD295A6EA9C99CDD740159DCB43CD1633B6DE8B822D60F38DA1E1D D406F90B27CD295A6EA9C99CDD740159DCB43CD1633B6DE8B822D60F38DA1E1D
 -- ============================================================================
 -- 057 - CRM pipeline (SQLite)
 --
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS crm_stages (
     stage_id TEXT NOT NULL PRIMARY KEY,
     company_id TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     sequence INTEGER NOT NULL DEFAULT 0,
     probability NUMERIC NOT NULL DEFAULT 0,
     stage_type TEXT NOT NULL DEFAULT 'Open'
@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS crm_lost_reasons (
     reason_id TEXT NOT NULL PRIMARY KEY,
     company_id TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     is_active INTEGER NOT NULL DEFAULT 1,
     is_deleted INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -235,22 +235,22 @@ CREATE INDEX IF NOT EXISTS ix_crm_activities_party
     ON crm_activities(company_id, party_id) WHERE party_id IS NOT NULL AND is_deleted = 0;
 
 -- ---- Permissions (028/038/053-056 pattern; display_order continues at 358) ------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.LEAD.VIEW','CRM Lead - View','CRM','LEAD','VIEW','CRM Lead - View','CRM Lead - View','View CRM leads (Phase B 057)',358,0);
-UPDATE permissions SET group_code='CRM',feature_code='LEAD',operation_code='VIEW',name='CRM Lead - View',name_en='CRM Lead - View',display_order=358,is_sensitive=0 WHERE permission_code='CRM.LEAD.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.LEAD.EDIT','CRM Lead - Edit','CRM','LEAD','EDIT','CRM Lead - Edit','CRM Lead - Edit','Create and edit CRM leads (Phase B 057)',359,0);
-UPDATE permissions SET group_code='CRM',feature_code='LEAD',operation_code='EDIT',name='CRM Lead - Edit',name_en='CRM Lead - Edit',display_order=359,is_sensitive=0 WHERE permission_code='CRM.LEAD.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.LEAD.CONVERT','CRM Lead - Convert','CRM','LEAD','CONVERT','CRM Lead - Convert','CRM Lead - Convert','Convert a qualified lead into a party in the unified master plus an opportunity (Phase B 057)',360,1);
-UPDATE permissions SET group_code='CRM',feature_code='LEAD',operation_code='CONVERT',name='CRM Lead - Convert',name_en='CRM Lead - Convert',display_order=360,is_sensitive=1 WHERE permission_code='CRM.LEAD.CONVERT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.OPP.VIEW','CRM Opportunity - View','CRM','OPP','VIEW','CRM Opportunity - View','CRM Opportunity - View','View CRM opportunities and the pipeline board (Phase B 057)',361,0);
-UPDATE permissions SET group_code='CRM',feature_code='OPP',operation_code='VIEW',name='CRM Opportunity - View',name_en='CRM Opportunity - View',display_order=361,is_sensitive=0 WHERE permission_code='CRM.OPP.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.OPP.EDIT','CRM Opportunity - Edit','CRM','OPP','EDIT','CRM Opportunity - Edit','CRM Opportunity - Edit','Create and edit CRM opportunities, move stages and create quotations (Phase B 057)',362,0);
-UPDATE permissions SET group_code='CRM',feature_code='OPP',operation_code='EDIT',name='CRM Opportunity - Edit',name_en='CRM Opportunity - Edit',display_order=362,is_sensitive=0 WHERE permission_code='CRM.OPP.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.ACTIVITY.VIEW','CRM Activity - View','CRM','ACTIVITY','VIEW','CRM Activity - View','CRM Activity - View','View CRM activities and the overdue worklist (Phase B 057)',363,0);
-UPDATE permissions SET group_code='CRM',feature_code='ACTIVITY',operation_code='VIEW',name='CRM Activity - View',name_en='CRM Activity - View',display_order=363,is_sensitive=0 WHERE permission_code='CRM.ACTIVITY.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.ACTIVITY.EDIT','CRM Activity - Edit','CRM','ACTIVITY','EDIT','CRM Activity - Edit','CRM Activity - Edit','Schedule and complete CRM activities (Phase B 057)',364,0);
-UPDATE permissions SET group_code='CRM',feature_code='ACTIVITY',operation_code='EDIT',name='CRM Activity - Edit',name_en='CRM Activity - Edit',display_order=364,is_sensitive=0 WHERE permission_code='CRM.ACTIVITY.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.STAGE.EDIT','CRM Pipeline - Configure','CRM','STAGE','EDIT','CRM Pipeline - Configure','CRM Pipeline - Configure','Configure CRM pipeline stages and lost reasons (Phase B 057)',365,0);
-UPDATE permissions SET group_code='CRM',feature_code='STAGE',operation_code='EDIT',name='CRM Pipeline - Configure',name_en='CRM Pipeline - Configure',display_order=365,is_sensitive=0 WHERE permission_code='CRM.STAGE.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.LEAD.VIEW','CRM Lead - View','CRM','LEAD','VIEW','CRM Lead - View','CRM Lead - View','View CRM leads (Phase B 057)',358,0);
+UPDATE permissions SET group_code='CRM',feature_code='LEAD',operation_code='VIEW',name_ar='CRM Lead - View',name_en='CRM Lead - View',display_order=358,is_sensitive=0 WHERE permission_code='CRM.LEAD.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.LEAD.EDIT','CRM Lead - Edit','CRM','LEAD','EDIT','CRM Lead - Edit','CRM Lead - Edit','Create and edit CRM leads (Phase B 057)',359,0);
+UPDATE permissions SET group_code='CRM',feature_code='LEAD',operation_code='EDIT',name_ar='CRM Lead - Edit',name_en='CRM Lead - Edit',display_order=359,is_sensitive=0 WHERE permission_code='CRM.LEAD.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.LEAD.CONVERT','CRM Lead - Convert','CRM','LEAD','CONVERT','CRM Lead - Convert','CRM Lead - Convert','Convert a qualified lead into a party in the unified master plus an opportunity (Phase B 057)',360,1);
+UPDATE permissions SET group_code='CRM',feature_code='LEAD',operation_code='CONVERT',name_ar='CRM Lead - Convert',name_en='CRM Lead - Convert',display_order=360,is_sensitive=1 WHERE permission_code='CRM.LEAD.CONVERT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.OPP.VIEW','CRM Opportunity - View','CRM','OPP','VIEW','CRM Opportunity - View','CRM Opportunity - View','View CRM opportunities and the pipeline board (Phase B 057)',361,0);
+UPDATE permissions SET group_code='CRM',feature_code='OPP',operation_code='VIEW',name_ar='CRM Opportunity - View',name_en='CRM Opportunity - View',display_order=361,is_sensitive=0 WHERE permission_code='CRM.OPP.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.OPP.EDIT','CRM Opportunity - Edit','CRM','OPP','EDIT','CRM Opportunity - Edit','CRM Opportunity - Edit','Create and edit CRM opportunities, move stages and create quotations (Phase B 057)',362,0);
+UPDATE permissions SET group_code='CRM',feature_code='OPP',operation_code='EDIT',name_ar='CRM Opportunity - Edit',name_en='CRM Opportunity - Edit',display_order=362,is_sensitive=0 WHERE permission_code='CRM.OPP.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.ACTIVITY.VIEW','CRM Activity - View','CRM','ACTIVITY','VIEW','CRM Activity - View','CRM Activity - View','View CRM activities and the overdue worklist (Phase B 057)',363,0);
+UPDATE permissions SET group_code='CRM',feature_code='ACTIVITY',operation_code='VIEW',name_ar='CRM Activity - View',name_en='CRM Activity - View',display_order=363,is_sensitive=0 WHERE permission_code='CRM.ACTIVITY.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.ACTIVITY.EDIT','CRM Activity - Edit','CRM','ACTIVITY','EDIT','CRM Activity - Edit','CRM Activity - Edit','Schedule and complete CRM activities (Phase B 057)',364,0);
+UPDATE permissions SET group_code='CRM',feature_code='ACTIVITY',operation_code='EDIT',name_ar='CRM Activity - Edit',name_en='CRM Activity - Edit',display_order=364,is_sensitive=0 WHERE permission_code='CRM.ACTIVITY.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.STAGE.EDIT','CRM Pipeline - Configure','CRM','STAGE','EDIT','CRM Pipeline - Configure','CRM Pipeline - Configure','Configure CRM pipeline stages and lost reasons (Phase B 057)',365,0);
+UPDATE permissions SET group_code='CRM',feature_code='STAGE',operation_code='EDIT',name_ar='CRM Pipeline - Configure',name_en='CRM Pipeline - Configure',display_order=365,is_sensitive=0 WHERE permission_code='CRM.STAGE.EDIT';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -424,7 +424,7 @@ ALTER TABLE delivery_requests ADD COLUMN signature_image BLOB;
 -- @if-column-missing sales_documents.delivery_cost
 ALTER TABLE sales_documents ADD COLUMN delivery_cost NUMERIC NOT NULL DEFAULT 0;
 -- @endif
--- @shoutech-migration 097_sales_commissions.sql 0A61F487BF2E77599B382BF61CB856E7D21ED5206C4923765D8A843688EFA1B6 FBB3364A2D933916203B521650CF83E46BDA0FFDF164014E804EBD04B1296650 FBB3364A2D933916203B521650CF83E46BDA0FFDF164014E804EBD04B1296650 FBB3364A2D933916203B521650CF83E46BDA0FFDF164014E804EBD04B1296650
+-- @shoutech-migration 097_sales_commissions.sql 8D8FE2D7129F558093657D14A2FA86D58B619C5D7A51766CD7697565D29DAFA1 36F5C26F9204984B75DD0390EF51B6B7C753B3026D0A7279BFFD870F89ECE59E 36F5C26F9204984B75DD0390EF51B6B7C753B3026D0A7279BFFD870F89ECE59E 36F5C26F9204984B75DD0390EF51B6B7C753B3026D0A7279BFFD870F89ECE59E
 -- ============================================================================
 -- 097 - Sales commissions (SQLite)
 --
@@ -581,14 +581,14 @@ CREATE INDEX IF NOT EXISTS ix_sco_settlements_rep
 -- ----------------------------------------------------------------------------
 -- RBAC seeds (SALES.COMMISSION.*; display_order continues after 385)
 -- ----------------------------------------------------------------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.COMMISSION.VIEW','Sales Commission - View','SALES','COMMISSION','VIEW','عمولات المبيعات - عرض','Sales Commission - View','View commission policies, entries and settlements (Phase 09, migration 097)',390,0);
-UPDATE permissions SET group_code='SALES',feature_code='COMMISSION',operation_code='VIEW',name='عمولات المبيعات - عرض',name_en='Sales Commission - View',display_order=390,is_sensitive=0 WHERE permission_code='SALES.COMMISSION.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.COMMISSION.MANAGE','Sales Commission - Manage','SALES','COMMISSION','MANAGE','عمولات المبيعات - إدارة','Sales Commission - Manage','Define commission policies and tiers, run period generation and create settlements (Phase 09, migration 097)',391,0);
-UPDATE permissions SET group_code='SALES',feature_code='COMMISSION',operation_code='MANAGE',name='عمولات المبيعات - إدارة',name_en='Sales Commission - Manage',display_order=391,is_sensitive=0 WHERE permission_code='SALES.COMMISSION.MANAGE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.COMMISSION.APPROVE','Sales Commission - Approve','SALES','COMMISSION','APPROVE','عمولات المبيعات - اعتماد','Sales Commission - Approve','Approve or reject commission entries and approve settlements (Phase 09, migration 097)',392,1);
-UPDATE permissions SET group_code='SALES',feature_code='COMMISSION',operation_code='APPROVE',name='عمولات المبيعات - اعتماد',name_en='Sales Commission - Approve',display_order=392,is_sensitive=1 WHERE permission_code='SALES.COMMISSION.APPROVE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.COMMISSION.PAY','Sales Commission - Pay','SALES','COMMISSION','PAY','عمولات المبيعات - دفع','Sales Commission - Pay','Pay an approved commission settlement through a journal voucher (Phase 09, migration 097)',393,1);
-UPDATE permissions SET group_code='SALES',feature_code='COMMISSION',operation_code='PAY',name='عمولات المبيعات - دفع',name_en='Sales Commission - Pay',display_order=393,is_sensitive=1 WHERE permission_code='SALES.COMMISSION.PAY';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.COMMISSION.VIEW','Sales Commission - View','SALES','COMMISSION','VIEW','عمولات المبيعات - عرض','Sales Commission - View','View commission policies, entries and settlements (Phase 09, migration 097)',390,0);
+UPDATE permissions SET group_code='SALES',feature_code='COMMISSION',operation_code='VIEW',name_ar='عمولات المبيعات - عرض',name_en='Sales Commission - View',display_order=390,is_sensitive=0 WHERE permission_code='SALES.COMMISSION.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.COMMISSION.MANAGE','Sales Commission - Manage','SALES','COMMISSION','MANAGE','عمولات المبيعات - إدارة','Sales Commission - Manage','Define commission policies and tiers, run period generation and create settlements (Phase 09, migration 097)',391,0);
+UPDATE permissions SET group_code='SALES',feature_code='COMMISSION',operation_code='MANAGE',name_ar='عمولات المبيعات - إدارة',name_en='Sales Commission - Manage',display_order=391,is_sensitive=0 WHERE permission_code='SALES.COMMISSION.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.COMMISSION.APPROVE','Sales Commission - Approve','SALES','COMMISSION','APPROVE','عمولات المبيعات - اعتماد','Sales Commission - Approve','Approve or reject commission entries and approve settlements (Phase 09, migration 097)',392,1);
+UPDATE permissions SET group_code='SALES',feature_code='COMMISSION',operation_code='APPROVE',name_ar='عمولات المبيعات - اعتماد',name_en='Sales Commission - Approve',display_order=392,is_sensitive=1 WHERE permission_code='SALES.COMMISSION.APPROVE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.COMMISSION.PAY','Sales Commission - Pay','SALES','COMMISSION','PAY','عمولات المبيعات - دفع','Sales Commission - Pay','Pay an approved commission settlement through a journal voucher (Phase 09, migration 097)',393,1);
+UPDATE permissions SET group_code='SALES',feature_code='COMMISSION',operation_code='PAY',name_ar='عمولات المبيعات - دفع',name_en='Sales Commission - Pay',display_order=393,is_sensitive=1 WHERE permission_code='SALES.COMMISSION.PAY';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -596,7 +596,7 @@ WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('SALES.COMMISSION.VIEW');
--- @shoutech-migration 098_sales_document_lifecycle.sql E4C59CCF50DE818DEF329488F37FA8003F47043D54E1246025B9634E18A3D920 276709F5A5D89D1746C4C6FD3EFE5F6F62C1F9B7FB79EC1C64DF560E3C344EE9 276709F5A5D89D1746C4C6FD3EFE5F6F62C1F9B7FB79EC1C64DF560E3C344EE9 276709F5A5D89D1746C4C6FD3EFE5F6F62C1F9B7FB79EC1C64DF560E3C344EE9
+-- @shoutech-migration 098_sales_document_lifecycle.sql A2A7716CDCD049D2AAADDABC3E281B4BD3F160F8DFC83EF13C9FB0BBE08ED6AD EE1B466770BC4254210F80E243DF441DB7B0D6F47F7DD8ED5C985B89114A4157 EE1B466770BC4254210F80E243DF441DB7B0D6F47F7DD8ED5C985B89114A4157 EE1B466770BC4254210F80E243DF441DB7B0D6F47F7DD8ED5C985B89114A4157
 -- ============================================================================
 -- 098 - Sales document lifecycle: revisions, approval workflow, generalized
 -- attachments (SQLite). Sales cycle W23 (Sales_Cycle.txt sections 2, 3, 5, 14).
@@ -689,20 +689,20 @@ CREATE INDEX IF NOT EXISTS ix_purchase_document_attachments_owner
 -- ----------------------------------------------------------------------------
 -- RBAC seeds (097 pattern: INSERT OR IGNORE + UPDATE)
 -- ----------------------------------------------------------------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.QUOTATION.APPROVE','Sales Quotation - Approve','SALES','QUOTATION','APPROVE','عروض الأسعار - اعتماد','Sales Quotation - Approve','Approve or reject sales quotations submitted for approval (migration 098)',394,1);
-UPDATE permissions SET group_code='SALES',feature_code='QUOTATION',operation_code='APPROVE',name='عروض الأسعار - اعتماد',name_en='Sales Quotation - Approve',display_order=394,is_sensitive=1 WHERE permission_code='SALES.QUOTATION.APPROVE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.ORDER.APPROVE','Sales Order - Approve','SALES','ORDER','APPROVE','طلبات البيع - اعتماد','Sales Order - Approve','Approve or reject sales orders submitted for approval (migration 098)',395,1);
-UPDATE permissions SET group_code='SALES',feature_code='ORDER',operation_code='APPROVE',name='طلبات البيع - اعتماد',name_en='Sales Order - Approve',display_order=395,is_sensitive=1 WHERE permission_code='SALES.ORDER.APPROVE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.INVOICE.APPROVE','Sales Invoice - Approve','SALES','INVOICE','APPROVE','فواتير البيع - اعتماد','Sales Invoice - Approve','Approve or reject sales invoices submitted for approval (migration 098)',396,1);
-UPDATE permissions SET group_code='SALES',feature_code='INVOICE',operation_code='APPROVE',name='فواتير البيع - اعتماد',name_en='Sales Invoice - Approve',display_order=396,is_sensitive=1 WHERE permission_code='SALES.INVOICE.APPROVE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.QUOTATION.DIRECTINVOICE','Sales Quotation - Direct Invoice','SALES','QUOTATION','DIRECTINVOICE','عروض الأسعار - تحويل مباشر لفاتورة','Sales Quotation - Direct Invoice','Convert a posted quotation directly to a sales invoice, skipping the order stage (migration 098)',397,1);
-UPDATE permissions SET group_code='SALES',feature_code='QUOTATION',operation_code='DIRECTINVOICE',name='عروض الأسعار - تحويل مباشر لفاتورة',name_en='Sales Quotation - Direct Invoice',display_order=397,is_sensitive=1 WHERE permission_code='SALES.QUOTATION.DIRECTINVOICE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.ATTACH.VIEW','Sales Attachment - View','SALES','ATTACHMENT','VIEW','مرفقات المبيعات - عرض','Sales Attachment - View','View sales document and party attachments (migration 098)',398,0);
-UPDATE permissions SET group_code='SALES',feature_code='ATTACHMENT',operation_code='VIEW',name='مرفقات المبيعات - عرض',name_en='Sales Attachment - View',display_order=398,is_sensitive=0 WHERE permission_code='SALES.ATTACH.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.ATTACH.UPLOAD','Sales Attachment - Upload','SALES','ATTACHMENT','UPLOAD','مرفقات المبيعات - رفع','Sales Attachment - Upload','Upload sales document and party attachments (migration 098)',399,0);
-UPDATE permissions SET group_code='SALES',feature_code='ATTACHMENT',operation_code='UPLOAD',name='مرفقات المبيعات - رفع',name_en='Sales Attachment - Upload',display_order=399,is_sensitive=0 WHERE permission_code='SALES.ATTACH.UPLOAD';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.ATTACH.DELETE','Sales Attachment - Delete','SALES','ATTACHMENT','DELETE','مرفقات المبيعات - حذف','Sales Attachment - Delete','Soft-delete sales document and party attachments (migration 098)',400,1);
-UPDATE permissions SET group_code='SALES',feature_code='ATTACHMENT',operation_code='DELETE',name='مرفقات المبيعات - حذف',name_en='Sales Attachment - Delete',display_order=400,is_sensitive=1 WHERE permission_code='SALES.ATTACH.DELETE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.QUOTATION.APPROVE','Sales Quotation - Approve','SALES','QUOTATION','APPROVE','عروض الأسعار - اعتماد','Sales Quotation - Approve','Approve or reject sales quotations submitted for approval (migration 098)',394,1);
+UPDATE permissions SET group_code='SALES',feature_code='QUOTATION',operation_code='APPROVE',name_ar='عروض الأسعار - اعتماد',name_en='Sales Quotation - Approve',display_order=394,is_sensitive=1 WHERE permission_code='SALES.QUOTATION.APPROVE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.ORDER.APPROVE','Sales Order - Approve','SALES','ORDER','APPROVE','طلبات البيع - اعتماد','Sales Order - Approve','Approve or reject sales orders submitted for approval (migration 098)',395,1);
+UPDATE permissions SET group_code='SALES',feature_code='ORDER',operation_code='APPROVE',name_ar='طلبات البيع - اعتماد',name_en='Sales Order - Approve',display_order=395,is_sensitive=1 WHERE permission_code='SALES.ORDER.APPROVE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.INVOICE.APPROVE','Sales Invoice - Approve','SALES','INVOICE','APPROVE','فواتير البيع - اعتماد','Sales Invoice - Approve','Approve or reject sales invoices submitted for approval (migration 098)',396,1);
+UPDATE permissions SET group_code='SALES',feature_code='INVOICE',operation_code='APPROVE',name_ar='فواتير البيع - اعتماد',name_en='Sales Invoice - Approve',display_order=396,is_sensitive=1 WHERE permission_code='SALES.INVOICE.APPROVE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.QUOTATION.DIRECTINVOICE','Sales Quotation - Direct Invoice','SALES','QUOTATION','DIRECTINVOICE','عروض الأسعار - تحويل مباشر لفاتورة','Sales Quotation - Direct Invoice','Convert a posted quotation directly to a sales invoice, skipping the order stage (migration 098)',397,1);
+UPDATE permissions SET group_code='SALES',feature_code='QUOTATION',operation_code='DIRECTINVOICE',name_ar='عروض الأسعار - تحويل مباشر لفاتورة',name_en='Sales Quotation - Direct Invoice',display_order=397,is_sensitive=1 WHERE permission_code='SALES.QUOTATION.DIRECTINVOICE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.ATTACH.VIEW','Sales Attachment - View','SALES','ATTACHMENT','VIEW','مرفقات المبيعات - عرض','Sales Attachment - View','View sales document and party attachments (migration 098)',398,0);
+UPDATE permissions SET group_code='SALES',feature_code='ATTACHMENT',operation_code='VIEW',name_ar='مرفقات المبيعات - عرض',name_en='Sales Attachment - View',display_order=398,is_sensitive=0 WHERE permission_code='SALES.ATTACH.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.ATTACH.UPLOAD','Sales Attachment - Upload','SALES','ATTACHMENT','UPLOAD','مرفقات المبيعات - رفع','Sales Attachment - Upload','Upload sales document and party attachments (migration 098)',399,0);
+UPDATE permissions SET group_code='SALES',feature_code='ATTACHMENT',operation_code='UPLOAD',name_ar='مرفقات المبيعات - رفع',name_en='Sales Attachment - Upload',display_order=399,is_sensitive=0 WHERE permission_code='SALES.ATTACH.UPLOAD';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.ATTACH.DELETE','Sales Attachment - Delete','SALES','ATTACHMENT','DELETE','مرفقات المبيعات - حذف','Sales Attachment - Delete','Soft-delete sales document and party attachments (migration 098)',400,1);
+UPDATE permissions SET group_code='SALES',feature_code='ATTACHMENT',operation_code='DELETE',name_ar='مرفقات المبيعات - حذف',name_en='Sales Attachment - Delete',display_order=400,is_sensitive=1 WHERE permission_code='SALES.ATTACH.DELETE';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -770,7 +770,7 @@ CREATE TABLE IF NOT EXISTS spr_price_history (
 
 CREATE INDEX IF NOT EXISTS ix_spr_price_history_source
     ON spr_price_history(company_id, source_kind, source_key);
--- @shoutech-migration 100_srt_returns_completion.sql 92E339D58C2CAD0C8EB0876B3C1ACF562D0A961C6A4A6D2D06F485D6976C89A3 C0E1397708F5744135D8DBCB4FABA81B5641C823369A4D51C53D127601DA0AFD C0E1397708F5744135D8DBCB4FABA81B5641C823369A4D51C53D127601DA0AFD C0E1397708F5744135D8DBCB4FABA81B5641C823369A4D51C53D127601DA0AFD
+-- @shoutech-migration 100_srt_returns_completion.sql 06A97F7B424501B95D6F98A12E997BE29BB46082BC35BE9229112D401BA6B182 0DC1CFD8E91C531E1129668829E5EE3258FFE1C8926B915AD2FAA4A96557B985 0DC1CFD8E91C531E1129668829E5EE3258FFE1C8926B915AD2FAA4A96557B985 0DC1CFD8E91C531E1129668829E5EE3258FFE1C8926B915AD2FAA4A96557B985
 -- ============================================================================
 -- 100 - Sales returns completion (SQLite)
 --
@@ -841,7 +841,7 @@ CREATE TABLE IF NOT EXISTS srt_return_reasons (
     company_id TEXT NOT NULL DEFAULT '',
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     name_fr TEXT NOT NULL DEFAULT '',
     name_tr TEXT NOT NULL DEFAULT '',
     default_condition TEXT NOT NULL DEFAULT 'Good'
@@ -861,17 +861,17 @@ CREATE INDEX IF NOT EXISTS ix_srt_return_reasons_company
 -- Global default reasons (English source). Defective / Expired route
 -- to Quarantine by default (they need a disposition decision);
 -- DamagedInTransit is Damaged (never stock); the rest are Good.
-INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name, name_fr, name_tr, default_condition)
+INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name_ar, name_fr, name_tr, default_condition)
 VALUES ('srt-reason-defective', '', 'DEFECTIVE', 'Defective', 'معيب', 'Défectueux', 'Kusurlu', 'Quarantine');
-INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name, name_fr, name_tr, default_condition)
+INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name_ar, name_fr, name_tr, default_condition)
 VALUES ('srt-reason-wrongitem', '', 'WRONGITEM', 'Wrong Item', 'صنف خاطئ', 'Article incorrect', 'Yanlış Ürün', 'Good');
-INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name, name_fr, name_tr, default_condition)
+INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name_ar, name_fr, name_tr, default_condition)
 VALUES ('srt-reason-changedmind', '', 'CHANGEDMIND', 'Customer Changed Mind', 'غيّر العميل رأيه', 'Changement d''avis du client', 'Müşteri Fikrini Değiştirdi', 'Good');
-INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name, name_fr, name_tr, default_condition)
+INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name_ar, name_fr, name_tr, default_condition)
 VALUES ('srt-reason-damagedtransit', '', 'DAMAGEDTRANSIT', 'Damaged In Transit', 'تالف أثناء النقل', 'Endommagé pendant le transport', 'Nakliye Sırasında Hasarlı', 'Damaged');
-INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name, name_fr, name_tr, default_condition)
+INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name_ar, name_fr, name_tr, default_condition)
 VALUES ('srt-reason-expired', '', 'EXPIRED', 'Expired', 'منتهي الصلاحية', 'Expiré', 'Süresi Dolmuş', 'Quarantine');
-INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name, name_fr, name_tr, default_condition)
+INSERT OR IGNORE INTO srt_return_reasons(reason_id, company_id, code, name_en, name_ar, name_fr, name_tr, default_condition)
 VALUES ('srt-reason-other', '', 'OTHER', 'Other', 'أخرى', 'Autre', 'Diğer', 'Good');
 
 -- ---- Per-company return settings (quality_settings pattern, 056) -----------
@@ -912,13 +912,13 @@ ALTER TABLE sales_document_lines ADD COLUMN return_condition TEXT NOT NULL DEFAU
 ALTER TABLE sales_document_lines ADD COLUMN return_reason_code TEXT;
 
 -- ---- Permission: SALES.RETURN.APPROVE (097 pattern; display_order after 393) --
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.RETURN.APPROVE','Sales Return - Approve','SALES','RETURN','APPROVE','مرتجعات المبيعات - اعتماد','Sales Return - Approve','Approve or reject a sales return before posting, and authorize no-invoice (walk-in) returns (sales spec section 6, migration 100)',394,1);
-UPDATE permissions SET group_code='SALES',feature_code='RETURN',operation_code='APPROVE',name='مرتجعات المبيعات - اعتماد',name_en='Sales Return - Approve',display_order=394,is_sensitive=1 WHERE permission_code='SALES.RETURN.APPROVE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.RETURN.APPROVE','Sales Return - Approve','SALES','RETURN','APPROVE','مرتجعات المبيعات - اعتماد','Sales Return - Approve','Approve or reject a sales return before posting, and authorize no-invoice (walk-in) returns (sales spec section 6, migration 100)',394,1);
+UPDATE permissions SET group_code='SALES',feature_code='RETURN',operation_code='APPROVE',name_ar='مرتجعات المبيعات - اعتماد',name_en='Sales Return - Approve',display_order=394,is_sensitive=1 WHERE permission_code='SALES.RETURN.APPROVE';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('SALES.RETURN.APPROVE');
--- @shoutech-migration 101_sales_contracts.sql 33A656A7426D7A20F068F43F3E657DC33067B2A5C3C688EE069B1735C51F9243 A13EBBC2296850C8D57871285CCD06CE4C247FE0C9611C07CE89B6CA7ED919F6 A13EBBC2296850C8D57871285CCD06CE4C247FE0C9611C07CE89B6CA7ED919F6 A13EBBC2296850C8D57871285CCD06CE4C247FE0C9611C07CE89B6CA7ED919F6
+-- @shoutech-migration 101_sales_contracts.sql 6386C33D63A283414BAF432905A4CE898452295D65CA2BAF72FDA6185D96C8DE 02B107E6EDA142BD90645EE71BAE5AA87C7DED8B6F3457D5A7E74187D8D5A954 02B107E6EDA142BD90645EE71BAE5AA87C7DED8B6F3457D5A7E74187D8D5A954 02B107E6EDA142BD90645EE71BAE5AA87C7DED8B6F3457D5A7E74187D8D5A954
 -- ============================================================================
 -- 101 - Sales contracts (SQLite)
 --
@@ -1056,10 +1056,10 @@ CREATE INDEX IF NOT EXISTS ix_sales_documents_contract
 -- ----------------------------------------------------------------------------
 -- RBAC seeds (SALES.CONTRACT.*; display_order continues from 401)
 -- ----------------------------------------------------------------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.CONTRACT.VIEW','Sales Contract - View','SALES','CONTRACT','VIEW','عقود المبيعات - عرض','Sales Contract - View','View sales contracts, fulfillment and profitability (sales spec section 10, migration 101)',402,0);
-UPDATE permissions SET group_code='SALES',feature_code='CONTRACT',operation_code='VIEW',name='عقود المبيعات - عرض',name_en='Sales Contract - View',display_order=402,is_sensitive=0 WHERE permission_code='SALES.CONTRACT.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.CONTRACT.MANAGE','Sales Contract - Manage','SALES','CONTRACT','MANAGE','عقود المبيعات - إدارة','Sales Contract - Manage','Create and edit sales contracts, change status, renew and generate scheduled deliveries (sales spec section 10, migration 101)',403,0);
-UPDATE permissions SET group_code='SALES',feature_code='CONTRACT',operation_code='MANAGE',name='عقود المبيعات - إدارة',name_en='Sales Contract - Manage',display_order=403,is_sensitive=0 WHERE permission_code='SALES.CONTRACT.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.CONTRACT.VIEW','Sales Contract - View','SALES','CONTRACT','VIEW','عقود المبيعات - عرض','Sales Contract - View','View sales contracts, fulfillment and profitability (sales spec section 10, migration 101)',402,0);
+UPDATE permissions SET group_code='SALES',feature_code='CONTRACT',operation_code='VIEW',name_ar='عقود المبيعات - عرض',name_en='Sales Contract - View',display_order=402,is_sensitive=0 WHERE permission_code='SALES.CONTRACT.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.CONTRACT.MANAGE','Sales Contract - Manage','SALES','CONTRACT','MANAGE','عقود المبيعات - إدارة','Sales Contract - Manage','Create and edit sales contracts, change status, renew and generate scheduled deliveries (sales spec section 10, migration 101)',403,0);
+UPDATE permissions SET group_code='SALES',feature_code='CONTRACT',operation_code='MANAGE',name_ar='عقود المبيعات - إدارة',name_en='Sales Contract - Manage',display_order=403,is_sensitive=0 WHERE permission_code='SALES.CONTRACT.MANAGE';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -1125,7 +1125,7 @@ ALTER TABLE sales_documents ADD COLUMN vessel_flight TEXT;
 ALTER TABLE sales_documents ADD COLUMN gross_weight NUMERIC;
 -- @if-column-missing sales_documents.net_weight
 ALTER TABLE sales_documents ADD COLUMN net_weight NUMERIC;
--- @shoutech-migration 105_sales_level3_crm_warranty_rma.sql FEEC3CE55CF4F92FF71F86371C8F46C2876D68BB4FC898819C70F9E9DB0488C6 1D860424BA30C50FFCBD6F5BB9EF2DA5E9EE6603E8882A1E52E923C715DAB910 1D860424BA30C50FFCBD6F5BB9EF2DA5E9EE6603E8882A1E52E923C715DAB910 1D860424BA30C50FFCBD6F5BB9EF2DA5E9EE6603E8882A1E52E923C715DAB910
+-- @shoutech-migration 105_sales_level3_crm_warranty_rma.sql 53C84A8C600AEC6E580D12C4A4ADD662AD322A533BE714AA8DA0FB3C8D7FB02C D61E04C574F4A1D42EE75679942561953689DEF3D17CEB6DC25B3D0E8BE68104 D61E04C574F4A1D42EE75679942561953689DEF3D17CEB6DC25B3D0E8BE68104 D61E04C574F4A1D42EE75679942561953689DEF3D17CEB6DC25B3D0E8BE68104
 -- ============================================================================
 -- 105 - Sales cycle Level 3 (SQLite): CRM campaigns, warranty, RMA
 --
@@ -1289,14 +1289,14 @@ CREATE INDEX IF NOT EXISTS ix_srt_rma_company_party
     ON srt_rma_requests(company_id, party_id) WHERE is_deleted = 0;
 
 -- ---- Permissions (057/100 pattern; display_order continues at 420) --------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.CAMPAIGN.VIEW','CRM Campaign - View','CRM','CAMPAIGN','VIEW','CRM Campaign - View','CRM Campaign - View','View CRM campaigns and their outcome roll-up (sales Level 3, migration 105)',420,0);
-UPDATE permissions SET group_code='CRM',feature_code='CAMPAIGN',operation_code='VIEW',name='CRM Campaign - View',name_en='CRM Campaign - View',display_order=420,is_sensitive=0 WHERE permission_code='CRM.CAMPAIGN.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.CAMPAIGN.EDIT','CRM Campaign - Edit','CRM','CAMPAIGN','EDIT','CRM Campaign - Edit','CRM Campaign - Edit','Create and edit CRM campaigns (sales Level 3, migration 105)',421,0);
-UPDATE permissions SET group_code='CRM',feature_code='CAMPAIGN',operation_code='EDIT',name='CRM Campaign - Edit',name_en='CRM Campaign - Edit',display_order=421,is_sensitive=0 WHERE permission_code='CRM.CAMPAIGN.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.WARRANTY.VIEW','Sales Warranty - View','SALES','WARRANTY','VIEW','Sales Warranty - View','Sales Warranty - View','View warranty registrations and claims (sales Level 3, migration 105)',422,0);
-UPDATE permissions SET group_code='SALES',feature_code='WARRANTY',operation_code='VIEW',name='Sales Warranty - View',name_en='Sales Warranty - View',display_order=422,is_sensitive=0 WHERE permission_code='SALES.WARRANTY.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.WARRANTY.MANAGE','Sales Warranty - Manage','SALES','WARRANTY','MANAGE','Sales Warranty - Manage','Sales Warranty - Manage','Register warranties, void them, file and decide warranty claims (sales Level 3, migration 105)',423,1);
-UPDATE permissions SET group_code='SALES',feature_code='WARRANTY',operation_code='MANAGE',name='Sales Warranty - Manage',name_en='Sales Warranty - Manage',display_order=423,is_sensitive=1 WHERE permission_code='SALES.WARRANTY.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.CAMPAIGN.VIEW','CRM Campaign - View','CRM','CAMPAIGN','VIEW','CRM Campaign - View','CRM Campaign - View','View CRM campaigns and their outcome roll-up (sales Level 3, migration 105)',420,0);
+UPDATE permissions SET group_code='CRM',feature_code='CAMPAIGN',operation_code='VIEW',name_ar='CRM Campaign - View',name_en='CRM Campaign - View',display_order=420,is_sensitive=0 WHERE permission_code='CRM.CAMPAIGN.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.CAMPAIGN.EDIT','CRM Campaign - Edit','CRM','CAMPAIGN','EDIT','CRM Campaign - Edit','CRM Campaign - Edit','Create and edit CRM campaigns (sales Level 3, migration 105)',421,0);
+UPDATE permissions SET group_code='CRM',feature_code='CAMPAIGN',operation_code='EDIT',name_ar='CRM Campaign - Edit',name_en='CRM Campaign - Edit',display_order=421,is_sensitive=0 WHERE permission_code='CRM.CAMPAIGN.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.WARRANTY.VIEW','Sales Warranty - View','SALES','WARRANTY','VIEW','Sales Warranty - View','Sales Warranty - View','View warranty registrations and claims (sales Level 3, migration 105)',422,0);
+UPDATE permissions SET group_code='SALES',feature_code='WARRANTY',operation_code='VIEW',name_ar='Sales Warranty - View',name_en='Sales Warranty - View',display_order=422,is_sensitive=0 WHERE permission_code='SALES.WARRANTY.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.WARRANTY.MANAGE','Sales Warranty - Manage','SALES','WARRANTY','MANAGE','Sales Warranty - Manage','Sales Warranty - Manage','Register warranties, void them, file and decide warranty claims (sales Level 3, migration 105)',423,1);
+UPDATE permissions SET group_code='SALES',feature_code='WARRANTY',operation_code='MANAGE',name_ar='Sales Warranty - Manage',name_en='Sales Warranty - Manage',display_order=423,is_sensitive=1 WHERE permission_code='SALES.WARRANTY.MANAGE';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -1307,7 +1307,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('CRM.CAMPAIGN.VIEW','SALES.WARRANTY.VIEW');
--- @shoutech-migration 106_sre_recurring_schedules.sql D064040C4146C8964C597A8421A90F9EAA8985B0D4F6A5298A7260C0C34E666D 8501B9257E39684EDD9179BF0062AC950A0B7FE49AB86A594003495F734AD61E 8501B9257E39684EDD9179BF0062AC950A0B7FE49AB86A594003495F734AD61E 8501B9257E39684EDD9179BF0062AC950A0B7FE49AB86A594003495F734AD61E
+-- @shoutech-migration 106_sre_recurring_schedules.sql DE2AD667C05AFACBA6CA11588F9574E17D73F1A8B2EE67FE39CE4498537E6B3D 7B03B0955F3C513B0E80AC40924BC37E2F04B6FCD53DE14AFFEBF7BEF1F24542 7B03B0955F3C513B0E80AC40924BC37E2F04B6FCD53DE14AFFEBF7BEF1F24542 7B03B0955F3C513B0E80AC40924BC37E2F04B6FCD53DE14AFFEBF7BEF1F24542
 -- ============================================================================
 -- 106 - Recurring sales schedules (SQLite)
 --
@@ -1404,10 +1404,10 @@ CREATE INDEX IF NOT EXISTS ix_sales_documents_recurring_schedule
     ON sales_documents(recurring_schedule_id) WHERE recurring_schedule_id IS NOT NULL;
 
 -- ---- Permissions: SALES.RECURRING.VIEW / MANAGE (display_order after 400) ----
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.RECURRING.VIEW','Sales Recurring - View','SALES','RECURRING','VIEW','المبيعات المتكررة - عرض','Sales Recurring - View','View recurring sales schedules and their generation history (sales spec sections 3 and 5, migration 106)',401,0);
-UPDATE permissions SET group_code='SALES',feature_code='RECURRING',operation_code='VIEW',name='المبيعات المتكررة - عرض',name_en='Sales Recurring - View',display_order=401,is_sensitive=0 WHERE permission_code='SALES.RECURRING.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.RECURRING.MANAGE','Sales Recurring - Manage','SALES','RECURRING','MANAGE','المبيعات المتكررة - إدارة','Sales Recurring - Manage','Create, pause, resume, cancel and run recurring sales schedules (sales spec sections 3 and 5, migration 106)',402,1);
-UPDATE permissions SET group_code='SALES',feature_code='RECURRING',operation_code='MANAGE',name='المبيعات المتكررة - إدارة',name_en='Sales Recurring - Manage',display_order=402,is_sensitive=1 WHERE permission_code='SALES.RECURRING.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.RECURRING.VIEW','Sales Recurring - View','SALES','RECURRING','VIEW','المبيعات المتكررة - عرض','Sales Recurring - View','View recurring sales schedules and their generation history (sales spec sections 3 and 5, migration 106)',401,0);
+UPDATE permissions SET group_code='SALES',feature_code='RECURRING',operation_code='VIEW',name_ar='المبيعات المتكررة - عرض',name_en='Sales Recurring - View',display_order=401,is_sensitive=0 WHERE permission_code='SALES.RECURRING.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.RECURRING.MANAGE','Sales Recurring - Manage','SALES','RECURRING','MANAGE','المبيعات المتكررة - إدارة','Sales Recurring - Manage','Create, pause, resume, cancel and run recurring sales schedules (sales spec sections 3 and 5, migration 106)',402,1);
+UPDATE permissions SET group_code='SALES',feature_code='RECURRING',operation_code='MANAGE',name_ar='المبيعات المتكررة - إدارة',name_en='Sales Recurring - Manage',display_order=402,is_sensitive=1 WHERE permission_code='SALES.RECURRING.MANAGE';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p

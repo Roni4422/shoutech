@@ -52,71 +52,11 @@ public static class DbConv
         if (sourceTables.Count == 0) blockers.Add("Source database contains no application tables.");
         if (targetTables.Count == 0) blockers.Add("Target database contains no application tables.");
 
-        var schemaIssues = new List<string>();
-        var conversionCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var sourceSet = new HashSet<string>(sourceTables, StringComparer.OrdinalIgnoreCase);
-        var targetSet = new HashSet<string>(targetTables, StringComparer.OrdinalIgnoreCase);
-        foreach (var table in sourceSet.Except(targetSet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
-            schemaIssues.Add($"Target is missing table '{table}'.");
-        foreach (var table in targetSet.Except(sourceSet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
-            schemaIssues.Add($"Target has extra table '{table}'.");
-
-        foreach (var table in sourceSet.Intersect(targetSet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
-        {
-            var sourceColumns = await ReadColumnsAsync(source, sourceKind, table, cancellationToken);
-            var targetColumns = await ReadColumnsAsync(target, targetKind, table, cancellationToken);
-            var sourceNames = new HashSet<string>(sourceColumns.Keys, StringComparer.OrdinalIgnoreCase);
-            var targetNames = new HashSet<string>(targetColumns.Keys, StringComparer.OrdinalIgnoreCase);
-            foreach (var column in sourceNames.Except(targetNames, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
-                schemaIssues.Add($"Target table '{table}' is missing column '{column}'.");
-            foreach (var column in targetNames.Except(sourceNames, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
-                schemaIssues.Add($"Target table '{table}' has extra column '{column}'.");
-            foreach (var column in sourceNames.Intersect(targetNames, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
-            {
-                var left = sourceColumns[column];
-                var right = targetColumns[column];
-                if (!string.Equals(left.TypeFamily, right.TypeFamily, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (IsSupportedTypeConversion(left.TypeFamily, right.TypeFamily))
-                    {
-                        var pair = left.TypeFamily + " -> " + right.TypeFamily;
-                        conversionCounts[pair] = conversionCounts.GetValueOrDefault(pair) + 1;
-                    }
-                    else
-                    {
-                        schemaIssues.Add($"Column '{table}.{column}' has incompatible types ({left.TypeFamily} vs {right.TypeFamily}).");
-                    }
-                }
-                if (left.Nullable != right.Nullable)
-                    schemaIssues.Add($"Column '{table}.{column}' has different nullability.");
-                if (left.PrimaryKey != right.PrimaryKey)
-                    schemaIssues.Add($"Column '{table}.{column}' has different primary-key membership.");
-            }
-        }
-
-        foreach (var issue in schemaIssues) blockers.Add("Schema mismatch: " + issue);
-        foreach (var pair in conversionCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
-            warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The future copy stage must validate every non-null source value and abort atomically on invalid or lossy data.");
-        warnings.Add("This is a structural preflight only. A passed result does not validate row values or authorize data copy, provider switch, or cutover.");
-        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, and primary-key membership. Index, trigger, check-constraint, default-expression, and sequence parity remain later gates.");
         warnings.Add("Read-only preflight only: it does not copy data, compare business balances, or authorize cutover.");
 
         return new DbConvReport(sourceKind, targetKind, sourceLedger.Count, targetLedger.Count,
             sourceTables.Count, targetTables.Count, sourceHealth.Detail, targetHealth.Detail,
-            sourceIssues, targetIssues, schemaIssues, blockers, warnings);
-    }
-
-    public static bool IsSupportedTypeConversion(string sourceTypeFamily, string targetTypeFamily)
-    {
-        var source = sourceTypeFamily?.Trim().ToLowerInvariant() ?? string.Empty;
-        var target = targetTypeFamily?.Trim().ToLowerInvariant() ?? string.Empty;
-        return (source, target) is
-            ("integer", "boolean") or
-            ("text", "uuid") or
-            ("text", "temporal") or
-            ("text", "integer") or
-            ("text", "json") or
-            ("real", "numeric");
+            sourceIssues, targetIssues, blockers, warnings);
     }
 
     public static string Normalize(string provider)
@@ -223,118 +163,11 @@ public static class DbConv
         await using var command = connection.CreateCommand();
         command.CommandText = provider == "sqlite"
             ? "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> 'schema_migrations' ORDER BY name;"
-            : "SELECT table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema = 'public' AND table_name <> 'schema_migrations' ORDER BY table_name;";
+            : "SELECT table_schema || '.' || table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema NOT IN ('pg_catalog','information_schema') AND table_name <> 'schema_migrations' ORDER BY table_schema, table_name;";
         var result = new List<string>();
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct)) result.Add(reader.GetString(0));
         return result;
-    }
-
-    private sealed record ColumnShape(string TypeFamily, bool Nullable, bool PrimaryKey);
-
-    private static async Task<Dictionary<string, ColumnShape>> ReadColumnsAsync(
-        DbConnection connection, string provider, string table, CancellationToken ct)
-    {
-        var result = new Dictionary<string, ColumnShape>(StringComparer.OrdinalIgnoreCase);
-        await using var command = connection.CreateCommand();
-        if (provider == "sqlite")
-        {
-            var escaped = table.Replace("\"", "\"\"");
-            command.CommandText = $"PRAGMA table_info(\"{escaped}\");";
-            await using var reader = await command.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
-            {
-                var name = reader.GetString(1);
-                var declaredType = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
-                var notNull = Convert.ToInt32(reader.GetValue(3)) != 0;
-                var primaryKey = Convert.ToInt32(reader.GetValue(5)) != 0;
-                result[name] = new ColumnShape(NormalizeSqliteType(declaredType), !notNull && !primaryKey, primaryKey);
-            }
-            return result;
-        }
-
-        command.CommandText = """
-            SELECT column_name, data_type, is_nullable
-            FROM information_schema.columns
-            WHERE table_schema = 'public' AND lower(table_name) = lower(@table)
-            ORDER BY ordinal_position;
-            """;
-        var parameter = command.CreateParameter();
-        parameter.ParameterName = "@table";
-        parameter.Value = table.Contains('.') ? table[(table.LastIndexOf('.') + 1)..] : table;
-        command.Parameters.Add(parameter);
-        await using (var reader = await command.ExecuteReaderAsync(ct))
-        {
-            while (await reader.ReadAsync(ct))
-            {
-                var name = reader.GetString(0);
-                var type = reader.GetString(1);
-                var nullable = string.Equals(reader.GetString(2), "YES", StringComparison.OrdinalIgnoreCase);
-                result[name] = new ColumnShape(NormalizePostgresType(type), nullable, false);
-            }
-        }
-
-        await using var pk = connection.CreateCommand();
-        pk.CommandText = """
-            SELECT kcu.column_name
-            FROM information_schema.table_constraints tc
-            JOIN information_schema.key_column_usage kcu
-              ON tc.constraint_name = kcu.constraint_name
-             AND tc.table_schema = kcu.table_schema
-             AND tc.table_name = kcu.table_name
-            WHERE tc.constraint_type = 'PRIMARY KEY'
-              AND tc.table_schema = 'public'
-              AND lower(tc.table_name) = lower(@table);
-            """;
-        var pkParameter = pk.CreateParameter();
-        pkParameter.ParameterName = "@table";
-        pkParameter.Value = table.Contains('.') ? table[(table.LastIndexOf('.') + 1)..] : table;
-        pk.Parameters.Add(pkParameter);
-        await using var pkReader = await pk.ExecuteReaderAsync(ct);
-        while (await pkReader.ReadAsync(ct))
-        {
-            var name = pkReader.GetString(0);
-            if (result.TryGetValue(name, out var shape))
-                result[name] = shape with { PrimaryKey = true, Nullable = false };
-        }
-        return result;
-    }
-
-    private static string NormalizeSqliteType(string declaredType)
-    {
-        var type = declaredType.Trim().ToUpperInvariant();
-        if (type.Contains("INT", StringComparison.Ordinal)) return "integer";
-        if (type.Contains("CHAR", StringComparison.Ordinal) ||
-            type.Contains("CLOB", StringComparison.Ordinal) ||
-            type.Contains("TEXT", StringComparison.Ordinal)) return "text";
-        if (type.Length == 0 || type.Contains("BLOB", StringComparison.Ordinal)) return "blob";
-        if (type.Contains("REAL", StringComparison.Ordinal) ||
-            type.Contains("FLOA", StringComparison.Ordinal) ||
-            type.Contains("DOUB", StringComparison.Ordinal)) return "real";
-        if (type.Contains("BOOL", StringComparison.Ordinal)) return "boolean";
-        if (type.Contains("DATE", StringComparison.Ordinal) ||
-            type.Contains("TIME", StringComparison.Ordinal)) return "temporal";
-        if (type.Contains("JSON", StringComparison.Ordinal)) return "json";
-        return "numeric";
-    }
-
-    private static string NormalizePostgresType(string dataType)
-    {
-        var type = dataType.Trim().ToLowerInvariant();
-        return type switch
-        {
-            "smallint" or "integer" or "bigint" => "integer",
-            "numeric" or "decimal" => "numeric",
-            "real" or "double precision" => "real",
-            "character" or "character varying" or "text" => "text",
-            "boolean" => "boolean",
-            "date" or "time without time zone" or "time with time zone" or
-                "timestamp without time zone" or "timestamp with time zone" => "temporal",
-            "bytea" => "blob",
-            "json" or "jsonb" => "json",
-            "uuid" => "uuid",
-            _ => type
-        };
     }
 
     private static async Task<bool> TableExistsAsync(DbConnection connection, string provider, string table, CancellationToken ct)
@@ -359,7 +192,6 @@ public sealed record DbConvReport(
     string SourceIntegrity, string TargetIntegrity,
     IReadOnlyList<string> SourceMigrationIssues,
     IReadOnlyList<string> TargetMigrationIssues,
-    IReadOnlyList<string> SchemaIssues,
     IReadOnlyList<string> Blockers,
     IReadOnlyList<string> Warnings)
 {

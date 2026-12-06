@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -491,13 +491,15 @@ public sealed class PayRecWin : BaseWin
             Width = new DataGridLength(width),
             IsReadOnly = true
         };
-        if (numeric || center)
+        if (numeric)
+            column.ElementStyle = RightAlignStyle;
+        else if (center)
             column.ElementStyle = CenterAlignStyle;
         _headers.Add((column, key));
         return column;
     }
 
-    /// <summary>An editable plan cell (W8): two-way binding, centered.</summary>
+    /// <summary>An editable plan cell (W8): two-way binding, right-aligned.</summary>
     private DataGridTextColumn EditCol(string key, string path, double width)
     {
         var column = new DataGridTextColumn
@@ -506,10 +508,15 @@ public sealed class PayRecWin : BaseWin
             Width = new DataGridLength(width),
             IsReadOnly = false
         };
-        column.ElementStyle = CenterAlignStyle;
+        column.ElementStyle = RightAlignStyle;
         _headers.Add((column, key));
         return column;
     }
+
+    private static readonly Style RightAlignStyle = new(typeof(TextBlock))
+    {
+        Setters = { new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right) }
+    };
 
     private static readonly Style CenterAlignStyle = new(typeof(TextBlock))
     {

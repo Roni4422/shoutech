@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -34,7 +34,6 @@ namespace ShouTech.App.Views
             try
             {
                 ApplyConfigTexts();
-                InspectUserFileAndCommandAppAlignment();
                 ApplyLocalization();
                 await RunStartupSecurityPipelineAsync();
             }
@@ -263,27 +262,6 @@ namespace ShouTech.App.Views
             return Task.CompletedTask;
         }
 
-        private void InspectUserFileAndCommandAppAlignment()
-        {
-            try
-            {
-                SetStatus(AppHost.Localization.GetString(
-                    "Splash.CheckingLanguageAlignment",
-                    "Checking language and display direction..."));
-
-                var pref = UsrPref.Load();
-                var langCode = string.IsNullOrWhiteSpace(pref.Lang)
-                    ? App.CurrentLanguageCode
-                    : pref.Lang;
-
-                App.CommandLanguageAndAlignmentFromSplash(langCode, "SplWin.UserFileCheck");
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.StartupFailed, ex, "SplWin.InspectUserFileAndCommandAppAlignment");
-            }
-        }
-
         private void ApplyLocalization()
         {
             try
@@ -292,7 +270,6 @@ namespace ShouTech.App.Views
                 // service (RTL for Arabic). No local LTR pins: the splash
                 // layout mirrors like every other window.
                 LangDirSv.ApplyToWindow(this, App.CurrentLanguageCode);
-                LangDirSv.SenseAndFlipWindow(this, "SplWin.ApplyLocalization");
                 Title = "ShouTech ERP - Starting";
             }
             catch (Exception exL252)

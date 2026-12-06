@@ -1,7 +1,7 @@
 <Window x:Class="LicenseCreator.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ShouTech License Creator"
+        Title="ShouTech License Creator — صانع ملفات الترخيص"
         Width="560" Height="680" MinWidth="480" MinHeight="560"
         WindowStartupLocation="CenterScreen" FontSize="12">
     <Grid Margin="12">
@@ -28,17 +28,17 @@
             <ColumnDefinition Width="90"/>
         </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="Vendor private key" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Vendor private key / المفتاح الخاص" VerticalAlignment="Center"/>
         <TextBox Grid.Row="0" Grid.Column="1" x:Name="KeyBox" Margin="0,2"/>
         <Button Grid.Row="0" Grid.Column="2" Content="Browse…" Margin="6,2,0,2" Click="BrowseKey"/>
 
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="Company" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Company / الشركة" VerticalAlignment="Center"/>
         <TextBox Grid.Row="1" Grid.Column="1" x:Name="CompanyBox" Margin="0,2" Text="Customer Company"/>
 
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="Device info" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="Device info / معلومات الجهاز" VerticalAlignment="Center"/>
         <TextBox Grid.Row="2" Grid.Column="1" x:Name="DeviceBox" Margin="0,2" Text="customer workstation"/>
 
-        <TextBlock Grid.Row="3" Grid.Column="0" Text="Activation request" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="3" Grid.Column="0" Text="Activation request / ملف الطلب" VerticalAlignment="Center"/>
         <TextBox Grid.Row="3" Grid.Column="1" x:Name="RequestBox" Margin="0,2"/>
         <Button Grid.Row="3" Grid.Column="2" Content="Browse…" Margin="6,2,0,2" Click="BrowseRequest"/>
 
@@ -56,16 +56,16 @@
             <ComboBoxItem Content="ENTERPRISE"/>
         </ComboBox>
 
-        <TextBlock Grid.Row="5" Grid.Column="0" Text="Modules" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="5" Grid.Column="0" Text="Modules / الوحدات" VerticalAlignment="Center"/>
         <TextBox Grid.Row="5" Grid.Column="1" x:Name="ModulesBox" Margin="0,2" Text="ACC,INV,SALES,PURCH"/>
 
-        <TextBlock Grid.Row="6" Grid.Column="0" Text="Max users" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="6" Grid.Column="0" Text="Max users / المستخدمون" VerticalAlignment="Center"/>
         <TextBox Grid.Row="6" Grid.Column="1" x:Name="UsersBox" Margin="0,2" Text="10"/>
 
-        <TextBlock Grid.Row="7" Grid.Column="0" Text="Max companies" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="7" Grid.Column="0" Text="Max companies / الشركات" VerticalAlignment="Center"/>
         <TextBox Grid.Row="7" Grid.Column="1" x:Name="CompaniesBox" Margin="0,2" Text="1"/>
 
-        <TextBlock Grid.Row="8" Grid.Column="0" Text="Expires" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="8" Grid.Column="0" Text="Expires / الانتهاء" VerticalAlignment="Center"/>
         <DatePicker Grid.Row="8" Grid.Column="1" x:Name="ExpiresPicker" Margin="0,2" SelectedDate="2027-12-31"/>
 
         <TextBlock Grid.Row="9" Grid.Column="0" Text="Binding mode" VerticalAlignment="Center"/>
@@ -77,13 +77,13 @@
         <TextBlock Grid.Row="10" Grid.Column="0" Text="Dongle serial" VerticalAlignment="Center"/>
         <TextBox Grid.Row="10" Grid.Column="1" x:Name="DongleBox" Margin="0,2"/>
 
-        <TextBlock Grid.Row="11" Grid.Column="0" Text="Output file" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="11" Grid.Column="0" Text="Output file / ملف الترخيص" VerticalAlignment="Center"/>
         <TextBox Grid.Row="11" Grid.Column="1" x:Name="OutputBox" Margin="0,2" Text="license.dat"/>
         <Button Grid.Row="11" Grid.Column="2" Content="Browse…" Margin="6,2,0,2" Click="BrowseOutput"/>
 
         <StackPanel Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,8,0,4">
-            <Button Content="Create license" Width="210" Height="30" Click="CreateLicense"/>
-            <Button Content="Verify" Width="120" Height="30" Margin="8,0,0,0" Click="VerifyLicense"/>
+            <Button Content="Create license / إنشاء الترخيص" Width="210" Height="30" Click="CreateLicense"/>
+            <Button Content="Verify / تحقق" Width="120" Height="30" Margin="8,0,0,0" Click="VerifyLicense"/>
         </StackPanel>
 
         <TextBlock Grid.Row="13" Grid.Column="0" Grid.ColumnSpan="3"

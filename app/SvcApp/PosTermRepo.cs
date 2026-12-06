@@ -25,7 +25,7 @@ public static class PosTermRepo
         string Id,
         string Code,
         string NameEn,
-        string Name,
+        string NameAr,
         string? WarehouseCode,
         string? CashAccountCode,
         string? BankAccountCode,
@@ -49,7 +49,7 @@ public static class PosTermRepo
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, code, name_en, COALESCE(name, ''), warehouse_code,
+            SELECT id, code, name_en, COALESCE(name_ar, ''), warehouse_code,
                    cash_account_code, bank_account_code, drawer_name, printer_name,
                    default_customer_code, price_level, permitted_users,
                    COALESCE(is_active, 1),
@@ -75,7 +75,7 @@ public static class PosTermRepo
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, code, name_en, COALESCE(name, ''), warehouse_code,
+            SELECT id, code, name_en, COALESCE(name_ar, ''), warehouse_code,
                    cash_account_code, bank_account_code, drawer_name, printer_name,
                    default_customer_code, price_level, permitted_users,
                    COALESCE(is_active, 1),
@@ -106,14 +106,14 @@ public static class PosTermRepo
             var id = Guid.NewGuid().ToString("D");
             command.CommandText = """
                 INSERT INTO pos_terminals
-                    (id, company_id, code, name_en, name, warehouse_code,
+                    (id, company_id, code, name_en, name_ar, warehouse_code,
                      cash_account_code, bank_account_code, drawer_name, printer_name,
                      default_customer_code, price_level, permitted_users,
                      sales_doc_kind, closing_account_code, currency_code,
                      customer_group_code, sale_design_name, return_design_name, gift_design_name,
                      is_active, is_deleted, created_by, created_at, updated_by, updated_at)
                 VALUES
-                    (@id, @company, @code, @nameEn, @name, @warehouse,
+                    (@id, @company, @code, @nameEn, @nameAr, @warehouse,
                      @cashAccount, @bankAccount, @drawer, @printer,
                      @customer, @priceLevel, @users,
                      @salesKind, @closingAccount, @currency,
@@ -128,7 +128,7 @@ public static class PosTermRepo
 
         command.CommandText = """
             UPDATE pos_terminals SET
-                code = @code, name_en = @nameEn, name = @name, warehouse_code = @warehouse,
+                code = @code, name_en = @nameEn, name_ar = @nameAr, warehouse_code = @warehouse,
                 cash_account_code = @cashAccount, bank_account_code = @bankAccount,
                 drawer_name = @drawer, printer_name = @printer,
                 default_customer_code = @customer, price_level = @priceLevel,
@@ -299,7 +299,7 @@ public static class PosTermRepo
         Add(command, "@company", company);
         Add(command, "@code", value.Code.Trim());
         Add(command, "@nameEn", value.NameEn.Trim());
-        Add(command, "@name", string.IsNullOrWhiteSpace(value.Name) ? null : value.Name.Trim());
+        Add(command, "@nameAr", string.IsNullOrWhiteSpace(value.NameAr) ? null : value.NameAr.Trim());
         Add(command, "@warehouse", NullIfBlank(value.WarehouseCode));
         Add(command, "@cashAccount", NullIfBlank(value.CashAccountCode));
         Add(command, "@bankAccount", NullIfBlank(value.BankAccountCode));

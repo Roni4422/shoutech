@@ -152,7 +152,7 @@ PosZReportWin	RptBase	central
 PriceHistoryWin	RptBase	central	
 PriceListWin	RptBase	central	
 PrmWin	BaseWin	central	
-PrnDesWin	BaseWin	central	
+PrnDesWin	BaseWin	central
 ProjWin	BaseWin	central	
 PurListWin	RptBase	central	
 PurchaseAttachmentsWin	BaseWin	central	

@@ -6,11 +6,14 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Shell;
 using Npgsql;
 using ShouTech.App.Configuration;
 using ShouTech.App.Common;
@@ -41,6 +44,32 @@ namespace ShouTech.App.Views
         private ObservableCollection<CompanyItem> _companies = new();
         private CompanyItem? _selectedCompany;
         private StoredCoRec? _editingCompanyRecord;
+
+        private const int GWL_STYLE = -16;
+        private const int WS_CAPTION = 0x00C00000;
+        private const int WS_THICKFRAME = 0x00040000;
+        private const int WS_SYSMENU = 0x00080000;
+
+        private const uint SWP_NOMOVE = 0x0002;
+        private const uint SWP_NOSIZE = 0x0001;
+        private const uint SWP_NOZORDER = 0x0004;
+        private const uint SWP_FRAMECHANGED = 0x0020;
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr", SetLastError = true)]
+        private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)]
+        private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr", SetLastError = true)]
+        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)]
+        private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(
+            IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
         public ObservableCollection<CompanyItem> Companies
         {
@@ -101,8 +130,25 @@ namespace ShouTech.App.Views
         {
             if (_mode == ComWinMode.Startup)
             {
+                WindowStyle = WindowStyle.None;
                 ResizeMode = ResizeMode.NoResize;
                 AllowsTransparency = false;
+                // ShowInTaskbar is NOT forced here: it follows ownership,
+                // decided at SourceInitialized in the constructor.
+
+                var chrome = WindowChrome.GetWindowChrome(this);
+                if (chrome == null)
+                {
+                    chrome = new WindowChrome();
+                    WindowChrome.SetWindowChrome(this, chrome);
+                }
+                chrome.CaptionHeight = 0;
+                chrome.ResizeBorderThickness = new Thickness(0);
+                chrome.GlassFrameThickness = new Thickness(0);
+                chrome.UseAeroCaptionButtons = false;
+                chrome.NonClientFrameEdges = NonClientFrameEdges.None;
+
+                SourceInitialized += (_, _) => StripNativeCaption();
 
                 if (TryFindResource("SurfaceBrush") is System.Windows.Media.Brush surface)
                 {
@@ -113,15 +159,65 @@ namespace ShouTech.App.Views
                 return;
             }
 
+            Style = null;
+            WindowChrome.SetWindowChrome(this, null);
+            WindowStyle = WindowStyle.SingleBorderWindow;
             ResizeMode = ResizeMode.CanResize;
             AllowsTransparency = false;
             Width = 980;
             Height = 680;
+           
 
             if (TryFindResource("SurfaceBrush") is System.Windows.Media.Brush surfaceMgmt)
             {
                 Background = surfaceMgmt;
                 rootSurfaceGrid.Background = surfaceMgmt;
+            }
+        }
+
+        private void StripNativeCaption()
+        {
+            try
+            {
+                var hwnd = new WindowInteropHelper(this).Handle;
+                if (hwnd == IntPtr.Zero)
+                    return;
+
+                long style;
+                if (IntPtr.Size == 8)
+                    style = GetWindowLongPtr64(hwnd, GWL_STYLE).ToInt64();
+                else
+                    style = GetWindowLong32(hwnd, GWL_STYLE);
+
+                style &= ~WS_CAPTION;
+                style &= ~WS_THICKFRAME;
+                style &= ~WS_SYSMENU;
+
+                bool applied;
+				if (IntPtr.Size == 8)
+				{
+					var previous = SetWindowLongPtr64(hwnd, GWL_STYLE, new IntPtr(style));
+					applied = previous != IntPtr.Zero || Marshal.GetLastWin32Error() == 0;
+				}
+				else
+				{
+					var previous = SetWindowLong32(hwnd, GWL_STYLE, (int)style);
+					applied = previous != 0 || Marshal.GetLastWin32Error() == 0;
+				}
+
+				if (!applied)
+				{
+					System.Diagnostics.Debug.WriteLine(
+						$"ComWin: SetWindowLong failed. Win32Error={Marshal.GetLastWin32Error()}");
+					return;
+				}
+
+				SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0,
+					SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+            }
+            catch (Exception exL197)
+            {
+                AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, exL197, "ComWin.xaml.StripNativeCaption");
             }
         }
 
@@ -149,7 +245,9 @@ namespace ShouTech.App.Views
             // FlowDirection pins. Only the physical gap margin differs:
             // the gap must face the content area in both directions.
             DockPanel.SetDock(mgmtPanel, Dock.Left);
-            mgmtPanel.Margin = new Thickness(0, 0, 12, 0);
+            mgmtPanel.Margin = IsArabicUi()
+                ? new Thickness(12, 0, 0, 0)
+                : new Thickness(0, 0, 12, 0);
         }
 
         private void OnLanguageChanged(object? sender, EventArgs e)
@@ -760,8 +858,8 @@ namespace ShouTech.App.Views
 
             if (DatabaseRuntime.IsSqlite(provider))
             {
-                // PostgreSQL is a machine-level shared service. A company switch
-                // must not stop it because another company or worker may use it.
+                // Leaving a bundled-PostgreSQL company stops its server.
+                _ = PgBundle.StopAsync();
 
                 if (string.IsNullOrWhiteSpace(record.DbPath))
                     throw new AppError(ErrorCodes.CompanyDatabasePathMissing, Loc.Get(
@@ -796,12 +894,7 @@ namespace ShouTech.App.Views
                         "CompanySelection.PgConnectionMissing",
                         "Current PostgreSQL connection is not available."));
 
-                // Legacy PostgreSQL records may reuse the configured PostgreSQL
-                // server, but must never borrow a SQLite connection.
-                var postgresConnection = DatabaseRuntime.PrepareConnectionString(current, "PostgreSQL")
-                    ?? throw new AppError(ErrorCodes.PostgresConnectionMissing,
-                        "A PostgreSQL connection is required for this company.");
-                var builder = new NpgsqlConnectionStringBuilder(postgresConnection);
+                var builder = new NpgsqlConnectionStringBuilder(current);
                 if (!string.IsNullOrWhiteSpace(record.DbPath))
                 {
                     var dbName = Path.GetFileNameWithoutExtension(record.DbPath.TrimEnd('\\', '/'));
@@ -1204,10 +1297,7 @@ namespace ShouTech.App.Views
                         "CompanySelection.LocalRecordNotFound",
                         "The local company record could not be found."));
 
-                var recordProvider = string.IsNullOrWhiteSpace(record.DatabaseProvider)
-                    ? DatabaseProviderNames.Sqlite
-                    : DatabaseProviderNames.Normalize(record.DatabaseProvider);
-                if (DatabaseRuntime.IsPostgreSql(recordProvider) && record.PgBundled)
+                if (record.PgBundled)
                     await PgBundle.EnsureStartedAsync(
                         PgConn.UnprotectPassword(record.PgPasswordProtected));
 

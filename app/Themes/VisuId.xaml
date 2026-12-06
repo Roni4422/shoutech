@@ -1,11 +1,10 @@
-<ResourceDictionary
+﻿<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:System="clr-namespace:System;assembly=mscorlib"
     xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
     xmlns:wpf="clr-namespace:System.Windows;assembly=PresentationFramework"
-    xmlns:interaction="clr-namespace:ShouTech.App.Interaction"
-    xmlns:views="clr-namespace:ShouTech.App.Views">
+    xmlns:interaction="clr-namespace:ShouTech.App.Interaction">
 
     <!-- =========================================================
          SHOUTECH ERP - CENTRAL VISUAL IDENTITY
@@ -27,7 +26,6 @@
          DynamicResource so text sticks to the reading-start edge in
          every window, popup and dialog. -->
     <TextAlignment x:Key="FieldTextAlignment">Left</TextAlignment>
-    <TextAlignment x:Key="FormLabelTextAlignment">Right</TextAlignment>
     <TextAlignment x:Key="GridHeaderTextAlignment">Left</TextAlignment>
     <TextAlignment x:Key="GridCellTextAlignment">Left</TextAlignment>
     <HorizontalAlignment x:Key="FieldContentAlignment">Left</HorizontalAlignment>
@@ -219,8 +217,6 @@
          them explicitly. -->
     <System:Double x:Key="StartupShellFontSize">11</System:Double>
     <System:Double x:Key="StartupShellTitleFontSize">13</System:Double>
-    <System:Double x:Key="StartupDialogFontSize">13</System:Double>
-    <System:Double x:Key="StartupDialogTitleFontSize">16</System:Double>
     <System:Double x:Key="FontSize9">9</System:Double>
     <System:Double x:Key="FontSize10">10</System:Double>
     <System:Double x:Key="FontSize10_5">10.5</System:Double>
@@ -261,18 +257,9 @@
          dialogs and inline table editors. Buttons keep ControlHeight. -->
     <System:Double x:Key="FieldHeight">22</System:Double>
     <System:Double x:Key="StartupFieldHeight">22</System:Double>
-    <System:Double x:Key="StartupMultilineFieldHeight">64</System:Double>
-    <System:Double x:Key="StartupFormWidth">376</System:Double>
-    <System:Double x:Key="StartupListItemHeight">44</System:Double>
-    <System:Double x:Key="StartupCompanyWindowWidth">660</System:Double>
-    <System:Double x:Key="StartupCompanyWindowHeight">380</System:Double>
-    <System:Double x:Key="StartupLoginWindowWidth">520</System:Double>
-    <System:Double x:Key="StartupLoginWindowHeight">380</System:Double>
-    <System:Double x:Key="StartupLoginCompactHeight">340</System:Double>
-    <System:Double x:Key="StartupLanguageWindowWidth">560</System:Double>
-    <System:Double x:Key="StartupLanguageWindowHeight">360</System:Double>
-    <System:Double x:Key="StartupSplashWindowWidth">680</System:Double>
-    <System:Double x:Key="StartupSplashWindowHeight">384</System:Double>
+    <System:Double x:Key="StartupMultilineFieldHeight">48</System:Double>
+    <System:Double x:Key="StartupFormWidth">312</System:Double>
+    <System:Double x:Key="StartupListItemHeight">34</System:Double>
 
     <System:Double x:Key="StandardSpacing">8</System:Double>
     <System:Double x:Key="LargeSpacing">16</System:Double>
@@ -318,8 +305,8 @@
     <System:Double x:Key="FieldWidthLong">176</System:Double>
     <System:Double x:Key="FieldWidthWide">288</System:Double>
     <System:Double x:Key="MultilineFieldHeight">36</System:Double>
-    <Thickness x:Key="MarginFormLabel">0,0,0,2</Thickness>
-    <Thickness x:Key="MarginFormField">0,0,0,2</Thickness>
+    <Thickness x:Key="MarginFormLabel">0</Thickness>
+    <Thickness x:Key="MarginFormField">0</Thickness>
     <System:Double x:Key="WindowChromeButtonHeight">36</System:Double>
     <System:Double x:Key="WindowChromeButtonFontSize">16</System:Double>
     <System:Double x:Key="IconButtonFontSize">14</System:Double>
@@ -1221,7 +1208,7 @@
              Arabic (RTL) and English (LTR) with no per-window code. -->
         <Setter
             Property="TextAlignment"
-            Value="{DynamicResource FormLabelTextAlignment}"/>
+            Value="{DynamicResource FieldTextAlignment}"/>
 
     </Style>
 
@@ -1405,7 +1392,7 @@
 
         <Setter
             Property="Padding"
-            Value="2,0"/>
+            Value="3,0"/>
 
         <Setter
             Property="VerticalContentAlignment"
@@ -1536,7 +1523,7 @@
 
         <Setter
             Property="Padding"
-            Value="2,0"/>
+            Value="3,0"/>
 
         <Setter
             Property="VerticalContentAlignment"
@@ -1678,60 +1665,6 @@
          COMBOBOX
          ========================================================= -->
 
-    <!-- COMBOBOX helpers -->
-    <Style x:Key="Win11ComboBoxToggleButtonStyle" TargetType="{x:Type ToggleButton}">
-        <Setter Property="Focusable" Value="False"/>
-        <Setter Property="ClickMode" Value="Press"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ToggleButton}">
-                    <Border x:Name="ToggleBorder"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{DynamicResource ControlCornerRadius}"
-                            SnapsToDevicePixels="True">
-                        <Path x:Name="Arrow"
-                              Width="10"
-                              Height="6"
-                              Margin="0,0,5,0"
-                              HorizontalAlignment="Right"
-                              VerticalAlignment="Center"
-                              Data="M 0 0 L 5 5 L 10 0"
-                              Fill="Transparent"
-                              Stroke="{DynamicResource TextSecondaryBrush}"
-                              StrokeThickness="1.5"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"/>
-                    </Border>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <Style x:Key="Win11EditableTextBoxStyle" TargetType="{x:Type TextBox}">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-        <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
-        <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
-        <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}"/>
-        <Setter Property="SelectionBrush" Value="{DynamicResource PrimaryBrush}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type TextBox}">
-                    <ScrollViewer x:Name="PART_ContentHost"
-                                  Margin="{TemplateBinding Padding}"
-                                  VerticalAlignment="Center"
-                                  Focusable="False"
-                                  HorizontalScrollBarVisibility="Hidden"
-                                  VerticalScrollBarVisibility="Hidden"/>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <Style
         x:Key="VisuComboBoxStyle"
         TargetType="{x:Type ComboBox}">
@@ -1742,14 +1675,15 @@
 
         <Setter
             Property="Padding"
-            Value="2,0"/>
+            Value="3,0"/>
 
         <Setter
             Property="VerticalContentAlignment"
             Value="Center"/>
 
-        <!-- Selected item text sticks to the reading-start edge (Left in WPF
-             mirrors to visual RIGHT under RTL); chevron mirrors to trailing edge. -->
+        <!-- The selected item's text sticks to the reading-start
+             edge (Right in Arabic, Left in en/fr/tr); the chevron
+             mirrors to the opposite edge in the template below. -->
         <Setter
             Property="HorizontalContentAlignment"
             Value="{DynamicResource FieldContentAlignment}"/>
@@ -1776,7 +1710,7 @@
 
         <Setter
             Property="Effect"
-            Value="{x:Null}"/>
+            Value="{StaticResource VisuSoftShadow}"/>
 
         <Setter
             Property="BorderBrush"
@@ -1787,87 +1721,8 @@
             Value="1"/>
 
         <Setter
-            Property="ScrollViewer.HorizontalScrollBarVisibility"
-            Value="Auto"/>
-
-        <Setter
-            Property="ScrollViewer.VerticalScrollBarVisibility"
-            Value="Auto"/>
-
-        <Setter
-            Property="ScrollViewer.CanContentScroll"
-            Value="True"/>
-
-        <Setter
             Property="Validation.ErrorTemplate"
             Value="{StaticResource VisuValidationErrorTemplate}"/>
-
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ComboBox}">
-                    <Grid>
-                        <ToggleButton x:Name="ToggleButton"
-                                      Style="{StaticResource Win11ComboBoxToggleButtonStyle}"
-                                      Background="{TemplateBinding Background}"
-                                      BorderBrush="{TemplateBinding BorderBrush}"
-                                      BorderThickness="{TemplateBinding BorderThickness}"
-                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
-                        <ContentPresenter x:Name="ContentSite"
-                                          Margin="{TemplateBinding Padding}"
-                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="Center"
-                                          Content="{TemplateBinding SelectionBoxItem}"
-                                          ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
-                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                          IsHitTestVisible="False"/>
-                        <TextBox x:Name="PART_EditableTextBox"
-                                 Style="{StaticResource Win11EditableTextBoxStyle}"
-                                 Margin="{TemplateBinding Padding}"
-                                 HorizontalAlignment="Stretch"
-                                 VerticalAlignment="Center"
-                                 IsReadOnly="{TemplateBinding IsReadOnly}"
-                                 Text="{Binding Text, RelativeSource={RelativeSource TemplatedParent}}"
-                                 Visibility="Hidden"/>
-                        <Popup x:Name="PART_Popup"
-                               AllowsTransparency="True"
-                               Focusable="False"
-                               IsOpen="{TemplateBinding IsDropDownOpen}"
-                               Placement="Bottom"
-                               PopupAnimation="Slide">
-                            <Grid x:Name="DropDown"
-                                  MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
-                                  MaxHeight="{TemplateBinding MaxDropDownHeight}"
-                                  SnapsToDevicePixels="True">
-                                <Border x:Name="DropDownBorder"
-                                        Background="{DynamicResource SurfaceFlyoutBrush}"
-                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="{DynamicResource FlyoutCornerRadius}"
-                                        Effect="{StaticResource FlyoutShadowEffect}"/>
-                                <ScrollViewer Margin="0,4" SnapsToDevicePixels="True">
-                                    <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
-                                </ScrollViewer>
-                            </Grid>
-                        </Popup>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ToggleButton" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
-                        </Trigger>
-                        <Trigger Property="IsDropDownOpen" Value="True">
-                            <Setter TargetName="ToggleButton" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-                        </Trigger>
-                        <Trigger Property="IsEditable" Value="True">
-                            <Setter TargetName="ContentSite" Property="Visibility" Value="Hidden"/>
-                            <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.6"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
 
     </Style>
 
@@ -2144,14 +1999,14 @@
             <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource VisuTextBoxStyle}">
                 <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
                 <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
-                <Setter Property="Padding" Value="1,0"/>
+                <Setter Property="Padding" Value="3,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
             </Style>
             <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}">
                 <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
                 <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
-                <Setter Property="Padding" Value="1,0"/>
+                <Setter Property="Padding" Value="3,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
             </Style>
@@ -2247,7 +2102,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamilyStrong}"/>
         <Setter Property="FontSize" Value="{DynamicResource TitleFontSize}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Padding" Value="3,0"/>
+        <Setter Property="Padding" Value="6,1"/>
         <Setter Property="BorderBrush" Value="{DynamicResource TableHeaderBorderBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,1,1"/>
         <Setter Property="HorizontalContentAlignment" Value="{DynamicResource FieldContentAlignment}"/>
@@ -2297,6 +2152,13 @@
                             </Setter>
                             <Setter TargetName="SortArrow" Property="RenderTransformOrigin" Value="0.5,0.5"/>
                         </Trigger>
+                        <!-- The sort arrow sits on the reading-end edge:
+                             physical Right in LTR, physical Left in RTL,
+                             clear of the header text's start edge. -->
+                        <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource TemplatedParent}}" Value="RightToLeft">
+                            <Setter TargetName="SortArrow" Property="HorizontalAlignment" Value="Left"/>
+                            <Setter TargetName="SortArrow" Property="Margin" Value="2,0,0,0"/>
+                        </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -2327,7 +2189,7 @@
     </Style>
 
     <Style x:Key="VisuDataGridCellStyle" TargetType="{x:Type DataGridCell}">
-        <Setter Property="Padding" Value="2,0"/>
+        <Setter Property="Padding" Value="3,0"/>
         <Setter Property="BorderThickness" Value="0,0,1,0"/>
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -2359,21 +2221,16 @@
          TextBlock and wins over this inherited alignment). -->
     <Style x:Key="VisuDataGridNumericCellStyle" TargetType="{x:Type DataGridCell}"
            BasedOn="{StaticResource VisuDataGridCellStyle}">
-        <Setter Property="views:FlowAlign.LtrContent" Value="True"/>
-        <Setter Property="TextBlock.TextAlignment" Value="Center"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <!-- Numbers stay centered in DataGrid cells in every language.
-             Scoped implicit styles keep reading-start alignment from
-             overriding display or inline editing numeric cells. -->
+        <Setter Property="TextBlock.TextAlignment" Value="Right"/>
+        <Setter Property="HorizontalContentAlignment" Value="Right"/>
+        <!-- Numbers stay right-aligned in every language (direction-
+             neutral). The scoped implicit TextBlock style keeps the
+             application-wide reading-start alignment from overriding
+             the inherited numeric alignment in LTR; per-column
+             ElementStyle local values still win over both. -->
         <Style.Resources>
             <Style TargetType="{x:Type TextBlock}">
-                <Setter Property="views:FlowAlign.LtrContent" Value="True"/>
-                <Setter Property="TextAlignment" Value="Center"/>
-            </Style>
-            <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource VisuTextBoxStyle}">
-                <Setter Property="views:FlowAlign.LtrContent" Value="True"/>
-                <Setter Property="TextAlignment" Value="Center"/>
-                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                <Setter Property="TextAlignment" Value="Right"/>
             </Style>
         </Style.Resources>
     </Style>
@@ -2587,10 +2444,6 @@
             Value="{DynamicResource ApplicationFontSize}"/>
 
         <Setter
-            Property="FlowDirection"
-            Value="{DynamicResource AppFlowDirection}"/>
-
-        <Setter
             Property="UseLayoutRounding"
             Value="True"/>
 
@@ -2654,8 +2507,7 @@
                                 BorderThickness="0,0,0,1">
 
                                 <Grid
-                                    x:Name="PART_TitleBarChrome"
-                                    FlowDirection="LeftToRight">
+                                    FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource TemplatedParent}}">
 
                                     <Grid.ColumnDefinitions>
 
@@ -2678,12 +2530,9 @@
                                     <!-- Window title -->
 
                                     <TextBlock
-                                        x:Name="PART_WindowTitle"
                                         Grid.Column="0"
                                         Margin="14,0,8,0"
                                         VerticalAlignment="Center"
-                                        HorizontalAlignment="Left"
-                                        TextAlignment="Left"
                                         Text="{TemplateBinding Title}"
                                         Style="{DynamicResource VisuChromeTitleStyle}"/>
 
@@ -2702,7 +2551,6 @@
                                     <!-- Minimize -->
 
                                     <Button
-                                        x:Name="MinimizeButton"
                                         Grid.Column="1"
                                         shell:WindowChrome.IsHitTestVisibleInChrome="True"
                                         Command="{x:Static wpf:SystemCommands.MinimizeWindowCommand}"
@@ -2833,11 +2681,6 @@
                         <Trigger
                             Property="ResizeMode"
                             Value="NoResize">
-
-                            <Setter
-                                TargetName="MinimizeButton"
-                                Property="Visibility"
-                                Value="Collapsed"/>
 
                             <Setter
                                 TargetName="MaximizeButton"
@@ -3305,7 +3148,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
-        <Setter Property="Padding" Value="2,0,2,0"/>
+        <Setter Property="Padding" Value="3,0,1,0"/>
         <Setter Property="HorizontalContentAlignment" Value="{DynamicResource FieldContentAlignment}"/>
         <Setter Property="CalendarStyle" Value="{StaticResource Win11CalendarStyle}"/>
         <Setter Property="Validation.ErrorTemplate" Value="{StaticResource VisuValidationErrorTemplate}"/>
@@ -4763,8 +4606,144 @@
     </Style>
 
 
-    <!-- COMBOBOX (implicit): inherits Win11 template and tokens from VisuComboBoxStyle. -->
-    <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}"/>
+    <!-- COMBOBOX helpers -->
+    <Style x:Key="Win11ComboBoxToggleButtonStyle" TargetType="{x:Type ToggleButton}">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="ClickMode" Value="Press"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                    <Border x:Name="ToggleBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{DynamicResource ControlCornerRadius}"
+                            SnapsToDevicePixels="True">
+                        <Path x:Name="Arrow"
+                              Width="10"
+                              Height="6"
+                              Margin="0,0,5,0"
+                              HorizontalAlignment="Right"
+                              VerticalAlignment="Center"
+                              Data="M 0 0 L 5 5 L 10 0"
+                              Fill="Transparent"
+                              Stroke="{DynamicResource TextSecondaryBrush}"
+                              StrokeThickness="1.5"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <!-- The chevron sits on the reading-end edge:
+                             physical Right in LTR, physical Left in RTL,
+                             opposite the selected text's start edge. -->
+                        <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource TemplatedParent}}" Value="RightToLeft">
+                            <Setter TargetName="Arrow" Property="HorizontalAlignment" Value="Left"/>
+                            <Setter TargetName="Arrow" Property="Margin" Value="5,0,0,0"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Win11EditableTextBoxStyle" TargetType="{x:Type TextBox}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TextBox}">
+                    <ScrollViewer x:Name="PART_ContentHost"
+                                  Margin="{TemplateBinding Padding}"
+                                  VerticalAlignment="Center"
+                                  Focusable="False"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Hidden"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- COMBOBOX (implicit): Win11 border/chevron + rounded flyout. -->
+    <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}">
+        <Setter Property="Height" Value="{DynamicResource FieldHeight}"/>
+        <Setter Property="Padding" Value="3,0"/>
+        <Setter Property="Effect" Value="{x:Null}"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBox}">
+                    <Grid>
+                        <ToggleButton x:Name="ToggleButton"
+                                      Style="{StaticResource Win11ComboBoxToggleButtonStyle}"
+                                      Background="{TemplateBinding Background}"
+                                      BorderBrush="{TemplateBinding BorderBrush}"
+                                      BorderThickness="{TemplateBinding BorderThickness}"
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                        <ContentPresenter x:Name="ContentSite"
+                                          Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center"
+                                          Content="{TemplateBinding SelectionBoxItem}"
+                                          ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          IsHitTestVisible="False"/>
+                        <TextBox x:Name="PART_EditableTextBox"
+                                 Style="{StaticResource Win11EditableTextBoxStyle}"
+                                 Margin="{TemplateBinding Padding}"
+                                 HorizontalAlignment="Stretch"
+                                 VerticalAlignment="Center"
+                                 IsReadOnly="{TemplateBinding IsReadOnly}"
+                                 Text="{Binding Text, RelativeSource={RelativeSource TemplatedParent}}"
+                                 Visibility="Hidden"/>
+                        <Popup x:Name="PART_Popup"
+                               AllowsTransparency="True"
+                               Focusable="False"
+                               IsOpen="{TemplateBinding IsDropDownOpen}"
+                               Placement="Bottom"
+                               PopupAnimation="Slide">
+                            <Grid x:Name="DropDown"
+                                  MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                  MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                  SnapsToDevicePixels="True">
+                                <Border x:Name="DropDownBorder"
+                                        Background="{DynamicResource SurfaceFlyoutBrush}"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="{DynamicResource FlyoutCornerRadius}"
+                                        Effect="{StaticResource FlyoutShadowEffect}"/>
+                                <ScrollViewer Margin="0,4" SnapsToDevicePixels="True">
+                                    <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                </ScrollViewer>
+                            </Grid>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ToggleButton" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsDropDownOpen" Value="True">
+                            <Setter TargetName="ToggleButton" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEditable" Value="True">
+                            <Setter TargetName="ContentSite" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.6"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <Style TargetType="{x:Type ComboBoxItem}">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>

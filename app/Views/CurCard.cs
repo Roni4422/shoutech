@@ -24,7 +24,7 @@ public sealed class CurCard : BaseWin
 {
     protected override string? ScheduleTintName => "Peridot";
     private readonly TextBox _txtCode = new();
-    private readonly TextBox _txtName = new();
+    private readonly TextBox _txtNameAr = new();
     private readonly TextBox _txtNameEn = new();
     private readonly TextBox _txtSymbol = new();
     private readonly TextBox _txtFraction = new();
@@ -149,7 +149,7 @@ public sealed class CurCard : BaseWin
         var cardForm = CreateFormGrid(1);
         AddFormField(cardForm, 0, 0, "CurrencyCard.Code", _txtCode);
         AddFormField(cardForm, 1, 0, "CurrencyCard.Symbol", _txtSymbol);
-        AddFormField(cardForm, 2, 0, "CurrencyCard.Name", _txtName);
+        AddFormField(cardForm, 2, 0, "CurrencyCard.NameAr", _txtNameAr);
         AddFormField(cardForm, 3, 0, "CurrencyCard.NameEn", _txtNameEn);
         AddFormField(cardForm, 4, 0, "CurrencyCard.Fraction", _txtFraction);
         _chkActive.Content = T("MasterCards.Active");
@@ -194,7 +194,7 @@ public sealed class CurCard : BaseWin
         _loadedId = currency.Id;
         _txtCode.Text = currency.Code;
         _txtNameEn.Text = currency.NameEn;
-        _txtName.Text = currency.Name ?? string.Empty;
+        _txtNameAr.Text = currency.NameAr ?? string.Empty;
         _txtSymbol.Text = currency.Symbol ?? string.Empty;
         _txtFraction.Text = currency.FractionName ?? string.Empty;
         _chkActive.IsChecked = currency.IsActive;
@@ -238,7 +238,7 @@ public sealed class CurCard : BaseWin
                 Id = _loadedId ?? Guid.NewGuid(),
                 Code = _txtCode.Text.Trim(),
                 NameEn = _txtNameEn.Text.Trim(),
-                Name = string.IsNullOrWhiteSpace(_txtName.Text) ? null : _txtName.Text.Trim(),
+                NameAr = string.IsNullOrWhiteSpace(_txtNameAr.Text) ? null : _txtNameAr.Text.Trim(),
                 Symbol = string.IsNullOrWhiteSpace(_txtSymbol.Text) ? null : _txtSymbol.Text.Trim(),
                 FractionName = string.IsNullOrWhiteSpace(_txtFraction.Text) ? null : _txtFraction.Text.Trim(),
                 IsActive = _chkActive.IsChecked == true
@@ -336,7 +336,7 @@ public sealed class CurCard : BaseWin
     {
         _loadedId = null;
         _txtCode.Text = string.Empty;
-        _txtName.Text = string.Empty;
+        _txtNameAr.Text = string.Empty;
         _txtNameEn.Text = string.Empty;
         _txtSymbol.Text = string.Empty;
         _txtFraction.Text = string.Empty;

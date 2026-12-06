@@ -1,15 +1,13 @@
-<Window x:Class="ShouTech.App.Views.StpWiz"
+﻿<Window x:Class="ShouTech.App.Views.StpWiz"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Company setup wizard"
-        Width="660"
-        Height="620"
+        Width="650"
+        Height="600"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanResize"
-        Style="{StaticResource VisuWindowStyle}"
         ShowInTaskbar="True"
-        FlowDirection="{DynamicResource AppFlowDirection}"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}">
 
@@ -109,7 +107,7 @@
 
                         <TextBlock Grid.Row="0" Grid.ColumnSpan="4" x:Name="lblPage2Section" Text="Company master data" Style="{StaticResource WizardSectionTitleStyle}"/>
                         
-                        <TextBlock Grid.Row="1" Grid.Column="0" x:Name="lblCompanyName" Text="Company name (local) *" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" x:Name="lblCompanyNameAr" Text="Company name (local) *" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtCompanyName" Grid.Row="1" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
                         
                         <TextBlock Grid.Row="1" Grid.Column="2" x:Name="lblCompanyNameEn" Text="Company name (English)" Style="{StaticResource WizardLabelStyle}"/>
@@ -156,7 +154,7 @@
                                   Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="3"
                                   Content="Enable the selected country's tax system for this company"
                                   IsChecked="False"
-                                  Margin="2,2,2,2"
+                                  Margin="4,8,4,4"
                                   HorizontalContentAlignment="{DynamicResource FieldContentAlignment}"
                                   VerticalAlignment="Center"
                                   ToolTip="Tax remains disabled unless you explicitly select this option."/>
@@ -338,7 +336,7 @@
                         <TextBlock Grid.Row="2" Grid.Column="2" x:Name="lblAuto35" Text="Additional backup" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtAltBkpPath" Grid.Row="2" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
                         
-                        <CheckBox x:Name="chkAutoBackup" Grid.Row="3" Grid.Column="1" Content="Enable automatic backup" Margin="0,2,0,2" FontSize="{DynamicResource FontSize12}" IsChecked="True"/>
+                        <CheckBox x:Name="chkAutoBackup" Grid.Row="3" Grid.Column="1" Content="Enable automatic backup" Margin="0,0,0,8" FontSize="{DynamicResource FontSize12}" IsChecked="True"/>
                         
                         <TextBlock Grid.Row="4" Grid.Column="0" x:Name="lblAuto36" Text="Schedule" Style="{StaticResource WizardLabelStyle}"/>
                         <ComboBox x:Name="cmbBackupSchedule" Grid.Row="4" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardComboStyle}">

@@ -1,4 +1,4 @@
--- @shoutech-migration 065_hr_payroll.sql 7B661215755FC22775C73B7B9E362CBE69E8D045BB92706AAEFF89A6834887D3 C80962D7840D9CB15A21C8709A16042DC5D813C746B43A980438B3CCBC3F10F7 C80962D7840D9CB15A21C8709A16042DC5D813C746B43A980438B3CCBC3F10F7 C80962D7840D9CB15A21C8709A16042DC5D813C746B43A980438B3CCBC3F10F7
+-- @shoutech-migration 065_hr_payroll.sql 4A000F48B1D386ED6652352951964E7D993713C950F337128A50499118C48A6F 854FD8AA61834D64C770020AA5773BCC89B552D6C39CDDC7073B92BDB0D8581F 854FD8AA61834D64C770020AA5773BCC89B552D6C39CDDC7073B92BDB0D8581F 854FD8AA61834D64C770020AA5773BCC89B552D6C39CDDC7073B92BDB0D8581F
 -- ============================================================================
 -- 065 - HR / Payroll build (PostgreSQL)
 --
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS hr_departments (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     parent_id uuid REFERENCES hr_departments(id),
     manager_employee_id TEXT,
     cost_center TEXT,
@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS hr_designations (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     department_id uuid REFERENCES hr_departments(id),
     description TEXT,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS hr_employees (
     first_name TEXT NOT NULL DEFAULT '',
     middle_name TEXT,
     last_name TEXT,
-    name TEXT,
+    name_ar TEXT,
     gender TEXT,
     date_of_birth TEXT,
     national_id TEXT,
@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS hr_leave_types (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     annual_days NUMERIC NOT NULL DEFAULT 0 CHECK (annual_days >= 0),
     is_paid BOOLEAN NOT NULL DEFAULT TRUE,
     is_carry_forward BOOLEAN NOT NULL DEFAULT FALSE,
@@ -223,7 +223,7 @@ CREATE TABLE IF NOT EXISTS hr_salary_components (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     kind TEXT NOT NULL CHECK (kind IN ('Earning','Deduction','Employer')),
     default_calc_type TEXT NOT NULL DEFAULT 'Fixed'
         CHECK (default_calc_type IN ('Fixed','PercentOfBase','PercentOfGross')),
@@ -244,7 +244,7 @@ CREATE TABLE IF NOT EXISTS hr_salary_structures (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     applies_to TEXT NOT NULL DEFAULT 'Employee'
         CHECK (applies_to IN ('Employee','Designation')),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -373,20 +373,20 @@ CREATE INDEX IF NOT EXISTS ix_hr_payslip_lines_payslip
     ON hr_payslip_lines(payslip_id, line_no);
 
 -- ---- Permissions (step-1 pattern; display_order continues at 369) ------------------
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.EMPLOYEE.VIEW','HR Employee - View','HR','EMPLOYEE','VIEW','HR Employee - View','HR Employee - View','View employees and the employee card (Build HR 065)',369,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.EMPLOYEE.EDIT','HR Employee - Edit','HR','EMPLOYEE','EDIT','HR Employee - Edit','HR Employee - Edit','Create and edit employees, change status lifecycle (Build HR 065)',370,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.ORG.VIEW','HR Organisation - View','HR','ORG','VIEW','HR Organisation - View','HR Organisation - View','View departments and designations (Build HR 065)',371,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.ORG.EDIT','HR Organisation - Edit','HR','ORG','EDIT','HR Organisation - Edit','HR Organisation - Edit','Create and edit departments and designations (Build HR 065)',372,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.ATTENDANCE.VIEW','HR Attendance - View','HR','ATTENDANCE','VIEW','HR Attendance - View','HR Attendance - View','View attendance records (Build HR 065)',373,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.ATTENDANCE.EDIT','HR Attendance - Edit','HR','ATTENDANCE','EDIT','HR Attendance - Edit','HR Attendance - Edit','Record and edit daily attendance (Build HR 065)',374,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.VIEW','HR Leave - View','HR','LEAVE','VIEW','HR Leave - View','HR Leave - View','View leave types, balances and applications (Build HR 065)',375,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.EDIT','HR Leave - Edit','HR','LEAVE','EDIT','HR Leave - Edit','HR Leave - Edit','Create leave applications, manage types and allocations (Build HR 065)',376,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.APPROVE','HR Leave - Approve','HR','LEAVE','APPROVE','HR Leave - Approve','HR Leave - Approve','Approve or reject leave applications (Build HR 065)',377,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.OVERRIDE','HR Leave - Override Balance','HR','LEAVE','OVERRIDE','HR Leave - Override Balance','HR Leave - Override Balance','Approve leave beyond the available balance (negative balance) (Build HR 065)',378,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.VIEW','HR Payroll - View','HR','PAYROLL','VIEW','HR Payroll - View','HR Payroll - View','View salary structures, payroll runs and payslips (Build HR 065)',379,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.EDIT','HR Payroll - Edit','HR','PAYROLL','EDIT','HR Payroll - Edit','HR Payroll - Edit','Edit salary structures and assignments, generate runs, adjust draft payslips (Build HR 065)',380,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.POST','HR Payroll - Post','HR','PAYROLL','POST','HR Payroll - Post','HR Payroll - Post','Post and reverse payroll runs to the general ledger (Build HR 065)',381,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.REPORT.VIEW','HR Reports - View','HR','REPORT','VIEW','HR Reports - View','HR Reports - View','View HR and payroll reports (Build HR 065)',382,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.EMPLOYEE.VIEW','HR Employee - View','HR','EMPLOYEE','VIEW','HR Employee - View','HR Employee - View','View employees and the employee card (Build HR 065)',369,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.EMPLOYEE.EDIT','HR Employee - Edit','HR','EMPLOYEE','EDIT','HR Employee - Edit','HR Employee - Edit','Create and edit employees, change status lifecycle (Build HR 065)',370,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.ORG.VIEW','HR Organisation - View','HR','ORG','VIEW','HR Organisation - View','HR Organisation - View','View departments and designations (Build HR 065)',371,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.ORG.EDIT','HR Organisation - Edit','HR','ORG','EDIT','HR Organisation - Edit','HR Organisation - Edit','Create and edit departments and designations (Build HR 065)',372,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.ATTENDANCE.VIEW','HR Attendance - View','HR','ATTENDANCE','VIEW','HR Attendance - View','HR Attendance - View','View attendance records (Build HR 065)',373,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.ATTENDANCE.EDIT','HR Attendance - Edit','HR','ATTENDANCE','EDIT','HR Attendance - Edit','HR Attendance - Edit','Record and edit daily attendance (Build HR 065)',374,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.VIEW','HR Leave - View','HR','LEAVE','VIEW','HR Leave - View','HR Leave - View','View leave types, balances and applications (Build HR 065)',375,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.EDIT','HR Leave - Edit','HR','LEAVE','EDIT','HR Leave - Edit','HR Leave - Edit','Create leave applications, manage types and allocations (Build HR 065)',376,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.APPROVE','HR Leave - Approve','HR','LEAVE','APPROVE','HR Leave - Approve','HR Leave - Approve','Approve or reject leave applications (Build HR 065)',377,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.OVERRIDE','HR Leave - Override Balance','HR','LEAVE','OVERRIDE','HR Leave - Override Balance','HR Leave - Override Balance','Approve leave beyond the available balance (negative balance) (Build HR 065)',378,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.VIEW','HR Payroll - View','HR','PAYROLL','VIEW','HR Payroll - View','HR Payroll - View','View salary structures, payroll runs and payslips (Build HR 065)',379,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.EDIT','HR Payroll - Edit','HR','PAYROLL','EDIT','HR Payroll - Edit','HR Payroll - Edit','Edit salary structures and assignments, generate runs, adjust draft payslips (Build HR 065)',380,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.POST','HR Payroll - Post','HR','PAYROLL','POST','HR Payroll - Post','HR Payroll - Post','Post and reverse payroll runs to the general ledger (Build HR 065)',381,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.REPORT.VIEW','HR Reports - View','HR','REPORT','VIEW','HR Reports - View','HR Reports - View','View HR and payroll reports (Build HR 065)',382,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -397,7 +397,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = true AND p.is_active = true AN
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('HR.EMPLOYEE.VIEW','HR.ORG.VIEW','HR.ATTENDANCE.VIEW','HR.LEAVE.VIEW','HR.PAYROLL.VIEW','HR.REPORT.VIEW') ON CONFLICT DO NOTHING;
--- @shoutech-migration 148_hr_formula.sql 48098563CB263A9B234D95EDD77EC43D2735EA1335F79CB6B81B94F87E29D3CE 227067EEB5F1F82A272E1AF7E5C291C10EB0AC1D692765AF5461FFC8B1B44E3F 227067EEB5F1F82A272E1AF7E5C291C10EB0AC1D692765AF5461FFC8B1B44E3F 227067EEB5F1F82A272E1AF7E5C291C10EB0AC1D692765AF5461FFC8B1B44E3F
+-- @shoutech-migration 148_hr_formula.sql F76B4B17D488E9DCDF8951DFBB20A5C97CA799669F6ED16BD644BFC06F9CA5C1 C88FB030F4B348A99B03AB8B0AD71982419678032FC05FAC16429BF29BE51D1A C88FB030F4B348A99B03AB8B0AD71982419678032FC05FAC16429BF29BE51D1A C88FB030F4B348A99B03AB8B0AD71982419678032FC05FAC16429BF29BE51D1A
 -- HR formula engine (migration 148): salary components gain bounded
 -- formulas and progressive slab tables; the payroll period divisor
 -- becomes a governed company setting; payslips snapshot overtime
@@ -420,7 +420,7 @@ CREATE TABLE IF NOT EXISTS hr_tax_slab_tables (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
     created_by TEXT,
@@ -455,7 +455,7 @@ ALTER TABLE hr_payroll_runs ADD COLUMN IF NOT EXISTS period_divisor NUMERIC NOT 
 ALTER TABLE hr_payslips ADD COLUMN IF NOT EXISTS overtime_hours NUMERIC NOT NULL DEFAULT 0;
 ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS bank_iban TEXT;
 
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.BANKFILE','HR Payroll - Bank File','HR','PAYROLL','BANKFILE','HR Payroll - Bank File','HR Payroll - Bank File','Export the bank payment file for a posted payroll run (HR formula 148)',383,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.BANKFILE','HR Payroll - Bank File','HR','PAYROLL','BANKFILE','HR Payroll - Bank File','HR Payroll - Bank File','Export the bank payment file for a posted payroll run (HR formula 148)',383,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'HR.PAYROLL.BANKFILE'

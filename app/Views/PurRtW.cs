@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -65,14 +65,14 @@ public sealed class PurchaseReturnWin : BaseWin
 
         var content = new DockPanel();
         var form = F2Ui.CreateFormGrid(2);
-        form.Margin = new Thickness(0, 0, 0, 2);
+        form.Margin = new Thickness(0, 0, 0, 6);
         F2Ui.AddField(_labels, form, 0, 0, "PurchaseReturn.OriginalInvoice", _invoiceNo);
         F2Ui.AddField(_labels, form, 0, 1, "PurchaseReturn.Reason", _reason);
         F2Ui.AddField(_labels, form, 1, 0, "PurchaseReturn.CreditNoteRef", _creditNoteRef);
         DockPanel.SetDock(form, Dock.Top);
         content.Children.Add(form);
 
-        var summary = new StackPanel { Margin = new Thickness(0, 0, 0, 2) };
+        var summary = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
         _invoiceInfo.FontWeight = FontWeights.SemiBold;
         summary.Children.Add(_invoiceInfo);
         summary.Children.Add(_returnTotal);

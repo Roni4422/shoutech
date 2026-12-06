@@ -585,9 +585,9 @@ public static class InfoSvc
 
         var rows = Query(connection,
             $"""
-            SELECT p.ledger_id, p.code, p.name_en, p.name, p.credit_limit,
+            SELECT p.ledger_id, p.code, p.name_en, p.name_ar, p.credit_limit,
                    p.credit_days, p.price_tier, p.tax_no, p.phone, p.mobile,
-                   p.email, p.is_active, g.name, g.name_en
+                   p.email, p.is_active, g.name_ar, g.name_en
             FROM parties p
             LEFT JOIN party_groups g ON g.id = p.party_group_id
             WHERE p.company_id = @company AND p.kind = @kind AND p.is_deleted = {NotDeleted}
@@ -706,8 +706,8 @@ public static class InfoSvc
 
         var rows = Query(connection,
             $"""
-            SELECT r.code, r.name_en, r.name, r.phone, r.commission_pct,
-                   r.target_amount, r.is_active, g.name, g.name_en
+            SELECT r.code, r.name_en, r.name_ar, r.phone, r.commission_pct,
+                   r.target_amount, r.is_active, g.name_ar, g.name_en
             FROM sales_reps r
             LEFT JOIN sales_rep_groups g ON g.id = r.group_id
             WHERE r.company_id = @company AND r.is_deleted = {NotDeleted}

@@ -42,7 +42,7 @@ and two field gaps:
 | CustomerPrices (1) | 3 | pricing resolver (3 files) | COMPLETE |
 | Drivers (1) | 6 | delivery (1 file) | COMPLETE |
 | MaterialSpecs (2 entries) | 5 | material card paths (2 files) | COMPLETE |
-| UnitsOfMeasure (1) | **1 (code only)** | 5 files | **THIN — BUILD**: units have no names anywhere; benchmarks name their units (ERPNext UOM name, Al-Ameen unit names). Migration 121 adds name_en/name; registry exposes them |
+| UnitsOfMeasure (1) | **1 (code only)** | 5 files | **THIN — BUILD**: units have no names anywhere; benchmarks name their units (ERPNext UOM name, Al-Ameen unit names). Migration 121 adds name_en/name_ar; registry exposes them |
 | VoucherTypes / SecurityTypes / PaymentTypes / InvoiceDefinitions / OrderDefinitions (5) | 4 | **nothing reads doc_type_definitions** | FIELD-ADEQUATE, CONSUMER-MISSING: document kinds/numbering are engine-fixed (InvDocKind + repository numbering). A document-type ENGINE (user-defined types driving numbering/accounts) is a module-phase build, not a definition-set completion — recorded as a named gap; sets stay (b) |
 | Areas (1) | 4 | nothing reads areas yet | Master data ahead of its consumer (delivery zones); field-adequate (parent_id is a raw id — picker gap below). Stays (b) pending the delivery consumer |
 | Devices / DeviceRoutes (2) | 5–6 | nothing reads them yet | Master data for the handheld/rep module; field-adequate vs the domain (device↔rep↔area↔weekday↔order). Stay (b) pending that module's consumer |
@@ -52,7 +52,7 @@ and two field gaps:
 ## Builds this phase (from the study)
 
 1. **UnitsOfMeasure names** — migration 121 (both dialects):
-   name_en + name on units_of_measure; DefSets registry
+   name_en + name_ar on units_of_measure; DefSets registry
    gains both columns. Additive: all 5 consumers key on
    uom_code and are untouched.
 2. Everything else: NO cosmetic field inflation. Adding

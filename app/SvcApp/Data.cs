@@ -294,10 +294,12 @@ internal static class DatabaseRuntime
         var configured = AppCfgSvc.Current?.ConnectionStrings?
             .FirstOrDefault(item => item.Key.Equals("Default", StringComparison.OrdinalIgnoreCase))
             .Value?.Provider;
-        var selected = string.IsNullOrWhiteSpace(configured)
+        var fallback = string.IsNullOrWhiteSpace(configured)
             ? AppCfgSvc.Current?.Database?.DefaultProvider
             : configured;
-        return CoerceSupportedProvider(selected);
+        if (string.IsNullOrWhiteSpace(fallback))
+            fallback = Environment.GetEnvironmentVariable("SHOUTECH_DB_PROVIDER");
+        return CoerceSupportedProvider(fallback, AppCfgSvc.Current?.Database?.DefaultProvider);
     }
 
     public static string? GetConnectionString()
@@ -308,6 +310,8 @@ internal static class DatabaseRuntime
         var connection = AppCfgSvc.Current?.ConnectionStrings?
             .FirstOrDefault(item => item.Key.Equals("Default", StringComparison.OrdinalIgnoreCase))
             .Value?.ConnectionString;
+        if (string.IsNullOrWhiteSpace(connection))
+            connection = Environment.GetEnvironmentVariable("SHOUTECH_CONNECTION_STRING");
         if (string.IsNullOrWhiteSpace(connection))
             return null;
 
@@ -462,16 +466,15 @@ internal static class DatabaseRuntime
         }.ToString();
     }
 
-    private static string CoerceSupportedProvider(string? provider)
+    private static string CoerceSupportedProvider(string? provider, string? fallbackProvider)
     {
-        if (string.IsNullOrWhiteSpace(provider))
-            return DatabaseProviderNames.Sqlite;
-
         var normalized = DatabaseProviderNames.Normalize(provider);
-        if (!DatabaseProviderNames.IsSupported(normalized))
-            throw new NotSupportedException(
-                $"Unsupported active company database provider '{provider}'. Select SQLite or PostgreSQL.");
-        return normalized;
+        if (DatabaseProviderNames.IsSupported(normalized))
+            return normalized;
+        var fallback = DatabaseProviderNames.Normalize(fallbackProvider);
+        return DatabaseProviderNames.IsSupported(fallback)
+            ? fallback
+            : DatabaseProviderNames.Sqlite;
     }
 }
 
@@ -1498,7 +1501,7 @@ internal static class SqliteSchemaBootstrapper
 
         foreach (var g in groups)
             Execute(connection,
-                "INSERT OR IGNORE INTO permission_groups(group_code,name,name_en,display_order) VALUES($c,$a,$e,$o);",
+                "INSERT OR IGNORE INTO permission_groups(group_code,name_ar,name_en,display_order) VALUES($c,$a,$e,$o);",
                 ("$c", g.Code), ("$a", g.Ar), ("$e", g.En), ("$o", g.Order));
 
         // Protected permission codes
@@ -1547,13 +1550,13 @@ internal static class SqliteSchemaBootstrapper
             Execute(connection, """
                 INSERT INTO permissions(
                     permission_code, permission_name, group_code, feature_code, operation_code,
-                    name, name_en, description, display_order, is_sensitive)
+                    name_ar, name_en, description, display_order, is_sensitive)
                 VALUES($c, $n, $g, $f, $o, $ar, $en, $d, $ord, $sens)
                 ON CONFLICT(permission_code) DO UPDATE SET
                     group_code = excluded.group_code,
                     feature_code = excluded.feature_code,
                     operation_code = excluded.operation_code,
-                    name = excluded.name,
+                    name_ar = excluded.name_ar,
                     name_en = excluded.name_en,
                     description = excluded.description,
                     display_order = excluded.display_order,

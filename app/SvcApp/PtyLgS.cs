@@ -184,7 +184,7 @@ public static class PartyLedgerSvc
             var deletedPredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
             var activePredicate = DatabaseRuntime.IsPostgreSql() ? "is_active = TRUE" : "is_active = 1";
             cmd.CommandText = $"""
-                SELECT ledger_id, COALESCE(NULLIF(name_en, ''), name, '')
+                SELECT ledger_id, COALESCE(NULLIF(name_en, ''), name_ar, '')
                 FROM parties
                 WHERE company_id=$c AND kind=$kind AND code=$code AND {deletedPredicate} AND {activePredicate}
                 LIMIT 1;

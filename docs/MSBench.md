@@ -1,7 +1,7 @@
 # Microsoft Product Engineering Benchmark
 
 **Branch:** `reduce`  
-**Baseline reviewed:** 2026-12-05  
+**Baseline reviewed:** 2026-12-04  
 **Purpose:** Raise ShouTech's engineering quality by benchmarking relevant Microsoft products. This is a quality and engineering comparison, not a claim that an ERP should reproduce unrelated Microsoft product features.
 
 ## Benchmark rules
@@ -18,8 +18,6 @@
 |---|---|---|
 | Windows 11 / Fluent guidance | Window chrome, navigation, layout, DPI, RTL, keyboard, touch, accessibility | Visual/runtime matrix across windows, languages, scaling, resize and input methods |
 | Word / Excel / Office | Document editing, grids, clipboard, keyboard workflows, printing, recovery | Scenario tests for editing, copy/paste, undo, validation, print preview and printer output |
-| Dynamics 365 Business Central | ERP finance, inventory, purchasing, sales, dimensions, approvals, role centers and audit | End-to-end posting scenarios, journal/stock reconciliation, period close, role/approval checks and module-upgrade compatibility |
-| Power BI | Semantic models, KPI definitions, dashboards, drill-through and row-level security | Measure consistency, filter propagation, refresh/lineage checks and row-level security tests |
 | Visual Studio | Error diagnostics, logs, traces, crash reports, performance profiling | Coded error coverage, correlated logs, reproducible diagnostics, actionable support export |
 | SQL Server | Transaction integrity, security, backup, restore, audit, indexing and recovery | SQLite/PostgreSQL parity, fault injection, restore drills, concurrency and query plans |
 | Microsoft Defender | Local protection, tamper resistance, detection and response boundaries | Threat model, security tests, signed updates/artifacts, audit evidence and incident workflow |
@@ -45,27 +43,13 @@ This baseline is intentionally conservative. Some repository documents are histo
 | Security policy | **Gap — high priority** | `docs/SECURITY_ENTERPRISE.md` now records the owner-approved four-character minimum. New/default settings and existing configuration files are normalized to a floor of four; existing stored credentials remain valid for sign-in and are not forcibly reset. Four characters is still below the eight-character baseline cited by the standards commitment, so this control remains a known security limitation rather than a claim of standards compliance. |
 | Quality gates | **Unverified — release gate** | Branch protection / ruleset state could not be verified with the available GitHub connection permissions. Do not assume required checks are enforced or disabled; confirm in repository settings. |
 
-## Owner-priority remediation update — 2026-12-05
-
-- **Arabic direction conflict:** a single resolver now prefers the live localization catalog. At startup, an explicit user choice (LangSet=true) wins; otherwise AppCfgSvc.Languages.Default supplies the first-run language. Company.DefaultLanguage remains company metadata, not global UI direction. The first-run picker now uses that configured default, and ribbon language changes persist the explicit-choice flag. The main-window attached language stamp no longer overrides live language for child windows. Resolver precedence, whitespace/region normalization and RTL direction classification have unit tests; RTL visual behavior still requires Windows runtime evidence.
-- **Field and startup consistency:** startup single-line fields now use the same 22px token as all other input fields. Startup company/login/language/splash dimensions are centralized and enlarged within the 50%-work-area screen-fit rule. This is not a DPI or visual pass until the Windows matrix is recorded.
-- **Custom modules:** customers select enforced add-ons in LicenseWin; core modules are automatic, and existing non-trial entitlements are retained. The signed request is verified and preloads the vendor License Creator's company/module/limit fields; the CLI verifies it again before issuing. Activation still requires importing the vendor-signed license. Direct payment, live pricing and order management remain gaps.
-- **Microsoft comparison remains evidence-based:** Windows 11/Fluent is the reference for window chrome, direction, DPI and accessibility; Office/Excel for grids, keyboard and clipboard; Visual Studio for diagnostics; SQL Server for transaction/recovery discipline (while ShouTech currently supports SQLite/PostgreSQL); Defender for threat controls; Teams for offline delivery; Edge for signed distribution and rollback. No numeric Microsoft-equivalence score is published without matching runtime evidence.
-
 ## CI findings from this review
 
-- Windows CI run [47477063251](https://github.com/Roni4422/shoutech/actions/runs/47477063251) completed with **802 passed, 3 failed, 0 skipped** out of 805 tests on code commit ae3ba019721bc6ac50c4110c3f92f678c5c04011. All preceding static audits, root build/launch, full solution build, License Creator build, device identity build/self-test and native SecEng build/rejection test passed. The three failures were two contradictory duplicate expectations in `PgChT.cs` (the same text-to-integer and text-to-json conversions were each expected both supported and unsupported) and one overbroad assertion in `UsrPfT.cs` that treated the unrelated `RememberPassword` preference flag as a plaintext database password.
-- The conversion test now uses genuinely unsupported type-family pairs for its negative cases. The preference test now inspects only the serialized company-database preference object and asserts its exact safe field set (`CompanyCode`, `Provider`, `SavedAtUtc`). These test corrections are committed as [b005ce3](https://github.com/Roni4422/shoutech/commit/b005ce387c30c5841e3e06c38c4a5c8b2fb29c1a) and [3b48216](https://github.com/Roni4422/shoutech/commit/3b48216e017e5775fab90982f33a1e3d6a45fa7e); **the rerun is pending/in progress and is not yet evidence of a pass**.
-- Database parity run [47477063187](https://github.com/Roni4422/shoutech/actions/runs/47477063187) completed successfully for both SQLite and PostgreSQL on the earlier reviewed code commit. New parity validation is running on the corrected branch head.
-- Engineering index run [47477063186](https://github.com/Roni4422/shoutech/actions/runs/47477063186) completed successfully on the earlier reviewed commit. A refreshed index is running on the corrected branch head.
-- The earlier SQL migrator staging mismatch was corrected so test fixtures can locate the built migrator. The full solution build passed in the Windows run; the remaining observed gate was the three test failures listed above.
-- Kern.Tests intentionally disables parallel execution because AppState, AppHost permissions and connection settings are shared. Several fixtures launch the SQL migrator with bounded 120-second waits, so the full suite is materially slower than the compile and static-audit stages.
-- The password-policy validator honors configured bounds and enabled composition rules. Its regression tests are part of the Windows suite; no new claim of full security-policy compliance is made.
-
-
-- Follow-up Windows CI run [47481733280](https://github.com/Roni4422/shoutech/actions/runs/47481733280) reached the full test-project build but failed before executing the suite: `UsrPfT.cs` used LINQ `Select` without importing `System.Linq`. The missing import is fixed in commit [d3b8b74](https://github.com/Roni4422/shoutech/commit/d3b8b74603754e40bfb15ce4c9048cdbaf275eda); the new commit requires a fresh Windows CI run before the fix is considered verified.
-- Database parity run [47481733265](https://github.com/Roni4422/shoutech/actions/runs/47481733265) passed for both SQLite and PostgreSQL, including migrations, the SQLite-to-PostgreSQL conversion preflight, and the database-only test suite.
-- Engineering index run [47481733307](https://github.com/Roni4422/shoutech/actions/runs/47481733307) passed and refreshed the repository inventory on the branch.
+- At commit `3865c660`, repository index generation and SQLite/PostgreSQL parity workflows completed successfully.
+- The Windows CI run at that commit passed root build, default launch smoke test, full solution build, license issuer build, device identity build/self-test, and native SecEng build/tests; the .NET test step was still running at the time of the first review.
+- The immediately preceding Windows run failed in integration tests because test fixtures could not locate `tools/SqlMigrator/bin/...`. The project reference builds the migrator under the shortened `tools/SqlMig` directory, while the test fixture expects a staged `tools/SqlMigrator` folder under its test output. The test project copy target was corrected to stage those files under `$(OutDir)`; subsequent Windows CI runs were cancelled by newer commits before the full test step, so the correction remains pending validation.
+- A source audit found that `PwdPolicy.Validate` hard-coded a three-character minimum and ignored `PasswordPolicySettings.MinLength`, and also ignored the optional uppercase/lowercase/digit/special-character switches. The validator now honors the configured minimum and maximum (bounded to 3–128) and enforces only the character classes explicitly enabled by the operator. Regression tests cover a 12-character configured minimum, invalid bounds, each composition rule, and a fully compliant password. This is a code fix awaiting green Windows CI, not yet a proven runtime result.
+- The latest branch head at the start of this review was `cfcb5718`. The successful index/parity runs and the in-progress Windows run were on `3865c660`, so they must not be represented as tests of the later head until CI reruns.
 
 ## Ribbon completeness — clarification (2026-12-04)
 
@@ -97,7 +81,7 @@ complete until each entry has an acceptance result.
 3. Execute backup/restore drills for both SQLite and PostgreSQL, including interrupted writes and corrupted-backup rejection.
 
 ### P1 — Security and supportability
-1. The owner-approved password minimum is **4 characters** for new or changed passwords. The validator also honors configured bounds and explicitly enabled composition rules; regression tests cover a 12-character configured minimum, invalid bounds and optional character classes. Existing stored hashes remain verifiable and are not forcibly reset. Four characters remains below the eight-character baseline cited by the standards commitment, so this is a documented residual risk, not standards compliance.
+1. The default password minimum remains 3 by an earlier product decision. The password validator previously ignored the configurable MinLength value despite documentation saying operators could raise it; this defect is now fixed in Auth.cs and regression tests cover a 12-character configured minimum plus invalid bounds. CI must pass before this fix is marked proven. Decide separately whether the commercial default should be raised; changing the default affects new/changed passwords, while existing hashes remain verifiable.
 2. Re-audit every exception boundary against the current source tree; identify silent catches and ensure log-sink failure cannot recurse.
 3. Prove error-report delivery end to end, including consent/EULA basis, data minimization, redaction, retry, deduplication, customer-visible controls and vendor-side acknowledgement. Offline operation must remain unaffected.
 4. Establish signed release/update verification and a tested rollback/recovery path.
@@ -138,34 +122,3 @@ complete until each entry has an acceptance result.
 - `docs/STARTUP_PERF_STUDY.md`
 - `tools/PerfT/Program.cs`
 - `.github/workflows/windows-ci.yml`
-
-## Compact dynamic typography and density — 2026-12-05
-
-**Implementation status:** Partial — focused Windows build and unit tests passed; the real WPF visual sweep remains outstanding.
-
-- Options -> Font now selects the entire application or one of nine UI areas: table rows, table headers, input fields, field labels, buttons, menus, window titles, ribbon/toolbar and status bar.
-- Per-area overrides are optional and inherit the global font size when unset. Changing the whole-application size clears old area overrides only when the global value actually changes; saving unrelated Options no longer erases custom area sizes.
-- Legacy preference version 3 used 13 as a sentinel for the theme's 11pt default. Version 4 migrates that legacy value to 11pt while preserving explicit Quick Access choices made after version 3.
-- Compact metric targets at font sizes 10 / 11 / 13 / 16 / 18 / 20:
-  - Single-line fields: 21 / 22 / 25 / 29 / 32 / 35px.
-  - Grid rows: 19 / 20 / 23 / 27 / 29 / 32px.
-  - Grid headers: 21 / 22 / 25 / 29 / 32 / 35px.
-  - Buttons: 31 / 32 / 35 / 39 / 41 / 44px.
-- Internal padding stays deliberately small in both the live visual-tree applier and the base WPF styles, including controls generated after window load: 2px horizontal and 0px vertical for fields; 2px horizontal and 0px vertical for grid cells; 1px horizontal and 0px vertical for inline grid editors; 3px horizontal and 0px vertical for headers; 5px horizontal and 1px vertical for buttons. Paired form labels align to the field-facing edge in LTR and RTL; Options label-to-field spacing is 2px rather than 8px.
-- Grid rows and headers use compact minimum heights with automatic height enabled, so wrapped content can expand instead of being clipped. Inline grid editors inherit the grid font and row minimum. Multiline text fields retain their existing extra-line space and grow only when the selected font requires it.
-- The POS touch surfaces remain exempt from desktop compact scaling. RTL/LTR continues to come from the existing shell language-direction service; this change does not set a fixed flow direction.
-- **Microsoft comparison:** follows Fluent's centralized typography/metric-token principle and Excel's dense grid presentation. The current automated source audits are not a substitute for Windows DPI, keyboard, screen-reader, high-contrast and runtime text-clipping checks.
-- **ERP comparison:** Al Ameen v10 and Phenix v10 remain reference points for dense entry forms and compact schedules; ERPNext and Odoo remain reference points for user-level presentation preferences and responsive data views. This implementation does not claim functional parity with those products; only the measurable font/metric behavior is in scope here.
-- **Automated validation:** the focused Windows build completed with zero warnings and zero errors; all 14 compact scaling tests passed (0 failed, 0 skipped). SQLite and PostgreSQL parity checks also passed on the same code snapshot.
-- **Remaining repository gate:** the broader Windows CI is still blocked before compilation by the pre-existing screen-fit audit for CoaWin (declared minimum 1080x600 exceeds the audit cap 684x384). This file was not changed by the scaling work.
-- **POS workspace and scanner input:** both standalone and shell-launched POS windows now open maximized. POS geometry persistence is disabled so an old saved child-window size cannot override the cashier workspace. The barcode/name input uses 2-DIP horizontal padding, zero vertical padding and single-line text to prevent the visible value from being clipped. The screen-fit audit now asserts these POS rules. The focused Windows build on the POS code commit succeeded with 0 warnings, 0 errors and 40/40 tests; the full Windows workflow remains blocked earlier by the unrelated CoaWin 1080x600 screen-fit declaration.
-
-## Material directory hierarchy and group-prefixed numbering — 2026-12-05
-
-- The material directory now uses the material's `GroupCode` as its authoritative parent link. Group cards nest through `ParentCode`; material cards render as leaves under their assigned group. The older `Category` field remains a separate classification and is only a compatibility fallback when no group code is stored.
-- Creating a material from a selected group defaults the new card to that parent. Creating from a selected material uses that material's group parent.
-- New grouped material codes use the group code as the leading segment and a numeric suffix. Preview and transactional allocation use the same prefix for SQLite and PostgreSQL; save validates that the parent group belongs to the active company and that manually entered codes preserve the parent prefix.
-- Existing material codes are not rewritten when an existing material is moved between groups. This preserves references in posted documents, stock movements, barcodes and integrations; a dedicated controlled renumbering/migration operation would be required before changing established codes.
-- **Microsoft comparison:** the hierarchy follows the familiar parent/child tree model used in Microsoft management consoles and the predictable code-plus-description navigation pattern used in Microsoft Dynamics. Search keeps the matching group context visible rather than flattening the hierarchy.
-- **ERP comparison:** the parent group and child item model is aligned with the category/item browsing pattern found in Al Ameen v10, Phenix v10, ERPNext and Odoo. The implementation preserves separate product classification fields instead of overloading one field for both hierarchy and reporting.
-- **Validation:** source checks confirm GroupCode drives the tree, the selected parent flows into new material cards, and preview/save share the same group prefix. SQLite and PostgreSQL parity and the Windows build/test workflows are running for this revision. The broader Windows UI workflow remains subject to the existing CoaWin screen-fit gate.

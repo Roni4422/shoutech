@@ -16,8 +16,6 @@
                 <ResourceDictionary Source="/Themes/ShRibn.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <FlowDirection x:Key="AppFlowDirection">LeftToRight</FlowDirection>
-
 
             <!-- ============================================================
                  WINDOW CHROME

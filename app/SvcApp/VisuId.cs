@@ -117,19 +117,13 @@ namespace ShouTech.App.Services
         /// <summary>Form field and label font size (11).</summary>
         public static double FieldFontSize => ResolveMetric("FieldFontSize", 11);
 
-        /// <summary>MWin shell base font size (11).</summary>
+        /// <summary>ComWin/LogWin/MWin base font size (11).</summary>
         public static double StartupShellFontSize => ResolveMetric("StartupShellFontSize", 11);
 
-        /// <summary>MWin shell title font size (13).</summary>
+        /// <summary>ComWin/LogWin/MWin title font size (13).</summary>
         public static double StartupShellTitleFontSize => ResolveMetric("StartupShellTitleFontSize", 13);
 
-        /// <summary>ComWin/LogWin dialog base font size (13).</summary>
-        public static double StartupDialogFontSize => ResolveMetric("StartupDialogFontSize", 13);
-
-        /// <summary>ComWin/LogWin dialog title font size (16).</summary>
-        public static double StartupDialogTitleFontSize => ResolveMetric("StartupDialogTitleFontSize", 16);
-
-        /// <summary>Startup input fields share the 22px application field standard.</summary>
+        /// <summary>Standard startup-window input height (22).</summary>
         public static double StartupFieldHeight => ResolveMetric("StartupFieldHeight", 22);
 
         /// <summary>Standard minimum width of a command-bar button (88).</summary>
@@ -567,15 +561,7 @@ namespace ShouTech.App.Services
             // Options (any other stored value) still governs.
             // ComWin/LogWin/MWin name the startup token explicitly;
             // it carries the same 11pt base size.
-            if (IsStartupDialogWindow(window))
-            {
-                window.FontSize =
-                    FindResource(
-                        window,
-                        "StartupDialogFontSize",
-                        13d);
-            }
-            else if (prefSize > 0 && Math.Abs(prefSize - 13d) > 0.01)
+            if (prefSize > 0 && Math.Abs(prefSize - 13d) > 0.01)
             {
                 window.FontSize = prefSize;
             }
@@ -667,15 +653,17 @@ namespace ShouTech.App.Services
             window.Loaded += handler;
         }
 
-        private static bool IsStartupDialogWindow(Window window) =>
-            window.GetType().Name is "ComWin" or "LogWin" or "Lang";
-
         private static bool IsStartupShellWindow(Window window) =>
             window.GetType().Name is "ComWin" or "LogWin" or "MWin";
 
         private static void ApplyCompactFields(Window window)
         {
-            var startupFields = IsStartupDialogWindow(window);
+            // ComWin/LogWin fields are roomier by owner direction
+            // (2026-12-02): taller fields, 11pt text and wider
+            // inside padding, inside the same window sizes. MWin
+            // carries no form fields; its 11/13 scale is applied
+            // through the window font and ribbon heading styles.
+            var startupFields = window.GetType().Name is "ComWin" or "LogWin";
             var pending = new Stack<(DependencyObject Node, bool InsideDataGrid)>();
             pending.Push((window, false));
             while (pending.Count > 0)
@@ -697,12 +685,12 @@ namespace ShouTech.App.Services
                     var grandTotal = element.Style is not null &&
                         ReferenceEquals(element.Style, window.TryFindResource("VisuGrandTotalStyle"));
                     element.SetResourceReference(Control.FontSizeProperty,
-                        grandTotal ? "TitleFontSize" : startupFields ? "StartupDialogFontSize" : "FieldFontSize");
+                        grandTotal ? "TitleFontSize" : startupFields ? "StartupShellFontSize" : "FieldFontSize");
                     if (element is Control control)
                         control.Padding = startupFields
                             ? element is DatePicker
                                 ? new Thickness(8, 0, 2, 0)
-                                : new Thickness(10, 2, 10, 2)
+                                : new Thickness(8, 2, 8, 2)
                             : element is DatePicker
                                 ? new Thickness(3, 0, 1, 0)
                                 : new Thickness(3, 0, 3, 0);
@@ -711,8 +699,6 @@ namespace ShouTech.App.Services
                 for (var i = childCount - 1; i >= 0; i--)
                     pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
             }
-
-            UiScaleSvc.ApplyWindow(window);
         }
 
         // ============================================================
@@ -731,56 +717,23 @@ namespace ShouTech.App.Services
         // because it is the direction/alignment conflict itself.
         // ============================================================
 
-        private sealed class TextStartAlignmentConverter : IMultiValueConverter, IValueConverter
+        private sealed class TextStartAlignmentConverter : IValueConverter
         {
             public static readonly TextStartAlignmentConverter Instance = new();
 
-            public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-            {
-                var windowFlow = values.Length > 0 && values[0] is FlowDirection wf
-                    ? wf : FlowDirection.LeftToRight;
-                var elementFlow = values.Length > 1 && values[1] is FlowDirection ef
-                    ? ef : windowFlow;
-
-                // If an element keeps LTR coordinates inside an RTL window,
-                // start-side visual alignment on screen is TextAlignment.Right.
-                // Otherwise WPF already mirrors Left to visual RIGHT under RTL.
-                return windowFlow == FlowDirection.RightToLeft && elementFlow == FlowDirection.LeftToRight
-                    ? TextAlignment.Right
-                    : TextAlignment.Left;
-            }
-
-            public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
-                throw new NotSupportedException();
-
             public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-                TextAlignment.Left;
+                value is FlowDirection.RightToLeft ? TextAlignment.Right : TextAlignment.Left;
 
             public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
                 throw new NotSupportedException();
         }
 
-        private sealed class ContentStartAlignmentConverter : IMultiValueConverter, IValueConverter
+        private sealed class ContentStartAlignmentConverter : IValueConverter
         {
             public static readonly ContentStartAlignmentConverter Instance = new();
 
-            public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-            {
-                var windowFlow = values.Length > 0 && values[0] is FlowDirection wf
-                    ? wf : FlowDirection.LeftToRight;
-                var elementFlow = values.Length > 1 && values[1] is FlowDirection ef
-                    ? ef : windowFlow;
-
-                return windowFlow == FlowDirection.RightToLeft && elementFlow == FlowDirection.LeftToRight
-                    ? HorizontalAlignment.Right
-                    : HorizontalAlignment.Left;
-            }
-
-            public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
-                throw new NotSupportedException();
-
             public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-                HorizontalAlignment.Left;
+                value is FlowDirection.RightToLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
 
             public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
                 throw new NotSupportedException();
@@ -793,7 +746,10 @@ namespace ShouTech.App.Services
             // Traverse BOTH trees: the visual tree alone misses
             // collapsed panels, not-yet-realized tab content and
             // code-built logical children, which is how an RTL window
-            // kept LTR-aligned text in surfaces the pass never reached.
+            // kept LTR-aligned text in surfaces the pass never reached
+            // (owner report, 2026-12-04). DataGrid descendants are
+            // included now; numeric Right alignment inside schedules
+            // is preserved by ShouldBindStartAlignment.
             var visited = new HashSet<DependencyObject>();
             var pending = new Stack<(DependencyObject Node, bool InsideDataGrid)>();
             pending.Push((window, false));
@@ -881,22 +837,24 @@ namespace ShouTech.App.Services
         {
             if (!ShouldBindStartAlignment(element, property, window, insideDataGrid))
                 return;
-
-            var multi = new MultiBinding { Converter = TextStartAlignmentConverter.Instance };
-            multi.Bindings.Add(new Binding(nameof(FrameworkElement.FlowDirection)) { Source = window });
-            multi.Bindings.Add(new Binding(nameof(FrameworkElement.FlowDirection)) { Source = element });
-            element.SetBinding(property, multi);
+            element.SetBinding(property,
+                new Binding(nameof(FrameworkElement.FlowDirection))
+                {
+                    Source = window,
+                    Converter = TextStartAlignmentConverter.Instance
+                });
         }
 
         private static void BindStartContentAlignment(FrameworkElement element, Window window, bool insideDataGrid)
         {
             if (!ShouldBindStartAlignment(element, Control.HorizontalContentAlignmentProperty, window, insideDataGrid))
                 return;
-
-            var multi = new MultiBinding { Converter = ContentStartAlignmentConverter.Instance };
-            multi.Bindings.Add(new Binding(nameof(FrameworkElement.FlowDirection)) { Source = window });
-            multi.Bindings.Add(new Binding(nameof(FrameworkElement.FlowDirection)) { Source = element });
-            element.SetBinding(Control.HorizontalContentAlignmentProperty, multi);
+            element.SetBinding(Control.HorizontalContentAlignmentProperty,
+                new Binding(nameof(FrameworkElement.FlowDirection))
+                {
+                    Source = window,
+                    Converter = ContentStartAlignmentConverter.Instance
+                });
         }
 
         private static void StretchItemContent(FrameworkElement element)
@@ -909,45 +867,36 @@ namespace ShouTech.App.Services
 
         private static bool ShouldBindStartAlignment(FrameworkElement element, DependencyProperty property, Window window, bool insideDataGrid)
         {
-            if (string.Equals(window.GetType().Name, "CalcW", StringComparison.Ordinal))
-                return false;
-
-            if (element.Name is "WindowChromeTitleText" or "PART_WindowTitle")
-                return false;
-
-            if (LangDirSv.GetPreserveLtr(element))
+            // Direction-neutral content (codes, Latin names, barcodes)
+            // keeps its LTR reading order through the one sanctioned
+            // bundle; everything else follows the window direction.
+            if (FlowAlign.GetLtrContent(element))
                 return false;
 
             var value = element.GetValue(property);
             if (value is TextAlignment.Center or HorizontalAlignment.Center or HorizontalAlignment.Stretch)
                 return false;
 
-            // Direction-neutral numeric cells inside a DataGrid keep their
-            // centered/right schedule alignment via FlowAlign.LtrContent.
-            if (insideDataGrid && FlowAlign.GetLtrContent(element))
-                return false;
-
-            // Schedule numbers stay non-start-aligned in both directions.
+            // Schedule numbers stay right-aligned in both directions;
+            // only a Left value inside a schedule is a conflict.
             if (insideDataGrid && value is TextAlignment.Right or HorizontalAlignment.Right)
                 return false;
 
             var source = DependencyPropertyHelper.GetValueSource(element, property);
             if (source.BaseValueSource == BaseValueSource.Local)
             {
-                // Under RTL, a local Right value on an RTL-flowing element
-                // double-mirrors onto the visual LEFT edge, and a local Left
-                // value on an LTR-content element stays on the visual LEFT edge.
-                // Rebind both to reading-start (visual RIGHT in Arabic).
-                if (window.FlowDirection == FlowDirection.RightToLeft)
-                {
-                    return element.FlowDirection == FlowDirection.LeftToRight
-                        ? value is TextAlignment.Left or HorizontalAlignment.Left
-                        : value is TextAlignment.Right or HorizontalAlignment.Right;
-                }
-
-                return false;
+                // A local Left value in an RTL window is exactly the
+                // direction/alignment conflict: the window mirrors but
+                // the text stays LTR. Rebind it to the live direction.
+                // Centered record numbers and LTR-content fields were
+                // excluded above; other local values are deliberate.
+                return window.FlowDirection == FlowDirection.RightToLeft &&
+                       value is TextAlignment.Left or HorizontalAlignment.Left;
             }
 
+            // Numeric/end alignment is deliberate in LTR (amounts and
+            // totals stay right); in RTL start alignment is Right, so
+            // binding there changes nothing.
             if (window.FlowDirection != FlowDirection.RightToLeft &&
                 value is TextAlignment.Right or HorizontalAlignment.Right)
                 return false;

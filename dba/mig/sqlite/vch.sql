@@ -139,7 +139,7 @@ CREATE TABLE IF NOT EXISTS document_reversals (
     status TEXT NOT NULL,
     UNIQUE (company_id, original_doc_kind, original_doc_id)
 );
--- @shoutech-migration 023_invoice_header_fields_sqlite.sql 6DC8E7AD154351807D875EB5E7D910F11E4BB45039B953467371E4141BD48369 877ACB1C17984746CF2FBC1D873C54876D26456126147E3E9A79B53566B83B22 877ACB1C17984746CF2FBC1D873C54876D26456126147E3E9A79B53566B83B22 877ACB1C17984746CF2FBC1D873C54876D26456126147E3E9A79B53566B83B22
+-- @shoutech-migration 023_invoice_header_fields_sqlite.sql 6DC8E7AD154351807D875EB5E7D910F11E4BB45039B953467371E4141BD48369 877ACB1C17984746CF2FBC1D873C54876D26456126147E3E9A79B53566B83B22 877ACB1C17984746CF2FBC1D873C54876D26456126147E3E9A79B53566B83B22 B6EF861511683A7F9F8E84179A8F91C078C0EF49CD0A1EA5169932816ED00AEC BAE40832907964B6A73422C0628D89B1116248F01BF45A660E995C14BC68083E 877ACB1C17984746CF2FBC1D873C54876D26456126147E3E9A79B53566B83B22
 -- Migration 023 (SQLite): expand commercial invoice headers for Phenix-parity fields.
 -- Adds payment method, accounts, cost centre, sales rep, reference fields,
 -- extra amount, and ensures paid/discount are usable on save.
@@ -507,7 +507,7 @@ CREATE INDEX IF NOT EXISTS ix_payment_allocation_reversal_audit_payment
     ON payment_allocation_reversal_audit(company_id, payment_ledger_id);
 CREATE INDEX IF NOT EXISTS ix_payment_allocation_reversal_audit_document
     ON payment_allocation_reversal_audit(company_id, doc_table, doc_id);
--- @shoutech-migration 103_sre_receipts_audit_recon.sql 9D4F47A7747237C72178FE75C5A50055899491C6A59AA3E6B988E303FB7CAE32 FD0B8C6B45F3956B5B8DB29DE8D68E0BC4B05966342101EEEF5F91E4FC611F4A FD0B8C6B45F3956B5B8DB29DE8D68E0BC4B05966342101EEEF5F91E4FC611F4A FD0B8C6B45F3956B5B8DB29DE8D68E0BC4B05966342101EEEF5F91E4FC611F4A
+-- @shoutech-migration 103_sre_receipts_audit_recon.sql 8EC841B8AE177D33393ED7FE37188A761884C8A9887705B3DC160BF3798C5833 A99064E8E107CDB164D9A8FEB3BFA16DCA3A72D6337492636A9CB8F5C7FECDFD A99064E8E107CDB164D9A8FEB3BFA16DCA3A72D6337492636A9CB8F5C7FECDFD A99064E8E107CDB164D9A8FEB3BFA16DCA3A72D6337492636A9CB8F5C7FECDFD
 -- ============================================================================
 -- 103 - Receipts completion: settlement discounts, cross-currency allocation
 -- with realized FX, unified document events + denied-access logging (SQLite).
@@ -582,13 +582,13 @@ CREATE INDEX IF NOT EXISTS ix_sau_document_events_company_type
     ON sau_document_events(company_id, event_type, created_at);
 
 -- ---- Permission: SALES.SETTLEMENT.DISCOUNT (sensitive) -----------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.SETTLEMENT.DISCOUNT','Sales Settlement - Discount','SALES','SETTLEMENT','DISCOUNT','تسوية المبيعات - خصم تسوية','Sales Settlement - Discount','Grant a settlement (early-payment) discount while allocating a receipt or payment (sales spec section 7, migration 103)',401,1);
-UPDATE permissions SET group_code='SALES',feature_code='SETTLEMENT',operation_code='DISCOUNT',name='تسوية المبيعات - خصم تسوية',name_en='Sales Settlement - Discount',display_order=401,is_sensitive=1 WHERE permission_code='SALES.SETTLEMENT.DISCOUNT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.SETTLEMENT.DISCOUNT','Sales Settlement - Discount','SALES','SETTLEMENT','DISCOUNT','تسوية المبيعات - خصم تسوية','Sales Settlement - Discount','Grant a settlement (early-payment) discount while allocating a receipt or payment (sales spec section 7, migration 103)',401,1);
+UPDATE permissions SET group_code='SALES',feature_code='SETTLEMENT',operation_code='DISCOUNT',name_ar='تسوية المبيعات - خصم تسوية',name_en='Sales Settlement - Discount',display_order=401,is_sensitive=1 WHERE permission_code='SALES.SETTLEMENT.DISCOUNT';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('SALES.SETTLEMENT.DISCOUNT');
--- @shoutech-migration 110_supplier_advances.sql 31D44B9ADC508BF2159208111581FE1AA51EADE22550248DFA22DC89B669E14B 2774DF7B8BD6F882245EA36B366CCE7FE8D22FD2E1FBCF6EB85C28BAA6B2B6B4 2774DF7B8BD6F882245EA36B366CCE7FE8D22FD2E1FBCF6EB85C28BAA6B2B6B4 2774DF7B8BD6F882245EA36B366CCE7FE8D22FD2E1FBCF6EB85C28BAA6B2B6B4
+-- @shoutech-migration 110_supplier_advances.sql 00B2088129055EB9C2D5A4BEC1D3DB3475213564C1055D83B644BA8F7C3F912D 6ED18E21749E3FDFBADDCF741FCB84A91E59F8D926A262AC8166F9D7CB950EEC 6ED18E21749E3FDFBADDCF741FCB84A91E59F8D926A262AC8166F9D7CB950EEC 6ED18E21749E3FDFBADDCF741FCB84A91E59F8D926A262AC8166F9D7CB950EEC
 -- 110 - Supplier advances (SQLite): a PAY- cash voucher may be flagged as
 -- an advance against one purchase order; the advance posts to the new
 -- Advances to Suppliers account (1215) instead of AP control (2201), and
@@ -633,7 +633,7 @@ CREATE INDEX IF NOT EXISTS ix_payment_allocations_advance_po
 -- id is not required on SQLite; the random GUID form matches
 -- migration 059.
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name, account_type,
+    (account_id, company_id, account_code, account_name, name_ar, account_type,
      parent_account_id, is_postable, is_active, is_deleted)
 SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
        substr(lower(hex(randomblob(2))), 2) || '-a' ||

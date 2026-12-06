@@ -21,21 +21,37 @@ namespace ShouTech.App.Views;
 /// </summary>
 internal static class F2Ui
 {
+    public static readonly Style RightAlignStyle = new(typeof(TextBlock))
+    {
+        Setters = { new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right) }
+    };
+
     public static readonly Style CenterAlignStyle = new(typeof(TextBlock))
     {
         Setters = { new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center) }
     };
 
-    /// <summary>Start-side text alignment that mirrors with the inherited
-    /// FlowDirection: Left inside WPF means reading-start (visual left in
-    /// LTR, visual right in RTL). Numeric columns use CenterAlignStyle
-    /// so numbers stay centered in tables.</summary>
+    /// <summary>Start-side text alignment that mirrors with the window:
+    /// left in LTR languages, right in Arabic. Text columns use this so
+    /// cell text hugs the reading-start edge in both directions;
+    /// numeric columns keep RightAlignStyle (numbers align right in
+    /// both directions by ERP convention).</summary>
     public static readonly Style StartAlignStyle = CreateStartAlignStyle();
 
     private static Style CreateStartAlignStyle()
     {
         var style = new Style(typeof(TextBlock));
         style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Left));
+        var rtl = new DataTrigger
+        {
+            Binding = new Binding(nameof(FrameworkElement.FlowDirection))
+            {
+                RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(Window), 1)
+            },
+            Value = FlowDirection.RightToLeft
+        };
+        rtl.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+        style.Triggers.Add(rtl);
         return style;
     }
 
@@ -63,7 +79,9 @@ internal static class F2Ui
             Binding = new Binding(path),
             Width = new DataGridLength(width)
         };
-        if (numeric || center)
+        if (numeric)
+            column.ElementStyle = RightAlignStyle;
+        else if (center)
             column.ElementStyle = CenterAlignStyle;
         else
             column.ElementStyle = StartAlignStyle;
@@ -103,7 +121,7 @@ internal static class F2Ui
         {
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 2)
+            Margin = new Thickness(0, 0, 8, 8)
         };
         label.SetResourceReference(FrameworkElement.StyleProperty, "VisuTextBlockLabelStyle");
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
@@ -125,7 +143,7 @@ internal static class F2Ui
     private static void PlaceControl(Grid grid, int row, int pair, Control control, int spanPairs)
     {
         ApplyFieldStyle(control);
-        control.Margin = new Thickness(0, 0, 0, 2);
+        control.Margin = new Thickness(0, 0, 12, 8);
         if (control is CheckBox or RadioButton)
             control.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetRow(control, row);
@@ -251,7 +269,7 @@ internal static class F2Ui
 /// (replacing the HorizontalAlignment="Right"/"Left" attribute).
 ///
 /// Content alignment is deliberately NOT covered here: numeric grid
-/// columns stay center-aligned in both directions (F2Ui.CenterAlignStyle)
+/// columns stay right-aligned in both directions (F2Ui.RightAlignStyle)
 /// and styled text controls follow the application alignment resources
 /// (LangDirSv.UpdateApplicationAlignmentResources).
 /// </summary>
@@ -260,11 +278,8 @@ public static class FlowAlign
     private sealed class EndConverter : IValueConverter
     {
         public static readonly EndConverter Instance = new();
-        // Inside an element inheriting FlowDirection, WPF mirrors HorizontalAlignment
-        // automatically: Right always places the cluster at layout END (visual right
-        // in LTR, visual left in RTL).
         public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-            => HorizontalAlignment.Right;
+            => value is FlowDirection.RightToLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
             => throw new NotSupportedException();
     }
@@ -272,11 +287,8 @@ public static class FlowAlign
     private sealed class StartConverter : IValueConverter
     {
         public static readonly StartConverter Instance = new();
-        // Inside an element inheriting FlowDirection, WPF mirrors HorizontalAlignment
-        // automatically: Left always places the element at layout START (visual left
-        // in LTR, visual right in RTL).
         public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-            => HorizontalAlignment.Left;
+            => value is FlowDirection.RightToLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
             => throw new NotSupportedException();
     }

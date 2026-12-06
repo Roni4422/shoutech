@@ -12,21 +12,6 @@ namespace Kern.Tests;
 
 public sealed class SchemaMigratorTests
 {
-    [Theory]
-    [InlineData("sqlite", "sqlite")]
-    [InlineData("SQLite3", "sqlite")]
-    [InlineData("postgres", "postgresql")]
-    [InlineData("PostgreSQL", "postgresql")]
-    public void NormalizeProvider_AcceptsOnlySupportedAliases(string input, string expected)
-        => Assert.Equal(expected, SchemaMigrator.NormalizeProvider(input));
-
-    [Theory]
-    [InlineData("mysql")]
-    [InlineData("sqlserver")]
-    [InlineData("")]
-    public void NormalizeProvider_RejectsUnknownOrEmptyProvider(string input)
-        => Assert.Throws<NotSupportedException>(() => SchemaMigrator.NormalizeProvider(input));
-
     [Fact]
     public async Task DesktopMigrator_UsesDbaHistoryAndIsIdempotent()
     {

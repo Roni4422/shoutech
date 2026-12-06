@@ -1,4 +1,4 @@
-// ========================================================================
+﻿// ========================================================================
 // FILE: Services/Company.cs
 // PROJECT: SHOUTECH ERP — Company registry & creation
 // Merged: CoModels + CoLocalStore + CoRegSvc + CoCreateSvc
@@ -31,7 +31,7 @@ namespace ShouTech.App.Services
     // ========== CoModels.cs ==========
 public sealed class NewCoReq
     {
-        public string CompanyName { get; set; } = string.Empty;
+        public string CompanyNameAr { get; set; } = string.Empty;
         public string CompanyNameEn { get; set; } = string.Empty;
         public string TaxNumber { get; set; } = string.Empty;
         public string License { get; set; } = string.Empty;
@@ -88,7 +88,7 @@ public sealed class NewCoReq
         /// <summary>Catalog error code (AUTH-2xxx) when creation is refused.</summary>
         public string? ErrorCode { get; init; }
         public string CompanyCode { get; init; } = string.Empty;
-        public string CompanyName { get; init; } = string.Empty;
+        public string CompanyNameAr { get; init; } = string.Empty;
         public bool SavedToDatabase { get; init; }
         public bool SavedLocally { get; init; }
     }
@@ -1507,43 +1507,13 @@ public static class CoLocalStore
             if (profile == null || string.IsNullOrWhiteSpace(profile.Code))
                 return false;
 
-            // Load the authoritative local company record before any write.
-            // Changing the provider is a data migration and must go through
-            // StDbConv; editing a profile must never redirect this company to
-            // another engine or silently point it at the active company.
+            var dbOk = await TryUpdateInDatabaseAsync(profile);
+
+            // Always persist metadata to local index for offline / registry views.
             var existingList = await CoLocalStore.LoadAllAsync();
             var existing = existingList.FirstOrDefault(c =>
                 string.Equals(c.Code, profile.Code, StringComparison.OrdinalIgnoreCase));
 
-            if (existing != null)
-            {
-                string currentProvider;
-                string requestedProvider;
-                try
-                {
-                    currentProvider = SchemaMigrator.NormalizeProvider(existing.DatabaseProvider);
-                    requestedProvider = SchemaMigrator.NormalizeProvider(profile.DatabaseProvider);
-                }
-                catch (Exception providerEx)
-                {
-                    AppHost.Logging.LogWarning(
-                        "CoRegSvc",
-                        $"Code=APP-3007; Operation=UpdateCompanyProfile; Detail=InvalidProvider; Error={providerEx.GetType().Name}");
-                    return false;
-                }
-
-                if (!string.Equals(currentProvider, requestedProvider, StringComparison.OrdinalIgnoreCase))
-                {
-                    AppHost.Logging.LogWarning(
-                        "CoRegSvc",
-                        $"Code=APP-3008; Operation=UpdateCompanyProfile; Company={existing.Code}; Detail=ProviderChangeRequiresStDbConv");
-                    return false;
-                }
-            }
-
-            var dbOk = await TryUpdateInDatabaseAsync(profile);
-
-            // Always persist metadata to local index for offline / registry views.
             if (existing != null)
             {
                 existing.CompanyId = profile.CompanyId;
@@ -1609,7 +1579,10 @@ public static class CoLocalStore
                         DatabaseRuntime.NormalizeSqliteConnectionString(profile.DbPath.Trim()),
                     "postgresql" when PgConn.BuildRecordConnectionString(profile) is { } pgCs =>
                         pgCs,
-                    _ => string.Empty
+                    "postgresql" when !string.IsNullOrWhiteSpace(profile.DbPath) &&
+                                      profile.DbPath.Contains('=', StringComparison.Ordinal) =>
+                        profile.DbPath.Trim(),
+                    _ => ResolveConnectionString()
                 };
                 if (string.IsNullOrWhiteSpace(connectionString))
                 {
@@ -1682,7 +1655,7 @@ public static class CoLocalStore
         {
             await using var cmd = new SqliteCommand("""
                 UPDATE companies SET
-                    company_name_ar = @name,
+                    company_name_ar = @nameAr,
                     company_name_en = @nameEn,
                     email = @email,
                     phone = @phone,
@@ -1715,7 +1688,7 @@ public static class CoLocalStore
                      currency_code, language_code, decimal_places, calendar_type,
                      number_grouping, coa_template_code)
                 VALUES
-                    (@id, @code, @name, @nameEn, @email, @phone, @mobile,
+                    (@id, @code, @nameAr, @nameEn, @email, @phone, @mobile,
                      @address, @address2, @city, @country, @license, @tax, @website,
                      @notes, @currency, @language, @decimals, @calendar, @grouping, @coa)
                 ON CONFLICT(company_code) DO NOTHING
@@ -1732,7 +1705,7 @@ public static class CoLocalStore
 
         private static void BindCompanyProfileSqlite(SqliteCommand cmd, StoredCoRec profile)
         {
-            cmd.Parameters.AddWithValue("@name", profile.Name ?? "");
+            cmd.Parameters.AddWithValue("@nameAr", profile.Name ?? "");
             cmd.Parameters.AddWithValue("@nameEn", profile.NameEn ?? profile.Name ?? "");
             cmd.Parameters.AddWithValue("@email", (object?)profile.Email ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@phone", (object?)profile.Phone ?? DBNull.Value);
@@ -1759,7 +1732,7 @@ public static class CoLocalStore
         {
             await using var cmd = new NpgsqlCommand("""
                 UPDATE public.companies SET
-                    company_name_ar = @name,
+                    company_name_ar = @nameAr,
                     company_name_en = @nameEn,
                     email = @email,
                     phone = @phone,
@@ -1792,7 +1765,7 @@ public static class CoLocalStore
                      currency_code, language_code, decimal_places, calendar_type,
                      number_grouping, coa_template_code)
                 VALUES
-                    (@id, @code, @name, @nameEn, @email, @phone, @mobile,
+                    (@id, @code, @nameAr, @nameEn, @email, @phone, @mobile,
                      @address, @address2, @city, @country, @license, @tax, @website,
                      @notes, @currency, @language, @decimals, @calendar, @grouping, @coa)
                 ON CONFLICT(company_code) DO NOTHING
@@ -1809,7 +1782,7 @@ public static class CoLocalStore
 
         private static void BindCompanyProfilePostgreSql(NpgsqlCommand cmd, StoredCoRec profile)
         {
-            cmd.Parameters.AddWithValue("name", profile.Name ?? "");
+            cmd.Parameters.AddWithValue("nameAr", profile.Name ?? "");
             cmd.Parameters.AddWithValue("nameEn", profile.NameEn ?? profile.Name ?? "");
             cmd.Parameters.AddWithValue("email", (object?)profile.Email ?? DBNull.Value);
             cmd.Parameters.AddWithValue("phone", (object?)profile.Phone ?? DBNull.Value);
@@ -2122,23 +2095,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 : request.AdminFullName;
 
             // Provider-specific schema: apply all dba/mig scripts before inserting company data.
-            string provider;
-            try
-            {
-                provider = SchemaMigrator.NormalizeProvider(request.DatabaseProvider);
-            }
-            catch (Exception providerEx) when (providerEx is ArgumentException or NotSupportedException)
-            {
-                return new CoCreateResult
-                {
-                    Success = false,
-                    Message = "Select a supported database provider (SQLite or PostgreSQL).",
-                    ErrorCode = ErrorCodes.UnsupportedDatabaseProvider,
-                    CompanyCode = string.Empty,
-                    SavedToDatabase = false,
-                    SavedLocally = false
-                };
-            }
+            var provider = SchemaMigrator.NormalizeProvider(
+                string.IsNullOrWhiteSpace(request.DatabaseProvider)
+                    ? DatabaseRuntime.GetProvider()
+                    : request.DatabaseProvider);
 
             if (provider == "postgresql" && request.PgBundled)
             {
@@ -2165,24 +2125,47 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 request.PgPassword = vendorPassword;
             }
 
-            // Resolve only the target explicitly selected in this wizard.
-            // Never borrow the active company's connection or process-wide defaults.
-            string migrateCs;
-            try
+            // Resolve connection for the selected provider (inline to avoid missing-helper build breaks).
+            string? migrateCs;
+            if (provider == "sqlite")
             {
-                migrateCs = ResolveCreateConnectionString(request, provider);
+                migrateCs = !string.IsNullOrWhiteSpace(request.DbPath)
+                    ? DatabaseRuntime.NormalizeSqliteConnectionString(request.DbPath.Trim())
+                    : ResolveConnectionString();
             }
-            catch (AppError dbTargetError)
+            else if (PgConn.HasSettings(request.PgHost, request.PgPort, request.PgDatabase, request.PgUsername))
             {
-                AppHost.Errors.Report(dbTargetError.Code, dbTargetError, "Company.CreateAsync.ResolveDatabaseTarget");
+                // Wizard-chosen PostgreSQL settings (page 2): the company
+                // carries its own server connection, never a borrowed one.
+                migrateCs = PgConn.BuildConnectionString(
+                    request.PgHost, request.PgPort, request.PgDatabase,
+                    request.PgUsername, request.PgPassword);
+            }
+            else if (!string.IsNullOrWhiteSpace(request.DbPath) &&
+                     request.DbPath.Contains('=', StringComparison.Ordinal))
+            {
+                migrateCs = request.DbPath.Trim();
+            }
+            else
+            {
                 return new CoCreateResult
                 {
                     Success = false,
-                    Message = dbTargetError.Message,
-                    ErrorCode = dbTargetError.Code,
+                    Message = "PostgreSQL settings are incomplete.",
+                    ErrorCode = ErrorCodes.PostgresSettingsRequired,
                     CompanyCode = string.Empty,
                     SavedToDatabase = false,
                     SavedLocally = false
+                };
+            }
+
+            if (string.IsNullOrWhiteSpace(migrateCs))
+            {
+                return new CoCreateResult
+                {
+                    Success = false,
+                    Message = "Company database connection is not configured for schema creation.",
+                    CompanyCode = string.Empty
                 };
             }
 
@@ -2284,7 +2267,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             {
                 CompanyId = companyId,
                 Code = code,
-                Name = request.CompanyName.Trim(),
+                Name = request.CompanyNameAr.Trim(),
                 NameEn = request.CompanyNameEn.Trim(),
                 TaxNumber = request.TaxNumber.Trim(),
                 TaxCountryCode = request.EnableTaxSystem
@@ -2327,7 +2310,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 PgPasswordProtected = pgProtected,
                 PgBundled = provider == "postgresql" && request.PgBundled,
                 BackupPath = request.BackupPath.Trim(),
-                AltDbPath = provider == "sqlite" ? request.AltDbPath.Trim() : string.Empty,
+                AltDbPath = request.AltDbPath.Trim(),
                 AltBackupPath = request.AltBackupPath.Trim(),
                 AutoBackup = request.AutoBackup,
                 BackupSchedule = request.BackupSchedule.Trim(),
@@ -2362,16 +2345,12 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
             var savedToDb = await TrySaveToDatabaseAsync(record, request, template);
 
-            // A local registry entry without its selected provider database is
-            // not a company. Refuse registration instead of leaving a ghost
-            // company that appears selectable but has no authoritative store.
-            if (!savedToDb)
+            if (record.TaxEnabled && !savedToDb)
             {
                 return new CoCreateResult
                 {
                     Success = false,
-                    Message = "The selected company database could not be initialized or saved. The company was not registered.",
-                    ErrorCode = ErrorCodes.DatabaseConnectionFailed,
+                    Message = "The company database could not persist the requested tax activation. The company was not registered.",
                     CompanyCode = string.Empty,
                     SavedToDatabase = false,
                     SavedLocally = false
@@ -2383,22 +2362,6 @@ public sealed class CoCreateSvc : ICoCreateSvc
             {
                 await CoLocalStore.SaveCompanyAsync(record);
                 savedLocally = true;
-
-                // Remember only the company code and provider in user preferences.
-                // PostgreSQL endpoints and credentials remain in the protected
-                // company registry; passwords are never copied into preferences.
-                try
-                {
-                    var preferences = UsrPref.Load();
-                    preferences.SetCompanyDatabasePreference(record.Code, record.DatabaseProvider);
-                    preferences.Save();
-                }
-                catch (Exception preferenceEx)
-                {
-                    AppHost.Logging.LogWarning(
-                        "CoCreateSvc",
-                        $"Code=APP-3006; Operation=SaveCompanyDatabasePreference; Detail={preferenceEx.GetType().Name}");
-                }
             }
             catch (Exception localEx)
             {
@@ -2447,7 +2410,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             {
                 Success = success,
                 CompanyCode = success ? code : string.Empty,
-                CompanyName = record.Name,
+                CompanyNameAr = record.Name,
                 SavedToDatabase = savedToDb,
                 SavedLocally = savedLocally,
                 Message = message
@@ -2497,21 +2460,30 @@ public sealed class CoCreateSvc : ICoCreateSvc
 					   warehouse_name_ar, warehouse_name_en,
 					   is_default, is_active, is_deleted, created_at)
 					VALUES
-					  ($c, 0, 1, $name, 'Main', 1, 1, 0, CURRENT_TIMESTAMP);";
+					  ($c, 0, 1, $nameAr, 'Main', 1, 1, 0, CURRENT_TIMESTAMP);";
 
 				ins.Parameters.AddWithValue("$c", companyId);
-				ins.Parameters.AddWithValue("$name", name);
+				ins.Parameters.AddWithValue("$nameAr", name);
 
 				await ins.ExecuteNonQueryAsync();
 			}
 		}
 
-        private static Task<string> ResolveCompanyCodeAsync()
+        private static async Task<string> ResolveCompanyCodeAsync()
         {
-            // Company codes belong to the installation's protected company
-            // registry. Do not query the currently active company's database
-            // while creating a different company with another provider.
-            return CoLocalStore.GenerateNextCodeAsync();
+            var localCode = await CoLocalStore.GenerateNextCodeAsync();
+            var dbCode = await TryGenerateDbCodeAsync();
+
+            if (string.IsNullOrWhiteSpace(dbCode))
+                return localCode;
+
+            if (int.TryParse(localCode, out var localNum) &&
+                int.TryParse(dbCode, out var dbNum))
+            {
+                return Math.Max(localNum, dbNum).ToString("000", CultureInfo.InvariantCulture);
+            }
+
+            return dbCode;
         }
 
         private static async Task<string?> TryGenerateDbCodeAsync()
@@ -2951,14 +2923,14 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 {
                     await ExecuteSqliteAsync(connection, transaction, """
                         INSERT INTO chart_of_accounts
-                            (account_id, company_id, account_code, account_name, name, account_type,
+                            (account_id, company_id, account_code, account_name, name_ar, account_type,
                              parent_account_id, is_postable, is_active, is_deleted,
                              risk, cost_center_mode)
-                        VALUES (@id, @company, @code, @nameEn, @name, @type,
+                        VALUES (@id, @company, @code, @nameEn, @nameAr, @type,
                                 NULL, @postable, 1, 0, 'Low', 'Unspecified')
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
-                        ("code", row.Code), ("name", row.Name), ("nameEn", row.NameEn),
+                        ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
                         ("type", AccRepo.AccountTypeForCode(row.Code)),
                         ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
                 }
@@ -2989,7 +2961,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// 'Summary') the application reads. Duplicate template codes are
         /// seeded once.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string Name, string NameEn, string PostingMode)>
+        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3000,7 +2972,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     codeById[account.Id] = code;
             }
 
-            var rows = new List<(string Code, string? ParentCode, string Name, string NameEn, string PostingMode)>();
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
@@ -3016,10 +2988,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
                 var nameEn = TemplateAccountName(account, "en")
                              ?? TemplateAccountName(account, "ar") ?? code;
-                var name = TemplateAccountName(account, "ar")
+                var nameAr = TemplateAccountName(account, "ar")
                              ?? TemplateAccountName(account, "en") ?? code;
 
-                rows.Add((code, parentCode, name, nameEn,
+                rows.Add((code, parentCode, nameAr, nameEn,
                     account.Posting ? "Postable" : "Summary"));
             }
 
@@ -3051,10 +3023,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
             const string insertAccount = """
                 INSERT INTO public.chart_of_accounts
-                    (account_id, company_id, account_code, account_name, name, account_type,
+                    (account_id, company_id, account_code, account_name, name_ar, account_type,
                      parent_account_id, is_postable, is_active, is_deleted,
                      risk, cost_center_mode)
-                VALUES (@Id, @Company, @Code, @NameEn, @Name, @Type,
+                VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type,
                         NULL, @Postable, TRUE, FALSE, 'Low', 'Unspecified')
                 ON CONFLICT (company_id, account_code) DO NOTHING;
                 """;
@@ -3065,7 +3037,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 cmd.Parameters.Add("@Id", NpgsqlDbType.Uuid).Value = idByCode[row.Code];
                 cmd.Parameters.Add("@Company", NpgsqlDbType.Uuid).Value = record.CompanyId;
                 cmd.Parameters.Add("@Code", NpgsqlDbType.Varchar).Value = row.Code;
-                cmd.Parameters.Add("@Name", NpgsqlDbType.Varchar).Value = row.Name;
+                cmd.Parameters.Add("@NameAr", NpgsqlDbType.Varchar).Value = row.NameAr;
                 cmd.Parameters.Add("@NameEn", NpgsqlDbType.Varchar).Value = row.NameEn;
                 cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = AccRepo.AccountTypeForCode(row.Code);
                 cmd.Parameters.Add("@Postable", NpgsqlDbType.Boolean).Value =
@@ -3168,59 +3140,25 @@ public sealed class CoCreateSvc : ICoCreateSvc
         private static object NullIfEmpty(string value)
             => string.IsNullOrWhiteSpace(value) ? DBNull.Value : value.Trim();
 
-        public static string ResolveCreateConnectionString(NewCoReq request, string provider)
+        private static string? ResolveCreateConnectionString(NewCoReq request, string provider)
         {
-            ArgumentNullException.ThrowIfNull(request);
-            var selected = SchemaMigrator.NormalizeProvider(provider);
-
-            if (selected == "sqlite")
+            if (provider == "sqlite")
             {
-                if (string.IsNullOrWhiteSpace(request.DbPath))
-                    throw new AppError(ErrorCodes.CompanyDatabasePathMissing,
-                        "A dedicated SQLite database path is required for this company.");
-
-                try
-                {
-                    return DatabaseRuntime.PrepareConnectionString(request.DbPath.Trim(), "SQLite")
-                        ?? throw new AppError(ErrorCodes.CompanyDatabasePathMissing,
-                            "A dedicated SQLite database path is required for this company.");
-                }
-                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-                {
-                    throw new AppError(ErrorCodes.CompanyDatabasePathMissing,
-                        "The selected SQLite target is not a valid SQLite database path.", ex);
-                }
+                if (!string.IsNullOrWhiteSpace(request.DbPath))
+                    return DatabaseRuntime.NormalizeSqliteConnectionString(request.DbPath.Trim());
+                return ResolveConnectionString();
             }
 
-            string connectionString;
             if (PgConn.HasSettings(request.PgHost, request.PgPort, request.PgDatabase, request.PgUsername))
-            {
-                connectionString = PgConn.BuildConnectionString(
+                return PgConn.BuildConnectionString(
                     request.PgHost, request.PgPort, request.PgDatabase,
                     request.PgUsername, request.PgPassword);
-            }
-            else if (!string.IsNullOrWhiteSpace(request.DbPath) &&
-                     request.DbPath.Contains('=', StringComparison.Ordinal))
-            {
-                connectionString = request.DbPath.Trim();
-            }
-            else
-            {
-                throw new AppError(ErrorCodes.PostgresSettingsRequired,
-                    "PostgreSQL host, database, and user settings are required for this company.");
-            }
 
-            try
-            {
-                return DatabaseRuntime.PrepareConnectionString(connectionString, "PostgreSQL")
-                    ?? throw new AppError(ErrorCodes.PostgresSettingsRequired,
-                        "PostgreSQL connection settings are required for this company.");
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
-            {
-                throw new AppError(ErrorCodes.PostgresSettingsRequired,
-                    "The selected PostgreSQL company cannot use a SQLite or malformed connection.", ex);
-            }
+            if (!string.IsNullOrWhiteSpace(request.DbPath) &&
+                request.DbPath.Contains('=', StringComparison.Ordinal))
+                return request.DbPath.Trim();
+
+            return ResolveConnectionString();
         }
 
         private static string? ResolveConnectionString()

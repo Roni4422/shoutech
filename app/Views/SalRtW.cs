@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -119,7 +119,7 @@ public sealed class SalesReturnWin : BaseWin
 
         var content = new DockPanel();
         var form = F2Ui.CreateFormGrid(2);
-        form.Margin = new Thickness(0, 0, 0, 2);
+        form.Margin = new Thickness(0, 0, 0, 6);
         // Row 0: source mode + source document number (label follows
         // the mode; in no-invoice mode the number box is disabled and
         // the customer picker on row 2 is used instead).
@@ -133,14 +133,14 @@ public sealed class SalesReturnWin : BaseWin
         // can follow the mode (invoice no. vs delivery no.).
         _sourceLabel.VerticalAlignment = VerticalAlignment.Center;
         _sourceLabel.TextWrapping = TextWrapping.Wrap;
-        _sourceLabel.Margin = new Thickness(0, 0, 2, 2);
+        _sourceLabel.Margin = new Thickness(0, 0, 8, 8);
         _sourceLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         Grid.SetRow(_sourceLabel, 0);
         Grid.SetColumn(_sourceLabel, 2);
         form.Children.Add(_sourceLabel);
         Grid.SetRow(_invoiceNo, 0);
         Grid.SetColumn(_invoiceNo, 3);
-        _invoiceNo.Margin = new Thickness(0, 0, 2, 2);
+        _invoiceNo.Margin = new Thickness(0, 0, 12, 8);
         form.Children.Add(_invoiceNo);
         // Row 1: reason picker (master) + refund method (G18).
         F2Ui.AddField(_labels, form, 1, 0, "SalesReturn.Reason", _reasonPicker);
@@ -159,21 +159,21 @@ public sealed class SalesReturnWin : BaseWin
         var partyPanel = new StackPanel { Orientation = Orientation.Horizontal };
         partyPanel.Children.Add(_pickPartyButton);
         _partyName.VerticalAlignment = VerticalAlignment.Center;
-        _partyName.Margin = new Thickness(2, 0, 0, 0);
+        _partyName.Margin = new Thickness(8, 0, 0, 0);
         partyPanel.Children.Add(_partyName);
         F2Ui.AddElement(form, 2, 1, new UserControl { Content = partyPanel });
         DockPanel.SetDock(form, Dock.Top);
         content.Children.Add(form);
 
-        var summary = new StackPanel { Margin = new Thickness(0, 0, 0, 2) };
+        var summary = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
         _invoiceInfo.FontWeight = FontWeights.SemiBold;
         summary.Children.Add(_invoiceInfo);
         summary.Children.Add(_returnTotal);
         // Rejection reason entry (used by the Reject button; a reason
         // is mandatory for a rejection — SrtRepo revalidates).
-        var rejectionRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
+        var rejectionRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
         _rejectionLabel.VerticalAlignment = VerticalAlignment.Center;
-        _rejectionLabel.Margin = new Thickness(0, 0, 2, 0);
+        _rejectionLabel.Margin = new Thickness(0, 0, 8, 0);
         _rejectionLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         rejectionRow.Children.Add(_rejectionLabel);
         _rejectionReason.Width = 320;

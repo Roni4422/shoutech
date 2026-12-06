@@ -76,8 +76,8 @@ action uses `PrimaryButtonStyle` and the primary minimum width.
 |---|---|---|
 | `FormLabelWidth` | 120 | The label column width — one width for every form in the app |
 | `FormLabelColumnWidth` | GridLength 120 | XAML form of the same |
-| `MarginFormLabel` | `0,0,0,4` | Label cell margin; keeps a visible 4px vertical row gap |
-| `MarginFormField` | `0,0,0,4` | Field cell margin; keeps a visible 4px vertical row gap |
+| `MarginFormLabel` | `0,0,8,8` | Label cell margin |
+| `MarginFormField` | `0,0,12,8` | Field cell margin (12 = gap before the next label column) |
 
 Code windows build forms **only** through the central helpers:
 

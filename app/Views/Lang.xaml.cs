@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Services;
@@ -9,21 +8,15 @@ using ShouTech.Domain;
 namespace ShouTech.App.Views
 {
     /// <summary>
-    /// First-run language picker. The configured application default is preselected.
+    /// First-run language picker. English default.
     /// Selecting Arabic previews full-window RTL; other languages use LTR.
     /// </summary>
     public partial class Lang : Window
     {
-        private readonly string _initialLanguageCode;
-        public string Selected { get; private set; }
+        public string Selected { get; private set; } = "en";
 
-        public Lang() : this(null) { }
-
-        public Lang(string? initialLanguageCode)
+        public Lang()
         {
-            var normalized = LangDirSv.NormalizeLanguageCode(initialLanguageCode);
-            _initialLanguageCode = normalized is "ar" or "en" or "fr" or "tr" ? normalized : "en";
-            Selected = _initialLanguageCode;
             InitializeComponent();
             VisuId.ApplyWindow(this);
             Loaded += OnLoaded;
@@ -35,18 +28,16 @@ namespace ShouTech.App.Views
             {
                 if (cmbLanguage != null && cmbLanguage.Items.Count > 0)
                 {
-                    var initialItem = cmbLanguage.Items
-                        .OfType<ComboBoxItem>()
-                        .FirstOrDefault(item => string.Equals(
-                            item.Tag?.ToString(),
-                            _initialLanguageCode,
-                            StringComparison.OrdinalIgnoreCase));
-                    if (initialItem is not null)
-                        cmbLanguage.SelectedItem = initialItem;
+                    cmbLanguage.SelectedIndex = 0;
+                    if (cmbLanguage.Items[0] is ComboBoxItem first)
+                    {
+                        first.IsSelected = true;
+                        cmbLanguage.SelectedItem = first;
+                    }
                 }
 
-                Selected = _initialLanguageCode;
-                ApplyWindowDirection(_initialLanguageCode);
+                Selected = "en";
+                ApplyWindowDirection("en");
                 cmbLanguage?.Focus();
             }
             catch (Exception exL42)
@@ -116,7 +107,7 @@ namespace ShouTech.App.Views
 
         private void OnCancel(object sender, RoutedEventArgs e)
         {
-            Selected = _initialLanguageCode;
+            Selected = "en";
             SafeClose(dialogResult: false);
         }
 

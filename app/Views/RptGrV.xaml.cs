@@ -95,7 +95,7 @@ namespace ShouTech.App.Views.Modules
                         or ReportDataFormat.Percent)
                     {
                         var style = new Style(typeof(TextBlock));
-                        style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center));
+                        style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
                         // Numeric run keeps LTR reading order via the
                         // central bundle (FlowAlign.LtrContent) — the
                         // grid itself mirrors with the window.

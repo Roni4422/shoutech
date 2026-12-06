@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.IO;
-using ShouTech.App.Services;
 using System.Windows;
 using Microsoft.Win32;
 
@@ -36,42 +35,8 @@ public partial class MainWindow : Window
     private void BrowseRequest(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Filter = "Activation requests (*.streq)|*.streq|All files (*.*)|*.*" };
-        if (dialog.ShowDialog() != true)
-            return;
-
-        try
-        {
-            var file = new FileInfo(dialog.FileName);
-            if (!file.Exists || file.Length > 1_048_576)
-                throw new InvalidOperationException("The activation request is missing or exceeds the 1 MB limit.");
-
-            var request = ActivationCore.TryVerifyRequest(File.ReadAllText(dialog.FileName));
-            if (request is null)
-                throw new InvalidOperationException("The activation request signature or installation identity is invalid.");
-            if (request.RequestedModules is null || request.RequestedModules.Count == 0)
-                throw new InvalidOperationException("The verified activation request contains no module selection.");
-
+        if (dialog.ShowDialog() == true)
             RequestBox.Text = dialog.FileName;
-            ModulesBox.Text = string.Join(",", request.RequestedModules);
-            if (request.RequestedMaxUsers.HasValue)
-                UsersBox.Text = request.RequestedMaxUsers.Value.ToString(CultureInfo.InvariantCulture);
-            if (request.RequestedMaxCompanies.HasValue)
-                CompaniesBox.Text = request.RequestedMaxCompanies.Value.ToString(CultureInfo.InvariantCulture);
-            var company = string.IsNullOrWhiteSpace(request.CompanyName)
-                ? request.CompanyCode
-                : request.CompanyName;
-            if (!string.IsNullOrWhiteSpace(company))
-                CompanyBox.Text = company;
-            else
-                CompanyBox.Clear();
-
-            StatusBox.Text = "Request signature verified. The selected module scope is ready for issuance.";
-        }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
-        {
-            RequestBox.Text = string.Empty;
-            StatusBox.Text = $"Request verification failed. Nothing issued. {ex.Message}";
-        }
     }
 
     private void BrowseOutput(object sender, RoutedEventArgs e)
@@ -105,10 +70,9 @@ public partial class MainWindow : Window
         var key = KeyBox.Text.Trim();
         var company = CompanyBox.Text.Trim();
         var output = OutputBox.Text.Trim();
-        var requestPath = RequestBox.Text.Trim();
-        if (key.Length == 0 || output.Length == 0 || (company.Length == 0 && requestPath.Length == 0))
+        if (key.Length == 0 || company.Length == 0 || output.Length == 0)
         {
-            StatusBox.Text = "ERROR: key file, company or a verified activation request, and output file are required. Nothing issued.";
+            StatusBox.Text = "ERROR: key file, company, and output file are required. Nothing issued.";
             return;
         }
 
@@ -128,18 +92,12 @@ public partial class MainWindow : Window
             .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var args = new List<string>
         {
-            "issue", "--key", key,
+            "issue", "--key", key, "--company", company,
             "--max-users", UsersBox.Text.Trim(),
             "--max-companies", CompaniesBox.Text.Trim(),
             "--expires", expires, "--out", output, "--force",
             "--binding-mode", (BindingBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Dongle"
         };
-        if (company.Length > 0)
-        {
-            args.Add("--company");
-            args.Add(company);
-        }
-
         var selectedPackage = (PackageBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString();
         if (!string.IsNullOrWhiteSpace(selectedPackage) &&
             !string.Equals(selectedPackage, "Custom modules", StringComparison.OrdinalIgnoreCase))

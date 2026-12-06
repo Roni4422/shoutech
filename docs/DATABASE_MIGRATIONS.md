@@ -2,10 +2,6 @@
 
 ShouTech supports SQLite and PostgreSQL. A company selects exactly one provider; migrations for the other provider are never executed against that company database.
 
-## Development schema reset: language-neutral names
-
-The repository-wide name normalization is an intentional development-stage schema reset. The historical migration bundle segments and their checksums are regenerated so fresh SQLite and PostgreSQL databases use the neutral `name` identifier instead of a locale-specific database identifier. Existing demo databases created before this reset are not compatible with the regenerated migration checksums and must be recreated from the current bundles. This exception is limited to the current demo-data phase; subsequent schema changes remain append-only and must use new migrations.
-
 ## Canonical layout
 
 - SQLite bundles: `dba/mig/sqlite/`
@@ -52,22 +48,6 @@ The desktop startup migrator and administrative `SqlMigrator` use the same bundl
 
 The migration-managed `outbound_messages` table is available on both providers. The Windows service reads `SHOUTECH_DB_CONNECTION` (or `SHOUTECH_CONNECTION_STRING`) and `SHOUTECH_DB_PROVIDER` (`SQLite` by default or `PostgreSQL`). Only HTTP/HTTPS webhook dispatch is implemented; email/SMS require explicit connectors. Queue rows should be inserted by application code through a parameterized outbox API and should not be edited manually in production.
 
-## Per-company provider isolation
-
-The provider is selected independently for each company record. Different companies on the same desktop installation may use different providers; branch-local SQLite databases are also permitted where the approved offline/synchronization topology is used.
-
-- Company creation must receive a dedicated target for the selected provider. SQLite requires its own file path; PostgreSQL requires its own server/database/user settings. Creation never borrows the active company's connection, Default connection, or process environment connection as a fallback.
-- Unknown provider names fail closed. They must never silently normalize to SQLite.
-- A company is not registered in the local company index unless its selected database was successfully initialized and its company data was saved. A local-only ghost company is not a successful creation.
-- On opening or switching companies, the selected record determines the provider and connection before migrations or company services are initialized. The complete company service scope is rebound to that immutable provider/connection pair.
-- Only the selected provider's migration chain, connection factory, backup/restore path, and database maintenance routines may run for that company. A failed connection must stop the operation; there is no cross-provider fallback.
-- Restore validation must identify the backup's source provider and company code and match both to the active company before any destructive work. A SQLite backup cannot be restored directly into PostgreSQL (or vice versa); use StDbConv for a provider migration.
-- Selecting SQLite removes PostgreSQL from that company's runtime scope; it must not stop a machine-level PostgreSQL service because another company or background worker may still depend on it. Server lifecycle is shared-resource management and may stop a bundled server only after proving that no company, worker, or synchronization process is using it.
-- SQLite's native library and the PostgreSQL client provider may both be present in the application package to support different companies. The bundled PostgreSQL server binaries may also be shipped, but their cluster is provisioned and the server is started only when a company explicitly selects the bundled PostgreSQL deployment; external PostgreSQL deployments do not install a local server.
-- A provider change is a data migration, not an edit to a setting. It must go through StDbConv, pass reconciliation, and require explicit cutover approval. Existing source data remains preserved for rollback.
-
-This is an application-level isolation boundary. It does not prohibit a separate branch device from using SQLite while its head office uses PostgreSQL; that topology is governed by the authenticated synchronization contract in docs/BRANCH_COST_NET.md.
-
 ## SQLite ↔ PostgreSQL company conversion
 
 Provider support and schema migrations do **not** by themselves provide a safe provider-conversion workflow. The current `SqlMigrator` applies schema migrations to one selected provider; it does not copy a live company's records between providers.
@@ -86,7 +66,7 @@ dotnet run --project tools/StDbConv/StDbConv.csproj -- --check `
   --dst-provider postgresql --dst "Host=dbhost;Database=shoutech;Username=...;Password=..."
 ```
 
-Exit code `0` means the read-only preflight passed; `4` means blockers were found; `2` means invalid arguments or an inspection error. A pass is not a transfer-ready or cutover approval. The read-only stage compares table and column presence, normalized type families, nullability, and primary-key membership; index, trigger, check-constraint, default-expression, and sequence parity remain open. Company-scope checks, data copy, row digests, and accounting/inventory reconciliation are also required later stages.
+Exit code `0` means the read-only preflight passed; `4` means blockers were found; `2` means invalid arguments or an inspection error. A pass is not a transfer-ready or cutover approval: schema-column parity, company-scope checks, data copy, row digests, and accounting/inventory reconciliation remain later required stages.
 
 ### Required conversion workflow
 

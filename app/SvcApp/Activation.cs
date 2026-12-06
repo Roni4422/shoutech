@@ -25,7 +25,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Common;
 using ShouTech.App.Configuration;
-using ShouTech.App.Navigation;
 using ShouTech.Domain;
 
 namespace ShouTech.App.Services
@@ -60,12 +59,7 @@ namespace ShouTech.App.Services
         /// live installation. Requested scope defaults to the full
         /// module set (the trial's scope); the vendor's issued
         /// file decides the granted scope.</summary>
-        public Task<string> BuildRequestAsync(CancellationToken ct = default)
-            => BuildRequestAsync(null, ct);
-
-        public async Task<string> BuildRequestAsync(
-            IEnumerable<string>? requestedAddOnModules,
-            CancellationToken ct = default)
+        public async Task<string> BuildRequestAsync(CancellationToken ct = default)
         {
             var companyCode = AppState.CurrentCompanyCode ?? string.Empty;
             var companyName = string.Empty;
@@ -82,21 +76,13 @@ namespace ShouTech.App.Services
             }
 
             var snapshot = AppHost.Entitlements?.Current;
-            IEnumerable<string> moduleScope = requestedAddOnModules is null
-                ? DevModeProvider.AllModules
-                : ModuleMap.ResolveRequestedModules(requestedAddOnModules);
-            var requestedModules = ModuleMap.MergeExistingModules(
-                moduleScope,
-                snapshot?.Modules,
-                preserveExisting: snapshot is { IsTrial: false });
-
             var payload = new ActivationRequestPayload
             {
                 RequestId = Guid.NewGuid().ToString("N"),
                 Fingerprint = new Dictionary<string, string>(_fingerprint.Collect().Components),
                 CompanyCode = companyCode,
                 CompanyName = companyName,
-                RequestedModules = requestedModules.ToList(),
+                RequestedModules = DevModeProvider.AllModules.OrderBy(m => m, StringComparer.Ordinal).ToList(),
                 RequestedMaxUsers = snapshot?.MaxUsers,
                 RequestedMaxCompanies = snapshot?.MaxCompanies,
                 AppVersion = AppHost.DeviceInfo?.Current.AppVersion ?? string.Empty,
@@ -113,20 +99,14 @@ namespace ShouTech.App.Services
         /// response installs nothing. Returns the refreshed
         /// snapshot, or null when no server is configured / the
         /// server returned no signed activation.</summary>
-        public Task<EntitlementSnapshot?> SendRequestOnlineAsync(
-            IEntitlementService entitlements, CancellationToken ct = default)
-            => SendRequestOnlineAsync(entitlements, null, ct);
-
         public async Task<EntitlementSnapshot?> SendRequestOnlineAsync(
-            IEntitlementService entitlements,
-            IEnumerable<string>? requestedAddOnModules,
-            CancellationToken ct = default)
+            IEntitlementService entitlements, CancellationToken ct = default)
         {
             var baseUrl = _baseUrl();
             if (string.IsNullOrWhiteSpace(baseUrl))
                 return null;
 
-            var requestJson = await BuildRequestAsync(requestedAddOnModules, ct).ConfigureAwait(false);
+            var requestJson = await BuildRequestAsync(ct).ConfigureAwait(false);
             var url = $"{baseUrl.TrimEnd('/')}/license/activate-request";
 
             string body;

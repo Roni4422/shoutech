@@ -1,4 +1,4 @@
-<local:BaseWin x:Class="ShouTech.App.Views.MatCard"
+﻿<local:BaseWin x:Class="ShouTech.App.Views.MatCard"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
@@ -57,12 +57,8 @@
 
             <Setter Property="local:FlowAlign.LtrContent" Value="True"/>
 
-            <Setter Property="TextAlignment" Value="Left"/>
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}}" Value="RightToLeft">
-                    <Setter Property="TextAlignment" Value="Right"/>
-                </DataTrigger>
-            </Style.Triggers>
+            <Setter Property="TextAlignment"
+                    Value="Left"/>
         </Style>
 
 
@@ -249,7 +245,7 @@
 
         <Style x:Key="UnitNumberTextStyle" TargetType="TextBlock"
                BasedOn="{StaticResource VisuTextStyle}">
-            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="TextAlignment" Value="Right"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Padding" Value="1,0"/>
             <Setter Property="local:FlowAlign.LtrContent" Value="True"/>
@@ -266,7 +262,7 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="1,0"/>
             <Setter Property="Margin" Value="0"/>
-            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="TextAlignment" Value="Right"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalAlignment" Value="Stretch"/>
@@ -704,8 +700,7 @@
                                       Grid.Column="1"
                                       Style="{StaticResource FieldCombo}"
                                       IsEditable="True"
-                                      Margin="0,3,12,3"
-                                      SelectionChanged="Group_SelectionChanged"/>
+                                      Margin="0,3,12,3"/>
 
 
                             <!-- Type -->

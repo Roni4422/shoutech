@@ -3,27 +3,48 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Select Company"
         loc:LocProps.WindowKey="CompanySelection.WindowTitle"
-        Width="{StaticResource StartupCompanyWindowWidth}"
-        Height="{StaticResource StartupCompanyWindowHeight}"
+        Width="400"
+        Height="260"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
-        Style="{StaticResource VisuWindowStyle}"
+        WindowStyle="None"
+        AllowsTransparency="False"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
         FontFamily="{DynamicResource ApplicationFontFamily}"
-        FontSize="{DynamicResource StartupDialogFontSize}"
-        FlowDirection="{DynamicResource AppFlowDirection}"
+        FontSize="{DynamicResource StartupShellFontSize}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
+
+    <Window.Style>
+        <Style TargetType="Window">
+            <Setter Property="Height" Value="260"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HideUsernameField}" Value="True">
+                    <Setter Property="Height" Value="260"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Style>
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0"
+                            ResizeBorderThickness="0"
+                            GlassFrameThickness="0"
+                            CornerRadius="0"
+                            UseAeroCaptionButtons="False"
+                            NonClientFrameEdges="None"/>
+    </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
 
         <Style x:Key="CompanyListItemStyle" TargetType="ListBoxItem"
                BasedOn="{StaticResource VisuListBoxItemStyle}">
             <Setter Property="Height" Value="{StaticResource StartupListItemHeight}"/>
-            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Padding" Value="8,2"/>
             <Setter Property="Margin" Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -44,37 +65,31 @@
 
         <Style x:Key="CompanyNameStyle" TargetType="TextBlock"
                BasedOn="{StaticResource VisuTextStyle}">
-            <Setter Property="FontSize" Value="{DynamicResource StartupDialogFontSize}"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Setter Property="TextWrapping" Value="NoWrap"/>
         </Style>
 
         <Style x:Key="CompanyLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource VisuTextBlockLabelStyle}">
-            <Setter Property="FontSize" Value="{DynamicResource StartupDialogFontSize}"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
         </Style>
 
         <Style x:Key="CompanyEditInputStyle" TargetType="TextBox" BasedOn="{StaticResource AppTextBoxStyle}">
             <Setter Property="Height" Value="{StaticResource StartupFieldHeight}"/>
-            <Setter Property="Padding" Value="8,2"/>
-            <Setter Property="FontSize" Value="{DynamicResource StartupDialogFontSize}"/>
-            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
         </Style>
 
         <Style x:Key="CompanyEditDateStyle" TargetType="DatePicker" BasedOn="{StaticResource Win11DatePickerStyle}">
             <Setter Property="Height" Value="{StaticResource StartupFieldHeight}"/>
             <Setter Property="Padding" Value="8,0,2,0"/>
-            <Setter Property="FontSize" Value="{DynamicResource StartupDialogFontSize}"/>
-            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="HorizontalContentAlignment" Value="{DynamicResource FieldContentAlignment}"/>
         </Style>
 
     </Window.Resources>
@@ -89,7 +104,7 @@
             <Border x:Name="mgmtPanel"
                     DockPanel.Dock="Right"
                     Visibility="Collapsed"
-                    Width="136"
+                    Width="120"
                     Margin="12,0,0,0"
                     Background="Transparent"
                     BorderThickness="0"
@@ -102,9 +117,8 @@
                                DockPanel.Dock="Top"
                                Text="Text"
                                FontWeight="SemiBold"
-                               FontSize="{DynamicResource StartupDialogTitleFontSize}"
-                               HorizontalAlignment="Stretch"
-                               TextAlignment="{DynamicResource FieldTextAlignment}"
+                               FontSize="{DynamicResource StartupShellTitleFontSize}"
+                               TextAlignment="Center"
                                Margin="0,0,0,12"/>
 
                     <StackPanel DockPanel.Dock="Top">
@@ -112,9 +126,9 @@
                         <Button x:Name="btnMgmtOpen"
                                 Content="Open"
                                 loc:LocProps.Key="Common.Open"
-                                Height="30"
-                                FontSize="{DynamicResource StartupDialogFontSize}"
+                               
                                 Margin="0,0,0,6"
+                               
                                 HorizontalAlignment="Stretch"
                                 Click="BtnMgmtOpen_Click"
                                 Style="{DynamicResource CompactPrimaryButtonStyle}"/>
@@ -122,23 +136,23 @@
                         <Button x:Name="btnMgmtEdit"
                                 Content="Edit"
                                 loc:LocProps.Key="Common.Edit"
-                                Height="30"
-                                FontSize="{DynamicResource StartupDialogFontSize}"
+                               
                                 Margin="0,0,0,6"
+                               
                                 HorizontalAlignment="Stretch"
                                 Click="BtnMgmtEdit_Click"
                                 Style="{DynamicResource CompactSecondaryButtonStyle}"/>
 
                         <Button x:Name="btnMgmtDelete"
-                                Height="30"
-                                FontSize="{DynamicResource StartupDialogFontSize}"
+                               
                                 Margin="0,0,0,6"
+                               
                                 HorizontalAlignment="Stretch"
                                 Click="BtnMgmtDeleteMenu_Click"
                                 Style="{DynamicResource CompactSecondaryButtonStyle}"
                                 ToolTip="ToolTip">
                             <Button.Content>
-                                <Grid HorizontalAlignment="Stretch">
+                                <Grid Width="96">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="18"/>
@@ -151,7 +165,7 @@
                                                VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="1"
                                                Text="▾"
-                                               FontSize="{DynamicResource StartupDialogFontSize}"
+                                               FontSize="{DynamicResource StartupShellFontSize}"
                                                Opacity="0.85"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center"/>
@@ -173,9 +187,9 @@
                         <Button x:Name="btnMgmtReindex"
                                 Content="Content"
                                 loc:LocProps.Key="CompanyManagement.Reindex"
-                                Height="30"
-                                FontSize="{DynamicResource StartupDialogFontSize}"
+                               
                                 Margin="0,0,0,6"
+                               
                                 HorizontalAlignment="Stretch"
                                 Click="BtnMgmtReindex_Click"
                                 Style="{DynamicResource CompactSecondaryButtonStyle}"/>
@@ -186,9 +200,9 @@
                             Content="Close"
                             loc:LocProps.Key="Common.Close"
                             DockPanel.Dock="Bottom"
-                            Height="30"
-                            FontSize="{DynamicResource StartupDialogFontSize}"
+                           
                             Margin="0,14,0,0"
+                           
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Bottom"
                             Click="BtnMgmtClose_Click"
@@ -212,18 +226,14 @@
                         <TextBlock x:Name="txtTitle"
                                    Text="Select Company"
                                    loc:LocProps.Key="CompanySelection.Title"
-                                   FontSize="{DynamicResource StartupDialogTitleFontSize}"
+                                   FontSize="{DynamicResource StartupShellTitleFontSize}"
                                    FontWeight="SemiBold"
-                                   HorizontalAlignment="Stretch"
-                                   TextAlignment="{DynamicResource FieldTextAlignment}"
                                    Foreground="{DynamicResource TextBrush}"/>
                         <TextBlock x:Name="txtHint"
                                    Text="Text"
                                    loc:LocProps.Key="CompanySelection.Hint"
-                                   FontSize="{DynamicResource StartupDialogFontSize}"
+                                   FontSize="{DynamicResource StartupShellFontSize}"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
-                                   HorizontalAlignment="Stretch"
-                                   TextAlignment="{DynamicResource FieldTextAlignment}"
                                    Margin="0,3,0,0"
                                    TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
@@ -250,12 +260,9 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding DisplayName}"
                                                    Style="{StaticResource CompanyNameStyle}"
-                                                   HorizontalAlignment="Stretch"
-                                                   TextAlignment="{DynamicResource FieldTextAlignment}"/>
+                                                   HorizontalAlignment="Stretch"/>
                                         <TextBlock Text="{Binding DbInfo}"
                                                    Style="{StaticResource CompanyLabelStyle}"
-                                                   HorizontalAlignment="Stretch"
-                                                   TextAlignment="{DynamicResource FieldTextAlignment}"
                                                    TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -274,9 +281,9 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="115"/>
+                                <ColumnDefinition Width="80"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="115"/>
+                                <ColumnDefinition Width="80"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
@@ -297,7 +304,7 @@
                                        Grid.Column="0"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditName"
                                      Grid.Row="0"
@@ -309,7 +316,7 @@
                                        Grid.Column="2"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditNameEn"
                                      Grid.Row="0"
@@ -321,7 +328,7 @@
                                        Grid.Column="0"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditTax"
                                      Grid.Row="1"
                                      Grid.Column="1"
@@ -332,7 +339,7 @@
                                        Grid.Column="2"
                                        Text="License"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditLicense"
                                      Grid.Row="1"
@@ -344,7 +351,7 @@
                                        Grid.Column="0"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditEmail"
                                      Grid.Row="2"
                                      Grid.Column="1"
@@ -355,7 +362,7 @@
                                        Grid.Column="2"
                                        Text="Website"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditWebsite"
                                      Grid.Row="2"
@@ -367,7 +374,7 @@
                                        Grid.Column="0"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditPhone"
                                      Grid.Row="3"
                                      Grid.Column="1"
@@ -378,7 +385,7 @@
                                        Grid.Column="2"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditMobile"
                                      Grid.Row="3"
                                      Grid.Column="3"
@@ -389,7 +396,7 @@
                                        Grid.Column="0"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditAddress"
                                      Grid.Row="4"
                                      Grid.Column="1"
@@ -400,7 +407,7 @@
                                        Grid.Column="2"
                                        Text="Address line 2"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditAddress2"
                                      Grid.Row="4"
@@ -412,7 +419,7 @@
                                        Grid.Column="0"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditCity"
                                      Grid.Row="5"
                                      Grid.Column="1"
@@ -423,7 +430,7 @@
                                        Grid.Column="2"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditCountry"
                                      Grid.Row="5"
                                      Grid.Column="3"
@@ -434,7 +441,7 @@
                                        Grid.Column="0"
                                        Text="Text"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditCurrency"
                                      Grid.Row="6"
                                      Grid.Column="1"
@@ -445,7 +452,7 @@
                                        Grid.Column="2"
                                        Text="Decimal places"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditDecimalPlaces"
                                      Grid.Row="6"
@@ -457,7 +464,7 @@
                                        Grid.Column="0"
                                        Text="Calendar"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditCalendar"
                                      Grid.Row="7"
                                      Grid.Column="1"
@@ -468,7 +475,7 @@
                                        Grid.Column="0"
                                        Text="Number grouping"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditGrouping"
                                      Grid.Row="8"
@@ -480,7 +487,7 @@
                                        Grid.Column="2"
                                        Text="Company language"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditLanguage"
                                      Grid.Row="8"
@@ -492,7 +499,7 @@
                                        Grid.Column="0"
                                        Text="Chart of accounts"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditCoa"
                                      Grid.Row="9"
@@ -504,7 +511,7 @@
                                        Grid.Column="2"
                                        Text="Default warehouse"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditWarehouse"
                                      Grid.Row="9"
@@ -516,7 +523,7 @@
                                        Grid.Column="0"
                                        Text="Fiscal year start"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <DatePicker x:Name="dpEditFiscalStart"
                                         Grid.Row="11"
@@ -528,7 +535,7 @@
                                        Grid.Column="2"
                                        Text="Fiscal year end"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <DatePicker x:Name="dpEditFiscalEnd"
                                         Grid.Row="11"
@@ -540,7 +547,7 @@
                                        Grid.Column="0"
                                        Text="Notes"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"/>
+                                       Margin="0,0,8,6"/>
                             <TextBox x:Name="txtEditNotes"
                                      Grid.Row="10"
                                      Grid.Column="1"
@@ -550,14 +557,14 @@
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      VerticalScrollBarVisibility="Auto"
-                                     Margin="0,0,0,2"/>
+                                     Margin="0,0,0,6"/>
 
                             <TextBlock Style="{StaticResource CompanyLabelStyle}" x:Name="lblEditAdminUser"
                                        Grid.Row="12"
                                        Grid.Column="0"
                                        Text="Administrator username"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditAdminUser"
                                      Grid.Row="12"
@@ -570,7 +577,7 @@
                                        Grid.Column="2"
                                        Text="Administrator name"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditAdminName"
                                      Grid.Row="12"
@@ -583,7 +590,7 @@
                                        Grid.Column="0"
                                        Text="Database provider"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditDbProvider"
                                      Grid.Row="13"
@@ -596,7 +603,7 @@
                                        Grid.Column="2"
                                        Text="Database path"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditDbPath"
                                      Grid.Row="13"
@@ -608,7 +615,7 @@
                                        Grid.Column="0"
                                        Text="Alternate database path"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditAltDbPath"
                                      Grid.Row="14"
@@ -620,7 +627,7 @@
                                        Grid.Column="2"
                                        Text="Backup path"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditBackupPath"
                                      Grid.Row="14"
@@ -632,7 +639,7 @@
                                        Grid.Column="0"
                                        Text="Alternate backup path"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditAltBackupPath"
                                      Grid.Row="15"
@@ -644,7 +651,7 @@
                                        Grid.Column="2"
                                        Text="Backup schedule and time"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditBackupSchedule"
                                      Grid.Row="15"
@@ -656,7 +663,7 @@
                                        Grid.Column="0"
                                        Text="Backup time"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,2,2"
+                                       Margin="0,0,8,6"
                                        TextWrapping="Wrap"/>
                             <TextBox x:Name="txtEditBackupTime"
                                      Grid.Row="16"
@@ -668,11 +675,8 @@
                                       Grid.Column="2"
                                       Grid.ColumnSpan="2"
                                       Content="Enable automatic backup"
-                                      FontSize="{DynamicResource StartupDialogFontSize}"
-                                      HorizontalAlignment="Stretch"
-                                      local:FlowAlign.AlignStart="True"
-                                      VerticalAlignment="Center"
-                                      Margin="0,0,0,2"/>
+                                      FontSize="{DynamicResource StartupShellFontSize}"
+                                      Margin="0,0,0,5"/>
                         </Grid>
                     </ScrollViewer>
                 </Border>
@@ -685,17 +689,16 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="92"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="92"/>
+                        <ColumnDefinition Width="76"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="76"/>
                     </Grid.ColumnDefinitions>
 
                     <Button x:Name="btnSetupWizard"
                             Grid.Column="0"
                             Content="Content"
                             loc:LocProps.Key="CompanySelection.CreateCompany"
-                            Height="30"
-                            FontSize="{DynamicResource StartupDialogFontSize}"
+                           
                             Padding="10,0"
                             FontWeight="SemiBold"
                             Click="BtnSetupWizard_Click"
@@ -705,8 +708,7 @@
                             Grid.Column="2"
                             Content="OK"
                             loc:LocProps.Key="CompanySelection.Ok"
-                            Height="30"
-                            FontSize="{DynamicResource StartupDialogFontSize}"
+                           
                             FontWeight="SemiBold"
                             Click="BtnContinue_Click"
                             IsDefault="True"
@@ -716,8 +718,7 @@
                             Grid.Column="4"
                             Content="Cancel"
                             loc:LocProps.Key="Buttons.Cancel"
-                            Height="30"
-                            FontSize="{DynamicResource StartupDialogFontSize}"
+                           
                             Click="BtnCancel_Click"
                             IsCancel="True"
                             Style="{DynamicResource CompactSecondaryButtonStyle}"/>
@@ -733,18 +734,16 @@
                         <Button x:Name="btnEditSave"
                                 Content="Save"
                                 loc:LocProps.Key="Common.Save"
-                                Width="88"
-                                Height="30"
-                                FontSize="{DynamicResource StartupDialogFontSize}"
-                                Margin="0,0,6,0"
+                                Width="76"
+                               
+                                Margin="0,0,8,0"
                                 Click="BtnEditSave_Click"
                                 Style="{DynamicResource CompactPrimaryButtonStyle}"/>
                         <Button x:Name="btnEditCancel"
                                 Content="Cancel"
                                 loc:LocProps.Key="Common.Cancel"
-                                Width="88"
-                                Height="30"
-                                FontSize="{DynamicResource StartupDialogFontSize}"
+                                Width="76"
+                               
                                 Click="BtnEditCancel_Click"
                                 Style="{DynamicResource CompactSecondaryButtonStyle}"/>
                     </StackPanel>

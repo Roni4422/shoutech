@@ -33,16 +33,10 @@ public static class SchemaMigrator
 
     public static string NormalizeProvider(string? provider)
     {
-        if (string.IsNullOrWhiteSpace(provider))
-            throw new NotSupportedException("A database provider must be selected.");
-        var p = provider.Trim().ToLowerInvariant();
-        return p switch
-        {
-            "sqlite" or "sqlite3" => "sqlite",
-            "pg" or "postgres" or "postgresql" or "npgsql" => "postgresql",
-            _ => throw new NotSupportedException(
-                $"Unsupported database provider '{provider}'. Use SQLite or PostgreSQL.")
-        };
+        var p = (provider ?? "sqlite").Trim().ToLowerInvariant();
+        if (p is "pg" or "postgres" or "postgresql" or "npgsql")
+            return "postgresql";
+        return "sqlite";
     }
 
     public static string? FindRepositoryRoot(string? startDirectory = null)

@@ -1,4 +1,4 @@
-// ========================================================================
+﻿// ========================================================================
 // FILE: Common/Common.cs
 // PROJECT: SHOUTECH ERP — shared helpers, lists, JSON, windowing
 // Merged: AppFormat, AppLang, ArabCountries, ArabCurr, DatabaseProviderNames,

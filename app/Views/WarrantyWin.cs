@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -171,7 +171,7 @@ public sealed class WarrantyWin : BaseWin
         _warrantyGrid.Columns.Add(TextCol("Warranty.Col.Party", nameof(WarrantyRow.PartyName), 170));
         _warrantyGrid.Columns.Add(TextCol("Warranty.Col.SourceDoc", nameof(WarrantyRow.SourceDocNo), 110));
         _warrantyGrid.Columns.Add(TextCol("Warranty.Col.SaleDate", nameof(WarrantyRow.SaleDate), 95));
-        _warrantyGrid.Columns.Add(TextCol("Warranty.Col.Months", nameof(WarrantyRow.WarrantyMonths), 70, numeric: true));
+        _warrantyGrid.Columns.Add(TextCol("Warranty.Col.Months", nameof(WarrantyRow.WarrantyMonths), 70));
         _warrantyGrid.Columns.Add(TextCol("Warranty.Col.Expiry", nameof(WarrantyRow.ExpiryDate), 95));
         _warrantyGrid.Columns.Add(TextCol("Warranty.Col.Status", nameof(WarrantyRow.Status), 85));
         _warrantyGrid.SelectionChanged += (_, _) => OnWarrantySelected();
@@ -212,7 +212,7 @@ public sealed class WarrantyWin : BaseWin
         _claimGrid.Columns.Add(TextCol("Warranty.Col.Decision", nameof(WarrantyClaimRecord.Decision), 90));
         _claimGrid.Columns.Add(TextCol("Warranty.Col.Action", nameof(WarrantyClaimRecord.Action), 85));
         _claimGrid.Columns.Add(TextCol("Warranty.Col.Resolution", nameof(WarrantyClaimRecord.ResolutionNote), 220));
-        _claimGrid.Columns.Add(TextCol("Warranty.Col.Rma", nameof(WarrantyClaimRecord.RmaId), 70, numeric: true));
+        _claimGrid.Columns.Add(TextCol("Warranty.Col.Rma", nameof(WarrantyClaimRecord.RmaId), 70));
         panel.Children.Add(_claimGrid);
         return panel;
     }
@@ -418,7 +418,7 @@ public sealed class WarrantyWin : BaseWin
         _labels.Add((label, key));
         panel.Children.Add(label);
         control.Width = width;
-        control.Margin = new Thickness(0, 0, 2, 2);
+        control.Margin = new Thickness(0, 0, 14, 6);
         control.VerticalAlignment = VerticalAlignment.Center;
         panel.Children.Add(control);
     }
@@ -441,15 +441,13 @@ public sealed class WarrantyWin : BaseWin
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);
 
-    private DataGridTextColumn TextCol(string key, string path, double width, bool numeric = false)
+    private DataGridTextColumn TextCol(string key, string path, double width)
     {
         var column = new DataGridTextColumn
         {
             Binding = new Binding(path),
             Width = new DataGridLength(width)
         };
-        if (numeric)
-            column.ElementStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
         _headers.Add((column, key));
         return column;
     }

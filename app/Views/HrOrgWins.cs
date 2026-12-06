@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -87,7 +87,7 @@ public sealed class HrDeptWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly TextBox _code = new();
     private readonly TextBox _nameEn = new();
-    private readonly TextBox _name = new();
+    private readonly TextBox _nameAr = new();
     private readonly ComboBox _parent = new();
     private readonly ComboBox _manager = new();
     private readonly TextBox _costCenter = new();
@@ -150,7 +150,7 @@ public sealed class HrDeptWin : BaseWin
         var form = CreateFormGrid(1);
         AddFormField(_labels, form, 0, 0, "Hr.Code", _code);
         AddFormField(_labels, form, 1, 0, "Hr.NameEn", _nameEn);
-        AddFormField(_labels, form, 2, 0, "Hr.Name", _name);
+        AddFormField(_labels, form, 2, 0, "Hr.NameAr", _nameAr);
         AddFormField(_labels, form, 3, 0, "Hr.ParentDepartment", _parent);
         AddFormField(_labels, form, 4, 0, "Hr.Manager", _manager);
         AddFormField(_labels, form, 5, 0, "Hr.CostCenter", _costCenter);
@@ -194,7 +194,7 @@ public sealed class HrDeptWin : BaseWin
     {
         if (_grid.SelectedItem is not HrDepartment row) return;
         _selectedId = row.Id;
-        _code.Text = row.Code; _nameEn.Text = row.NameEn; _name.Text = row.Name;
+        _code.Text = row.Code; _nameEn.Text = row.NameEn; _nameAr.Text = row.NameAr;
         _parent.SelectedItem = _rows.FirstOrDefault(d => d.Id == row.ParentId);
         _costCenter.Text = row.CostCenter ?? string.Empty;
         _active.IsChecked = row.IsActive;
@@ -204,7 +204,7 @@ public sealed class HrDeptWin : BaseWin
     private void ClearEditor()
     {
         _selectedId = null; _grid.SelectedItem = null;
-        _code.Text = string.Empty; _nameEn.Text = string.Empty; _name.Text = string.Empty;
+        _code.Text = string.Empty; _nameEn.Text = string.Empty; _nameAr.Text = string.Empty;
         _parent.SelectedItem = null; _manager.SelectedItem = null;
         _costCenter.Text = string.Empty; _active.IsChecked = true;
     }
@@ -216,7 +216,7 @@ public sealed class HrDeptWin : BaseWin
             if (_service is null) throw new InvalidOperationException(T("Hr.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Hr.OrgEdit)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
             var row = _selectedId is Guid id ? _rows.FirstOrDefault(r => r.Id == id) ?? new HrDepartment() : new HrDepartment();
-            row.Code = _code.Text.Trim(); row.NameEn = _nameEn.Text.Trim(); row.Name = _name.Text.Trim();
+            row.Code = _code.Text.Trim(); row.NameEn = _nameEn.Text.Trim(); row.NameAr = _nameAr.Text.Trim();
             row.ParentId = (_parent.SelectedItem as HrDepartment)?.Id;
             row.ManagerEmployeeId = (_manager.SelectedItem as HrEmployee)?.Id;
             row.CostCenter = HrWinUtil.NullIfBlank(_costCenter.Text);
@@ -269,7 +269,7 @@ public sealed class HrDesigWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly TextBox _code = new();
     private readonly TextBox _nameEn = new();
-    private readonly TextBox _name = new();
+    private readonly TextBox _nameAr = new();
     private readonly ComboBox _department = new();
     private readonly TextBox _description = new();
     private readonly CheckBox _active = new() { IsChecked = true };
@@ -330,7 +330,7 @@ public sealed class HrDesigWin : BaseWin
         var form = CreateFormGrid(1);
         AddFormField(_labels, form, 0, 0, "Hr.Code", _code);
         AddFormField(_labels, form, 1, 0, "Hr.NameEn", _nameEn);
-        AddFormField(_labels, form, 2, 0, "Hr.Name", _name);
+        AddFormField(_labels, form, 2, 0, "Hr.NameAr", _nameAr);
         AddFormField(_labels, form, 3, 0, "Hr.Department", _department);
         AddFormField(_labels, form, 4, 0, "Hr.Description", _description);
         AddFormField(_labels, form, 5, 0, "Hr.Active", _active);
@@ -375,7 +375,7 @@ public sealed class HrDesigWin : BaseWin
     {
         if (_grid.SelectedItem is not HrDesignation row) return;
         _selectedId = row.Id;
-        _code.Text = row.Code; _nameEn.Text = row.NameEn; _name.Text = row.Name;
+        _code.Text = row.Code; _nameEn.Text = row.NameEn; _nameAr.Text = row.NameAr;
         _department.SelectedItem = _departments.FirstOrDefault(d => d.Id == row.DepartmentId);
         _description.Text = row.Description ?? string.Empty;
         _active.IsChecked = row.IsActive;
@@ -384,7 +384,7 @@ public sealed class HrDesigWin : BaseWin
     private void ClearEditor()
     {
         _selectedId = null; _grid.SelectedItem = null;
-        _code.Text = string.Empty; _nameEn.Text = string.Empty; _name.Text = string.Empty;
+        _code.Text = string.Empty; _nameEn.Text = string.Empty; _nameAr.Text = string.Empty;
         _department.SelectedItem = null; _description.Text = string.Empty; _active.IsChecked = true;
     }
 
@@ -395,7 +395,7 @@ public sealed class HrDesigWin : BaseWin
             if (_service is null) throw new InvalidOperationException(T("Hr.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Hr.OrgEdit)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
             var row = _selectedId is Guid id ? _rows.FirstOrDefault(r => r.Id == id) ?? new HrDesignation() : new HrDesignation();
-            row.Code = _code.Text.Trim(); row.NameEn = _nameEn.Text.Trim(); row.Name = _name.Text.Trim();
+            row.Code = _code.Text.Trim(); row.NameEn = _nameEn.Text.Trim(); row.NameAr = _nameAr.Text.Trim();
             row.DepartmentId = (_department.SelectedItem as HrDepartment)?.Id;
             row.Description = HrWinUtil.NullIfBlank(_description.Text);
             row.IsActive = _active.IsChecked == true;

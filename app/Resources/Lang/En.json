@@ -48,7 +48,6 @@
   },
   "Application": {
     "Error": "Error",
-    "StartupFailed": "The application could not start: {0}",
     "Info": "Information",
     "Loading": "Loading...",
     "Ready": "Ready",
@@ -399,9 +398,10 @@
     "Columns": {
       "material_id": "Internal ID",
       "code": "Item No",
-      "name": "Name",
+      "name": "Material Name",
       "category": "Category",
       "group_code": "Group Code",
+      "name_ar": "Name",
       "name_en": "English Name"
     },
     "SkippedDuplicates": "Skipped duplicates"
@@ -1534,7 +1534,7 @@
     "PermissionDenied": "You do not have permission to permanently delete a company."
   },
   "CompanyEdit": {
-    "Name": "Name",
+    "NameAr": "Name (AR)",
     "NameEn": "Name (EN)",
     "Tax": "Tax / Registration",
     "Email": "Email",
@@ -1571,6 +1571,7 @@
     "DecimalPlacesInvalid": "Decimal places must be a number from 0 to 6.",
     "FiscalDatesInvalid": "Enter both fiscal year dates and make sure the end date is not before the start date.",
     "SavedLocallyDbFailed": "Company details were saved locally, but the database could not be updated.",
+    "Name": "Name",
     "NameRequired": "Company name is required.",
     "Saved": "Company details saved."
   },
@@ -2041,7 +2042,7 @@
     "CardNoInvalid": "Warehouse number must be a positive integer.",
     "CardNoDuplicate": "Warehouse number already exists.",
     "CardNoRequired": "Warehouse number is required.",
-    "Name": "Name",
+    "Name": "Warehouse Name",
     "NameLatin": "Latin Name",
     "NameRequired": "Warehouse name is required.",
     "Parent": "Parent Warehouse",
@@ -2338,7 +2339,7 @@
     "BranchName": "Branch Name",
     "Title": "Customer & Supplier Card",
     "Code": "Code",
-    "Name": "Name",
+    "NameAr": "Local Name",
     "NameEn": "English Name",
     "Type": "Type",
     "Customer": "Customer",
@@ -2370,7 +2371,7 @@
     "Title": "Cost Center Card",
     "Code": "Code",
     "ParentCode": "Parent Center",
-    "Name": "Name",
+    "NameAr": "Local Name",
     "NameEn": "English Name",
     "Level": "Level",
     "Notes": "Notes",
@@ -2382,7 +2383,7 @@
   "CurrencyCard": {
     "Title": "Currency Card & Rates",
     "Code": "Currency Code",
-    "Name": "Name",
+    "NameAr": "Local Name",
     "NameEn": "English Name",
     "Symbol": "Symbol",
     "Fraction": "Fraction Unit",
@@ -2394,7 +2395,7 @@
   "BankCard": {
     "Title": "Bank Card & Account",
     "Code": "Bank Code",
-    "Name": "Name",
+    "Name": "Bank Name",
     "AccountNo": "Account Number",
     "Iban": "IBAN",
     "Branch": "Branch",
@@ -2407,7 +2408,7 @@
   "SalesRepCard": {
     "Title": "Sales Representative Card",
     "Code": "Rep Code",
-    "Name": "Name",
+    "Name": "Rep Name",
     "Phone": "Phone",
     "Commission": "Commission %",
     "Target": "Monthly Target",
@@ -2728,7 +2729,7 @@
       "lblCoaTemplate": "Chart of accounts template",
       "lblPage2Section": "Company master data",
       "lblAuto21": "Decimal places",
-      "lblCompanyName": "Company name (local) *",
+      "lblCompanyNameAr": "Company name (local) *",
       "lblAuto22": "Calendar type",
       "lblAuto27": "Username *",
       "lblTaxNumber": "Tax number",
@@ -3151,6 +3152,7 @@
     "Kind": "Kind",
     "Load": "Load",
     "Name": "Name",
+    "NameAr": "Name (Arabic)",
     "NewChild": "New Child",
     "NotFound": "No record was found with this code.",
     "Notes": "Notes",
@@ -3301,7 +3303,7 @@
     "Set.MaterialSpecs": "Material Specifications",
     "Field.code": "Code",
     "Field.name_en": "Name (English)",
-    "Field.name": "Name (Arabic)",
+    "Field.name_ar": "Name (Arabic)",
     "Field.gl_account_code": "GL Account",
     "Field.kind": "Kind",
     "Field.settlement_bank_code": "Settlement Bank",
@@ -3796,7 +3798,7 @@
     "Title": "Invoice Designer",
     "Kind": "Document kind",
     "Designs": "Designs",
-    "Name": "Name",
+    "Name": "Design name",
     "HeaderColor": "Header color (hex)",
     "ShowCompanyAddress": "Company address",
     "ShowParty": "Party block",
@@ -3960,17 +3962,7 @@
     "TrialExpiredBody": "The 15-day trial has ended. Your data is preserved; the program opens in view-only mode until a license is activated.\n\nActivate a license now?",
     "TrialStarted": "Trial started",
     "TrialEnds": "Trial ends",
-    "ActivationRequest": "Request custom package",
-    "CustomPackage": "Custom module package",
-    "CustomPackageHint": "Core ERP modules are included automatically. Already licensed modules remain included in upgrade requests. Select optional modules to request a custom package. Your supplier confirms the commercial order and issues a signed license; no module is enabled until that license is imported.",
-    "Module": {
-      "CRM": "CRM",
-      "HR": "Human Resources",
-      "MFG": "Manufacturing",
-      "POS": "Point of Sale",
-      "AI": "AI assistance",
-      "ADV_RPT": "Advanced reports"
-    },
+    "ActivationRequest": "Activation request",
     "ActivationRequestAskOnline": "Send the activation request to the server now? Choose No to save it as a file instead.",
     "ActivationRequestSaved": "Activation request saved. Send the file to your supplier; import the activation file you receive.",
     "ActivationRequestSent": "Activation completed.",
@@ -4138,7 +4130,7 @@
     "CheckRequired": "Quality check required (incoming)",
     "OutgoingRequired": "Outgoing inspection required",
     "NameEn": "Name (EN)",
-    "Name": "Name",
+    "NameAr": "Name (AR)",
     "TemplateIn": "Incoming Template",
     "TemplateOut": "Outgoing Template",
     "SaveParameter": "Save Parameter",
@@ -4335,7 +4327,7 @@
     "StatusLine": "{0} record(s)",
     "Code": "Code",
     "NameEn": "Name (English)",
-    "Name": "Name",
+    "NameAr": "Name (Arabic)",
     "ParentDepartment": "Parent department",
     "Manager": "Manager",
     "CostCenter": "Cost center",
@@ -4537,7 +4529,7 @@
     "EnableConfirm": "Enable the tax system for {0}? The jurisdiction's starter rules will be loaded. Continue?",
     "SelectCountry": "Select a tax jurisdiction first.",
     "Code": "Tax code",
-    "Name": "Name",
+    "Name": "Tax name",
     "Type": "Tax type",
     "Treatment": "Tax treatment",
     "Rate": "Rate (%)",
@@ -5447,19 +5439,7 @@
     "RestorePriceOnUnitChange": "Restore default price on unit change",
     "ScalePriceOnUnitChange": "Scale price by factor on unit change",
     "CompanySaveFailed": "Company options could not be saved.",
-    "ConfirmExitPrompt": "Exit the program?",
-    "FontScope": {
-      "Application": "Entire application",
-      "GridCells": "Table rows",
-      "GridHeaders": "Table headers",
-      "Fields": "Input fields",
-      "FieldLabels": "Field labels",
-      "Buttons": "Buttons",
-      "Menus": "Menus",
-      "WindowTitles": "Window titles",
-      "Ribbon": "Toolbar and ribbon",
-      "StatusBar": "Status bar"
-    }
+    "ConfirmExitPrompt": "Exit the program?"
   },
   "Print": {
     "Tel": "Tel",
@@ -5473,6 +5453,7 @@
     "Title": "POS Terminal Definition",
     "Code": "Code",
     "Name": "Name",
+    "NameAr": "Arabic name",
     "Warehouse": "Warehouse",
     "CashAccount": "Cash account",
     "BankAccount": "Bank / card account",
@@ -5732,7 +5713,7 @@
     "Close": "Close",
     "Code": "Code",
     "NameEn": "Name (English)",
-    "Name": "Name",
+    "NameAr": "Name (Arabic)",
     "Description": "Description",
     "Active": "Active",
     "SystemTemplate": "System template",
@@ -5774,7 +5755,7 @@
     "Refresh": "Refresh",
     "Close": "Close",
     "Code": "Program code",
-    "Name": "Name",
+    "Name": "Program name",
     "Kind": "Program kind",
     "Basis": "Calculation basis",
     "Order": "Compounding order",
@@ -5870,17 +5851,5 @@
     "Save": "Save closing",
     "Saved": "Cash closing saved."
   },
-  "LicenseBinding": "Binding mode",
-  "CommandPalette": {
-    "Title": "Search commands",
-    "Placeholder": "Type a command or keyword...",
-    "Help": "Use Up and Down to move, Enter to open, Esc to close."
-  },
-  "QuickAccess.Customize": "Customize Quick Access",
-  "QuickAccess.Hint": "Select commands and use the arrows to change their order.",
-  "QuickAccess.Up": "Move up",
-  "QuickAccess.Down": "Move down",
-  "Splash": {
-    "CheckingLanguageAlignment": "Checking language and display direction..."
-  }
+  "LicenseBinding": "Binding mode"
 }

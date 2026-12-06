@@ -26,11 +26,11 @@
                     <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/><ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="Code" loc:LocProps.Key="AccCard.Code" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                <TextBox x:Name="TxtCode" Grid.Column="1" Margin="0,0,2,0"/>
+                <TextBox x:Name="TxtCode" Grid.Column="1" Margin="0,0,12,0"/>
                 <TextBlock Grid.Column="2" Text="Status" loc:LocProps.Key="AccCard.Status" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                <ComboBox x:Name="CmbStatus" Grid.Column="3" Margin="0,0,2,0"/>
+                <ComboBox x:Name="CmbStatus" Grid.Column="3" Margin="0,0,12,0"/>
                 <TextBlock Grid.Column="4" Text="Risk level" loc:LocProps.Key="AccCard.Risk" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                <Grid Grid.Column="5" Margin="2,0,0,0">
+                <Grid Grid.Column="5" Margin="5,0,0,0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Ellipse x:Name="RiskIndicator" Width="9" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <ComboBox x:Name="CmbRisk" Grid.Column="1" SelectionChanged="CmbRisk_SelectionChanged"/>
@@ -53,7 +53,7 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="0" Grid.Column="0" Text="Name" loc:LocProps.Key="AccCard.Name" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    <TextBox x:Name="TxtName" Grid.Row="0" Grid.Column="1" Margin="{StaticResource MarginFormField}"/>
+                    <TextBox x:Name="TxtNameAr" Grid.Row="0" Grid.Column="1" Margin="{StaticResource MarginFormField}"/>
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="0" Grid.Column="2" Text="English Name" loc:LocProps.Key="AccCard.EnglishName" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <TextBox x:Name="TxtNameEn" Grid.Row="0" Grid.Column="3" Margin="{StaticResource MarginFormField}" local:FlowAlign.LtrContent="True"/>
 
@@ -64,15 +64,15 @@
 
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="2" Grid.Column="0" Text="Cost center" loc:LocProps.Key="AccCard.CostCenterMode" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <ComboBox x:Name="CmbCostCenter" Grid.Row="2" Grid.Column="1" Margin="{StaticResource MarginFormField}"/>
-                    <CheckBox x:Name="ChkReconcile" Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Content="Allow reconciliation" loc:LocProps.Key="AccCard.Reconcile" VerticalAlignment="Center" Margin="0,0,2,2"/>
+                    <CheckBox x:Name="ChkReconcile" Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Content="Allow reconciliation" loc:LocProps.Key="AccCard.Reconcile" VerticalAlignment="Center" Margin="0,0,0,5"/>
 
-                    <CheckBox x:Name="ChkTaxable" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Content="Taxable" loc:LocProps.Key="AccCard.Taxable" VerticalAlignment="Center" Margin="0,0,2,2"/>
-                    <CheckBox x:Name="ChkForeign" Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Content="Foreign currency" loc:LocProps.Key="AccCard.ForeignCurrency" VerticalAlignment="Center" Margin="0,0,2,2"/>
+                    <CheckBox x:Name="ChkTaxable" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Content="Taxable" loc:LocProps.Key="AccCard.Taxable" VerticalAlignment="Center" Margin="0,0,12,5"/>
+                    <CheckBox x:Name="ChkForeign" Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Content="Foreign currency" loc:LocProps.Key="AccCard.ForeignCurrency" VerticalAlignment="Center" Margin="0,0,0,5"/>
 
-                    <CheckBox x:Name="ChkCostRequired" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Content="Cost center required" loc:LocProps.Key="AccCard.CostRequired" VerticalAlignment="Center" Margin="0,0,2,2"/>
-                    <CheckBox x:Name="ChkBudget" Grid.Row="4" Grid.Column="2" Grid.ColumnSpan="2" Content="Budget controlled" loc:LocProps.Key="AccCard.Budget" VerticalAlignment="Center" Margin="0,0,2,2"/>
+                    <CheckBox x:Name="ChkCostRequired" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Content="Cost center required" loc:LocProps.Key="AccCard.CostRequired" VerticalAlignment="Center" Margin="0,0,12,5"/>
+                    <CheckBox x:Name="ChkBudget" Grid.Row="4" Grid.Column="2" Grid.ColumnSpan="2" Content="Budget controlled" loc:LocProps.Key="AccCard.Budget" VerticalAlignment="Center" Margin="0,0,0,5"/>
 
-                    <CheckBox x:Name="ChkDefault" Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Content="Default account" loc:LocProps.Key="AccCard.DefaultAccount" VerticalAlignment="Center" Margin="0,0,2,2"/>
+                    <CheckBox x:Name="ChkDefault" Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Content="Default account" loc:LocProps.Key="AccCard.DefaultAccount" VerticalAlignment="Center" Margin="0,0,12,5"/>
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="5" Grid.Column="2" Text="Tax rate (%)" loc:LocProps.Key="AccCard.TaxRate" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <TextBox x:Name="TxtTaxRate" Grid.Row="5" Grid.Column="3" Margin="{StaticResource MarginFormField}" Text="0"/>
 
@@ -87,14 +87,14 @@
                     <TextBox x:Name="TxtEstBudget" Grid.Row="7" Grid.Column="3" Margin="{StaticResource MarginFormField}" Text="0"/>
 
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="8" Grid.Column="0" Text="Currency" loc:LocProps.Key="AccCard.Currency" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="CmbCurrency" Grid.Row="8" Grid.Column="1" Margin="{StaticResource MarginFormField}" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True" MaxDropDownHeight="280"/>
+                    <ComboBox x:Name="CmbCurrency" Grid.Row="8" Grid.Column="1" Margin="{StaticResource MarginFormField}" IsEditable="True"/>
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="8" Grid.Column="2" Text="Exchange parity" loc:LocProps.Key="AccCard.ExchangeParity" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <TextBox x:Name="TxtParity" Grid.Row="8" Grid.Column="3" Margin="{StaticResource MarginFormField}" Text="1.00000"/>
 
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="9" Grid.Column="0" Text="Reconciliation date" loc:LocProps.Key="AccCard.ReconciliationDate" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <DatePicker x:Name="DtReconcile" Grid.Row="9" Grid.Column="1" Margin="{StaticResource MarginFormField}"/>
 
-                    <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="10" Grid.Column="0" Text="Description" loc:LocProps.Key="AccCard.Description" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,2,0,2"/>
+                    <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="10" Grid.Column="0" Text="Description" loc:LocProps.Key="AccCard.Description" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,4,0,5"/>
                     <TextBox x:Name="TxtDescription" Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="3" Height="{StaticResource MultilineFieldHeight}" Margin="{StaticResource MarginFormField}" AcceptsReturn="True" TextWrapping="Wrap"/>
 
                     <Grid Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,3,0,0">

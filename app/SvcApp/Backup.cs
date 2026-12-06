@@ -1,4 +1,4 @@
-// ========================================================================
+﻿// ========================================================================
 // FILE: Services/Backup.cs
 // PROJECT: SHOUTECH ERP — Backup service + STEI encrypted packages
 // Merged: BkpFileInfo, IBkpSvc, SteiModels, SteiCrypto, SteiSvc, BkpServ
@@ -404,48 +404,12 @@ internal static class SteiSvc
     /// before it calls here — NOT DATA.IMPORT. A simulation run never
     /// writes, so it is ungated on every entry point.
     /// </summary>
-    internal static Task<SteiResult> ValidateForRestoreAsync(
-        string inputPath,
-        string password,
-        CancellationToken ct = default)
-        => ImportCoreAsync(inputPath, password, simulation: true, null, null, enforceImportGate: false, progress: null, replaceExisting: true, ct);
-
     internal static Task<SteiResult> ImportForRestoreAsync(
         string inputPath,
         string password,
         IProgress<(long done, long total)>? progress = null,
         CancellationToken ct = default)
         => ImportCoreAsync(inputPath, password, simulation: false, null, null, enforceImportGate: false, progress, replaceExisting: true, ct);
-
-    internal static void ValidateRestoreTarget(
-        SteiManifest manifest,
-        string targetProvider,
-        string targetCompanyCode)
-    {
-        if (!string.Equals(manifest.DataScope, "CompanyData", StringComparison.Ordinal))
-            throw new InvalidDataException("Only a full company backup can be restored.");
-
-        if (string.IsNullOrWhiteSpace(manifest.SourceDatabaseProvider))
-            throw new InvalidDataException("The backup does not identify its source database provider.");
-
-        var sourceIsSqlite = DatabaseRuntime.IsSqlite(manifest.SourceDatabaseProvider);
-        var sourceIsPostgreSql = DatabaseRuntime.IsPostgreSql(manifest.SourceDatabaseProvider);
-        var targetIsSqlite = DatabaseRuntime.IsSqlite(targetProvider);
-        var targetIsPostgreSql = DatabaseRuntime.IsPostgreSql(targetProvider);
-
-        if ((!sourceIsSqlite && !sourceIsPostgreSql)
-            || (!targetIsSqlite && !targetIsPostgreSql)
-            || sourceIsSqlite != targetIsSqlite
-            || sourceIsPostgreSql != targetIsPostgreSql)
-            throw new InvalidDataException(
-                "The backup database provider does not match the active company. Use StDbConv for a provider migration.");
-
-        if (string.IsNullOrWhiteSpace(manifest.SourceCompanyCode)
-            || string.IsNullOrWhiteSpace(targetCompanyCode)
-            || !string.Equals(manifest.SourceCompanyCode.Trim(), targetCompanyCode.Trim(), StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException(
-                "The backup belongs to a different or unidentified company. Restore was blocked to protect the active company.");
-    }
 
     private static async Task<SteiResult> ImportCoreAsync(
         string inputPath,
@@ -469,8 +433,6 @@ internal static class SteiSvc
         var container = await ReadContainerAsync(inputPath, ct);
         var manifest = container.Manifest;
         ValidateManifest(manifest);
-        if (replaceExisting)
-            ValidateRestoreTarget(manifest, DatabaseRuntime.GetProvider(), AppState.CurrentCompanyCode ?? string.Empty);
 
         var publicKey = container.PublicKey;
         var fingerprint = SteiCrypto.Fingerprint(publicKey);
@@ -1563,7 +1525,7 @@ internal static class SteiSvc
             try
             {
                 var password = BackupKeyProvider.GetPackagePassword();
-                var result = await SteiSvc.ValidateForRestoreAsync(backupFilePath, password, ct);
+                var result = await SteiSvc.ImportAsync(backupFilePath, password, simulation: true, progress: null, ct);
                 return result.Success;
             }
             catch (Exception ex)

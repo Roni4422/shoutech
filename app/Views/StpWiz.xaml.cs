@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -731,7 +731,7 @@ namespace ShouTech.App.Views
 
             SetText("lblPage2Section", "Company master data" );
 
-            SetText("lblCompanyName", "Company name (local) *" );
+            SetText("lblCompanyNameAr", "Company name (local) *" );
 
             SetText("lblCompanyNameEn", "Company name (English)" );
 
@@ -1547,7 +1547,7 @@ namespace ShouTech.App.Views
                 AppHost.Logging.LogInfo(
                     "CompanyCreation",
                     $"Starting company creation: " +
-                    $"{request.CompanyName}");
+                    $"{request.CompanyNameAr}");
 
                 var result =
                     await AppHost.CompanyCreation
@@ -1555,7 +1555,6 @@ namespace ShouTech.App.Views
 
                 if (result.Success)
                 {
-                    RememberCompanyDatabasePreference(request, result.CompanyCode);
                     const string op = "CreateCompany";
                     AppHost.Logging.LogInfo(
                         "CompanyCreation",
@@ -1698,40 +1697,6 @@ namespace ShouTech.App.Views
             _lastTaxPromptCountryCode = hasCountry ? countryCode : string.Empty;
         }
 
-        private static void RememberCompanyDatabasePreference(NewCoReq request, string companyCode)
-        {
-            if (string.IsNullOrWhiteSpace(companyCode))
-                return;
-
-            try
-            {
-                var provider = string.Equals(request.DatabaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase)
-                    ? "PostgreSQL"
-                    : "SQLite";
-                var prefs = UsrPref.Load();
-                prefs.CompanyDatabases ??= new System.Collections.Generic.List<CompanyDbPreference>();
-                prefs.CompanyDatabases.RemoveAll(x => string.Equals(
-                    x.CompanyCode, companyCode, StringComparison.OrdinalIgnoreCase));
-                prefs.CompanyDatabases.Add(new CompanyDbPreference
-                {
-                    CompanyCode = companyCode.Trim(),
-                    Provider = provider,
-                    SavedAtUtc = DateTime.UtcNow
-                });
-                if (prefs.CompanyDatabases.Count > 100)
-                    prefs.CompanyDatabases = prefs.CompanyDatabases
-                        .OrderByDescending(x => x.SavedAtUtc).Take(100).ToList();
-                prefs.Save();
-            }
-            catch (Exception ex)
-            {
-                AppHost.Logging.LogError(
-                    "StpWiz",
-                    "Code=APP-3012; Operation=SaveSafeCompanyDatabasePreference; CredentialsExcluded=true",
-                    ex);
-            }
-        }
-
         private NewCoReq BuildRequest()
         {
             var currency =
@@ -1773,7 +1738,7 @@ namespace ShouTech.App.Views
 
             return new NewCoReq
             {
-                CompanyName =
+                CompanyNameAr =
                     txtCompanyName.Text.Trim(),
 
                 CompanyNameEn =

@@ -1,4 +1,4 @@
-using System.Data.Common;
+﻿using System.Data.Common;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text.Json;
@@ -95,10 +95,10 @@ public static class RecycleBinSvc
             ["group_name", "group_name_en", "group_code", "card_no"],
             ["group_id"], CompanyIdIsCode: true),
         new("parties", "Parties",
-            ["name", "name_en", "name", "code"],
+            ["name_ar", "name_en", "name", "code"],
             ["id"], CompanyIdIsCode: true),
         new("chart_of_accounts", "Accounts",
-            ["account_name_ar", "account_name", "name", "name", "code", "account_code"],
+            ["account_name_ar", "account_name", "name_ar", "name", "code", "account_code"],
             ["account_id", "id"]),
         new("branches", "Branches",
             ["branch_name_ar", "branch_name", "name", "code"],

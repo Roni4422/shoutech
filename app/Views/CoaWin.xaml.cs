@@ -179,19 +179,6 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         Loaded += (_, _) => PositionOnRightWithPadding();
     }
 
-    protected override void OnRestoreWindowState()
-    {
-        base.OnRestoreWindowState();
-        if (_pickerMode || _directoryMode || Width > Height)
-            return;
-
-        var area = SystemParameters.WorkArea;
-        Width = Math.Min(1500, Math.Max(1080, area.Width * 0.9));
-        Height = Math.Min(820, Math.Max(600, area.Height * 0.82));
-        if (Width <= Height)
-            Width = Math.Min(area.Width * 0.94, Height * 1.4);
-    }
-
     private void PositionOnRightWithPadding()
     {
         const double padding = 20;
@@ -1319,7 +1306,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             document.Blocks.Add(new Paragraph(new Run(text))
             {
                 Margin = new Thickness(indent, 1, 0, 1),
-                TextAlignment = TextAlignment.Left
+                TextAlignment = FlowDirection == FlowDirection.RightToLeft ? TextAlignment.Right : TextAlignment.Left
             });
         }
 
@@ -1341,11 +1328,11 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
 
     private sealed class ImportedAccount
     {
-        public ImportedAccount(string code, string parentCode, string name, string nameEn, string typeLabel)
+        public ImportedAccount(string code, string parentCode, string nameAr, string nameEn, string typeLabel)
         {
             Code = code;
             ParentCode = parentCode;
-            Name = name;
+            Name = nameAr;
             NameEn = nameEn;
             TypeLabel = typeLabel;
         }

@@ -296,7 +296,7 @@ portfolios, document cycles). Full research file: `~/workspace/research/erp-wind
   analytic plans; line-level analytic distribution by % (each plan Σ=100%).
   Al-Ameen/Phenix (pattern-based): cost-center card + tree, cost-center column
   on every voucher/invoice line, cost-center statement + trial balance reports.
-- **Fields (adopted).** Code (req, unique per company), NameEn (req), Name,
+- **Fields (adopted).** Code (req, unique per company), NameEn (req), NameAr,
   ParentId (tree, groups as parents), IsGroup, IsActive (default on), Level,
   Notes + audit columns. Card adds: computed Debit/Credit/Balance from journal
   lines for the selected center.
@@ -326,7 +326,7 @@ portfolios, document cycles). Full research file: `~/workspace/research/erp-wind
   Identify Customer + terminal. Al-Ameen/Phenix (pattern-based): each card
   type carries **bank commission %** and **settlement bank**, because card
   receipts are a bank receivable until settlement.
-- **Fields (adopted, table `payment_methods`).** Code, NameEn, Name, Kind
+- **Fields (adopted, table `payment_methods`).** Code, NameEn, NameAr, Kind
   (Cash|BankTransfer|Cheque|Card|Other), GlAccountCode (req — clearing/cash/
   bank account money posts to), SettlementBankCode (cards), CommissionPercent
   (cards, default 0), CommissionAccountCode, RequiresReference, IsPosEnabled,

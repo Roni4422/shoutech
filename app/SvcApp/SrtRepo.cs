@@ -32,13 +32,13 @@ public static class SrtRepo
     private static bool IsPg => DatabaseRuntime.IsPostgreSql();
 
     public sealed record SrtReason(
-        string Code, string NameEn, string Name, string NameFr, string NameTr, string DefaultCondition)
+        string Code, string NameEn, string NameAr, string NameFr, string NameTr, string DefaultCondition)
     {
         /// <summary>Display name for a UI language code (master-data
         /// pattern: fall back to the English source).</summary>
         public string DisplayName(string? languageCode) => languageCode?.ToLowerInvariant() switch
         {
-            "ar" when !string.IsNullOrWhiteSpace(Name) => Name,
+            "ar" when !string.IsNullOrWhiteSpace(NameAr) => NameAr,
             "fr" when !string.IsNullOrWhiteSpace(NameFr) => NameFr,
             "tr" when !string.IsNullOrWhiteSpace(NameTr) => NameTr,
             _ => NameEn
@@ -75,7 +75,7 @@ public static class SrtRepo
             return result;
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT code, name_en, name, name_fr, name_tr, default_condition
+            SELECT code, name_en, name_ar, name_fr, name_tr, default_condition
             FROM srt_return_reasons
             WHERE (company_id = $company OR company_id = '')
               AND is_active = {(IsPg ? "TRUE" : "1")} AND is_deleted = {(IsPg ? "FALSE" : "0")}

@@ -402,7 +402,7 @@ merged in. Rationale, weighed from the evidence:
 |---|---|---|---|
 | Posted history | No journal line references it | `journal_entry_lines.account_id` **is** its Guid; posting triggers (SQLite mig 009 / PG 011 `shouttech_validate_journal_post`) and fiscal close validate against it | Chart wins decisively — unifying here rewrites **zero** posted history |
 | Schema discipline | Free-text `posting_mode`/`status`, cached counters, no type column (type guessed from code prefixes — R-2's root cause) | `account_type` enum (ASSET/LIABILITY/EQUITY/REVENUE/EXPENSE), boolean flags, FK to `companies`, unique (company, code) | Chart |
-| UI gravity | CoaWin/AccCard fields (name, risk, tax_rate, reconcile/taxable flags, budget, is_default, description, audit columns) exist only here | Lacks those fields | Tie-breaker: the fields are **carried onto the chart** as extension columns (§3) — gravity moves, history doesn't have to |
+| UI gravity | CoaWin/AccCard fields (name_ar, risk, tax_rate, reconcile/taxable flags, budget, is_default, description, audit columns) exist only here | Lacks those fields | Tie-breaker: the fields are **carried onto the chart** as extension columns (§3) — gravity moves, history doesn't have to |
 | Other readers | Trial Balance (rewritten, §5) | Cheques, master cards, bank rec, fiscal close | Chart |
 
 The alternative (make `accounts` canonical) would have required rewriting every
@@ -431,7 +431,7 @@ fixture (§7e).
 ### 3.1 Schema changes to `chart_of_accounts`
 
 Extension columns carried over from `accounts` (the UI's field set):
-`name`, `risk` (default `'Low'`), `cost_center_mode` (default `'Unspecified'`),
+`name_ar`, `risk` (default `'Low'`), `cost_center_mode` (default `'Unspecified'`),
 `allow_reconcile`, `taxable`, `foreign_currency`, `cost_required`, `budget`,
 `is_default`, `tax_rate`, `description`, `updated_at`, `deleted_at`, `deleted_by`.
 The cached `balance`/`debit`/`credit` columns are **deliberately not carried
@@ -458,7 +458,7 @@ For every non-deleted `accounts` row:
   `account_type`; the `accounts` row wins for descriptive fields and flags
   (names, risk, tax, reconcile, status) because the UI maintained them there.
 - **Derived fields for accounts-only rows:** `account_name` = `name_en`
-  (fallback `name`); `is_postable` = `posting_mode <> 'Summary'`;
+  (fallback `name_ar`); `is_postable` = `posting_mode <> 'Summary'`;
   `is_active` = `status <> 'Disabled'`; `is_deleted` = OR of both stores;
   `account_type` derived from the code root the seed scheme already uses:
   1→ASSET, 2→LIABILITY, 3→EQUITY, 5→REVENUE, everything else (4 Purchases,
@@ -604,7 +604,7 @@ product readiness.
   integer Id; it now shows a short fragment of the account Guid. Cosmetic only.
 - **F-5 — Untouched sweep MINORs in these windows:** C-4/C-5 (localization and
   `"Header"` context-menu literals), C-7 (no New-Root button in CoaWin), C-8
-  (seed writes English into `name`), C-9 (Statement/Ledger open the same
+  (seed writes English into `name_ar`), C-9 (Statement/Ledger open the same
   window), C-10 beyond the serial fragment. They are outside this step's
   mandate and are listed as GAPs in §11 rather than silently fixed or hidden.
 
@@ -1684,7 +1684,7 @@ testhost cannot run on this Linux VM).
 | `tools/audit_window_context.py` | exit **0** |
 | Lang parity | no Lang files touched; missing-key parity vs En = 0 in all catalogs (pre-existing Ar/Fr/Tr extras unchanged) |
 | Errors catalogs | 4 × 194 entries, parity 0; INV-6002/6003/6004 added to all four + ErrorCodes.cs + ERROR_CATALOG.md |
-| Arabic outside Ar.json | none in the diff (053 name values are English per the 038 pattern) |
+| Arabic outside Ar.json | none in the diff (053 name_ar values are English per the 038 pattern) |
 | Migrator | fresh + double-run + 059–061-fixture gates PASS (§8.1) |
 | Harness | 18/18 PASS (§8.1) |
 

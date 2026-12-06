@@ -103,7 +103,7 @@ public sealed class CrmStage
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public int Sequence { get; set; }
     public decimal Probability { get; set; }
     public string StageType { get; set; } = CrmStageTypes.Open;
@@ -116,7 +116,7 @@ public sealed class CrmLostReason
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
 }
 

@@ -5,22 +5,22 @@
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="{Binding WindowTitle}"
-        Width="{StaticResource StartupLoginWindowWidth}" Height="{StaticResource StartupLoginWindowHeight}"
+        Width="380" Height="270"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
         FontFamily="{DynamicResource ApplicationFontFamily}"
-        FontSize="{DynamicResource StartupDialogFontSize}"
-        FlowDirection="{DynamicResource AppFlowDirection}"
+        FontSize="{DynamicResource StartupShellFontSize}"
+        WindowStyle="SingleBorderWindow"
         KeyboardNavigation.TabNavigation="Cycle"
         AutomationProperties.Name="Login">
     <Window.Style>
-        <Style TargetType="Window" BasedOn="{StaticResource VisuWindowStyle}">
-            <Setter Property="Height" Value="{StaticResource StartupLoginWindowHeight}"/>
+        <Style TargetType="Window">
+            <Setter Property="Height" Value="270"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding HideUsernameField}" Value="True">
-                    <Setter Property="Height" Value="{StaticResource StartupLoginCompactHeight}"/>
+                    <Setter Property="Height" Value="270"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -38,8 +38,8 @@
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="5,0"/>
-            <Setter Property="FontSize" Value="{DynamicResource StartupDialogFontSize}"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
             <Setter Property="Height" Value="{StaticResource StartupFieldHeight}"/>
             <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -64,8 +64,8 @@
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="5,0"/>
-            <Setter Property="FontSize" Value="{DynamicResource StartupDialogFontSize}"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
             <Setter Property="Height" Value="{StaticResource StartupFieldHeight}"/>
             <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -85,16 +85,16 @@
         </Style>
 
         <Style x:Key="FieldValidationTextStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource StartupDialogFontSize}"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
             <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
-            <Setter Property="Margin" Value="0,2,0,0"/>
+            <Setter Property="Margin" Value="0,3,0,0"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
         </Style>
     </Window.Resources>
 
     <Grid>
-        <Grid Margin="18,10,18,10">
+        <Grid Margin="18,7,18,7">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
@@ -102,23 +102,19 @@
 
             <TextBlock Grid.Row="0"
                        Text="{Binding SignInLabel}"
-                       FontSize="{DynamicResource StartupDialogTitleFontSize}"
+                       FontSize="{DynamicResource StartupShellTitleFontSize}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextBrush}"
-                       HorizontalAlignment="Stretch"
-                       TextAlignment="{DynamicResource FieldTextAlignment}"
-                       Margin="0,0,0,4"/>
+                       Margin="0,0,0,5"/>
 
             <Border Grid.Row="1"
                     Background="Transparent"
                     BorderThickness="0"
                     Padding="0">
-                <StackPanel HorizontalAlignment="Stretch">
+                <StackPanel Width="{StaticResource StartupFormWidth}" HorizontalAlignment="Center">
                         <TextBlock Text="{Binding StatusMessage}"
-                                   FontSize="{DynamicResource StartupDialogFontSize}"
+                                   FontSize="{DynamicResource StartupShellFontSize}"
                                    Margin="0,0,0,2"
-                                   HorizontalAlignment="Stretch"
-                                   TextAlignment="{DynamicResource FieldTextAlignment}"
                                    AutomationProperties.LiveSetting="Polite">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock"
@@ -134,25 +130,21 @@
                         </TextBlock>
 
                         <TextBlock Text="{Binding CompanyName}"
-                                   Style="{StaticResource VisuTextStyle}"
-                                   FontSize="{DynamicResource StartupDialogFontSize}"
+                                   FontSize="{DynamicResource StartupShellFontSize}"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
-                                   HorizontalAlignment="Stretch"
-                                   TextAlignment="{DynamicResource FieldTextAlignment}"
                                    Margin="0,0,0,2"
                                    Visibility="{Binding CompanyName, Converter={StaticResource NullToVisibility}}"/>
 
                         <StackPanel Visibility="{Binding UsernameSectionVisibility}">
                             <TextBlock Text="{Binding UsernameLabel}"
-                                       FontSize="{DynamicResource StartupDialogFontSize}"
+                                       FontSize="{DynamicResource StartupShellFontSize}"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
-                                       HorizontalAlignment="Stretch"
-                                       TextAlignment="{DynamicResource FieldTextAlignment}"
                                        local:FlowAlign.AlignStart="True"
-                                       Margin="0,0,0,2"/>
+                                       Margin="0,0,0,1"/>
                             <TextBox x:Name="txtUsername"
+                                    
                                      HorizontalAlignment="Stretch"
-                                     Padding="5,0"
+                                     Padding="12,7"
                                      Style="{StaticResource LoginTextBoxStyle}"
                                      Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
                                      IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBoolean}}"
@@ -166,12 +158,10 @@
                         </StackPanel>
 
                         <TextBlock Text="{Binding PasswordLabel}"
-                                   FontSize="{DynamicResource StartupDialogFontSize}"
+                                   FontSize="{DynamicResource StartupShellFontSize}"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
-                                   HorizontalAlignment="Stretch"
-                                   TextAlignment="{DynamicResource FieldTextAlignment}"
                                    local:FlowAlign.AlignStart="True"
-                                   Margin="0,2,0,2"/>
+                                   Margin="0,4,0,1"/>
                         <!-- Eye toggle in its own end-side column: Grid
                              columns mirror with FlowDirection, so the
                              eye sits opposite the text start (right in
@@ -179,7 +169,7 @@
                         <Grid Height="{StaticResource StartupFieldHeight}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="2"/>
+                                <ColumnDefinition Width="4"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <PasswordBox x:Name="txtPassword"
@@ -193,8 +183,9 @@
                                              AutomationProperties.Name="Password"
                                              AutomationProperties.HelpText="Enter password"/>
                             <TextBox x:Name="txtPasswordVisible"
+                                    
                                      HorizontalAlignment="Stretch"
-                                     Padding="5,0"
+                                     Padding="12,7"
                                      Style="{StaticResource LoginTextBoxStyle}"
                                          Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}"
                                          Visibility="{Binding PasswordTextVisibility}"
@@ -220,38 +211,39 @@
 
                         <CheckBox Content="{Binding HideUsernameOptionLabel}"
                                   IsChecked="{Binding HideUsernameOnNextLaunch, Mode=TwoWay}"
-                                  Margin="0,2,0,0"
-                                  FontSize="{DynamicResource StartupDialogFontSize}"
+                                  Margin="0,4,0,0"
+                                  FontSize="{DynamicResource StartupShellFontSize}"
                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                  HorizontalAlignment="Stretch"
                                   local:FlowAlign.AlignStart="True"
                                   IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBoolean}}"/>
 
                         <CheckBox Content="{Binding AutoOpenLastCompanyLabel}"
                                   IsChecked="{Binding AutoOpenLastCompany, Mode=TwoWay}"
-                                  Margin="0,2,0,0"
-                                  FontSize="{DynamicResource StartupDialogFontSize}"
+                                  Margin="0,1,0,0"
+                                  FontSize="{DynamicResource StartupShellFontSize}"
                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                  HorizontalAlignment="Stretch"
                                   local:FlowAlign.AlignStart="True"
                                   IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBoolean}}"/>
 
+                        <!-- Document order OK | Cancel; the bar anchors to the
+                             layout END via the central FlowAlign binding
+                             (right in LTR, left in RTL) and the grid mirrors
+                             with the window — no code-behind swap. -->
                         <Grid x:Name="btnBar"
                               local:FlowAlign.AlignEnd="True"
-                              Margin="0,10,0,0">
+
+                              Margin="0,7,0,0">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Button x:Name="btnOk"
                                     Grid.Column="0"
                                     Content="{Binding SignInLabel}"
-                                    MinWidth="96"
-                                    Height="30"
-                                    FontSize="{DynamicResource StartupDialogFontSize}"
+                                   
                                     FontWeight="SemiBold"
-                                    Style="{DynamicResource PrimaryButtonStyle}"
+                                    Style="{DynamicResource CompactPrimaryButtonStyle}"
                                     Command="{Binding LoginCommand}"
                                     IsDefault="True"
                                     TabIndex="4"
@@ -259,10 +251,8 @@
                             <Button x:Name="btnCancel"
                                     Grid.Column="2"
                                     Content="{Binding CancelLabel}"
-                                    MinWidth="88"
-                                    Height="30"
-                                    FontSize="{DynamicResource StartupDialogFontSize}"
-                                    Style="{DynamicResource SecondaryButtonStyle}"
+                                   
+                                    Style="{DynamicResource CompactSecondaryButtonStyle}"
                                     Command="{Binding CancelCommand}"
                                     IsCancel="True"
                                     TabIndex="5"
@@ -285,7 +275,7 @@
                              BorderThickness="0"/>
                 <TextBlock Text="Verifying..."
                            Margin="0,14,0,0"
-                           FontSize="{DynamicResource StartupDialogTitleFontSize}"
+                           FontSize="{DynamicResource StartupShellTitleFontSize}"
                            Foreground="{DynamicResource TextBrush}"
                            HorizontalAlignment="Center"/>
             </StackPanel>

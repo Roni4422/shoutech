@@ -14,7 +14,7 @@
   ],
   "metadata": {
     "nameKey": "COA.Template.JOB-ORDERS",
-    "name": "Job Order Costing Chart",
+    "nameAr": "Job Order Costing Chart",
     "nameEn": "Job Order Costing Chart",
     "latinName": "Job Order Costing Chart",
     "framework": "Proposed sector-specific chart; not a statutory unified chart. Configure local reporting and operational mappings before production use.",

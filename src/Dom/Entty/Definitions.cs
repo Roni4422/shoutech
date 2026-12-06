@@ -109,7 +109,7 @@ public static class DefSets
     {
         Key = key,
         Table = "doc_type_definitions",
-        Columns = new[] { T("code", required: true), T("name_en", required: true), T("name"), T("gl_account_code", lookup: true) },
+        Columns = new[] { T("code", required: true), T("name_en", required: true), T("name_ar"), T("gl_account_code", lookup: true) },
         UniqueKeys = new[] { "code" },
         FixedValues = new Dictionary<string, string> { ["set_kind"] = kind },
         PermissionView = view,
@@ -162,7 +162,7 @@ public static class DefSets
             Table = "payment_methods",
             Columns = new[]
             {
-                T("code", required: true), T("name_en", required: true), T("name"),
+                T("code", required: true), T("name_en", required: true), T("name_ar"),
                 T("kind", required: true, allowed: new[] { "Cash", "BankTransfer", "Cheque", "Card", "Other" }),
                 T("gl_account_code", lookup: true), T("settlement_bank_code", lookup: true),
                 N("commission_pct") with { HasDefault = true }, N("commission_cap") with { HasDefault = true },
@@ -180,7 +180,7 @@ public static class DefSets
         {
             Key = PosTerminals,
             Table = "pos_terminals",
-            Columns = new[] { T("code", required: true), T("name_en", required: true), T("name"), T("warehouse_code", lookup: true), T("cash_account_code", lookup: true) },
+            Columns = new[] { T("code", required: true), T("name_en", required: true), T("name_ar"), T("warehouse_code", lookup: true), T("cash_account_code", lookup: true) },
             UniqueKeys = new[] { "code" },
             PermissionView = "POS.TERMINAL.VIEW",
             PermissionManage = "POS.TERMINAL.MANAGE",
@@ -190,7 +190,7 @@ public static class DefSets
         {
             Key = Areas,
             Table = "areas",
-            Columns = new[] { T("code", required: true), T("name_en", required: true), T("name"), T("parent_id") },
+            Columns = new[] { T("code", required: true), T("name_en", required: true), T("name_ar"), T("parent_id") },
             UniqueKeys = new[] { "code" },
             PermissionView = "DELIVERY.ORDER.VIEW",
             PermissionManage = "REP.ROUTE.MANAGE",
@@ -216,7 +216,7 @@ public static class DefSets
         {
             Key = Devices,
             Table = "handheld_devices",
-            Columns = new[] { T("code", required: true), T("name_en", required: true), T("name"), T("rep_code", lookup: true), T("device_serial") },
+            Columns = new[] { T("code", required: true), T("name_en", required: true), T("name_ar"), T("rep_code", lookup: true), T("device_serial") },
             UniqueKeys = new[] { "code" },
             PermissionView = "REP.DEVICE.VIEW",
             PermissionManage = "REP.DEVICE.MANAGE",
@@ -242,7 +242,7 @@ public static class DefSets
         {
             Key = Drivers,
             Table = "drivers",
-            Columns = new[] { T("code", required: true), T("name_en", required: true), T("name"), T("phone"), T("vehicle_no"), T("license_no") },
+            Columns = new[] { T("code", required: true), T("name_en", required: true), T("name_ar"), T("phone"), T("vehicle_no"), T("license_no") },
             UniqueKeys = new[] { "code" },
             PermissionView = "DELIVERY.DRIVER.VIEW",
             PermissionManage = "DELIVERY.DRIVER.MANAGE",
@@ -264,7 +264,7 @@ public static class DefSets
             Table = "custom_field_definitions",
             Columns = new[]
             {
-                T("entity_kind", required: true), T("field_code", required: true), T("name_en", required: true), T("name"),
+                T("entity_kind", required: true), T("field_code", required: true), T("name_en", required: true), T("name_ar"),
                 T("field_type", required: true, allowed: new[] { "TEXT", "NUMBER", "DATE", "BOOL" }), B("is_required")
             },
             UniqueKeys = new[] { "entity_kind", "field_code" },
@@ -273,7 +273,7 @@ public static class DefSets
             OrderByColumn = "entity_kind"
         },
         // Existing table (migration 001): uom_id INTEGER PK, company_id, uom_code,
-        // is_active, is_deleted. Migration 121 added name_en/name (R4):
+        // is_active, is_deleted. Migration 121 added name_en/name_ar (R4):
         // units carry human names like every benchmark's, not codes alone.
         // PostgreSQL stores company_id as uuid there (legacy schema);
         // the repository binds the company string as-is, matching SQLite.
@@ -283,7 +283,7 @@ public static class DefSets
             Table = "units_of_measure",
             IdColumn = "uom_id",
             IdIsText = false,
-            Columns = new[] { T("uom_code", required: true), T("name_en"), T("name") },
+            Columns = new[] { T("uom_code", required: true), T("name_en"), T("name_ar") },
             UniqueKeys = new[] { "uom_code" },
             PermissionView = "SYS.SETTINGS.VIEW",
             PermissionManage = "SYS.SETTINGS.UPDATE",

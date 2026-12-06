@@ -82,13 +82,13 @@ social-insurance setup and a zero-statutory setup are all just rows.
 
 ### 3.1 Organisation masters
 
-`hr_departments` — `id, company_id, code, name_en, name,
+`hr_departments` — `id, company_id, code, name_en, name_ar,
 parent_id (→ hr_departments, tree per ERPNext Department),
 manager_employee_id (→ hr_employees, nullable), cost_center
 (payroll distribution link, §2.2 CORE), is_active, is_deleted, audit`.
 Unique (company, code) among live rows.
 
-`hr_designations` — `id, company_id, code, name_en, name,
+`hr_designations` — `id, company_id, code, name_en, name_ar,
 department_id (nullable), description, is_active, is_deleted, audit`.
 Unique (company, code) among live rows.
 
@@ -96,7 +96,7 @@ Unique (company, code) among live rows.
 
 | Group | Columns |
 |---|---|
-| Identity | `employee_code` (unique per company), `first_name`, `middle_name`, `last_name`, `name`, `gender`, `date_of_birth`, `national_id`, `passport_no`, `social_insurance_no`, `tax_id` |
+| Identity | `employee_code` (unique per company), `first_name`, `middle_name`, `last_name`, `name_ar`, `gender`, `date_of_birth`, `national_id`, `passport_no`, `social_insurance_no`, `tax_id` |
 | Contact | `phone`, `mobile`, `personal_email`, `work_email`, `address_present`, `address_permanent`, `emergency_contact_name`, `emergency_contact_phone` |
 | Organisation | `department_id`, `designation_id`, `branch` (text code — branches are an accounting master; stored as the branch code the shell uses), `reports_to_id` (→ hr_employees), `cost_center` |
 | Employment | `hire_date`, `employment_type` (Full-time / Part-time / Contract / Intern / Temporary — stored vocabulary, extensible), `status` (`Active` / `Suspended` / `Terminated`), `termination_date`, `termination_reason` |
@@ -128,7 +128,7 @@ whole month for all active employees in ONE transaction.
 
 ### 3.4 Leave
 
-`hr_leave_types` — `id, company_id, code, name_en, name,
+`hr_leave_types` — `id, company_id, code, name_en, name_ar,
 annual_days, is_paid (0 = leave without pay → payroll LWP),
 is_carry_forward, max_carry_forward, is_active, is_deleted, audit`.
 Seeded per company **on first use** by the repository (a migration
@@ -171,7 +171,7 @@ those rows).
 ### 3.5 Salary components, structures, assignments
 
 `hr_salary_components` (company catalog) — `id, company_id, code,
-name_en, name, kind (Earning / Deduction / Employer),
+name_en, name_ar, kind (Earning / Deduction / Employer),
 default_calc_type (Fixed / PercentOfBase / PercentOfGross),
 default_amount, default_percent, is_active, is_deleted, audit`.
 Seeded per company on first use with the neutral starter set:
@@ -182,7 +182,7 @@ the social-insurance-style configurable percentage),
 `TAX` (Deduction, % of gross), `SOCIAL_ER` (Employer, % of base).
 All rates start at 0/blank in data — the company sets its own.
 
-`hr_salary_structures` — `id, company_id, code, name_en, name,
+`hr_salary_structures` — `id, company_id, code, name_en, name_ar,
 applies_to (Employee / Designation), is_active, is_deleted, audit`.
 
 `hr_salary_structure_lines` — `id, structure_id, component_id,

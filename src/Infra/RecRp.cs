@@ -200,7 +200,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                    COALESCE((SELECT SUM(a.amount) FROM payment_allocations a
                              WHERE a.company_id = l.company_id AND a.payment_ledger_id = l.ledger_id
                                AND COALESCE(a.source_kind, 'PAYMENT') = CASE WHEN l.doc_kind = 'ADV' THEN 'ADVANCE' ELSE 'PAYMENT' END), 0) AS allocated,
-                   COALESCE(NULLIF(p.name_en, ''), p.name, '') AS party_name,
+                   COALESCE(NULLIF(p.name_en, ''), p.name_ar, '') AS party_name,
                    COALESCE(l.currency_code, 'SAR') AS currency_code,
                    CASE WHEN l.doc_kind = 'SRT' THEN COALESCE((SELECT SUM(r.debit) FROM party_ledger r
                              WHERE r.company_id = l.company_id AND r.party_kind = l.party_kind

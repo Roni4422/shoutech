@@ -28,9 +28,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // persists under its own key so the standalone till never
     // inherits the ribbon-opened window's 50% child size.
     private readonly bool _standalone;
-    // POS is a full-workspace cashier surface, not a resizable child form.
-    // Ignore old saved geometry so every launch opens maximized consistently.
-    protected override bool PersistGeometry => false;
+    protected override string PrefKey => _standalone ? "PosWinStandalone" : "PosWin";
 
     // Touch surface: the till's buttons are the interface itself, so
     // the button-minimum pass does not apply (justified exception,
@@ -41,7 +39,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private static readonly Brush Teal = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTealBrush", "#087F8C");
     private static readonly Brush Canvas = ShouTech.App.Services.VisuId.ResolveBrushResource("PosCanvasBrush", "#F3F6F8");
     private static readonly Brush PosBorderBrush = ShouTech.App.Services.VisuId.ResolveBrushResource("PosBorderBrush", "#DCE5EA");
-    private readonly TextBox _scan = new() { MinWidth = 180, FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20), Height = 48, Padding = new Thickness(2, 0, 2, 0), VerticalContentAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.NoWrap };
+    private readonly TextBox _scan = new() { MinWidth = 180, FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20), Height = 48, Padding = new Thickness(12, 7, 12, 7), VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ObservableCollection<PosLine> _cart = new();
     private readonly DataGrid _grid = new() { AutoGenerateColumns = false, CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.Column, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow };
     private readonly TextBlock _subtotal = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Foreground = Ink };
@@ -89,14 +87,16 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         _standalone = standalone;
         Title = "ShouTech | Point of Sale";
-        Width = 1360; Height = 820; MinWidth = 660; MinHeight = 360;
+        Width = 1360; Height = 820; MinWidth = 660; MinHeight = 360; // Step 12 screen-fit: was 1080x680 — larger than the 50% cap at EVERY profile (sweep worst offender). Touch targets keep the TouchControlHeight family; at the minimum the summary rail scrolls and the cart grid scrolls (see BuildUi).
         Background = Canvas;
-        WindowState = WindowState.Maximized;
         if (_standalone)
         {
-            // A standalone till owns the full workspace without a shell owner.
+            // The till IS the session window: full work area on
+            // first open (saved standalone geometry wins after
+            // that), no owner, no shell behind it.
             Owner = null;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            WindowState = WindowState.Maximized;
             Closing += OnStandaloneClosing;
             Closed += OnStandaloneClosed;
         }
@@ -320,18 +320,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
         _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
         _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
-        var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
         _grid.Columns.Add(new DataGridTextColumn { Header = "BARCODE", Binding = new System.Windows.Data.Binding(nameof(PosLine.Code)), IsReadOnly = true, Width = 110 });
         _grid.Columns.Add(new DataGridTextColumn { Header = "PRODUCT", Binding = new System.Windows.Data.Binding(nameof(PosLine.Name)), IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "STOCK", Binding = new System.Windows.Data.Binding(nameof(PosLine.AvailableQty)) { StringFormat = "N3", TargetNullValue = "—" }, IsReadOnly = true, Width = 78, ElementStyle = numericStyle });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "STOCK", Binding = new System.Windows.Data.Binding(nameof(PosLine.AvailableQty)) { StringFormat = "N3", TargetNullValue = "—" }, IsReadOnly = true, Width = 78 });
         // Manual quantity edits are the sensitive override; scanning
         // still increments. Without POS.QUANTITY.OVERRIDE the column
         // is read-only.
-        _grid.Columns.Add(new DataGridTextColumn { Header = "QTY", Binding = new System.Windows.Data.Binding(nameof(PosLine.Qty)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N3" }, IsReadOnly = !AppHost.Permissions.Has(PermCat.Pos.QuantityOverride), Width = 76, ElementStyle = numericStyle });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "PRICE", Binding = new System.Windows.Data.Binding(nameof(PosLine.Price)) { StringFormat = "N2" }, IsReadOnly = true, Width = 90, ElementStyle = numericStyle });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "DISC %", Binding = new System.Windows.Data.Binding(nameof(PosLine.DiscountPct)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N2" }, Width = 70, ElementStyle = numericStyle });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "TAX", Binding = new System.Windows.Data.Binding(nameof(PosLine.TaxAmount)) { StringFormat = "N2" }, IsReadOnly = true, Width = 80, ElementStyle = numericStyle });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "LINE TOTAL", Binding = new System.Windows.Data.Binding(nameof(PosLine.Total)) { StringFormat = "N2" }, IsReadOnly = true, Width = 100, ElementStyle = numericStyle });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "QTY", Binding = new System.Windows.Data.Binding(nameof(PosLine.Qty)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N3" }, IsReadOnly = !AppHost.Permissions.Has(PermCat.Pos.QuantityOverride), Width = 76 });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "PRICE", Binding = new System.Windows.Data.Binding(nameof(PosLine.Price)) { StringFormat = "N2" }, IsReadOnly = true, Width = 90 });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "DISC %", Binding = new System.Windows.Data.Binding(nameof(PosLine.DiscountPct)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N2" }, Width = 70 });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "TAX", Binding = new System.Windows.Data.Binding(nameof(PosLine.TaxAmount)) { StringFormat = "N2" }, IsReadOnly = true, Width = 80 });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "LINE TOTAL", Binding = new System.Windows.Data.Binding(nameof(PosLine.Total)) { StringFormat = "N2" }, IsReadOnly = true, Width = 100 });
         _grid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(() => { ClampDiscountValues(); UpdateTotals(); }));
         _grid.CurrentCellChanged += (_, _) => UpdateTotals();
         _grid.SelectionChanged += (_, _) => PublishInfoSelection();
@@ -1095,10 +1094,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var layout = new DockPanel { Margin = new Thickness(12) };
             var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, IsReadOnly = true, ItemsSource = held, Margin = new Thickness(0, 0, 0, 10) };
             GridEngine.ApplyStandard(grid);
-            var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
             grid.Columns.Add(new DataGridTextColumn { Header = Local("HeldNo", "Held no"), Binding = new System.Windows.Data.Binding(nameof(ShouTech.Domain.Entities.PosHeldBill.HeldNo)), Width = 120 });
             grid.Columns.Add(new DataGridTextColumn { Header = Local("HeldCustomer", "Customer"), Binding = new System.Windows.Data.Binding(nameof(ShouTech.Domain.Entities.PosHeldBill.PartyName)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-            grid.Columns.Add(new DataGridTextColumn { Header = Local("HeldTotal", "Total"), Binding = new System.Windows.Data.Binding(nameof(ShouTech.Domain.Entities.PosHeldBill.GrandTotal)) { StringFormat = "N2" }, Width = 110, ElementStyle = numericStyle });
+            grid.Columns.Add(new DataGridTextColumn { Header = Local("HeldTotal", "Total"), Binding = new System.Windows.Data.Binding(nameof(ShouTech.Domain.Entities.PosHeldBill.GrandTotal)) { StringFormat = "N2" }, Width = 110 });
             layout.Children.Add(grid);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             FlowAlign.End(buttons);
@@ -1239,10 +1237,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             DockPanel.SetDock(prompt, Dock.Top); layout.Children.Add(prompt);
             var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, IsReadOnly = true, ItemsSource = units, Margin = new Thickness(0, 0, 0, 10) };
             GridEngine.ApplyStandard(grid);
-            var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
             grid.Columns.Add(new DataGridTextColumn { Header = Local("Unit", "Unit"), Binding = new System.Windows.Data.Binding(nameof(MatUnitRow.UnitName)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-            grid.Columns.Add(new DataGridTextColumn { Header = Local("Equivalent", "Equivalent"), Binding = new System.Windows.Data.Binding(nameof(MatUnitRow.Factor)) { StringFormat = "N3" }, Width = 110, ElementStyle = numericStyle });
-            grid.Columns.Add(new DataGridTextColumn { Header = Local("UnitPrice", "Unit price"), Binding = new System.Windows.Data.Binding(nameof(MatUnitRow.PriceSale)) { StringFormat = "N2" }, Width = 110, ElementStyle = numericStyle });
+            grid.Columns.Add(new DataGridTextColumn { Header = Local("Equivalent", "Equivalent"), Binding = new System.Windows.Data.Binding(nameof(MatUnitRow.Factor)) { StringFormat = "N3" }, Width = 110 });
+            grid.Columns.Add(new DataGridTextColumn { Header = Local("UnitPrice", "Unit price"), Binding = new System.Windows.Data.Binding(nameof(MatUnitRow.PriceSale)) { StringFormat = "N2" }, Width = 110 });
             grid.MouseDoubleClick += (_, _) => { if (grid.SelectedItem is MatUnitRow chosen) { ApplyChosenUnit(line, chosen); dlg.DialogResult = true; dlg.Close(); } };
             DockPanel.SetDock(grid, Dock.Top); layout.Children.Add(grid);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };

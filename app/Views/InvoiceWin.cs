@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -773,43 +773,25 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // the column-chooser button at the END of the header strip
         // (owner spec items 3-4 + the Phenix F3 reference); both
         // sides mirror with the window's FlowDirection.
-        var chooserStrip = new Grid { Margin = new Thickness(2) };
-        chooserStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        chooserStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        chooserStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        // Use explicit columns so the localized F3 caption keeps its
-        // measured width in both LTR and RTL layouts.
-        var searchPanel = new Grid
-        {
-            MinWidth = 360,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        searchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        searchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+        var chooserStrip = new DockPanel { Margin = new Thickness(4, 2, 4, 2), LastChildFill = false };
+        var searchPanel = new StackPanel { Orientation = Orientation.Horizontal };
         var lblSearch = new TextBlock
         {
             Text = Tf("Invoice.QuickSearch", "Quick search (F3)"),
-            MinWidth = 128,
-            TextWrapping = TextWrapping.NoWrap,
-            TextTrimming = TextTrimming.None,
-            TextAlignment = TextAlignment.Right,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(2, 0, 2, 0)
+            Margin = new Thickness(6, 0, 6, 0)
         };
         _txtQuickSearch.Width = 220;
-        _txtQuickSearch.Margin = new Thickness(2, 0, 2, 0);
         _txtQuickSearch.KeyDown += QuickSearch_KeyDown;
-        Grid.SetColumn(_txtQuickSearch, 1);
         searchPanel.Children.Add(lblSearch);
         searchPanel.Children.Add(_txtQuickSearch);
-        Grid.SetColumn(searchPanel, 0);
+        DockPanel.SetDock(searchPanel, Dock.Left);
         chooserStrip.Children.Add(searchPanel);
-        var colPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var colPanel = new StackPanel { Orientation = Orientation.Horizontal };
         StyleButton(_btnColumns, "Common.Columns");
         _btnColumns.Click += OnColumnsClick;
         colPanel.Children.Add(_btnColumns);
-        Grid.SetColumn(colPanel, 2);
+        DockPanel.SetDock(colPanel, Dock.Right);
         chooserStrip.Children.Add(colPanel);
         DockPanel.SetDock(chooserStrip, Dock.Top);
         gridDock.Children.Add(chooserStrip);
@@ -848,7 +830,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Grid.SetRow(footer, 0);
         bottom.Children.Add(footer);
 
-        var cmdBar = new DockPanel { Margin = new Thickness(0, 2, 0, 0), LastChildFill = true };
+        var cmdBar = new DockPanel { Margin = new Thickness(0, 4, 0, 0), LastChildFill = true };
         var cmdRight = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -1023,7 +1005,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _cmbTaxSystem.SelectedValuePath = nameof(TaxSvc.TaxProgramRec.ProgramCode);
         _cmbTaxSystem.ItemsSource = _taxPrograms;
         _cmbTaxSystem.SelectedValue = _doc.TaxProgramCode;
-        _cmbTaxSystem.Margin = new Thickness(0, 0, 0, 2);
+        _cmbTaxSystem.Margin = new Thickness(0, 0, 0, 4);
         _cmbTaxSystem.ToolTip = Tf("Invoice.TaxSystem", "Tax system");
         _cmbTaxSystem.SelectionChanged += (_, _) =>
         {
@@ -1131,7 +1113,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             Width = 32,
             MinWidth = 32,
             Padding = new Thickness(0),
-            Margin = new Thickness(2, 0, 0, 0),
+            Margin = new Thickness(4, 0, 0, 0),
             ToolTip = T("MasterCards.Search")
         };
         search.SetResourceReference(StyleProperty, "VisuButtonStyle");
@@ -1145,13 +1127,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// <summary>Currency lookup plus its equivalence field in one cell.</summary>
     private Grid BuildCurrencyField()
     {
-        // Reserve enough width for all three elements. The previous
-        // fixed 68px equivalence slot could force the localized label
-        // into the currency field on compact window widths.
-        var host = new Grid { MinWidth = 212 };
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 60 });
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 76 });
-        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76), MinWidth = 76 });
+        var host = new Grid();
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
 
         var currency = LookupField(_txtCurrency, () => ResolveCurrencyField(fromSearch: true));
         Grid.SetColumn(currency, 0);
@@ -1161,17 +1140,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             Text = Tf("Invoice.Equivalence", "Equivalence"),
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(2, 0, 2, 0)
+            Margin = new Thickness(8, 0, 4, 0)
         };
-        equivalenceLabel.MinWidth = 76;
-        equivalenceLabel.TextWrapping = TextWrapping.NoWrap;
-        equivalenceLabel.TextTrimming = TextTrimming.None;
-        equivalenceLabel.TextAlignment = TextAlignment.Right;
         equivalenceLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         Grid.SetColumn(equivalenceLabel, 1);
         host.Children.Add(equivalenceLabel);
 
-        _txtEquivalence.MinWidth = 64;
+        _txtEquivalence.MinWidth = 60;
         Grid.SetColumn(_txtEquivalence, 2);
         host.Children.Add(_txtEquivalence);
         return host;
@@ -1344,7 +1319,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
 
         _chkExport.Content = Tf("Invoice.ExportInvoice", "Export invoice");
-        _chkExport.Margin = new Thickness(0, 2, 0, 2);
+        _chkExport.Margin = new Thickness(0, 2, 0, 6);
         _chkExport.Checked += (_, _) => UpdateExportVisibility();
         _chkExport.Unchecked += (_, _) => UpdateExportVisibility();
 
@@ -1353,7 +1328,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         fields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         fields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        const double gap = 2;
+        const double gap = 4;
         var colPorts = new Grid { Margin = new Thickness(gap) };
         for (var i = 0; i < 3; i++)
             colPorts.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1428,7 +1403,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             TextWrapping = TextWrapping.Wrap,
             // Keep the label-to-field gap on the inner edge in both
             // directions: label is column 0, editor is column 1.
-            Margin = new Thickness(0, 0, 2, 2)
+            Margin = new Thickness(0, 0, 8, 8)
         };
         labelBlock.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         Grid.SetRow(labelBlock, row);
@@ -1436,7 +1411,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         host.Children.Add(labelBlock);
 
         ApplyFieldStyle(control);
-        control.Margin = new Thickness(0, 0, 0, 2);
+        control.Margin = new Thickness(0, 0, 0, 8);
         Grid.SetRow(control, row);
         Grid.SetColumn(control, 1);
         host.Children.Add(control);
@@ -1561,17 +1536,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.Columns.Add(_descColumn);
         _unitColumn = TextCol(nameof(LineVm.Unit), 70, Tf("Invoice.ColUnit", "Unit"));
         _grid.Columns.Add(_unitColumn);
-        _qtyColumn = NumericTextCol(nameof(LineVm.QtyText), 60, Tf("Invoice.ColQty", "Qty"));
+        _qtyColumn = TextCol(nameof(LineVm.QtyText), 60, Tf("Invoice.ColQty", "Qty"));
         _grid.Columns.Add(_qtyColumn);
-        _priceColumn = NumericTextCol(nameof(LineVm.UnitPriceText), 90, Tf("Invoice.ColUnitPrice", "Unit price"));
+        _priceColumn = TextCol(nameof(LineVm.UnitPriceText), 90, Tf("Invoice.ColUnitPrice", "Unit price"));
         _grid.Columns.Add(_priceColumn);
         _lineTotalColumn = new DataGridTextColumn
         {
             Header = Tf("Invoice.ColLineTotal", "Line total"),
             Binding = new Binding(nameof(LineVm.LineTotalText)) { Mode = BindingMode.OneWay },
             Width = 100,
-            IsReadOnly = true,
-            CellStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style
+            IsReadOnly = true
         };
         _grid.Columns.Add(_lineTotalColumn);
         _notesColumn = TextCol(nameof(LineVm.Notes), 150, Tf("Invoice.ColNotes", "Statement"));
@@ -1581,7 +1555,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // through the column chooser, persisted per user (WinPref).
         _codeColumn = TextCol(nameof(LineVm.MaterialCode), 80, Tf("Invoice.ColCode", "Code"));
         _grid.Columns.Add(_codeColumn);
-        _discountColumn = NumericTextCol(nameof(LineVm.DiscountPctText), 60, Tf("Invoice.ColDiscount", "Disc %"));
+        _discountColumn = TextCol(nameof(LineVm.DiscountPctText), 60, Tf("Invoice.ColDiscount", "Disc %"));
         _grid.Columns.Add(_discountColumn);
         _taxCodeColumn.Header = Tf("Invoice.ColTaxCode", "Tax system");
         _taxCodeColumn.SelectedValueBinding = new Binding(nameof(LineVm.TaxCode)) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged };
@@ -1593,7 +1567,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         /* Keep the tax-code column identity stable: DisplayIndex changes
            when users reorder columns, so event logic must not depend on it. */
         _grid.Columns.Add(_taxCodeColumn);
-        _taxRateColumn = NumericTextCol(nameof(LineVm.TaxRateText), 60, Tf("Invoice.ColTax", "Tax %"));
+        _taxRateColumn = TextCol(nameof(LineVm.TaxRateText), 60, Tf("Invoice.ColTax", "Tax %"));
         _taxRateColumn.IsReadOnly = !TaxSvc.IsEnabled || _taxCodes.Count == 0;
         _grid.Columns.Add(_taxRateColumn);
         // W5 live margin: (net unit price − current valuation cost) ×
@@ -1603,7 +1577,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _marginColumn.Binding = new Binding(nameof(LineVm.MarginText)) { Mode = BindingMode.OneWay };
         _marginColumn.Width = 85;
         _marginColumn.IsReadOnly = true;
-        _marginColumn.CellStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style;
         _marginColumn.Visibility = Visibility.Collapsed;
         _grid.Columns.Add(_marginColumn);
         _warehouseColumn = TextCol(nameof(LineVm.WarehouseName), 110, Tf("Invoice.ColWarehouse", "Warehouse"));
@@ -3371,86 +3344,30 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 FillLineFromMatch(line, match);
             if (scanQty is decimal weighedQty)
                 line.QtyText = weighedQty.ToString("0.####", CultureInfo.InvariantCulture);
-            RefreshResolvedMaterialLine(line, moveToQuantity: false);
             return;
         }
 
-        // Commit the edited cell before opening a modal search window.
-        // The picker must return a material record, which is then applied
-        // directly to the same line object captured from the invoice row.
-        var picked = SerWin.PickMaterials(this, scanQty is not null ? scanCode : text);
-        if (picked.Count > 0)
+        // Use the shared SerWin lookup, pre-filtered by the typed fragment
+        // or scanned code. Selection remains scoped to the current company.
+        var picked = SerWin.PickMaterial(this, scanQty is not null ? scanCode : text);
+        if (picked is not null)
         {
-            ApplyPickedMaterials(line, picked);
+            var selected = TaxSvc.MatchMaterial(picked.Code, _doc.TaxProgramCode, _doc.DocDate);
+            if (selected is not null)
+                FillLineFromMatch(line, selected);
+            else
+            {
+                line.MaterialId = picked.Id;
+                line.MaterialCode = picked.Code;
+                line.Description = picked.Name;
+                line.LastMaterialText = picked.Name;
+            }
             if (scanQty is decimal pickedQty)
                 line.QtyText = pickedQty.ToString("0.####", CultureInfo.InvariantCulture);
-            RefreshResolvedMaterialLine(line, moveToQuantity: true);
-            _txtQuickSearch.Clear();
         }
         else if (line.MaterialId is not > 0)
         {
             _lblStatus.Text = Tf("Invoice.MaterialNotMatched", "Material not matched: {0}", text);
-        }
-    }
-
-    private void ApplyPickedMaterials(LineVm target, IReadOnlyList<MatRepo.MatRec> picked)
-    {
-        if (picked.Count == 0 || !_lines.Contains(target))
-            return;
-
-        var insertAt = _lines.IndexOf(target);
-        ApplyPickedMaterial(target, picked[0]);
-        target.NotifyTotals();
-
-        for (var i = 1; i < picked.Count; i++)
-        {
-            var line = new LineVm
-            {
-                TaxCode = _doc.TaxCode ?? string.Empty,
-                TaxRate = _doc.DefaultTaxRate,
-                TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
-                    string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive",
-                WarehouseName = string.IsNullOrWhiteSpace(target.WarehouseName)
-                    ? _txtWarehouse.Text.Trim()
-                    : target.WarehouseName
-            };
-            ApplyPickedMaterial(line, picked[i]);
-            line.NotifyTotals();
-            _lines.Insert(++insertAt, line);
-        }
-
-        _grid.Items.Refresh();
-        _grid.SelectedItem = target;
-        _grid.ScrollIntoView(target);
-    }
-
-    private void ApplyPickedMaterial(LineVm line, MatRepo.MatRec picked)
-    {
-        // Apply the selected directory record first. This keeps the
-        // invoice linked even when tax matching has no active tax record.
-        line.MaterialId = picked.Id;
-        line.MaterialCode = picked.Code;
-        line.Description = picked.Name;
-        line.LastMaterialText = picked.Name;
-
-        var match = TaxSvc.MatchMaterial(picked.Code, _doc.TaxProgramCode, _doc.DocDate);
-        if (match is not null)
-            FillLineFromMatch(line, match);
-    }
-
-    private void RefreshResolvedMaterialLine(LineVm line, bool moveToQuantity)
-    {
-        line.NotifyTotals();
-        _grid.Items.Refresh();
-        if (!_lines.Contains(line))
-            return;
-
-        _grid.SelectedItem = line;
-        _grid.ScrollIntoView(line);
-        if (moveToQuantity && _qtyColumn is not null)
-        {
-            _grid.CurrentCell = new DataGridCellInfo(line, _qtyColumn);
-            _grid.BeginEdit();
         }
     }
 
@@ -3500,17 +3417,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private void PickMaterial()
     {
+        // The Find Material button opens the same directory search
+        // as an unmatched typed entry (previously a focus-only stub).
         if (_grid.SelectedItem is not LineVm line)
         {
             if (_lines.Count == 0)
                 _lines.Add(new LineVm
-                {
-                    TaxCode = _doc.TaxCode ?? string.Empty,
-                    TaxRate = _doc.DefaultTaxRate,
-                    TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
-                        string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive",
-                    WarehouseName = _txtWarehouse.Text.Trim()
-                });
+            {
+                TaxCode = _doc.TaxCode ?? string.Empty,
+                TaxRate = _doc.DefaultTaxRate,
+                TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
+                    string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive"
+            });
             line = _lines[^1];
             _grid.SelectedItem = line;
         }
@@ -3519,18 +3437,19 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             if (string.IsNullOrWhiteSpace(line.WarehouseName))
                 line.WarehouseName = _txtWarehouse.Text.Trim();
-
-            var picked = SerWin.PickMaterials(this, line.Description);
-            if (picked.Count > 0)
+            var pick = MatDirWin.ShowPicker(this, line.Description);
+            if (pick is not null)
             {
-                ApplyPickedMaterials(line, picked);
-                RefreshResolvedMaterialLine(line, moveToQuantity: true);
+                ApplyPick(line, pick);
+                _grid.CurrentCell = new DataGridCellInfo(line, _qtyColumn);
+                _grid.BeginEdit();
             }
             _grid.Focus();
         }
         catch (Exception exL922)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL922, "InvoiceWin.PickMaterial");
+            // Grid may not be ready during early load.
         }
     }
 
@@ -3553,14 +3472,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         if (!string.IsNullOrEmpty(headerKey))
             col.Header = headerKey; // BaseWin localization may rewrite headers when present
-        return col;
-    }
-
-    private DataGridTextColumn NumericTextCol(string path, double width, string? headerKey = null)
-    {
-        var col = TextCol(path, width, headerKey);
-        if (TryFindResource("VisuDataGridNumericCellStyle") is Style numericCellStyle)
-            col.CellStyle = numericCellStyle;
         return col;
     }
 

@@ -14,7 +14,7 @@
   ],
   "metadata": {
     "nameKey": "COA.Template.PROFIT-CENTERS",
-    "name": "Profit Centre Chart of Accounts",
+    "nameAr": "Profit Centre Chart of Accounts",
     "nameEn": "Profit Centre Chart of Accounts",
     "latinName": "Profit Centre Chart of Accounts",
     "framework": "Proposed sector-specific chart; not a statutory unified chart. Configure local reporting and operational mappings before production use.",

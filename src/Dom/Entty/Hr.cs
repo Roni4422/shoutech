@@ -125,7 +125,7 @@ public sealed class HrDepartment
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public Guid? ParentId { get; set; }
     public Guid? ManagerEmployeeId { get; set; }
     public string? CostCenter { get; set; }
@@ -139,7 +139,7 @@ public sealed class HrDesignation
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public Guid? DepartmentId { get; set; }
     public string? Description { get; set; }
     public bool IsActive { get; set; } = true;
@@ -156,7 +156,7 @@ public sealed class HrEmployee
     public string FirstName { get; set; } = string.Empty;
     public string? MiddleName { get; set; }
     public string? LastName { get; set; }
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public string? Gender { get; set; }
     public string? DateOfBirth { get; set; }
     public string? NationalId { get; set; }
@@ -229,7 +229,7 @@ public sealed class HrLeaveType
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public decimal AnnualDays { get; set; }
     public bool IsPaid { get; set; } = true;
     public bool IsCarryForward { get; set; }
@@ -293,7 +293,7 @@ public sealed class HrSalaryComponent
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public string Kind { get; set; } = HrComponentKinds.Earning;
     public string DefaultCalcType { get; set; } = HrCalcTypes.Fixed;
     public decimal DefaultAmount { get; set; }
@@ -333,7 +333,7 @@ public sealed class HrSalaryStructure
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public string AppliesTo { get; set; } = "Employee";
     public bool IsActive { get; set; } = true;
     public List<HrStructureLine> Lines { get; set; } = new();
@@ -444,7 +444,7 @@ public sealed class HrTaxSlabTable
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
     public List<HrTaxSlabBand> Bands { get; set; } = new();
     public string DisplayName => string.IsNullOrWhiteSpace(NameEn) ? Code : $"{Code} — {NameEn}";

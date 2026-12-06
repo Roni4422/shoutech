@@ -1,4 +1,4 @@
--- @shoutech-migration 065_hr_payroll.sql 8E46FEC317EA115F0C44565F73019D919B10E988A7EE8262FA4F05CA395A9A03 1E6ADE3FD4BC43DA461EA6D0330A332A414FAB138432B037953762E49B2171B1 1E6ADE3FD4BC43DA461EA6D0330A332A414FAB138432B037953762E49B2171B1 1E6ADE3FD4BC43DA461EA6D0330A332A414FAB138432B037953762E49B2171B1
+-- @shoutech-migration 065_hr_payroll.sql 7469D4F7A8129D18E184C35449DF5831A565DBF1E612BF42C8680744E72B0A29 01D15DC08B4D479F9CD2B89B5F721F0E3429C5DFD7DAAC6FA77C82F77DDA8812 01D15DC08B4D479F9CD2B89B5F721F0E3429C5DFD7DAAC6FA77C82F77DDA8812 01D15DC08B4D479F9CD2B89B5F721F0E3429C5DFD7DAAC6FA77C82F77DDA8812
 -- ============================================================================
 -- 065 - HR / Payroll build (SQLite)
 --
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS hr_departments (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     parent_id TEXT REFERENCES hr_departments(id),
     manager_employee_id TEXT,
     cost_center TEXT,
@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS hr_designations (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     department_id TEXT REFERENCES hr_departments(id),
     description TEXT,
     is_active INTEGER NOT NULL DEFAULT 1,
@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS hr_employees (
     first_name TEXT NOT NULL DEFAULT '',
     middle_name TEXT,
     last_name TEXT,
-    name TEXT,
+    name_ar TEXT,
     gender TEXT,
     date_of_birth TEXT,
     national_id TEXT,
@@ -158,7 +158,7 @@ CREATE TABLE IF NOT EXISTS hr_leave_types (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     annual_days REAL NOT NULL DEFAULT 0 CHECK (annual_days >= 0),
     is_paid INTEGER NOT NULL DEFAULT 1,
     is_carry_forward INTEGER NOT NULL DEFAULT 0,
@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS hr_salary_components (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     kind TEXT NOT NULL CHECK (kind IN ('Earning','Deduction','Employer')),
     default_calc_type TEXT NOT NULL DEFAULT 'Fixed'
         CHECK (default_calc_type IN ('Fixed','PercentOfBase','PercentOfGross')),
@@ -242,7 +242,7 @@ CREATE TABLE IF NOT EXISTS hr_salary_structures (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     applies_to TEXT NOT NULL DEFAULT 'Employee'
         CHECK (applies_to IN ('Employee','Designation')),
     is_active INTEGER NOT NULL DEFAULT 1,
@@ -371,34 +371,34 @@ CREATE INDEX IF NOT EXISTS ix_hr_payslip_lines_payslip
     ON hr_payslip_lines(payslip_id, line_no);
 
 -- ---- Permissions (step-1 pattern; display_order continues at 369) ------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.EMPLOYEE.VIEW','HR Employee - View','HR','EMPLOYEE','VIEW','HR Employee - View','HR Employee - View','View employees and the employee card (Build HR 065)',369,0);
-UPDATE permissions SET group_code='HR',feature_code='EMPLOYEE',operation_code='VIEW',name='HR Employee - View',name_en='HR Employee - View',display_order=369,is_sensitive=0 WHERE permission_code='HR.EMPLOYEE.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.EMPLOYEE.EDIT','HR Employee - Edit','HR','EMPLOYEE','EDIT','HR Employee - Edit','HR Employee - Edit','Create and edit employees, change status lifecycle (Build HR 065)',370,0);
-UPDATE permissions SET group_code='HR',feature_code='EMPLOYEE',operation_code='EDIT',name='HR Employee - Edit',name_en='HR Employee - Edit',display_order=370,is_sensitive=0 WHERE permission_code='HR.EMPLOYEE.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.ORG.VIEW','HR Organisation - View','HR','ORG','VIEW','HR Organisation - View','HR Organisation - View','View departments and designations (Build HR 065)',371,0);
-UPDATE permissions SET group_code='HR',feature_code='ORG',operation_code='VIEW',name='HR Organisation - View',name_en='HR Organisation - View',display_order=371,is_sensitive=0 WHERE permission_code='HR.ORG.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.ORG.EDIT','HR Organisation - Edit','HR','ORG','EDIT','HR Organisation - Edit','HR Organisation - Edit','Create and edit departments and designations (Build HR 065)',372,0);
-UPDATE permissions SET group_code='HR',feature_code='ORG',operation_code='EDIT',name='HR Organisation - Edit',name_en='HR Organisation - Edit',display_order=372,is_sensitive=0 WHERE permission_code='HR.ORG.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.ATTENDANCE.VIEW','HR Attendance - View','HR','ATTENDANCE','VIEW','HR Attendance - View','HR Attendance - View','View attendance records (Build HR 065)',373,0);
-UPDATE permissions SET group_code='HR',feature_code='ATTENDANCE',operation_code='VIEW',name='HR Attendance - View',name_en='HR Attendance - View',display_order=373,is_sensitive=0 WHERE permission_code='HR.ATTENDANCE.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.ATTENDANCE.EDIT','HR Attendance - Edit','HR','ATTENDANCE','EDIT','HR Attendance - Edit','HR Attendance - Edit','Record and edit daily attendance (Build HR 065)',374,0);
-UPDATE permissions SET group_code='HR',feature_code='ATTENDANCE',operation_code='EDIT',name='HR Attendance - Edit',name_en='HR Attendance - Edit',display_order=374,is_sensitive=0 WHERE permission_code='HR.ATTENDANCE.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.VIEW','HR Leave - View','HR','LEAVE','VIEW','HR Leave - View','HR Leave - View','View leave types, balances and applications (Build HR 065)',375,0);
-UPDATE permissions SET group_code='HR',feature_code='LEAVE',operation_code='VIEW',name='HR Leave - View',name_en='HR Leave - View',display_order=375,is_sensitive=0 WHERE permission_code='HR.LEAVE.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.EDIT','HR Leave - Edit','HR','LEAVE','EDIT','HR Leave - Edit','HR Leave - Edit','Create leave applications, manage types and allocations (Build HR 065)',376,0);
-UPDATE permissions SET group_code='HR',feature_code='LEAVE',operation_code='EDIT',name='HR Leave - Edit',name_en='HR Leave - Edit',display_order=376,is_sensitive=0 WHERE permission_code='HR.LEAVE.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.APPROVE','HR Leave - Approve','HR','LEAVE','APPROVE','HR Leave - Approve','HR Leave - Approve','Approve or reject leave applications (Build HR 065)',377,0);
-UPDATE permissions SET group_code='HR',feature_code='LEAVE',operation_code='APPROVE',name='HR Leave - Approve',name_en='HR Leave - Approve',display_order=377,is_sensitive=0 WHERE permission_code='HR.LEAVE.APPROVE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.OVERRIDE','HR Leave - Override Balance','HR','LEAVE','OVERRIDE','HR Leave - Override Balance','HR Leave - Override Balance','Approve leave beyond the available balance (negative balance) (Build HR 065)',378,1);
-UPDATE permissions SET group_code='HR',feature_code='LEAVE',operation_code='OVERRIDE',name='HR Leave - Override Balance',name_en='HR Leave - Override Balance',display_order=378,is_sensitive=1 WHERE permission_code='HR.LEAVE.OVERRIDE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.VIEW','HR Payroll - View','HR','PAYROLL','VIEW','HR Payroll - View','HR Payroll - View','View salary structures, payroll runs and payslips (Build HR 065)',379,0);
-UPDATE permissions SET group_code='HR',feature_code='PAYROLL',operation_code='VIEW',name='HR Payroll - View',name_en='HR Payroll - View',display_order=379,is_sensitive=0 WHERE permission_code='HR.PAYROLL.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.EDIT','HR Payroll - Edit','HR','PAYROLL','EDIT','HR Payroll - Edit','HR Payroll - Edit','Edit salary structures and assignments, generate runs, adjust draft payslips (Build HR 065)',380,0);
-UPDATE permissions SET group_code='HR',feature_code='PAYROLL',operation_code='EDIT',name='HR Payroll - Edit',name_en='HR Payroll - Edit',display_order=380,is_sensitive=0 WHERE permission_code='HR.PAYROLL.EDIT';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.POST','HR Payroll - Post','HR','PAYROLL','POST','HR Payroll - Post','HR Payroll - Post','Post and reverse payroll runs to the general ledger (Build HR 065)',381,1);
-UPDATE permissions SET group_code='HR',feature_code='PAYROLL',operation_code='POST',name='HR Payroll - Post',name_en='HR Payroll - Post',display_order=381,is_sensitive=1 WHERE permission_code='HR.PAYROLL.POST';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.REPORT.VIEW','HR Reports - View','HR','REPORT','VIEW','HR Reports - View','HR Reports - View','View HR and payroll reports (Build HR 065)',382,0);
-UPDATE permissions SET group_code='HR',feature_code='REPORT',operation_code='VIEW',name='HR Reports - View',name_en='HR Reports - View',display_order=382,is_sensitive=0 WHERE permission_code='HR.REPORT.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.EMPLOYEE.VIEW','HR Employee - View','HR','EMPLOYEE','VIEW','HR Employee - View','HR Employee - View','View employees and the employee card (Build HR 065)',369,0);
+UPDATE permissions SET group_code='HR',feature_code='EMPLOYEE',operation_code='VIEW',name_ar='HR Employee - View',name_en='HR Employee - View',display_order=369,is_sensitive=0 WHERE permission_code='HR.EMPLOYEE.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.EMPLOYEE.EDIT','HR Employee - Edit','HR','EMPLOYEE','EDIT','HR Employee - Edit','HR Employee - Edit','Create and edit employees, change status lifecycle (Build HR 065)',370,0);
+UPDATE permissions SET group_code='HR',feature_code='EMPLOYEE',operation_code='EDIT',name_ar='HR Employee - Edit',name_en='HR Employee - Edit',display_order=370,is_sensitive=0 WHERE permission_code='HR.EMPLOYEE.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.ORG.VIEW','HR Organisation - View','HR','ORG','VIEW','HR Organisation - View','HR Organisation - View','View departments and designations (Build HR 065)',371,0);
+UPDATE permissions SET group_code='HR',feature_code='ORG',operation_code='VIEW',name_ar='HR Organisation - View',name_en='HR Organisation - View',display_order=371,is_sensitive=0 WHERE permission_code='HR.ORG.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.ORG.EDIT','HR Organisation - Edit','HR','ORG','EDIT','HR Organisation - Edit','HR Organisation - Edit','Create and edit departments and designations (Build HR 065)',372,0);
+UPDATE permissions SET group_code='HR',feature_code='ORG',operation_code='EDIT',name_ar='HR Organisation - Edit',name_en='HR Organisation - Edit',display_order=372,is_sensitive=0 WHERE permission_code='HR.ORG.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.ATTENDANCE.VIEW','HR Attendance - View','HR','ATTENDANCE','VIEW','HR Attendance - View','HR Attendance - View','View attendance records (Build HR 065)',373,0);
+UPDATE permissions SET group_code='HR',feature_code='ATTENDANCE',operation_code='VIEW',name_ar='HR Attendance - View',name_en='HR Attendance - View',display_order=373,is_sensitive=0 WHERE permission_code='HR.ATTENDANCE.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.ATTENDANCE.EDIT','HR Attendance - Edit','HR','ATTENDANCE','EDIT','HR Attendance - Edit','HR Attendance - Edit','Record and edit daily attendance (Build HR 065)',374,0);
+UPDATE permissions SET group_code='HR',feature_code='ATTENDANCE',operation_code='EDIT',name_ar='HR Attendance - Edit',name_en='HR Attendance - Edit',display_order=374,is_sensitive=0 WHERE permission_code='HR.ATTENDANCE.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.VIEW','HR Leave - View','HR','LEAVE','VIEW','HR Leave - View','HR Leave - View','View leave types, balances and applications (Build HR 065)',375,0);
+UPDATE permissions SET group_code='HR',feature_code='LEAVE',operation_code='VIEW',name_ar='HR Leave - View',name_en='HR Leave - View',display_order=375,is_sensitive=0 WHERE permission_code='HR.LEAVE.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.EDIT','HR Leave - Edit','HR','LEAVE','EDIT','HR Leave - Edit','HR Leave - Edit','Create leave applications, manage types and allocations (Build HR 065)',376,0);
+UPDATE permissions SET group_code='HR',feature_code='LEAVE',operation_code='EDIT',name_ar='HR Leave - Edit',name_en='HR Leave - Edit',display_order=376,is_sensitive=0 WHERE permission_code='HR.LEAVE.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.APPROVE','HR Leave - Approve','HR','LEAVE','APPROVE','HR Leave - Approve','HR Leave - Approve','Approve or reject leave applications (Build HR 065)',377,0);
+UPDATE permissions SET group_code='HR',feature_code='LEAVE',operation_code='APPROVE',name_ar='HR Leave - Approve',name_en='HR Leave - Approve',display_order=377,is_sensitive=0 WHERE permission_code='HR.LEAVE.APPROVE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LEAVE.OVERRIDE','HR Leave - Override Balance','HR','LEAVE','OVERRIDE','HR Leave - Override Balance','HR Leave - Override Balance','Approve leave beyond the available balance (negative balance) (Build HR 065)',378,1);
+UPDATE permissions SET group_code='HR',feature_code='LEAVE',operation_code='OVERRIDE',name_ar='HR Leave - Override Balance',name_en='HR Leave - Override Balance',display_order=378,is_sensitive=1 WHERE permission_code='HR.LEAVE.OVERRIDE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.VIEW','HR Payroll - View','HR','PAYROLL','VIEW','HR Payroll - View','HR Payroll - View','View salary structures, payroll runs and payslips (Build HR 065)',379,0);
+UPDATE permissions SET group_code='HR',feature_code='PAYROLL',operation_code='VIEW',name_ar='HR Payroll - View',name_en='HR Payroll - View',display_order=379,is_sensitive=0 WHERE permission_code='HR.PAYROLL.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.EDIT','HR Payroll - Edit','HR','PAYROLL','EDIT','HR Payroll - Edit','HR Payroll - Edit','Edit salary structures and assignments, generate runs, adjust draft payslips (Build HR 065)',380,0);
+UPDATE permissions SET group_code='HR',feature_code='PAYROLL',operation_code='EDIT',name_ar='HR Payroll - Edit',name_en='HR Payroll - Edit',display_order=380,is_sensitive=0 WHERE permission_code='HR.PAYROLL.EDIT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.POST','HR Payroll - Post','HR','PAYROLL','POST','HR Payroll - Post','HR Payroll - Post','Post and reverse payroll runs to the general ledger (Build HR 065)',381,1);
+UPDATE permissions SET group_code='HR',feature_code='PAYROLL',operation_code='POST',name_ar='HR Payroll - Post',name_en='HR Payroll - Post',display_order=381,is_sensitive=1 WHERE permission_code='HR.PAYROLL.POST';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.REPORT.VIEW','HR Reports - View','HR','REPORT','VIEW','HR Reports - View','HR Reports - View','View HR and payroll reports (Build HR 065)',382,0);
+UPDATE permissions SET group_code='HR',feature_code='REPORT',operation_code='VIEW',name_ar='HR Reports - View',name_en='HR Reports - View',display_order=382,is_sensitive=0 WHERE permission_code='HR.REPORT.VIEW';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -409,7 +409,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('HR.EMPLOYEE.VIEW','HR.ORG.VIEW','HR.ATTENDANCE.VIEW','HR.LEAVE.VIEW','HR.PAYROLL.VIEW','HR.REPORT.VIEW');
--- @shoutech-migration 148_hr_formula.sql 97803AA320D3D10D8255C3B25CC4D39A1CE408CA27B02F458CC3F118E9A3193D 1DFC2AE807A06A1861A584823F183384148D7CB3EDE22AF5606C6429B45CA4D0 1DFC2AE807A06A1861A584823F183384148D7CB3EDE22AF5606C6429B45CA4D0 1DFC2AE807A06A1861A584823F183384148D7CB3EDE22AF5606C6429B45CA4D0
+-- @shoutech-migration 148_hr_formula.sql A21598FD15214D1055EAD88D13732C446C9A74DC7161D0B47F077FA44F73F250 000DA483787B193F5F36A39855AF19865D92EDA78BF2D6651C90C5153D8FC2E5 000DA483787B193F5F36A39855AF19865D92EDA78BF2D6651C90C5153D8FC2E5 000DA483787B193F5F36A39855AF19865D92EDA78BF2D6651C90C5153D8FC2E5
 -- HR formula engine (migration 148): salary components gain bounded
 -- formulas and progressive slab tables; the payroll period divisor
 -- becomes a governed company setting; payslips snapshot overtime
@@ -423,7 +423,7 @@ CREATE TABLE hr_salary_components_new (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     kind TEXT NOT NULL CHECK (kind IN ('Earning','Deduction','Employer')),
     default_calc_type TEXT NOT NULL DEFAULT 'Fixed'
         CHECK (default_calc_type IN ('Fixed','PercentOfBase','PercentOfGross','Formula','Slab')),
@@ -438,8 +438,8 @@ CREATE TABLE hr_salary_components_new (
     updated_by TEXT,
     updated_at TEXT
 );
-INSERT INTO hr_salary_components_new (id, company_id, code, name_en, name, kind, default_calc_type, default_amount, default_percent, is_active, is_deleted, created_by, created_at, updated_by, updated_at)
-SELECT id, company_id, code, name_en, name, kind, default_calc_type, default_amount, default_percent, is_active, is_deleted, created_by, created_at, updated_by, updated_at FROM hr_salary_components;
+INSERT INTO hr_salary_components_new (id, company_id, code, name_en, name_ar, kind, default_calc_type, default_amount, default_percent, is_active, is_deleted, created_by, created_at, updated_by, updated_at)
+SELECT id, company_id, code, name_en, name_ar, kind, default_calc_type, default_amount, default_percent, is_active, is_deleted, created_by, created_at, updated_by, updated_at FROM hr_salary_components;
 DROP TABLE hr_salary_components;
 ALTER TABLE hr_salary_components_new RENAME TO hr_salary_components;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_salary_components_company_code
@@ -473,7 +473,7 @@ CREATE TABLE IF NOT EXISTS hr_tax_slab_tables (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL DEFAULT '',
+    name_ar TEXT NOT NULL DEFAULT '',
     is_active INTEGER NOT NULL DEFAULT 1,
     is_deleted INTEGER NOT NULL DEFAULT 0,
     created_by TEXT,
@@ -511,8 +511,8 @@ ALTER TABLE hr_payslips ADD COLUMN overtime_hours REAL NOT NULL DEFAULT 0;
 ALTER TABLE hr_employees ADD COLUMN bank_iban TEXT;
 
 -- ---- Permission: bank payment file export (sensitive) ----
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.BANKFILE','HR Payroll - Bank File','HR','PAYROLL','BANKFILE','HR Payroll - Bank File','HR Payroll - Bank File','Export the bank payment file for a posted payroll run (HR formula 148)',383,1);
-UPDATE permissions SET group_code='HR',feature_code='PAYROLL',operation_code='BANKFILE',name='HR Payroll - Bank File',name_en='HR Payroll - Bank File',display_order=383,is_sensitive=1 WHERE permission_code='HR.PAYROLL.BANKFILE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.PAYROLL.BANKFILE','HR Payroll - Bank File','HR','PAYROLL','BANKFILE','HR Payroll - Bank File','HR Payroll - Bank File','Export the bank payment file for a posted payroll run (HR formula 148)',383,1);
+UPDATE permissions SET group_code='HR',feature_code='PAYROLL',operation_code='BANKFILE',name_ar='HR Payroll - Bank File',name_en='HR Payroll - Bank File',display_order=383,is_sensitive=1 WHERE permission_code='HR.PAYROLL.BANKFILE';
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'HR.PAYROLL.BANKFILE';

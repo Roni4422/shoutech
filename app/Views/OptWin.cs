@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -73,9 +73,6 @@ public sealed class OptWin : BaseWin
     // Font section (OPTWIN_SECTIONS §3.1): family picker + size +
     // live preview rendered in the chosen typography.
     private readonly ComboBox _cmbFontFamily = new();
-    private readonly ComboBox _cmbFontScope = new();
-    private UiFontScope _activeFontScope = UiFontScope.Application;
-    private bool _loadingFontScope;
     private readonly ComboBoxItem _fontDefaultItem = new();
     private readonly TextBlock _fontPreviewHead = new();
     private readonly TextBlock _fontPreviewBody = new();
@@ -301,11 +298,7 @@ public sealed class OptWin : BaseWin
                      .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase))
             _cmbFontFamily.Items.Add(new ComboBoxItem { Content = family, Tag = family });
         AddField(font, "Options.FontFamily", _cmbFontFamily);
-        foreach (var scope in Enum.GetValues<UiFontScope>())
-            _cmbFontScope.Items.Add(new ComboBoxItem { Tag = scope.ToString() });
-        AddField(font, "Options.FontScope", _cmbFontScope);
         AddField(font, "Options.FontSize", _txtFontSize);
-        _cmbFontScope.SelectionChanged += (_, _) => OnFontScopeChanged();
         var fontPreview = new Border
         {
             BorderThickness = new Thickness(1),
@@ -1036,7 +1029,7 @@ public sealed class OptWin : BaseWin
         var label = new TextBlock
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(2, 1, 2, 1)
+            Margin = new Thickness(0, 3, 8, 3)
         };
         _labels.Add((label, key));
         Grid.SetRow(label, row);
@@ -1323,10 +1316,10 @@ public sealed class OptWin : BaseWin
         _sectionLabels.Add((header, key, scopeKey));
 
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var panel = new StackPanel { Margin = new Thickness(8, 0, 4, 0) };
+        var panel = new StackPanel { Margin = new Thickness(12, 0, 4, 0) };
         panel.Children.Add(header);
         panel.Children.Add(grid);
         var scroll = new ScrollViewer
@@ -1349,14 +1342,14 @@ public sealed class OptWin : BaseWin
         var label = new TextBlock
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(2, 1, 2, 1)
+            Margin = new Thickness(0, 3, 8, 3)
         };
         _labels.Add((label, key));
         Grid.SetRow(label, row);
         Grid.SetColumn(label, 0);
         grid.Children.Add(label);
 
-        control.Margin = new Thickness(0, 1, 0, 1);
+        control.Margin = new Thickness(0, 3, 0, 3);
         FlowAlign.Start(control);
         control.MinWidth = 220;
         Grid.SetRow(control, row);
@@ -1387,11 +1380,7 @@ public sealed class OptWin : BaseWin
         SelectByTag(_cmbAccent,
             string.IsNullOrWhiteSpace(_pref.AccentColor) ? "slate" : _pref.AccentColor.ToLowerInvariant());
         SelectByTag(_cmbFontFamily, _pref.FontFamily ?? string.Empty);
-        _loadingFontScope = true;
-        SelectByTag(_cmbFontScope, UiFontScope.Application.ToString());
-        _activeFontScope = UiFontScope.Application;
         _txtFontSize.Text = _pref.FontSize.ToString("0", CultureInfo.InvariantCulture);
-        _loadingFontScope = false;
         _txtQtyDecimals.Text = _pref.QtyDecimalPlaces.ToString(CultureInfo.InvariantCulture);
         _txtPriceDecimals.Text = _pref.PriceDecimalPlaces.ToString(CultureInfo.InvariantCulture);
         _chkGroupThousands.IsChecked = _pref.GroupThousands;
@@ -1443,50 +1432,6 @@ public sealed class OptWin : BaseWin
         _txtZeroSymbol.Text = _pref.ZeroSymbol;
         RefreshFontPreview();
         RefreshNumSample();
-    }
-
-    private void OnFontScopeChanged()
-    {
-        if (_loadingFontScope)
-            return;
-
-        StoreActiveFontSize();
-        var tag = SelectedTag(_cmbFontScope);
-        if (!Enum.TryParse(tag, out UiFontScope nextScope))
-            nextScope = UiFontScope.Application;
-
-        _activeFontScope = nextScope;
-        var value = nextScope == UiFontScope.Application
-            ? _pref.FontSize
-            : _pref.FontSizes?.GetValue(nextScope, _pref.FontSize) ?? _pref.FontSize;
-        _loadingFontScope = true;
-        _txtFontSize.Text = value.ToString("0", CultureInfo.InvariantCulture);
-        _loadingFontScope = false;
-        RefreshFontPreview();
-    }
-
-    private void StoreActiveFontSize()
-    {
-        if (!double.TryParse(_txtFontSize.Text, NumberStyles.Float,
-                CultureInfo.InvariantCulture, out var value))
-            return;
-
-        value = Math.Clamp(value, 10, 20);
-        if (_activeFontScope == UiFontScope.Application)
-        {
-            if (Math.Abs(value - _pref.FontSize) > 0.01)
-            {
-                _pref.FontSize = value;
-                _pref.FontSizes = new UiFontSizes();
-            }
-        }
-        else
-        {
-            _pref.FontSizes ??= new UiFontSizes();
-            var current = _pref.FontSizes.GetValue(_activeFontScope, _pref.FontSize);
-            if (Math.Abs(value - current) > 0.01)
-                _pref.FontSizes.SetValue(_activeFontScope, value);
-        }
     }
 
     /// <summary>Renders the Font preview card in the edited (unsaved)
@@ -1608,16 +1553,7 @@ public sealed class OptWin : BaseWin
             ? _pref.CurrencyCode : _txtCurrency.Text.Trim().ToUpperInvariant();
         _pref.AccentColor = SelectedTag(_cmbAccent);
         _pref.FontFamily = SelectedTag(_cmbFontFamily);
-        _pref.FontSizes ??= new UiFontSizes();
-        if (_activeFontScope == UiFontScope.Application)
-        {
-            var nextFontSize = Math.Clamp(fontSize, 10, 20);
-            if (Math.Abs(nextFontSize - _pref.FontSize) > 0.01)
-                _pref.FontSizes = new UiFontSizes();
-            _pref.FontSize = nextFontSize;
-        }
-        else
-            _pref.FontSizes.SetValue(_activeFontScope, fontSize);
+        _pref.FontSize = Math.Clamp(fontSize, 10, 20);
         _pref.QtyDecimalPlaces = Math.Clamp(qtyDecimals, 0, 4);
         _pref.PriceDecimalPlaces = Math.Clamp(priceDecimals, 0, 4);
         _pref.GroupThousands = _chkGroupThousands.IsChecked == true;
@@ -1695,10 +1631,19 @@ public sealed class OptWin : BaseWin
         NumFmt.Current = _pref.ToNumFmtSettings();
         SearchMatch.CurrentWordBeginnings = _pref.SearchByWordBeginnings;
 
-        // Apply compact, per-area typography to every open window.
+        // Font applies to open windows immediately, and to every
+        // future window through VisuId (§3.1).
         try
         {
-            UiScaleSvc.ApplyToAllOpenWindows(_pref);
+            if (System.Windows.Application.Current is not null)
+            {
+                foreach (Window window in System.Windows.Application.Current.Windows)
+                {
+                    if (!string.IsNullOrWhiteSpace(_pref.FontFamily))
+                        window.FontFamily = new FontFamily(_pref.FontFamily);
+                    window.FontSize = _pref.FontSize;
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -1742,8 +1687,6 @@ public sealed class OptWin : BaseWin
         foreach (var (label, key, scopeKey) in _sectionLabels)
             label.Text = $"{T(key)}  ·  {T(scopeKey)}";
         _fontDefaultItem.Content = T("Options.FontThemeDefault");
-        foreach (var item in _cmbFontScope.Items.OfType<ComboBoxItem>())
-            item.Content = T("Options.FontScope." + item.Tag);
         _fontPreviewHead.Text = T("Options.FontPreviewText");
         _fontPreviewBody.Text = T("Options.FontPreviewText");
         _fontPreviewSmall.Text = T("Options.FontPreviewText");

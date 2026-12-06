@@ -903,7 +903,7 @@ carrying 2201, and the account is appended to the 15 `.shc` COA
 templates that carry 2201 — justified because the mechanism needs a
 sensible default payable target while remaining fully configurable
 per rule. Representation note: `chart_of_accounts` carries only
-`account_name` + `name` columns and the templates only ar/en
+`account_name` + `name_ar` columns and the templates only ar/en
 (+fr in simple-french), so the template entry carries the names in
 the languages the template format supports; no 4-language name store
 exists in the COA to extend.

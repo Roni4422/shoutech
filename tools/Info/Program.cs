@@ -123,7 +123,7 @@ await journalSvc.PostAsync(j2, Actor);
 var today = DateTime.Today;
 var monthStart = new DateTime(today.Year, today.Month, 1);
 string Fmt(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-Exec($"INSERT INTO sales_reps (id, company_id, code, name_en, name, commission_pct, target_amount, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP1', 'Rep One', 'Rep One', 5, 0, 1, 0);");
+Exec($"INSERT INTO sales_reps (id, company_id, code, name_en, name_ar, commission_pct, target_amount, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP1', 'Rep One', 'Rep One', 5, 0, 1, 0);");
 Exec($"INSERT INTO targets (id, company_id, owner_kind, owner_code, period_kind, period_start, target_amount) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP', 'REP1', 'M', '{Fmt(monthStart)}', 100000);");
 Exec($"INSERT INTO sco_commission_policies (policy_id, company_id, policy_name, basis, rate_pct) VALUES ('POL-I', '{CompanyCode}', 'Info policy', 'Sales', 5);");
 Exec($"INSERT INTO sco_commission_entries (entry_id, company_id, policy_id, rep_code, source_doc_kind, source_doc_id, basis, basis_amount, rate_pct, commission_amount, status, period_date, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'POL-I', 'REP1', 'SAL', 601, 'Sales', 25000, 5, 1250, 'Pending', '{Fmt(today)}', 0);");

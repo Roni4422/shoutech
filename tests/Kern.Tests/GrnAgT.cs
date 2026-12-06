@@ -351,7 +351,7 @@ public sealed class GrniPayableAgingTests
         }
 
         Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{guid}', '{CompanyCode}', 'A2 Test Co', 'A2 Test Co', 'SAR');");
-        Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, name, credit_days, is_active, is_deleted, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'S', 'SUP-1', 'StepA2 Supplier', 'StepA2 Supplier', 45, 1, 0, 9);");
+        Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, name_ar, credit_days, is_active, is_deleted, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'S', 'SUP-1', 'StepA2 Supplier', 'StepA2 Supplier', 45, 1, 0, 9);");
 
         if (!withReportFixtures)
             return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };

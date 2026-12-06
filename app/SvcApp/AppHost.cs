@@ -339,7 +339,10 @@ namespace ShouTech.App.Services
             return db;
         }
 
-        private static string ResolveDatabaseProvider() => DatabaseRuntime.GetProvider();
+        private static string ResolveDatabaseProvider() =>
+            AppCfgSvc.Current.ConnectionStrings?
+                .FirstOrDefault(item => item.Key.Equals("Default", StringComparison.OrdinalIgnoreCase))
+                .Value?.Provider ?? AppCfgSvc.Current.Database?.DefaultProvider ?? "SQLite";
 
         public static void Initialize(IServiceProvider? serviceProvider = null)
         {
@@ -727,6 +730,15 @@ namespace ShouTech.App.Services
 
             if (string.IsNullOrWhiteSpace(connection))
             {
+                connection =
+                    AppCfgSvc.Current.ConnectionStrings?
+                        .Values
+                        .FirstOrDefault()?
+                        .ConnectionString;
+            }
+
+            if (string.IsNullOrWhiteSpace(connection))
+            {
                 Logging.LogWarning(
                     "AppHost",
                     "Journal persistence is unavailable: no database connection configured.");
@@ -734,7 +746,9 @@ namespace ShouTech.App.Services
                 return null;
             }
 
-            var provider = DatabaseRuntime.GetProvider();
+            var provider = AppCfgSvc.Current.ConnectionStrings?
+                .FirstOrDefault(item => item.Key.Equals("Default", System.StringComparison.OrdinalIgnoreCase))
+                .Value?.Provider ?? AppCfgSvc.Current.Database?.DefaultProvider ?? "SQLite";
 
             try
             {
@@ -792,7 +806,9 @@ namespace ShouTech.App.Services
                 return null;
             }
 
-            var provider = DatabaseRuntime.GetProvider();
+            var provider = AppCfgSvc.Current.ConnectionStrings?
+                .FirstOrDefault(item => item.Key.Equals("Default", System.StringComparison.OrdinalIgnoreCase))
+                .Value?.Provider ?? AppCfgSvc.Current.Database?.DefaultProvider ?? "SQLite";
             try
             {
                 return factory(provider, connection);
@@ -810,7 +826,9 @@ namespace ShouTech.App.Services
             if (string.IsNullOrWhiteSpace(connection))
                 return null;
 
-            var provider = DatabaseRuntime.GetProvider();
+            var provider = AppCfgSvc.Current.ConnectionStrings?
+                .FirstOrDefault(item => item.Key.Equals("Default", System.StringComparison.OrdinalIgnoreCase))
+                .Value?.Provider ?? AppCfgSvc.Current.Database?.DefaultProvider ?? "SQLite";
             try
             {
                 return new AccountingStructureRepository(provider, connection);
@@ -841,14 +859,21 @@ namespace ShouTech.App.Services
                     .FirstOrDefault(item =>
                         item.Key.Equals(
                             "Default",
-                            StringComparison.OrdinalIgnoreCase))
+                            System.StringComparison.OrdinalIgnoreCase))
                     .Value?
                     .ConnectionString;
 
-            // The company-selected Default entry is the only authoritative
-            // connection. Never substitute an arbitrary provider entry or
-            // process environment value when it is missing.
-            return DatabaseRuntime.PrepareConnectionString(connection);
+            var raw = string.IsNullOrWhiteSpace(connection)
+                ? AppCfgSvc.Current.ConnectionStrings?
+                    .Values
+                    .FirstOrDefault()?
+                    .ConnectionString
+                : connection;
+
+            // Phase 4: repositories receive centrally prepared connection
+            // strings (SQLite foreign-keys pragma; PostgreSQL SSL mode from
+            // SHOUTECH_PG_SSLMODE) — same preparation as DatabaseRuntime.
+            return DatabaseRuntime.PrepareConnectionString(raw);
         }
     }
 

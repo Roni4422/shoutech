@@ -49,12 +49,12 @@ public sealed class VendorPgWin : Window
             Text = W("Messages.VendorPgPrompt",
                 "ShouTech employees only: enter the bundled PostgreSQL password to activate it on this computer."),
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 2)
+            Margin = new Thickness(0, 0, 0, 8)
         };
         Grid.SetRow(prompt, 0);
         root.Children.Add(prompt);
 
-        _password.Margin = new Thickness(0, 0, 0, 2);
+        _password.Margin = new Thickness(0, 0, 0, 8);
         Grid.SetRow(_password, 1);
         root.Children.Add(_password);
 
@@ -62,17 +62,17 @@ public sealed class VendorPgWin : Window
         {
             Text = W("Messages.VendorPgConfirm", "Enter the password again to confirm."),
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 2)
+            Margin = new Thickness(0, 0, 0, 8)
         };
         Grid.SetRow(confirmLabel, 2);
         root.Children.Add(confirmLabel);
 
-        _confirm.Margin = new Thickness(0, 0, 0, 2);
+        _confirm.Margin = new Thickness(0, 0, 0, 8);
         Grid.SetRow(_confirm, 3);
         root.Children.Add(_confirm);
 
         _status.TextWrapping = TextWrapping.Wrap;
-        _status.Margin = new Thickness(0, 0, 0, 2);
+        _status.Margin = new Thickness(0, 0, 0, 8);
         Grid.SetRow(_status, 4);
         root.Children.Add(_status);
 

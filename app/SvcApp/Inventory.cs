@@ -1061,50 +1061,17 @@ internal static class MatRepo
         }
         if (isNew)
         {
-            // Grouped materials use the parent group's code as the immutable
-            // leading segment. The suffix is allocated inside this write
-            // transaction so concurrent cashiers cannot consume one code.
+            // The displayed code is a preview only. Allocate it in this save
+            // transaction when it still matches the next generated value;
+            // cancellation therefore never consumes a material number.
             var company = AppState.CurrentCompanyCode ?? string.Empty;
-            var prefix = value.GroupCode?.Trim() ?? string.Empty;
-
-            if (!string.IsNullOrEmpty(prefix))
-            {
-                using var parentCheck = connection.CreateCommand();
-                parentCheck.Transaction = transaction;
-                var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
-                    ? "is_deleted = FALSE"
-                    : "COALESCE(is_deleted, 0)=0";
-                parentCheck.CommandText = $"""
-                    SELECT COUNT(1)
-                    FROM material_groups
-                    WHERE company_id=$company
-                      AND group_code=$groupCode
-                      AND {activeGroupPredicate};
-                    """;
-                Add(parentCheck, "$company", company);
-                Add(parentCheck, "$groupCode", prefix);
-                if (Convert.ToInt64(parentCheck.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
-                    throw new InvalidOperationException("The selected parent group is not available in the current company.");
-
-                if (!value.Code.StartsWith(prefix, StringComparison.Ordinal)
-                    || value.Code.Length <= prefix.Length
-                    || !value.Code[prefix.Length..].All(char.IsDigit))
-                    throw new InvalidOperationException("A grouped material code must start with its parent group code and end with a numeric sequence.");
-            }
-
-            // The displayed code is a non-consuming preview. Recalculate
-            // using the same group prefix at save time before allocation.
-            var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix);
+            var (seed, width) = ReadCodeSeed(connection, transaction, company, string.Empty);
             var nextPreview = checked(Math.Max(seed,
-                SequenceAllocator.PeekMax(connection, transaction, company, $"MAT:{prefix}")) + 1);
-            var expectedPreview = prefix + nextPreview.ToString(
-                "D" + width.ToString(CultureInfo.InvariantCulture),
-                CultureInfo.InvariantCulture);
+                SequenceAllocator.PeekMax(connection, transaction, company, "MAT:")) + 1);
+            var expectedPreview = nextPreview.ToString("D" + width.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
             if (string.Equals(value.Code, expectedPreview, StringComparison.Ordinal))
-                value.Code = AllocateCode(connection, transaction, company, prefix);
-
-            if (CodeExistsOn(connection, transaction, value.Code, null))
-                throw new InvalidOperationException("Material code already exists: " + value.Code);
+                value.Code = AllocateCode(connection, transaction, company, string.Empty);
+            if (CodeExistsOn(connection, transaction, value.Code, null)) throw new InvalidOperationException("Material code already exists: " + value.Code);
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = "INSERT INTO materials (company_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, category, sub_category, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_by, updated_by) VALUES ($company, $code, $name, $short_name, $search_name, $alt_code, $old_code, $supplier_code, $customer_code, $manufacturer_code, $hs_code, $gtin, $sku_external, $pos_name, $group_code, $category, $sub_category, $brand, $model, $color, $size_spec, $grade, $class1, $class2, $class3, $class4, $class5, $product_line, $abc_class, $season, $item_type, $status, $lifecycle_status, $make_or_buy, $stock_stage, $is_stocked, $is_purchased, $is_sold, $is_produced, $is_service, $weight_net, $weight_gross, $weight_unit, $volume, $volume_unit, $length, $width, $height, $dim_unit, $area, $area_unit, $pack_qty, $units_per_parcel, $origin_country, $manufacturer, $brand_owner, $source, $warranty_months, $catalogue_ref, $web_url, $tags, $unit1, $unit1_factor, $unit1_barcode, $unit2, $unit2_factor, $unit2_barcode, $unit3, $unit3_factor, $unit3_barcode, $unit4, $unit4_factor, $unit4_barcode, $unit5, $unit5_factor, $unit5_barcode, $default_unit, $purchase_unit, $sales_unit, $cost_method, $cost, $standard_cost, $last_purchase_cost, $avg_cost, $cost_currency, $overhead_pct, $landed_cost, $last_purchase_date, $price_retail, $price_wholesale, $price_special, $price_min, $price_list, $price_export, $price_distributor, $price_online, $price_currency, $margin_target_pct, $discount_max_pct, $allow_invoice_disc, $price_includes_tax, $qty_on_hand, $min_qty, $max_qty, $reorder_qty, $safety_stock, $default_warehouse, $shelf_bin, $lead_time_days, $lot_size, $order_multiple, $economic_order_qty, $replenishment_method, $has_expiry, $shelf_life_days, $alert_before_expiry_days, $has_serial, $has_batch, $has_lot, $track_location, $quality_check_required, $is_taxable, $tax_rate, $tax_code, $tax_account, $tax_type, $is_zero_rated, $acc_inventory, $acc_sales, $acc_sales_return, $acc_cogs, $acc_purchase, $acc_purchase_return, $acc_expense, $acc_wip, $allow_sale, $allow_purchase, $allow_return, $allow_negative, $commission_pct, $bonus_qty, $bonus_item_code, $min_sale_qty, $max_sale_qty, $sales_blocked, $image_path, $image_path2, $attachment_path, $description, $notes, $internal_notes, $spec_sheet, $label_text, $units_json, $prices_json, $attributes_json, $is_deleted, $created_by, $updated_by)";

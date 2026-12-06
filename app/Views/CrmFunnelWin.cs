@@ -209,7 +209,7 @@ public sealed class CrmFunnelWin : RptBase
             {
                 ["Section"] = T("Reports.SectionStale"),
                 ["Name"] = Convert.ToString(r.GetValueOrDefault("Title"), CultureInfo.InvariantCulture) ?? string.Empty,
-                ["PartyName"] = LocalizedName(r, "PartyName", "PartyName"),
+                ["PartyName"] = LocalizedName(r, "PartyName", "PartyNameAr"),
                 ["Count"] = 1m,
                 ["Amount"] = RptWinUtil.Dec(r.GetValueOrDefault("Amount")),
                 ["DaysIdle"] = (decimal)daysIdle,

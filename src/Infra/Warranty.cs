@@ -391,7 +391,7 @@ public sealed class WarrantyService
                 using var cmd = connection.CreateCommand();
                 cmd.Transaction = tx;
                 cmd.CommandText = $"""
-                    SELECT COALESCE(NULLIF(name_en, ''), name, '') FROM parties
+                    SELECT COALESCE(NULLIF(name_en, ''), name_ar, '') FROM parties
                     WHERE company_id = @c AND ledger_id = @party AND {NotDeleted} LIMIT 1
                     """;
                 Add(cmd, "@c", companyId.Trim());

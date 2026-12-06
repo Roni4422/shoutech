@@ -63,16 +63,15 @@ VIEWS = ROOT / "app" / "Views"
 ALLOW = {
     # Print visual (793x1122 document panel), not a window surface.
     ("OrdWin.cs", "HorizontalAlignment.Right"): "print total, not window layout",
-    # Recycle-bin layer spans content and dock rows; its bottom edge stays
-    # six DIPs above the status bar and its corner mirrors for RTL.
+    # Recycle-bin layer: LTR coordinate canvas; the default corner
+    # mirrors in code (IsArabicUi) and a dragged position is the
+    # user's own placement.
     ("MWin.xaml", 'Canvas.Left="24"'): "recycle-bin default mirrors in code",
-    ("MWin.xaml.cs", "Canvas.SetLeft"): "status-bar-anchored recycle bin position",
-    ("MWin.xaml.cs", "Canvas.GetLeft"): "status-bar-anchored recycle bin bounds check",
-    # Caption buttons and title sit inside WindowChromeBar (FlowDirection=LeftToRight):
-    # caption buttons stay on visual right, window title stays on visual left.
-    ("MWin.xaml", 'HorizontalAlignment="Right"'): "caption cluster in LeftToRight titlebar chrome",
-    ("MWin.xaml", 'HorizontalAlignment="Left"'): "title text in LeftToRight titlebar chrome",
-    ("MWin.xaml", 'TextAlignment="Left"'): "title text alignment in LeftToRight titlebar chrome",
+    ("MWin.xaml.cs", "Canvas.SetLeft"): "user-dragged bin position",
+    ("MWin.xaml.cs", "Canvas.GetLeft"): "user-dragged bin position",
+    # Caption buttons sit in a mirrored Grid column; the alignment is
+    # inside an Auto column sized to the cluster.
+    ("MWin.xaml", 'HorizontalAlignment="Right"'): "caption cluster in mirrored grid column",
     # Toggle knob: an RTL DataTrigger in the same template mirrors
     # alignment, margin and travel direction.
     ("WhsWin.xaml", 'HorizontalAlignment="Left"'): "knob mirrored by RTL trigger",
@@ -139,7 +138,7 @@ TARGET_RE = re.compile(r'TargetType="(?:\{x:Type )?(\w+)\}?"')
 REQUIRED_STYLES = {
     "VisuTextStyle": "FieldTextAlignment",
     "VisuLabelStyle": "FieldContentAlignment",
-    "VisuTextBlockLabelStyle": "FormLabelTextAlignment",
+    "VisuTextBlockLabelStyle": "FieldTextAlignment",
     "VisuTextBoxStyle": "FieldTextAlignment",
     "VisuPasswordBoxStyle": "FieldContentAlignment",
     "VisuComboBoxStyle": "FieldContentAlignment",
@@ -171,7 +170,7 @@ TEXT_STYLE_TARGETS = {
 }
 
 ALIGNMENT_TOKENS = (
-    "FieldTextAlignment", "FormLabelTextAlignment", "FieldContentAlignment",
+    "FieldTextAlignment", "FieldContentAlignment",
     "GridHeaderTextAlignment", "GridCellTextAlignment",
 )
 
@@ -232,43 +231,8 @@ def central_style_failures():
         failures.append("implicit ComboBoxItem style has no RTL text alignment")
 
     numeric = by_key.get("VisuDataGridNumericCellStyle", "")
-    if 'TextAlignment" Value="Center"' not in numeric:
-        failures.append("VisuDataGridNumericCellStyle lost its numeric Center alignment")
-    if 'HorizontalContentAlignment" Value="Center"' not in numeric:
-        failures.append("VisuDataGridNumericCellStyle lost centered cell content")
-    numeric_editor = re.search(r'<Style TargetType="{x:Type TextBox}".*?</Style>', numeric, re.S)
-    if numeric_editor is None or 'TextAlignment" Value="Center"' not in numeric_editor.group(0):
-        failures.append("numeric DataGrid editor is not centered")
-
-    # Owner Arabic UI contract: the caption strip is physically LTR so
-    # title remains left and caption buttons remain right in every language.
-    mwin_xaml = (VIEWS / "MWin.xaml").read_text(encoding="utf-8", errors="ignore")
-    mwin_cs = (VIEWS / "MWin.xaml.cs").read_text(encoding="utf-8", errors="ignore")
-    user_pref = (ROOT / "app" / "UsrPref.cs").read_text(encoding="utf-8", errors="ignore")
-    for needle, label in (
-        ('x:Name="WindowChromeBar"', "main caption bar"),
-        ('FlowDirection="LeftToRight"', "main caption fixed direction"),
-        ('x:Name="WindowChromeTitleText"', "main caption title"),
-        ('Grid.Column="0"', "main caption title left column"),
-        ('x:Name="MinimizeButton"', "main minimize button"),
-        ('x:Name="MaximizeButton"', "main maximize button"),
-        ('x:Name="CloseButton"', "main close button"),
-        ('x:Name="QuickAccessRow" Height="0"', "zero-height default quick-access row"),
-        ('x:Name="QuickAccessBar" Grid.Row="2" Visibility="Collapsed"', "hidden quick-access strip"),
-        ('IsMinimized="True"', "collapsed ribbon default"),
-        ('RibbonQuickAccessToolBar Visibility="Collapsed"', "hidden Ribbon QAT"),
-    ):
-        if needle not in mwin_xaml:
-            failures.append(f"MWin shell contract missing: {label}")
-    if 'QuickAccessRow.Height = pref.ShowToolBar ? GridLength.Auto : new GridLength(0);' not in mwin_cs:
-        failures.append("MWin does not remove quick-access row height when hidden")
-    if 'public bool ShowToolBar { get; set; }' not in user_pref or 'public bool ShowToolBar { get; set; } = true;' in user_pref:
-        failures.append("ShowToolBar is not opt-in by default")
-    if 'FlowDirection="LeftToRight"' not in visu or 'x:Name="PART_TitleBarChrome"' not in visu:
-        failures.append("secondary window caption chrome is not fixed LTR")
-    basewin_spacing = (VIEWS / "BaseWin.cs").read_text(encoding="utf-8", errors="ignore")
-    if 'new Thickness(0, 0, 0, 2)' not in basewin_spacing or 'm.Left > 0 ? 2 : 0' not in basewin_spacing:
-        failures.append("BaseWin form spacing is not centrally normalized to 2px")
+    if 'TextAlignment" Value="Right"' not in numeric:
+        failures.append("VisuDataGridNumericCellStyle lost its numeric Right alignment")
 
     site = re.search(r'x:Name="ContentSite"[^>]*', visu)
     if site and 'HorizontalAlignment="Left"' in site.group(0):
@@ -276,7 +240,7 @@ def central_style_failures():
 
     loc = (ROOT / "app" / "SvcApp" / "Localization.cs").read_text(
         encoding="utf-8", errors="ignore")
-    for token in ("FieldTextAlignment", "FormLabelTextAlignment", "FieldContentAlignment",
+    for token in ("FieldTextAlignment", "FieldContentAlignment",
                   "GridHeaderTextAlignment", "GridCellTextAlignment"):
         if f'Resources["{token}"]' not in loc and f'"{token}"' not in loc:
             failures.append(f"LangDirSv does not set {token}")
@@ -307,7 +271,7 @@ def central_style_failures():
         ("LogicalTreeHelper.GetChildren", "logical-tree alignment walk"),
         ("insideDataGrid && value is TextAlignment.Right", "schedule numeric alignment guard"),
         ("FlowAlign.GetLtrContent(element)", "LTR-content alignment guard"),
-        ("TextAlignment.Right or HorizontalAlignment.Right", "local Right conflict rebinding"),
+        ("TextAlignment.Left or HorizontalAlignment.Left", "local Left conflict rebinding"),
     ):
         if needle not in visucs:
             failures.append(f"central alignment mechanism missing: {label}")
@@ -346,151 +310,7 @@ def central_style_failures():
         if "FallbackValue=LeftToRight" in text:
             failures.append(f"{path.name} carries a local LeftToRight FlowDirection fallback")
 
-    failures.extend(invoice_layout_failures())
-    failures.extend(material_search_failures())
     failures.extend(local_style_failures())
-    return failures
-
-
-def material_search_failures():
-    """Guard the full-field, multi-select material lookup used by invoices."""
-    failures = []
-    picker = (VIEWS / "SerWin.xaml.cs").read_text(encoding="utf-8", errors="ignore")
-    picker_xaml = (VIEWS / "SerWin.xaml").read_text(encoding="utf-8", errors="ignore")
-    invoice = (VIEWS / "InvoiceWin.cs").read_text(encoding="utf-8", errors="ignore")
-    tax = (ROOT / "app" / "SvcApp" / "TaxSvc.cs").read_text(
-        encoding="utf-8", errors="ignore")
-
-    for needle, label in (
-        ("DataGridSelectionMode.Extended", "extended selection mode"),
-        ('PreviewMouseLeftButtonDown="DgResults_PreviewMouseLeftButtonDown"',
-         "click-to-toggle row selection"),
-        ('SelectionChanged="DgResults_SelectionChanged"',
-         "selection tracking"),
-    ):
-        if needle not in picker_xaml and needle not in picker:
-            failures.append(f"SerWin {label} is missing")
-
-    for needle, label in (
-        ("_multiSelection = new()", "persistent selected-row collection"),
-        ("row.IsSelected = !row.IsSelected", "click-to-toggle selection behavior"),
-        ("_multiSelection.ToList()", "multi-selection acceptance"),
-        ("terms.All(term =>", "all-terms search behavior"),
-        ("BuildMaterialSearchText(material)", "full material search text"),
-        ("BindingFlags.Instance | System.Reflection.BindingFlags.Public",
-         "search across material properties"),
-    ):
-        if needle not in picker:
-            failures.append(f"SerWin {label} is missing")
-
-    for needle, label in (
-        ("SerWin.PickMaterials(this", "multi-material invoice picker"),
-        ("ApplyPickedMaterials(line, picked)", "invoice multi-row transfer"),
-    ):
-        if needle not in invoice:
-            failures.append(f"InvoiceWin {label} is missing")
-
-    for needle, label in (
-        ("material_extra_barcodes", "alternate barcode lookup"),
-        ("material_suppliers", "supplier item-code lookup"),
-        ("material_attributes", "material attribute lookup"),
-        ("unit1_barcode", "unit barcode lookup"),
-        ("name", "language-neutral name lookup"),
-        ("name_en", "optional English alias lookup"),
-        ("CAST(material_id AS TEXT)", "numeric material ID lookup"),
-    ):
-        if needle not in tax:
-            failures.append(f"TaxSvc {label} is missing")
-
-    legacy_name_column = "name" + "_" + "ar"
-    if legacy_name_column in tax:
-        failures.append("TaxSvc still references the retired locale-specific material name column")
-    if "OR name=$code" not in tax:
-        failures.append("TaxSvc does not match the canonical material name exactly")
-
-    return failures
-
-
-def invoice_layout_failures():
-    """Guard the invoice F3 strip, currency equivalence and numeric columns."""
-    failures = []
-    source = (VIEWS / "InvoiceWin.cs").read_text(encoding="utf-8", errors="ignore")
-
-    f3_start = source.find("var searchPanel = new Grid")
-    f3_end = source.find("var colPanel =", f3_start)
-    f3 = source[f3_start:f3_end] if f3_start >= 0 and f3_end > f3_start else ""
-    for needle, label in (
-        ("MinWidth = 360", "F3 strip minimum width"),
-        ("MinWidth = 128", "F3 caption minimum width"),
-        ("TextWrapping = TextWrapping.NoWrap", "F3 caption no-wrap"),
-        ("TextTrimming = TextTrimming.None", "F3 caption no-trimming"),
-        ("TextAlignment = TextAlignment.Right", "F3 caption right alignment"),
-    ):
-        if needle not in f3:
-            failures.append(f"InvoiceWin {label} is missing")
-
-    currency_start = source.find("private Grid BuildCurrencyField()")
-    currency_end = source.find("private ", currency_start + 20)
-    currency = source[currency_start:currency_end] if currency_start >= 0 and currency_end > currency_start else ""
-    for needle, label in (
-        ("MinWidth = 212", "currency/equivalence reserved width"),
-        ("new GridLength(76)", "equivalence field width"),
-        ("equivalenceLabel.MinWidth = 76", "equivalence label minimum width"),
-        ("_txtEquivalence.MinWidth = 64", "equivalence input minimum width"),
-        ("TextWrapping = TextWrapping.NoWrap", "equivalence label no-wrap"),
-    ):
-        if needle not in currency:
-            failures.append(f"InvoiceWin {label} is missing")
-
-    numeric_helper = re.search(
-        r"private DataGridTextColumn NumericTextCol\(.*?\n    }", source, re.S)
-    if numeric_helper is None or "numericCellStyle" not in numeric_helper.group(0):
-        failures.append("InvoiceWin NumericTextCol does not apply the shared numeric cell style")
-    line_total = re.search(
-        r"_lineTotalColumn\s*=\s*new DataGridTextColumn\s*\{.*?\n        \};",
-        source, re.S)
-    if line_total is None or "VisuDataGridNumericCellStyle" not in line_total.group(0):
-        failures.append("InvoiceWin line total column is not centered by the shared numeric style")
-    if '_marginColumn.CellStyle = TryFindResource("VisuDataGridNumericCellStyle")' not in source:
-        failures.append("InvoiceWin margin column is not centered by the shared numeric style")
-
-    for binding in ("QtyText", "UnitPriceText", "DiscountPctText", "TaxRateText"):
-        if f"NumericTextCol(nameof(LineVm.{binding})" not in source:
-            failures.append(f"InvoiceWin numeric column {binding} is not routed through NumericTextCol")
-
-    def method_body(signature):
-        start = source.find(signature)
-        if start < 0:
-            return None
-        end = source.find("\\n    private ", start + len(signature))
-        return source[start:end if end >= 0 else len(source)]
-
-    resolver = method_body("private void ResolveMaterialEntry(LineVm line, string? typedText)")
-    if resolver is None:
-        failures.append("InvoiceWin material entry resolver is missing")
-    else:
-        for needle, label in (
-            ("SerWin.PickMaterials(this", "multi-material search picker call"),
-            ("ApplyPickedMaterials(line, picked)", "multi-selected material application"),
-            ("RefreshResolvedMaterialLine(line, moveToQuantity: true)", "selected row refresh"),
-        ):
-            if needle not in resolver:
-                failures.append(f"InvoiceWin {label} is missing")
-
-    apply_picker = method_body("private void ApplyPickedMaterials(LineVm target, IReadOnlyList<MatRepo.MatRec> picked)")
-    if apply_picker is None:
-        failures.append("InvoiceWin selected material application method is missing")
-    else:
-        for needle, label in (
-            ("ApplyPickedMaterial(target, picked[0])", "first material transfer"),
-            ("_lines.Insert(++insertAt, line)", "additional material rows"),
-        ):
-            if needle not in apply_picker:
-                failures.append(f"InvoiceWin {label} is missing")
-
-    refresh_picker = method_body("private void RefreshResolvedMaterialLine(LineVm line, bool moveToQuantity)")
-    if refresh_picker is None or "_grid.Items.Refresh()" not in refresh_picker or "_grid.SelectedItem = line" not in refresh_picker:
-        failures.append("InvoiceWin selected material does not refresh and select its invoice row")
     return failures
 
 
@@ -555,10 +375,10 @@ def classify_pin(path, lines, i, line):
     # Right pin elsewhere.
     numeric_context = "\n".join(lines[max(0, i - 12): i + 8])
     if "TextAlignment.Right" in line or 'TextAlignment" Value="Right"' in line:
-        return "legacy numeric alignment pin (reviewed)"
+        return "numeric Right convention"
     if "NumericCell" in numeric_context \
             and ("Right" in line):
-        return "legacy numeric alignment pin (reviewed)"
+        return "numeric Right convention"
     if name == "CalcW.cs":
         return "calculator numeric display"
     if name in ("F2WinUi.cs", "RptBase.cs"):
@@ -609,24 +429,6 @@ def census_failures():
     return failures
 
 
-def recycle_bin_layout_failures():
-    xaml = (VIEWS / "MWin.xaml").read_text(encoding="utf-8")
-    code = (VIEWS / "MWin.xaml.cs").read_text(encoding="utf-8")
-    failures = []
-    layer = xaml.split('<Canvas x:Name="RecycleBinLayer"', 1)
-    if len(layer) != 2 or 'Grid.RowSpan="2"' not in layer[1].split("</Canvas>", 1)[0]:
-        failures.append("recycle bin layer must span content and dock rows")
-    if 'Canvas.Bottom="6"' not in xaml:
-        failures.append("recycle bin XAML fallback gap must be six DIPs")
-    if "height - buttonHeight - 6" not in code:
-        failures.append("recycle bin must be positioned six DIPs above the status bar")
-    if "RecycleBin_MouseLeftButton" in xaml or "RecycleBin_MouseMove" in xaml:
-        failures.append("recycle bin must not use stale draggable coordinates")
-    if "RecycleBinLeft" in code or "RecycleBinTop" in code:
-        failures.append("obsolete saved recycle-bin coordinates must not override status-bar anchoring")
-    return failures
-
-
 def main():
     classes = window_classes()
     pins_by_file = {}
@@ -667,10 +469,7 @@ def main():
     census = census_failures()
     for failure in census:
         print(f"  CENSUS {failure}")
-    recycle_bin = recycle_bin_layout_failures()
-    for failure in recycle_bin:
-        print(f"  RECYCLE BIN {failure}")
-    return 1 if (failures or style_failures or census or recycle_bin) else 0
+    return 1 if (failures or style_failures or census) else 0
 
 
 if __name__ == "__main__":

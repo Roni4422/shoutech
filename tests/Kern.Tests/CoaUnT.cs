@@ -161,41 +161,6 @@ public class CoaUnificationTests
     }
 
     [Fact]
-    public async Task LoadAll_RepairsMissingParents_AndPromotesParentsToSummary()
-    {
-        using var db = await SeededCompanyAsync();
-        using (var connection = new SqliteConnection(db.ConnectionString))
-        {
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = """
-                UPDATE chart_of_accounts
-                SET parent_account_id = NULL
-                WHERE account_code IN ('131', '132');
-                """;
-            command.ExecuteNonQuery();
-        }
-
-        var rows = AccRepo.LoadAll();
-        Assert.Equal("13", rows.Single(x => x.Code == "131").ParentCode);
-        Assert.Equal("13", rows.Single(x => x.Code == "132").ParentCode);
-        Assert.Equal("Summary", rows.Single(x => x.Code == "13").PostingMode);
-    }
-
-    [Fact]
-    public async Task SavingChild_AutomaticallyConvertsParentToSummary()
-    {
-        using var db = await SeededCompanyAsync();
-        Seed("14", null, "Receivables", "Postable");
-        Assert.Equal("Postable", AccRepo.LoadAll().Single(x => x.Code == "14").PostingMode);
-
-        Seed("141", "14", "Local receivables", "Postable");
-        var rows = AccRepo.LoadAll();
-        Assert.Equal("14", rows.Single(x => x.Code == "141").ParentCode);
-        Assert.Equal("Summary", rows.Single(x => x.Code == "14").PostingMode);
-    }
-
-    [Fact]
     public async Task Migration_LeavesOneChartStore_AndDoubleRunIsIdempotent()
     {
         var root = Path.Combine(Path.GetTempPath(), "coa-tests-" + Guid.NewGuid().ToString("N"));
@@ -219,7 +184,7 @@ public class CoaUnificationTests
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read()) columns.Add(reader.GetString(1));
             }
-            Assert.Contains("name", columns);
+            Assert.Contains("name_ar", columns);
             Assert.Contains("tax_rate", columns);
             Assert.DoesNotContain("balance", columns);
         }

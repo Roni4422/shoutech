@@ -836,8 +836,8 @@ Company keying is the **party world's company CODE** (TEXT) throughout
 — the key `parties`/`sales_reps` use — except the quotation document
 row itself, which carries the company Guid for the chain (see C3).
 
-- `crm_stages(stage_id, company_id, name_en, name, sequence, probability, stage_type[Open/Won/Lost], is_active, is_deleted, audit)`
-- `crm_lost_reasons(reason_id, company_id, name_en, name, is_active, is_deleted, audit)` — unique (company, name_en) among live rows
+- `crm_stages(stage_id, company_id, name_en, name_ar, sequence, probability, stage_type[Open/Won/Lost], is_active, is_deleted, audit)`
+- `crm_lost_reasons(reason_id, company_id, name_en, name_ar, is_active, is_deleted, audit)` — unique (company, name_en) among live rows
 - `crm_leads(lead_id, company_id, lead_name, organization, email, phone, mobile, address, source, campaign, status[New/Working/Qualified/Converted/Unqualified], assigned_rep_code, converted_party_id → parties.id, converted_opportunity_id, notes, is_deleted, audit)`
 - `crm_opportunities(opp_id, company_id, title, party_id → parties.id, lead_id → crm_leads, stage_id, probability, expected_amount, currency_code, expected_close_date, opp_type, source, campaign, assigned_rep_code, lost_reason_id, lost_notes, is_deleted, audit)`
 - `crm_opportunity_stage_history(history_id, company_id, opp_id, from_stage_id, to_stage_id, from_probability, to_probability, changed_by, changed_at, notes)`
@@ -1011,7 +1011,7 @@ standing limitation of every phase).
 | `tools/audit_window_context.py` | ✅ exit 0; all four CRM windows listed as BaseWin/central |
 | Lang parity | ✅ `Crm.*` = 95 leaf keys, identical sets in En/Ar/Fr/Tr; Errors `CRM-9001..9006` in all 4 (repo-wide pre-existing extras — Ar +90, Fr/Tr +9 vs En — are unchanged from the base branch and not CRM keys) |
 | Migrator idempotent double-run | ✅ APPLY then SKIP (harness (f)), incl. late arrival |
-| No Arabic outside Ar.json | ✅ new/changed code + SQL files contain no Arabic (stage/reason seed `name` values are empty strings; Arabic lives only in the Ar catalogs) |
+| No Arabic outside Ar.json | ✅ new/changed code + SQL files contain no Arabic (stage/reason seed `name_ar` values are empty strings; Arabic lives only in the Ar catalogs) |
 | WPF runtime | ⚠️ **Owed on Windows** — windows compile and follow the proven BaseWin patterns; visual/RTL pass not possible from Linux |
 | Live PostgreSQL | ⚠️ **Owed** — PG migration + repository are provider-mirrored after 055/056; no live PG run in this environment |
 

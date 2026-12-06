@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
@@ -21,7 +21,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     protected override string? ScheduleTintName => "Grove";
     private readonly TextBox _txtCode = new();
     private readonly TextBox _txtNameEn = new();
-    private readonly TextBox _txtName = new();
+    private readonly TextBox _txtNameAr = new();
     private readonly TextBox _txtPhone = new();
     private readonly TextBox _txtComm = new() { Text = "0" };
     private readonly TextBox _txtTarget = new() { Text = "0.00" };
@@ -150,7 +150,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         AddFormField(form, 0, 0, "SalesRepCard.Code", _txtCode);
         AddFormField(form, 0, 1, "SalesRepCard.Name", _txtNameEn);
         AddFormField(form, 0, 2, "SalesRepCard.Phone", _txtPhone);
-        AddFormField(form, 1, 0, "MasterCards.Name", _txtName, spanPairs: 2);
+        AddFormField(form, 1, 0, "MasterCards.NameAr", _txtNameAr, spanPairs: 2);
         AddFormField(form, 1, 2, "MasterCards.Group", _cbGroup);
         AddFormField(form, 2, 0, "SalesRepCard.Commission", _txtComm);
         AddFormField(form, 2, 1, "SalesRepCard.Target", _txtTarget);
@@ -188,7 +188,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _txtCode.Text = rep.Code;
         PublishInfoSelection();
         _txtNameEn.Text = rep.NameEn;
-        _txtName.Text = rep.Name ?? string.Empty;
+        _txtNameAr.Text = rep.NameAr ?? string.Empty;
         _txtPhone.Text = rep.Phone ?? string.Empty;
         _txtComm.Text = rep.CommissionPct.ToString(CultureInfo.InvariantCulture);
         _txtTarget.Text = rep.TargetAmount.ToString(CultureInfo.InvariantCulture);
@@ -217,7 +217,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
                 Id = _loadedId ?? Guid.NewGuid(),
                 Code = _txtCode.Text.Trim(),
                 NameEn = _txtNameEn.Text.Trim(),
-                Name = string.IsNullOrWhiteSpace(_txtName.Text) ? null : _txtName.Text.Trim(),
+                NameAr = string.IsNullOrWhiteSpace(_txtNameAr.Text) ? null : _txtNameAr.Text.Trim(),
                 Phone = string.IsNullOrWhiteSpace(_txtPhone.Text) ? null : _txtPhone.Text.Trim(),
                 CommissionPct = ParseDecimal(_txtComm.Text),
                 TargetAmount = ParseDecimal(_txtTarget.Text),
@@ -262,7 +262,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _loadedId = null;
         _txtCode.Text = string.Empty;
         _txtNameEn.Text = string.Empty;
-        _txtName.Text = string.Empty;
+        _txtNameAr.Text = string.Empty;
         _txtPhone.Text = string.Empty;
         _txtComm.Text = "0";
         _txtTarget.Text = "0.00";

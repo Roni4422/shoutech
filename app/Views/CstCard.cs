@@ -31,7 +31,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     // (ControlHeight 32) and width from the form-grid column the field sits
     // in (see BuildUi / docs/WINDOW_PROPORTIONS.md).
     private readonly TextBox _txtCode = new();
-    private readonly TextBox _txtName = new();
+    private readonly TextBox _txtNameAr = new();
     private readonly TextBox _txtNameEn = new();
     private readonly ComboBox _cbType = new();
     private readonly ComboBox _cbGroup = new();
@@ -241,7 +241,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         AddFormField(formGen, 0, 0, "CustCard.Code", _txtCode);
         AddFormField(formGen, 0, 1, "CustCard.Type", _cbType);
         AddFormField(formGen, 0, 2, "CustCard.Group", _cbGroup);
-        AddFormField(formGen, 1, 0, "CustCard.Name", _txtName);
+        AddFormField(formGen, 1, 0, "CustCard.NameAr", _txtNameAr);
         AddFormField(formGen, 1, 1, "CustCard.NameEn", _txtNameEn, spanPairs: 2);
         AddFormField(formGen, 2, 0, "CustCard.TaxNumber", _txtTaxNo);
         AddFormField(formGen, 2, 1, "CustCard.CommercialReg", _txtCrNo);
@@ -395,7 +395,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _txtCode.Text = party.Code;
         PublishInfoSelection();
         _txtNameEn.Text = party.NameEn;
-        _txtName.Text = party.Name ?? string.Empty;
+        _txtNameAr.Text = party.NameAr ?? string.Empty;
         _txtTaxNo.Text = party.TaxNo ?? string.Empty;
         _txtCrNo.Text = party.CommercialRegNo ?? string.Empty;
         _txtCreditLimit.Text = party.CreditLimit.ToString("0.##", CultureInfo.InvariantCulture);
@@ -537,7 +537,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 Kind = PartyKind,
                 Code = _txtCode.Text.Trim(),
                 NameEn = _txtNameEn.Text.Trim(),
-                Name = NullIfBlank(_txtName.Text),
+                NameAr = NullIfBlank(_txtNameAr.Text),
                 PartyGroupId = (_cbGroup.SelectedItem as PartyGroup)?.Id,
                 TaxNo = NullIfBlank(_txtTaxNo.Text),
                 CommercialRegNo = NullIfBlank(_txtCrNo.Text),
@@ -751,7 +751,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _loadedCode = string.Empty;
         _loadedId = null;
         _txtCode.Text = string.Empty;
-        _txtName.Text = string.Empty;
+        _txtNameAr.Text = string.Empty;
         _txtNameEn.Text = string.Empty;
         _txtTaxNo.Text = string.Empty;
         _txtCrNo.Text = string.Empty;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -158,8 +158,8 @@ public sealed class RmaWin : BaseWin
         _grid.Columns.Add(TextCol("Rma.Col.SourceDoc", nameof(SrtRepo.RmaRequest.SourceDocNo), 110));
         _grid.Columns.Add(TextCol("Rma.Col.Reason", nameof(SrtRepo.RmaRequest.ReasonCode), 110));
         _grid.Columns.Add(TextCol("Rma.Col.Status", nameof(SrtRepo.RmaRequest.Status), 95));
-        _grid.Columns.Add(TextCol("Rma.Col.Lines", "Lines.Count", 60, numeric: true));
-        _grid.Columns.Add(TextCol("Rma.Col.ReturnDoc", nameof(SrtRepo.RmaRequest.LinkedReturnDocId), 90, numeric: true));
+        _grid.Columns.Add(TextCol("Rma.Col.Lines", "Lines.Count", 60));
+        _grid.Columns.Add(TextCol("Rma.Col.ReturnDoc", nameof(SrtRepo.RmaRequest.LinkedReturnDocId), 90));
         Grid.SetRow(_grid, 0);
         content.Children.Add(_grid);
 
@@ -187,12 +187,12 @@ public sealed class RmaWin : BaseWin
         createPanel.Children.Add(formDock);
 
         ConfigureLineGrid(_lineGrid);
-        _lineGrid.Columns.Add(TextCol("Rma.Col.SourceLine", nameof(RmaLineEdit.SourceLineNo), 80, numeric: true));
+        _lineGrid.Columns.Add(TextCol("Rma.Col.SourceLine", nameof(RmaLineEdit.SourceLineNo), 80));
         _lineGrid.Columns.Add(TextCol("Rma.Col.Material", nameof(RmaLineEdit.MaterialCode), 120));
         _lineGrid.Columns.Add(TextCol("Rma.Col.Description", nameof(RmaLineEdit.Description), 220));
         _lineGrid.Columns.Add(TextCol("Rma.Col.Unit", nameof(RmaLineEdit.Unit), 70));
-        _lineGrid.Columns.Add(TextCol("Rma.Col.Qty", nameof(RmaLineEdit.Qty), 80, numeric: true));
-        _lineGrid.Columns.Add(TextCol("Rma.Col.Price", nameof(RmaLineEdit.UnitPrice), 90, numeric: true));
+        _lineGrid.Columns.Add(TextCol("Rma.Col.Qty", nameof(RmaLineEdit.Qty), 80));
+        _lineGrid.Columns.Add(TextCol("Rma.Col.Price", nameof(RmaLineEdit.UnitPrice), 90));
         _lineGrid.ItemsSource = _editLines;
         createPanel.Children.Add(_lineGrid);
         Grid.SetRow(createPanel, 1);
@@ -374,15 +374,13 @@ public sealed class RmaWin : BaseWin
         DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
     }
 
-    private DataGridTextColumn TextCol(string key, string path, double width, bool numeric = false)
+    private DataGridTextColumn TextCol(string key, string path, double width)
     {
         var column = new DataGridTextColumn
         {
             Binding = new Binding(path),
             Width = new DataGridLength(width)
         };
-        if (numeric)
-            column.ElementStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
         _headers.Add((column, key));
         return column;
     }

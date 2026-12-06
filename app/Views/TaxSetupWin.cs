@@ -1,9 +1,8 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
-using WpfApp = System.Windows.Application;
 using System.Windows.Controls;
 using System.Windows.Data;
 using ShouTech.App.Services;
@@ -147,18 +146,9 @@ public sealed class TaxSetupWin : BaseWin
 
         _rules.SelectionChanged += (_, _) => LoadSelectedRule();
         _rules.AutoGeneratingColumn += (_, e) =>
-        {
             e.Column.Header = T("TaxSetup.Column." + e.PropertyName);
-            var propType = Nullable.GetUnderlyingType(e.PropertyType) ?? e.PropertyType;
-            if ((propType == typeof(decimal) || propType == typeof(double) || propType == typeof(int) || propType == typeof(long))
-                && e.Column is DataGridBoundColumn bound
-                && WpfApp.Current?.TryFindResource("VisuDataGridNumericCellStyle") is Style numericStyle)
-            {
-                bound.CellStyle = numericStyle;
-            }
-        };
 
-        var editor = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+        var editor = new Grid { Margin = new Thickness(0, 10, 0, 4) };
         for (var i = 0; i < 4; i++)
             editor.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         for (var i = 0; i < 5; i++)
@@ -180,7 +170,7 @@ public sealed class TaxSetupWin : BaseWin
         _outputAccount.Text = "2205";
         _inputAccount.Text = "1205";
 
-        var accountPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
+        var accountPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         _program.DisplayMemberPath = nameof(TaxSvc.TaxProgramRec.ProgramName);
         _program.SelectedValuePath = nameof(TaxSvc.TaxProgramRec.ProgramCode);
         _program.MinWidth = 180;
@@ -194,11 +184,11 @@ public sealed class TaxSetupWin : BaseWin
         // Withholding (W1): marking the rule as a withholding category
         // reveals its payable account + threshold configuration; the
         // values persist on the same tax rule via TaxSvc.SaveRule.
-        var withholdingPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
+        var withholdingPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         withholdingPanel.Children.Add(CheckPanel("TaxSetup.Withholding", _withholding));
         withholdingPanel.Children.Add(FieldPanel("TaxSetup.WithholdingAccount", _withholdingAccount));
         withholdingPanel.Children.Add(FieldPanel("TaxSetup.WithholdingThreshold", _withholdingThreshold));
-        var modePanel = new StackPanel { Margin = new Thickness(2, 0, 2, 0), MinWidth = 130 };
+        var modePanel = new StackPanel { Margin = new Thickness(6, 0, 6, 0), MinWidth = 130 };
         modePanel.Children.Add(new TextBlock { Text = T("TaxSetup.WithholdingThresholdMode"), Tag = "TaxSetup.WithholdingThresholdMode" });
         _withholdingMode.ItemsSource = new[] { "PerDocument", "Cumulative" };
         _withholdingMode.SelectedIndex = 0;
@@ -262,8 +252,8 @@ public sealed class TaxSetupWin : BaseWin
 
     private static void AddField(Grid grid, int row, int column, string key, Control control)
     {
-        var panel = new StackPanel { Margin = new Thickness(2) };
-        panel.Children.Add(new TextBlock { Text = T(key), Tag = key, Margin = new Thickness(0, 0, 0, 2) });
+        var panel = new StackPanel { Margin = new Thickness(4) };
+        panel.Children.Add(new TextBlock { Text = T(key), Tag = key, Margin = new Thickness(0, 0, 0, 3) });
         control.Margin = new Thickness(0, 0, 0, 2);
         panel.Children.Add(control);
         Grid.SetRow(panel, row);
@@ -273,15 +263,15 @@ public sealed class TaxSetupWin : BaseWin
 
     private static StackPanel FieldPanel(string key, Control control)
     {
-        var panel = new StackPanel { Margin = new Thickness(2, 0, 2, 0), MinWidth = 130 };
-        panel.Children.Add(new TextBlock { Text = T(key), Tag = key, Margin = new Thickness(0, 0, 0, 2) });
+        var panel = new StackPanel { Margin = new Thickness(6, 0, 6, 0), MinWidth = 130 };
+        panel.Children.Add(new TextBlock { Text = T(key), Tag = key });
         panel.Children.Add(control);
         return panel;
     }
 
     private static StackPanel CheckPanel(string key, CheckBox check)
     {
-        var panel = new StackPanel { Margin = new Thickness(2, 12, 2, 0) };
+        var panel = new StackPanel { Margin = new Thickness(6, 16, 6, 0) };
         check.Content = T(key);
         check.Tag = key;
         panel.Children.Add(check);

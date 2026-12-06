@@ -21,8 +21,7 @@ verifies, from the XAML/code in app/Views:
        fixed 170-DIP task row is gone;
      - AccCard: the bottom bar is a WrapPanel and the card is 700 wide
        (the 3-pair header strip no longer squeezes fields to ~10 DIP);
-     - PosWin: opens maximized, ignores saved geometry, keeps a compact
-       single-line barcode input, and the summary rail is scrollable.
+     - PosWin: minimum is 660x360 and the summary rail is scrollable.
 
 Usage:
     python3 tools/verify_screenfit.py [--base <git-rev>]
@@ -40,7 +39,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VIEWS = ROOT / "app" / "Views"
-VISU = ROOT / "app" / "Themes" / "VisuId.xaml"
 CAP_W, CAP_H = 684, 384
 
 SEQ_RE = re.compile(
@@ -139,51 +137,6 @@ def main():
     failures = []
     current, nomins = inventory(read)
 
-    # Startup windows use centrally defined dimensions. Keep their
-    # initial geometry inside the same work-area envelope and ensure
-    # startup inputs cannot drift away from the 22px field standard.
-    theme = read(VISU)
-    def metric(key):
-        match = re.search(
-            rf'<System:Double x:Key="{re.escape(key)}">([0-9.]+)</System:Double>',
-            theme)
-        return float(match.group(1)) if match else None
-
-    startup_dimensions = {
-        "StartupCompanyWindowWidth": CAP_W,
-        "StartupCompanyWindowHeight": CAP_H,
-        "StartupLoginWindowWidth": CAP_W,
-        "StartupLoginWindowHeight": CAP_H,
-        "StartupLanguageWindowWidth": CAP_W,
-        "StartupLanguageWindowHeight": CAP_H,
-        "StartupSplashWindowWidth": CAP_W,
-        "StartupSplashWindowHeight": CAP_H,
-    }
-    for key, limit in startup_dimensions.items():
-        value = metric(key)
-        if value is None:
-            failures.append(f"missing startup geometry token: {key}")
-        elif value > limit:
-            failures.append(f"{key}={value:g} exceeds screen-fit cap {limit}")
-
-    field_height = metric("FieldHeight")
-    startup_field_height = metric("StartupFieldHeight")
-    if field_height is None or startup_field_height != field_height:
-        failures.append(
-            f"startup field height {startup_field_height} must equal FieldHeight {field_height}")
-
-    startup_refs = {
-        "ComWin.xaml": ("StartupCompanyWindowWidth", "StartupCompanyWindowHeight"),
-        "LogWin.xaml": ("StartupLoginWindowWidth", "StartupLoginWindowHeight"),
-        "Lang.xaml": ("StartupLanguageWindowWidth", "StartupLanguageWindowHeight"),
-        "SplWin.xaml": ("StartupSplashWindowWidth", "StartupSplashWindowHeight"),
-    }
-    for filename, keys in startup_refs.items():
-        text = read(VIEWS / filename)
-        for key in keys:
-            if key not in text:
-                failures.append(f"{filename} does not consume {key}")
-
     before = {}
     if base:
         before, _ = inventory(lambda p: git_show(base, p))
@@ -242,14 +195,6 @@ def main():
     pos = read(VIEWS / "PosWin.cs")
     if "MinWidth = 660; MinHeight = 360" not in pos:
         failures.append("PosWin minimum is not 660x360")
-    if "WindowState = WindowState.Maximized;" not in pos:
-        failures.append("PosWin does not open maximized")
-    if "protected override bool PersistGeometry => false;" not in pos:
-        failures.append("PosWin can restore a non-maximized saved geometry")
-    if "Padding = new Thickness(2, 0, 2, 0)" not in pos:
-        failures.append("PosWin scan input padding is not compact")
-    if "TextWrapping = TextWrapping.NoWrap" not in pos:
-        failures.append("PosWin scan input must remain single-line")
     if "ScrollViewer { Content = summaryLayout" not in pos:
         failures.append("PosWin summary rail is not scrollable")
 

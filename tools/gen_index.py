@@ -69,7 +69,7 @@ def blob_ids() -> dict[str, str]:
 
 def validate_layout(files: list[str]) -> None:
     tracked = set(files)
-    required = ("ShouTech.ERP.csproj", "App.xaml", "App.xaml.cs")
+    required = ("ShouTech.ERP.csproj", "build/ShouTech.sln", "App.xaml", "App.xaml.cs")
     missing = [p for p in required if p not in tracked or not (ROOT / p).is_file()]
     if missing:
         raise SystemExit("Canonical application/solution entry-point files are missing: " + ", ".join(missing))

@@ -18,95 +18,6 @@ using ShouTech.App.Services;
 using ShouTech.Domain;
 namespace ShouTech.App.Configuration;
 
-public enum UiFontScope
-{
-    Application,
-    GridCells,
-    GridHeaders,
-    Fields,
-    FieldLabels,
-    Buttons,
-    Menus,
-    WindowTitles,
-    Ribbon,
-    StatusBar
-}
-
-/// <summary>Optional per-area font overrides. Null inherits the application size.</summary>
-public sealed class UiFontSizes
-{
-    public double? GridCells { get; set; }
-    public double? GridHeaders { get; set; }
-    public double? Fields { get; set; }
-    public double? FieldLabels { get; set; }
-    public double? Buttons { get; set; }
-    public double? Menus { get; set; }
-    public double? WindowTitles { get; set; }
-    public double? Ribbon { get; set; }
-    public double? StatusBar { get; set; }
-
-    public double GetValue(UiFontScope scope, double global)
-    {
-        var value = scope switch
-        {
-            UiFontScope.GridCells => GridCells,
-            UiFontScope.GridHeaders => GridHeaders,
-            UiFontScope.Fields => Fields,
-            UiFontScope.FieldLabels => FieldLabels,
-            UiFontScope.Buttons => Buttons,
-            UiFontScope.Menus => Menus,
-            UiFontScope.WindowTitles => WindowTitles,
-            UiFontScope.Ribbon => Ribbon,
-            UiFontScope.StatusBar => StatusBar,
-            _ => null
-        };
-        return Math.Clamp(value ?? global, 10, 20);
-    }
-
-    public void SetValue(UiFontScope scope, double value)
-    {
-        var size = Math.Clamp(value, 10, 20);
-        switch (scope)
-        {
-            case UiFontScope.GridCells: GridCells = size; break;
-            case UiFontScope.GridHeaders: GridHeaders = size; break;
-            case UiFontScope.Fields: Fields = size; break;
-            case UiFontScope.FieldLabels: FieldLabels = size; break;
-            case UiFontScope.Buttons: Buttons = size; break;
-            case UiFontScope.Menus: Menus = size; break;
-            case UiFontScope.WindowTitles: WindowTitles = size; break;
-            case UiFontScope.Ribbon: Ribbon = size; break;
-            case UiFontScope.StatusBar: StatusBar = size; break;
-        }
-    }
-
-    public void Normalize()
-    {
-        GridCells = NormalizeValue(GridCells);
-        GridHeaders = NormalizeValue(GridHeaders);
-        Fields = NormalizeValue(Fields);
-        FieldLabels = NormalizeValue(FieldLabels);
-        Buttons = NormalizeValue(Buttons);
-        Menus = NormalizeValue(Menus);
-        WindowTitles = NormalizeValue(WindowTitles);
-        Ribbon = NormalizeValue(Ribbon);
-        StatusBar = NormalizeValue(StatusBar);
-    }
-
-    private static double? NormalizeValue(double? value)
-        => value.HasValue && double.IsFinite(value.Value)
-            ? Math.Clamp(value.Value, 10, 20)
-            : null;
-}
-
-/// <summary>Safe user preference identifying only the company and its selected database engine.</summary>
-public sealed class CompanyDbPreference
-{
- public string CompanyCode { get; set; } = string.Empty;
- public string Provider { get; set; } = "SQLite";
- public DateTime SavedAtUtc { get; set; } = DateTime.UtcNow;
-}
-
 /// <summary>
 /// Handles UI preferences, language, accent color, and window state.
 /// </summary>
@@ -156,33 +67,20 @@ public sealed class UsrPref
  /// </summary>
  public string AccentColor { get; set; } = "slate";
 
- /// <summary>Non-sensitive per-user company database selections. Never store credentials or connection details here.</summary>
- public List<CompanyDbPreference> CompanyDatabases { get; set; } = new();
-
  // ================================================================
  // Display
  // ================================================================
 
- public double FontSize { get; set; } = 11;
+ public double FontSize { get; set; } = 13;
 
  /// <summary>Program font family (Options -> Font). Empty = the
  /// theme default (ApplicationFontFamily resource). Consumed by
  /// VisuId.ApplyShellVisualProperties for every window.</summary>
  public string FontFamily { get; set; } = string.Empty;
 
- /// <summary>Per-area font sizes; unset areas inherit FontSize.</summary>
- public UiFontSizes FontSizes { get; set; } = new();
-
  public bool CompactMode { get; set; }
 
- /// <summary>Quick-access strip is opt-in; hidden on first run.</summary>
- public bool ShowToolBar { get; set; }
-
- /// <summary>Whether the user has customized the quick-access command set.</summary>
- public bool QuickAccessCustomized { get; set; }
-
- /// <summary>Ordered quick-access action keys; contains no credentials or company secrets.</summary>
- public List<string> QuickAccessOrder { get; set; } = new();
+ public bool ShowToolBar { get; set; } = true;
 
  public bool ShowStatusBar { get; set; } = true;
 
@@ -377,7 +275,7 @@ public sealed class UsrPref
  /// (see the migration there).</summary>
  public int PrefsVersion { get; set; }
 
- private const int CurrentPrefsVersion = 4;
+ private const int CurrentPrefsVersion = 2;
 
  /// <summary>Open the most recent company directly at startup
  /// instead of waiting for a pick in the company window
@@ -428,64 +326,6 @@ public sealed class UsrPref
 	/// Determines whether the username field should be hidden on the next login.
 	/// </summary>
 	public bool HideUsernameOnNextLaunch { get; set; }
-
- // Store only a non-secret company/provider hint. Connection endpoints,
- // usernames, passwords, tokens, and connection strings never belong in
- // per-user preferences; authoritative connection data stays in the
- // protected company registry.
- public void SetCompanyDatabasePreference(string companyCode, string provider)
- {
-     var code = (companyCode ?? string.Empty).Trim();
-     if (code.Length == 0 || code.Length > 32)
-         throw new ArgumentException("A valid company code is required.", nameof(companyCode));
-
-     var normalized = (provider ?? string.Empty).Trim().ToLowerInvariant() switch
-     {
-         "sqlite" or "sqlite3" => "SQLite",
-         "pg" or "postgres" or "postgresql" or "npgsql" => "PostgreSQL",
-         _ => throw new ArgumentException("Unsupported database provider.", nameof(provider))
-     };
-
-     CompanyDatabases ??= new List<CompanyDbPreference>();
-     CompanyDatabases.RemoveAll(x => x == null ||
-         string.Equals(x.CompanyCode?.Trim(), code, StringComparison.OrdinalIgnoreCase));
-     CompanyDatabases.Add(new CompanyDbPreference
-     {
-         CompanyCode = code,
-         Provider = normalized,
-         SavedAtUtc = DateTime.UtcNow
-     });
-     NormalizeCompanyDatabasePreferences();
- FontSizes ??= new UiFontSizes();
- FontSizes.Normalize();
- }
-
- private void NormalizeCompanyDatabasePreferences()
- {
-     CompanyDatabases ??= new List<CompanyDbPreference>();
-     var safe = new List<CompanyDbPreference>();
-     foreach (var item in CompanyDatabases)
-     {
-         if (item == null) continue;
-         var code = (item.CompanyCode ?? string.Empty).Trim();
-         if (code.Length == 0 || code.Length > 32) continue;
-         var provider = (item.Provider ?? string.Empty).Trim().ToLowerInvariant() switch
-         {
-             "sqlite" or "sqlite3" => "SQLite",
-             "pg" or "postgres" or "postgresql" or "npgsql" => "PostgreSQL",
-             _ => string.Empty
-         };
-         if (provider.Length == 0) continue;
-         safe.RemoveAll(x => string.Equals(x.CompanyCode, code, StringComparison.OrdinalIgnoreCase));
-         safe.Add(new CompanyDbPreference
-         {
-             CompanyCode = code,
-             Provider = provider,
-             SavedAtUtc = item.SavedAtUtc == default ? DateTime.UtcNow : item.SavedAtUtc
-         });
-     }
-     CompanyDatabases = safe;
- }
 
  // ================================================================
  // Load / Save
@@ -558,8 +398,6 @@ public sealed class UsrPref
  {
  bool valid;
 
- NormalizeCompanyDatabasePreferences();
-
  // Preferences-file migration. Version 0 files predate
  // versioning: every save wrote the whole object, so a
  // stored AutoOpenLastCompany=true in such a file is the
@@ -574,35 +412,15 @@ public sealed class UsrPref
  AutoOpenLastCompany = false;
  }
 
- // Version 3 hides the quick-access bar by default so the top shell
- // remains compact and uncluttered. Preserve explicit choices made
- // after that version.
- if (PrefsVersion < 3)
-     ShowToolBar = false;
-
- // Version 4 aligns the stored default font with the 11pt theme
- // baseline. Earlier files used 13 as a legacy sentinel for the
- // theme default, not as an effective 13pt application font.
- if (PrefsVersion < 4)
+ // Version 2 restores the main-window quick-access bar: it is
+ // part of the shell (previous MWin versions always showed it),
+ // so stored files that hid it migrate back to shown once.
+ // The Options ShowToolBar checkbox still governs it afterwards.
+ if (PrefsVersion < CurrentPrefsVersion)
  {
-     if (Math.Abs(FontSize - 13d) < 0.01)
-         FontSize = 11;
-     PrefsVersion = CurrentPrefsVersion;
+ ShowToolBar = true;
+ PrefsVersion = CurrentPrefsVersion;
  }
-
- // Quick Access: bounded, unique action keys only. The UI validates keys against
- // commands currently supplied by the shell before applying this user preference.
- QuickAccessOrder ??= new List<string>();
- var quickKeys = new List<string>();
- foreach (var key in QuickAccessOrder)
- {
-     var value = (key ?? string.Empty).Trim();
-     if (value.Length == 0 || value.Length > 128 || quickKeys.Contains(value, StringComparer.Ordinal))
-         continue;
-     quickKeys.Add(value);
-     if (quickKeys.Count >= 64) break;
- }
- QuickAccessOrder = quickKeys;
 
  // Language — must be a bare supported code (ar/en/fr/tr).
  // Region-qualified values such as "fr-FR" do not map to a resource
@@ -615,11 +433,6 @@ public sealed class UsrPref
  foreach (var code in SupportedLanguageCodes)
  if (code == Lang) { valid = true; break; }
  if (!valid) Lang = LangDirSv.DefaultLanguageCode;
-
- // Older ribbon language switches persisted Lang but did not set LangSet.
- // Preserve a non-default stored language as an explicit user choice.
- if (!LangSet && !string.Equals(Lang, LangDirSv.DefaultLanguageCode, StringComparison.OrdinalIgnoreCase))
-     LangSet = true;
 
  // Theme
  valid = false;

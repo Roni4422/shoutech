@@ -5,7 +5,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Automation;
 using System.Windows.Controls.Ribbon;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -30,8 +29,6 @@ namespace ShouTech.App.Views
         private BkpWin? _bkpWindow;
 
         private bool _isClosing;
-        private List<QuickAccessEntry>? _quickAccessEntries;
-        private List<Button>? _quickAccessPinned;
 
         public MWin()
         {
@@ -48,17 +45,8 @@ namespace ShouTech.App.Views
                 Loaded += (_, _) =>
                     Dispatcher.BeginInvoke(
                         System.Windows.Threading.DispatcherPriority.ApplicationIdle,
-                        new Action(() =>
-                        {
-                            ClearRibbonSelection();
-                            CollapseRibbonCaptionRow();
-                        }));
+                        new Action(ClearRibbonSelection));
                 Loaded += (_, _) => ApplyShellBehaviorPreferences();
-                if (RibbonControl != null)
-                {
-                    RibbonControl.Loaded += (_, _) => CollapseRibbonCaptionRow();
-                    RibbonControl.SizeChanged += (_, _) => CollapseRibbonCaptionRow();
-                }
                 _ = RefreshRecycleBinBadgeAsync();
 
                 SourceInitialized += OnSourceInitialized;
@@ -108,8 +96,6 @@ namespace ShouTech.App.Views
                     // Non-fatal.
                 }
 
-                BaseWin.ApplyAutomationNames(this);
-
                 AppServiceHost.Localization.LanguageChanged +=
                     OnLanguageChanged;
 
@@ -138,14 +124,9 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.MWin");
-                var message = Loc.Get(
-                    "Application.StartupFailed",
-                    "The application could not start: {0}")
-                    .Replace("{0}", ex.Message, StringComparison.Ordinal);
                 MessageBox.Show(
-                    this,
-                    message,
-                    Loc.Get("Application.Error", "Error"),
+                    $"Error: {ex.Message}",
+                    "ShouTech ERP",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
@@ -153,20 +134,7 @@ namespace ShouTech.App.Views
 
         private void OnHelpPreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.IsRepeat)
-                return;
-
-            var modifiers = Keyboard.Modifiers;
-            if (e.Key == Key.P &&
-                (modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) ==
-                (ModifierKeys.Control | ModifierKeys.Shift))
-            {
-                e.Handled = true;
-                ShowCommandPalette();
-                return;
-            }
-
-            if (e.Key != Key.F1)
+            if (e.Key != Key.F1 || e.IsRepeat)
                 return;
 
             e.Handled = true;
@@ -178,185 +146,6 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MWin.F1Help");
-            }
-        }
-
-        private sealed class PaletteCommand
-        {
-            public required string Key { get; init; }
-            public required string Title { get; init; }
-            public required RibbonButton Button { get; init; }
-        }
-
-        private void ShowCommandPalette()
-        {
-            try
-            {
-                var commands = new List<PaletteCommand>();
-                var pending = new Stack<DependencyObject>();
-                var visited = new HashSet<DependencyObject>();
-                pending.Push(RibbonControl);
-
-                while (pending.Count > 0)
-                {
-                    var current = pending.Pop();
-                    if (!visited.Add(current))
-                        continue;
-
-                    if (current is RibbonButton button)
-                    {
-                        var key = LocProps.GetKey(button);
-                        if (!string.IsNullOrWhiteSpace(key) &&
-                            button.IsEnabled &&
-                            !commands.Any(x => string.Equals(x.Key, key, StringComparison.Ordinal)))
-                        {
-                            var title = Loc.Get(key);
-                            if (string.IsNullOrWhiteSpace(title) || title == key)
-                                title = AutomationProperties.GetName(button);
-                            if (!string.IsNullOrWhiteSpace(title))
-                                commands.Add(new PaletteCommand
-                                {
-                                    Key = key,
-                                    Title = title,
-                                    Button = button
-                                });
-                        }
-                    }
-
-                    foreach (var child in LogicalTreeHelper.GetChildren(current))
-                    {
-                        if (child is DependencyObject node)
-                            pending.Push(node);
-                    }
-                }
-
-                if (commands.Count == 0)
-                    return;
-
-                var dialog = new Window
-                {
-                    Owner = this,
-                    Title = Loc.Get("Common.Search"),
-                    Width = 560,
-                    Height = 500,
-                    MinWidth = 420,
-                    MinHeight = 320,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                    ShowInTaskbar = false,
-                    FlowDirection = FlowDirection,
-                    FontFamily = FontFamily,
-                    FontSize = FontSize,
-                    Background = TryFindResource("ShellUnifiedLightBrush") as Brush ?? Background,
-                    Foreground = TryFindResource("TextBrush") as Brush ?? Foreground
-                };
-
-                VisuId.ApplyWindow(dialog);
-                Win11Chrome.Apply(dialog);
-
-                var layout = new Grid { Margin = new Thickness(14) };
-                layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-
-                var search = new TextBox
-                {
-                    Height = 36,
-                    Margin = new Thickness(0, 0, 0, 10),
-                    VerticalContentAlignment = VerticalAlignment.Center,
-                    FontFamily = FontFamily,
-                    FontSize = FontSize
-                };
-                AutomationProperties.SetName(search, Loc.Get("Common.Search"));
-                search.SetResourceReference(Control.BackgroundProperty, "SurfaceSecondaryBrush");
-                search.SetResourceReference(Control.ForegroundProperty, "TextBrush");
-
-                var results = new ListBox
-                {
-                    DisplayMemberPath = nameof(PaletteCommand.Title),
-                    FontFamily = FontFamily,
-                    FontSize = FontSize,
-                    BorderThickness = new Thickness(1)
-                };
-                results.SetResourceReference(Control.BackgroundProperty, "SurfaceSecondaryBrush");
-                results.SetResourceReference(Control.ForegroundProperty, "TextBrush");
-                Grid.SetRow(results, 1);
-                layout.Children.Add(search);
-                layout.Children.Add(results);
-
-                AutomationProperties.SetName(results, Loc.Get("Common.Search"));
-                dialog.Content = layout;
-
-                void RefreshResults()
-                {
-                    var query = search.Text.Trim();
-                    var filtered = commands
-                        .Where(x => query.Length == 0 ||
-                            x.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
-                            x.Key.Contains(query, StringComparison.OrdinalIgnoreCase))
-                        .OrderBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
-                        .ToList();
-                    results.ItemsSource = filtered;
-                    if (filtered.Count > 0)
-                        results.SelectedIndex = 0;
-                }
-
-                void OpenSelected()
-                {
-                    if (results.SelectedItem is not PaletteCommand selected ||
-                        !selected.Button.IsEnabled)
-                        return;
-
-                    dialog.Close();
-                    OnRibbonButtonClick(selected.Button, new RoutedEventArgs());
-                }
-
-                search.TextChanged += (_, _) => RefreshResults();
-                search.PreviewKeyDown += (_, keyEvent) =>
-                {
-                    if (keyEvent.Key == Key.Down && results.Items.Count > 0)
-                    {
-                        results.SelectedIndex = Math.Min(results.SelectedIndex + 1, results.Items.Count - 1);
-                        results.ScrollIntoView(results.SelectedItem);
-                        keyEvent.Handled = true;
-                    }
-                    else if (keyEvent.Key == Key.Up && results.Items.Count > 0)
-                    {
-                        results.SelectedIndex = Math.Max(results.SelectedIndex - 1, 0);
-                        results.ScrollIntoView(results.SelectedItem);
-                        keyEvent.Handled = true;
-                    }
-                    else if (keyEvent.Key == Key.Enter)
-                    {
-                        OpenSelected();
-                        keyEvent.Handled = true;
-                    }
-                    else if (keyEvent.Key == Key.Escape)
-                    {
-                        dialog.Close();
-                        keyEvent.Handled = true;
-                    }
-                };
-                results.MouseDoubleClick += (_, _) => OpenSelected();
-                results.PreviewKeyDown += (_, keyEvent) =>
-                {
-                    if (keyEvent.Key == Key.Enter)
-                    {
-                        OpenSelected();
-                        keyEvent.Handled = true;
-                    }
-                    else if (keyEvent.Key == Key.Escape)
-                    {
-                        dialog.Close();
-                        keyEvent.Handled = true;
-                    }
-                };
-
-                RefreshResults();
-                dialog.Loaded += (_, _) => search.Focus();
-                dialog.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "MWin.CommandPalette");
             }
         }
 
@@ -494,9 +283,6 @@ namespace ShouTech.App.Views
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, exL249, "MWin.xaml.OnLanguageChanged");
                 // Non-fatal.
             }
-
-            BaseWin.ApplyAutomationNames(this);
-            ShellContext.SyncAllInternalWindowsWithMainWindow(this);
         }
 
         private void ApplyUiDirection()
@@ -524,15 +310,10 @@ namespace ShouTech.App.Views
         private void ApplyShellBehaviorPreferences()
         {
             var pref = UsrPref.Load();
-            ApplyQuickAccessLayout(pref);
             // The ribbon is the main navigation and stays visible;
             // ShowToolBar governs the quick-access toolbar strip.
             if (QuickAccessBar != null)
-                QuickAccessBar.Visibility = pref.ShowToolBar ? Visibility.Visible : Visibility.Collapsed;
-            // Keep the hidden strip out of layout entirely. An explicitly
-            // enabled user preference expands the row; the default is hidden.
-            if (QuickAccessRow != null)
-                QuickAccessRow.Height = pref.ShowToolBar ? GridLength.Auto : new GridLength(0);
+                QuickAccessBar.Visibility = Visibility.Collapsed;
             if (MainStatusBar != null)
                 MainStatusBar.Visibility = pref.ShowStatusBar ? Visibility.Visible : Visibility.Collapsed;
             // Options -> Display: Hijri date beside the Gregorian.
@@ -594,20 +375,32 @@ namespace ShouTech.App.Views
             UpdateRecycleBinVisibility();
         }
 
-        // Keep the recycle bin anchored immediately above the status bar.
-        // The layer spans the content and dock rows and maintains a six-DIP gap.
+        // Default placement is anchored tight above the status bar:
+        // the layer occupies the content row directly over the status
+        // bar, so the bin's bottom sits 8px above that row's bottom
+        // edge on every resize/maximize. A user-dragged placement is
+        // preserved instead (saved on drag) and is only hidden when
+        // the viewport can no longer contain it.
         private void PositionRecycleBinForViewport()
         {
             if (RecycleBinLayer is null || RecycleBinCornerButton is null)
                 return;
+            if (_recycleBinUserPlaced)
+                return;
+
             var width = RecycleBinLayer.ActualWidth;
             var height = RecycleBinLayer.ActualHeight;
             if (width <= 0 || height <= 0)
                 return;
-            var buttonWidth = RecycleBinCornerButton.ActualWidth > 0 ? RecycleBinCornerButton.ActualWidth : RecycleBinCornerButton.Width;
-            var buttonHeight = RecycleBinCornerButton.ActualHeight > 0 ? RecycleBinCornerButton.ActualHeight : RecycleBinCornerButton.Height;
+
+            var buttonWidth = RecycleBinCornerButton.ActualWidth > 0
+                ? RecycleBinCornerButton.ActualWidth
+                : RecycleBinCornerButton.Width;
+            var buttonHeight = RecycleBinCornerButton.ActualHeight > 0
+                ? RecycleBinCornerButton.ActualHeight
+                : RecycleBinCornerButton.Height;
             var left = IsArabicUi() ? 24 : Math.Max(24, width - buttonWidth - 24);
-            var top = Math.Max(0, height - buttonHeight - 6);
+            var top = Math.Max(8, height - buttonHeight - 8);
             Canvas.SetLeft(RecycleBinCornerButton, left);
             Canvas.SetTop(RecycleBinCornerButton, top);
             RecycleBinCornerButton.FlowDirection = FlowDirection.LeftToRight;
@@ -617,16 +410,34 @@ namespace ShouTech.App.Views
         {
             if (RecycleBinLayer is null || RecycleBinCornerButton is null)
                 return;
+
+            // Keep the user-positioned bin inside the content viewport.
+            // Hide it rather than moving it when the saved position no longer
+            // fits; it reappears when the viewport can contain that position.
+            const double minimumWidth = 120;
+            const double minimumHeight = 146;
             var width = RecycleBinLayer.ActualWidth;
             var height = RecycleBinLayer.ActualHeight;
-            var buttonWidth = RecycleBinCornerButton.ActualWidth > 0 ? RecycleBinCornerButton.ActualWidth : RecycleBinCornerButton.Width;
-            var buttonHeight = RecycleBinCornerButton.ActualHeight > 0 ? RecycleBinCornerButton.ActualHeight : RecycleBinCornerButton.Height;
+            var buttonWidth = RecycleBinCornerButton.ActualWidth > 0
+                ? RecycleBinCornerButton.ActualWidth
+                : RecycleBinCornerButton.Width;
+            var buttonHeight = RecycleBinCornerButton.ActualHeight > 0
+                ? RecycleBinCornerButton.ActualHeight
+                : RecycleBinCornerButton.Height;
             var left = Canvas.GetLeft(RecycleBinCornerButton);
             var top = Canvas.GetTop(RecycleBinCornerButton);
-            var fits = !double.IsNaN(left) && !double.IsNaN(top) && left >= 0 && top >= 0 &&
-                left + buttonWidth <= width && top + buttonHeight <= height;
+            var hasPosition = !double.IsNaN(left) && !double.IsNaN(top);
+            var positionFits = !hasPosition ||
+                (left >= 0 && top >= 0 &&
+                 left + buttonWidth <= width &&
+                 top + buttonHeight <= height);
+            var hasRoom =
+                width >= Math.Max(minimumWidth, buttonWidth) &&
+                height >= Math.Max(minimumHeight, buttonHeight) &&
+                positionFits;
+
             RecycleBinCornerButton.Visibility =
-                width >= buttonWidth && height >= buttonHeight && fits ? Visibility.Visible : Visibility.Collapsed;
+                hasRoom ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private static bool IsArabicUi()
@@ -646,211 +457,82 @@ namespace ShouTech.App.Views
         {
             if (RecycleBinLayer is null || RecycleBinCornerButton is null)
                 return;
-            PositionRecycleBinForViewport();
-            UpdateRecycleBinVisibility();
-        }
 
-        private sealed class QuickAccessEntry
-        {
-            public required string ActionKey { get; init; }
-            public required string LabelKey { get; init; }
-            public required Button Button { get; init; }
-        }
+            var preferences = UsrPref.Load();
+            var left = preferences.RecycleBinLeft;
+            var top = preferences.RecycleBinTop;
+            _recycleBinUserPlaced = left >= 0 && top >= 0;
 
-        private void CaptureQuickAccessEntries()
-        {
-            if (_quickAccessEntries != null || QuickAccessPanel == null)
+            var width = RecycleBinLayer.ActualWidth;
+            var height = RecycleBinLayer.ActualHeight;
+            if (width <= 0 || height <= 0)
                 return;
 
-            _quickAccessEntries = new List<QuickAccessEntry>();
-            _quickAccessPinned = new List<Button>();
-            foreach (var button in QuickAccessPanel.Children.OfType<Button>())
+            if (_recycleBinUserPlaced)
             {
-                if (ReferenceEquals(button, QuickRecycleBinButton) || ReferenceEquals(button, AccentPickerButton))
-                {
-                    _quickAccessPinned.Add(button);
-                    continue;
-                }
-
-                var labelKey = LocProps.GetKey(button);
-                var actionKey = button.Tag as string;
-                if (string.IsNullOrWhiteSpace(actionKey))
-                    actionKey = labelKey;
-                if (string.IsNullOrWhiteSpace(actionKey) || string.IsNullOrWhiteSpace(labelKey))
-                    continue;
-
-                _quickAccessEntries.Add(new QuickAccessEntry
-                {
-                    ActionKey = actionKey,
-                    LabelKey = labelKey,
-                    Button = button
-                });
-            }
-        }
-
-        private void ApplyQuickAccessLayout(UsrPref pref)
-        {
-            if (QuickAccessPanel == null)
-                return;
-
-            CaptureQuickAccessEntries();
-            if (_quickAccessEntries == null)
-                return;
-
-            var available = _quickAccessEntries.ToDictionary(x => x.ActionKey, StringComparer.Ordinal);
-            var ordered = new List<QuickAccessEntry>();
-            if (pref.QuickAccessCustomized)
-            {
-                foreach (var key in pref.QuickAccessOrder)
-                    if (available.TryGetValue(key, out var entry) && !ordered.Contains(entry))
-                        ordered.Add(entry);
+                Canvas.SetLeft(RecycleBinCornerButton, left);
+                Canvas.SetTop(RecycleBinCornerButton, top);
+                RecycleBinCornerButton.FlowDirection = FlowDirection.LeftToRight;
             }
             else
             {
-                ordered.AddRange(_quickAccessEntries);
+                PositionRecycleBinForViewport();
             }
-
-            QuickAccessPanel.Children.Clear();
-            foreach (var entry in ordered)
-                QuickAccessPanel.Children.Add(entry.Button);
-            if (_quickAccessPinned != null)
-                foreach (var button in _quickAccessPinned)
-                    QuickAccessPanel.Children.Add(button);
+            UpdateRecycleBinVisibility();
         }
 
-        private void OnCustomizeQuickAccessClick(object sender, RoutedEventArgs e)
+        private void RecycleBin_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            try
-            {
-                CaptureQuickAccessEntries();
-                if (_quickAccessEntries == null || _quickAccessEntries.Count == 0)
-                    return;
+            if (RecycleBinCornerButton is null || RecycleBinLayer is null)
+                return;
 
-                var pref = UsrPref.Load();
-                var ordered = pref.QuickAccessCustomized
-                    ? pref.QuickAccessOrder.Select(key => _quickAccessEntries.FirstOrDefault(x => x.ActionKey == key))
-                        .Where(x => x != null).Cast<QuickAccessEntry>().ToList()
-                    : _quickAccessEntries.ToList();
-                foreach (var entry in _quickAccessEntries)
-                    if (!ordered.Contains(entry)) ordered.Add(entry);
+            _suppressRecycleBinClick = false;
+            _recycleBinDragOrigin = e.GetPosition(RecycleBinLayer);
+            _recycleBinStartLeft = Canvas.GetLeft(RecycleBinCornerButton);
+            _recycleBinStartTop = Canvas.GetTop(RecycleBinCornerButton);
+            _isDraggingRecycleBin = false;
+            // ButtonBase owns mouse capture so a normal click still raises Click.
+        }
 
-                var dialog = new Window
-                {
-                    Owner = this,
-                    Title = Loc.Get("QuickAccess.Customize", "Customize Quick Access"),
-                    Width = 470,
-                    Height = 560,
-                    MinWidth = 380,
-                    MinHeight = 360,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                    ShowInTaskbar = false,
-                    FlowDirection = FlowDirection,
-                    FontFamily = FontFamily,
-                    FontSize = FontSize,
-                    Background = TryFindResource("ShellUnifiedLightBrush") as Brush ?? Background,
-                    Foreground = TryFindResource("TextBrush") as Brush ?? Foreground
-                };
-                VisuId.ApplyWindow(dialog);
-                Win11Chrome.Apply(dialog);
+        private void RecycleBin_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed ||
+                RecycleBinCornerButton is null || RecycleBinLayer is null ||
+                !RecycleBinCornerButton.IsMouseCaptured)
+                return;
 
-                var root = new Grid { Margin = new Thickness(14) };
-                root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var hint = new TextBlock
-                {
-                    Text = Loc.Get("QuickAccess.Hint", "Select commands and use the arrows to change their order."),
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(0, 0, 0, 10)
-                };
-                root.Children.Add(hint);
+            var current = e.GetPosition(RecycleBinLayer);
+            var dx = current.X - _recycleBinDragOrigin.X;
+            var dy = current.Y - _recycleBinDragOrigin.Y;
+            if (!_isDraggingRecycleBin &&
+                Math.Abs(dx) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(dy) < SystemParameters.MinimumVerticalDragDistance)
+                return;
 
-                var list = new ListBox { BorderThickness = new Thickness(1), Padding = new Thickness(4) };
-                list.SetResourceReference(Control.BackgroundProperty, "SurfaceSecondaryBrush");
-                list.SetResourceReference(Control.ForegroundProperty, "TextBrush");
-                Grid.SetRow(list, 1);
-                root.Children.Add(list);
+            _isDraggingRecycleBin = true;
+            var maxLeft = Math.Max(0, RecycleBinLayer.ActualWidth - RecycleBinCornerButton.ActualWidth);
+            var maxTop = Math.Max(0, RecycleBinLayer.ActualHeight - RecycleBinCornerButton.ActualHeight);
+            Canvas.SetLeft(RecycleBinCornerButton, Math.Clamp(_recycleBinStartLeft + dx, 0, maxLeft));
+            Canvas.SetTop(RecycleBinCornerButton, Math.Clamp(_recycleBinStartTop + dy, 0, maxTop));
+        }
 
-                var selectedKeys = new HashSet<string>(
-                    pref.QuickAccessCustomized
-                        ? pref.QuickAccessOrder
-                        : _quickAccessEntries.Select(x => x.ActionKey),
-                    StringComparer.Ordinal);
+        private void RecycleBin_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (RecycleBinCornerButton is null || !RecycleBinCornerButton.IsMouseCaptured)
+                return;
 
-                void RebuildList(QuickAccessEntry? selected = null)
-                {
-                    list.Items.Clear();
-                    foreach (var entry in ordered)
-                    {
-                        var check = new CheckBox
-                        {
-                            Content = Loc.Get(entry.LabelKey, entry.LabelKey),
-                            Tag = entry,
-                            IsChecked = selectedKeys.Contains(entry.ActionKey),
-                            Margin = new Thickness(4, 5, 4, 5),
-                            VerticalAlignment = VerticalAlignment.Center
-                        };
-                        check.Checked += (_, _) => selectedKeys.Add(entry.ActionKey);
-                        check.Unchecked += (_, _) => selectedKeys.Remove(entry.ActionKey);
-                        list.Items.Add(check);
-                        if (ReferenceEquals(entry, selected)) list.SelectedItem = check;
-                    }
-                    if (list.SelectedIndex < 0 && list.Items.Count > 0) list.SelectedIndex = 0;
-                }
+            if (!_isDraggingRecycleBin)
+                return;
 
-                var footer = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 12, 0, 0) };
-                var moveUp = new Button { Content = Loc.Get("QuickAccess.Up", "Move up"), MinWidth = 76, Margin = new Thickness(0, 0, 6, 0) };
-                var moveDown = new Button { Content = Loc.Get("QuickAccess.Down", "Move down"), MinWidth = 76, Margin = new Thickness(0, 0, 6, 0) };
-                var save = new Button { Content = Loc.Get("Common.Save", "Save"), MinWidth = 82, Margin = new Thickness(6, 0, 0, 0), IsDefault = true };
-                var cancel = new Button { Content = Loc.Get("Common.Cancel", "Cancel"), MinWidth = 82, Margin = new Thickness(6, 0, 0, 0), IsCancel = true };
-                foreach (var button in new[] { moveUp, moveDown, save, cancel })
-                    button.SetResourceReference(FrameworkElement.StyleProperty, "VisuButtonStyle");
-                DockPanel.SetDock(cancel, Dock.Right);
-                DockPanel.SetDock(save, Dock.Right);
-                footer.Children.Add(cancel);
-                footer.Children.Add(save);
-                footer.Children.Add(moveDown);
-                footer.Children.Add(moveUp);
-                Grid.SetRow(footer, 2);
-                root.Children.Add(footer);
+            _suppressRecycleBinClick = true;
+            var preferences = UsrPref.Load();
+            preferences.RecycleBinLeft = Canvas.GetLeft(RecycleBinCornerButton);
+            preferences.RecycleBinTop = Canvas.GetTop(RecycleBinCornerButton);
+            _recycleBinUserPlaced = true;
+            preferences.Save();
+            _isDraggingRecycleBin = false;
 
-                moveUp.Click += (_, _) =>
-                {
-                    var index = list.SelectedIndex;
-                    if (index <= 0) return;
-                    var selected = ordered[index];
-                    (ordered[index - 1], ordered[index]) = (ordered[index], ordered[index - 1]);
-                    RebuildList(selected);
-                };
-                moveDown.Click += (_, _) =>
-                {
-                    var index = list.SelectedIndex;
-                    if (index < 0 || index >= ordered.Count - 1) return;
-                    var selected = ordered[index];
-                    (ordered[index + 1], ordered[index]) = (ordered[index], ordered[index + 1]);
-                    RebuildList(selected);
-                };
-                save.Click += (_, _) =>
-                {
-                    pref.QuickAccessCustomized = true;
-                    pref.QuickAccessOrder = ordered
-                        .Where(x => selectedKeys.Contains(x.ActionKey))
-                        .Select(x => x.ActionKey)
-                        .ToList();
-                    pref.Save();
-                    ApplyQuickAccessLayout(pref);
-                    dialog.DialogResult = true;
-                    dialog.Close();
-                };
-                cancel.Click += (_, _) => dialog.Close();
-                RebuildList();
-                dialog.Content = root;
-                dialog.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "MWin.CustomizeQuickAccess");
-            }
+            // Keep capture intact until ButtonBase processes MouseLeftButtonUp.
         }
 
         // Quick Access Bar: each navigation button carries the same action key
@@ -943,8 +625,22 @@ namespace ShouTech.App.Views
         }
 
         private bool _recycleBinOpen;
+        private bool _recycleBinUserPlaced;
+        private bool _isDraggingRecycleBin;
+        private bool _suppressRecycleBinClick;
+        private Point _recycleBinDragOrigin;
+        private double _recycleBinStartLeft;
+        private double _recycleBinStartTop;
+
         private async void OnRecycleBinClick(object sender, RoutedEventArgs e)
         {
+            if (_suppressRecycleBinClick)
+            {
+                _suppressRecycleBinClick = false;
+                e.Handled = true;
+                return;
+            }
+
             if (_recycleBinOpen)
                 return;
 
@@ -1731,49 +1427,6 @@ namespace ShouTech.App.Views
         // Keep the ribbon tab strip available, but start with no
         // task selected so the ribbon workspace remains empty until
         // the user explicitly opens a task.
-        private void CollapseRibbonCaptionRow()
-        {
-            if (RibbonControl == null)
-                return;
-
-            try
-            {
-                RibbonControl.ApplyTemplate();
-
-                foreach (var child in GetVisualDescendants<FrameworkElement>(RibbonControl))
-                {
-                    if (child is RibbonTab or RibbonGroup or RibbonButton)
-                        continue;
-
-                    var typeName = child.GetType().Name;
-                    if (typeName is "RibbonTitlePanel" or "RibbonQuickAccessToolBar" or "RibbonApplicationMenu"
-                        || child.Name is "PART_TitleHost" or "QatTopHost" or "PART_QatTopHost" or "PART_ApplicationMenu")
-                    {
-                        child.Visibility = Visibility.Collapsed;
-                        child.Height = 0;
-                        continue;
-                    }
-
-                    if (child is TextBlock tb && string.Equals(tb.Text, Title, StringComparison.Ordinal))
-                    {
-                        tb.Visibility = Visibility.Collapsed;
-                        if (VisualTreeHelper.GetParent(tb) is FrameworkElement parentHost
-                            && parentHost is not RibbonTab
-                            && parentHost is not RibbonGroup
-                            && parentHost is not RibbonButton)
-                        {
-                            parentHost.Visibility = Visibility.Collapsed;
-                            parentHost.Height = 0;
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.CollapseRibbonCaptionRow");
-            }
-        }
-
         private void ClearRibbonSelection()
         {
             if (RibbonControl == null)
@@ -1782,7 +1435,6 @@ namespace ShouTech.App.Views
             foreach (var tab in RibbonControl.Items.OfType<RibbonTab>())
                 tab.IsSelected = false;
 
-            RibbonControl.IsMinimized = true;
             _currentTab = string.Empty;
         }
 
@@ -1797,7 +1449,6 @@ namespace ShouTech.App.Views
             {
                 selectedTab.Visibility = Visibility.Visible;
                 selectedTab.IsSelected = true;
-                RibbonControl.IsDropDownOpen = true;
                 _currentTab = tabName;
             }
         }

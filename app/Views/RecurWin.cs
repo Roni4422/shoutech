@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -132,9 +132,9 @@ public sealed class RecurWin : BaseWin
         _grid.Columns.Add(TextCol("Recur.Col.Template", nameof(RecurSchedule.TemplateDocNo), 110));
         _grid.Columns.Add(TextCol("Recur.Col.Kind", nameof(RecurSchedule.TemplateDocKind), 55));
         _grid.Columns.Add(TextCol("Recur.Col.Interval", nameof(RecurSchedule.IntervalType), 80));
-        _grid.Columns.Add(TextCol("Recur.Col.Every", nameof(RecurSchedule.IntervalCount), 55, numeric: true));
+        _grid.Columns.Add(TextCol("Recur.Col.Every", nameof(RecurSchedule.IntervalCount), 55));
         _grid.Columns.Add(TextCol("Recur.Col.NextRun", nameof(RecurSchedule.NextRunDate), 90));
-        _grid.Columns.Add(TextCol("Recur.Col.Occurrences", nameof(RecurSchedule.OccurrencesCreated), 80, numeric: true));
+        _grid.Columns.Add(TextCol("Recur.Col.Occurrences", nameof(RecurSchedule.OccurrencesCreated), 80));
         _grid.Columns.Add(TextCol("Recur.Col.AutoPost", nameof(RecurSchedule.AutoPost), 65));
         _grid.Columns.Add(TextCol("Recur.Col.Status", nameof(RecurSchedule.Status), 80));
         _grid.Columns.Add(TextCol("Recur.Col.LastRun", nameof(RecurSchedule.LastRunStatus), 200));
@@ -318,15 +318,13 @@ public sealed class RecurWin : BaseWin
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);
 
-    private DataGridTextColumn TextCol(string key, string path, double width, bool numeric = false)
+    private DataGridTextColumn TextCol(string key, string path, double width)
     {
         var column = new DataGridTextColumn
         {
             Binding = new Binding(path),
             Width = new DataGridLength(width)
         };
-        if (numeric)
-            column.ElementStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
         _headers.Add((column, key));
         return column;
     }

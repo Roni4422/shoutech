@@ -1,4 +1,4 @@
-using ShouTech.Domain;
+﻿using ShouTech.Domain;
 using System.Globalization;
 using System.Text.Json;
 using System.Windows;

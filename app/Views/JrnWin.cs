@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -267,11 +267,6 @@ public sealed class JrnWin : BaseWin
         _accountNameColumn = TextCol(nameof(JrnLineVm.AccountName), 220, readOnly: true);
         _debitColumn = TextCol(nameof(JrnLineVm.DebitText), 100);
         _creditColumn = TextCol(nameof(JrnLineVm.CreditText), 100);
-        if (TryFindResource("VisuDataGridNumericCellStyle") is Style jrnNumStyle)
-        {
-            _debitColumn.CellStyle = jrnNumStyle;
-            _creditColumn.CellStyle = jrnNumStyle;
-        }
         _costCenterColumn = TextCol(nameof(JrnLineVm.CostCenter), 110);
         _memoColumn = TextCol(nameof(JrnLineVm.Memo), 200);
         _grid.Columns.Add(_accountCodeColumn);
@@ -288,7 +283,7 @@ public sealed class JrnWin : BaseWin
         var chooserStrip = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 0, 0, 2)
+            Margin = new Thickness(0, 0, 0, 4)
         };
         FlowAlign.SetAlignEnd(chooserStrip, true);
         StyleButton(_btnColumns, "Common.Columns");

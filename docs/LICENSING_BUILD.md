@@ -290,12 +290,3 @@ Windows machine the same legs run unchanged.
 `tests/Kern.Tests/LicensingTests.cs`.
 Deleted: `cod/app/src/Services/License.cs`.
 No migration numbers were taken; nothing to renumber.
-
-## Customer-selected custom module requests — 2026-12-05
-
-- LicenseWin offers only add-ons enforced by ModuleMap: CRM, HR, MFG, POS, AI and ADV_RPT. Core ACC/INV/SALES/PURCH entitlements are always included.
-- Previously licensed non-trial modules are retained in upgrade requests, including known legacy keys not yet offered for new sales. The customer UI locks already licensed add-ons; trial selections may be narrowed.
-- The signed activation request contains the installation fingerprint, company identity, requested module scope and limits, but no business records.
-- The vendor License Creator verifies the request signature before preloading company, modules and limits. The issuance CLI verifies the request again before creating a vendor-signed license.
-- The customer imports the signed license through the existing verification path. A request alone never activates modules.
-- Direct payment, live pricing, quote approval and order management are not included in this offline request flow.

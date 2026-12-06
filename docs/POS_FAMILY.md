@@ -114,7 +114,7 @@ Field-by-field (Phenix field → ShouTech before → action):
 
 | Phenix | ShouTech before | This step |
 |---|---|---|
-| Point name + Latin name | code + name_en + name | COVERED already |
+| Point name + Latin name | code + name_en + name_ar | COVERED already |
 | Out-document type (which sales invoice type) | — | **BUILT**: sales_doc_kind (POS/SAL), consumed by PosWin checkout + PosPosting's kind guards |
 | Returns document type | — | **NOT APPLICABLE, with reason**: our POS returns always post as SalesReturn documents linked to the original bill (PosPosting) — the return type is not a free choice in this posting model, so no selector is offered rather than a field that cannot change behavior |
 | Cash account | ✓ | already |

@@ -1,32 +1,5 @@
 # Ribbon Window Check — census and acceptance audit (2026-12-01)
 
-## Current status correction — 2026-12-04
-
-This section supersedes stale counts and dead-button notes elsewhere in this
-historical audit. The current checked-in `docs/ribbon_census.tsv` contains
-275 ribbon entries (entries, not 275 unique windows). The current source has
-working routes for the four language commands, the Restore Company alias, and
-a dedicated `PermTplWin` route. The old statement that the four language
-buttons are dead and that Permission Templates still opens `PrmWin` is no
-longer true on the current `reduce` source.
-
-Important distinction: **a routed button is not necessarily a separate
-window, and a window class existing is not proof that its contents are
-complete.** Some buttons are shell commands or language switches; several
-legitimate buttons share a multi-mode window (for example document search,
-support, and the definition editor). The former census script incorrectly
-labelled every routed key as `a-own-window`. It has been corrected to
-distinguish found window classes, commands, unresolved targets, and
-fall-throughs, and Windows CI now runs it.
-
-Therefore, do not interpret the old 216/36/4 counts or the old 262-entry
-census as current totals. The current acceptance question is still open:
-each button's label must be checked against the actual destination content,
-data source, permissions, and save/post/report behavior, followed by Windows
-click-through tests. The fresh census output from the new CI step is the
-next route-level evidence; it is not a functional-completeness certificate.
-
-
 Base: main 250d5901. Method: `tools/ribbon_census.py` extracts every
 MWin ribbon button (LocProps.Key) and resolves it through the routing chain
 (MWin named/key cases -> RibbonReportRouter -> RibbonNav -> RptNav ->

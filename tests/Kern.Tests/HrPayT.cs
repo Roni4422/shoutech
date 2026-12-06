@@ -230,7 +230,7 @@ public class HrPayrollTests
         Assert.Equal(employee.FirstName, loaded.FirstName);
         Assert.Equal(employee.MiddleName, loaded.MiddleName);
         Assert.Equal(employee.LastName, loaded.LastName);
-        Assert.Equal(employee.Name, loaded.Name);
+        Assert.Equal(employee.NameAr, loaded.NameAr);
         Assert.Equal(employee.NationalId, loaded.NationalId);
         Assert.Equal(employee.SocialInsuranceNo, loaded.SocialInsuranceNo);
         Assert.Equal(employee.BankAccountNo, loaded.BankAccountNo);
@@ -379,7 +379,7 @@ public class HrPayrollTests
     private static HrEmployee FullEmployee(string code, Guid? departmentId, Guid? designationId) => new()
     {
         EmployeeCode = code, FirstName = "Ahmad", MiddleName = "Khaled", LastName = "Haddad",
-        Name = "Ahmad Haddad", Gender = "Male", DateOfBirth = "1990-05-01",
+        NameAr = "Ahmad Haddad", Gender = "Male", DateOfBirth = "1990-05-01",
         NationalId = "NAT-123", PassportNo = "P-456", SocialInsuranceNo = "SI-789", TaxId = "T-1",
         Phone = "011", Mobile = "055", PersonalEmail = "a@home.test", WorkEmail = "a@work.test",
         AddressPresent = "Street 1", AddressPermanent = "Street 2",

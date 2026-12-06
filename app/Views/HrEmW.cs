@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -42,7 +42,7 @@ public sealed class HrEmployeeWin : BaseWin
     private readonly TextBox _firstName = new();
     private readonly TextBox _middleName = new();
     private readonly TextBox _lastName = new();
-    private readonly TextBox _name = new();
+    private readonly TextBox _nameAr = new();
     private readonly TextBox _gender = new();
     private readonly DatePicker _dateOfBirth = new();
     private readonly TextBox _nationalId = new();
@@ -174,7 +174,7 @@ public sealed class HrEmployeeWin : BaseWin
         AddFormField(_labels, form, 1, 0, "Hr.FirstName", _firstName);
         AddFormField(_labels, form, 1, 1, "Hr.MiddleName", _middleName);
         AddFormField(_labels, form, 2, 0, "Hr.LastName", _lastName);
-        AddFormField(_labels, form, 2, 1, "Hr.Name", _name);
+        AddFormField(_labels, form, 2, 1, "Hr.NameAr", _nameAr);
         AddFormField(_labels, form, 3, 0, "Hr.Gender", _gender);
         AddFormField(_labels, form, 3, 1, "Hr.DateOfBirth", _dateOfBirth);
         AddFormField(_labels, form, 4, 0, "Hr.NationalId", _nationalId);
@@ -282,7 +282,7 @@ public sealed class HrEmployeeWin : BaseWin
         _code.Text = e.EmployeeCode;
         _status.SelectedItem = e.Status;
         _firstName.Text = e.FirstName; _middleName.Text = e.MiddleName ?? string.Empty;
-        _lastName.Text = e.LastName ?? string.Empty; _name.Text = e.Name ?? string.Empty;
+        _lastName.Text = e.LastName ?? string.Empty; _nameAr.Text = e.NameAr ?? string.Empty;
         _gender.Text = e.Gender ?? string.Empty;
         SetDate(_dateOfBirth, e.DateOfBirth);
         _nationalId.Text = e.NationalId ?? string.Empty; _passportNo.Text = e.PassportNo ?? string.Empty;
@@ -312,7 +312,7 @@ public sealed class HrEmployeeWin : BaseWin
     private void ClearEditor()
     {
         _selectedId = null; _grid.SelectedItem = null;
-        foreach (var box in new[] { _code, _firstName, _middleName, _lastName, _name, _gender, _nationalId, _passportNo, _socialNo, _taxId, _phone, _mobile, _personalEmail, _workEmail, _addressPresent, _addressPermanent, _emergencyName, _emergencyPhone, _branch, _costCenter, _terminationReason, _bankName, _bankAccount, _userId, _notes })
+        foreach (var box in new[] { _code, _firstName, _middleName, _lastName, _nameAr, _gender, _nationalId, _passportNo, _socialNo, _taxId, _phone, _mobile, _personalEmail, _workEmail, _addressPresent, _addressPermanent, _emergencyName, _emergencyPhone, _branch, _costCenter, _terminationReason, _bankName, _bankAccount, _userId, _notes })
             box.Text = string.Empty;
         _baseSalary.Text = "0"; _currency.Text = "SAR";
         _status.SelectedItem = HrEmployeeStatuses.Active;
@@ -352,7 +352,7 @@ public sealed class HrEmployeeWin : BaseWin
         e.FirstName = _firstName.Text.Trim();
         e.MiddleName = HrWinUtil.NullIfBlank(_middleName.Text);
         e.LastName = HrWinUtil.NullIfBlank(_lastName.Text);
-        e.Name = HrWinUtil.NullIfBlank(_name.Text);
+        e.NameAr = HrWinUtil.NullIfBlank(_nameAr.Text);
         e.Gender = HrWinUtil.NullIfBlank(_gender.Text);
         e.DateOfBirth = GetDate(_dateOfBirth);
         e.NationalId = HrWinUtil.NullIfBlank(_nationalId.Text);

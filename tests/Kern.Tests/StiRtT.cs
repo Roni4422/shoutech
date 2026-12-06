@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -115,7 +115,7 @@ public class SteiRoundTripTests
                 // the sample master row lives in the ONE canonical chart,
                 // chart_of_accounts — the legacy accounts table was merged
                 // into it and dropped by migration 059.)
-                Assert.Equal("الحساب الرئيسي", Scalar(dst, "SELECT name FROM chart_of_accounts WHERE account_id='A110'"));
+                Assert.Equal("الحساب الرئيسي", Scalar(dst, "SELECT name_ar FROM chart_of_accounts WHERE account_id='A110'"));
                 Assert.Equal("15.5", Scalar(dst, "SELECT CAST(tax_rate AS TEXT) FROM chart_of_accounts WHERE account_id='A110'"));
                 Assert.Equal("", Scalar(dst, "SELECT IFNULL(updated_at,'') FROM chart_of_accounts WHERE account_id='A110'"));
 
@@ -219,7 +219,7 @@ public class SteiRoundTripTests
                  "VALUES (1,'C1',2026,'src','2026-01-01','2026-12-31',1,0)");
         Exec(db, "INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status) " +
                  "VALUES ('P2026-01','C1',1,1,'January','2026-01-01','2026-01-31','OPEN')");
-        Exec(db, "INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, name, account_type, parent_account_id, is_postable, is_active, is_deleted, created_at, tax_rate, description, updated_at) " +
+        Exec(db, "INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, name_ar, account_type, parent_account_id, is_postable, is_active, is_deleted, created_at, tax_rate, description, updated_at) " +
                  "VALUES ('A110','C1','110','Cash','الحساب الرئيسي','ASSET',NULL,1,1,0,'2026-01-01T00:00:00',15.5,'desc',NULL)," +
                  "       ('A400','C1','400','Sales Revenue','Sales Revenue','REVENUE',NULL,1,1,0,'2026-01-01T00:00:00',0,'',NULL)");
         // A table holding ONLY another company's rows: must not be exported.

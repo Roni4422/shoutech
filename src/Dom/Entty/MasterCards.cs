@@ -29,7 +29,7 @@ public sealed class CostCenter
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public Guid? ParentId { get; set; }
     public bool IsGroup { get; set; }
     public int Level { get; set; } = 1;
@@ -67,7 +67,7 @@ public sealed class Bank
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public string? BranchName { get; set; }
     public string? AccountNo { get; set; }
     public string? Iban { get; set; }
@@ -83,7 +83,7 @@ public sealed class Currency
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public string? Symbol { get; set; }
     public string? FractionName { get; set; }
     public bool IsActive { get; set; } = true;
@@ -116,7 +116,7 @@ public sealed class Party
     public string Kind { get; set; } = PartyKinds.Customer;
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public Guid? PartyGroupId { get; set; }
     public string? TaxNo { get; set; }
     public string? CommercialRegNo { get; set; }
@@ -226,7 +226,7 @@ public sealed class PartyGroup
     public string Kind { get; set; } = PartyKinds.Customer;
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public Guid? ParentId { get; set; }
     public bool IsActive { get; set; } = true;
 }
@@ -237,7 +237,7 @@ public sealed class SalesRep
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public string? Phone { get; set; }
     public decimal CommissionPct { get; set; }
     public decimal TargetAmount { get; set; }
@@ -251,6 +251,6 @@ public sealed class SalesRepGroup
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public bool IsActive { get; set; } = true;
 }

@@ -55,7 +55,7 @@ CREATE INDEX IF NOT EXISTS ix_purchase_return_source_line
 CREATE INDEX IF NOT EXISTS ix_purchase_return_document
     ON purchase_return_line_allocations
        (company_id, return_doc_id);
--- @shoutech-migration 081_purchase_receipt_return_line_allocations.sql 6C8CD84FD77D092B56DE6FCF7AF336B81972C999FC8B11A12E7E15B082800D64 94E2AA624CAF10E259DAE52690DA44B5E828121780FDD37ABFD7C43E78169903 94E2AA624CAF10E259DAE52690DA44B5E828121780FDD37ABFD7C43E78169903 94E2AA624CAF10E259DAE52690DA44B5E828121780FDD37ABFD7C43E78169903
+-- @shoutech-migration 081_purchase_receipt_return_line_allocations.sql 6C8CD84FD77D092B56DE6FCF7AF336B81972C999FC8B11A12E7E15B082800D64 94E2AA624CAF10E259DAE52690DA44B5E828121780FDD37ABFD7C43E78169903 94E2AA624CAF10E259DAE52690DA44B5E828121780FDD37ABFD7C43E78169903 31F20D749103601357BD75CD0DE6AB12D16C7603FC9D99224B872DEFC5C6CC45 402885D15344652F7AB6A026C5AA805F77FD5DA550A8832B63151DC1ED53F383 94E2AA624CAF10E259DAE52690DA44B5E828121780FDD37ABFD7C43E78169903
 -- Tracks quantities returned to suppliers before a supplier invoice exists.
 -- One allocation ties each posted return line to the exact original receipt line.
 CREATE TABLE IF NOT EXISTS purchase_receipt_return_line_allocations (
@@ -76,7 +76,7 @@ CREATE INDEX IF NOT EXISTS ix_purchase_receipt_return_allocations_receipt_line
     ON purchase_receipt_return_line_allocations(company_id, original_doc_id, original_line_id);
 CREATE INDEX IF NOT EXISTS ix_purchase_receipt_return_allocations_return_doc
     ON purchase_receipt_return_line_allocations(company_id, return_doc_id);
--- @shoutech-migration 082_purchase_three_way_match.sql 5262FEACA4C96AAAE651951C97F65DD33D24A24F9F5E339F4F115CAA9AD767B9 EDB0C6D0E5082D50C8D3CD1AE5805C279C303E97A9C6ACE7F925D8B9DCD6D9C9 EDB0C6D0E5082D50C8D3CD1AE5805C279C303E97A9C6ACE7F925D8B9DCD6D9C9 EDB0C6D0E5082D50C8D3CD1AE5805C279C303E97A9C6ACE7F925D8B9DCD6D9C9
+-- @shoutech-migration 082_purchase_three_way_match.sql 5262FEACA4C96AAAE651951C97F65DD33D24A24F9F5E339F4F115CAA9AD767B9 EDB0C6D0E5082D50C8D3CD1AE5805C279C303E97A9C6ACE7F925D8B9DCD6D9C9 EDB0C6D0E5082D50C8D3CD1AE5805C279C303E97A9C6ACE7F925D8B9DCD6D9C9 ADF082A653E643B62258C6AFC53920470153DA68C504E28191DC33D3BC9C800A B9D3BA5C17DCB7D3EA9AE3D5916113DBA5C6AC872DDC932DBF8E83FE40C12C9D EDB0C6D0E5082D50C8D3CD1AE5805C279C303E97A9C6ACE7F925D8B9DCD6D9C9
 -- 082 - Company-scoped purchase three-way match policy and immutable decisions.
 -- Policies are opt-in. Absence of a row means enforcement is not configured.
 -- This migration only creates persistence; enforcement is integrated separately.
@@ -154,7 +154,7 @@ BEFORE DELETE ON purchase_match_overrides
 BEGIN
     SELECT RAISE(ABORT, 'Purchase match overrides are immutable.');
 END;
--- @shoutech-migration 083_purchase_match_permissions.sql 787C62C1E5A5AC7E9889DA613C03365BB49F8D99E62302408B140F4FEC76C48A 8980309D007000314B8D4EF0407CD3FD9B5434369A81A9DDB6CDC967B55AFBB1 8980309D007000314B8D4EF0407CD3FD9B5434369A81A9DDB6CDC967B55AFBB1 8980309D007000314B8D4EF0407CD3FD9B5434369A81A9DDB6CDC967B55AFBB1
+-- @shoutech-migration 083_purchase_match_permissions.sql B238A11052F92878185DDA6647BAE7689036CE0C2BA0F543DB7D8177A9D0404F 3C7A5FE8B0BB58A48B180D1A277F4859985FA4C445CFA72F5C5A39C287DB55F0 3C7A5FE8B0BB58A48B180D1A277F4859985FA4C445CFA72F5C5A39C287DB55F0 3C7A5FE8B0BB58A48B180D1A277F4859985FA4C445CFA72F5C5A39C287DB55F0
 -- 083 - Dedicated permissions for purchase match policy and exception release.
 -- Only administrators receive these sensitive permissions by default.
 CREATE UNIQUE INDEX IF NOT EXISTS ux_purchase_match_override_evaluation
@@ -162,7 +162,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_purchase_match_override_evaluation
 
 INSERT OR IGNORE INTO permissions
     (permission_code, permission_name, group_code, feature_code, operation_code,
-     name, name_en, description, display_order, is_sensitive)
+     name_ar, name_en, description, display_order, is_sensitive)
 VALUES
     ('PURCH.MATCH.POLICY.MANAGE', 'Purchasing - Manage Three-Way Match Policy',
      'PURCHASES', 'PURCH.MATCH', 'POLICY.MANAGE',
@@ -177,7 +177,7 @@ VALUES
 
 UPDATE permissions
 SET group_code='PURCHASES', feature_code='PURCH.MATCH', operation_code='POLICY.MANAGE',
-    name='Purchasing - Manage Three-Way Match Policy',
+    name_ar='Purchasing - Manage Three-Way Match Policy',
     name_en='Purchasing - Manage Three-Way Match Policy',
     description='Configure company purchase invoice matching thresholds',
     display_order=342, is_sensitive=1, is_active=1
@@ -185,7 +185,7 @@ WHERE permission_code='PURCH.MATCH.POLICY.MANAGE';
 
 UPDATE permissions
 SET group_code='PURCHASES', feature_code='PURCH.MATCH', operation_code='OVERRIDE',
-    name='Purchasing - Release Blocked Match',
+    name_ar='Purchasing - Release Blocked Match',
     name_en='Purchasing - Release Blocked Match',
     description='Release a blocked supplier invoice match with a mandatory audit reason',
     display_order=343, is_sensitive=1, is_active=1
@@ -206,7 +206,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_purchase_supplier_invoice_reference
       AND reference_no IS NOT NULL
       AND trim(reference_no) <> ''
       AND is_deleted = 0;
--- @shoutech-migration 085_purchase_requisition_approvals.sql 51C8B8595429BC66D590196D7765240C804E18E1A604E1EB18530C083D2D530B BC01CD334B3A5CB30953A24D445FAC18ECE6D6713EF0D3B1FEE12C06ACC51D8B BC01CD334B3A5CB30953A24D445FAC18ECE6D6713EF0D3B1FEE12C06ACC51D8B BC01CD334B3A5CB30953A24D445FAC18ECE6D6713EF0D3B1FEE12C06ACC51D8B
+-- @shoutech-migration 085_purchase_requisition_approvals.sql 70CA88BC00D14D3A93A7C890D6EDEC055EACD340B9A1F68A6CAA613D4313C04B 03371C40C1F3564F04802CC921BACFB33EEA308533FB49C02F349464C2DD52CC 03371C40C1F3564F04802CC921BACFB33EEA308533FB49C02F349464C2DD52CC 061F3801579335D17A3C166F829B5E93D5171957D7E0F8AD0E953FC43FA6F978 3C81331E70F0805C1FA11884AD903ECD1D500231F05546C314EF78E11D900906 47CE20D37762B5285746A7DC04039834F759B049617A55F04718385933597568 4E82A4995B53CCF948BA1B5F4F3C89060934C1AD7FD51AB13015A7E7B994CB56 C6EFE5EDE54855670CBD830504547DBDE4A30ADF4542CCD160521D47460779C4 F16BE8492ACFB1BFC3F1D1630271515B3845131DE3B280CE08B51076DD74C288 03371C40C1F3564F04802CC921BACFB33EEA308533FB49C02F349464C2DD52CC
 -- 085 - Sequential approvals for internal purchase requisitions (SQLite).
 CREATE TABLE IF NOT EXISTS purchase_requisition_workflow (
  company_id TEXT NOT NULL, requisition_doc_id INTEGER NOT NULL,
@@ -226,19 +226,19 @@ CREATE TABLE IF NOT EXISTS purchase_requisition_events (
  action TEXT NOT NULL, actor TEXT NOT NULL, reason TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE INDEX IF NOT EXISTS ix_purchase_requisition_events_request ON purchase_requisition_events(company_id,requisition_doc_id,created_at);
 
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES('PUR.REQ.VIEW','Purchase Requisition - View','PURCHASING','REQUISITION','VIEW','Purchase Requisition - View','Purchase Requisition - View','View internal purchase requisitions and approval history',520,0);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES('PUR.REQ.EDIT','Purchase Requisition - Edit','PURCHASING','REQUISITION','EDIT','Purchase Requisition - Edit','Purchase Requisition - Edit','Create and edit internal purchase requisition drafts',521,0);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES('PUR.REQ.APPROVE','Purchase Requisition - Approve','PURCHASING','REQUISITION','APPROVE','Purchase Requisition - Approve','Purchase Requisition - Approve','Approve or reject assigned sequential approval steps',522,1);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES('PUR.REQ.CONVERT','Purchase Requisition - Convert','PURCHASING','REQUISITION','CONVERT','Purchase Requisition - Convert','Purchase Requisition - Convert','Convert approved requisitions into purchase-order drafts',523,1);
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code LIKE 'PUR.REQ.%';
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('PUR.REQ.VIEW','PUR.REQ.EDIT');
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code='PUR.REQ.VIEW';
 
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES
 ('PUR.REQ.VIEW','Purchase Requisition - View','PURCHASING','REQUISITION','VIEW','Purchase Requisition - View','Purchase Requisition - View','View requisitions and approval history',520,0),
 ('PUR.REQ.EDIT','Purchase Requisition - Edit','PURCHASING','REQUISITION','EDIT','Purchase Requisition - Edit','Purchase Requisition - Edit','Create internal purchase requisition drafts',521,0),
 ('PUR.REQ.APPROVE','Purchase Requisition - Approve','PURCHASING','REQUISITION','APPROVE','Purchase Requisition - Approve','Purchase Requisition - Approve','Approve or reject assigned steps',522,1),
@@ -249,7 +249,7 @@ INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p
 
 -- A requisition can create at most one PO, even under concurrent conversion attempts.
 CREATE UNIQUE INDEX IF NOT EXISTS ux_purchase_requisition_single_po_link ON document_links(company_id,source_doc_kind,source_doc_id,target_doc_kind) WHERE source_doc_kind='PRQ' AND target_doc_kind='PO';
--- @shoutech-migration 086_purchase_document_attachments.sql CADEA493C3D9109F338882C5ECBF2F00FC28803C2D230C31916A82D3DC1F3F2A A82078BD81F355F1500925B3DA05E8B42B8C78FC7409B901224AECD816B140CB A82078BD81F355F1500925B3DA05E8B42B8C78FC7409B901224AECD816B140CB A82078BD81F355F1500925B3DA05E8B42B8C78FC7409B901224AECD816B140CB
+-- @shoutech-migration 086_purchase_document_attachments.sql 90CB4826D8C358C0E9D728D138D1EFB1DAEA4EA4AED858A3BDA00BE4217CC0BD 5D59E88DC3DA7E2358F27520435D8B7C75BE9FBF3DAAE4B1BC2057A5036AE2B7 5D59E88DC3DA7E2358F27520435D8B7C75BE9FBF3DAAE4B1BC2057A5036AE2B7 36876D94098399F2637A6F996DC66DF5C4ED29E5851C4C973A869E3FD737C5BA 41874F00AE39B4DDEDD8F272608A17DA2ABC9E1F99B735FA029EDD9D20FB45E4 5D59E88DC3DA7E2358F27520435D8B7C75BE9FBF3DAAE4B1BC2057A5036AE2B7
 -- 086 - Secure metadata for purchase-document attachments (SQLite). Bytes remain outside the database.
 CREATE TABLE IF NOT EXISTS purchase_document_attachments (
  attachment_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, document_id INTEGER NOT NULL,
@@ -258,17 +258,17 @@ CREATE TABLE IF NOT EXISTS purchase_document_attachments (
  uploaded_by TEXT NOT NULL, uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  is_deleted INTEGER NOT NULL DEFAULT 0 CHECK(is_deleted IN (0,1)), deleted_by TEXT, deleted_at TEXT);
 CREATE INDEX IF NOT EXISTS ix_purchase_document_attachments_doc ON purchase_document_attachments(company_id,document_id,is_deleted,uploaded_at);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES('PUR.ATTACH.VIEW','Purchase Attachment - View','PURCHASING','ATTACHMENT','VIEW','Purchase Attachment - View','Purchase Attachment - View','View purchase document attachments',530,0);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES('PUR.ATTACH.UPLOAD','Purchase Attachment - Upload','PURCHASING','ATTACHMENT','UPLOAD','Purchase Attachment - Upload','Purchase Attachment - Upload','Upload purchase document attachments',531,0);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES('PUR.ATTACH.DELETE','Purchase Attachment - Delete','PURCHASING','ATTACHMENT','DELETE','Purchase Attachment - Delete','Purchase Attachment - Delete','Soft-delete purchase document attachments',532,1);
 
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('PUR.ATTACH.VIEW','PUR.ATTACH.UPLOAD','PUR.ATTACH.DELETE');
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('PUR.ATTACH.VIEW','PUR.ATTACH.UPLOAD');
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code='PUR.ATTACH.VIEW';
--- @shoutech-migration 087_purchase_landed_costs.sql 23ABBCA38C391B46C2C67171B623ACB46DBB427E8A00C89681B1F67FD5F030BD A6792FAF329C9AC2FFF92BBF22C0CF91E6928DFABC9352827F614DE8C5983AA1 A6792FAF329C9AC2FFF92BBF22C0CF91E6928DFABC9352827F614DE8C5983AA1 A6792FAF329C9AC2FFF92BBF22C0CF91E6928DFABC9352827F614DE8C5983AA1
+-- @shoutech-migration 087_purchase_landed_costs.sql 31838840ECAF144AF2183927725FE63B0DCD2AB3ABFB486037FDDBD6F7870B40 02590BC41ACD32A6A89A8424F3F17DE07FE8E13254BBCC20B65F9689D6ED1D11 02590BC41ACD32A6A89A8424F3F17DE07FE8E13254BBCC20B65F9689D6ED1D11 02590BC41ACD32A6A89A8424F3F17DE07FE8E13254BBCC20B65F9689D6ED1D11
 -- 087 - Landed cost voucher and line allocation ledger (SQLite).
 -- Posting is append-only: posted vouchers are corrected by reversal vouchers.
 CREATE TABLE IF NOT EXISTS purchase_landed_costs (
@@ -343,7 +343,7 @@ CREATE TABLE IF NOT EXISTS purchase_landed_cost_events (
 CREATE INDEX IF NOT EXISTS ix_purchase_landed_cost_events_header
     ON purchase_landed_cost_events(company_id, landed_cost_id, created_at);
 
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES
 ('PUR.LANDEDCOST.VIEW','Purchase Landed Cost - View','PURCHASING','LANDEDCOST','VIEW','Purchase Landed Cost - View','Purchase Landed Cost - View','View landed-cost vouchers and allocations',540,0),
 ('PUR.LANDEDCOST.EDIT','Purchase Landed Cost - Edit','PURCHASING','LANDEDCOST','EDIT','Purchase Landed Cost - Edit','Purchase Landed Cost - Edit','Create and edit landed-cost drafts',541,0),
@@ -414,7 +414,7 @@ WHERE stock_movement_id IN (SELECT stock_movement_id FROM candidates WHERE match
 -- @if-column-missing purchase_requisition_workflow.conversion_started_at
 ALTER TABLE purchase_requisition_workflow ADD COLUMN conversion_started_at TEXT;
 -- @endif
--- @shoutech-migration 107_prq_completion.sql 45F95D77E51D7CA4C9B3E63502DD1DEFECD864B25DCE0288929C30D3CC072342 4EFA32D83A3D6F4F331FCADFE386DA083275CC963165734B12F94EE1E9AD2DFE 4EFA32D83A3D6F4F331FCADFE386DA083275CC963165734B12F94EE1E9AD2DFE 4EFA32D83A3D6F4F331FCADFE386DA083275CC963165734B12F94EE1E9AD2DFE
+-- @shoutech-migration 107_prq_completion.sql 072F1564B27FDFC0FFE3D50CB5B594914F21520947E9BBB1FA9B2F6F313570B5 E15E0E1ECB71CB6539FBFE07E203254D48E5BCEA28B15623B1D5DBA29764307B E15E0E1ECB71CB6539FBFE07E203254D48E5BCEA28B15623B1D5DBA29764307B E15E0E1ECB71CB6539FBFE07E203254D48E5BCEA28B15623B1D5DBA29764307B
 -- 107 - Purchase requisition completion (SQLite): R2 cancel/close states,
 -- R3 approval rounds, R4 RFQ conversion target, R5 required-by date +
 -- request type, R6 real department column (stops the Notes smuggling).
@@ -505,13 +505,13 @@ CREATE INDEX IF NOT EXISTS ix_purchase_requisition_approver_pending ON purchase_
 CREATE UNIQUE INDEX IF NOT EXISTS ux_purchase_requisition_single_rfq_link ON document_links(company_id,source_doc_kind,source_doc_id,target_doc_kind) WHERE source_doc_kind='PRQ' AND target_doc_kind='RFQ';
 
 -- R2 RBAC: cancel and close follow the PUR.REQ.* pattern (085).
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES('PUR.REQ.CANCEL','Purchase Requisition - Cancel','PURCHASING','REQUISITION','CANCEL','Purchase Requisition - Cancel','Purchase Requisition - Cancel','Cancel a draft or in-flight purchase requisition before conversion',524,1);
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive)
 VALUES('PUR.REQ.CLOSE','Purchase Requisition - Close','PURCHASING','REQUISITION','CLOSE','Purchase Requisition - Close','Purchase Requisition - Close','Close a fully converted purchase requisition',525,1);
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code LIKE 'PUR.REQ.%';
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code='PUR.REQ.CANCEL';
--- @shoutech-migration 108_purchase_landed_cost_completion.sql 0F621C363226EDD062F5EC7DD6E0A026BE220700872410770E11C50B07026E36 61813F961C807C84B90F756B91A2414F858E779ACBE76D236AB88062750343EF 61813F961C807C84B90F756B91A2414F858E779ACBE76D236AB88062750343EF 61813F961C807C84B90F756B91A2414F858E779ACBE76D236AB88062750343EF
+-- @shoutech-migration 108_purchase_landed_cost_completion.sql 46B475ADD6444F3F6073EA734A1A85B8F8664E3596D010A2007B57193395E0DF 041C689D68787FB7DF3A91CD1D057A6DB4C0F62EAE7461519113416FAD2CB2BA 041C689D68787FB7DF3A91CD1D057A6DB4C0F62EAE7461519113416FAD2CB2BA 041C689D68787FB7DF3A91CD1D057A6DB4C0F62EAE7461519113416FAD2CB2BA
 -- 108 - Landed-cost completion (SQLite): per-charge payee + credit mode,
 -- stored inventory/consumed split per allocation, multi-receipt vouchers,
 -- and the dedicated Purchase Price Variance account (415).
@@ -564,7 +564,7 @@ SELECT landed_cost_id, receipt_doc_id FROM purchase_landed_costs;
 -- (cod/app/src/Resources/COA/*.shc). Deterministic per-company account id
 -- is not required on SQLite; the random GUID form matches migration 059.
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name, account_type,
+    (account_id, company_id, account_code, account_name, name_ar, account_type,
      parent_account_id, is_postable, is_active, is_deleted)
 SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
        substr(lower(hex(randomblob(2))), 2) || '-a' ||

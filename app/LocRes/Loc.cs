@@ -156,24 +156,24 @@ namespace ShouTech.App.Localization
         private static readonly Dictionary<string, (string Key, string Icon)> RibbonTabKeys =
             new(StringComparer.OrdinalIgnoreCase)
             {
-                ["TabFile"] = ("Menu.File", string.Empty),
-                ["TabInventory"] = ("Menu.Inventory", string.Empty),
-                ["TabAccounts"] = ("Menu.Accounts", string.Empty),
-                ["TabBonds"] = ("Menu.Bonds", string.Empty),
-                ["TabInvoices"] = ("Menu.Invoices", string.Empty),
-                ["TabPOS"] = ("Menu.POS", string.Empty),
-                ["TabOrders"] = ("Menu.Orders", string.Empty),
-                ["TabCustomers"] = ("Menu.Customers", string.Empty),
-                ["TabSalesRep"] = ("Menu.SalesRep", string.Empty),
-                ["TabManufacturing"] = ("Menu.Manufacturing", string.Empty),
-                ["TabHR"] = ("Menu.HR", string.Empty),
-                ["TabBanks"] = ("Menu.Banks", string.Empty),
-                ["TabReports"] = ("Menu.Reports", string.Empty),
-                ["TabTools"] = ("Menu.Tools", string.Empty),
-                ["TabOtherTools"] = ("Menu.OtherTools", string.Empty),
-                ["TabView"] = ("Menu.View", string.Empty),
-                ["TabExit"] = ("Menu.Exit", string.Empty),
-                ["TabHelp"] = ("Menu.Help", string.Empty)
+                ["TabFile"] = ("Menu.File", "📁"),
+                ["TabInventory"] = ("Menu.Inventory", "📦"),
+                ["TabAccounts"] = ("Menu.Accounts", "💰"),
+                ["TabBonds"] = ("Menu.Bonds", "📋"),
+                ["TabInvoices"] = ("Menu.Invoices", "🧾"),
+                ["TabPOS"] = ("Menu.POS", "🛍️"),
+                ["TabOrders"] = ("Menu.Orders", "📋"),
+                ["TabCustomers"] = ("Menu.Customers", "👤"),
+                ["TabSalesRep"] = ("Menu.SalesRep", "🚶"),
+                ["TabManufacturing"] = ("Menu.Manufacturing", "🏗️"),
+                ["TabHR"] = ("Menu.HR", "👥"),
+                ["TabBanks"] = ("Menu.Banks", "🏦"),
+                ["TabReports"] = ("Menu.Reports", "📊"),
+                ["TabTools"] = ("Menu.Tools", "🔧"),
+                ["TabOtherTools"] = ("Menu.OtherTools", "⚙️"),
+                ["TabView"] = ("Menu.View", "👁️"),
+                ["TabExit"] = ("Menu.Exit", "🚪"),
+                ["TabHelp"] = ("Menu.Help", "❓")
             };
 
         public static void Initialize(ILocSvc localization)

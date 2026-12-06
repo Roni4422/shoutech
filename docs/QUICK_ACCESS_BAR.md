@@ -1,8 +1,8 @@
 # Quick Access Bar (MWin)
 
-A text strip in the main window for the most-used destinations. Its visibility follows the per-user `ShowToolBar` preference (Options → Display); when enabled it sits below the ribbon, and when disabled it is collapsed without removing its commands.
+An always-visible text strip in the main window for the most-used destinations.
 Owner layout directive (2026-12-02): the native ribbon is the **single menu
-bar**; the quick bar sits **below the ribbon**.
+bar**; the quick bar sits **below the ribbon** and stays visible.
 
 ## Layout (MWin root grid, top → bottom)
 

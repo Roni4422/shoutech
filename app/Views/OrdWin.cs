@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -331,7 +331,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // aligned across rows; party name spans two pairs, notes take a
         // full-width row (Phenix rule).
         var headerForm = CreateFormGrid(4);
-        headerForm.Margin = new Thickness(0, 0, 0, 2);
+        headerForm.Margin = new Thickness(0, 0, 0, 8);
         AddFormField(headerForm, 0, 0, "OrderDoc.OrderNo", _txtDocNo);
         AddFormField(headerForm, 0, 1, "OrderDoc.Date", _dtDate);
         AddFormField(headerForm, 0, 2, IsRfq ? "OrderDoc.ValidTill" : "OrderDoc.DeliveryDate", _dtDeliveryDate);
@@ -375,25 +375,23 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 && string.IsNullOrWhiteSpace(vm.ItemCode)
                 && string.IsNullOrWhiteSpace(vm.Description),
             () => !_grid.IsReadOnly);
-        var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.LineNo), 40, readOnly: true, numeric: true));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.LineNo), 40, readOnly: true));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.ItemCode), 105));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.Description), 210));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.Unit), 60));
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.QtyText), 75, numeric: true));
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.PriceText), 90, numeric: true));
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.DiscountText), 70, numeric: true));
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.TaxText), 60, numeric: true));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.QtyText), 75));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.PriceText), 90));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.DiscountText), 70));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.TaxText), 60));
         _grid.Columns.Add(new DataGridTextColumn
         {
             Binding = new Binding(nameof(OrderLineVm.LineTotalText)) { Mode = BindingMode.OneWay },
             Width = 100,
-            IsReadOnly = true,
-            ElementStyle = numericStyle
+            IsReadOnly = true
         });
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.FulfilledText), 80, readOnly: true, numeric: true));
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.BilledText), 80, readOnly: true, numeric: true));
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.ReservedText), 80, readOnly: true, numeric: true));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.FulfilledText), 80, readOnly: true));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.BilledText), 80, readOnly: true));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.ReservedText), 80, readOnly: true));
 
         _grid.CellEditEnding += (_, e) =>
         {
@@ -1136,14 +1134,12 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 ItemsSource = rows,                Margin = new Thickness(0, 0, 0, 10)
             };
             GridEngine.ApplyStandard(grid);
-            var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
             grid.Columns.Add(new DataGridTextColumn
             {
                 Header = T("OrderDoc.PurchaseOrderLine"),
                 Binding = new Binding(nameof(ReceiptLineVm.SourceLineNo)),
                 IsReadOnly = true,
-                Width = 70,
-                ElementStyle = numericStyle
+                Width = 70
             });
             grid.Columns.Add(new DataGridTextColumn
             {
@@ -1174,8 +1170,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                     UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
                     StringFormat = "0.###"
                 },
-                Width = 110,
-                ElementStyle = numericStyle
+                Width = 110
             });
             // Q2: rejected qty + reason per line (recorded on the
             // receipt line; never counts as received).
@@ -1187,8 +1182,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                     UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
                     StringFormat = "0.###"
                 },
-                Width = 95,
-                ElementStyle = numericStyle
+                Width = 95
             });
             grid.Columns.Add(new DataGridTextColumn
             {
@@ -1373,7 +1367,6 @@ public sealed class OrdWin : BaseWin, IWindowMode
             ItemsSource = rows,            Margin = new Thickness(0, 0, 0, 10)
         };
             GridEngine.ApplyStandard(grid);
-        var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
         grid.Columns.Add(new DataGridTextColumn
         {
             Header = T("Invoice.Col.Code"),
@@ -1386,8 +1379,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             Header = T("OrderDoc.PurchaseOrderLine"),
             Binding = new Binding(nameof(SupplierInvoiceLineVm.LineNo)),
             IsReadOnly = true,
-            Width = 65,
-            ElementStyle = numericStyle
+            Width = 65
         });
         grid.Columns.Add(new DataGridTextColumn
         {
@@ -1411,8 +1403,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
                 StringFormat = "0.###"
             },
-            Width = 85,
-            ElementStyle = numericStyle
+            Width = 85
         });
         grid.Columns.Add(new DataGridTextColumn
         {
@@ -1422,8 +1413,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
                 StringFormat = "0.####"
             },
-            Width = 105,
-            ElementStyle = numericStyle
+            Width = 105
         });
         grid.Columns.Add(new DataGridTextColumn
         {
@@ -1433,8 +1423,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
                 StringFormat = "0.##"
             },
-            Width = 85,
-            ElementStyle = numericStyle
+            Width = 85
         });
         grid.Columns.Add(new DataGridTextColumn
         {
@@ -1445,8 +1434,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             },
             IsReadOnly = true,
             Visibility = taxEnabled ? Visibility.Visible : Visibility.Collapsed,
-            Width = 75,
-            ElementStyle = numericStyle
+            Width = 75
         });
 
         var dialog = new Window
@@ -1959,18 +1947,13 @@ public sealed class OrdWin : BaseWin, IWindowMode
         btn.SetResourceReference(StyleProperty, "VisuButtonStyle");
     }
 
-    private DataGridTextColumn TextCol(string path, double width, bool readOnly = false, bool numeric = false)
-    {
-        var column = new DataGridTextColumn
+    private static DataGridTextColumn TextCol(string path, double width, bool readOnly = false)
+        => new()
         {
             Binding = new Binding(path) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
             Width = width,
             IsReadOnly = readOnly
         };
-        if (numeric)
-            column.ElementStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
-        return column;
-    }
 
     private sealed class SupplierInvoiceLineVm
     {

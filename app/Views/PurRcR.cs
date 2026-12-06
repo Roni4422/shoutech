@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -121,12 +121,12 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
 
         var content = new DockPanel();
         var form = F2Ui.CreateFormGrid(2);
-        form.Margin = new Thickness(0, 0, 0, 2);
+        form.Margin = new Thickness(0, 0, 0, 8);
         F2Ui.AddField(_labels, form, 0, 0, "Purchasing.ReceiptReturn.ReceiptNo", _receiptNo);
         F2Ui.AddField(_labels, form, 0, 1, "Purchasing.ReceiptReturn.Reason", _reason);
         DockPanel.SetDock(form, Dock.Top);
         content.Children.Add(form);
-        _receiptInfo.Margin = new Thickness(0, 0, 0, 2);
+        _receiptInfo.Margin = new Thickness(0, 0, 0, 8);
         _receiptInfo.FontWeight = FontWeights.SemiBold;
         DockPanel.SetDock(_receiptInfo, Dock.Top);
         content.Children.Add(_receiptInfo);
@@ -134,14 +134,14 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         F2Ui.ConfigureGrid(_grid);
         _grid.ItemsSource = _lines;
         _grid.IsReadOnly = false;
-        AddColumn("Purchasing.ReceiptReturn.Line", nameof(ReturnLineVm.LineNo), 60, true, numeric: true);
+        AddColumn("Purchasing.ReceiptReturn.Line", nameof(ReturnLineVm.LineNo), 60, true);
         AddColumn("Purchasing.ReceiptReturn.Item", nameof(ReturnLineVm.MaterialCode), 110, true);
         AddColumn("Purchasing.ReceiptReturn.Description", nameof(ReturnLineVm.Description), 2, true);
-        AddColumn("Purchasing.ReceiptReturn.Received", nameof(ReturnLineVm.ReceivedQty), 90, true, "N4", numeric: true);
-        AddColumn("Purchasing.ReceiptReturn.Invoiced", nameof(ReturnLineVm.InvoicedQty), 90, true, "N4", numeric: true);
-        AddColumn("Purchasing.ReceiptReturn.Returned", nameof(ReturnLineVm.ReturnedQty), 90, true, "N4", numeric: true);
-        AddColumn("Purchasing.ReceiptReturn.Returnable", nameof(ReturnLineVm.ReturnableQty), 100, true, "N4", numeric: true);
-        AddColumn("Purchasing.ReceiptReturn.ReturnQty", nameof(ReturnLineVm.ReturnQty), 105, false, "N4", numeric: true);
+        AddColumn("Purchasing.ReceiptReturn.Received", nameof(ReturnLineVm.ReceivedQty), 90, true, "N4");
+        AddColumn("Purchasing.ReceiptReturn.Invoiced", nameof(ReturnLineVm.InvoicedQty), 90, true, "N4");
+        AddColumn("Purchasing.ReceiptReturn.Returned", nameof(ReturnLineVm.ReturnedQty), 90, true, "N4");
+        AddColumn("Purchasing.ReceiptReturn.Returnable", nameof(ReturnLineVm.ReturnableQty), 100, true, "N4");
+        AddColumn("Purchasing.ReceiptReturn.ReturnQty", nameof(ReturnLineVm.ReturnQty), 105, false, "N4");
         AddColumn("Purchasing.ReceiptReturn.BatchAllocations", nameof(ReturnLineVm.BatchAllocationsText), 180, false);
         AddColumn("Purchasing.ReceiptReturn.Serials", nameof(ReturnLineVm.SerialsText), 180, false);
         _grid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateStatus));
@@ -150,14 +150,12 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         Content = root;
     }
 
-    private void AddColumn(string key, string path, double width, bool readOnly, string? format = null, bool numeric = false)
+    private void AddColumn(string key, string path, double width, bool readOnly, string? format = null)
     {
         var binding = new Binding(path) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged };
         if (format is not null) binding.StringFormat = format;
         var columnWidth = width == 2d ? new DataGridLength(2, DataGridLengthUnitType.Star) : new DataGridLength(width);
         var column = new DataGridTextColumn { Binding = binding, Width = columnWidth, IsReadOnly = readOnly };
-        if (numeric)
-            column.ElementStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
         _headers.Add((column, key));
         _grid.Columns.Add(column);
     }

@@ -54,7 +54,7 @@ namespace Kern.Tests
                 var names = new List<string>();
                 while (schemaReader.Read()) names.Add(schemaReader.GetString(1));
                 Assert.Contains("name", names);
-                Assert.DoesNotContain("name", names);
+                Assert.DoesNotContain("name_ar", names);
                 Assert.DoesNotContain("name_en", names);
                 using var translationTable = verify.CreateCommand();
                 translationTable.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='material_translations'";

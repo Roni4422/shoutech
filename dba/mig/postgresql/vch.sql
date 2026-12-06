@@ -441,7 +441,7 @@ CREATE INDEX IF NOT EXISTS ix_payment_allocation_reversal_audit_payment
     ON payment_allocation_reversal_audit(company_id, payment_ledger_id);
 CREATE INDEX IF NOT EXISTS ix_payment_allocation_reversal_audit_document
     ON payment_allocation_reversal_audit(company_id, doc_table, doc_id);
--- @shoutech-migration 103_sre_receipts_audit_recon.sql 417B4A9EA93E87D82FC66C8BD37E35209B1CEC637C0A35DCCB1E9506277DFB66 FFA187D47447FA899861CD41CBAF8EF876E61BE7C94D33D737DA3D54291C78AE FFA187D47447FA899861CD41CBAF8EF876E61BE7C94D33D737DA3D54291C78AE FFA187D47447FA899861CD41CBAF8EF876E61BE7C94D33D737DA3D54291C78AE
+-- @shoutech-migration 103_sre_receipts_audit_recon.sql 9172492DB592E8133882C0C17A10E8D16D6AD7733FB990C4DCD7B9484302D248 C5EE2EA283F4EF6FD27A19F4C67A4D6969F665A2C62B256AEA290D61ACA3423F C5EE2EA283F4EF6FD27A19F4C67A4D6969F665A2C62B256AEA290D61ACA3423F C5EE2EA283F4EF6FD27A19F4C67A4D6969F665A2C62B256AEA290D61ACA3423F
 -- ============================================================================
 -- 103 - Receipts completion (PostgreSQL twin of
 -- dba/mig/sqlite/103_sre_receipts_audit_recon.sql — see that file for the
@@ -479,12 +479,12 @@ CREATE INDEX IF NOT EXISTS ix_sau_document_events_company_type
     ON sau_document_events(company_id, event_type, created_at);
 
 -- ---- Permission: SALES.SETTLEMENT.DISCOUNT (sensitive) -----------------------
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.SETTLEMENT.DISCOUNT','Sales Settlement - Discount','SALES','SETTLEMENT','DISCOUNT','تسوية المبيعات - خصم تسوية','Sales Settlement - Discount','Grant a settlement (early-payment) discount while allocating a receipt or payment (sales spec section 7, migration 103)',401,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.SETTLEMENT.DISCOUNT','Sales Settlement - Discount','SALES','SETTLEMENT','DISCOUNT','تسوية المبيعات - خصم تسوية','Sales Settlement - Discount','Grant a settlement (early-payment) discount while allocating a receipt or payment (sales spec section 7, migration 103)',401,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('SALES.SETTLEMENT.DISCOUNT') ON CONFLICT DO NOTHING;
--- @shoutech-migration 110_supplier_advances.sql E1F3C7937C95854F63BB2CD4401E8DBF56D8FBE1036C01E5CC2D84AFD2951B97 CC3F1599950EB732E10912F893BC244889A32DC71229044F8F67CDB260C0A8F5 CC3F1599950EB732E10912F893BC244889A32DC71229044F8F67CDB260C0A8F5 CC3F1599950EB732E10912F893BC244889A32DC71229044F8F67CDB260C0A8F5
+-- @shoutech-migration 110_supplier_advances.sql C2B0C80DF80EE1615B2B021CF1A9DF78824305BEFF471BFC3A0B4F646BABF82F 5D189B0A9CB5DF3083FF98840AB7777035A8C0B8BE6FB8C94F4138C92E1F8804 5D189B0A9CB5DF3083FF98840AB7777035A8C0B8BE6FB8C94F4138C92E1F8804 5D189B0A9CB5DF3083FF98840AB7777035A8C0B8BE6FB8C94F4138C92E1F8804
 -- 110 - Supplier advances (PostgreSQL): a PAY- cash voucher may be
 -- flagged as an advance against one purchase order; the advance posts
 -- to the new Advances to Suppliers account (1215) instead of AP control
@@ -516,7 +516,7 @@ CREATE INDEX IF NOT EXISTS ix_payment_allocations_advance_po
 -- the COA templates (cod/app/src/Resources/COA/*.shc). Deterministic
 -- account id follows the migration-059 md5 pattern.
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name, account_type,
+    (account_id, company_id, account_code, account_name, name_ar, account_type,
      parent_account_id, is_postable, is_active, is_deleted)
 SELECT md5(c.company_id::text || ':110:' || '1215')::uuid,
        c.company_id,

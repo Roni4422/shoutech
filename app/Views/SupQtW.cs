@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -153,7 +153,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         root.Children.Add(_status);
 
         var form = CreateFormGrid(2);
-        form.Margin = new Thickness(0, 0, 0, 2);
+        form.Margin = new Thickness(0, 0, 0, 8);
         F2Ui.AddField(_fieldLabels, form, 0, 0, "Purchasing.SupplierQuotationEntry.Supplier", _selectSupplier);
         F2Ui.AddField(_fieldLabels, form, 0, 1, "Purchasing.SupplierQuotationEntry.SupplierId", _supplierId);
         F2Ui.AddField(_fieldLabels, form, 1, 0, "Purchasing.SupplierQuotationEntry.SupplierCode", _supplierCode);
@@ -170,15 +170,14 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         _linesGrid.CanUserAddRows = false;
         _linesGrid.IsReadOnly = false;
         GridEngine.ApplyStandard(_linesGrid);
-        var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
-        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Line"), Binding = new Binding(nameof(QuotationLineVm.SourceLineNo)), IsReadOnly = true, Width = 55, ElementStyle = numericStyle });
+        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Line"), Binding = new Binding(nameof(QuotationLineVm.SourceLineNo)), IsReadOnly = true, Width = 55 });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Item"), Binding = new Binding(nameof(QuotationLineVm.MaterialCode)), IsReadOnly = true, Width = 110 });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Description"), Binding = new Binding(nameof(QuotationLineVm.Description)), IsReadOnly = true, Width = new DataGridLength(2, DataGridLengthUnitType.Star) });
-        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Quantity"), Binding = new Binding(nameof(QuotationLineVm.Quantity)) { StringFormat = "N4" }, IsReadOnly = true, Width = 95, ElementStyle = numericStyle });
+        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Quantity"), Binding = new Binding(nameof(QuotationLineVm.Quantity)) { StringFormat = "N4" }, IsReadOnly = true, Width = 95 });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Unit"), Binding = new Binding(nameof(QuotationLineVm.Unit)), IsReadOnly = true, Width = 70 });
-        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.UnitPrice"), Binding = new Binding(nameof(QuotationLineVm.UnitPrice)) { StringFormat = "N4", UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, Width = 110, ElementStyle = numericStyle });
-        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.DiscountPct"), Binding = new Binding(nameof(QuotationLineVm.DiscountPct)) { StringFormat = "N2", UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, Width = 95, ElementStyle = numericStyle });
-        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.TaxRate"), Binding = new Binding(nameof(QuotationLineVm.TaxRate)) { StringFormat = "N2", UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, Width = 85, ElementStyle = numericStyle });
+        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.UnitPrice"), Binding = new Binding(nameof(QuotationLineVm.UnitPrice)) { StringFormat = "N4", UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, Width = 110 });
+        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.DiscountPct"), Binding = new Binding(nameof(QuotationLineVm.DiscountPct)) { StringFormat = "N2", UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, Width = 95 });
+        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.TaxRate"), Binding = new Binding(nameof(QuotationLineVm.TaxRate)) { StringFormat = "N2", UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, Width = 85 });
         // Middle band: form (scrollable) + lines grid in star rows, so at
         // the minimum the form scrolls instead of clipping its last rows
         // and the grid keeps the larger share, exactly as at full size.

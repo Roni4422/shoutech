@@ -15,7 +15,7 @@
   ],
   "metadata": {
     "nameKey": "COA.Template.SIMPLE-FR",
-    "name": "Simple Chart of Accounts (French)",
+    "nameAr": "Simple Chart of Accounts (French)",
     "nameEn": "Simple Chart of Accounts (French)",
     "latinName": "Simple Chart of Accounts (French)",
     "framework": "Proposed sector-specific chart; not a statutory unified chart. Configure local reporting and operational mappings before production use.",

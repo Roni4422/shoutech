@@ -43,7 +43,7 @@ for production, and the honest remaining backlog. It complements
 - Product decision: minimum length is **4** for usability (not the OWASP
   8-character baseline). Operators who need a stricter floor can raise
   `PasswordPolicySettings.MinLength` in configuration; the product default
-  stays at 4.
+  stays at 3.
 - Not applied to the DatWin dataset-package password (separate rule in UI).
 
 ## 2. Secrets management

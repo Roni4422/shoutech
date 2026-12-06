@@ -141,14 +141,14 @@ ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS exchange_rate numeric(19,8)
 -- @shoutech-migration 013_journal_document_number.sql FDFDFF29C29206D95CCF88179609E0BD9468EC5DC24E244BF84EC4DBDD10E64B 883FE749CF66D9C9D368E9EBD100C91008C8599ACB21CCEF2B32CB1DC4F923F7 883FE749CF66D9C9D368E9EBD100C91008C8599ACB21CCEF2B32CB1DC4F923F7 883FE749CF66D9C9D368E9EBD100C91008C8599ACB21CCEF2B32CB1DC4F923F7
 -- Preserve the visible journal document number separately from the external reference.
 ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS document_number varchar(100);
--- @shoutech-migration 014_accounting_accounts.sql BB83B38B2F884BD3B33A699932DF3F40D7B354D1AEDA05F9A5936A582DDD906D 80DBF40E8346BF9F1ADD83C332F2841C53705E471E1474114E979A744D9C2837 80DBF40E8346BF9F1ADD83C332F2841C53705E471E1474114E979A744D9C2837 80DBF40E8346BF9F1ADD83C332F2841C53705E471E1474114E979A744D9C2837
+-- @shoutech-migration 014_accounting_accounts.sql 84547E78E2D61E1812F3BD320596828D2A0A985EBF67A9D5D7625629179D3C4A 6E2069706B66D2ABE5C1D278FCC7CC8F3EC357A5F0EF19CE9E6D6DD96261CFFA 6E2069706B66D2ABE5C1D278FCC7CC8F3EC357A5F0EF19CE9E6D6DD96261CFFA 6E2069706B66D2ABE5C1D278FCC7CC8F3EC357A5F0EF19CE9E6D6DD96261CFFA
 -- Chart of accounts schema is owned by DBA migrations.
         CREATE TABLE IF NOT EXISTS accounts (
             account_id BIGSERIAL PRIMARY KEY,
             company_id TEXT NOT NULL DEFAULT '',
             account_code TEXT NOT NULL,
             parent_code TEXT,
-            name TEXT NOT NULL,
+            name_ar TEXT NOT NULL,
             name_en TEXT NOT NULL DEFAULT '',
             posting_mode TEXT NOT NULL DEFAULT 'قابل للترحيل',
             status TEXT NOT NULL DEFAULT 'فعال',
@@ -258,15 +258,15 @@ CREATE TABLE IF NOT EXISTS fixed_assets (
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_fixed_assets_company_code
     ON fixed_assets(company_id, asset_code) WHERE is_deleted = FALSE;
--- @shoutech-migration 030_english_only_seed_cleanup.sql 3654E3CB87C8A2B823D64305C30B4D23BB5A4DB809550EA148489AAEB404E02B 0A22657D4213BD5EA8A9D31E314D95046A71055361B583E825EAD557EB383EAD 0A22657D4213BD5EA8A9D31E314D95046A71055361B583E825EAD557EB383EAD 0A22657D4213BD5EA8A9D31E314D95046A71055361B583E825EAD557EB383EAD
+-- @shoutech-migration 030_english_only_seed_cleanup.sql D9733BCF2FFF060747D91DC5B2138F5144BCE1FCFCBF675392D61DAC28D63E30 6250B724A2F90639C5950AD8CEA95BD7A69F0C84731CC164E6A146F6435AE525 6250B724A2F90639C5950AD8CEA95BD7A69F0C84731CC164E6A146F6435AE525 6250B724A2F90639C5950AD8CEA95BD7A69F0C84731CC164E6A146F6435AE525
 -- ============================================================================
 -- 030 - English-only seed cleanup (PostgreSQL)
 --
 -- Applied migrations are immutable (SHA-256 checksums are enforced by the
 -- migrator), so the Arabic seed values written by 006/014/028 are normalized
 -- here instead of editing those files:
---   * permission_groups.name and permissions.name now carry the
---     canonical English text (the name columns are kept, not dropped).
+--   * permission_groups.name_ar and permissions.name_ar now carry the
+--     canonical English text (the name_ar columns are kept, not dropped).
 --   * permissions.description: the seeded Arabic generic text becomes
 --     "Operational permission within the <Group> section".
 --   * accounts: Arabic enum-like stored values (posting_mode, status, risk,
@@ -276,13 +276,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_fixed_assets_company_code
 --     export classification no longer matches Arabic text).
 -- The legacy Arabic literals are written as Unicode code points (char() /
 -- U&'...') so this file itself stays English-only. User-entered data (e.g.
--- accounts.name values typed by users) is not touched.
+-- accounts.name_ar values typed by users) is not touched.
 -- ============================================================================
 
 -- ---- Permission catalog -----------------------------------------------------
-UPDATE permission_groups SET name = name_en;
+UPDATE permission_groups SET name_ar = name_en;
 
-UPDATE permissions SET name = name_en;
+UPDATE permissions SET name_ar = name_en;
 
 UPDATE permissions
 SET description = 'Operational permission within the ' ||
@@ -348,7 +348,7 @@ ALTER TABLE journal_audit_events DROP CONSTRAINT IF EXISTS journal_audit_events_
 
 ALTER TABLE journal_audit_events
     ADD CONSTRAINT journal_audit_events_event_type_check CHECK (event_type IN (1, 2, 3, 4));
--- @shoutech-migration 055_budgets.sql 7EDF47DC0C3ACA9D15557A19489B3D86EEAB4FB64D89DF56EFA9898937ED20F4 02E9DFC5DED86709CEDBD65713B72CBADBA88793E050DAC09B60528B65AAB124 02E9DFC5DED86709CEDBD65713B72CBADBA88793E050DAC09B60528B65AAB124 02E9DFC5DED86709CEDBD65713B72CBADBA88793E050DAC09B60528B65AAB124
+-- @shoutech-migration 055_budgets.sql FC68D12243DC6D495F8493253475AFB141B48B98841209D03594CC88FC89E1AB 2A0386B08EE9D3CD9529759BDDA7A1E9691851D495AEF9AF35CF7616E4B11AF2 2A0386B08EE9D3CD9529759BDDA7A1E9691851D495AEF9AF35CF7616E4B11AF2 2A0386B08EE9D3CD9529759BDDA7A1E9691851D495AEF9AF35CF7616E4B11AF2
 -- ============================================================================
 -- 055 - Budgets (PostgreSQL)
 -- PostgreSQL counterpart of sqlite/055_budgets.sql (Phase B design
@@ -434,9 +434,9 @@ CREATE INDEX IF NOT EXISTS ix_budget_control_events_entry
     ON budget_control_events(journal_entry_id);
 
 -- ---- Permissions (028/038/053/054 pattern) ----------------------------------------
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('ACC.BUDGET.VIEW','Accounting Budget - View','ACCOUNTING','BUDGET','VIEW','Accounting Budget - View','Accounting Budget - View','View budgets and budget-vs-actual variance (Phase B 055)',346,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('ACC.BUDGET.EDIT','Accounting Budget - Edit','ACCOUNTING','BUDGET','EDIT','Accounting Budget - Edit','Accounting Budget - Edit','Create and edit budget definitions, lines and monthly distributions (Phase B 055)',347,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('ACC.BUDGET.ACTIVATE','Accounting Budget - Activate','ACCOUNTING','BUDGET','ACTIVATE','Accounting Budget - Activate','Accounting Budget - Activate','Activate or close a budget so the posting guard enforces it (Phase B 055)',348,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('ACC.BUDGET.VIEW','Accounting Budget - View','ACCOUNTING','BUDGET','VIEW','Accounting Budget - View','Accounting Budget - View','View budgets and budget-vs-actual variance (Phase B 055)',346,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('ACC.BUDGET.EDIT','Accounting Budget - Edit','ACCOUNTING','BUDGET','EDIT','Accounting Budget - Edit','Accounting Budget - Edit','Create and edit budget definitions, lines and monthly distributions (Phase B 055)',347,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('ACC.BUDGET.ACTIVATE','Accounting Budget - Activate','ACCOUNTING','BUDGET','ACTIVATE','Accounting Budget - Activate','Accounting Budget - Activate','Activate or close a budget so the posting guard enforces it (Phase B 055)',348,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -447,7 +447,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = true AND p.is_active = true AN
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('ACC.BUDGET.VIEW') ON CONFLICT DO NOTHING;
--- @shoutech-migration 059_coa_unification.sql 970742C51B28FAA8EA3DF2E1FE98CC65B72EBDB8DEC4019A30B908A35AE1ADC2 8E76149E3E7632CBC356348FB7AE1DDED858E964F60AB4E365E859A14528B96F 8E76149E3E7632CBC356348FB7AE1DDED858E964F60AB4E365E859A14528B96F 8E76149E3E7632CBC356348FB7AE1DDED858E964F60AB4E365E859A14528B96F
+-- @shoutech-migration 059_coa_unification.sql 26E9F1DBE655606E087A1AC75B445EFE2572D295C9B1AD60A83F9883BA862015 98A134B59C0CDF470FF371CF361DB3E97EFB7E68F326F954303451ADDC01FD45 98A134B59C0CDF470FF371CF361DB3E97EFB7E68F326F954303451ADDC01FD45 98A134B59C0CDF470FF371CF361DB3E97EFB7E68F326F954303451ADDC01FD45
 -- ============================================================================
 -- 059 - Chart-of-accounts unification (PostgreSQL)
 --
@@ -466,7 +466,7 @@ WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = true AND p.is_active = true 
 -- ============================================================================
 
 -- ---- Canonical store: UI extension columns --------------------------------
-ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS name TEXT;
+ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS name_ar TEXT;
 ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS risk TEXT NOT NULL DEFAULT 'Low';
 ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS cost_center_mode TEXT NOT NULL DEFAULT 'Unspecified';
 ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS allow_reconcile BOOLEAN NOT NULL DEFAULT FALSE;
@@ -481,11 +481,11 @@ ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
 ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS deleted_by TEXT;
 
-UPDATE chart_of_accounts SET name = account_name WHERE name IS NULL OR name = '';
+UPDATE chart_of_accounts SET name_ar = account_name WHERE name_ar IS NULL OR name_ar = '';
 
 -- ---- Merge: enrich canonical rows that also exist in accounts -------------
 UPDATE chart_of_accounts ch
-SET name = a.name,
+SET name_ar = a.name_ar,
     account_name = COALESCE(NULLIF(a.name_en, ''), ch.account_name),
     is_postable = (a.posting_mode <> 'Summary'),
     is_active = (a.status <> 'Disabled'),
@@ -513,7 +513,7 @@ WHERE ch.company_id = rc.company_id AND ch.account_code = a.account_code;
 
 -- ---- Merge: insert accounts-only rows into the canonical store ------------
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name, account_type,
+    (account_id, company_id, account_code, account_name, name_ar, account_type,
      parent_account_id, is_postable, is_active, is_deleted,
      risk, cost_center_mode, allow_reconcile, taxable, foreign_currency,
      cost_required, budget, is_default, tax_rate, description,
@@ -521,8 +521,8 @@ INSERT INTO chart_of_accounts
 SELECT md5(rc.company_id::text || ':059:' || a.account_code)::uuid,
        rc.company_id,
        a.account_code,
-       COALESCE(NULLIF(a.name_en, ''), a.name),
-       a.name,
+       COALESCE(NULLIF(a.name_en, ''), a.name_ar),
+       a.name_ar,
        CASE substr(a.account_code, 1, 1)
            WHEN '1' THEN 'ASSET'
            WHEN '2' THEN 'LIABILITY'
@@ -593,7 +593,7 @@ ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS source_doc_no TEXT NULL;
 
 CREATE INDEX IF NOT EXISTS ix_journal_entries_source_doc
     ON journal_entries(company_id, source_doc_type, source_doc_id);
--- @shoutech-migration 061_party_unification.sql 212B88E7435756BB658DCBE4BF9052F1C184B263414747441B0C7DDDD6F82F7E 7EF881A5AE91689D6B1617E0BBBEBDE6EC3DE61447CFD92EA6612F124DD9FC87 7EF881A5AE91689D6B1617E0BBBEBDE6EC3DE61447CFD92EA6612F124DD9FC87 7EF881A5AE91689D6B1617E0BBBEBDE6EC3DE61447CFD92EA6612F124DD9FC87
+-- @shoutech-migration 061_party_unification.sql F94DD53DC73B7EA7B89F13E4F403B0E3A86DAE6D10477DC7D3D3C263DDE441C2 625787EF06081099618546CC68133E9AE06F07B38E478CDB7A3A8C9513ECFB94 625787EF06081099618546CC68133E9AE06F07B38E478CDB7A3A8C9513ECFB94 24DA0327CD1C4E45B838638A8D1552577E6337C5EBFFE1B59240114029C09168 4681448BFA2CC26B22AB3469CD8A7D6F050E1028AD84C4C51593C41005E6155E 4D3E8AEE87988ECEFA50A75D610DDE87A7B8CADAD2ED2AE55C88BA51C0C98183 F0D04F5CD82434B154A3BE4B48060A96278FD84A5A790205852F3BDFD7E27F50 625787EF06081099618546CC68133E9AE06F07B38E478CDB7A3A8C9513ECFB94
 -- ============================================================================
 -- 061 - Party master unification + settlement link (PostgreSQL)
 --
@@ -644,7 +644,7 @@ WHERE p.kind = 'S' AND p.ledger_id IS NULL
 
 -- 2) Legacy-only parties are created in the canonical store.
 INSERT INTO parties
-    (id, company_id, kind, code, name_en, name, tax_no, commercial_reg_no,
+    (id, company_id, kind, code, name_en, name_ar, tax_no, commercial_reg_no,
      credit_limit, credit_days, price_tier, gl_account_code, phone, mobile,
      email, address, is_active, notes, is_deleted, created_by, created_at,
      updated_by, updated_at, ledger_id)
@@ -665,7 +665,7 @@ WHERE NOT EXISTS (
 ON CONFLICT DO NOTHING;
 
 INSERT INTO parties
-    (id, company_id, kind, code, name_en, name, tax_no, commercial_reg_no,
+    (id, company_id, kind, code, name_en, name_ar, tax_no, commercial_reg_no,
      credit_limit, credit_days, price_tier, gl_account_code, phone, mobile,
      email, address, is_active, notes, is_deleted, created_by, created_at,
      updated_by, updated_at, ledger_id)
@@ -837,7 +837,7 @@ ALTER TABLE chart_of_accounts ADD COLUMN currency_code VARCHAR(10);
 ALTER TABLE chart_of_accounts ADD COLUMN exchange_parity NUMERIC(20,6) NOT NULL DEFAULT 1;
 -- @if-column-missing chart_of_accounts.reconciliation_date
 ALTER TABLE chart_of_accounts ADD COLUMN reconciliation_date DATE;
--- @shoutech-migration 128_fiscal_period_jrn_sequences.sql 81EA05FF96C9AC294465897D40EE7D80B879EF822B6AA6AB5FCF4A4A4D9B4CBB 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9
+-- @shoutech-migration 128_fiscal_period_jrn_sequences.sql 81EA05FF96C9AC294465897D40EE7D80B879EF822B6AA6AB5FCF4A4A4D9B4CBB 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9 3D2D91CA63C76796BDDD3BC8A43A59C65235E614D379A81E0A4B8A9509262981 DCD211EE2061637339E1B96FC7D3022A5FD55F4279784562FC6337E4C2D54107 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9
 -- Central journal numbers restart at 1 for each actual fiscal period.
 -- Keep the legacy document_number_sequences table for non-JRN families.
 CREATE TABLE IF NOT EXISTS fiscal_period_number_sequences (
@@ -894,146 +894,146 @@ BEGIN
   END IF;
   RETURN NEW;
 END; $$ LANGUAGE plpgsql;
--- @shoutech-migration 149_coa_arabic_names.sql B30C480DFECFD4493AF2A7C35D387238A3014FB5EAFA81D4EBA370BF70CAD444 074E5E190603AF146C702565AA08692AC5F68B73DF0A8C84926CDC6582652321 074E5E190603AF146C702565AA08692AC5F68B73DF0A8C84926CDC6582652321 074E5E190603AF146C702565AA08692AC5F68B73DF0A8C84926CDC6582652321
+-- @shoutech-migration 149_coa_arabic_names.sql F42DDCB0558134AD48F77B6F13349B2206D4D9B025651CD27F188FA0A94BA5FE D5BD0A8302BDD1FD1D2BE5E5F46A91D564109ABA6E4F43CFBE973B3FEC79B7B8 D5BD0A8302BDD1FD1D2BE5E5F46A91D564109ABA6E4F43CFBE973B3FEC79B7B8 D5BD0A8302BDD1FD1D2BE5E5F46A91D564109ABA6E4F43CFBE973B3FEC79B7B8
 -- 149 - Arabic names for the seeded chart of accounts.
 -- The .shc templates stored the English name in the Arabic name
 -- slot, so seeded companies showed English account names in the
--- Arabic UI. Backfill name only where it is empty or still
+-- Arabic UI. Backfill name_ar only where it is empty or still
 -- holds the seeded English name for the same code; user-entered
 -- Arabic names are never touched.
-UPDATE chart_of_accounts SET name = 'الأصول' WHERE account_code = '1' AND account_name = 'Assets' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الأصول الثابتة' WHERE account_code = '11' AND account_name = 'Fixed Assets' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الأصول غير المتداولة' WHERE account_code = '11' AND account_name = 'Non-current Assets' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الأراضي' WHERE account_code = '1101' AND account_name = 'Land' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المباني والمنشآت' WHERE account_code = '1102' AND account_name = 'Buildings and Structures' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الآلات والمعدات' WHERE account_code = '1103' AND account_name = 'Machinery and Equipment' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المركبات' WHERE account_code = '1104' AND account_name = 'Vehicles' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الأثاث والتجهيزات' WHERE account_code = '1105' AND account_name = 'Furniture and Fixtures' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'معدات الحاسب والبرمجيات' WHERE account_code = '1106' AND account_name = 'Computer Equipment and Software' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'تحسينات العقارات المستأجرة' WHERE account_code = '1107' AND account_name = 'Leasehold Improvements' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'أصول حق الاستخدام' WHERE account_code = '1108' AND account_name = 'Right-of-use Assets' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مجمع الإهلاك والاستهلاك' WHERE account_code = '1190' AND account_name = 'Accumulated Depreciation and Amortization' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الأصول المتداولة' WHERE account_code = '12' AND account_name = 'Current Assets' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الذمم المدينة التجارية' WHERE account_code = '1201' AND account_name = 'Trade Accounts Receivable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'أوراق القبض' WHERE account_code = '1202' AND account_name = 'Notes Receivable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مخزون البضاعة' WHERE account_code = '1203' AND account_name = 'Merchandise Inventory' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المصروفات المدفوعة مقدماً' WHERE account_code = '1204' AND account_name = 'Prepaid Expenses' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضريبة القيمة المضافة القابلة للخصم على المدخلات' WHERE account_code = '1205' AND account_name = 'Deductible Input VAT' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضريبة مبيعات المدخلات القابلة للاسترداد' WHERE account_code = '1205' AND account_name = 'Recoverable Input Sales Tax' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضرائب المدخلات القابلة للاسترداد' WHERE account_code = '1205' AND account_name = 'Recoverable Input Taxes' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضرائب المدخلات القابلة للاسترداد حسب الجهة' WHERE account_code = '1205' AND account_name = 'Recoverable Input Taxes by Jurisdiction' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضريبة القيمة المضافة على المدخلات القابلة للاسترداد' WHERE account_code = '1205' AND account_name = 'Recoverable Input VAT' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضريبة المدخلات المحلية القابلة للاسترداد' WHERE account_code = '12051' AND account_name = 'Domestic Recoverable Input Tax' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضريبة المدخلات على الواردات القابلة للاسترداد' WHERE account_code = '12052' AND account_name = 'Import Recoverable Input Tax' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'السلف والعهد' WHERE account_code = '1206' AND account_name = 'Advances and Imprests' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ذمم مدينة أخرى' WHERE account_code = '1207' AND account_name = 'Other Receivables' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الاستثمارات قصيرة الأجل' WHERE account_code = '1208' AND account_name = 'Short-term Investments' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مخصص الخسائر الائتمانية المتوقعة' WHERE account_code = '1209' AND account_name = 'Allowance for Expected Credit Losses' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مخزون البضاعة بالطريق' WHERE account_code = '1210' AND account_name = 'Goods in Transit Inventory' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مخزون المواد الخام' WHERE account_code = '1210' AND account_name = 'Raw Materials Inventory' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المخزون لدى الغير' WHERE account_code = '1211' AND account_name = 'Inventory Held by Third Parties' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مخزون الإنتاج تحت التشغيل' WHERE account_code = '1211' AND account_name = 'Work in Progress Inventory' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مخزون المنتجات التامة' WHERE account_code = '1212' AND account_name = 'Finished Goods Inventory' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مخزون قطع الغيار والمستلزمات' WHERE account_code = '1213' AND account_name = 'Spare Parts and Supplies Inventory' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الإنتاج تحت التشغيل لأوامر الشغل' WHERE account_code = '1214' AND account_name = 'Work in Progress by Job Order' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'دفعات مقدمة للموردين' WHERE account_code = '1215' AND account_name = 'Advances to Suppliers' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'بضاعة مسلمة لم تفوتر' WHERE account_code = '1215' AND account_name = 'Stock Delivered But Not Billed' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'النقدية وما في حكمها' WHERE account_code = '13' AND account_name = 'Cash and Cash Equivalents' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'النقدية بالصندوق' WHERE account_code = '131' AND account_name = 'Cash on Hand' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الحسابات البنكية' WHERE account_code = '132' AND account_name = 'Bank Accounts' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'النقدية بالطريق' WHERE account_code = '133' AND account_name = 'Cash in Transit' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'أرصدة مزودي خدمات الدفع' WHERE account_code = '134' AND account_name = 'Payment Service Provider Balances' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الالتزامات وحقوق الملكية' WHERE account_code = '2' AND account_name = 'Liabilities and Equity' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'حقوق الملكية' WHERE account_code = '21' AND account_name = 'Equity' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'رأس المال' WHERE account_code = '2101' AND account_name = 'Share Capital' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الحساب الجاري للمالك أو الشركاء' WHERE account_code = '2102' AND account_name = 'Owner or Partners Current Account' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الاحتياطيات' WHERE account_code = '2103' AND account_name = 'Reserves' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الأرباح المحتجزة' WHERE account_code = '2104' AND account_name = 'Retained Earnings' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ربح أو خسارة السنة الحالية' WHERE account_code = '2105' AND account_name = 'Current Year Profit or Loss' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'توزيعات الأرباح المستحقة' WHERE account_code = '2106' AND account_name = 'Dividends Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الالتزامات المتداولة' WHERE account_code = '22' AND account_name = 'Current Liabilities' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الذمم الدائنة التجارية' WHERE account_code = '2201' AND account_name = 'Trade Accounts Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'أوراق الدفع' WHERE account_code = '2202' AND account_name = 'Notes Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المصروفات المستحقة' WHERE account_code = '2203' AND account_name = 'Accrued Expenses' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الرواتب والأجور المستحقة' WHERE account_code = '2204' AND account_name = 'Salaries and Wages Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الضرائب غير المباشرة المستحقة' WHERE account_code = '2205' AND account_name = 'Indirect Taxes Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الضرائب غير المباشرة المستحقة حسب الجهة' WHERE account_code = '2205' AND account_name = 'Indirect Taxes Payable by Jurisdiction' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضريبة المبيعات المستحقة' WHERE account_code = '2205' AND account_name = 'Sales Tax Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضرائب المبيعات المستحقة' WHERE account_code = '2205' AND account_name = 'Sales Taxes Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الضرائب والرسوم المستحقة' WHERE account_code = '2205' AND account_name = 'Taxes and Duties Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضريبة القيمة المضافة المستحقة' WHERE account_code = '2205' AND account_name = 'VAT Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الضريبة المستحقة على المبيعات المحلية' WHERE account_code = '22051' AND account_name = 'Tax Payable on Domestic Sales' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الضريبة المستحقة على الواردات أو التسويات' WHERE account_code = '22052' AND account_name = 'Tax Payable on Imports or Adjustments' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'دفعات العملاء المقدمة' WHERE account_code = '2206' AND account_name = 'Customer Advances' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'القروض قصيرة الأجل' WHERE account_code = '2207' AND account_name = 'Short-term Loans' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضرائب الاستقطاع المستحقة' WHERE account_code = '2208' AND account_name = 'Withholding Taxes Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مخصصات والتزامات متداولة أخرى' WHERE account_code = '2209' AND account_name = 'Other Current Provisions and Liabilities' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الرسوم الجمركية المستحقة' WHERE account_code = '2211' AND account_name = 'Customs Duties Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضريبة الدخل المستحقة' WHERE account_code = '2211' AND account_name = 'Income Tax Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضرائب ورسوم أخرى مستحقة' WHERE account_code = '2211' AND account_name = 'Other Taxes and Duties Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضرائب الرواتب المستحقة' WHERE account_code = '2211' AND account_name = 'Payroll Taxes Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضرائب واستقطاعات الرواتب المستحقة' WHERE account_code = '2211' AND account_name = 'Payroll Taxes and Withholdings Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'اشتراكات الضمان الاجتماعي المستحقة' WHERE account_code = '2211' AND account_name = 'Social Security Contributions Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'ضرائب الاستقطاع المستحقة' WHERE account_code = '2211' AND account_name = 'Withholding Taxes Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الزكاة المستحقة' WHERE account_code = '2211' AND account_name = 'Zakat Payable' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الزكاة أو ضريبة الدخل المستحقة حسب الجهة' WHERE account_code = '2211' AND account_name = 'Zakat or Income Tax Payable by Jurisdiction' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الالتزامات غير المتداولة' WHERE account_code = '23' AND account_name = 'Non-current Liabilities' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'القروض طويلة الأجل' WHERE account_code = '2301' AND account_name = 'Long-term Loans' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'التزامات الإيجار' WHERE account_code = '2302' AND account_name = 'Lease Liabilities' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المخصصات طويلة الأجل' WHERE account_code = '2303' AND account_name = 'Long-term Provisions' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'صافي المشتريات' WHERE account_code = '3' AND account_name = 'Net Purchases' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الإيرادات' WHERE account_code = '3' AND account_name = 'Revenue' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مبيعات البضاعة' WHERE account_code = '301' AND account_name = 'Goods Sales' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مردودات ومسموحات المبيعات' WHERE account_code = '302' AND account_name = 'Sales Returns and Allowances' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'إيرادات الخدمات' WHERE account_code = '303' AND account_name = 'Service Revenue' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'إيرادات العقود والمشاريع' WHERE account_code = '304' AND account_name = 'Contract and Project Revenue' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'خصومات المبيعات' WHERE account_code = '305' AND account_name = 'Sales Discounts' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'إيرادات أخرى' WHERE account_code = '306' AND account_name = 'Other Income' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'أرباح بيع الأصول' WHERE account_code = '307' AND account_name = 'Gain on Disposal of Assets' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'إيرادات بين المراكز' WHERE account_code = '308' AND account_name = 'Inter-centre Revenue' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'صافي المبيعات' WHERE account_code = '4' AND account_name = 'Net Sales' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المشتريات وتكلفة المبيعات' WHERE account_code = '4' AND account_name = 'Purchases and Cost of Sales' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'تكلفة البضاعة المباعة' WHERE account_code = '401' AND account_name = 'Cost of Goods Sold' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مشتريات البضاعة' WHERE account_code = '402' AND account_name = 'Merchandise Purchases' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مردودات المشتريات' WHERE account_code = '403' AND account_name = 'Purchase Returns' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مصروفات الشحن الداخلي' WHERE account_code = '404' AND account_name = 'Freight-in' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'خصومات المشتريات' WHERE account_code = '405' AND account_name = 'Purchase Discounts' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'فروق وتسويات المخزون' WHERE account_code = '406' AND account_name = 'Inventory Variances and Adjustments' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المواد المباشرة المستهلكة' WHERE account_code = '407' AND account_name = 'Direct Materials Consumed' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'تسويات تكلفة المخزون' WHERE account_code = '407' AND account_name = 'Inventory Cost Adjustments' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'العمالة الصناعية المباشرة' WHERE account_code = '408' AND account_name = 'Direct Manufacturing Labor' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'التكاليف الصناعية غير المباشرة المحملة' WHERE account_code = '409' AND account_name = 'Applied Manufacturing Overhead' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'تكلفة الإنتاج التام المحول إلى المخزون' WHERE account_code = '410' AND account_name = 'Cost of Completed Production Transferred to Inventory' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المواد المباشرة لأوامر الشغل' WHERE account_code = '411' AND account_name = 'Direct Materials by Job Order' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'العمالة المباشرة لأوامر الشغل' WHERE account_code = '412' AND account_name = 'Direct Labor by Job Order' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'التكاليف غير المباشرة المحملة لأوامر الشغل' WHERE account_code = '413' AND account_name = 'Applied Overhead by Job Order' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'فروق التكاليف الصناعية غير المباشرة' WHERE account_code = '414' AND account_name = 'Manufacturing Overhead Variances' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المصروفات' WHERE account_code = '5' AND account_name = 'Expenses' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المصروفات التشغيلية والإدارية' WHERE account_code = '5' AND account_name = 'Operating and Administrative Expenses' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الرواتب والأجور' WHERE account_code = '501' AND account_name = 'Salaries and Wages' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مصروف الإيجار' WHERE account_code = '502' AND account_name = 'Rent Expense' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المرافق والطاقة' WHERE account_code = '503' AND account_name = 'Utilities and Energy' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الاتصالات والإنترنت' WHERE account_code = '504' AND account_name = 'Telecommunications and Internet' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الإهلاك والاستهلاك' WHERE account_code = '505' AND account_name = 'Depreciation and Amortization' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المصروفات العامة والإدارية' WHERE account_code = '506' AND account_name = 'General and Administrative Expenses' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'التسويق والإعلان' WHERE account_code = '507' AND account_name = 'Marketing and Advertising' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'المصروفات البنكية' WHERE account_code = '508' AND account_name = 'Bank Charges' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'خسائر فروق العملات الأجنبية' WHERE account_code = '509' AND account_name = 'Foreign Exchange Losses' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الإصلاح والصيانة' WHERE account_code = '510' AND account_name = 'Repairs and Maintenance' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الأتعاب المهنية والاستشارية' WHERE account_code = '511' AND account_name = 'Professional and Consulting Fees' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'السفر والنقل' WHERE account_code = '512' AND account_name = 'Travel and Transportation' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مصروف التأمين' WHERE account_code = '513' AND account_name = 'Insurance Expense' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'خسائر الائتمان والديون المعدومة' WHERE account_code = '514' AND account_name = 'Credit Losses and Bad Debts' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'تكاليف التمويل والفوائد' WHERE account_code = '515' AND account_name = 'Finance Costs and Interest' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مصروف ضريبة الدخل' WHERE account_code = '516' AND account_name = 'Income Tax Expense' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مصروف ضريبة الدخل' WHERE account_code = '517' AND account_name = 'Income Tax Expense' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مصروف الضرائب والرسوم' WHERE account_code = '517' AND account_name = 'Taxes and Duties Expense' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مصروف الزكاة' WHERE account_code = '517' AND account_name = 'Zakat Expense' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مصروف الزكاة أو ضريبة الدخل' WHERE account_code = '517' AND account_name = 'Zakat or Income Tax Expense' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مصروفات متنوعة' WHERE account_code = '518' AND account_name = 'Miscellaneous Expenses' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'التكاليف المحملة على مراكز الربحية' WHERE account_code = '519' AND account_name = 'Costs Allocated to Profit Centres' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'صيانة آلات المصنع' WHERE account_code = '520' AND account_name = 'Factory Machinery Maintenance' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'عمالة الإشراف بالمصنع' WHERE account_code = '521' AND account_name = 'Factory Supervisory Labor' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'مرافق وطاقة المصنع' WHERE account_code = '522' AND account_name = 'Factory Utilities and Energy' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'إهلاك معدات التصنيع' WHERE account_code = '523' AND account_name = 'Manufacturing Equipment Depreciation' AND (name IS NULL OR name = '' OR name = account_name);
-UPDATE chart_of_accounts SET name = 'الحسابات الختامية' WHERE account_code = '6' AND account_name = 'Closing Accounts' AND (name IS NULL OR name = '' OR name = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الأصول' WHERE account_code = '1' AND account_name = 'Assets' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الأصول الثابتة' WHERE account_code = '11' AND account_name = 'Fixed Assets' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الأصول غير المتداولة' WHERE account_code = '11' AND account_name = 'Non-current Assets' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الأراضي' WHERE account_code = '1101' AND account_name = 'Land' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المباني والمنشآت' WHERE account_code = '1102' AND account_name = 'Buildings and Structures' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الآلات والمعدات' WHERE account_code = '1103' AND account_name = 'Machinery and Equipment' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المركبات' WHERE account_code = '1104' AND account_name = 'Vehicles' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الأثاث والتجهيزات' WHERE account_code = '1105' AND account_name = 'Furniture and Fixtures' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'معدات الحاسب والبرمجيات' WHERE account_code = '1106' AND account_name = 'Computer Equipment and Software' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'تحسينات العقارات المستأجرة' WHERE account_code = '1107' AND account_name = 'Leasehold Improvements' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'أصول حق الاستخدام' WHERE account_code = '1108' AND account_name = 'Right-of-use Assets' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مجمع الإهلاك والاستهلاك' WHERE account_code = '1190' AND account_name = 'Accumulated Depreciation and Amortization' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الأصول المتداولة' WHERE account_code = '12' AND account_name = 'Current Assets' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الذمم المدينة التجارية' WHERE account_code = '1201' AND account_name = 'Trade Accounts Receivable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'أوراق القبض' WHERE account_code = '1202' AND account_name = 'Notes Receivable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مخزون البضاعة' WHERE account_code = '1203' AND account_name = 'Merchandise Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المصروفات المدفوعة مقدماً' WHERE account_code = '1204' AND account_name = 'Prepaid Expenses' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضريبة القيمة المضافة القابلة للخصم على المدخلات' WHERE account_code = '1205' AND account_name = 'Deductible Input VAT' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضريبة مبيعات المدخلات القابلة للاسترداد' WHERE account_code = '1205' AND account_name = 'Recoverable Input Sales Tax' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضرائب المدخلات القابلة للاسترداد' WHERE account_code = '1205' AND account_name = 'Recoverable Input Taxes' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضرائب المدخلات القابلة للاسترداد حسب الجهة' WHERE account_code = '1205' AND account_name = 'Recoverable Input Taxes by Jurisdiction' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضريبة القيمة المضافة على المدخلات القابلة للاسترداد' WHERE account_code = '1205' AND account_name = 'Recoverable Input VAT' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضريبة المدخلات المحلية القابلة للاسترداد' WHERE account_code = '12051' AND account_name = 'Domestic Recoverable Input Tax' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضريبة المدخلات على الواردات القابلة للاسترداد' WHERE account_code = '12052' AND account_name = 'Import Recoverable Input Tax' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'السلف والعهد' WHERE account_code = '1206' AND account_name = 'Advances and Imprests' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ذمم مدينة أخرى' WHERE account_code = '1207' AND account_name = 'Other Receivables' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الاستثمارات قصيرة الأجل' WHERE account_code = '1208' AND account_name = 'Short-term Investments' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مخصص الخسائر الائتمانية المتوقعة' WHERE account_code = '1209' AND account_name = 'Allowance for Expected Credit Losses' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مخزون البضاعة بالطريق' WHERE account_code = '1210' AND account_name = 'Goods in Transit Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مخزون المواد الخام' WHERE account_code = '1210' AND account_name = 'Raw Materials Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المخزون لدى الغير' WHERE account_code = '1211' AND account_name = 'Inventory Held by Third Parties' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مخزون الإنتاج تحت التشغيل' WHERE account_code = '1211' AND account_name = 'Work in Progress Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مخزون المنتجات التامة' WHERE account_code = '1212' AND account_name = 'Finished Goods Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مخزون قطع الغيار والمستلزمات' WHERE account_code = '1213' AND account_name = 'Spare Parts and Supplies Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الإنتاج تحت التشغيل لأوامر الشغل' WHERE account_code = '1214' AND account_name = 'Work in Progress by Job Order' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'دفعات مقدمة للموردين' WHERE account_code = '1215' AND account_name = 'Advances to Suppliers' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'بضاعة مسلمة لم تفوتر' WHERE account_code = '1215' AND account_name = 'Stock Delivered But Not Billed' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'النقدية وما في حكمها' WHERE account_code = '13' AND account_name = 'Cash and Cash Equivalents' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'النقدية بالصندوق' WHERE account_code = '131' AND account_name = 'Cash on Hand' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الحسابات البنكية' WHERE account_code = '132' AND account_name = 'Bank Accounts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'النقدية بالطريق' WHERE account_code = '133' AND account_name = 'Cash in Transit' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'أرصدة مزودي خدمات الدفع' WHERE account_code = '134' AND account_name = 'Payment Service Provider Balances' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الالتزامات وحقوق الملكية' WHERE account_code = '2' AND account_name = 'Liabilities and Equity' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'حقوق الملكية' WHERE account_code = '21' AND account_name = 'Equity' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'رأس المال' WHERE account_code = '2101' AND account_name = 'Share Capital' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الحساب الجاري للمالك أو الشركاء' WHERE account_code = '2102' AND account_name = 'Owner or Partners Current Account' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الاحتياطيات' WHERE account_code = '2103' AND account_name = 'Reserves' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الأرباح المحتجزة' WHERE account_code = '2104' AND account_name = 'Retained Earnings' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ربح أو خسارة السنة الحالية' WHERE account_code = '2105' AND account_name = 'Current Year Profit or Loss' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'توزيعات الأرباح المستحقة' WHERE account_code = '2106' AND account_name = 'Dividends Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الالتزامات المتداولة' WHERE account_code = '22' AND account_name = 'Current Liabilities' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الذمم الدائنة التجارية' WHERE account_code = '2201' AND account_name = 'Trade Accounts Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'أوراق الدفع' WHERE account_code = '2202' AND account_name = 'Notes Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المصروفات المستحقة' WHERE account_code = '2203' AND account_name = 'Accrued Expenses' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الرواتب والأجور المستحقة' WHERE account_code = '2204' AND account_name = 'Salaries and Wages Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الضرائب غير المباشرة المستحقة' WHERE account_code = '2205' AND account_name = 'Indirect Taxes Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الضرائب غير المباشرة المستحقة حسب الجهة' WHERE account_code = '2205' AND account_name = 'Indirect Taxes Payable by Jurisdiction' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضريبة المبيعات المستحقة' WHERE account_code = '2205' AND account_name = 'Sales Tax Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضرائب المبيعات المستحقة' WHERE account_code = '2205' AND account_name = 'Sales Taxes Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الضرائب والرسوم المستحقة' WHERE account_code = '2205' AND account_name = 'Taxes and Duties Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضريبة القيمة المضافة المستحقة' WHERE account_code = '2205' AND account_name = 'VAT Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الضريبة المستحقة على المبيعات المحلية' WHERE account_code = '22051' AND account_name = 'Tax Payable on Domestic Sales' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الضريبة المستحقة على الواردات أو التسويات' WHERE account_code = '22052' AND account_name = 'Tax Payable on Imports or Adjustments' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'دفعات العملاء المقدمة' WHERE account_code = '2206' AND account_name = 'Customer Advances' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'القروض قصيرة الأجل' WHERE account_code = '2207' AND account_name = 'Short-term Loans' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضرائب الاستقطاع المستحقة' WHERE account_code = '2208' AND account_name = 'Withholding Taxes Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مخصصات والتزامات متداولة أخرى' WHERE account_code = '2209' AND account_name = 'Other Current Provisions and Liabilities' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الرسوم الجمركية المستحقة' WHERE account_code = '2211' AND account_name = 'Customs Duties Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضريبة الدخل المستحقة' WHERE account_code = '2211' AND account_name = 'Income Tax Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضرائب ورسوم أخرى مستحقة' WHERE account_code = '2211' AND account_name = 'Other Taxes and Duties Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضرائب الرواتب المستحقة' WHERE account_code = '2211' AND account_name = 'Payroll Taxes Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضرائب واستقطاعات الرواتب المستحقة' WHERE account_code = '2211' AND account_name = 'Payroll Taxes and Withholdings Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'اشتراكات الضمان الاجتماعي المستحقة' WHERE account_code = '2211' AND account_name = 'Social Security Contributions Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'ضرائب الاستقطاع المستحقة' WHERE account_code = '2211' AND account_name = 'Withholding Taxes Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الزكاة المستحقة' WHERE account_code = '2211' AND account_name = 'Zakat Payable' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الزكاة أو ضريبة الدخل المستحقة حسب الجهة' WHERE account_code = '2211' AND account_name = 'Zakat or Income Tax Payable by Jurisdiction' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الالتزامات غير المتداولة' WHERE account_code = '23' AND account_name = 'Non-current Liabilities' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'القروض طويلة الأجل' WHERE account_code = '2301' AND account_name = 'Long-term Loans' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'التزامات الإيجار' WHERE account_code = '2302' AND account_name = 'Lease Liabilities' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المخصصات طويلة الأجل' WHERE account_code = '2303' AND account_name = 'Long-term Provisions' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'صافي المشتريات' WHERE account_code = '3' AND account_name = 'Net Purchases' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الإيرادات' WHERE account_code = '3' AND account_name = 'Revenue' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مبيعات البضاعة' WHERE account_code = '301' AND account_name = 'Goods Sales' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مردودات ومسموحات المبيعات' WHERE account_code = '302' AND account_name = 'Sales Returns and Allowances' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'إيرادات الخدمات' WHERE account_code = '303' AND account_name = 'Service Revenue' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'إيرادات العقود والمشاريع' WHERE account_code = '304' AND account_name = 'Contract and Project Revenue' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'خصومات المبيعات' WHERE account_code = '305' AND account_name = 'Sales Discounts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'إيرادات أخرى' WHERE account_code = '306' AND account_name = 'Other Income' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'أرباح بيع الأصول' WHERE account_code = '307' AND account_name = 'Gain on Disposal of Assets' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'إيرادات بين المراكز' WHERE account_code = '308' AND account_name = 'Inter-centre Revenue' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'صافي المبيعات' WHERE account_code = '4' AND account_name = 'Net Sales' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المشتريات وتكلفة المبيعات' WHERE account_code = '4' AND account_name = 'Purchases and Cost of Sales' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'تكلفة البضاعة المباعة' WHERE account_code = '401' AND account_name = 'Cost of Goods Sold' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مشتريات البضاعة' WHERE account_code = '402' AND account_name = 'Merchandise Purchases' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مردودات المشتريات' WHERE account_code = '403' AND account_name = 'Purchase Returns' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مصروفات الشحن الداخلي' WHERE account_code = '404' AND account_name = 'Freight-in' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'خصومات المشتريات' WHERE account_code = '405' AND account_name = 'Purchase Discounts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'فروق وتسويات المخزون' WHERE account_code = '406' AND account_name = 'Inventory Variances and Adjustments' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المواد المباشرة المستهلكة' WHERE account_code = '407' AND account_name = 'Direct Materials Consumed' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'تسويات تكلفة المخزون' WHERE account_code = '407' AND account_name = 'Inventory Cost Adjustments' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'العمالة الصناعية المباشرة' WHERE account_code = '408' AND account_name = 'Direct Manufacturing Labor' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'التكاليف الصناعية غير المباشرة المحملة' WHERE account_code = '409' AND account_name = 'Applied Manufacturing Overhead' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'تكلفة الإنتاج التام المحول إلى المخزون' WHERE account_code = '410' AND account_name = 'Cost of Completed Production Transferred to Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المواد المباشرة لأوامر الشغل' WHERE account_code = '411' AND account_name = 'Direct Materials by Job Order' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'العمالة المباشرة لأوامر الشغل' WHERE account_code = '412' AND account_name = 'Direct Labor by Job Order' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'التكاليف غير المباشرة المحملة لأوامر الشغل' WHERE account_code = '413' AND account_name = 'Applied Overhead by Job Order' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'فروق التكاليف الصناعية غير المباشرة' WHERE account_code = '414' AND account_name = 'Manufacturing Overhead Variances' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المصروفات' WHERE account_code = '5' AND account_name = 'Expenses' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المصروفات التشغيلية والإدارية' WHERE account_code = '5' AND account_name = 'Operating and Administrative Expenses' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الرواتب والأجور' WHERE account_code = '501' AND account_name = 'Salaries and Wages' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مصروف الإيجار' WHERE account_code = '502' AND account_name = 'Rent Expense' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المرافق والطاقة' WHERE account_code = '503' AND account_name = 'Utilities and Energy' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الاتصالات والإنترنت' WHERE account_code = '504' AND account_name = 'Telecommunications and Internet' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الإهلاك والاستهلاك' WHERE account_code = '505' AND account_name = 'Depreciation and Amortization' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المصروفات العامة والإدارية' WHERE account_code = '506' AND account_name = 'General and Administrative Expenses' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'التسويق والإعلان' WHERE account_code = '507' AND account_name = 'Marketing and Advertising' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المصروفات البنكية' WHERE account_code = '508' AND account_name = 'Bank Charges' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'خسائر فروق العملات الأجنبية' WHERE account_code = '509' AND account_name = 'Foreign Exchange Losses' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الإصلاح والصيانة' WHERE account_code = '510' AND account_name = 'Repairs and Maintenance' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الأتعاب المهنية والاستشارية' WHERE account_code = '511' AND account_name = 'Professional and Consulting Fees' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'السفر والنقل' WHERE account_code = '512' AND account_name = 'Travel and Transportation' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مصروف التأمين' WHERE account_code = '513' AND account_name = 'Insurance Expense' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'خسائر الائتمان والديون المعدومة' WHERE account_code = '514' AND account_name = 'Credit Losses and Bad Debts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'تكاليف التمويل والفوائد' WHERE account_code = '515' AND account_name = 'Finance Costs and Interest' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مصروف ضريبة الدخل' WHERE account_code = '516' AND account_name = 'Income Tax Expense' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مصروف ضريبة الدخل' WHERE account_code = '517' AND account_name = 'Income Tax Expense' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مصروف الضرائب والرسوم' WHERE account_code = '517' AND account_name = 'Taxes and Duties Expense' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مصروف الزكاة' WHERE account_code = '517' AND account_name = 'Zakat Expense' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مصروف الزكاة أو ضريبة الدخل' WHERE account_code = '517' AND account_name = 'Zakat or Income Tax Expense' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مصروفات متنوعة' WHERE account_code = '518' AND account_name = 'Miscellaneous Expenses' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'التكاليف المحملة على مراكز الربحية' WHERE account_code = '519' AND account_name = 'Costs Allocated to Profit Centres' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'صيانة آلات المصنع' WHERE account_code = '520' AND account_name = 'Factory Machinery Maintenance' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'عمالة الإشراف بالمصنع' WHERE account_code = '521' AND account_name = 'Factory Supervisory Labor' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مرافق وطاقة المصنع' WHERE account_code = '522' AND account_name = 'Factory Utilities and Energy' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'إهلاك معدات التصنيع' WHERE account_code = '523' AND account_name = 'Manufacturing Equipment Depreciation' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'الحسابات الختامية' WHERE account_code = '6' AND account_name = 'Closing Accounts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);

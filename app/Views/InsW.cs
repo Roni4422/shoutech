@@ -416,11 +416,18 @@ public sealed class InstallmentsWin : BaseWin
             Binding = new Binding(path),
             Width = new DataGridLength(width)
         };
-        if (numeric || center)
+        if (numeric)
+            column.ElementStyle = RightAlignStyle;
+        else if (center)
             column.ElementStyle = CenterAlignStyle;
         _headers.Add((column, key));
         return column;
     }
+
+    private static readonly Style RightAlignStyle = new(typeof(TextBlock))
+    {
+        Setters = { new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right) }
+    };
 
     private static readonly Style CenterAlignStyle = new(typeof(TextBlock))
     {

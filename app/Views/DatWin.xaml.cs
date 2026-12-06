@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using Npgsql;
 using System.Globalization;
 using System.IO;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows;
@@ -21,7 +21,7 @@ public sealed class BnkCard : BaseWin
     protected override string? ScheduleTintName => "Elder";
     private readonly TextBox _txtCode = new();
     private readonly TextBox _txtNameEn = new();
-    private readonly TextBox _txtName = new();
+    private readonly TextBox _txtNameAr = new();
     private readonly TextBox _txtBranch = new();
     private readonly TextBox _txtAccNo = new();
     private readonly TextBox _txtIban = new();
@@ -141,7 +141,7 @@ public sealed class BnkCard : BaseWin
         AddFormField(form, 0, 0, "BankCard.Code", _txtCode);
         AddFormField(form, 0, 1, "BankCard.Name", _txtNameEn);
         AddFormField(form, 0, 2, "BankCard.Branch", _txtBranch);
-        AddFormField(form, 1, 0, "MasterCards.Name", _txtName, spanPairs: 2);
+        AddFormField(form, 1, 0, "MasterCards.NameAr", _txtNameAr, spanPairs: 2);
         AddFormField(form, 1, 2, "BankCard.AccountNo", _txtAccNo);
         AddFormField(form, 2, 0, "BankCard.Iban", _txtIban, spanPairs: 2);
         AddFormField(form, 3, 0, "BankCard.Currency", _txtCur);
@@ -160,7 +160,7 @@ public sealed class BnkCard : BaseWin
         _loadedId = bank.Id;
         _txtCode.Text = bank.Code;
         _txtNameEn.Text = bank.NameEn;
-        _txtName.Text = bank.Name ?? string.Empty;
+        _txtNameAr.Text = bank.NameAr ?? string.Empty;
         _txtBranch.Text = bank.BranchName ?? string.Empty;
         _txtAccNo.Text = bank.AccountNo ?? string.Empty;
         _txtIban.Text = bank.Iban ?? string.Empty;
@@ -195,7 +195,7 @@ public sealed class BnkCard : BaseWin
                 Id = _loadedId ?? Guid.NewGuid(),
                 Code = _txtCode.Text.Trim(),
                 NameEn = _txtNameEn.Text.Trim(),
-                Name = string.IsNullOrWhiteSpace(_txtName.Text) ? null : _txtName.Text.Trim(),
+                NameAr = string.IsNullOrWhiteSpace(_txtNameAr.Text) ? null : _txtNameAr.Text.Trim(),
                 BranchName = string.IsNullOrWhiteSpace(_txtBranch.Text) ? null : _txtBranch.Text.Trim(),
                 AccountNo = string.IsNullOrWhiteSpace(_txtAccNo.Text) ? null : _txtAccNo.Text.Trim(),
                 Iban = string.IsNullOrWhiteSpace(_txtIban.Text) ? null : _txtIban.Text.Trim(),
@@ -242,7 +242,7 @@ public sealed class BnkCard : BaseWin
         _loadedId = null;
         _txtCode.Text = string.Empty;
         _txtNameEn.Text = string.Empty;
-        _txtName.Text = string.Empty;
+        _txtNameAr.Text = string.Empty;
         _txtBranch.Text = string.Empty;
         _txtAccNo.Text = string.Empty;
         _txtIban.Text = string.Empty;

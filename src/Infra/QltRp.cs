@@ -87,7 +87,7 @@ public sealed class QualityRepository : IQualityRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT param_id, code, name_en, name, param_type, unit, group_name, is_active
+            SELECT param_id, code, name_en, name_ar, param_type, unit, group_name, is_active
             FROM quality_parameters WHERE company_id = @c AND {NotDeleted} ORDER BY code
             """);
         Add(command, "@c", companyId.Trim());
@@ -100,7 +100,7 @@ public sealed class QualityRepository : IQualityRepository
                 Id = ReadGuid(reader, 0),
                 Code = ReadString(reader, 1) ?? string.Empty,
                 NameEn = ReadString(reader, 2) ?? string.Empty,
-                Name = ReadString(reader, 3) ?? string.Empty,
+                NameAr = ReadString(reader, 3) ?? string.Empty,
                 ParamType = ReadString(reader, 4) ?? QualityParamTypes.Numeric,
                 Unit = ReadString(reader, 5),
                 GroupName = ReadString(reader, 6),
@@ -126,7 +126,7 @@ public sealed class QualityRepository : IQualityRepository
             {
                 await using var insert = CreateCommand(connection, transaction, """
                     INSERT INTO quality_parameters
-                        (param_id, company_id, code, name_en, name, param_type, unit, group_name, is_active, created_by)
+                        (param_id, company_id, code, name_en, name_ar, param_type, unit, group_name, is_active, created_by)
                     VALUES (@id, @c, @code, @en, @ar, @type, @unit, @grp, @active, @user)
                     """);
                 BindParameter(insert, companyId, parameter, userId);
@@ -136,7 +136,7 @@ public sealed class QualityRepository : IQualityRepository
             {
                 await using var update = CreateCommand(connection, transaction, $"""
                     UPDATE quality_parameters
-                    SET code = @code, name_en = @en, name = @ar, param_type = @type,
+                    SET code = @code, name_en = @en, name_ar = @ar, param_type = @type,
                         unit = @unit, group_name = @grp, is_active = @active,
                         updated_by = @user, updated_at = {NowExpr}
                     WHERE company_id = @c AND param_id = @id AND {NotDeleted}
@@ -166,7 +166,7 @@ public sealed class QualityRepository : IQualityRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         var templates = new List<QualityTemplate>();
         await using (var command = CreateCommand(connection, null, $"""
-            SELECT template_id, code, name_en, name, inspection_type, is_active
+            SELECT template_id, code, name_en, name_ar, inspection_type, is_active
             FROM quality_templates WHERE company_id = @c AND {NotDeleted} ORDER BY code
             """))
         {
@@ -179,7 +179,7 @@ public sealed class QualityRepository : IQualityRepository
                     Id = ReadGuid(reader, 0),
                     Code = ReadString(reader, 1) ?? string.Empty,
                     NameEn = ReadString(reader, 2) ?? string.Empty,
-                    Name = ReadString(reader, 3) ?? string.Empty,
+                    NameAr = ReadString(reader, 3) ?? string.Empty,
                     InspectionType = ReadString(reader, 4) ?? QualityInspectionTypes.Incoming,
                     IsActive = QualityGate.Truthy(reader.GetValue(5))
                 });
@@ -241,7 +241,7 @@ public sealed class QualityRepository : IQualityRepository
             {
                 await using var insert = CreateCommand(connection, transaction, """
                     INSERT INTO quality_templates
-                        (template_id, company_id, code, name_en, name, inspection_type, is_active, created_by)
+                        (template_id, company_id, code, name_en, name_ar, inspection_type, is_active, created_by)
                     VALUES (@id, @c, @code, @en, @ar, @type, @active, @user)
                     """);
                 BindTemplate(insert, companyId, template, userId);
@@ -251,7 +251,7 @@ public sealed class QualityRepository : IQualityRepository
             {
                 await using var update = CreateCommand(connection, transaction, $"""
                     UPDATE quality_templates
-                    SET code = @code, name_en = @en, name = @ar, inspection_type = @type,
+                    SET code = @code, name_en = @en, name_ar = @ar, inspection_type = @type,
                         is_active = @active, updated_by = @user, updated_at = {NowExpr}
                     WHERE company_id = @c AND template_id = @id AND {NotDeleted}
                     """);
@@ -831,7 +831,7 @@ public sealed class QualityRepository : IQualityRepository
         Add(command, "@c", companyId.Trim());
         Add(command, "@code", p.Code.Trim());
         Add(command, "@en", p.NameEn.Trim());
-        Add(command, "@ar", p.Name.Trim());
+        Add(command, "@ar", p.NameAr.Trim());
         Add(command, "@type", p.ParamType);
         Add(command, "@unit", (object?)p.Unit ?? DBNull.Value);
         Add(command, "@grp", (object?)p.GroupName ?? DBNull.Value);
@@ -845,7 +845,7 @@ public sealed class QualityRepository : IQualityRepository
         Add(command, "@c", companyId.Trim());
         Add(command, "@code", t.Code.Trim());
         Add(command, "@en", t.NameEn.Trim());
-        Add(command, "@ar", t.Name.Trim());
+        Add(command, "@ar", t.NameAr.Trim());
         Add(command, "@type", t.InspectionType);
         Add(command, "@active", IsPg ? (object)t.IsActive : (t.IsActive ? 1 : 0));
         Add(command, "@user", RequireUser(userId));

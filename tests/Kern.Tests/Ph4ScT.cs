@@ -69,7 +69,7 @@ public class Phase4SecurityTests
     [InlineData("1234")]
     [InlineData("!@#$")]
     [InlineData("a1!?")]
-    [InlineData("A B1")]
+    [InlineData("A B")]
     [InlineData("qwerty123")]
     public void Policy_AcceptsAnyUserChosenPasswordComposition(string password)
     {

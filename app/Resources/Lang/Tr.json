@@ -10,7 +10,6 @@
     "Loading": "Yükleniyor...",
     "Ready": "Hazır",
     "Error": "Hata",
-    "StartupFailed": "Uygulama başlatılamadı: {0}",
     "Success": "Başarılı",
     "Warning": "Uyarı",
     "Info": "Bilgi"
@@ -1296,7 +1295,7 @@
     "PermissionDenied": "Bir şirketi kalıcı olarak silme izniniz yok."
   },
   "CompanyEdit": {
-    "Name": "Ad",
+    "NameAr": "Ad (AR)",
     "NameEn": "Ad (EN)",
     "Tax": "Vergi / Sicil",
     "Email": "E-posta",
@@ -1333,6 +1332,7 @@
     "DecimalPlacesInvalid": "Ondalık basamaklar 0 ile 6 arasında bir sayı olmalıdır.",
     "FiscalDatesInvalid": "Her iki mali yıl tarihini de girin ve bitiş tarihinin başlangıç tarihinden önce olmadığından emin olun.",
     "SavedLocallyDbFailed": "Şirket bilgileri yerel olarak kaydedildi ancak veritabanı güncellenemedi.",
+    "Name": "Ad",
     "NameRequired": "Şirket adı gereklidir.",
     "Saved": "Şirket bilgileri kaydedildi."
   },
@@ -1651,7 +1651,7 @@
     "Columns": {
       "material_id": "Dahili kimlik",
       "code": "Malzeme No",
-      "name": "Malzeme adı",
+      "name_ar": "Malzeme adı",
       "name_en": "İngilizce ad"
     },
     "SkippedDuplicates": "Atlanan yinelenen satırlar"
@@ -2043,7 +2043,7 @@
     "CardNoRequired": "Depo numarası zorunludur.",
     "AutoNo": "Otomatik No",
     "Code": "Depo Kodu",
-    "Name": "Ad",
+    "Name": "Depo Adı",
     "NameLatin": "Latin Adı",
     "HasParent": "Üst depo",
     "Parent": "Üst depo",
@@ -2296,7 +2296,7 @@
       "lblCoaTemplate": "Hesap planı şablonu",
       "lblPage2Section": "Şirket temel verileri",
       "lblAuto21": "Ondalık basamak",
-      "lblCompanyName": "Şirket adı (yerel) *",
+      "lblCompanyNameAr": "Şirket adı (yerel) *",
       "lblAuto22": "Takvim türü",
       "lblAuto27": "Kullanıcı adı *",
       "lblTaxNumber": "Vergi numarası",
@@ -2703,7 +2703,7 @@
     "BranchName": "Şube Adı",
     "Title": "Müşteri ve Tedarikçi Kartı",
     "Code": "Kod",
-    "Name": "Ad",
+    "NameAr": "Yerel Ad",
     "NameEn": "İngilizce Ad",
     "Type": "Tür",
     "Customer": "Müşteri",
@@ -2735,7 +2735,7 @@
     "Title": "Maliyet Merkezi Kartı",
     "Code": "Kod",
     "ParentCode": "Üst Merkez",
-    "Name": "Ad",
+    "NameAr": "Yerel Ad",
     "NameEn": "İngilizce Ad",
     "Level": "Seviye",
     "Notes": "Notlar",
@@ -2747,7 +2747,7 @@
   "CurrencyCard": {
     "Title": "Para Birimi Kartı ve Kurlar",
     "Code": "Para Birimi Kodu",
-    "Name": "Ad",
+    "NameAr": "Yerel Ad",
     "NameEn": "İngilizce Ad",
     "Symbol": "Simge",
     "Fraction": "Alt Birim",
@@ -2759,7 +2759,7 @@
   "BankCard": {
     "Title": "Banka Kartı ve Hesabı",
     "Code": "Banka Kodu",
-    "Name": "Ad",
+    "Name": "Banka Adı",
     "AccountNo": "Hesap Numarası",
     "Iban": "IBAN",
     "Branch": "Şube",
@@ -2772,7 +2772,7 @@
   "SalesRepCard": {
     "Title": "Satış Temsilcisi Kartı",
     "Code": "Temsilci Kodu",
-    "Name": "Ad",
+    "Name": "Temsilci Adı",
     "Phone": "Telefon",
     "Commission": "Komisyon %",
     "Target": "Aylık Hedef",
@@ -3056,6 +3056,7 @@
     "Kind": "Tür",
     "Load": "Yükle",
     "Name": "Ad",
+    "NameAr": "Ad (Arapça)",
     "NewChild": "Yeni Alt Öğe",
     "NotFound": "Bu kodla kayıt bulunamadı.",
     "Notes": "Notlar",
@@ -3264,7 +3265,7 @@
     "Set.MaterialSpecs": "Malzeme Özellikleri",
     "Field.code": "Kod",
     "Field.name_en": "Ad (İngilizce)",
-    "Field.name": "Ad (Arapça)",
+    "Field.name_ar": "Ad (Arapça)",
     "Field.gl_account_code": "Genel Muhasebe Hesabı",
     "Field.kind": "Tür",
     "Field.settlement_bank_code": "Takas Bankası",
@@ -3713,7 +3714,7 @@
     "Title": "Fatura Tasarımcısı",
     "Kind": "Belge türü",
     "Designs": "Tasarımlar",
-    "Name": "Ad",
+    "Name": "Tasarım adı",
     "HeaderColor": "Başlık rengi (hex)",
     "ShowCompanyAddress": "Şirket adresi",
     "ShowParty": "Taraf bloğu",
@@ -3877,17 +3878,7 @@
     "TrialExpiredBody": "15 günlük deneme süresi sona erdi. Verileriniz korunuyor; program, lisans etkinleştirilene kadar salt görüntüleme modunda açılır.\n\nŞimdi lisans etkinleştirilsin mi?",
     "TrialStarted": "Deneme başlangıcı",
     "TrialEnds": "Deneme bitişi",
-    "ActivationRequest": "Özel paket iste",
-    "CustomPackage": "Özel modül paketi",
-    "CustomPackageHint": "Temel ERP modülleri otomatik olarak dahildir. Mevcut lisanslı modüller yükseltme isteklerinde korunur. Özel paket istemek için ek modülleri seçin. Tedarikçi ticari siparişi onaylar ve imzalı lisans oluşturur; lisans içe aktarılana kadar hiçbir modül etkinleştirilmez.",
-    "Module": {
-      "CRM": "CRM",
-      "HR": "İnsan kaynakları",
-      "MFG": "Üretim",
-      "POS": "Satış noktası",
-      "AI": "Yapay zeka desteği",
-      "ADV_RPT": "Gelişmiş raporlar"
-    },
+    "ActivationRequest": "Etkinleştirme isteği",
     "ActivationRequestAskOnline": "Etkinleştirme isteği şimdi sunucuya gönderilsin mi? Dosya olarak kaydetmek için Hayır'ı seçin.",
     "ActivationRequestSaved": "Etkinleştirme isteği kaydedildi. Dosyayı tedarikçinize gönderin; gelen etkinleştirme dosyasını içe aktarın.",
     "ActivationRequestSent": "Etkinleştirme tamamlandı.",
@@ -4070,7 +4061,7 @@
     "CheckRequired": "Kalite kontrolü gerekli (gelen)",
     "OutgoingRequired": "Giden denetim gerekli",
     "NameEn": "Ad (EN)",
-    "Name": "Ad",
+    "NameAr": "Ad (AR)",
     "TemplateIn": "Gelen Şablonu",
     "TemplateOut": "Giden Şablonu",
     "SaveParameter": "Parametreyi Kaydet",
@@ -4267,7 +4258,7 @@
     "StatusLine": "{0} kayit",
     "Code": "Kod",
     "NameEn": "Ad (Ingilizce)",
-    "Name": "Ad",
+    "NameAr": "Ad (Arapca)",
     "ParentDepartment": "Ust departman",
     "Manager": "Yonetici",
     "CostCenter": "Maliyet merkezi",
@@ -4457,7 +4448,7 @@
     "EnableConfirm": "{0} için vergi sistemi etkinleştirilsin mi? Yetki alanının başlangıç kuralları yüklenecek. Devam edilsin mi?",
     "SelectCountry": "Önce bir vergi yetki alanı seçin.",
     "Code": "Vergi kodu",
-    "Name": "Ad",
+    "Name": "Vergi adı",
     "Type": "Vergi türü",
     "Treatment": "Vergi uygulaması",
     "Rate": "Oran (%)",
@@ -5367,19 +5358,7 @@
     "RestorePriceOnUnitChange": "Birim değişiminde varsayılan fiyatı geri yükle",
     "ScalePriceOnUnitChange": "Birim değişiminde fiyatı faktörle çarp",
     "CompanySaveFailed": "Şirket seçenekleri kaydedilemedi.",
-    "ConfirmExitPrompt": "Programdan çıkılsın mı?",
-    "FontScope": {
-      "Application": "Tüm uygulama",
-      "GridCells": "Tablo satırları",
-      "GridHeaders": "Tablo başlıkları",
-      "Fields": "Giriş alanları",
-      "FieldLabels": "Alan etiketleri",
-      "Buttons": "Düğmeler",
-      "Menus": "Menüler",
-      "WindowTitles": "Pencere başlıkları",
-      "Ribbon": "Araç çubuğu ve şerit",
-      "StatusBar": "Durum çubuğu"
-    }
+    "ConfirmExitPrompt": "Programdan çıkılsın mı?"
   },
   "Print": {
     "Tel": "Tel",
@@ -5393,6 +5372,7 @@
     "Title": "POS Terminali Tanımı",
     "Code": "Kod",
     "Name": "Ad",
+    "NameAr": "Arapça ad",
     "Warehouse": "Depo",
     "CashAccount": "Kasa hesabı",
     "BankAccount": "Banka / kart hesabı",
@@ -5663,7 +5643,7 @@
     "Close": "Kapat",
     "Code": "Kod",
     "NameEn": "Ad (Ingilizce)",
-    "Name": "Ad",
+    "NameAr": "Ad (Arapca)",
     "Description": "Aciklama",
     "Active": "Etkin",
     "SystemTemplate": "Sistem sablonu",
@@ -5705,7 +5685,7 @@
     "Refresh": "Yenile",
     "Close": "Kapat",
     "Code": "Program kodu",
-    "Name": "Ad",
+    "Name": "Program adı",
     "Kind": "Program türü",
     "Basis": "Hesaplama esası",
     "Order": "Bileşik sırası",
@@ -5801,17 +5781,5 @@
     "Save": "Kapanışı kaydet",
     "Saved": "Kasa kapanışı kaydedildi."
   },
-  "LicenseBinding": "Lisans bağlama türü",
-  "CommandPalette": {
-    "Title": "Komutları ara",
-    "Placeholder": "Bir komut veya anahtar sözcük yazın...",
-    "Help": "Gezinmek için Yukarı ve Aşağı, açmak için Enter, kapatmak için Esc tuşlarını kullanın."
-  },
-  "QuickAccess.Customize": "Hızlı Erişimi Özelleştir",
-  "QuickAccess.Hint": "Komutları seçin ve sıralarını değiştirmek için okları kullanın.",
-  "QuickAccess.Up": "Yukarı taşı",
-  "QuickAccess.Down": "Aşağı taşı",
-  "Splash": {
-    "CheckingLanguageAlignment": "Dil ve görüntüleme yönü kontrol ediliyor..."
-  }
+  "LicenseBinding": "Lisans bağlama türü"
 }

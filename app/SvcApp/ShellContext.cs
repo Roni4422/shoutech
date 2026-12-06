@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
@@ -88,36 +88,6 @@ public static class ShellContext
             "DatabaseFingerprint", typeof(string), typeof(ShellContext),
             new PropertyMetadata(null));
 
-    public static readonly DependencyProperty CompanyDisplayNameProperty =
-        DependencyProperty.RegisterAttached(
-            "CompanyDisplayName", typeof(string), typeof(ShellContext),
-            new PropertyMetadata(null));
-
-    public static readonly DependencyProperty UserDisplayNameProperty =
-        DependencyProperty.RegisterAttached(
-            "UserDisplayName", typeof(string), typeof(ShellContext),
-            new PropertyMetadata(null));
-
-    public static readonly DependencyProperty ThemeNameProperty =
-        DependencyProperty.RegisterAttached(
-            "ThemeName", typeof(string), typeof(ShellContext),
-            new PropertyMetadata(null));
-
-    public static readonly DependencyProperty FlowDirectionProperty =
-        DependencyProperty.RegisterAttached(
-            "FlowDirection", typeof(FlowDirection), typeof(ShellContext),
-            new PropertyMetadata(FlowDirection.LeftToRight));
-
-    public static readonly DependencyProperty DateFormatProperty =
-        DependencyProperty.RegisterAttached(
-            "DateFormat", typeof(string), typeof(ShellContext),
-            new PropertyMetadata(null));
-
-    public static readonly DependencyProperty DecimalPlacesProperty =
-        DependencyProperty.RegisterAttached(
-            "DecimalPlaces", typeof(int), typeof(ShellContext),
-            new PropertyMetadata(2));
-
     public static string? GetCompanyCode(DependencyObject obj) =>
         (string?)obj.GetValue(CompanyCodeProperty);
 
@@ -160,42 +130,6 @@ public static class ShellContext
     public static void SetDatabaseFingerprint(DependencyObject obj, string? value) =>
         obj.SetValue(DatabaseFingerprintProperty, value);
 
-    public static string? GetCompanyDisplayName(DependencyObject obj) =>
-        (string?)obj.GetValue(CompanyDisplayNameProperty);
-
-    public static void SetCompanyDisplayName(DependencyObject obj, string? value) =>
-        obj.SetValue(CompanyDisplayNameProperty, value);
-
-    public static string? GetUserDisplayName(DependencyObject obj) =>
-        (string?)obj.GetValue(UserDisplayNameProperty);
-
-    public static void SetUserDisplayName(DependencyObject obj, string? value) =>
-        obj.SetValue(UserDisplayNameProperty, value);
-
-    public static string? GetThemeName(DependencyObject obj) =>
-        (string?)obj.GetValue(ThemeNameProperty);
-
-    public static void SetThemeName(DependencyObject obj, string? value) =>
-        obj.SetValue(ThemeNameProperty, value);
-
-    public static FlowDirection GetFlowDirection(DependencyObject obj) =>
-        (FlowDirection)obj.GetValue(FlowDirectionProperty);
-
-    public static void SetFlowDirection(DependencyObject obj, FlowDirection value) =>
-        obj.SetValue(FlowDirectionProperty, value);
-
-    public static string? GetDateFormat(DependencyObject obj) =>
-        (string?)obj.GetValue(DateFormatProperty);
-
-    public static void SetDateFormat(DependencyObject obj, string? value) =>
-        obj.SetValue(DateFormatProperty, value);
-
-    public static int GetDecimalPlaces(DependencyObject obj) =>
-        (int)obj.GetValue(DecimalPlacesProperty);
-
-    public static void SetDecimalPlaces(DependencyObject obj, int value) =>
-        obj.SetValue(DecimalPlacesProperty, value);
-
     // ================================================================
     //  Live snapshot — resolved fresh from the central holders on
     //  every read; never cached.
@@ -208,7 +142,22 @@ public static class ShellContext
     /// (the invoice-header RTL defect of 2026-12-01: Options switched
     /// the catalog to Arabic while direction still resolved the stale
     /// startup code and every window stayed LTR).</summary>
-    public static string LanguageCode => LangDirSv.GetEffectiveLanguageCode();
+    public static string LanguageCode
+    {
+        get
+        {
+            if (System.Windows.Application.Current is App)
+            {
+                var live = AppHost.Localization.GetCurrentLanguage();
+                if (!string.IsNullOrWhiteSpace(live))
+                    return live;
+            }
+
+            return string.IsNullOrWhiteSpace(App.CurrentLanguageCode)
+                ? UsrPref.Load().Lang
+                : App.CurrentLanguageCode;
+        }
+    }
 
     /// <summary>True when the current language is a right-to-left one.</summary>
     public static bool IsRtl => LangDirSv.IsRtl(LanguageCode);
@@ -295,22 +244,14 @@ public static class ShellContext
         if (window is null)
             return;
 
-        var activeLang = LanguageCode;
-        var mainWindow = System.Windows.Application.Current?.MainWindow;
-        if (mainWindow is not null && !ReferenceEquals(window, mainWindow) &&
-            mainWindow.FontFamily is not null)
-            window.FontFamily = mainWindow.FontFamily;
-
-        // Language is application-wide. Never let a stale attached stamp on
-        // the main window override the live localization catalog.
-        LangDirSv.ApplyToWindow(window, activeLang);
+        LangDirSv.ApplyToWindow(window, LanguageCode);
 
         // Startup windows (ComWin/LogWin) do not derive from BaseWin,
         // so BaseWin's alignment re-run never reaches them. The shell
         // context point is the one routine every window passes through
-        // at Loaded; run the central sense-and-flip + start-alignment pass
-        // so RTL geometry, popups, and text align right consistently.
-        LangDirSv.SenseAndFlipWindow(window, "ShellContext.ApplyToWindow");
+        // at Loaded; run the central start-alignment pass here too so
+        // Arabic text sticks to the right in startup windows exactly
+        // as it does in BaseWin windows.
         VisuId.ApplyTextAlignment(window);
 
         Stamp(window);
@@ -324,24 +265,19 @@ public static class ShellContext
             return;
 
         SetCompanyCode(window, CompanyCode);
-        SetCompanyDisplayName(window, CompanyDisplayName);
         SetLanguageCode(window, LanguageCode);
-        SetFlowDirection(window, window.FlowDirection);
-        SetThemeName(window, ThemeName);
         SetAccentKey(window, AccentKey);
         SetCurrencyCode(window, CurrencyCode);
-        SetDateFormat(window, DateFormat);
-        SetDecimalPlaces(window, DecimalPlaces);
         SetUserId(window, CurrentUserId);
-        SetUserDisplayName(window, CurrentUserName);
         SetDatabaseProvider(window, ActiveDatabaseProvider);
         SetDatabaseFingerprint(window, ActiveDatabaseFingerprint);
     }
 
     /// <summary>
     /// Refreshes the context stamps of every open window. Called centrally
-    /// when the language, alignment command, or accent changes so the
-    /// recorded context of already-open windows stays truthful.
+    /// when the language or the accent changes so the recorded context of
+    /// already-open windows stays truthful (their direction/theme are
+    /// updated by the dedicated live paths — see class remarks).
     /// </summary>
     public static void RestampAllOpenWindows()
     {
@@ -356,43 +292,11 @@ public static class ShellContext
         }
     }
 
-    /// <summary>
-    /// Synchronizes all open internal windows with the main shell window
-    /// (company, user, theme, accent, language, flow direction, currency,
-    /// date/decimal formats, and database identity).
-    /// </summary>
-    public static void SyncAllInternalWindowsWithMainWindow(Window? mainWindow = null)
-    {
-        var app = System.Windows.Application.Current;
-        if (app is null)
-            return;
-
-        var primary = mainWindow ?? app.MainWindow;
-        if (primary is not null)
-        {
-            try { Stamp(primary); }
-            catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "Main window stamp sync failed", ex); }
-        }
-
-        foreach (Window window in app.Windows)
-        {
-            if (primary is not null && ReferenceEquals(window, primary))
-                continue;
-
-            try { ApplyToWindow(window); }
-            catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "Internal window sync failed", ex); }
-        }
-    }
-
     /// <summary>One-line description of the context a window carries (diagnostics/audit).</summary>
     public static string Describe(Window window) =>
-        $"Company={GetCompanyCode(window)} ({GetCompanyDisplayName(window)}); " +
-        $"Lang={GetLanguageCode(window)}; Flow={GetFlowDirection(window)}; " +
-        $"Theme={GetThemeName(window)}; Accent={GetAccentKey(window)}; " +
-        $"Currency={GetCurrencyCode(window)}; Date={GetDateFormat(window)}; " +
-        $"Decimals={GetDecimalPlaces(window)}; " +
-        $"User={GetUserId(window)} ({GetUserDisplayName(window)}); " +
-        $"DbProvider={GetDatabaseProvider(window)}; " +
+        $"Company={GetCompanyCode(window)}; Lang={GetLanguageCode(window)}; " +
+        $"Accent={GetAccentKey(window)}; Currency={GetCurrencyCode(window)}; " +
+        $"User={GetUserId(window)}; DbProvider={GetDatabaseProvider(window)}; " +
         $"DbKey={GetDatabaseFingerprint(window)}";
 
     // ================================================================
@@ -410,20 +314,14 @@ public static class ShellContext
         try
         {
             if (System.Windows.Application.Current is App app)
-                app.Localization.LanguageChanged += (_, _) => SyncAllInternalWindowsWithMainWindow();
+                app.Localization.LanguageChanged += (_, _) => RestampAllOpenWindows();
         }
         catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "LanguageChanged subscription for context restamp failed", ex); }
 
         try
         {
-            AppHost.Visual.AccentChanged += (_, _) => SyncAllInternalWindowsWithMainWindow();
+            AppHost.Visual.AccentChanged += (_, _) => RestampAllOpenWindows();
         }
         catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "AccentChanged subscription for context restamp failed", ex); }
-
-        try
-        {
-            App.AlignmentCommanded += (_, _) => SyncAllInternalWindowsWithMainWindow();
-        }
-        catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "AlignmentCommanded subscription for context restamp failed", ex); }
     }
 }

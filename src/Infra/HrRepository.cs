@@ -47,7 +47,7 @@ public sealed class HrRepository : IHrRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name, parent_id, manager_employee_id, cost_center, is_active FROM hr_departments WHERE company_id = @company AND {NotDeleted} ORDER BY code");
+            $"SELECT id, code, name_en, name_ar, parent_id, manager_employee_id, cost_center, is_active FROM hr_departments WHERE company_id = @company AND {NotDeleted} ORDER BY code");
         Add(command, "@company", companyId.Trim());
         var result = new List<HrDepartment>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -55,7 +55,7 @@ public sealed class HrRepository : IHrRepository
             result.Add(new HrDepartment
             {
                 Id = ReadGuid(reader, 0), Code = ReadString(reader, 1) ?? string.Empty,
-                NameEn = ReadString(reader, 2) ?? string.Empty, Name = ReadString(reader, 3) ?? string.Empty,
+                NameEn = ReadString(reader, 2) ?? string.Empty, NameAr = ReadString(reader, 3) ?? string.Empty,
                 ParentId = ReadGuidOrNull(reader, 4), ManagerEmployeeId = ReadGuidOrNull(reader, 5),
                 CostCenter = ReadString(reader, 6), IsActive = ReadBool(reader, 7)
             });
@@ -80,7 +80,7 @@ public sealed class HrRepository : IHrRepository
                 new[]
                 {
                     ("code", (object)department.Code.Trim()), ("name_en", (object)department.NameEn.Trim()),
-                    ("name", (object)department.Name.Trim()),
+                    ("name_ar", (object)department.NameAr.Trim()),
                     ("parent_id", (object?)NullGuid(department.ParentId)),
                     ("manager_employee_id", (object?)NullGuid(department.ManagerEmployeeId)),
                     ("cost_center", (object?)NullIfBlank(department.CostCenter)),
@@ -119,7 +119,7 @@ public sealed class HrRepository : IHrRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name, department_id, description, is_active FROM hr_designations WHERE company_id = @company AND {NotDeleted} ORDER BY code");
+            $"SELECT id, code, name_en, name_ar, department_id, description, is_active FROM hr_designations WHERE company_id = @company AND {NotDeleted} ORDER BY code");
         Add(command, "@company", companyId.Trim());
         var result = new List<HrDesignation>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -127,7 +127,7 @@ public sealed class HrRepository : IHrRepository
             result.Add(new HrDesignation
             {
                 Id = ReadGuid(reader, 0), Code = ReadString(reader, 1) ?? string.Empty,
-                NameEn = ReadString(reader, 2) ?? string.Empty, Name = ReadString(reader, 3) ?? string.Empty,
+                NameEn = ReadString(reader, 2) ?? string.Empty, NameAr = ReadString(reader, 3) ?? string.Empty,
                 DepartmentId = ReadGuidOrNull(reader, 4), Description = ReadString(reader, 5),
                 IsActive = ReadBool(reader, 6)
             });
@@ -152,7 +152,7 @@ public sealed class HrRepository : IHrRepository
                 new[]
                 {
                     ("code", (object)designation.Code.Trim()), ("name_en", (object)designation.NameEn.Trim()),
-                    ("name", (object)designation.Name.Trim()),
+                    ("name_ar", (object)designation.NameAr.Trim()),
                     ("department_id", (object?)NullGuid(designation.DepartmentId)),
                     ("description", (object?)NullIfBlank(designation.Description)),
                     ("is_active", Bool(designation.IsActive))
@@ -186,7 +186,7 @@ public sealed class HrRepository : IHrRepository
     // ==================================================================
 
     private const string EmployeeSelect = """
-        SELECT e.id, e.employee_code, e.first_name, e.middle_name, e.last_name, e.name,
+        SELECT e.id, e.employee_code, e.first_name, e.middle_name, e.last_name, e.name_ar,
                e.gender, e.date_of_birth, e.national_id, e.passport_no, e.social_insurance_no,
                e.tax_id, e.phone, e.mobile, e.personal_email, e.work_email, e.address_present,
                e.address_permanent, e.emergency_contact_name, e.emergency_contact_phone,
@@ -335,7 +335,7 @@ public sealed class HrRepository : IHrRepository
                     ("first_name", (object)employee.FirstName.Trim()),
                     ("middle_name", (object?)NullIfBlank(employee.MiddleName)),
                     ("last_name", (object?)NullIfBlank(employee.LastName)),
-                    ("name", (object?)NullIfBlank(employee.Name)),
+                    ("name_ar", (object?)NullIfBlank(employee.NameAr)),
                     ("gender", (object?)NullIfBlank(employee.Gender)),
                     ("date_of_birth", (object?)NullIfBlank(employee.DateOfBirth)),
                     ("national_id", (object?)NullIfBlank(employee.NationalId)),
@@ -399,7 +399,7 @@ public sealed class HrRepository : IHrRepository
     {
         Id = ReadGuid(reader, 0), EmployeeCode = ReadString(reader, 1) ?? string.Empty,
         FirstName = ReadString(reader, 2) ?? string.Empty, MiddleName = ReadString(reader, 3),
-        LastName = ReadString(reader, 4), Name = ReadString(reader, 5),
+        LastName = ReadString(reader, 4), NameAr = ReadString(reader, 5),
         Gender = ReadString(reader, 6), DateOfBirth = ReadString(reader, 7),
         NationalId = ReadString(reader, 8), PassportNo = ReadString(reader, 9),
         SocialInsuranceNo = ReadString(reader, 10), TaxId = ReadString(reader, 11),
@@ -528,7 +528,7 @@ public sealed class HrRepository : IHrRepository
     private async Task<List<HrLeaveType>> LoadLeaveTypesAsync(DbConnection connection, DbTransaction? transaction, string companyId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT id, code, name_en, name, annual_days, is_paid, is_carry_forward, max_carry_forward, is_active FROM hr_leave_types WHERE company_id = @company AND {NotDeleted} ORDER BY code");
+            $"SELECT id, code, name_en, name_ar, annual_days, is_paid, is_carry_forward, max_carry_forward, is_active FROM hr_leave_types WHERE company_id = @company AND {NotDeleted} ORDER BY code");
         Add(command, "@company", companyId.Trim());
         var result = new List<HrLeaveType>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -536,7 +536,7 @@ public sealed class HrRepository : IHrRepository
             result.Add(new HrLeaveType
             {
                 Id = ReadGuid(reader, 0), Code = ReadString(reader, 1) ?? string.Empty,
-                NameEn = ReadString(reader, 2) ?? string.Empty, Name = ReadString(reader, 3) ?? string.Empty,
+                NameEn = ReadString(reader, 2) ?? string.Empty, NameAr = ReadString(reader, 3) ?? string.Empty,
                 AnnualDays = ReadDecimal(reader, 4), IsPaid = ReadBool(reader, 5),
                 IsCarryForward = ReadBool(reader, 6), MaxCarryForward = ReadDecimal(reader, 7),
                 IsActive = ReadBool(reader, 8)
@@ -564,7 +564,7 @@ public sealed class HrRepository : IHrRepository
             })
             {
                 await using var insert = CreateCommand(connection, transaction, $"""
-                    INSERT INTO hr_leave_types (id, company_id, code, name_en, name, annual_days, is_paid, is_carry_forward, max_carry_forward, is_active, is_deleted, created_by)
+                    INSERT INTO hr_leave_types (id, company_id, code, name_en, name_ar, annual_days, is_paid, is_carry_forward, max_carry_forward, is_active, is_deleted, created_by)
                     VALUES (@id, @company, @code, @name, @name, @days, @paid, {BoolFalse}, 0, {BoolTrue}, {BoolFalse}, @actor)
                     """);
                 Add(insert, "@id", FormatGuid(Guid.NewGuid()));
@@ -604,7 +604,7 @@ public sealed class HrRepository : IHrRepository
                 new[]
                 {
                     ("code", (object?)leaveType.Code.Trim()), ("name_en", (object)leaveType.NameEn.Trim()),
-                    ("name", (object)leaveType.Name.Trim()), ("annual_days", (object)leaveType.AnnualDays),
+                    ("name_ar", (object)leaveType.NameAr.Trim()), ("annual_days", (object)leaveType.AnnualDays),
                     ("is_paid", Bool(leaveType.IsPaid)), ("is_carry_forward", Bool(leaveType.IsCarryForward)),
                     ("max_carry_forward", (object)leaveType.MaxCarryForward), ("is_active", Bool(leaveType.IsActive))
                 }, cancellationToken).ConfigureAwait(false);
@@ -917,7 +917,7 @@ public sealed class HrRepository : IHrRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await EnsureComponentsAsync(connection, null, companyId, "system", cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name, kind, default_calc_type, default_amount, default_percent, default_formula, default_slab_table_id, is_active FROM hr_salary_components WHERE company_id = @company AND {NotDeleted} ORDER BY kind, code");
+            $"SELECT id, code, name_en, name_ar, kind, default_calc_type, default_amount, default_percent, default_formula, default_slab_table_id, is_active FROM hr_salary_components WHERE company_id = @company AND {NotDeleted} ORDER BY kind, code");
         Add(command, "@company", companyId.Trim());
         var result = new List<HrSalaryComponent>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -925,7 +925,7 @@ public sealed class HrRepository : IHrRepository
             result.Add(new HrSalaryComponent
             {
                 Id = ReadGuid(reader, 0), Code = ReadString(reader, 1) ?? string.Empty,
-                NameEn = ReadString(reader, 2) ?? string.Empty, Name = ReadString(reader, 3) ?? string.Empty,
+                NameEn = ReadString(reader, 2) ?? string.Empty, NameAr = ReadString(reader, 3) ?? string.Empty,
                 Kind = ReadString(reader, 4) ?? HrComponentKinds.Earning,
                 DefaultCalcType = ReadString(reader, 5) ?? HrCalcTypes.Fixed,
                 DefaultAmount = ReadDecimal(reader, 6), DefaultPercent = ReadDecimal(reader, 7),
@@ -958,7 +958,7 @@ public sealed class HrRepository : IHrRepository
             })
             {
                 await using var insert = CreateCommand(connection, transaction, $"""
-                    INSERT INTO hr_salary_components (id, company_id, code, name_en, name, kind, default_calc_type, default_amount, default_percent, is_active, is_deleted, created_by)
+                    INSERT INTO hr_salary_components (id, company_id, code, name_en, name_ar, kind, default_calc_type, default_amount, default_percent, is_active, is_deleted, created_by)
                     VALUES (@id, @company, @code, @name, @name, @kind, @calc, 0, 0, {BoolTrue}, {BoolFalse}, @actor)
                     """);
                 Add(insert, "@id", FormatGuid(Guid.NewGuid()));
@@ -999,7 +999,7 @@ public sealed class HrRepository : IHrRepository
                 new[]
                 {
                     ("code", (object?)component.Code.Trim()), ("name_en", (object)component.NameEn.Trim()),
-                    ("name", (object)component.Name.Trim()), ("kind", (object)component.Kind.Trim()),
+                    ("name_ar", (object)component.NameAr.Trim()), ("kind", (object)component.Kind.Trim()),
                     ("default_calc_type", (object)component.DefaultCalcType.Trim()),
                     ("default_amount", (object)component.DefaultAmount), ("default_percent", (object)component.DefaultPercent),
                     ("default_formula", (object?)NullIfBlank(component.DefaultFormula)),
@@ -1031,7 +1031,7 @@ public sealed class HrRepository : IHrRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name, applies_to, is_active FROM hr_salary_structures WHERE company_id = @company AND {NotDeleted} ORDER BY code");
+            $"SELECT id, code, name_en, name_ar, applies_to, is_active FROM hr_salary_structures WHERE company_id = @company AND {NotDeleted} ORDER BY code");
         Add(command, "@company", companyId.Trim());
         var result = new List<HrSalaryStructure>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
@@ -1040,7 +1040,7 @@ public sealed class HrRepository : IHrRepository
                 result.Add(new HrSalaryStructure
                 {
                     Id = ReadGuid(reader, 0), Code = ReadString(reader, 1) ?? string.Empty,
-                    NameEn = ReadString(reader, 2) ?? string.Empty, Name = ReadString(reader, 3) ?? string.Empty,
+                    NameEn = ReadString(reader, 2) ?? string.Empty, NameAr = ReadString(reader, 3) ?? string.Empty,
                     AppliesTo = ReadString(reader, 4) ?? "Employee", IsActive = ReadBool(reader, 5)
                 });
         }
@@ -1095,7 +1095,7 @@ public sealed class HrRepository : IHrRepository
                 new[]
                 {
                     ("code", (object?)structure.Code.Trim()), ("name_en", (object)structure.NameEn.Trim()),
-                    ("name", (object)structure.Name.Trim()), ("applies_to", (object)structure.AppliesTo.Trim()),
+                    ("name_ar", (object)structure.NameAr.Trim()), ("applies_to", (object)structure.AppliesTo.Trim()),
                     ("is_active", Bool(structure.IsActive))
                 }, cancellationToken).ConfigureAwait(false);
             await ExecAsync(connection, transaction,
@@ -1341,7 +1341,7 @@ public sealed class HrRepository : IHrRepository
     {
         var result = new List<HrTaxSlabTable>();
         await using (var command = CreateCommand(connection, transaction,
-            $"SELECT id, code, name_en, name, is_active FROM hr_tax_slab_tables WHERE company_id = @company AND {NotDeleted} ORDER BY code"))
+            $"SELECT id, code, name_en, name_ar, is_active FROM hr_tax_slab_tables WHERE company_id = @company AND {NotDeleted} ORDER BY code"))
         {
             Add(command, "@company", companyId.Trim());
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1349,7 +1349,7 @@ public sealed class HrRepository : IHrRepository
                 result.Add(new HrTaxSlabTable
                 {
                     Id = ReadGuid(reader, 0), Code = ReadString(reader, 1) ?? string.Empty,
-                    NameEn = ReadString(reader, 2) ?? string.Empty, Name = ReadString(reader, 3) ?? string.Empty,
+                    NameEn = ReadString(reader, 2) ?? string.Empty, NameAr = ReadString(reader, 3) ?? string.Empty,
                     IsActive = ReadBool(reader, 4)
                 });
         }
@@ -1392,7 +1392,7 @@ public sealed class HrRepository : IHrRepository
                 new[]
                 {
                     ("code", (object?)table.Code.Trim()), ("name_en", (object)table.NameEn.Trim()),
-                    ("name", (object)table.Name.Trim()), ("is_active", Bool(table.IsActive))
+                    ("name_ar", (object)table.NameAr.Trim()), ("is_active", Bool(table.IsActive))
                 }, cancellationToken).ConfigureAwait(false);
             await ExecAsync(connection, transaction,
                 "DELETE FROM hr_tax_slab_bands WHERE slab_table_id = @table",

@@ -48,7 +48,7 @@ public sealed class QualityService
         ArgumentNullException.ThrowIfNull(parameter);
         if (string.IsNullOrWhiteSpace(parameter.Code))
             throw new InvalidOperationException("Parameter code is required.");
-        if (string.IsNullOrWhiteSpace(parameter.NameEn) && string.IsNullOrWhiteSpace(parameter.Name))
+        if (string.IsNullOrWhiteSpace(parameter.NameEn) && string.IsNullOrWhiteSpace(parameter.NameAr))
             throw new InvalidOperationException("Parameter name is required.");
         if (!QualityParamTypes.All.Contains(parameter.ParamType))
             throw new InvalidOperationException($"Unknown parameter type '{parameter.ParamType}'.");

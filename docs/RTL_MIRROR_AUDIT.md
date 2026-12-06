@@ -449,22 +449,6 @@ Completion pass (feat/rtl-complete, base reduce 4eafea21):
 Runtime visual proof of mirroring is Windows-owed — it has NOT
 been run; nothing in this document claims it.
 
-## Single language source and startup sizing pass 2026-12-05
-
-The active language is now resolved through one ordered contract:
-1. The live localization catalog language (the strings currently displayed).
-2. The application language command/current-language state during bootstrap.
-3. At startup, an explicitly selected user language (UsrPref.Lang when LangSet is true).
-4. If the user has not selected a language, AppCfgSvc.Languages.Default.
-5. English when none is available or the configured value is unsupported.
-
-The company metadata field Company.DefaultLanguage is not the global UI language. Language resource JSON files provide translated text only; they do not independently set RTL/LTR. The first-run language picker now preselects the configured default, and ribbon language changes persist LangSet=true so the application default cannot overwrite a later user choice. ShellContext.LanguageCode, LangDirSv.ApplyToWindow, and the RTL sense pass now use the same resolver. A stale language stamp on the main window no longer overrides the live catalog when another window opens. Language changes apply immediately when already on the UI dispatcher; cross-thread changes are dispatched to it.
-
-Regression tests cover source precedence and culture-code normalization. This proves resolver behavior, not visual RTL correctness; Windows runtime screenshots and control-by-control verification remain required.
-
-The startup single-line field token now matches the application-wide 22px standard. Startup window dimensions are centralized: company selection 660x380, login 520x380 (340 when the username row is hidden), language selection 560x360, and splash 680x384. These are source-level geometry changes; verify them at 100%, 125%, 150% and 200% DPI on Windows before calling the startup experience proven.
-
-
 ## Direction/alignment conflict pass 2026-12-04
 
 Owner defect (2026-12-04 screenshots and clarifications): most
@@ -540,29 +524,3 @@ no geometry token changed); `tools/audit_window_context.py` exit 0
 with 124 window classes, 0 window-level pins, 1 justified
 control-level pin, and 0 language-switch direction problems.
 Runtime Arabic/English visual proof remains Windows-owed.
-
-Legacy preference migration note: older ribbon language switches saved a non-default Lang value without setting LangSet. UsrPref.Normalize now promotes such a value to an explicit choice, and RibbonNav sets LangSet for all new switches.
-
-
-## Owner UI alignment contract — 2026-12-05
-
-The current acceptance rule supersedes older numeric-alignment notes in this historical audit:
-
-- Arabic is whole-window RTL; English and other LTR languages remain LTR. All labels, fields, captions, menus and ordinary text align to the reading-start edge (visual right in Arabic), including Latin codes typed into fields.
-- Numeric values are centered **only inside DataGrid cells**, including the inline TextBox editor. Grid headers and all non-grid labels/fields remain reading-start aligned. The central `VisuDataGridNumericCellStyle` is the required numeric style.
-- Main and secondary caption chrome remain physically LTR regardless of content direction: title on the visual left; minimize, maximize/restore and close controls on the visual right. The main shell's caption cluster is ordered left-to-right as title then controls.
-- The main-shell Quick Access strip is opt-in and hidden on first run. Its hidden Grid row is explicitly zero-height; only an explicit `ShowToolBar` preference expands it. The Ribbon Quick Access Toolbar remains collapsed and the Ribbon starts minimized.
-- Form-field spacing is normalized centrally to 2px by BaseWin; this is a form-layout rule, not a change to the separate 4px design-token scale used by cards and other surfaces.
-- Ribbon navigation tabs remain text-only. The existing tab header template binds the localized header as text and does not add an icon slot.
-
-The RTL audit now checks these shell/caption, quick-access, numeric-editor and 2px spacing contracts in addition to the existing window-pin census. Static checks do not replace Windows visual acceptance at 100/125/150/200% DPI, keyboard navigation, Snap Layouts and multi-monitor layouts.
-
-## Invoice header fit hardening — 2026-12-05
-
-The invoice grid header strip now gives the localized F3 quick-search caption an explicit measured column, a 128px minimum caption width, and no-wrap/no-trimming behavior. The strip reserves enough width for the caption and 220px search field, preventing the F3 label from being silently clipped in Arabic.
-
-The currency/equivalence compound field now reserves a 212px minimum layout width and separate minimum widths for the currency lookup, equivalence label, and equivalence input. The equivalence caption is no-wrap and right-aligned. This prevents the label from being painted over the exchange-rate field when the invoice header is constrained.
-
-The RTL audit now checks these invoice-specific layout invariants and verifies that quantity, unit price, discount percentage and tax rate use NumericTextCol, while line total and margin use VisuDataGridNumericCellStyle. The numeric style itself continues to center both the cell content and its inline editor. The all-files pin census is not a substitute for this semantic column check.
-
-Static audit and Windows visual verification of these changes are pending the next CI run. Runtime confirmation must include Arabic and English at 100%, 125%, 150% and 200% DPI, plus a narrow invoice window.

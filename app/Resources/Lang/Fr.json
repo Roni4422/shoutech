@@ -10,7 +10,6 @@
     "Loading": "Chargement...",
     "Ready": "Prêt",
     "Error": "Erreur",
-    "StartupFailed": "L’application n’a pas pu démarrer : {0}",
     "Success": "Succès",
     "Warning": "Avertissement",
     "Info": "Information"
@@ -1278,7 +1277,7 @@
     "UnsupportedProvider": "Fournisseur de base de données non pris en charge."
   },
   "CompanyEdit": {
-    "Name": "Nom",
+    "NameAr": "Nom (AR)",
     "NameEn": "Nom (EN)",
     "Tax": "Taxe / RC",
     "Email": "E-mail",
@@ -1315,6 +1314,7 @@
     "DecimalPlacesInvalid": "Les décimales doivent être un nombre de 0 à 6.",
     "FiscalDatesInvalid": "Saisissez les deux dates de l'exercice et vérifiez que la date de fin n'est pas antérieure à la date de début.",
     "SavedLocallyDbFailed": "Les données de la société ont été enregistrées localement, mais la base de données n'a pas pu être mise à jour.",
+    "Name": "Nom",
     "NameRequired": "Le nom de la société est requis.",
     "Saved": "Détails de la société enregistrés."
   },
@@ -1633,7 +1633,7 @@
     "Columns": {
       "material_id": "ID interne",
       "code": "N° article",
-      "name": "Nom de l’article",
+      "name_ar": "Nom de l’article",
       "name_en": "Nom anglais"
     },
     "SkippedDuplicates": "Doublons ignorés"
@@ -2043,7 +2043,7 @@
     "CardNoRequired": "Le numéro d'entrepôt est obligatoire.",
     "AutoNo": "N° auto",
     "Code": "Code entrepôt",
-    "Name": "Nom",
+    "Name": "Nom de l'entrepôt",
     "NameLatin": "Nom latin",
     "HasParent": "Entrepôt parent",
     "Parent": "Parent",
@@ -2296,7 +2296,7 @@
       "lblCoaTemplate": "Modèle de plan comptable",
       "lblPage2Section": "Données de la société",
       "lblAuto21": "Décimales",
-      "lblCompanyName": "Nom de la société (local) *",
+      "lblCompanyNameAr": "Nom de la société (local) *",
       "lblAuto22": "Type de calendrier",
       "lblAuto27": "Nom d’utilisateur *",
       "lblTaxNumber": "Numéro fiscal",
@@ -2703,7 +2703,7 @@
     "BranchName": "Nom de la succursale",
     "Title": "Fiche Client et Fournisseur",
     "Code": "Code",
-    "Name": "Nom",
+    "NameAr": "Nom Local",
     "NameEn": "Nom Anglais",
     "Type": "Type",
     "Customer": "Client",
@@ -2735,7 +2735,7 @@
     "Title": "Fiche Centre de Coût",
     "Code": "Code",
     "ParentCode": "Centre Parent",
-    "Name": "Nom",
+    "NameAr": "Nom Local",
     "NameEn": "Nom Anglais",
     "Level": "Niveau",
     "Notes": "Notes",
@@ -2747,7 +2747,7 @@
   "CurrencyCard": {
     "Title": "Fiche Devise et Taux",
     "Code": "Code Devise",
-    "Name": "Nom",
+    "NameAr": "Nom Local",
     "NameEn": "Nom Anglais",
     "Symbol": "Symbole",
     "Fraction": "Unité Fractionnaire",
@@ -2759,7 +2759,7 @@
   "BankCard": {
     "Title": "Fiche Banque et Compte",
     "Code": "Code Banque",
-    "Name": "Nom",
+    "Name": "Nom de la Banque",
     "AccountNo": "Numéro de Compte",
     "Iban": "IBAN",
     "Branch": "Agence",
@@ -2772,7 +2772,7 @@
   "SalesRepCard": {
     "Title": "Fiche Représentant Commercial",
     "Code": "Code Représentant",
-    "Name": "Nom",
+    "Name": "Nom du Représentant",
     "Phone": "Téléphone",
     "Commission": "Commission %",
     "Target": "Objectif Mensuel",
@@ -3056,6 +3056,7 @@
     "Kind": "Type",
     "Load": "Charger",
     "Name": "Nom",
+    "NameAr": "Nom (arabe)",
     "NewChild": "Nouvel enfant",
     "NotFound": "Aucun enregistrement trouvé avec ce code.",
     "Notes": "Remarques",
@@ -3264,7 +3265,7 @@
     "Set.MaterialSpecs": "Spécifications des articles",
     "Field.code": "Code",
     "Field.name_en": "Nom (anglais)",
-    "Field.name": "Nom (arabe)",
+    "Field.name_ar": "Nom (arabe)",
     "Field.gl_account_code": "Compte comptable",
     "Field.kind": "Type",
     "Field.settlement_bank_code": "Banque de règlement",
@@ -3713,7 +3714,7 @@
     "Title": "Concepteur de factures",
     "Kind": "Type de document",
     "Designs": "Designs",
-    "Name": "Nom",
+    "Name": "Nom du design",
     "HeaderColor": "Couleur d'en-tête (hex)",
     "ShowCompanyAddress": "Adresse de la société",
     "ShowParty": "Bloc partie",
@@ -3877,17 +3878,7 @@
     "TrialExpiredBody": "La période d'essai de 15 jours est terminée. Vos données sont conservées ; le programme s'ouvre en lecture seule jusqu'à l'activation d'une licence.\n\nActiver une licence maintenant ?",
     "TrialStarted": "Début de l'essai",
     "TrialEnds": "Fin de l'essai",
-    "ActivationRequest": "Demander un pack personnalisé",
-    "CustomPackage": "Pack de modules personnalisé",
-    "CustomPackageHint": "Les modules ERP de base sont inclus automatiquement. Les modules déjà sous licence restent inclus dans les demandes de mise à niveau. Sélectionnez les modules complémentaires pour demander un pack personnalisé. Le fournisseur confirme la commande commerciale et émet une licence signée ; aucun module n'est activé avant l'importation de cette licence.",
-    "Module": {
-      "CRM": "CRM",
-      "HR": "Ressources humaines",
-      "MFG": "Fabrication",
-      "POS": "Point de vente",
-      "AI": "Assistance IA",
-      "ADV_RPT": "Rapports avancés"
-    },
+    "ActivationRequest": "Demande d'activation",
     "ActivationRequestAskOnline": "Envoyer la demande d'activation au serveur maintenant ? Choisissez Non pour l'enregistrer comme fichier.",
     "ActivationRequestSaved": "Demande d'activation enregistrée. Envoyez le fichier à votre fournisseur, puis importez le fichier d'activation reçu.",
     "ActivationRequestSent": "Activation terminée.",
@@ -4070,7 +4061,7 @@
     "CheckRequired": "Contrôle qualité requis (entrant)",
     "OutgoingRequired": "Inspection sortante requise",
     "NameEn": "Nom (EN)",
-    "Name": "Nom",
+    "NameAr": "Nom (AR)",
     "TemplateIn": "Modèle entrant",
     "TemplateOut": "Modèle sortant",
     "SaveParameter": "Enregistrer le paramètre",
@@ -4267,7 +4258,7 @@
     "StatusLine": "{0} enregistrement(s)",
     "Code": "Code",
     "NameEn": "Nom (anglais)",
-    "Name": "Nom",
+    "NameAr": "Nom (arabe)",
     "ParentDepartment": "Departement parent",
     "Manager": "Manager",
     "CostCenter": "Centre de cout",
@@ -4457,7 +4448,7 @@
     "EnableConfirm": "Activer le système fiscal de {0} ? Les règles de base de cette juridiction seront chargées. Continuer ?",
     "SelectCountry": "Sélectionnez d'abord une juridiction fiscale.",
     "Code": "Code taxe",
-    "Name": "Nom",
+    "Name": "Nom de la taxe",
     "Type": "Type de taxe",
     "Treatment": "Traitement fiscal",
     "Rate": "Taux (%)",
@@ -5367,19 +5358,7 @@
     "RestorePriceOnUnitChange": "Restaurer le prix par défaut au changement d'unité",
     "ScalePriceOnUnitChange": "Multiplier le prix par le facteur au changement d'unité",
     "CompanySaveFailed": "Impossible d'enregistrer les options de la société.",
-    "ConfirmExitPrompt": "Quitter le programme ?",
-    "FontScope": {
-      "Application": "Toute l’application",
-      "GridCells": "Lignes des tableaux",
-      "GridHeaders": "En-têtes des tableaux",
-      "Fields": "Champs de saisie",
-      "FieldLabels": "Libellés des champs",
-      "Buttons": "Boutons",
-      "Menus": "Menus",
-      "WindowTitles": "Titres des fenêtres",
-      "Ribbon": "Barre d’outils et ruban",
-      "StatusBar": "Barre d’état"
-    }
+    "ConfirmExitPrompt": "Quitter le programme ?"
   },
   "Print": {
     "Tel": "Tél",
@@ -5393,6 +5372,7 @@
     "Title": "Définition du terminal de caisse",
     "Code": "Code",
     "Name": "Nom",
+    "NameAr": "Nom arabe",
     "Warehouse": "Entrepôt",
     "CashAccount": "Compte de caisse",
     "BankAccount": "Compte banque / cartes",
@@ -5663,7 +5643,7 @@
     "Close": "Fermer",
     "Code": "Code",
     "NameEn": "Nom (anglais)",
-    "Name": "Nom",
+    "NameAr": "Nom (arabe)",
     "Description": "Description",
     "Active": "Actif",
     "SystemTemplate": "Modele systeme",
@@ -5705,7 +5685,7 @@
     "Refresh": "Actualiser",
     "Close": "Fermer",
     "Code": "Code du programme",
-    "Name": "Nom",
+    "Name": "Nom du programme",
     "Kind": "Type de programme",
     "Basis": "Base de calcul",
     "Order": "Ordre de composition",
@@ -5801,17 +5781,5 @@
     "Save": "Enregistrer la clôture",
     "Saved": "Clôture de caisse enregistrée."
   },
-  "LicenseBinding": "Mode de liaison",
-  "CommandPalette": {
-    "Title": "Rechercher des commandes",
-    "Placeholder": "Saisissez une commande ou un mot-clé...",
-    "Help": "Utilisez Haut et Bas pour naviguer, Entrée pour ouvrir et Échap pour fermer."
-  },
-  "QuickAccess.Customize": "Personnaliser l’accès rapide",
-  "QuickAccess.Hint": "Sélectionnez les commandes et utilisez les flèches pour modifier leur ordre.",
-  "QuickAccess.Up": "Monter",
-  "QuickAccess.Down": "Descendre",
-  "Splash": {
-    "CheckingLanguageAlignment": "Vérification de la langue et du sens d'affichage..."
-  }
+  "LicenseBinding": "Mode de liaison"
 }
