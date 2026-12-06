@@ -73,6 +73,8 @@ ALLOW = {
     ("MWin.xaml", 'HorizontalAlignment="Right"'): "caption cluster in LeftToRight titlebar chrome",
     ("MWin.xaml", 'HorizontalAlignment="Left"'): "title text in LeftToRight titlebar chrome",
     ("MWin.xaml", 'TextAlignment="Left"'): "title text alignment in LeftToRight titlebar chrome",
+    ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
+    ("DashVw.xaml", 'HorizontalAlignment="Left"'): "fixed dashboard canvas stays physically anchored while its clipped viewport follows resize direction",
     # Toggle knob: an RTL DataTrigger in the same template mirrors
     # alignment, margin and travel direction.
     ("WhsWin.xaml", 'HorizontalAlignment="Left"'): "knob mirrored by RTL trigger",
@@ -564,6 +566,10 @@ def classify_pin(path, lines, i, line):
         return "calculator numeric display"
     if name in ("F2WinUi.cs", "RptBase.cs"):
         return "central FlowAlign implementation"
+    if name == "DashVw.xaml" and 'FlowDirection="LeftToRight"' in line:
+        return "digital clock digits keep chronological order"
+    if name == "DashVw.xaml" and 'x:Name="DashboardCanvas"' in line and 'HorizontalAlignment="Left"' in line:
+        return "fixed dashboard physical canvas anchor"
     if name in ("MWin.xaml", "MWin.xaml.cs"):
         return "caption cluster / recycle-bin coordinate canvas"
     if "PART_" in window or "SortArrow" in window or "Knob" in window \
