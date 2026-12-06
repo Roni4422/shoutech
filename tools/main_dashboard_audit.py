@@ -72,11 +72,14 @@ if root is not None:
     for name in ("ClockHours", "ClockMinutes", "ClockSeconds"):
         check(f"split-flap clock component {name}",
               all(any(node.attrib.get(x_ns) == f"{name}{part}" for node in root.iter())
-                  for part in ("Top", "Bottom", "Flap", "Projection")) and
+                  for part in ("Top", "Bottom", "Flap", "Scale")) and
               f"AnimateFlipCard({name}Top" in code)
-    check("clock uses hinged 3D upper-flap rotation",
-          "PlaneProjection.RotationXProperty" in code and
-          "To = -90" in code and "ClockHoursBottomProjection" in xaml and "AnimateClockDigit" not in code)
+    check("clock uses native WPF two-stage flap transition",
+          "ScaleTransform.ScaleYProperty" in code and
+          "To = 0" in code and "ClockHoursBottomScale" in xaml and
+          'RenderTransformOrigin="0.5,1"' in xaml and
+          'RenderTransformOrigin="0.5,0"' in xaml and
+          "PlaneProjection" not in xaml + code)
     check("clock date remains visible",
           any(node.attrib.get(x_ns) == "ClockDate" for node in root.iter()))
 
@@ -133,7 +136,7 @@ check("report shortcut choices persist per company and user",
       "AppState.CurrentCompanyCode" in code and
       "AppState.CurrentUser?.Username" in code)
 check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
-check("clock digits use a split-flap hinge transition", "AnimateFlipCard" in code and "PlaneProjection.RotationXProperty" in code and "CubicEase" in code and "AnimateClockDigit" not in code)
+check("clock digits use a split-flap hinge transition", "AnimateFlipCard" in code and "ScaleTransform.ScaleYProperty" in code and "CubicEase" in code and "AnimateClockDigit" not in code)
 check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
 check("ten insight categories persist per company/user",
       len(re.findall(r'Dashboard\.Fact\.\{key\}', code)) >= 1 and
