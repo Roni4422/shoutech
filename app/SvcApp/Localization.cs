@@ -36,6 +36,9 @@ public static class LangDirSv
         public static FlowDirection GetFlowDirection(string? languageCode)
             => IsRtl(languageCode) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
+        public static TextAlignment GetFieldLabelTextAlignment()
+            => TextAlignment.Right;
+
         public static void ApplyCulture(string languageCode)
         {
             var normalized = NormalizeLanguageCode(languageCode);
@@ -92,6 +95,7 @@ public static class LangDirSv
 			var contentAlignment = isRtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
 
 			SetAlignmentResource(app.Resources, "FieldTextAlignment", alignment);
+			SetAlignmentResource(app.Resources, "FormLabelTextAlignment", GetFieldLabelTextAlignment());
 			SetAlignmentResource(app.Resources, "GridHeaderTextAlignment", alignment);
 			SetAlignmentResource(app.Resources, "GridCellTextAlignment", alignment);
 			// Content alignment for controls that place content rather
