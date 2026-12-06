@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
 using System.Linq;
+using ShouTech.App.Localization;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
@@ -481,9 +482,22 @@ internal static class AccRepo
     {
         if (account is null) return string.Empty;
         var isArabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
-        var name = isArabic
-            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
-            : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
+        string? name;
+        if (isArabic && !string.IsNullOrWhiteSpace(account.Name) && account.Name.Any(ch => ch >= '\\u0600' && ch <= '\\u06FF'))
+        {
+            name = account.Name;
+        }
+        else if (isArabic)
+        {
+            var localized = Loc.Get($"CoaWin.AccountNames.{account.Code}", string.Empty);
+            name = !string.IsNullOrWhiteSpace(localized)
+                ? localized
+                : (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn);
+        }
+        else
+        {
+            name = !string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name;
+        }
         name = name?.Trim() ?? string.Empty;
         return string.IsNullOrWhiteSpace(name)
             ? account.Code.Trim()
