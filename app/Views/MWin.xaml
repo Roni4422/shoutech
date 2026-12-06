@@ -96,7 +96,7 @@
             SnapsToDevicePixels="True">
         <Grid Background="{DynamicResource ShellUnifiedLightBrush}">
             <Grid.RowDefinitions>
-                <RowDefinition Height="36"/>
+                <RowDefinition Height="40"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition x:Name="QuickAccessRow" Height="0"/>
                 <RowDefinition Height="*"/>
@@ -111,7 +111,7 @@
                     Margin="0"
                     Padding="0">
                 <Grid x:Name="WindowChromeBar"
-                      Height="36"
+                      Height="40"
                       FlowDirection="LeftToRight"
                       HorizontalAlignment="Stretch"
                       Background="{DynamicResource ChromeBackgroundBrush}"
