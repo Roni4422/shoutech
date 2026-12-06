@@ -552,9 +552,11 @@ internal static class AccRepo
     public static string FormatAccountDisplay(AccRec account)
     {
         ArgumentNullException.ThrowIfNull(account);
-        var isArabic = string.Equals(Localization.GetEffectiveLanguageCode(), "ar", StringComparison.OrdinalIgnoreCase);
+        var isArabic = string.Equals(LangDirSv.GetEffectiveLanguageCode(), "ar", StringComparison.OrdinalIgnoreCase);
         var name = isArabic
-            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
+            ? AppHost.Localization.GetString(
+                $"CoaWin.AccountNames.{account.Code}", "ar",
+                !string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
             : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
         return string.IsNullOrWhiteSpace(name) ? account.Code : $"{account.Code} - {name.Trim()}";
     }
