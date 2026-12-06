@@ -5912,6 +5912,21 @@
     "Program4": "A company can use its selected SQLite or PostgreSQL provider; database conversion is handled by the separate StDbConv utility.",
     "Program5": "The dashboard provides eight customizable report shortcuts saved separately for each company and user.",
     "Program6": "Arabic uses right-to-left layout, while English, French and Turkish use left-to-right layout.",
-    "Program7": "Window layouts and dashboard report choices are saved separately for each company and user."
+    "Program7": "Window layouts and dashboard report choices are saved separately for each company and user.",
+    "FactsSettingsTitle": "Show information about",
+    "FactsSettingsTip": "Customize daily insights",
+    "FactFinance": "Finance and accounting",
+    "FactMarkets": "Stock markets",
+    "FactStandards": "International standards",
+    "FactProgram": "ShouTech program",
+    "MarketsTitle": "STOCK MARKETS",
+    "StandardsTitle": "INTERNATIONAL STANDARDS",
+    "Standard1": "IAS 1 sets the overall requirements for presenting financial statements, including their structure and minimum content.",
+    "Standard2": "IAS 2 requires inventory to be measured at the lower of cost and net realizable value.",
+    "Standard3": "IFRS 15 establishes a five-step model for recognizing revenue from customer contracts.",
+    "Standard4": "IFRS 16 generally brings lessee lease assets and liabilities onto the balance sheet.",
+    "Standard5": "IAS 7 classifies cash flows into operating, investing and financing activities.",
+    "Standard6": "IFRS 9 includes an expected-credit-loss model for relevant financial assets.",
+    "Standard7": "IAS 21 addresses the effects of changes in foreign exchange rates."
   }
 }
