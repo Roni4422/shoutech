@@ -2319,6 +2319,7 @@
     "PaymentCash": "نقداً",
     "PaymentCredit": "آجل",
     "PaymentChecks": "شيكات",
+    "CreditRequiresParty": "يجب تحديد عميل صحيح قبل حفظ فاتورة البيع الآجل.",
     "ReceiptNo": "رقم الإيصال",
     "Reference": "المرجع",
     "Branch": "الفرع",
