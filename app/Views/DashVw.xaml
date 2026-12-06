@@ -49,13 +49,25 @@
                             <StackPanel>
                                 <TextBlock x:Name="FactsSettingsTitle" Text="Show information about" FontSize="11"
                                            FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,7"/>
-                                <CheckBox x:Name="FactFinanceCheck" Content="Finance and accounting" Margin="2,3"
+                                <CheckBox x:Name="FactFinanceCheck" Content="Finance" Margin="2,3"
                                           Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
-                                <CheckBox x:Name="FactMarketsCheck" Content="Stock markets" Margin="2,3"
+                                <CheckBox x:Name="FactMarketsCheck" Content="Markets" Margin="2,3"
                                           Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
-                                <CheckBox x:Name="FactStandardsCheck" Content="International standards" Margin="2,3"
+                                <CheckBox x:Name="FactStandardsCheck" Content="Standards" Margin="2,3"
                                           Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
-                                <CheckBox x:Name="FactProgramCheck" Content="ShouTech program" Margin="2,3"
+                                <CheckBox x:Name="FactExcelCheck" Content="Excel" Margin="2,3"
+                                          Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
+                                <CheckBox x:Name="FactReportsCheck" Content="Reports" Margin="2,3"
+                                          Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
+                                <CheckBox x:Name="FactAnalysisCheck" Content="Analysis" Margin="2,3"
+                                          Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
+                                <CheckBox x:Name="FactCostCheck" Content="Cost" Margin="2,3"
+                                          Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
+                                <CheckBox x:Name="FactInventoryCheck" Content="Inventory" Margin="2,3"
+                                          Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
+                                <CheckBox x:Name="FactAuditCheck" Content="Audit" Margin="2,3"
+                                          Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
+                                <CheckBox x:Name="FactProgramCheck" Content="Program" Margin="2,3"
                                           Checked="FactFilterChanged" Unchecked="FactFilterChanged"/>
                             </StackPanel>
                         </Border>
