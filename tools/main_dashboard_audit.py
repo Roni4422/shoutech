@@ -17,7 +17,7 @@ LANGS = ("En", "Ar", "Fr", "Tr")
 REQUIRED = [
     "ClockCaption", "FactsHeader", "FactsDisclaimer", "ReportsHeader",
     "OpenReport", "FinancialTitle", "MarketTitle", "MarketsTitle", "StandardsTitle", "ProgramTitle",
-    "FactsSettingsTitle", "FactsSettingsTip", "FactFinance", "FactMarkets",
+    "FactsSettingsTitle", "FactsSettingsTip", "ReportsSettingsTitle", "ReportsSettingsTip", "FactFinance", "FactMarkets",
     "FactStandards", "FactExcel", "FactReports", "FactAnalysis", "FactCost",
     "FactInventory", "FactAudit", "FactProgram", "ExcelTitle", "ReportsTitle",
     "AnalysisTitle", "CostTitle", "InventoryTitle", "AuditTitle", "Excel1",
@@ -60,7 +60,7 @@ if root is not None:
           'ItemsControl x:Name="ReportsList"' in xaml and
           'Text="{Binding Title}"' in xaml and "OpenReportShortcut" in code, str(len(report_items)))
     check("report panel has no combo boxes or open buttons",
-          "ReportSlot" not in xaml and "OpenReportClick" not in xaml)
+          xaml.count('<ComboBox x:Name="ReportSlot') == 8 and "OpenReportClick" not in xaml)
     check("dashboard clock and insights occupy physical left column",
           '<Grid Grid.Column="0" Margin="0,0,8,0"' in xaml)
     check("dashboard report shortcuts occupy physical right column",
@@ -116,6 +116,11 @@ check("report opening uses the central report router", "RptNav.TryHandle(key, ow
 check("report shortcuts are localized and use the central router",
       "DefaultReportKeys" in code and "Loc.Get(key, key)" in code and
       "RptNav.TryHandle(key, owner)" in code)
+check("report shortcut choices persist per company and user",
+      "WinPref.LoadValue(PreferenceScope()" in code and
+      "WinPref.SaveValue(" in code and
+      "AppState.CurrentCompanyCode" in code and
+      "AppState.CurrentUser?.Username" in code)
 check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
 check("clock digits use a subtle flip transition", "AnimateClockDigit" in code and "DoubleAnimation" in code and "QuadraticEase" in code)
 check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
