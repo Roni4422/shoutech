@@ -77,7 +77,7 @@ public sealed class WindowChromeMetricsT
         var starts = new[] { AppContext.BaseDirectory, Environment.CurrentDirectory };
         foreach (var start in starts)
         {
-            var directory = new DirectoryInfo(start);
+            DirectoryInfo? directory = new DirectoryInfo(start);
             while (directory is not null)
             {
                 if (File.Exists(Path.Combine(directory.FullName, "ShouTech.ERP.csproj")) &&

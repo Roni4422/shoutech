@@ -52,7 +52,7 @@ namespace ShouTech.App.Services
         private static void ApplyChromeSymbolFontFamily()
         {
             if (_chromeSymbolFontFamilyResolved ||
-                Application.Current is not { } application)
+                System.Windows.Application.Current is not { } application)
                 return;
 
             var fontFamily = "Segoe MDL2 Assets";
