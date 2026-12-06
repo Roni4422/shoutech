@@ -574,13 +574,11 @@ internal static class AccRepo
             if (preferred is not null)
                 return preferred;
 
-            var localized = new[]
-            {
-                AppHost.Localization.GetString(resourceKey, "ar", aliases.FirstOrDefault() ?? preferredCode),
-                AppHost.Localization.GetString("POS.Cash", "ar", "Cash"),
-                AppHost.Localization.GetString("Invoice.PaymentCash", "ar", "Cash"),
-                AppHost.Localization.GetString("Banks.Title", "ar", "Bank")
-            };
+            var localizedKeys = string.Equals(preferredCode, "131", StringComparison.OrdinalIgnoreCase)
+                ? new[] { resourceKey, "POS.Cash", "Invoice.PaymentCash", "CoaWin.AccountNames.13" }
+                : new[] { resourceKey, "Banks.Title" };
+            var localized = localizedKeys.Select(key =>
+                AppHost.Localization.GetString(key, "ar", aliases.FirstOrDefault() ?? preferredCode));
             var terms = aliases.Concat(localized)
                 .Where(term => !string.IsNullOrWhiteSpace(term))
                 .Select(LookupSearch.Normalize)
