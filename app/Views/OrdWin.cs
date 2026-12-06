@@ -436,6 +436,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.BilledText), 80, readOnly: true));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.ReservedText), 80, readOnly: true));
 
+        _grid.PreparingCellForEdit += AttachMaterialSuggestions;
         _grid.CellEditEnding += (_, e) =>
         {
             if (e.Row.Item is OrderLineVm line
