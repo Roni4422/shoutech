@@ -12,7 +12,8 @@
     "Error": "Erreur",
     "Success": "Succès",
     "Warning": "Avertissement",
-    "Info": "Information"
+    "Info": "Information",
+    "StartupFailed": "L’application n’a pas pu démarrer : {0}"
   },
   "Menu": {
     "HR": "Ressources humaines",
@@ -1634,7 +1635,8 @@
       "material_id": "ID interne",
       "code": "N° article",
       "name_ar": "Nom de l’article",
-      "name_en": "Nom anglais"
+      "name_en": "Nom anglais",
+      "name": "Nom de l’article"
     },
     "SkippedDuplicates": "Doublons ignorés"
   },
@@ -2324,7 +2326,8 @@
       "lblPgPassword": "Mot de passe PostgreSQL *",
       "lblPgPasswordHint": "Le mot de passe choisi lors de l'installation de PostgreSQL. Vous seul le connaissez.",
       "lblPgBundledHint": "Le mot de passe du PostgreSQL intégré est défini par les employés de ShouTech lors de l'activation. Vous n'avez pas à le saisir.",
-      "EnableAutoBackup": "Activer la sauvegarde automatique"
+      "EnableAutoBackup": "Activer la sauvegarde automatique",
+      "lblCompanyName": "Nom de la société (local) *"
     },
     "Buttons": {
       "Next": "Suivant",
@@ -2729,7 +2732,8 @@
     "Statement": "Relevé de Compte",
     "Saved": "Fiche enregistrée avec succès",
     "ChildrenNotLoaded": "Les contacts, adresses et succursales sont encore en cours de chargement. Attendez, puis enregistrez à nouveau.",
-    "Deleted": "Fiche supprimée"
+    "Deleted": "Fiche supprimée",
+    "Name": "Nom"
   },
   "CostCenter": {
     "Title": "Fiche Centre de Coût",
@@ -2742,7 +2746,8 @@
     "Debit": "Total Débit",
     "Credit": "Total Crédit",
     "Balance": "Solde",
-    "Saved": "Centre de coût enregistré avec succès"
+    "Saved": "Centre de coût enregistré avec succès",
+    "Name": "Nom"
   },
   "CurrencyCard": {
     "Title": "Fiche Devise et Taux",
@@ -2754,7 +2759,8 @@
     "Rate": "Taux de Change",
     "MinRate": "Taux Minimum",
     "MaxRate": "Taux Maximum",
-    "Saved": "Données de devise enregistrées avec succès"
+    "Saved": "Données de devise enregistrées avec succès",
+    "Name": "Nom"
   },
   "BankCard": {
     "Title": "Fiche Banque et Compte",
@@ -3306,7 +3312,8 @@
     "Field.attr_key": "Attribut",
     "Field.attr_value": "Valeur",
     "Field.attr_group": "Groupe d'attributs",
-    "Field.sort_order": "Ordre de tri"
+    "Field.sort_order": "Ordre de tri",
+    "Field.name": "Nom (arabe)"
   },
   "Installments": {
     "Title": "Échéanciers",
@@ -3886,7 +3893,17 @@
     "UnlicensedMessage": "Ce programme n'est pas licencié. Choisissez Licence pour l'activer, ou continuez avec l'essai de 15 jours.",
     "TrialExpiredMessage": "La période d'essai est terminée. Vos données sont préservées. Choisissez Licence pour activer le programme.",
     "ContinueTrial": "Continuer l'essai",
-    "Activate": "Licence"
+    "Activate": "Licence",
+    "CustomPackage": "Pack de modules personnalisé",
+    "CustomPackageHint": "Les modules ERP de base sont inclus automatiquement. Les modules déjà sous licence restent inclus dans les demandes de mise à niveau. Sélectionnez les modules complémentaires pour demander un pack personnalisé. Le fournisseur confirme la commande commerciale et émet une licence signée ; aucun module n'est activé avant l'importation de cette licence.",
+    "Module": {
+      "CRM": "CRM",
+      "HR": "Ressources humaines",
+      "MFG": "Fabrication",
+      "POS": "Point de vente",
+      "AI": "Assistance IA",
+      "ADV_RPT": "Rapports avancés"
+    }
   },
   "Addons": {
     "Title": "Modules complémentaires",
@@ -4107,7 +4124,8 @@
       "AcceptedQty": "Qté acceptée",
       "RejectedQty": "Qté rejetée",
       "RejectRate": "% rejet"
-    }
+    },
+    "Name": "Nom"
   },
   "Crm": {
     "Leads": "Prospects CRM",
@@ -4433,7 +4451,8 @@
       "Employee": "Employe",
       "Year": "Annee",
       "Month": "Mois"
-    }
+    },
+    "Name": "Nom"
   },
   "TaxSetup": {
     "Title": "Configuration fiscale",
@@ -5358,7 +5377,19 @@
     "RestorePriceOnUnitChange": "Restaurer le prix par défaut au changement d'unité",
     "ScalePriceOnUnitChange": "Multiplier le prix par le facteur au changement d'unité",
     "CompanySaveFailed": "Impossible d'enregistrer les options de la société.",
-    "ConfirmExitPrompt": "Quitter le programme ?"
+    "ConfirmExitPrompt": "Quitter le programme ?",
+    "FontScope": {
+      "Application": "Toute l’application",
+      "GridCells": "Lignes des tableaux",
+      "GridHeaders": "En-têtes des tableaux",
+      "Fields": "Champs de saisie",
+      "FieldLabels": "Libellés des champs",
+      "Buttons": "Boutons",
+      "Menus": "Menus",
+      "WindowTitles": "Titres des fenêtres",
+      "Ribbon": "Barre d’outils et ruban",
+      "StatusBar": "Barre d’état"
+    }
   },
   "Print": {
     "Tel": "Tél",
@@ -5674,7 +5705,8 @@
     "Search": "Rechercher",
     "GrantsCount": "{0} autorisations · {1} utilisateurs",
     "AccessDenied": "Vous n'avez pas l'autorisation de gerer les modeles d'autorisations.",
-    "NewTemplate": "Nouveau modele"
+    "NewTemplate": "Nouveau modele",
+    "Name": "Nom"
   },
   "TaxProg": {
     "Title": "Programmes fiscaux",
@@ -5847,5 +5879,17 @@
     "Audit1": "Une piste d’audit fiable consigne l’utilisateur, l’horodatage, les valeurs modifiées et le motif de chaque changement important.",
     "ReportsSettingsTitle": "Personnaliser les raccourcis des rapports",
     "ReportsSettingsTip": "Choisissez les rapports affichés sur le tableau de bord"
+  },
+  "CommandPalette": {
+    "Title": "Rechercher des commandes",
+    "Placeholder": "Saisissez une commande ou un mot-clé...",
+    "Help": "Utilisez Haut et Bas pour naviguer, Entrée pour ouvrir et Échap pour fermer."
+  },
+  "QuickAccess.Customize": "Personnaliser l’accès rapide",
+  "QuickAccess.Hint": "Sélectionnez les commandes et utilisez les flèches pour modifier leur ordre.",
+  "QuickAccess.Up": "Monter",
+  "QuickAccess.Down": "Descendre",
+  "Splash": {
+    "CheckingLanguageAlignment": "Vérification de la langue et du sens d'affichage..."
   }
 }
