@@ -399,14 +399,19 @@ namespace ShouTech.App.Views
             {
                 Canvas.SetLeft(RecycleBinCornerButton, left);
                 Canvas.SetTop(RecycleBinCornerButton, top);
-            }
-            else
-            {
-                PositionRecycleBinAtDefault();
+                ClampRecycleBinPosition();
+                UpdateRecycleBinVisibility();
+                return;
             }
 
-            ClampRecycleBinPosition();
-            UpdateRecycleBinVisibility();
+            Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Loaded,
+                new Action(() =>
+                {
+                    PositionRecycleBinAtDefault();
+                    ClampRecycleBinPosition();
+                    UpdateRecycleBinVisibility();
+                }));
         }
 
         private void PositionRecycleBinAtDefault()
