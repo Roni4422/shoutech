@@ -178,7 +178,9 @@ namespace ShouTech.App.Views.Modules
         private void RefreshClock()
         {
             var now = DateTime.Now;
-            ClockTime.Text = AppFormat.FormatTime(now);
+            ClockHours.Text = now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture);
+            ClockMinutes.Text = now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture);
+            ClockSeconds.Text = now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture);
             ClockDate.Text = AppFormat.FormatDate(now);
             if (_shownDate != DateTime.Today)
                 RefreshDailyFacts();
