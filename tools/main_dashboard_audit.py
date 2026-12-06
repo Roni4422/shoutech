@@ -62,11 +62,14 @@ if root is not None:
     for name in ("ClockHours", "ClockMinutes", "ClockSeconds", "ClockDate"):
         check(f"flip clock component {name}", any(node.attrib.get(x_ns) == name for node in root.iter()))
 
-    check("three daily insight cards use a three-column panel",
-          'UniformGrid Columns="3"' in xaml)
-    check("main layout reserves three quarters for insights and one quarter for reports",
-          'ColumnDefinition Width="3*"' in xaml and
-          'ColumnDefinition Width="1*"' in xaml)
+    check("three daily insight cards stack vertically",
+          '<ItemsControl.ItemTemplate>' in xaml and
+          '<StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>' in xaml)
+    check("main layout preserves exact 25:50:25 dashboard proportions",
+          xaml.count('ColumnDefinition Width="1*"') == 2 and
+          'ColumnDefinition Width="2*"' in xaml)
+    check("dashboard clips content at the window bounds during resize",
+          'ClipToBounds="True"' in xaml)
     check("physical dashboard columns remain stable in RTL and LTR",
           'Grid Margin="18" FlowDirection="LeftToRight"' in xaml and
           xaml.count('FlowDirection="{DynamicResource AppFlowDirection}"') >= 3)
