@@ -218,7 +218,7 @@ public sealed class HelpWin : BaseWin
 
         if (TopicSectionAliases.TryGetValue(topicKey, out var target))
             return sections.FirstOrDefault(section =>
-                string.Equals(section, target, StringComparison.OrdinalIgnoreCase));
+                section.Contains(target, StringComparison.OrdinalIgnoreCase));
 
         return null;
     }
