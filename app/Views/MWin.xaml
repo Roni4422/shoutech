@@ -938,6 +938,9 @@
                         Height="130"
                         Canvas.Left="24"
                         Canvas.Bottom="6"
+                        MouseLeftButtonDown="RecycleBin_MouseLeftButtonDown"
+                        MouseMove="RecycleBin_MouseMove"
+                        MouseLeftButtonUp="RecycleBin_MouseLeftButtonUp"
                         Click="OnRecycleBinClick">
                     <Grid Width="120" Height="130">
                         <Image Width="130"
