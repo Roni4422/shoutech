@@ -49,6 +49,41 @@ public sealed class InvPostCorrectnessTests
     private const string CompanyCode = "IP5";
 
     [Fact]
+    public async Task CashAndBankDefaults_ResolveActivePostableChartAccounts()
+    {
+        using var db = await SeededAsync();
+
+        var cash = AccRepo.ResolveCashAccount();
+        var bank = AccRepo.ResolveBankAccount();
+
+        Assert.NotNull(cash);
+        Assert.NotNull(bank);
+        Assert.Equal("131", cash!.Code);
+        Assert.Equal("132", bank!.Code);
+        Assert.StartsWith("131 - ", AccRepo.FormatAccountDisplay(cash), StringComparison.Ordinal);
+        Assert.StartsWith("132 - ", AccRepo.FormatAccountDisplay(bank), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ChecksSalesInvoice_PostsToResolvedBankAccount()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-CHECKS", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 100m,
+            method: InvPaymentMethod.Checks);
+        doc.PartyAccountName = InvDoc.DefaultBankAccountName();
+
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var entry = SingleEntry(db, "SAL", doc.DocId);
+        Assert.Equal(100m, entry.Lines.Where(line => line.Code == "132").Sum(line => line.Debit));
+        Assert.Equal(0m, entry.Lines.Where(line => line.Code == "131").Sum(line => line.Debit));
+        Assert.Equal(entry.Lines.Sum(line => line.Debit), entry.Lines.Sum(line => line.Credit));
+    }
+
+    [Fact]
     public async Task DocSchema_ValidatesEachCompanyDatabaseIndependently()
     {
         using var validDb = await SeededAsync();
