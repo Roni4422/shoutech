@@ -399,7 +399,8 @@ namespace ShouTech.App.Views
             {
                 Canvas.SetLeft(RecycleBinCornerButton, left);
                 Canvas.SetTop(RecycleBinCornerButton, top);
-                ClampRecycleBinPosition();
+                if (ClampRecycleBinPosition())
+                    SaveRecycleBinPosition();
                 UpdateRecycleBinVisibility();
                 return;
             }
