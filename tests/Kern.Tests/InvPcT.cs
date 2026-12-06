@@ -813,7 +813,8 @@ public sealed class InvPostCorrectnessTests
         using var db = await SeededAsync();
         var beforeStock = StockQty(db);
         var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
-            qty: 2m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 2m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Cash);
         InvRepo.SaveDraft(doc);
 
         Assert.Throws<InvalidOperationException>(
@@ -834,7 +835,8 @@ public sealed class InvPostCorrectnessTests
     {
         using var db = await SeededAsync();
         var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
-            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Cash);
         doc.Lines[0].WarehouseName = "Line Warehouse";
         InvRepo.SaveDraft(doc);
 
@@ -891,7 +893,8 @@ public sealed class InvPostCorrectnessTests
     {
         using var db = await SeededAsync();
         var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
-            qty: 1m, price: 25m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 1m, price: 25m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Cash);
         doc.DocNo = string.Empty;
 
         InvRepo.SaveDraft(doc);
@@ -1121,6 +1124,7 @@ public sealed class InvPostCorrectnessTests
         var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, "CUST-1",
             qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 100m,
             method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
@@ -1444,6 +1448,7 @@ public sealed class InvPostCorrectnessTests
         var first = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
             qty: 5m, price: 20m, taxRate: 0m, discount: 0m, extra: 0m, paid: 100m,
             method: InvPaymentMethod.Cash);
+        first.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(first);
         InvRepo.Post(first.DocId, first.Kind, Actor);
 
@@ -1482,11 +1487,13 @@ public sealed class InvPostCorrectnessTests
         var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
             qty: 5m, price: 40m, taxRate: 0m, discount: 0m, extra: 0m, paid: 120m,
             method: InvPaymentMethod.Cash);
+        original.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(original);
         InvRepo.Post(original.DocId, original.Kind, Actor);
 
         // Return total 80, of which 30 is handed back in cash.
         var creditNote = BuildReturn(original, party, qty: 2m, refund: 30m, InvPaymentMethod.Cash);
+        creditNote.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(creditNote);
         InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
 
