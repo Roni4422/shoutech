@@ -744,13 +744,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         var pick = CoaWin.ShowPicker(this, text);
         if (pick is not null)
-            field.Text = pick.DisplayName;
+            field.Text = $"{pick.Code} - {pick.DisplayName}";
     }
 
     private static string AccountDisplayName(AccRepo.AccRec account)
-        => string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
-            : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
+        => AccRepo.FormatAccountDisplay(account);
 
     private void OnPaymentMethodChanged()
     {
@@ -3049,6 +3047,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.SalesRepName = doc.SalesRepName;
         _doc.CostCenter = doc.CostCenter;
         _doc.PartyAccountName = doc.PartyAccountName;
+        if (_doc.PaymentMethod == InvPaymentMethod.Credit && _doc.PartyId is > 0)
+            _doc.PartyAccountName = _doc.PartyName;
+        else if (_doc.PaymentMethod == InvPaymentMethod.Cash
+            && string.Equals(_doc.PartyAccountName, "Cash Account", StringComparison.OrdinalIgnoreCase))
+            _doc.PartyAccountName = InvDoc.DefaultCashAccountName();
+        else if (_doc.PaymentMethod == InvPaymentMethod.Checks
+            && string.Equals(_doc.PartyAccountName, "Bank Account", StringComparison.OrdinalIgnoreCase))
+            _doc.PartyAccountName = InvDoc.DefaultBankAccountName();
         _doc.GoodsAccountName = string.IsNullOrWhiteSpace(doc.GoodsAccountName)
             ? InvDoc.DefaultGoodsAccountName(doc.Kind)
             : doc.GoodsAccountName;
