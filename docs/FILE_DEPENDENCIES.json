@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "227619bed9287e2927939fd184465ef2d5c88aae",
+  "generated_from_commit": "92653371c37e36d562b48b33937e3f3972573fc9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2215,10 +2215,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 202688,
-      "lines": 4408,
-      "sha256": "a339123c317822451b2cf855b21d6540543441618d8489b01579a914ff6c77ac",
-      "git_blob": "a2b2104e7e8018aa56512abc0fad390d3a1fb23b",
+      "bytes": 202737,
+      "lines": 4409,
+      "sha256": "acdca3737857a51bd7dd38f1b2c4344c96e24be047df49d2347b842e03a76fd0",
+      "git_blob": "53d116a9e60871925930ba162ff0b7305ee217bd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
