@@ -365,7 +365,7 @@ public abstract class BaseWin : Window
     protected static readonly Thickness FormFieldMargin = new(0);
 
     /// <summary>Margin of a side label inside a form grid: labels sit tight against their fields.</summary>
-    protected static readonly Thickness FormLabelMargin = new(0);
+    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 1);
 
     /// <summary>
     /// Creates the one shared column grid of a form: <paramref name="pairs"/>
