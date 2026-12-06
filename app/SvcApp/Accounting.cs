@@ -504,6 +504,7 @@ internal static class AccRepo
             : $"{account.Code.Trim()} - {name}";
     }
 
+    // Settlement defaults remain company-scoped and use the chart window localization rules.
     /// <summary>Resolves the company cash account, preferring template code 131.</summary>
     public static string ResolveCashAccount()
         => ResolveSettlementAccount("131",
