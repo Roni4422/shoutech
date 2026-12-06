@@ -360,12 +360,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _ = new LookupSuggest<AccRepo.AccRec>(
             _txtPartyAccount,
             SearchAccountsAsync,
-            account => $"{AccountDisplayName(account)}  |  {account.Code}",
+            AccountDisplayName,
             account => _txtPartyAccount.Text = AccountDisplayName(account));
         _ = new LookupSuggest<AccRepo.AccRec>(
             _txtGoodsAccount,
             SearchAccountsAsync,
-            account => $"{AccountDisplayName(account)}  |  {account.Code}",
+            AccountDisplayName,
             account => _txtGoodsAccount.Text = AccountDisplayName(account));
 
         _ = new LookupSuggest<CardStore.LookupRec>(
