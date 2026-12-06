@@ -39,37 +39,37 @@
                                Opacity="0.78"
                                Margin="0,0,0,8"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" FlowDirection="LeftToRight">
-                        <Border Background="#101820" BorderBrush="#536170" BorderThickness="1"
+                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1"
                                 CornerRadius="8" Padding="12,9" Width="82">
                             <Grid>
                                 <TextBlock x:Name="ClockHours" Text="00" FontFamily="Consolas"
-                                           FontSize="42" FontWeight="Bold" Foreground="#F4F7FB"
+                                           FontSize="42" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Border Height="1" Background="#667789" VerticalAlignment="Center" Opacity="0.8"/>
+                                <Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center" Opacity="0.8"/>
                             </Grid>
                         </Border>
                         <TextBlock Text=":" FontFamily="Consolas" FontSize="38" FontWeight="Bold"
                                    Foreground="{DynamicResource ShellRibbonForegroundBrush}"
                                    VerticalAlignment="Center" Margin="4,0"/>
-                        <Border Background="#101820" BorderBrush="#536170" BorderThickness="1"
+                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1"
                                 CornerRadius="8" Padding="12,9" Width="82">
                             <Grid>
                                 <TextBlock x:Name="ClockMinutes" Text="00" FontFamily="Consolas"
-                                           FontSize="42" FontWeight="Bold" Foreground="#F4F7FB"
+                                           FontSize="42" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Border Height="1" Background="#667789" VerticalAlignment="Center" Opacity="0.8"/>
+                                <Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center" Opacity="0.8"/>
                             </Grid>
                         </Border>
                         <TextBlock Text=":" FontFamily="Consolas" FontSize="38" FontWeight="Bold"
                                    Foreground="{DynamicResource ShellRibbonForegroundBrush}"
                                    VerticalAlignment="Center" Margin="4,0"/>
-                        <Border Background="#101820" BorderBrush="#536170" BorderThickness="1"
+                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1"
                                 CornerRadius="8" Padding="12,9" Width="82">
                             <Grid>
                                 <TextBlock x:Name="ClockSeconds" Text="00" FontFamily="Consolas"
-                                           FontSize="42" FontWeight="Bold" Foreground="#F4F7FB"
+                                           FontSize="42" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Border Height="1" Background="#667789" VerticalAlignment="Center" Opacity="0.8"/>
+                                <Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center" Opacity="0.8"/>
                             </Grid>
                         </Border>
                     </StackPanel>
