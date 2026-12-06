@@ -121,6 +121,23 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task CreditSalesInvoice_PartyNameIsNotResolvedAsSettlementAccount()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-CREDIT-PARTY-NAME", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Credit);
+        doc.PartyAccountName = party.NameEn;
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var entry = SingleEntry(db, "SAL", doc.DocId);
+        Assert.Contains(entry.Lines, line => line.Code == "1201" && line.Debit == 100m);
+        Assert.DoesNotContain(entry.Lines, line => line.Code == "131" && line.Debit > 0m);
+    }
+
+    [Fact]
     public async Task SupplierInvoice_ExternalReferenceIsUniquePerCompanyAndSupplier()
     {
         using var db = await SeededAsync();
