@@ -18,6 +18,13 @@ using ShouTech.Domain;
 namespace ShouTech.App.Services
 {
     /// <summary>
+    /// Marks a secondary window that uses the native Windows non-client title bar.
+    /// </summary>
+    public interface INativeWindowChrome
+    {
+    }
+
+    /// <summary>
     /// Central ShouTech ERP visual identity and window manager.
     ///
     /// Normal ShouTech windows:
@@ -493,7 +500,7 @@ namespace ShouTech.App.Services
              * central visual properties and keep their own template.
              */
 
-            if (window is RibbonWindow)
+            if (window is RibbonWindow || window is INativeWindowChrome)
             {
                 ApplyShellVisualProperties(window);
                 return;
@@ -1059,7 +1066,8 @@ namespace ShouTech.App.Services
             window.StateChanged += Window_StateChanged;
             window.PreviewKeyDown += Window_PreviewKeyDown;
 
-            AttachChromeCommands(window);
+            if (window is not INativeWindowChrome)
+                AttachChromeCommands(window);
         }
 
         /// <summary>
