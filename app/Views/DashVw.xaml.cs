@@ -70,6 +70,7 @@ namespace ShouTech.App.Views.Modules
         private double _canvasOffsetX;
         private double _canvasOffsetY;
         private bool _fixedCanvasInitialized;
+        private bool _clockInitialized;
 
         public DashVw()
         {
@@ -376,12 +377,17 @@ namespace ShouTech.App.Views.Modules
         private void RefreshClock()
         {
             var now = DateTime.Now;
+            var animate = _clockInitialized;
             AnimateFlipCard(ClockHoursTop, ClockHoursBottom, ClockHoursFlap, ClockHoursProjection,
-                now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture));
+                ClockHoursBottomFlap, ClockHoursBottomProjection,
+                now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture), animate);
             AnimateFlipCard(ClockMinutesTop, ClockMinutesBottom, ClockMinutesFlap, ClockMinutesProjection,
-                now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture));
+                ClockMinutesBottomFlap, ClockMinutesBottomProjection,
+                now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture), animate);
             AnimateFlipCard(ClockSecondsTop, ClockSecondsBottom, ClockSecondsFlap, ClockSecondsProjection,
-                now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture));
+                ClockSecondsBottomFlap, ClockSecondsBottomProjection,
+                now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture), animate);
+            _clockInitialized = true;
             ClockDate.Text = AppFormat.FormatDate(now);
             if (_shownDate != DateTime.Today)
                 RefreshDailyFacts();
@@ -390,41 +396,77 @@ namespace ShouTech.App.Views.Modules
         private static void AnimateFlipCard(
             TextBlock upper,
             TextBlock lower,
-            Border flap,
-            PlaneProjection projection,
-            string value)
+            Border upperFlap,
+            PlaneProjection upperProjection,
+            Border lowerFlap,
+            PlaneProjection lowerProjection,
+            string value,
+            bool animate)
         {
-            if (upper.Text == value)
+            if (upperFlap.Child is not TextBlock upperFlapText ||
+                lowerFlap.Child is not TextBlock lowerFlapText)
                 return;
 
-            if (flap.Child is not TextBlock flapText)
-                return;
-
-            flapText.Text = upper.Text;
-            projection.RotationX = 0;
-            var flip = new DoubleAnimation
-            {
-                From = 0,
-                To = -88,
-                Duration = TimeSpan.FromMilliseconds(260),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
-            };
-
-            flip.Completed += (_, _) =>
+            if (!animate || upper.Text == value)
             {
                 upper.Text = value;
                 lower.Text = value;
-                flapText.Text = value;
-                projection.BeginAnimation(
-                    PlaneProjection.RotationXProperty,
-                    null,
-                    HandoffBehavior.SnapshotAndReplace);
-                projection.RotationX = 0;
+                upperFlapText.Text = value;
+                lowerFlapText.Text = value;
+                upperProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
+                lowerProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
+                upperProjection.RotationX = 0;
+                lowerProjection.RotationX = 0;
+                return;
+            }
+
+            upperFlapText.Text = upper.Text;
+            lowerFlapText.Text = value;
+            upperProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
+            lowerProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
+            upperProjection.RotationX = 0;
+            lowerProjection.RotationX = 90;
+            upper.Text = value;
+
+            var upperFlip = new DoubleAnimation
+            {
+                From = 0,
+                To = -90,
+                Duration = TimeSpan.FromMilliseconds(240),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
             };
 
-            projection.BeginAnimation(
+            upperFlip.Completed += (_, _) =>
+            {
+                upperFlapText.Text = value;
+                upperProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
+                upperProjection.RotationX = 0;
+
+                var lowerFlip = new DoubleAnimation
+                {
+                    From = 90,
+                    To = 0,
+                    Duration = TimeSpan.FromMilliseconds(240),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+
+                lowerFlip.Completed += (_, _) =>
+                {
+                    lower.Text = value;
+                    lowerFlapText.Text = value;
+                    lowerProjection.BeginAnimation(PlaneProjection.RotationXProperty, null);
+                    lowerProjection.RotationX = 0;
+                };
+
+                lowerProjection.BeginAnimation(
+                    PlaneProjection.RotationXProperty,
+                    lowerFlip,
+                    HandoffBehavior.SnapshotAndReplace);
+            };
+
+            upperProjection.BeginAnimation(
                 PlaneProjection.RotationXProperty,
-                flip,
+                upperFlip,
                 HandoffBehavior.SnapshotAndReplace);
         }
 
