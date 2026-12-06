@@ -40,7 +40,7 @@ public string? Category { get; init; }
 public string? GroupCode { get; init; }
 
 public string? DirectoryParentCode =>
-    !string.IsNullOrWhiteSpace(Category) ? Category.Trim() : GroupCode?.Trim();
+    !string.IsNullOrWhiteSpace(GroupCode) ? GroupCode.Trim() : Category?.Trim();
 
 public string Status { get; init; } = "Active";
 
