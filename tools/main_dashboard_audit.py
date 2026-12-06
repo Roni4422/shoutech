@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Static contract audit for the ShouTech main dashboard."""
+
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+XAML = ROOT / "app" / "Views" / "DashVw.xaml"
+CODE = ROOT / "app" / "Views" / "DashVw.xaml.cs"
+ROUTES = ROOT / "app" / "SvcApp" / "RptNav.cs"
+DOC = ROOT / "docs" / "MAIN_DASHBOARD_STUDY.md"
+LANGS = ("En", "Ar", "Fr", "Tr")
+REQUIRED = [
+    "ClockCaption", "FactsHeader", "FactsDisclaimer", "ReportsHeader",
+    "OpenReport", "FinancialTitle", "MarketTitle", "ProgramTitle",
+]
+for index in range(1, 8):
+    REQUIRED.extend(
+        (f"Financial{index}", f"Market{index}", f"Program{index}")
+    )
+
+failures = []
+
+
+def check(name, condition, detail=""):
+    print(f'{"PASS" if condition else "FAIL"} - {name}')
+    if not condition:
+        failures.append(f"{name}: {detail}" if detail else name)
+
+
+xaml = XAML.read_text(encoding="utf-8")
+code = CODE.read_text(encoding="utf-8")
+routes = ROUTES.read_text(encoding="utf-8")
+doc = DOC.read_text(encoding="utf-8")
+
+try:
+    root = ET.fromstring(xaml)
+    check("dashboard XAML parses", True)
+except ET.ParseError as exc:
+    root = None
+    check("dashboard XAML parses", False, str(exc))
+
+if root is not None:
+    x_ns = "{http://schemas.microsoft.com/winfx/2006/xaml}Name"
+    slot_names = {f"ReportSlot{i}" for i in range(1, 9)}
+    actual_slots = {
+        node.attrib.get(x_ns)
+        for node in root.iter()
+        if node.attrib.get(x_ns, "").startswith("ReportSlot")
+    }
+    check("exactly eight report selectors", actual_slots == slot_names, str(actual_slots))
+
+    open_buttons = [
+        node for node in root.iter()
+        if node.tag.endswith("Button") and node.attrib.get("Click") == "OpenReportClick"
+    ]
+    check("exactly eight report open actions", len(open_buttons) == 8, str(len(open_buttons)))
+
+    for name in ("ClockHours", "ClockMinutes", "ClockSeconds", "ClockDate"):
+        check(f"flip clock component {name}", any(node.attrib.get(x_ns) == name for node in root.iter()))
+
+    check("three daily insight cards use a three-column panel",
+          'UniformGrid Columns="3"' in xaml)
+    check("main layout reserves three quarters for insights and one quarter for reports",
+          'ColumnDefinition Width="3*"' in xaml and
+          'ColumnDefinition Width="1*"' in xaml)
+    check("old dashboard counters removed",
+          all(old not in xaml for old in ("CustomersCount", "ProductsCount", "PendingCount")))
+
+def array_keys(name):
+    match = re.search(rf"{name}\s*=\s*\[(.*?)\];", code, re.S)
+    return re.findall(r'"([^"]+)"', match.group(1)) if match else []
+
+report_keys = array_keys("ReportKeys")
+default_keys = array_keys("DefaultReportKeys")
+check("report catalog is non-empty", len(report_keys) >= 8)
+check("exactly eight default report selections", len(default_keys) == 8, str(len(default_keys)))
+check("default reports are valid catalog entries",
+      len(default_keys) == 8 and all(key in report_keys for key in default_keys))
+check("report opening uses the central report router", "RptNav.TryHandle(key, owner)" in code)
+check("report preferences are loaded and saved per company/user",
+      "WinPref.LoadValue(PreferenceScope()" in code and
+      "WinPref.SaveValue(" in code and
+      "AppState.CurrentCompanyCode" in code and
+      "AppState.CurrentUser?.Username" in code)
+check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
+check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
+
+missing_routes = [key for key in report_keys if f'"{key}"' not in routes]
+check("all selectable reports have central routes", not missing_routes, ", ".join(missing_routes))
+
+for language in LANGS:
+    path = ROOT / "app" / "Resources" / "Lang" / f"{language}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        dashboard = data.get("MainDashboard", {})
+        missing = [key for key in REQUIRED if key not in dashboard]
+        check(f"{language} dashboard localization is complete", not missing, ", ".join(missing))
+    except (OSError, json.JSONDecodeError) as exc:
+        check(f"{language} dashboard localization parses", False, str(exc))
+
+check("dashboard study compares Microsoft and ERP benchmarks",
+      all(token in doc for token in ("Microsoft Dynamics", "Phenix ERP v10",
+                                     "Al-Ameen ERP v10", "ERPNext", "Odoo")))
+check("dashboard code contains no Arabic source text",
+      not re.search(r"[\u0600-\u06FF]", code))
+
+print(f"\nDashboard audit: {len(failures)} failure(s)")
+sys.exit(1 if failures else 0)
