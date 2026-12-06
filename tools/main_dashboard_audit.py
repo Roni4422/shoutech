@@ -66,8 +66,16 @@ if root is not None:
     check("dashboard report shortcuts occupy physical right column",
           '<Border Grid.Column="2" Margin="8,0,0,0"' in xaml)
 
-    for name in ("ClockHours", "ClockMinutes", "ClockSeconds", "ClockDate"):
-        check(f"flip clock component {name}", any(node.attrib.get(x_ns) == name for node in root.iter()))
+    for name in ("ClockHours", "ClockMinutes", "ClockSeconds"):
+        check(f"split-flap clock component {name}",
+              all(any(node.attrib.get(x_ns) == f"{name}{part}" for node in root.iter())
+                  for part in ("Top", "Bottom", "Flap", "Projection")) and
+              f"AnimateFlipCard({name}Top" in code)
+    check("clock uses hinged 3D upper-flap rotation",
+          "PlaneProjection.RotationXProperty" in code and
+          "To = -88" in code and "AnimateClockDigit" not in code)
+    check("clock date remains visible",
+          any(node.attrib.get(x_ns) == "ClockDate" for node in root.iter()))
 
     check("daily insight cards stack vertically",
           '<ItemsControl.ItemTemplate>' in xaml and
@@ -210,6 +218,15 @@ check("main shell caption buttons use Windows glyph font and native symbol set",
       'FontFamily" Value="Segoe MDL2 Assets"' in app_xaml and
       all(glyph in main_xaml for glyph in ("&#xE921;", "&#xE922;", "&#xE8BB;")) and
       '"\\uE923;"' in main_code and '"\\uE922;"' in main_code)
+
+main_xaml = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
+check("recycle bin is absent from the status bar",
+      'x:Name="BinStatusItem"' not in main_xaml and
+      'x:Name="RecycleBinButton"' not in main_xaml)
+check("floating recycle bin image fits inside its hit target",
+      '<Grid Width="120" Height="130" ClipToBounds="False">' in main_xaml and
+      '<Image Width="112"' in main_xaml and
+      'Height="112"' in main_xaml)
 
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
