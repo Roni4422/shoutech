@@ -26,6 +26,7 @@
          DynamicResource so text sticks to the reading-start edge in
          every window, popup and dialog. -->
     <TextAlignment x:Key="FieldTextAlignment">Left</TextAlignment>
+    <TextAlignment x:Key="FormLabelTextAlignment">Right</TextAlignment>
     <TextAlignment x:Key="GridHeaderTextAlignment">Left</TextAlignment>
     <TextAlignment x:Key="GridCellTextAlignment">Left</TextAlignment>
     <HorizontalAlignment x:Key="FieldContentAlignment">Left</HorizontalAlignment>
@@ -1208,7 +1209,7 @@
              Arabic (RTL) and English (LTR) with no per-window code. -->
         <Setter
             Property="TextAlignment"
-            Value="{DynamicResource FieldTextAlignment}"/>
+            Value="{DynamicResource FormLabelTextAlignment}"/>
 
     </Style>
 
