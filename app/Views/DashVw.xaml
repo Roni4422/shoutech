@@ -43,7 +43,7 @@
                     <Popup PlacementTarget="{Binding ElementName=FactsSettingsButton}" Placement="Bottom"
                            IsOpen="{Binding IsChecked, ElementName=FactsSettingsButton, Mode=TwoWay}"
                            StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
-                        <Border Background="{DynamicResource ShellContentBackgroundBrush}"
+                        <Border Background="{DynamicResource ShellContentBackgroundBrush}" FlowDirection="{DynamicResource AppFlowDirection}"
                                 BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1"
                                 CornerRadius="8" Padding="10" MinWidth="220">
                             <StackPanel>
