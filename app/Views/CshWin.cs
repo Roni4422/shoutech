@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -56,6 +57,8 @@ public sealed class CshWin : BaseWin, IWindowMode
     private readonly TextBox _txtParty = new();
     private readonly TextBox _txtPartyCode = new();
     private readonly ComboBox _cbPartyKind = new();
+    private LookupSuggest<Party>? _partyNameSuggest;
+    private LookupSuggest<Party>? _partyCodeSuggest;
     private readonly TextBox _txtAmount = new() { Text = "0.00" };
     private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
     private readonly TextBox _txtRate = new() { Text = "1.00" };
@@ -91,6 +94,9 @@ public sealed class CshWin : BaseWin, IWindowMode
     private DataGridTextColumn _costCenterColumn = null!;
     private DataGridTextColumn _invoiceRefColumn = null!;
     private DataGridTextColumn _memoColumn = null!;
+    private LookupSuggest<AccRepo.AccRec>? _accountSuggest;
+    private LookupSuggest<AccRepo.AccRec>? _boxAccountSuggest;
+    private IReadOnlyList<AccRepo.AccRec>? _accountLookupCache;
     private readonly Button _btnColumns = new();
 
     private readonly ObservableCollection<CshLineVm> _lines = new();
@@ -213,6 +219,22 @@ public sealed class CshWin : BaseWin, IWindowMode
         AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
         AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
         AddFormField(headerForm, 0, 2, "Vouchers.Treasury", _txtBox);
+        _boxAccountSuggest = new LookupSuggest<AccRepo.AccRec>(
+            _txtBox,
+            query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                _accountLookupCache ??= AccRepo.LoadAll()
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                return LookupSearch.Rank(
+                    _accountLookupCache,
+                    query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code,
+                    take: 8);
+            }),
+            account => $"{AccountDisplayName(account)}  |  {account.Code}",
+            account => _txtBox.Text = account.Code);
         AddFormField(headerForm, 0, 3, _kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty);
         AddFormField(headerForm, 1, 0, "Invoice.Total", _txtAmount);
         AddFormField(headerForm, 1, 1, "Vouchers.Currency", _txtCur);
@@ -228,6 +250,48 @@ public sealed class CshWin : BaseWin, IWindowMode
         _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
         AddFormField(headerForm, 3, 0, "Vouchers.PartyCode", _txtPartyCode);
         AddFormField(headerForm, 3, 1, "Vouchers.PartyKind", _cbPartyKind);
+
+        async Task<IReadOnlyList<Party>> SearchVoucherPartiesAsync(string query)
+        {
+            if (PartyKind == PartyKinds.Customer && !AppHost.Permissions.Has(PermCat.Customers.View))
+                return Array.Empty<Party>();
+            if (PartyKind == PartyKinds.Supplier
+                && !AppHost.Permissions.Has(PermCat.Purchasing.OrderView)
+                && !AppHost.Permissions.Has(PermCat.Purchasing.OrderCreate))
+                return Array.Empty<Party>();
+            var service = AppHost.MasterCards;
+            return service is null
+                ? Array.Empty<Party>()
+                : await service.SearchPartiesAsync(CurrentCompanyCode, PartyKind, query);
+        }
+
+        string PartySuggestionText(Party party)
+        {
+            var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(party.Name) ? party.Name : party.NameEn;
+            return $"{name}  |  {party.Code}  |  {party.Phone}  |  {party.Mobile}  |  {party.Address}";
+        }
+
+        void WireVoucherPartySuggestions()
+        {
+            _partyNameSuggest?.Detach();
+            _partyCodeSuggest?.Detach();
+            _partyNameSuggest = new LookupSuggest<Party>(_txtParty, SearchVoucherPartiesAsync, PartySuggestionText, ApplyVoucherParty);
+            _partyCodeSuggest = new LookupSuggest<Party>(_txtPartyCode, SearchVoucherPartiesAsync, PartySuggestionText, ApplyVoucherParty);
+        }
+
+        void ApplyVoucherParty(Party party)
+        {
+            var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(party.Name) ? party.Name : party.NameEn;
+            _partyNameSuggest?.Detach();
+            _partyCodeSuggest?.Detach();
+            _txtPartyCode.Text = party.Code;
+            _txtParty.Text = name;
+            WireVoucherPartySuggestions();
+        }
+
+        WireVoucherPartySuggestions();
         if (_kind == CshKind.Payment)
         {
             AddFormField(headerForm, 4, 0, "Vouchers.AdvanceForPo", _chkAdvance);
@@ -279,6 +343,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         ApplySavedColumnLayout();
 
         _grid.CellEditEnding += OnCellEditEnding;
+        _grid.PreparingCellForEdit += AttachAccountSuggestions;
 
         // Column chooser at the END of the grid header strip.
         var chooserStrip = new StackPanel
@@ -936,6 +1001,32 @@ public sealed class CshWin : BaseWin, IWindowMode
     // (partial) name immediately when unambiguous; otherwise the
     // chart of accounts opens as the search window, pre-filtered.
     // ------------------------------------------------------------------
+
+    private void AttachAccountSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (!ReferenceEquals(e.Column, _accountCodeColumn)
+            || e.EditingElement is not TextBox editor
+            || e.Row.Item is not CshLineVm line)
+            return;
+
+        _accountSuggest?.Detach();
+        _accountSuggest = new LookupSuggest<AccRepo.AccRec>(
+            editor,
+            query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                _accountLookupCache ??= AccRepo.LoadAll()
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                return LookupSearch.Rank(
+                    _accountLookupCache,
+                    query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code,
+                    take: 8);
+            }),
+            account => $"{AccountDisplayName(account)}  |  {account.Code}",
+            account => ApplyAccount(line, account.Code, AccountDisplayName(account)));
+    }
 
     private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
     {

@@ -121,12 +121,13 @@ public sealed class SalesPriceResolver
         string matCode = materialCode?.Trim() ?? string.Empty;
         decimal priceRetail = 0m, priceList = 0m, bonusQty = 0m, bonusBuyQty = 0m;
         string? bonusItemCode = null;
+        string? unitsJson = null;
         var tierColumns = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var hasBonusBuy = PartyLedger.ColumnExists(connection, transaction, provider, "materials", "bonus_buy_qty");
         using (var card = Create($"""
             SELECT material_id, code, price_retail, price_wholesale, price_special, price_list,
                    price_export, price_distributor, price_online, bonus_qty,
-                   {(hasBonusBuy ? "bonus_buy_qty" : "0")}, bonus_item_code
+                   {(hasBonusBuy ? "bonus_buy_qty" : "0")}, bonus_item_code, units_json
             FROM materials
             WHERE company_id IN ({inList}) AND {(matId > 0 ? "material_id = @mat" : "code = @matCode")} AND {notDeleted}
             LIMIT 1
@@ -152,7 +153,80 @@ public sealed class SalesPriceResolver
                 bonusQty = Col(9);
                 bonusBuyQty = Col(10);
                 bonusItemCode = reader.IsDBNull(11) ? null : Convert.ToString(reader.GetValue(11), CultureInfo.InvariantCulture);
+                unitsJson = reader.IsDBNull(12) ? null : Convert.ToString(reader.GetValue(12), CultureInfo.InvariantCulture);
             }
+        }
+
+        var unitCardPrices = new Dictionary<string, Dictionary<string, decimal>>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, decimal>? firstUnitCardPrices = null;
+        if (!string.IsNullOrWhiteSpace(unitsJson))
+        {
+            try
+            {
+                using var unitsDocument = JsonDocument.Parse(unitsJson);
+                if (unitsDocument.RootElement.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var row in unitsDocument.RootElement.EnumerateArray())
+                    {
+                        if (row.ValueKind != JsonValueKind.Object)
+                            continue;
+
+                        string unitName = string.Empty;
+                        foreach (var field in row.EnumerateObject())
+                        {
+                            if (field.Name.Equals("UnitName", StringComparison.OrdinalIgnoreCase))
+                            {
+                                unitName = field.Value.ValueKind == JsonValueKind.String
+                                    ? field.Value.GetString() ?? string.Empty
+                                    : string.Empty;
+                                break;
+                            }
+                        }
+                        if (string.IsNullOrWhiteSpace(unitName))
+                            continue;
+
+                        var prices = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var field in row.EnumerateObject())
+                        {
+                            if (field.Name is not ("PriceSale" or "PricePurchase" or "PriceWholesale"
+                                or "PriceRetail" or "PriceSpecial" or "PriceExport" or "PriceDistributor"))
+                                continue;
+
+                            decimal amount;
+                            if (field.Value.ValueKind == JsonValueKind.Number
+                                && field.Value.TryGetDecimal(out amount))
+                                prices[field.Name] = amount;
+                            else if (field.Value.ValueKind == JsonValueKind.String
+                                && decimal.TryParse(field.Value.GetString(), NumberStyles.Any,
+                                    CultureInfo.InvariantCulture, out amount))
+                                prices[field.Name] = amount;
+                        }
+
+                        if (prices.Count == 0)
+                            continue;
+                        unitCardPrices[unitName.Trim()] = prices;
+                        firstUnitCardPrices ??= prices;
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                // A malformed optional unit-price payload must not block
+                // the established material-card and price-list fallbacks.
+            }
+        }
+
+        decimal? UnitCardPrice(string? propertyName)
+        {
+            if (string.IsNullOrWhiteSpace(propertyName))
+                return null;
+            var prices = !string.IsNullOrWhiteSpace(unit)
+                && unitCardPrices.TryGetValue(unit.Trim(), out var selectedPrices)
+                    ? selectedPrices
+                    : string.IsNullOrWhiteSpace(unit) ? firstUnitCardPrices : null;
+            return prices is not null && prices.TryGetValue(propertyName, out var amount)
+                ? amount
+                : null;
         }
 
         // ---- Party price tier ------------------------------------------
@@ -219,7 +293,26 @@ public sealed class SalesPriceResolver
             if (price is not null) source = PriceSources.PriceListTier;
         }
 
-        // (d) The card's tier column for the party's tier.
+        // (d) The card's tier column for the party's tier. Unit rows
+        // carry their own card-tier prices in units_json; prefer that
+        // value for a non-default unit before falling back to the
+        // legacy material-level columns.
+        var unitTierProperty = tier?.Trim().ToUpperInvariant() switch
+        {
+            "SALE" or "LIST" => "PriceSale",
+            "RETAIL" => "PriceRetail",
+            "WHOLESALE" => "PriceWholesale",
+            "SPECIAL" => "PriceSpecial",
+            "EXPORT" => "PriceExport",
+            "DISTRIBUTOR" => "PriceDistributor",
+            _ => null
+        };
+        var unitTierPrice = UnitCardPrice(unitTierProperty);
+        if (price is null && unitTierPrice is > 0m)
+        {
+            price = unitTierPrice;
+            source = PriceSources.TierColumn;
+        }
         if (price is null && !string.IsNullOrWhiteSpace(tier)
             && tierColumns.TryGetValue(tier.Trim(), out var tierPrice) && tierPrice > 0m)
         {
@@ -227,10 +320,16 @@ public sealed class SalesPriceResolver
             source = PriceSources.TierColumn;
         }
 
-        // (e) Material card fallback.
+        // (e) Material card fallback. A selected unit uses its own
+        // list/retail values when present; the material-level columns
+        // remain the compatibility fallback for legacy cards.
         if (price is null)
         {
-            price = priceList > 0m ? priceList : priceRetail;
+            var unitListPrice = UnitCardPrice("PriceSale") ?? 0m;
+            var unitRetailPrice = UnitCardPrice("PriceRetail") ?? 0m;
+            price = unitListPrice > 0m ? unitListPrice
+                : unitRetailPrice > 0m ? unitRetailPrice
+                : priceList > 0m ? priceList : priceRetail;
             source = PriceSources.MaterialCard;
         }
 

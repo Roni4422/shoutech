@@ -168,4 +168,57 @@ complete until each entry has an acceptance result.
 - Existing material codes are not rewritten when an existing material is moved between groups. This preserves references in posted documents, stock movements, barcodes and integrations; a dedicated controlled renumbering/migration operation would be required before changing established codes.
 - **Microsoft comparison:** the hierarchy follows the familiar parent/child tree model used in Microsoft management consoles and the predictable code-plus-description navigation pattern used in Microsoft Dynamics. Search keeps the matching group context visible rather than flattening the hierarchy.
 - **ERP comparison:** the parent group and child item model is aligned with the category/item browsing pattern found in Al Ameen v10, Phenix v10, ERPNext and Odoo. The implementation preserves separate product classification fields instead of overloading one field for both hierarchy and reporting.
-- **Validation:** source checks confirm GroupCode drives the tree, the selected parent flows into new material cards, and preview/save share the same group prefix. SQLite and PostgreSQL parity and the Windows build/test workflows are running for this revision. The broader Windows UI workflow remains subject to the existing CoaWin screen-fit gate.
+- **Validation:** the selected `Category` field is the canonical directory parent and numbering prefix; `GroupCode` is retained only as a legacy fallback. Regression tests cover category precedence, legacy fallback and an unassigned parent. Preview and transactional save use the same category prefix. SQLite/PostgreSQL parity, UI scaling and Windows build/test workflows must pass on the exact PR head before merge.
+
+
+## Expanded Microsoft product benchmark — beyond Dynamics 365
+
+The benchmark is intentionally multi-product. ShouTech is an ERP, but it depends on the same disciplines that Microsoft validates across its desktop, data, identity, collaboration, analytics and developer products. These are separate reference tracks; one product is not a proxy for another.
+
+| Microsoft product family | What we compare in ShouTech | Concrete acceptance evidence |
+|---|---|---|
+| **Windows 11 / Fluent / WinUI** | Window lifecycle, title bars, command surfaces, layout, DPI, high contrast, RTL/LTR, focus and touch | Runtime matrix on Windows 10/11; 100%, 125%, 150%, 200% scaling; keyboard-only path; RTL/LTR screenshots; resize/minimize/restore; UI Automation tree |
+| **Microsoft 365 / Word** | Document editor ergonomics, styles, pagination, print preview, keyboard shortcuts and recovery | Create/edit/print representative invoices, quotations, statements and reports; reopen saved documents; verify page breaks, fonts, headers/footers and printer output |
+| **Excel** | Dense editable grids, validation feedback, sort/filter, multi-select, copy/paste, fill, undo and import/export | Grid scenario suite for invoice lines, inventory counts and journal lines; keyboard-only editing; clipboard round-trip; large-data responsiveness; no phantom blank columns |
+| **Access** | Relational form/subform behavior, lookup controls, parent-child navigation and data validation | Company-scoped foreign-key tests; parent-to-child card navigation; combo lookup keyboard behavior; delete/restrict/cascade policy tests; duplicate and orphan rejection |
+| **SQL Server** | ACID transaction boundaries, concurrency, backup/restore, audit, indexes and query plans | Rollback/fault-injection tests; simultaneous posting tests; backup restore drills; integrity checks; SQLite/PostgreSQL parity; measured query plans on realistic volumes |
+| **Visual Studio / .NET diagnostics** | Build reproducibility, test isolation, structured logs, crash diagnosis, profiling and support bundles | Clean Windows build; full test artifacts; correlated error IDs; redacted support export; CPU/memory/allocation profiles; reproducible crash reports |
+| **Microsoft Entra ID** | User identity lifecycle, role-based access, session boundaries and optional enterprise federation | Permission matrix by role/company/branch; revoke/disable tests; session expiry; audit of privileged actions; federation only when actually implemented |
+| **Microsoft Defender / Defender for Endpoint** | Threat model, malware-resistant update path, tamper resistance, event visibility and incident handling | Signed artifact verification; update tamper rejection; least-privilege tests; secrets scan; dependency review; incident/audit evidence. This does not claim ShouTech replaces endpoint protection |
+| **BitLocker / Windows data protection** | At-rest protection assumptions for local databases, backups and exported files | Documented encryption boundary; encrypted backup/export tests; key custody and recovery drill; verify temporary files and logs do not leak secrets |
+| **SharePoint** | Document metadata, version history, controlled sharing and retention concepts | Attachment/document version tests; access checks; retention/soft-delete audit; restore previous version; no cross-company file disclosure |
+| **Power BI** | KPI consistency, semantic definitions, drill-through, filters, refresh and row-level visibility | Reconcile dashboard totals to posted ledgers; test filter propagation; verify branch/company data boundaries; refresh lineage and stale-data indication |
+| **Teams / Outlook** | Notifications, approvals, scheduled reminders and delivery reliability | Durable outbox; offline/online transition; bounded retries; duplicate suppression; delivery audit; actionable failure state. No silent success when delivery has not occurred |
+| **Edge / Microsoft Update engineering** | Signed distribution, update integrity, staged rollout, rollback and compatibility | Interrupted-update recovery; signature/hash validation; rollback drill; supported Windows build matrix; migration compatibility test |
+
+### Scoring rules
+
+- Use **Proven**, **Partial**, **Gap**, or **Unverified** for each product-family capability. Do not collapse the matrix into one average that hides critical failures.
+- A static source audit proves only source structure. A passing unit test proves only its tested behavior. UI claims require runtime evidence; security claims require negative tests and threat-model evidence; recovery claims require an actual restore.
+- Record the exact commit SHA, workflow run, operating system, configuration, test data scale and artifacts with each result.
+- Microsoft product behavior is a reference target, not a claim that ShouTech has Microsoft's cloud infrastructure, threat intelligence, telemetry scale or service-level guarantees.
+
+### How the Microsoft comparison changes implementation priorities
+
+1. **Windows + Office + Excel:** consistent shell, predictable keyboard paths, accessible controls, and a grid that behaves like a professional spreadsheet where appropriate.
+2. **Access + SQL Server:** normalized relationships, company/branch isolation, transactional posting, provider parity, migration safety and recoverability.
+3. **Visual Studio + Defender + BitLocker:** repeatable builds, diagnostics, signed releases, encryption boundaries and auditable security controls.
+4. **SharePoint + Power BI + Teams + Outlook:** document lifecycle, trustworthy reporting, approvals and reliable asynchronous notifications.
+5. **Dynamics 365:** ERP process integration across finance, inventory, purchasing, sales, CRM and manufacturing. Dynamics is one reference among several, not the entire Microsoft benchmark.
+
+### Official Microsoft references
+
+- Windows inclusive design: https://learn.microsoft.com/en-us/windows/apps/design/accessibility/designing-inclusive-software
+- Windows keyboard accessibility: https://learn.microsoft.com/en-us/windows/apps/design/accessibility/keyboard-accessibility
+- Windows accessibility checklist: https://learn.microsoft.com/en-us/windows/apps/design/accessibility/accessibility-checklist
+- Windows Win32 accessibility and DPI best practices: https://learn.microsoft.com/en-us/windows/win32/winauto/accessibility-best-practices
+- Power BI report accessibility: https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-accessibility-creating-reports
+- SQL Server security: https://learn.microsoft.com/en-us/sql/relational-databases/security/secure-sql-server
+- Microsoft Defender for Endpoint overview: https://learn.microsoft.com/en-us/defender-endpoint/overview-endpoint-detection-response
+
+## Integration branch validation note — 2026-12-05
+
+- The first Windows CI attempt reached the screen-fit audit and failed because CoaWin declared MinWidth=1080 and MinHeight=600, exceeding the repository's 684x384 minimum-window cap at the 1366x768 reference size.
+- The integration branch reduced only the minimum to 680x380 while preserving the intended wide default workspace at 1400x760. This keeps the account directory/card window wider than tall and allows smaller displays to fit.
+- Windows CI must be repeated on the updated head before this fix is considered validated. The earlier run did not produce a test-result artifact because the screen-fit gate stopped the job before the test stage.
+- Do not merge PR #5 while Windows CI or either database parity job is pending or failing.

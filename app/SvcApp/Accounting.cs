@@ -560,27 +560,37 @@ internal static class AccRepo
             return new AccountMatch(AccountMatchKind.None, null, 0);
         try
         {
-            var needle = text.Trim();
+            var needle = LookupSearch.Normalize(text);
             var postable = LoadAll()
                 .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
             var exact = postable.Where(a =>
-                string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(a.Name, needle, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(a.NameEn, needle, StringComparison.OrdinalIgnoreCase)).ToList();
+                LookupSearch.Normalize(a.Code) == needle
+                || LookupSearch.Normalize(a.Name) == needle
+                || LookupSearch.Normalize(a.NameEn) == needle).ToList();
             if (exact.Count == 1)
                 return new AccountMatch(AccountMatchKind.Exact, exact[0], 1);
             if (exact.Count > 1)
                 return new AccountMatch(AccountMatchKind.Ambiguous, null, exact.Count);
 
-            var partial = postable.Where(a =>
-                a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
-                || a.NameEn.Contains(needle, StringComparison.OrdinalIgnoreCase)
-                || a.Code.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
+            var partial = postable
+                .Select(a => new
+                {
+                    Account = a,
+                    Score = Math.Max(
+                        LookupSearch.MatchScore(a.Name, needle),
+                        Math.Max(
+                            LookupSearch.MatchScore(a.NameEn, needle),
+                            LookupSearch.MatchScore(a.Code, needle, a.Code)))
+                })
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .ToList();
+
             return partial.Count switch
             {
-                1 => new AccountMatch(AccountMatchKind.UniquePartial, partial[0], 1),
+                1 => new AccountMatch(AccountMatchKind.UniquePartial, partial[0].Account, 1),
                 > 1 => new AccountMatch(AccountMatchKind.Ambiguous, null, partial.Count),
                 _ => new AccountMatch(AccountMatchKind.None, null, 0),
             };

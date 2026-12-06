@@ -112,11 +112,11 @@ public sealed class PickWin : BaseWin
     private void ApplyFilter()
     {
         var filter = _txtFilter.Text.Trim();
-        _grid.ItemsSource = string.IsNullOrWhiteSpace(filter)
-            ? _items
-            : _items.Where(x =>
-                x.Code.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                x.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+        _grid.ItemsSource = LookupSearch.Rank(
+            _items,
+            filter,
+            item => $"{item.Name} {item.SearchText}",
+            item => item.Code);
     }
 
     private void AcceptSelection()
