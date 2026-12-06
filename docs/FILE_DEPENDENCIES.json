@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1202efe9477782c567f21ccda7a447c814e188eb",
+  "generated_from_commit": "31859628b901bef18073935759f3196917c0f311",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2455,20 +2455,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 79804,
-      "lines": 961,
-      "sha256": "f1b348cbf9bca1cf2d33cb2a76d87f1fa92201c74fd5421a118c7b12d1d4ee55",
-      "git_blob": "34abebb3b888db2c7cb941c397f008e19c2983e9",
+      "bytes": 78857,
+      "lines": 945,
+      "sha256": "27f479e507ef357630888f9eb00397f2c498d2f7e76f1c68b529027082a0066d",
+      "git_blob": "95e414bb72d283282e74ec3ba53cc481f62a08e0",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 67498,
-      "lines": 2016,
-      "sha256": "c05ba608640e981a7cff715eddf8f90abb96c0cd3d3c33a1794f62582bda68b1",
-      "git_blob": "3e99463e2fb3842f42cedca673e3e27855fbdfa9",
+      "bytes": 67818,
+      "lines": 2022,
+      "sha256": "5a9a2d6b90ef4fed6e694fc772fe15d0d497fe13565e44da0e4cddb69a20a1ae",
+      "git_blob": "db25349255294af8a5358eadd099d1b0716791aa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 653287,
+      "bytes": 653288,
       "lines": 15285,
-      "sha256": "20d4ba53892d7f5aafbb25d032d664a3cec9dfb232cc30a2bda0adabfbdf6da5",
-      "git_blob": "cf3ce421561d7d5384f426e29907d727dbd5d0b8",
+      "sha256": "d3c07a9346bec147bc56afeff859cde9ddc9d8feee346ee996b646d83b8502e5",
+      "git_blob": "61730b9e738f0fcd8c93adef36474b640edb6036",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3925,10 +3925,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 226162,
+      "bytes": 226163,
       "lines": 888,
-      "sha256": "db29f3a6269238462a58d306c60ad590e032efe6f9259ddfeda3e753555634ad",
-      "git_blob": "4dd5193640688809b709e797cc87b2e3359a766c",
+      "sha256": "cc15c05191920e50fd611ecbf45992862f1f1be0d04cb86f28ee89735f8acb96",
+      "git_blob": "06587789398805f3df56d463f89f6f0e0ecfd6f7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -7325,10 +7325,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 13671,
-      "lines": 246,
-      "sha256": "391e9bb21c3065540d0d4a683a06ec25d71c5b0a801fbb15b37fb85ee2894ea8",
-      "git_blob": "145d041f1143970522e15222f8050a68f1d97ed7",
+      "bytes": 14715,
+      "lines": 265,
+      "sha256": "550228c4bd6d5b202e608555933ca453ecb663b503f68be958dd33fdc004c6e6",
+      "git_blob": "5afb703a05dd80555248f2219e1be0b826e85126",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
