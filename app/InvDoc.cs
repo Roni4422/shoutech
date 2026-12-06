@@ -431,6 +431,7 @@ public sealed class InvDoc
             case InvPaymentMethod.Cash:
                 if (string.IsNullOrWhiteSpace(PartyAccountName) ||
                     PartyAccountName == DefaultBankAccountName() ||
+                    string.Equals(PartyAccountName, "Bank Account", StringComparison.OrdinalIgnoreCase) ||
                     partyJustResolved)
                     PartyAccountName = DefaultCashAccountName();
                 break;
@@ -443,6 +444,7 @@ public sealed class InvDoc
             case InvPaymentMethod.Checks:
                 if (string.IsNullOrWhiteSpace(PartyAccountName) ||
                     PartyAccountName == DefaultCashAccountName() ||
+                    string.Equals(PartyAccountName, "Cash Account", StringComparison.OrdinalIgnoreCase) ||
                     partyJustResolved)
                     PartyAccountName = DefaultBankAccountName();
                 break;
