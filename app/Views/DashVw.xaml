@@ -39,7 +39,7 @@
                     <TextBlock x:Name="FactsHeader" Text="DAILY INSIGHTS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,3" VerticalAlignment="Center"/>
                     <ToggleButton x:Name="FactsSettingsButton" Grid.Column="1" Width="23" Height="23" Padding="0" Margin="4,0,0,0"
                                   Content="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                  ToolTip="Customize daily insights" Style="{DynamicResource VisuButtonStyle}"/>
+                                  ToolTip="Customize daily insights" Background="Transparent" BorderBrush="{DynamicResource ShellContentBorderBrush}"/>
                     <Popup PlacementTarget="{Binding ElementName=FactsSettingsButton}" Placement="Bottom"
                            IsOpen="{Binding IsChecked, ElementName=FactsSettingsButton, Mode=TwoWay}"
                            StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
