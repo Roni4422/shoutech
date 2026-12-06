@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7e79e86531d7b1c3cf633f62d882df25e5b9c296",
+  "generated_from_commit": "a77b80097758454e87e95073de976dfb6baf54a6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1365,10 +1365,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 58535,
+      "bytes": 58550,
       "lines": 1556,
-      "sha256": "cdf84e6fefc6fcb43e97ce90c4228f33adc5c515e84449dea9fafba0d626ab62",
-      "git_blob": "7e6515e90cf19f50226cd0491db7a99533f21ec7",
+      "sha256": "59d2ca469e440134a374e97e7eb3410dc2c259bc1b33c8be47346e08bde74fab",
+      "git_blob": "352cea8d1347a07c10f7ff31c95fbea97680bf45",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -3885,10 +3885,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 651155,
-      "lines": 15225,
-      "sha256": "8295cf77383d452fdb26067d52fe775f8384190a4c4788c71db4e95351d26ebf",
-      "git_blob": "12569dc630918b29cb65d4f1a984dbd6c4bdfbbc",
+      "bytes": 651612,
+      "lines": 15235,
+      "sha256": "a883c2059fbbe72d1ec986aeb812f5afc3dcab5a4784207c7a860016192ce20b",
+      "git_blob": "f2ec81174b554001f23d02acee9edd835f396891",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 225571,
-      "lines": 884,
-      "sha256": "e6347efde5f827578182231a3f8f855b1a9e5b5d419bb7c589b298f8560bc698",
-      "git_blob": "fa75aa0b130edc09d93e377eb33425ee9445957d",
+      "bytes": 225772,
+      "lines": 885,
+      "sha256": "ff510bdebd7417317fc716b49b34ced1695967095ae10faac70d1a29e7c87db8",
+      "git_blob": "271306be26789965447086c2d7089c8d9254154f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -6985,10 +6985,10 @@
     },
     {
       "path": "tests/Kern.Tests/WnChrT.cs",
-      "bytes": 4434,
+      "bytes": 4445,
       "lines": 92,
-      "sha256": "d95e2c3d6ff97ffdc751fde42017f4ff8cb323e8e536d17f785ea821305cab4c",
-      "git_blob": "544ae467465e8b5f5ded2e432ec58f1fc9280fa6",
+      "sha256": "697d733b0b5ac9010a3da8bcdc9c5846f7327f58ffc078b228de96b6ab185bbd",
+      "git_blob": "41f05f61e702b8299a4b5be42ffee477cb9b7076",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares WindowChromeMetricsT"
@@ -9016,6 +9016,7 @@
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
+      "tests/Kern.Tests/WnChrT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
@@ -9805,6 +9806,7 @@
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
+      "tests/Kern.Tests/WnChrT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
@@ -14798,6 +14800,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/WnChrT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/WthTxT.cs": [
       "docs/FILE_ABBR.md",
