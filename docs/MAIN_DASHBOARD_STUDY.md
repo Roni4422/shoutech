@@ -7,7 +7,7 @@ The main shell's landing content is a deliberately quiet workspace: the old cust
 - A three-quarter information zone with a live local digital clock and three daily insight cards.
 - A one-quarter report rail with exactly eight one-line report slots. Each slot is independently selectable, persists by company and user through `WinPref`, and opens the selected report through the same central report navigation service used by the ribbon.
 
-The dashboard follows the main shell's active theme, language and flow direction. It does not change the ribbon, quick-access bar, status bar, internal-window dock, or navigation host.
+The dashboard follows the main shell's active theme and language. The information zone remains physically on the left and the report rail physically on the right in every locale; text and controls inside each zone follow the active RTL/LTR direction. The clock uses three split-flap-style tiles with a subtle vertical transition. It does not change the ribbon, quick-access bar, status bar, internal-window dock, or navigation host.
 
 ## Daily insight policy
 
@@ -37,4 +37,6 @@ Report slot selections are stored with the existing preference store under the a
 - Report selections persist per company and user.
 - All four supported language catalogs provide the dashboard labels and all seven fact rotations.
 - Arabic RTL and English/French/Turkish LTR inherit the shell direction.
+- Physical left/right dashboard zones remain stable while each zone's content mirrors for RTL/LTR.
+- Clock digits animate with a short eased vertical transition and use shared theme resources.
 - The existing ribbon routes and report navigation remain unchanged.
