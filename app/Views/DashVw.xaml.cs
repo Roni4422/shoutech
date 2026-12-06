@@ -53,6 +53,7 @@ namespace ShouTech.App.Views.Modules
         ];
 
         private readonly ComboBox[] _reportSlots;
+        private readonly (string Key, CheckBox Control)[] _factFilters;
         private readonly DispatcherTimer _clockTimer;
         private bool _initializingReports;
         private bool _initializingFactFilters;
@@ -66,6 +67,14 @@ namespace ShouTech.App.Views.Modules
             [
                 ReportSlot1, ReportSlot2, ReportSlot3, ReportSlot4,
                 ReportSlot5, ReportSlot6, ReportSlot7, ReportSlot8
+            ];
+            _factFilters =
+            [
+                ("Finance", FactFinanceCheck), ("Markets", FactMarketsCheck),
+                ("Standards", FactStandardsCheck), ("Excel", FactExcelCheck),
+                ("Reports", FactReportsCheck), ("Analysis", FactAnalysisCheck),
+                ("Cost", FactCostCheck), ("Inventory", FactInventoryCheck),
+                ("Audit", FactAuditCheck), ("Program", FactProgramCheck)
             ];
             _clockTimer = new DispatcherTimer
             {
@@ -116,10 +125,8 @@ namespace ShouTech.App.Views.Modules
             FactsHeader.Text = Loc.Get("MainDashboard.FactsHeader", "DAILY INSIGHTS");
             FactsSettingsTitle.Text = Loc.Get("MainDashboard.FactsSettingsTitle", "Show information about");
             FactsSettingsButton.ToolTip = Loc.Get("MainDashboard.FactsSettingsTip", "Customize daily insights");
-            FactFinanceCheck.Content = Loc.Get("MainDashboard.FactFinance", "Finance and accounting");
-            FactMarketsCheck.Content = Loc.Get("MainDashboard.FactMarkets", "Stock markets");
-            FactStandardsCheck.Content = Loc.Get("MainDashboard.FactStandards", "International standards");
-            FactProgramCheck.Content = Loc.Get("MainDashboard.FactProgram", "ShouTech program");
+            foreach (var (key, control) in _factFilters)
+                control.Content = Loc.Get($"MainDashboard.Fact{key}", key);
             FactsDisclaimer.Text = Loc.Get(
                 "MainDashboard.FactsDisclaimer",
                 "Educational information — not live market prices");
@@ -174,10 +181,8 @@ namespace ShouTech.App.Views.Modules
             _initializingFactFilters = true;
             try
             {
-                FactFinanceCheck.IsChecked = LoadFactFilter("Finance", true);
-                FactMarketsCheck.IsChecked = LoadFactFilter("Markets", true);
-                FactStandardsCheck.IsChecked = LoadFactFilter("Standards", true);
-                FactProgramCheck.IsChecked = LoadFactFilter("Program", true);
+                foreach (var (key, control) in _factFilters)
+                    control.IsChecked = LoadFactFilter(key, true);
             }
             finally
             {
@@ -196,43 +201,35 @@ namespace ShouTech.App.Views.Modules
             if (_initializingFactFilters || !IsLoaded)
                 return;
 
-            SaveFactFilter("Finance", FactFinanceCheck.IsChecked == true);
-            SaveFactFilter("Markets", FactMarketsCheck.IsChecked == true);
-            SaveFactFilter("Standards", FactStandardsCheck.IsChecked == true);
-            SaveFactFilter("Program", FactProgramCheck.IsChecked == true);
+            foreach (var (key, control) in _factFilters)
+                WinPref.SaveValue(PreferenceScope(), $"Dashboard.Fact.{key}", (control.IsChecked == true).ToString());
+
             RefreshDailyFacts();
         }
-
-        private static void SaveFactFilter(string name, bool selected) =>
-            WinPref.SaveValue(PreferenceScope(), $"Dashboard.Fact.{name}", selected.ToString());
 
         private void RefreshDailyFacts()
         {
             var day = ((DateTime.Today.DayOfYear - 1) % 7) + 1;
             var facts = new List<DailyFact>();
-
-            if (FactFinanceCheck.IsChecked == true)
+            var categories = new (string Key, string TitleKey, string Fallback)[]
             {
-                var financial = Loc.Get($"MainDashboard.Financial{day}", "Accrual accounting recognizes transactions when earned or incurred.");
-                facts.Add(new DailyFact("01", Loc.Get("MainDashboard.FinancialTitle", "FINANCE & ACCOUNTING"), financial));
-            }
+                ("Finance", "FinancialTitle", "Accrual accounting records transactions when earned or incurred."),
+                ("Markets", "MarketsTitle", "A stock-market index measures a defined basket of securities."),
+                ("Standards", "StandardsTitle", "International accounting standards provide a consistent reporting framework."),
+                ("Excel", "ExcelTitle", "Excel tables expand automatically and make sorting, filtering and formula management more reliable."),
+                ("Reports", "ReportsTitle", "A professional report should show its period, filters, currency, preparation date and source."),
+                ("Analysis", "AnalysisTitle", "Compare actual results with budget and prior periods to identify meaningful variances."),
+                ("Cost", "CostTitle", "Separate direct and indirect costs before choosing a suitable allocation basis."),
+                ("Inventory", "InventoryTitle", "Inventory reconciliation compares physical quantities with the quantities recorded in the system."),
+                ("Audit", "AuditTitle", "A clear audit trail records who changed a transaction, when it changed and why."),
+                ("Program", "ProgramTitle", "ShouTech keeps each company's accounting records in its selected company database.")
+            };
 
-            if (FactMarketsCheck.IsChecked == true)
+            foreach (var (key, titleKey, fallback) in categories)
             {
-                var market = Loc.Get($"MainDashboard.Market{day}", "A stock-market index measures a defined basket of securities.");
-                facts.Add(new DailyFact("02", Loc.Get("MainDashboard.MarketsTitle", "STOCK MARKETS"), market));
-            }
-
-            if (FactStandardsCheck.IsChecked == true)
-            {
-                var standard = Loc.Get($"MainDashboard.Standard{day}", "International accounting standards provide a consistent framework for financial reporting.");
-                facts.Add(new DailyFact("03", Loc.Get("MainDashboard.StandardsTitle", "INTERNATIONAL STANDARDS"), standard));
-            }
-
-            if (FactProgramCheck.IsChecked == true)
-            {
-                var program = Loc.Get($"MainDashboard.Program{day}", "ShouTech keeps company accounting data isolated in the selected company database.");
-                facts.Add(new DailyFact("04", Loc.Get("MainDashboard.ProgramTitle", "SHOUTECH"), program));
+                if (LoadFactFilter(key, true))
+                    facts.Add(new DailyFact((facts.Count + 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture),
+                        Loc.Get($"MainDashboard.{titleKey}", key), Loc.Get($"MainDashboard.{key}{day}", fallback)));
             }
 
             FactsList.ItemsSource = facts;
