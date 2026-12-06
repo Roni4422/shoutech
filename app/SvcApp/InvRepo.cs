@@ -4164,13 +4164,12 @@ public static class InvRepo
             }
         }
 
-        // Header accounts (owner header spec 2026-12-01): the account
-        // and goods-account fields are honored when they resolve to a
-        // real chart account. The settlement leg uses the header
-        // account for cash/checks documents; the goods legs use the
-        // header goods account as the fallback behind each material's
-        // own account. Unresolved legacy free text keeps the previous
-        // constant behavior, so old documents post exactly as before.
+        // Header accounts (owner header spec 2026-12-01): cash/check
+        // documents resolve their settlement field against the active
+        // chart; credit documents store the selected party name there.
+        // Paid sales receipts/refunds require a valid chart account,
+        // while empty legacy values in other flows retain their prior
+        // default-account behavior.
         string? ResolveHeaderAccount(string? text)
         {
             if (string.IsNullOrWhiteSpace(text))
