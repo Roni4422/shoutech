@@ -936,6 +936,7 @@ public abstract class BaseWin : Window
         ApplyFlowDirection();
         ApplyFormLabelStyles();
         ApplyCompactFields();
+        AttachGridSearch(this);
         ApplyScheduleTint();
         ApplyLocalizedText();
         ApplyPrimaryButtonConvention();
@@ -946,6 +947,24 @@ public abstract class BaseWin : Window
         // clamp runs solely when no saved geometry was restored.
         if (!_geometryRestored)
             ClampToWorkArea();
+    }
+
+    private void AttachGridSearch(DependencyObject root)
+    {
+        var ordinal = 0;
+        AttachGridBehaviors(root, this, ref ordinal);
+    }
+
+    private static void AttachGridBehaviors(DependencyObject root, BaseWin owner, ref int ordinal)
+    {
+        if (root is DataGrid grid)
+        {
+            GridSearchBehavior.Attach(grid);
+            GridLayoutBehavior.Attach(grid, owner, ordinal++);
+        }
+
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+            AttachGridBehaviors(VisualTreeHelper.GetChild(root, index), owner, ref ordinal);
     }
 
     /// <summary>True when WinPref restored a saved geometry for
