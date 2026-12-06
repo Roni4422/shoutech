@@ -725,6 +725,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// </summary>
     private void ResolveAccountField(TextBox field, bool fromSearch)
     {
+        if (ReferenceEquals(field, _txtPartyAccount) && _doc.PaymentMethod == InvPaymentMethod.Credit)
+            return;
+
         var text = field.Text.Trim();
         if (!fromSearch)
         {
@@ -733,7 +736,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var match = AccRepo.MatchAccount(text);
             if (match is { Kind: AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial, Account: not null })
             {
-                field.Text = AccountDisplayName(match.Account);
+                field.Text = AccRepo.FormatAccountDisplay(match.Account);
                 return;
             }
             if (match is { Kind: AccRepo.AccountMatchKind.None })
@@ -765,16 +768,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         switch (_doc.PaymentMethod)
         {
             case InvPaymentMethod.Cash:
-                _txtPartyAccount.Text = InvDoc.DefaultCashAccountName();
+                _doc.PartyAccountName = InvDoc.DefaultCashAccountName();
+                _txtPartyAccount.Text = _doc.PartyAccountName;
                 break;
             case InvPaymentMethod.Credit:
-                // Clears the customer account; when a customer is selected it is filled with their name
-                _txtPartyAccount.Text = string.IsNullOrWhiteSpace(_doc.PartyName)
+                _doc.PartyAccountName = string.IsNullOrWhiteSpace(_doc.PartyName)
                     ? string.Empty
                     : _doc.PartyName;
+                _txtPartyAccount.Text = _doc.PartyAccountName;
                 break;
             case InvPaymentMethod.Checks:
-                _txtPartyAccount.Text = InvDoc.DefaultBankAccountName();
+                _doc.PartyAccountName = InvDoc.DefaultBankAccountName();
+                _txtPartyAccount.Text = _doc.PartyAccountName;
                 break;
         }
 
@@ -2601,12 +2606,24 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         if (_doc.PartyId is not null &&
             string.Equals(_txtParty.Text.Trim(), _doc.PartyName, StringComparison.OrdinalIgnoreCase))
+        {
+            if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+            {
+                _doc.PartyAccountName = _doc.PartyName;
+                _txtPartyAccount.Text = _doc.PartyName;
+            }
             return;
+        }
         if (string.IsNullOrWhiteSpace(_txtParty.Text))
         {
             _doc.PartyId = null;
             _doc.PartyCode = string.Empty;
             _doc.PartyName = string.Empty;
+            if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+            {
+                _doc.PartyAccountName = string.Empty;
+                _txtPartyAccount.Clear();
+            }
             return;
         }
         (long? Id, string Code, string Name)? found;
@@ -2623,6 +2640,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyId = null;
             _doc.PartyCode = string.Empty;
             _doc.PartyName = string.Empty;
+            if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+            {
+                _doc.PartyAccountName = string.Empty;
+                _txtPartyAccount.Clear();
+            }
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -2639,6 +2661,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     _doc.PartyId = null;
                     _doc.PartyCode = string.Empty;
                     _doc.PartyName = string.Empty;
+                    if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+                    {
+                        _doc.PartyAccountName = string.Empty;
+                        _txtPartyAccount.Clear();
+                    }
                 }
             }
             return;
@@ -2654,7 +2681,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtParty.Text = name;
 
         if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+        {
+            _doc.PartyAccountName = name;
             _txtPartyAccount.Text = name;
+        }
         PublishInfoSelection();
     }
 
@@ -3576,6 +3606,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         var allowed = AppHost.Permissions.HasDoc(PermCat.Documents.Key(docCode, "ACCOUNT"), generic);
         _txtPartyAccount.IsEnabled = allowed;
+        _txtPartyAccount.IsReadOnly = _doc.PaymentMethod == InvPaymentMethod.Credit;
         _txtGoodsAccount.IsEnabled = allowed;
     }
 
@@ -3608,6 +3639,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
     }
 
+    private bool CreditSaleRequiresCustomer()
+        => _doc.Kind == InvDocKind.SalesInvoice
+            && _doc.PaymentMethod == InvPaymentMethod.Credit
+            && (_doc.PartyId is not > 0 || string.IsNullOrWhiteSpace(_doc.PartyName));
+
     private void SaveDraft()
     {
         if (!EnsureDocPermission(_doc.DocId > 0 ? "update" : "create", "SaveDraft")) return;
@@ -3616,6 +3652,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             ResolveParty();
+            if (CreditSaleRequiresCustomer())
+            {
+                ShowWarn("Invoice.CreditRequiresParty");
+                return;
+            }
             var doc = CaptureDoc();
             if (doc.Lines.Count == 0) { ShowWarn("Invoice.NeedLines"); return; }
             InvRepo.SaveDraft(doc);
@@ -3692,6 +3733,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             ResolveParty();
+            if (CreditSaleRequiresCustomer())
+            {
+                ShowWarn("Invoice.CreditRequiresParty");
+                return;
+            }
             var doc = CaptureDoc();
             if (doc.DocId <= 0) InvRepo.SaveDraft(doc);
             // Batch/serial capture (Phase B 054): tracked lines are
