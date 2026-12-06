@@ -11,193 +11,58 @@
 
     <Grid Margin="18" FlowDirection="LeftToRight">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="3*"/>
+            <ColumnDefinition Width="1*"/>
+            <ColumnDefinition Width="2*"/>
             <ColumnDefinition Width="1*"/>
         </Grid.ColumnDefinitions>
-
-        <Grid Grid.Column="0" Margin="0,0,12,0" FlowDirection="{DynamicResource AppFlowDirection}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-
-            <Border Grid.Row="0"
-                    Background="{DynamicResource ShellRibbonBackgroundBrush}"
-                    BorderBrush="{DynamicResource ShellContentBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20"
-                    Margin="0,0,0,16">
+        <Grid Grid.Column="0" Margin="0,0,8,0" FlowDirection="{DynamicResource AppFlowDirection}">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Border Grid.Row="0" Background="{DynamicResource ShellRibbonBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,0,0,8">
                 <StackPanel HorizontalAlignment="Center">
-                    <TextBlock x:Name="ClockCaption"
-                               Text="LOCAL TIME"
-                               Foreground="{DynamicResource ShellRibbonForegroundBrush}"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               Opacity="0.78"
-                               Margin="0,0,0,8"/>
+                    <TextBlock x:Name="ClockCaption" Text="LOCAL TIME" Foreground="{DynamicResource ShellRibbonForegroundBrush}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,5"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" FlowDirection="LeftToRight">
-                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1"
-                                CornerRadius="8" Padding="12,9" Width="82">
-                            <Grid>
-                                <TextBlock x:Name="ClockHours" Text="00" FontFamily="Consolas"
-                                           FontSize="42" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center" Opacity="0.8"/>
-                            </Grid>
-                        </Border>
-                        <TextBlock Text=":" FontFamily="Consolas" FontSize="38" FontWeight="Bold"
-                                   Foreground="{DynamicResource ShellRibbonForegroundBrush}"
-                                   VerticalAlignment="Center" Margin="4,0"/>
-                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1"
-                                CornerRadius="8" Padding="12,9" Width="82">
-                            <Grid>
-                                <TextBlock x:Name="ClockMinutes" Text="00" FontFamily="Consolas"
-                                           FontSize="42" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center" Opacity="0.8"/>
-                            </Grid>
-                        </Border>
-                        <TextBlock Text=":" FontFamily="Consolas" FontSize="38" FontWeight="Bold"
-                                   Foreground="{DynamicResource ShellRibbonForegroundBrush}"
-                                   VerticalAlignment="Center" Margin="4,0"/>
-                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1"
-                                CornerRadius="8" Padding="12,9" Width="82">
-                            <Grid>
-                                <TextBlock x:Name="ClockSeconds" Text="00" FontFamily="Consolas"
-                                           FontSize="42" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center" Opacity="0.8"/>
-                            </Grid>
-                        </Border>
+                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="6" Width="48" Padding="3,6"><Grid><TextBlock x:Name="ClockHours" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center"/><Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center"/></Grid></Border>
+                        <TextBlock Text=":" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="1,0"/>
+                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="6" Width="48" Padding="3,6"><Grid><TextBlock x:Name="ClockMinutes" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center"/><Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center"/></Grid></Border>
+                        <TextBlock Text=":" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="1,0"/>
+                        <Border Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="6" Width="48" Padding="3,6"><Grid><TextBlock x:Name="ClockSeconds" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center"/><Border Height="1" Background="{DynamicResource ShellContentBorderBrush}" VerticalAlignment="Center"/></Grid></Border>
                     </StackPanel>
-                    <TextBlock x:Name="ClockDate"
-                               Text=" "
-                               Foreground="{DynamicResource ShellRibbonForegroundBrush}"
-                               FontSize="13"
-                               HorizontalAlignment="Center"
-                               Margin="0,10,0,0"
-                               Opacity="0.85"/>
+                    <TextBlock x:Name="ClockDate" Text=" " Foreground="{DynamicResource ShellRibbonForegroundBrush}" FontSize="10" HorizontalAlignment="Center" Margin="0,5,0,0"/>
                 </StackPanel>
             </Border>
-
-            <Grid Grid.Row="1" Margin="2,0,2,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="FactsHeader"
-                           Text="DAILY INSIGHTS"
-                           FontSize="16"
-                           FontWeight="Bold"
-                           Foreground="{DynamicResource TextBrush}"
-                           VerticalAlignment="Center"/>
-                <TextBlock x:Name="FactsDisclaimer"
-                           Grid.Column="1"
-                           Text="Educational information — not live market prices"
-                           FontSize="10"
-                           Foreground="{DynamicResource TextTertiaryBrush}"
-                           VerticalAlignment="Center"
-                           TextWrapping="Wrap"
-                           MaxWidth="250"
-                           TextAlignment="End"/>
-            </Grid>
-
+            <StackPanel Grid.Row="1" Margin="2,0,2,6">
+                <TextBlock x:Name="FactsHeader" Text="DAILY INSIGHTS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,3"/>
+                <TextBlock x:Name="FactsDisclaimer" Text="Educational information — not live market prices" FontSize="9" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap"/>
+            </StackPanel>
             <ItemsControl x:Name="FactsList" Grid.Row="2">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Columns="3"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Background="{DynamicResource ModuleCardBackgroundBrush}"
-                                BorderBrush="{DynamicResource ModuleCardBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="10"
-                                Padding="16"
-                                Margin="5">
-                            <StackPanel>
-                                <Border Background="{DynamicResource ShellContentBorderBrush}"
-                                        CornerRadius="5"
-                                        Padding="7,4"
-                                        HorizontalAlignment="Center"
-                                        Margin="0,0,0,12">
-                                    <TextBlock Text="{Binding Category}"
-                                               FontSize="10"
-                                               FontWeight="Bold"
-                                               Foreground="{DynamicResource TextBrush}"/>
-                                </Border>
-                                <TextBlock Text="{Binding Number}"
-                                           FontSize="11"
-                                           FontWeight="Bold"
-                                           Foreground="{DynamicResource PrimaryBrush}"
-                                           Margin="0,0,0,7"/>
-                                <TextBlock Text="{Binding Text}"
-                                           FontSize="13"
-                                           Foreground="{DynamicResource TextBrush}"
-                                           TextWrapping="Wrap"
-                                           LineHeight="20"/>
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
+                <ItemsControl.ItemTemplate><DataTemplate>
+                    <Border Background="{DynamicResource ModuleCardBackgroundBrush}" BorderBrush="{DynamicResource ModuleCardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="2,3">
+                        <StackPanel>
+                            <Border Background="{DynamicResource ShellContentBorderBrush}" CornerRadius="4" Padding="5,2" HorizontalAlignment="Left" Margin="0,0,0,5"><TextBlock Text="{Binding Category}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/></Border>
+                            <TextBlock Text="{Binding Number}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,3"/>
+                            <TextBlock Text="{Binding Text}" FontSize="10" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" LineHeight="15"/>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate></ItemsControl.ItemTemplate>
             </ItemsControl>
         </Grid>
-
-        <Border Grid.Column="1"
-                FlowDirection="{DynamicResource AppFlowDirection}"
-                Background="{DynamicResource ShellContentBackgroundBrush}"
-                BorderBrush="{DynamicResource ShellContentBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="12"
-                Padding="12"
-                MinWidth="0">
+        <Grid Grid.Column="1" x:Name="FutureLogoArea" Margin="8,0" Background="Transparent" FlowDirection="LeftToRight"/>
+        <Border Grid.Column="2" Margin="8,0,0,0" FlowDirection="{DynamicResource AppFlowDirection}" Background="{DynamicResource ShellContentBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8" MinWidth="0">
             <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <TextBlock x:Name="ReportsHeader"
-                           Text="FAVORITE REPORTS"
-                           FontSize="15"
-                           FontWeight="Bold"
-                           Foreground="{DynamicResource TextBrush}"
-                           Margin="4,3,4,12"/>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock x:Name="ReportsHeader" Text="FAVORITE REPORTS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="3,2,3,7" TextWrapping="Wrap"/>
                 <Grid Grid.Row="1">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="42"/>
-                        <RowDefinition Height="42"/>
-                        <RowDefinition Height="42"/>
-                        <RowDefinition Height="42"/>
-                        <RowDefinition Height="42"/>
-                        <RowDefinition Height="42"/>
-                        <RowDefinition Height="42"/>
-                        <RowDefinition Height="42"/>
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <ComboBox x:Name="ReportSlot1" Grid.Row="0" Grid.Column="0" Tag="0" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="0" Grid.Column="1" Tag="0" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot2" Grid.Row="1" Grid.Column="0" Tag="1" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="1" Grid.Column="1" Tag="1" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot3" Grid.Row="2" Grid.Column="0" Tag="2" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="2" Grid.Column="1" Tag="2" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot4" Grid.Row="3" Grid.Column="0" Tag="3" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="3" Grid.Column="1" Tag="3" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot5" Grid.Row="4" Grid.Column="0" Tag="4" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="4" Grid.Column="1" Tag="4" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot6" Grid.Row="5" Grid.Column="0" Tag="5" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="5" Grid.Column="1" Tag="5" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot7" Grid.Row="6" Grid.Column="0" Tag="6" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="6" Grid.Column="1" Tag="6" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot8" Grid.Row="7" Grid.Column="0" Tag="7" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/>
-                    <Button Grid.Row="7" Grid.Column="1" Tag="7" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="48" Margin="2,3" Padding="5,2" Click="OpenReportClick"/>
+                    <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <ComboBox x:Name="ReportSlot1" Grid.Row="0" Grid.Column="0" Tag="0" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="0" Grid.Column="1" Tag="0" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot2" Grid.Row="1" Grid.Column="0" Tag="1" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="1" Grid.Column="1" Tag="1" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot3" Grid.Row="2" Grid.Column="0" Tag="2" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="2" Grid.Column="1" Tag="2" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot4" Grid.Row="3" Grid.Column="0" Tag="3" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="3" Grid.Column="1" Tag="3" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot5" Grid.Row="4" Grid.Column="0" Tag="4" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="4" Grid.Column="1" Tag="4" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot6" Grid.Row="5" Grid.Column="0" Tag="5" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="5" Grid.Column="1" Tag="5" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot7" Grid.Row="6" Grid.Column="0" Tag="6" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="6" Grid.Column="1" Tag="6" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
+                    <ComboBox x:Name="ReportSlot8" Grid.Row="7" Grid.Column="0" Tag="7" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="7" Grid.Column="1" Tag="7" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
                 </Grid>
             </Grid>
         </Border>
