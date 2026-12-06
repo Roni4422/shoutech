@@ -130,6 +130,8 @@ public class CoaUnificationTests
         var match = AccRepo.MatchAccount("131 - Cash");
         Assert.Equal(AccRepo.AccountMatchKind.Exact, match.Kind);
         Assert.Equal("131", match.Account?.Code);
+        Assert.Equal("131", AccRepo.MatchAccount("Cash Account").Account?.Code);
+        Assert.Equal("132", AccRepo.MatchAccount("Bank Account").Account?.Code);
     }
 
     [Fact]
