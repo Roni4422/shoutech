@@ -5843,6 +5843,21 @@
     "Program4": "Her şirket kendisi için seçilen SQLite veya PostgreSQL sağlayıcısını kullanır; veritabanı dönüşümü ayrı StDbConv aracıyla yapılır.",
     "Program5": "Pano, her şirket ve kullanıcı için ayrı kaydedilen sekiz özelleştirilebilir rapor kısayolu sunar.",
     "Program6": "Arapça sağdan sola; İngilizce, Fransızca ve Türkçe soldan sağa düzen kullanır.",
-    "Program7": "Pencere düzenleri ve pano rapor seçimleri her şirket ve kullanıcı için ayrı kaydedilir."
+    "Program7": "Pencere düzenleri ve pano rapor seçimleri her şirket ve kullanıcı için ayrı kaydedilir.",
+    "FactsSettingsTitle": "Şu konularda bilgi göster",
+    "FactsSettingsTip": "Günlük bilgileri özelleştir",
+    "FactFinance": "Finans ve muhasebe",
+    "FactMarkets": "Borsa piyasaları",
+    "FactStandards": "Uluslararası standartlar",
+    "FactProgram": "ShouTech programı",
+    "MarketsTitle": "BORSA PİYASALARI",
+    "StandardsTitle": "ULUSLARARASI MUHASEBE STANDARTLARI",
+    "Standard1": "IAS 1, finansal tabloların sunumuna ilişkin genel gereklilikleri, yapıyı ve asgari içeriği belirler.",
+    "Standard2": "IAS 2, stokların maliyet ve net gerçekleşebilir değerden düşük olanıyla ölçülmesini gerektirir.",
+    "Standard3": "IFRS 15, müşteri sözleşmelerinden elde edilen hasılatın kaydı için beş aşamalı bir model belirler.",
+    "Standard4": "IFRS 16, kiracıların kira varlık ve yükümlülüklerini genellikle bilançoda göstermesini gerektirir.",
+    "Standard5": "IAS 7 nakit akışlarını işletme, yatırım ve finansman faaliyetleri olarak sınıflandırır.",
+    "Standard6": "IFRS 9, ilgili finansal varlıklar için beklenen kredi zararı modelini içerir.",
+    "Standard7": "IAS 21, döviz kurlarındaki değişimlerin etkilerini ele alır."
   }
 }
