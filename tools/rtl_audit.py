@@ -63,16 +63,18 @@ VIEWS = ROOT / "app" / "Views"
 ALLOW = {
     # Print visual (793x1122 document panel), not a window surface.
     ("OrdWin.cs", "HorizontalAlignment.Right"): "print total, not window layout",
-    # Recycle-bin layer spans content and dock rows; its bottom edge stays
-    # six DIPs above the status bar and its corner mirrors for RTL.
-    ("MWin.xaml", 'Canvas.Left="24"'): "recycle-bin default mirrors in code",
-    ("MWin.xaml.cs", "Canvas.SetLeft"): "status-bar-anchored recycle bin position",
-    ("MWin.xaml.cs", "Canvas.GetLeft"): "status-bar-anchored recycle bin bounds check",
+    # Floating recycle-bin shortcut stays inside the workspace; code clamps
+    # its position and mirrors only its default location for RTL.
+    ("MWin.xaml", 'Canvas.Left="24"'): "recycle-bin default position is resolved in code",
+    ("MWin.xaml.cs", "Canvas.SetLeft"): "draggable recycle-bin position",
+    ("MWin.xaml.cs", "Canvas.GetLeft"): "draggable recycle-bin bounds check",
     # Caption buttons and title sit inside WindowChromeBar (FlowDirection=LeftToRight):
     # caption buttons stay on visual right, window title stays on visual left.
     ("MWin.xaml", 'HorizontalAlignment="Right"'): "caption cluster in LeftToRight titlebar chrome",
     ("MWin.xaml", 'HorizontalAlignment="Left"'): "title text in LeftToRight titlebar chrome",
     ("MWin.xaml", 'TextAlignment="Left"'): "title text alignment in LeftToRight titlebar chrome",
+    ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
+    ("DashVw.xaml", 'HorizontalAlignment="Left"'): "fixed dashboard canvas stays physically anchored while its clipped viewport follows resize direction",
     # Toggle knob: an RTL DataTrigger in the same template mirrors
     # alignment, margin and travel direction.
     ("WhsWin.xaml", 'HorizontalAlignment="Left"'): "knob mirrored by RTL trigger",
@@ -564,6 +566,10 @@ def classify_pin(path, lines, i, line):
         return "calculator numeric display"
     if name in ("F2WinUi.cs", "RptBase.cs"):
         return "central FlowAlign implementation"
+    if name == "DashVw.xaml" and 'FlowDirection="LeftToRight"' in line:
+        return "digital clock digits keep chronological order"
+    if name == "DashVw.xaml" and 'x:Name="DashboardCanvas"' in line and 'HorizontalAlignment="Left"' in line:
+        return "fixed dashboard physical canvas anchor"
     if name in ("MWin.xaml", "MWin.xaml.cs"):
         return "caption cluster / recycle-bin coordinate canvas"
     if "PART_" in window or "SortArrow" in window or "Knob" in window \
@@ -615,16 +621,28 @@ def recycle_bin_layout_failures():
     code = (VIEWS / "MWin.xaml.cs").read_text(encoding="utf-8")
     failures = []
     layer = xaml.split('<Canvas x:Name="RecycleBinLayer"', 1)
-    if len(layer) != 2 or 'Grid.RowSpan="2"' not in layer[1].split("</Canvas>", 1)[0]:
-        failures.append("recycle bin layer must span content and dock rows")
-    if 'Canvas.Bottom="6"' not in xaml:
-        failures.append("recycle bin XAML fallback gap must be six DIPs")
-    if "height - buttonHeight - 6" not in code:
-        failures.append("recycle bin must be positioned six DIPs above the status bar")
-    if "RecycleBin_MouseLeftButton" in xaml or "RecycleBin_MouseMove" in xaml:
-        failures.append("recycle bin must not use stale draggable coordinates")
-    if "RecycleBinLeft" in code or "RecycleBinTop" in code:
-        failures.append("obsolete saved recycle-bin coordinates must not override status-bar anchoring")
+    layer_xaml = layer[1].split("</Canvas>", 1)[0] if len(layer) == 2 else ""
+    if 'Grid.Row="3"' not in layer_xaml or 'Grid.RowSpan="1"' not in layer_xaml:
+        failures.append("recycle bin layer must stay inside the content workspace")
+    if 'Canvas.Bottom=' in layer_xaml:
+        failures.append("recycle bin must not be anchored beyond the workspace bottom")
+    handlers = (
+        "RecycleBin_PreviewMouseLeftButtonDown",
+        "RecycleBin_PreviewMouseMove",
+        "RecycleBin_PreviewMouseLeftButtonUp",
+    )
+    if not all(name in xaml and name in code for name in handlers):
+        failures.append("recycle bin must support pointer dragging")
+    if "WinPref.LoadValue" not in code or "WinPref.SaveValue" not in code:
+        failures.append("recycle bin position must load and save in user preferences")
+    if "RecycleBinPreferenceScope" not in code or "AppState.CurrentUser?.Username" not in code:
+        failures.append("recycle bin position must be scoped to the active company and user")
+    if "Math.Clamp(oldLeft" not in code or "Math.Clamp(oldTop" not in code:
+        failures.append("recycle bin position must be clamped to the visible workspace")
+    if "WindowState == WindowState.Minimized" not in code:
+        failures.append("minimizing the main window must not change the recycle-bin position")
+    if "PositionRecycleBinForViewport" in code or "height - buttonHeight - 6" in code:
+        failures.append("obsolete fixed status-bar anchoring must be removed")
     return failures
 
 

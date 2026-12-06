@@ -25,7 +25,7 @@ namespace ShouTech.App.Views;
 /// phase replaces the markdown source with the encrypted .sthx
 /// package + Contents/Index/Search viewer (docs/REDUCE_PLAN.md).
 /// </summary>
-public sealed class HelpWin : BaseWin
+public sealed class HelpWin : BaseWin, INativeWindowChrome
 {
     private readonly ListBox _sections = new();
     private readonly RichTextBox _reader = new();
@@ -33,6 +33,42 @@ public sealed class HelpWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly Button _closeButton = new();
     private readonly string? _topicKey;
+
+    private static readonly Dictionary<string, string> TopicSectionAliases =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["CoaWin"] = "Chart of accounts design",
+            ["AccCard"] = "Chart of accounts design",
+            ["AccCdP"] = "Chart of accounts design",
+            ["JrnWin"] = "Journals, adjustments and period close",
+            ["CloAcW"] = "Journals, adjustments and period close",
+            ["PerClW"] = "Journals, adjustments and period close",
+            ["RolloverWin"] = "Journals, adjustments and period close",
+            ["BankRecWin"] = "Cash, bank and reconciliation",
+            ["BnkCard"] = "Cash, bank and reconciliation",
+            ["CshWin"] = "Cash, bank and reconciliation",
+            ["CashDrawer"] = "Cash, bank and reconciliation",
+            ["PayRecWin"] = "Receivables, payables and settlement",
+            ["SupAgingWin"] = "Receivables, payables and settlement",
+            ["CusRpW"] = "Receivables, payables and settlement",
+            ["MatCard"] = "Inventory and cost management",
+            ["WhsWin"] = "Inventory and cost management",
+            ["MatMoveWin"] = "Inventory and cost management",
+            ["InvDesWin"] = "Inventory and cost management",
+            ["SerWin"] = "Inventory and cost management",
+            ["CatWin"] = "Inventory and cost management",
+            ["PurAtW"] = "Purchasing and supplier settlement",
+            ["PurLdW"] = "Purchasing and supplier settlement",
+            ["PurMtW"] = "Purchasing and supplier settlement",
+            ["PurRcR"] = "Purchasing and supplier settlement",
+            ["PurRqW"] = "Purchasing and supplier settlement",
+            ["PurRtW"] = "Purchasing and supplier settlement",
+            ["RepCard"] = "Report quality checklist",
+            ["RptBase"] = "Report quality checklist",
+            ["FinAnW"] = "Financial analysis",
+            ["BkpWin"] = "Safe daily checklist",
+            ["HelpWin"] = "Help content governance"
+        };
 
     public HelpWin()
         : this(null)
@@ -161,8 +197,7 @@ public sealed class HelpWin : BaseWin
         // topic-pending note over the full manual.
         if (!string.IsNullOrWhiteSpace(_topicKey))
         {
-            var section = sections.FirstOrDefault(s =>
-                s.Contains(_topicKey, StringComparison.OrdinalIgnoreCase));
+            var section = ResolveTopicSection(_topicKey, sections);
             if (section is not null)
             {
                 _sections.SelectedItem = section;
@@ -172,6 +207,20 @@ public sealed class HelpWin : BaseWin
                 _statusBar.Text = Tf("Help.TopicPending", _topicKey);
             }
         }
+    }
+
+    private static string? ResolveTopicSection(string topicKey, IReadOnlyCollection<string> sections)
+    {
+        var direct = sections.FirstOrDefault(section =>
+            section.Contains(topicKey, StringComparison.OrdinalIgnoreCase));
+        if (direct is not null)
+            return direct;
+
+        if (TopicSectionAliases.TryGetValue(topicKey, out var target))
+            return sections.FirstOrDefault(section =>
+                section.Contains(target, StringComparison.OrdinalIgnoreCase));
+
+        return null;
     }
 
     private static string StripInline(string line)

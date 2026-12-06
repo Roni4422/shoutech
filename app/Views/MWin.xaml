@@ -139,7 +139,7 @@
                         <Button x:Name="MinimizeButton"
 								shell:WindowChrome.IsHitTestVisibleInChrome="True"
 								Style="{StaticResource WindowChromeButtonStyle}"
-								Content="─"
+								Content="&#xE921;"
 								ToolTip="Minimize"
 								Background="{DynamicResource ChromeBackgroundBrush}"
 								Foreground="{DynamicResource ChromeForegroundBrush}"
@@ -147,7 +147,7 @@
 						<Button x:Name="MaximizeButton"
 								shell:WindowChrome.IsHitTestVisibleInChrome="True"
 								Style="{StaticResource WindowChromeButtonStyle}"
-								Content="□"
+								Content="&#xE922;"
 								ToolTip="Maximize"
 								Background="{DynamicResource ChromeBackgroundBrush}"
 								Foreground="{DynamicResource ChromeForegroundBrush}"
@@ -155,7 +155,7 @@
 						<Button x:Name="CloseButton"
 								shell:WindowChrome.IsHitTestVisibleInChrome="True"
 								Style="{StaticResource WindowChromeCloseButtonStyle}"
-								Content="×"
+								Content="&#xE8BB;"
 								ToolTip="Close"
 								Background="{DynamicResource ChromeBackgroundBrush}"
 								Foreground="{DynamicResource ChromeForegroundBrush}"
@@ -929,49 +929,39 @@
                 <StatusBarItem x:Name="BackupAlertStatusItem" Visibility="Collapsed">
                     <TextBlock x:Name="BackupAlertText" FontWeight="SemiBold"/>
                 </StatusBarItem>
-                <StatusBarItem x:Name="BinStatusItem"
-                               local:FlowAlign.AlignStart="True"
-                               HorizontalContentAlignment="{DynamicResource FieldContentAlignment}">
-                    <Button x:Name="RecycleBinButton"
-                            Style="{StaticResource RecycleBinIconButtonStyle}"
-                            ToolTip="Archive bin"
-                            Width="36"
-                            Height="30"
-                            Margin="6,0,8,0"
-                            Click="OnRecycleBinClick">
-                        <Image Width="24" Height="24"
-                               Stretch="Uniform"
-                               RenderOptions.BitmapScalingMode="HighQuality"
-                               Source="pack://application:,,,/Resources/Ico/ArchiveBin.png"/>
-                    </Button>
-                </StatusBarItem>
                             </StatusBar>
 
             <!-- Archive bin: LTR Canvas so RTL shell does not mirror screen sides -->
             <Canvas x:Name="RecycleBinLayer"
                     Grid.Row="3"
-                    Grid.RowSpan="2"
+                    Grid.RowSpan="1"
                     FlowDirection="LeftToRight"
-                    ClipToBounds="True"
+                    ClipToBounds="False"
                     IsHitTestVisible="True"
                     Panel.ZIndex="50"
                     SizeChanged="RecycleBinLayer_SizeChanged">
                 <Button x:Name="RecycleBinCornerButton"
                         Style="{StaticResource RecycleBinIconButtonStyle}"
                         ToolTip="Archive bin"
-                        Width="120"
-                        Height="130"
+                        Width="104"
+                        Height="112"
                         Canvas.Left="24"
-                        Canvas.Bottom="6"
+                        Canvas.Top="24"
+                        PreviewMouseLeftButtonDown="RecycleBin_PreviewMouseLeftButtonDown"
+                        PreviewMouseMove="RecycleBin_PreviewMouseMove"
+                        PreviewMouseLeftButtonUp="RecycleBin_PreviewMouseLeftButtonUp"
                         Click="OnRecycleBinClick">
-                    <Grid Width="120" Height="130">
-                        <Image Width="130"
-                               Height="130"
-                               VerticalAlignment="Top"
-                               HorizontalAlignment="Center"
-                               Stretch="Uniform"
-                               RenderOptions.BitmapScalingMode="HighQuality"
-                               Source="pack://application:,,,/Resources/Ico/ArchiveBin.png"/>
+                    <Grid Width="104" Height="112" ClipToBounds="False">
+                        <TextBlock Text="&#xE74D;"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="78"
+                                   FontWeight="Normal"
+                                   Foreground="{DynamicResource ShellRibbonForegroundBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextOptions.TextRenderingMode="ClearType"
+                                   SnapsToDevicePixels="True"/>
                     </Grid>
                 </Button>
             </Canvas>

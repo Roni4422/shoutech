@@ -33,6 +33,13 @@ namespace ShouTech.App.Views
         private List<QuickAccessEntry>? _quickAccessEntries;
         private List<Button>? _quickAccessPinned;
 
+        private const string RecycleBinLeftPrefKey = "FloatingLeft";
+        private const string RecycleBinTopPrefKey = "FloatingTop";
+        private Point _recycleBinDragOrigin;
+        private Point _recycleBinPositionOrigin;
+        private bool _recycleBinDragging;
+        private bool _suppressRecycleBinClick;
+
         public MWin()
         {
             DataContext = new MainShVM(this);
@@ -44,7 +51,7 @@ namespace ShouTech.App.Views
                 VisuId.ApplyWindow(this);
                 Win11Chrome.Apply(this);
                 ApplyUiDirection();
-                Loaded += (_, _) => InitializeRecycleBinPosition();
+                Loaded += (_, _) => RestoreRecycleBinPosition();
                 Loaded += (_, _) =>
                     Dispatcher.BeginInvoke(
                         System.Windows.Threading.DispatcherPriority.ApplicationIdle,
@@ -588,17 +595,47 @@ namespace ShouTech.App.Views
 
         private void RecycleBinLayer_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            PositionRecycleBinForViewport();
+            if (WindowState == WindowState.Minimized)
+            {
+                UpdateRecycleBinVisibility();
+                return;
+            }
+
+            if (ClampRecycleBinPosition())
+                SaveRecycleBinPosition();
             UpdateRecycleBinVisibility();
         }
 
-        // Keep the archive-bin shortcut anchored six DIPs above the
-        // status bar. Its horizontal corner mirrors with the UI direction;
-        // resizing and maximizing always recalculate the same stable position.
-        private void PositionRecycleBinForViewport()
+        private void RestoreRecycleBinPosition()
         {
             if (RecycleBinLayer is null || RecycleBinCornerButton is null)
                 return;
+
+            var scope = RecycleBinPreferenceScope();
+            var leftText = WinPref.LoadValue(scope, RecycleBinLeftPrefKey);
+            var topText = WinPref.LoadValue(scope, RecycleBinTopPrefKey);
+            if (double.TryParse(leftText, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var left) &&
+                double.TryParse(topText, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var top))
+            {
+                Canvas.SetLeft(RecycleBinCornerButton, left);
+                Canvas.SetTop(RecycleBinCornerButton, top);
+            }
+            else
+            {
+                PositionRecycleBinAtDefault();
+            }
+
+            ClampRecycleBinPosition();
+            UpdateRecycleBinVisibility();
+        }
+
+        private void PositionRecycleBinAtDefault()
+        {
+            if (RecycleBinLayer is null || RecycleBinCornerButton is null)
+                return;
+
             var width = RecycleBinLayer.ActualWidth;
             var height = RecycleBinLayer.ActualHeight;
             if (width <= 0 || height <= 0)
@@ -611,10 +648,44 @@ namespace ShouTech.App.Views
                 ? RecycleBinCornerButton.ActualHeight
                 : RecycleBinCornerButton.Height;
             var left = IsArabicUi() ? 24 : Math.Max(24, width - buttonWidth - 24);
-            var top = Math.Max(0, height - buttonHeight - 6);
+            var top = Math.Max(8, height - buttonHeight - 12);
             Canvas.SetLeft(RecycleBinCornerButton, left);
             Canvas.SetTop(RecycleBinCornerButton, top);
             RecycleBinCornerButton.FlowDirection = FlowDirection.LeftToRight;
+        }
+
+        private bool ClampRecycleBinPosition()
+        {
+            if (RecycleBinLayer is null || RecycleBinCornerButton is null)
+                return false;
+
+            var width = RecycleBinLayer.ActualWidth;
+            var height = RecycleBinLayer.ActualHeight;
+            if (width <= 0 || height <= 0)
+                return false;
+
+            var buttonWidth = RecycleBinCornerButton.ActualWidth > 0
+                ? RecycleBinCornerButton.ActualWidth
+                : RecycleBinCornerButton.Width;
+            var buttonHeight = RecycleBinCornerButton.ActualHeight > 0
+                ? RecycleBinCornerButton.ActualHeight
+                : RecycleBinCornerButton.Height;
+            var oldLeft = Canvas.GetLeft(RecycleBinCornerButton);
+            var oldTop = Canvas.GetTop(RecycleBinCornerButton);
+            if (double.IsNaN(oldLeft) || double.IsInfinity(oldLeft) ||
+                double.IsNaN(oldTop) || double.IsInfinity(oldTop))
+            {
+                PositionRecycleBinAtDefault();
+                oldLeft = Canvas.GetLeft(RecycleBinCornerButton);
+                oldTop = Canvas.GetTop(RecycleBinCornerButton);
+            }
+
+            var left = Math.Clamp(oldLeft, 0, Math.Max(0, width - buttonWidth));
+            var top = Math.Clamp(oldTop, 0, Math.Max(0, height - buttonHeight));
+            Canvas.SetLeft(RecycleBinCornerButton, left);
+            Canvas.SetTop(RecycleBinCornerButton, top);
+            RecycleBinCornerButton.FlowDirection = FlowDirection.LeftToRight;
+            return Math.Abs(left - oldLeft) > 0.5 || Math.Abs(top - oldTop) > 0.5;
         }
 
         private void UpdateRecycleBinVisibility()
@@ -622,11 +693,6 @@ namespace ShouTech.App.Views
             if (RecycleBinLayer is null || RecycleBinCornerButton is null)
                 return;
 
-            // Keep the user-positioned bin inside the content viewport.
-            // Hide it rather than moving it when the saved position no longer
-            // fits; it reappears when the viewport can contain that position.
-            const double minimumWidth = 120;
-            const double minimumHeight = 146;
             var width = RecycleBinLayer.ActualWidth;
             var height = RecycleBinLayer.ActualHeight;
             var buttonWidth = RecycleBinCornerButton.ActualWidth > 0
@@ -635,20 +701,86 @@ namespace ShouTech.App.Views
             var buttonHeight = RecycleBinCornerButton.ActualHeight > 0
                 ? RecycleBinCornerButton.ActualHeight
                 : RecycleBinCornerButton.Height;
-            var left = Canvas.GetLeft(RecycleBinCornerButton);
-            var top = Canvas.GetTop(RecycleBinCornerButton);
-            var hasPosition = !double.IsNaN(left) && !double.IsNaN(top);
-            var positionFits = !hasPosition ||
-                (left >= 0 && top >= 0 &&
-                 left + buttonWidth <= width &&
-                 top + buttonHeight <= height);
-            var hasRoom =
-                width >= Math.Max(minimumWidth, buttonWidth) &&
-                height >= Math.Max(minimumHeight, buttonHeight) &&
-                positionFits;
 
             RecycleBinCornerButton.Visibility =
-                hasRoom ? Visibility.Visible : Visibility.Collapsed;
+                width >= buttonWidth && height >= buttonHeight
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+        }
+
+        private void RecycleBin_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (RecycleBinLayer is null || RecycleBinCornerButton is null)
+                return;
+
+            _recycleBinDragOrigin = e.GetPosition(RecycleBinLayer);
+            _recycleBinPositionOrigin = new Point(
+                Canvas.GetLeft(RecycleBinCornerButton),
+                Canvas.GetTop(RecycleBinCornerButton));
+            _recycleBinDragging = false;
+            _suppressRecycleBinClick = false;
+        }
+
+        private void RecycleBin_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed ||
+                RecycleBinLayer is null ||
+                RecycleBinCornerButton is null)
+                return;
+
+            var current = e.GetPosition(RecycleBinLayer);
+            var deltaX = current.X - _recycleBinDragOrigin.X;
+            var deltaY = current.Y - _recycleBinDragOrigin.Y;
+            if (!_recycleBinDragging)
+            {
+                if (Math.Abs(deltaX) < SystemParameters.MinimumHorizontalDragDistance &&
+                    Math.Abs(deltaY) < SystemParameters.MinimumVerticalDragDistance)
+                    return;
+
+                _recycleBinDragging = true;
+                RecycleBinCornerButton.CaptureMouse();
+            }
+
+            Canvas.SetLeft(RecycleBinCornerButton, _recycleBinPositionOrigin.X + deltaX);
+            Canvas.SetTop(RecycleBinCornerButton, _recycleBinPositionOrigin.Y + deltaY);
+            ClampRecycleBinPosition();
+            e.Handled = true;
+        }
+
+        private void RecycleBin_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!_recycleBinDragging || RecycleBinCornerButton is null)
+                return;
+
+            _recycleBinDragging = false;
+            RecycleBinCornerButton.ReleaseMouseCapture();
+            ClampRecycleBinPosition();
+            SaveRecycleBinPosition();
+            _suppressRecycleBinClick = true;
+            e.Handled = true;
+        }
+
+        private static string RecycleBinPreferenceScope()
+        {
+            var company = AppState.CurrentCompanyCode ?? "no-company";
+            var user = AppState.CurrentUser?.Username ?? "anonymous";
+            return $"{company}/{user}/MWin";
+        }
+
+        private void SaveRecycleBinPosition()
+        {
+            if (RecycleBinCornerButton is null)
+                return;
+
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            WinPref.SaveValue(
+                RecycleBinPreferenceScope(),
+                RecycleBinLeftPrefKey,
+                Canvas.GetLeft(RecycleBinCornerButton).ToString("R", culture));
+            WinPref.SaveValue(
+                RecycleBinPreferenceScope(),
+                RecycleBinTopPrefKey,
+                Canvas.GetTop(RecycleBinCornerButton).ToString("R", culture));
         }
 
         private static bool IsArabicUi()
@@ -662,15 +794,6 @@ namespace ShouTech.App.Views
                 return true;
             var appLang = App.CurrentLanguageCode ?? string.Empty;
             return appLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private void InitializeRecycleBinPosition()
-        {
-            if (RecycleBinLayer is null || RecycleBinCornerButton is null)
-                return;
-
-            PositionRecycleBinForViewport();
-            UpdateRecycleBinVisibility();
         }
 
         private sealed class QuickAccessEntry
@@ -969,6 +1092,12 @@ namespace ShouTech.App.Views
 
         private async void OnRecycleBinClick(object sender, RoutedEventArgs e)
         {
+            if (_suppressRecycleBinClick)
+            {
+                _suppressRecycleBinClick = false;
+                return;
+            }
+
             if (_recycleBinOpen)
                 return;
 
@@ -1050,9 +1179,6 @@ namespace ShouTech.App.Views
                         "Recycle bin — {0} item(s). Click to restore or permanently delete.",
                         count)
                     : "Recycle bin — empty. Soft-deleted master data appears here.";
-
-                if (RecycleBinButton != null)
-                    RecycleBinButton.ToolTip = tooltip;
 
                 if (RecycleBinCornerButton != null)
                     RecycleBinCornerButton.ToolTip = tooltip;
@@ -1218,8 +1344,8 @@ namespace ShouTech.App.Views
 
             MaximizeButton.Content =
                 maximized
-                    ? "❐"
-                    : "□";
+                    ? "\uE923;"
+                    : "\uE922;";
 
             MaximizeButton.ToolTip =
                 maximized
@@ -1808,6 +1934,11 @@ namespace ShouTech.App.Views
 
             RibbonControl.IsMinimized = true;
             _currentTab = string.Empty;
+        }
+
+        public void ShowReportsTab()
+        {
+            ShowRibbonTab("TabReports");
         }
 
         private void ShowRibbonTab(
