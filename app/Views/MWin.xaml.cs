@@ -1180,9 +1180,6 @@ namespace ShouTech.App.Views
                         count)
                     : "Recycle bin — empty. Soft-deleted master data appears here.";
 
-                if (RecycleBinButton != null)
-                    RecycleBinButton.ToolTip = tooltip;
-
                 if (RecycleBinCornerButton != null)
                     RecycleBinCornerButton.ToolTip = tooltip;
 
