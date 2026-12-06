@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7733a5765c7a1f674edb9b662fc712ad2e547431",
+  "generated_from_commit": "1d0bdc8418e2015873b49bbb0a232fef94e6fb98",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -6545,10 +6545,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 93665,
-      "lines": 1834,
-      "sha256": "b18dab57fed85b420d0ee59b18dfebd063b26b0c8967632aad5f2ef211c1af66",
-      "git_blob": "1f94bc8819902a737f2830da215a8225c8490096",
+      "bytes": 92544,
+      "lines": 1850,
+      "sha256": "ec22fe0bb2e56dd3c5828bf2b69340803aad1f70acbd22dc9d3c6cd4e2b0ac0b",
+      "git_blob": "7fb9199107b3608bb69c78948a8661d0031b107d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
