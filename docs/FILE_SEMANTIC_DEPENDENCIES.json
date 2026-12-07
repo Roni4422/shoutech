@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "412f84818d890b6898803e299829099c15624f42",
+  "generated_from_commit": "dc64bcc5062ce6d4d28788251ad6edeaca97c3c1",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 469,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 549451,
+    "resolved_symbol_nodes": 549637,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2084,6 +2084,7 @@
       "App.xaml.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -2097,6 +2098,7 @@
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/Win11Chrome.cs",
       "app/SvcApp/WinAct.cs",
+      "app/SvcApp/WinPref.cs",
       "app/UsrPref.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AppState.cs",
@@ -5410,6 +5412,7 @@
       "app/Views/JrnWin.cs",
       "app/Views/LogWin.xaml.cs",
       "app/Views/MatCard.xaml.cs",
+      "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/PosSeW.cs",
       "app/Views/PosWin.cs",
@@ -6559,6 +6562,7 @@
       "app/Views/CshWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/RptBase.cs"
     ],
@@ -9533,7 +9537,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1251,
+    "resource_key_links": 1252,
     "source_path_links": 0
   },
   "native_metrics": {
