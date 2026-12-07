@@ -260,7 +260,7 @@ namespace Kern.Tests
             GroupCode = "GRP-1",
             Status = "Inactive",
             ItemType = "Kit",
-            Category = "CAT-9",
+            Category = null,
             Brand = "BrandX",
             Model = "ModelY",
             Color = "Purple",
@@ -336,7 +336,7 @@ namespace Kern.Tests
             },
             ExtraBarcodes = new List<MatRepo.MatBarcode>
             {
-                new() { Barcode = "EXTRA-1", BarcodeType = "EAN", UnitName = "kg" }
+                new() { Barcode = $"EXTRA-{code}", BarcodeType = "EAN", UnitName = "kg" }
             },
             PriceLines = new List<MatRepo.MatPriceLine>
             {
