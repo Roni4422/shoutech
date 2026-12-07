@@ -14,6 +14,7 @@ using System.Windows.Media;
 using System.Windows;
 using ShouTech.App.Interaction;
 using ShouTech.App.Reporting;
+using ShouTech.App.Services;
 
 namespace ShouTech.App.Views.Modules
 {
@@ -28,6 +29,7 @@ namespace ShouTech.App.Views.Modules
             // Excel-like grids (owner spec item 1): numbered row
             // headers on the custom-report grid as well.
             DataGridTableBehavior.SetShowRowNumbers(ReportGrid, true);
+            GridSortBehavior.Attach(ReportGrid);
         }
 
         public void Bind(ReportDesignerVM vm)
