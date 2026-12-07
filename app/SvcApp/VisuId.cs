@@ -17,6 +17,10 @@ using ShouTech.App.Views;
 using ShouTech.Domain;
 namespace ShouTech.App.Services
 {
+    public interface INativeWindowChrome
+    {
+    }
+
     /// <summary>
     /// Central ShouTech ERP visual identity and window manager.
     ///
@@ -418,7 +422,10 @@ namespace ShouTech.App.Services
 
 			ApplyWindowStyle(window);
 			ApplyWindowRendering(window);
-			ApplyWindowChrome(window);
+			if (window is not INativeWindowChrome)
+                ApplyWindowChrome(window);
+            else
+                WindowChrome.SetWindowChrome(window, null);
 			AttachWindowBehavior(window);
 
 			// Re-apply direction AFTER the style/template is applied so the
@@ -493,7 +500,7 @@ namespace ShouTech.App.Services
              * central visual properties and keep their own template.
              */
 
-            if (window is RibbonWindow)
+            if (window is RibbonWindow || window is INativeWindowChrome)
             {
                 ApplyShellVisualProperties(window);
                 return;
@@ -1059,7 +1066,8 @@ namespace ShouTech.App.Services
             window.StateChanged += Window_StateChanged;
             window.PreviewKeyDown += Window_PreviewKeyDown;
 
-            AttachChromeCommands(window);
+            if (window is not INativeWindowChrome)
+                AttachChromeCommands(window);
         }
 
         /// <summary>

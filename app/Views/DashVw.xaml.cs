@@ -59,6 +59,7 @@ namespace ShouTech.App.Views.Modules
         private bool _initializingFactFilters;
         private bool _subscribed;
         private DateTime _shownDate;
+        private bool _clockInitialized;
         private Window? _dashboardWindow;
         private double _lastWindowLeft;
         private double _lastWindowTop;
@@ -364,36 +365,96 @@ namespace ShouTech.App.Views.Modules
         private void RefreshClock()
         {
             var now = DateTime.Now;
-            AnimateClockDigit(ClockHours, now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture));
-            AnimateClockDigit(ClockMinutes, now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture));
-            AnimateClockDigit(ClockSeconds, now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture));
+            var animate = _clockInitialized;
+            AnimateFlipCard(ClockHoursTop, ClockHoursBottom, ClockHoursFlap, ClockHoursScale,
+                ClockHoursBottomFlap, ClockHoursBottomScale,
+                now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture), animate);
+            AnimateFlipCard(ClockMinutesTop, ClockMinutesBottom, ClockMinutesFlap, ClockMinutesScale,
+                ClockMinutesBottomFlap, ClockMinutesBottomScale,
+                now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture), animate);
+            AnimateFlipCard(ClockSecondsTop, ClockSecondsBottom, ClockSecondsFlap, ClockSecondsScale,
+                ClockSecondsBottomFlap, ClockSecondsBottomScale,
+                now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture), animate);
+            _clockInitialized = true;
             ClockDate.Text = AppFormat.FormatDate(now);
             if (_shownDate != DateTime.Today)
                 RefreshDailyFacts();
         }
 
-        private static void AnimateClockDigit(TextBlock digit, string value)
+        private static void AnimateFlipCard(
+            TextBlock upper,
+            TextBlock lower,
+            Border upperFlap,
+            ScaleTransform upperScale,
+            Border lowerFlap,
+            ScaleTransform lowerScale,
+            string value,
+            bool animate)
         {
-            if (digit.Text == value)
+            if (upperFlap.Child is not TextBlock upperFlapText ||
+                lowerFlap.Child is not TextBlock lowerFlapText)
                 return;
 
-            digit.Text = value;
-            if (digit.RenderTransform is not ScaleTransform scale)
+            if (!animate || upper.Text == value)
             {
-                scale = new ScaleTransform(1, 1);
-                digit.RenderTransform = scale;
-                digit.RenderTransformOrigin = new Point(0.5, 0.5);
+                upper.Text = value;
+                lower.Text = value;
+                upperFlapText.Text = value;
+                lowerFlapText.Text = value;
+                upperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                lowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                upperScale.ScaleY = 1;
+                lowerScale.ScaleY = 1;
+                return;
             }
 
-            scale.BeginAnimation(
-                ScaleTransform.ScaleYProperty,
-                new DoubleAnimation
+            upperFlapText.Text = upper.Text;
+            lowerFlapText.Text = value;
+            upperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            lowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            upperScale.ScaleY = 1;
+            lowerScale.ScaleY = 0;
+            upper.Text = value;
+
+            var upperFlip = new DoubleAnimation
+            {
+                From = 1,
+                To = 0,
+                Duration = TimeSpan.FromMilliseconds(240),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+            };
+
+            upperFlip.Completed += (_, _) =>
+            {
+                upperFlapText.Text = value;
+                upperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                upperScale.ScaleY = 1;
+
+                var lowerFlip = new DoubleAnimation
                 {
-                    From = 0.78,
+                    From = 0,
                     To = 1,
-                    Duration = TimeSpan.FromMilliseconds(180),
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-                },
+                    Duration = TimeSpan.FromMilliseconds(240),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+
+                lowerFlip.Completed += (_, _) =>
+                {
+                    lower.Text = value;
+                    lowerFlapText.Text = value;
+                    lowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                    lowerScale.ScaleY = 1;
+                };
+
+                lowerScale.BeginAnimation(
+                    ScaleTransform.ScaleYProperty,
+                    lowerFlip,
+                    HandoffBehavior.SnapshotAndReplace);
+            };
+
+            upperScale.BeginAnimation(
+                ScaleTransform.ScaleYProperty,
+                upperFlip,
                 HandoffBehavior.SnapshotAndReplace);
         }
 

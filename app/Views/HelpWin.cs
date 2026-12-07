@@ -25,7 +25,7 @@ namespace ShouTech.App.Views;
 /// phase replaces the markdown source with the encrypted .sthx
 /// package + Contents/Index/Search viewer (docs/REDUCE_PLAN.md).
 /// </summary>
-public sealed class HelpWin : BaseWin
+public sealed class HelpWin : BaseWin, INativeWindowChrome
 {
     private readonly ListBox _sections = new();
     private readonly RichTextBox _reader = new();
