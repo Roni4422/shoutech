@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1b7fd748383bc3ce1f6118f0a2237c9f23a4f586",
+  "generated_from_commit": "47bf7764cc129518cc31e9dc52344b88c0e3a2e1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1595,10 +1595,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 70557,
+      "bytes": 70544,
       "lines": 1676,
-      "sha256": "f65c94254a9f2d2eb77de90b7e1fac3b6cfd6d4f397e1282f167dbf98e820682",
-      "git_blob": "f30840b0e0a2ae11d7169c6505613bdcd3fc387a",
+      "sha256": "0b141ad16edf209a5c5d37ca19df572a0b611cc1837f5283943e1a5ac3a944a9",
+      "git_blob": "b530d909dca6961a230e0f2d5125ca29b3046f42",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1795,10 +1795,10 @@
     },
     {
       "path": "app/Views/ChqWin.cs",
-      "bytes": 34917,
+      "bytes": 34916,
       "lines": 741,
-      "sha256": "804933cd61b9fbaaf065d2c6efe817f8812f97cfcc4746f11a3a884e61db22d3",
-      "git_blob": "eedf0da13568c9b8650d78193d0905a7d7d142ae",
+      "sha256": "edd4f2453dad8ae8a8c03df5d6461f387f4b763a67d3034f3c51e1bdfa2b8ad0",
+      "git_blob": "a35ee89b7440773195dfaf2ebb13b6b5fb9b29b3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque batch window (RS-4): each grid row is an individual cheque sharing the header context (date, portfolio/box account, currency). Save inserts the batch and posts ONE receipt/payment journal entry PER CHEQUE through ChequeService (Step "
@@ -1965,10 +1965,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 59193,
+      "bytes": 59192,
       "lines": 1222,
-      "sha256": "9ba21244b981b0a63b6f16e46a60a419706dc3af2467be68440993a20c87b243",
-      "git_blob": "180b9db03c9a8a03cafb5f8d0c213909b1be4682",
+      "sha256": "f41b5269515b4c055f8c553357a8ae8bc50dc6ae67c672a2e83c3800b28691ab",
+      "git_blob": "8d55c06445e1a128ed59fb5235ed8acd105ff916",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -2075,10 +2075,10 @@
     },
     {
       "path": "app/Views/F2WinUi.cs",
-      "bytes": 17493,
+      "bytes": 17501,
       "lines": 387,
-      "sha256": "10729254814fd238abf705349886747dcdddd3b3cfb27e4f13dd7fe5871223cf",
-      "git_blob": "e16b3460114b5099bc307a8cb98e582e378528bc",
+      "sha256": "5d883871a3ddd8050dbfcddd7b5c0e2f027b81cf0405a724bb4fd97302201f19",
+      "git_blob": "ddf768e769f0802e6b1c07f1aa47b995f64867fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared UI construction helpers for the F2 operations/system windows, factored from the ProjWin/PayRecWin pattern (Explorer-style bottom command bar, slim status bar, Al-Ameen schedule grids, labeled editors). Each window keeps its own label"
@@ -2115,10 +2115,10 @@
     },
     {
       "path": "app/Views/HelpWin.cs",
-      "bytes": 9874,
+      "bytes": 9865,
       "lines": 243,
-      "sha256": "6002172624bddb254ae52ba1c655b9b130363bb4d53968381456f3f48f9d1560",
-      "git_blob": "90a767ac0b34e515c3145399efab9fc2a667c18f",
+      "sha256": "d4f01374595a6de7b477582d784c277602c411eebcda2296a390b8f0ef486df4",
+      "git_blob": "6cc74ae142c077b93b61050c329d374b7631c731",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Help window: renders the shipped English user guide (docs/USER_GUIDE_EN.md, with docs/SHOUTECH_ERP_EN.md as a legacy fallback) as a readable FlowDocument. The section list navigates to headings. If neither manual is present in the deploymen"
@@ -2235,10 +2235,10 @@
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 57508,
+      "bytes": 57507,
       "lines": 1250,
-      "sha256": "54b0c19c08c48707f87f3cb01ec610382cc31339db35568fe917be428fdc8e39",
-      "git_blob": "2812f7fe4a715df424583f4cc25c0cd258c73811",
+      "sha256": "3dc1f7ad88c107d2eb8e7152d1e932415912a73c8f512bc323eeb1316a9380eb",
+      "git_blob": "b522b19a24727553dad30b9d727897391914f92e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -2395,10 +2395,10 @@
     },
     {
       "path": "app/Views/MfgWin.cs",
-      "bytes": 47032,
+      "bytes": 47031,
       "lines": 971,
-      "sha256": "09cb6cd1cdb5cfe0811aec5e6c3f3b2a1ab097f229dcca4669a85fe7b24c1a2d",
-      "git_blob": "a5b0d9da0cca032b8e1484aa101e48bc90b57e43",
+      "sha256": "c864270f049547c222ba3e3209de1bfb1d4deeeafb5042502cbf6d6275345f04",
+      "git_blob": "5ba93821234f15f8e3f3e57a82ec4f47369ee3cf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Manufacturing order (RS-8 + staged workflow, migration 058). The header links a BOM (Fetch explodes it into the lines), planned start/end dates, a sales order, a cost center and split warehouses (source / WIP / target / scrap, defaulting fr"
@@ -2515,10 +2515,10 @@
     },
     {
       "path": "app/Views/PayRecWin.cs",
-      "bytes": 26172,
+      "bytes": 26171,
       "lines": 535,
-      "sha256": "ad4eb18cf172d1a0f195b7c86ed387b1dbafb9c90d0a8f76228b1ccae1b35751",
-      "git_blob": "d19c1bfe85bd3ade1989958111ee85b69c817554",
+      "sha256": "39de484b1e0be0c8a1c774d99562debf312b7eadfa2e503b425cf87fe887e36a",
+      "git_blob": "a0eddf836930145281c7274890f4cb399bf3ae68",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Payment Reconciliation window (Phase 3): matches posted payment entries from the party ledger against open sales/purchase documents. Two schedule grids side by side (Explorer list logic), the allocation amount in the content area, Allocate "
@@ -2565,20 +2565,20 @@
     },
     {
       "path": "app/Views/PosReturnWin.cs",
-      "bytes": 26377,
+      "bytes": 26376,
       "lines": 493,
-      "sha256": "65eaa331e9377c8959e65e8eaf5fd2a6fb695ddeea006efede051cc3635cd176",
-      "git_blob": "cfd16bdf0da686e365b4cf858861404fc56cf4c3",
+      "sha256": "e8b7c58ef6804b376bbb4a76d2bd3709f4f14ac4e716912faffe9ff514964a15",
+      "git_blob": "3a99e5bd89bf751e2724e651c0215123cc734df3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS return window (Build POS 066): loads a posted POS bill by number, shows sold / already-returned / returnable per line, takes return quantities (validated against the original — POS-1006), and a refund split (cash / card; the remainder i"
     },
     {
       "path": "app/Views/PosSalesWin.cs",
-      "bytes": 15069,
+      "bytes": 15068,
       "lines": 331,
-      "sha256": "f2d721e5d8ca6f82af1e4743f82884f941c2aad44b2b4e3d7f99070cba42c472",
-      "git_blob": "f67a500bdedf4756ce53cf68353cda163dfa145c",
+      "sha256": "6e7d05d1f81dcc27b6d384ff3ae1f15f8f76ac9570522ba1eb8b35c926c97e4b",
+      "git_blob": "e3e639ef6e0e5a935487b5430dfdadde1d56a596",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The session's sales (POS family P3, owner workstream 2026-11-24): every document a POS session sold or returned — sales_documents linked by pos_session_id (migration 066) — with the tender split per bill, session totals, receipt REPRINT thr"
@@ -2695,60 +2695,60 @@
     },
     {
       "path": "app/Views/PurAtW.cs",
-      "bytes": 7966,
+      "bytes": 7965,
       "lines": 117,
-      "sha256": "940e704c9b37bbbaa2f6ea6ace8f944e43143ff3c40a02c84b93a4aa56a23e91",
-      "git_blob": "11ed4fe5942e0f1b4eda8545a377ef40e2787287",
+      "sha256": "5e819b1bb61dd28f5a5586992b6e0365b6700a7551970f88c9fd9b78ca205412",
+      "git_blob": "9eb4b980d57b2f45ff839d4b449e3ea752b5748c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Company-scoped attachment browser. Born for purchase documents (086); migration 098 generalized the store, so the same window serves sales documents and parties through the owner discriminator — the second constructor takes the owner kind/r"
     },
     {
       "path": "app/Views/PurLdW.cs",
-      "bytes": 30409,
+      "bytes": 30408,
       "lines": 548,
-      "sha256": "8c527b35aea04359a62029b2f8cd801626641a1beeb48fe68a3419dc440775b5",
-      "git_blob": "47d600ce999734acf3ecca729b1f9f9abeccf857",
+      "sha256": "e4d408cede12cb03db79594cdcefb2fd7af094e50c5c2b6e7ad6b5f846b1bb67",
+      "git_blob": "173262fed4d312a66afba65b617484b217c4cfa3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Creates, posts and reverses supplier landed-cost vouchers. Completion (migration 108): receipts are picked from the posted-receipt list (several receipts per voucher, per-line inclusion), and each charge carries a payee and a credit mode (P"
     },
     {
       "path": "app/Views/PurMtW.cs",
-      "bytes": 19851,
+      "bytes": 19847,
       "lines": 463,
-      "sha256": "219a996b1574c884caf31cee6ae23d3f9572bfa062b3fe5963ad14487900bf68",
-      "git_blob": "d428160a0d36a13d35919f8ae22e6d2bcc4479ac",
+      "sha256": "7f88043c65a4a0f5bf293db2152a67432152ad212e7c9d8e30b05925ee1e6580",
+      "git_blob": "26c18e727b34914d9abc116ee41aab04d2d45336",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Company-level purchase three-way-match settings and recent decision review. Sensitive writes are routed through PurchaseMatchService, which checks dedicated permissions and writes the audit trail."
     },
     {
       "path": "app/Views/PurRcR.cs",
-      "bytes": 16744,
+      "bytes": 16743,
       "lines": 349,
-      "sha256": "cb50c19dc151ad769d387f6e668016bc5a7e11e31dabedc7a14d052d10777702",
-      "git_blob": "9789dda6aa971353c295f14f6c0aa756f19aca86",
+      "sha256": "529bcb59d5f831a876dd1857b87c8276003562aa72038e1f2557b86bd2ffb4f2",
+      "git_blob": "0feef5cd5c54974b86519e0815eb9a26293aa0c7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Returns received but not yet invoiced goods to the supplier. The repository revalidates quantities and posts stock/GRNI atomically."
     },
     {
       "path": "app/Views/PurRqW.cs",
-      "bytes": 21846,
+      "bytes": 21845,
       "lines": 166,
-      "sha256": "11d75f04b61148edb178be7e18f366fb26302e9a6f31521b68c588df6bede4c8",
-      "git_blob": "47e92696d73bcbe259c0b8d18772af8999f3ca8e",
+      "sha256": "a3115c4b8dc7413260791af6495636776518f09c4f539ee698aa59e78bc71619",
+      "git_blob": "e7cbc5d75b9f0427773be589b845608c030e652f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Internal purchase request editor, sequential approvals, budget-checked submission, cancel/close lifecycle, and conversion to a linked purchase-order or request-for-quotation draft."
     },
     {
       "path": "app/Views/PurRtW.cs",
-      "bytes": 14309,
+      "bytes": 14308,
       "lines": 304,
-      "sha256": "aafde6efb2ced96c66e1c18e22486d086b73fa040b6819449b7f31fbd90fbe9b",
-      "git_blob": "4b1993a96d6e9eda417bb16a4add23db55702735",
+      "sha256": "6cdfb65c96a3081d65a08ee9f34b829d9a03dd7c221ceb2bb8fd8e7521ca2fe2",
+      "git_blob": "13a5b98831a0abd8726d0903f4820cc825927ef0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Creates a partial supplier debit note against a posted supplier invoice. Return quantities are checked in the UI and revalidated transactionally by InvRepo.Post against all previously posted returns."
@@ -2895,10 +2895,10 @@
     },
     {
       "path": "app/Views/SalDlW.cs",
-      "bytes": 41607,
+      "bytes": 41606,
       "lines": 987,
-      "sha256": "f4790520edcd460d564263b748b2aab8608eab94f80557424e9646dff1a0fa3b",
-      "git_blob": "bf7116386d061fc6683e70ce09e5768e596808cb",
+      "sha256": "c1995b5d0264bed68697353be435996163efcdfa5ceb3072e0d62c44f26ea3a2",
+      "git_blob": "da66e50cd2c39f8567ccb84ef92e89a1c7ffd604",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Creates and posts partial delivery notes from posted sales orders. The repository revalidates the source-order quantity at posting time. Picking (sales cycle W4, spec §4) lives in THIS window rather than a new one: it is the only surface th"
@@ -2925,10 +2925,10 @@
     },
     {
       "path": "app/Views/SalRtW.cs",
-      "bytes": 38713,
+      "bytes": 38712,
       "lines": 819,
-      "sha256": "f49408b35859c1ab781c240b0f54336506305c3604c24e8312b814098e88881b",
-      "git_blob": "e6cccf8855354f25cdc50a3c04ba9426d03724a6",
+      "sha256": "ae2885b51e52d8d958515be3b7bf84eefa68a4b79a9565594259b926cb70b008",
+      "git_blob": "796ff4bf51ce30c34a56e056cf1509e053a30aa2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Creates a customer credit note (W6 completion): against a posted sales invoice (Part I path), against a posted uninvoiced delivery (1215 relief), or as an authorized no-invoice walk-in return (SALES.RETURN.APPROVE). Every return carries a m"
@@ -3895,10 +3895,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 652474,
-      "lines": 15253,
-      "sha256": "d447fbb422e57bbfe8666f29cef3358f9e4268aa88882f0406feee91af25f003",
-      "git_blob": "afdd135e0a16b1330fe527fa9b89089faa539ff9",
+      "bytes": 653940,
+      "lines": 15283,
+      "sha256": "66e79a72896cb1eba3a72efd5095016b111155fc1d60960e3979adc958fcdc62",
+      "git_blob": "46992a0746e7937bec80e129808b455b2c20c36a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3907,28 +3907,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "2f905910ed8a5ec7222481f4c3680568c6cbfe4c43526e6726e18369e0ee393e",
-      "git_blob": "285e12d1dd6c5f92f7e35ea41e9f9458f5fbe0d7",
+      "sha256": "5bcabf50be70a52d333efd61c159914341d05dda9e5cfa519316a76d39f01709",
+      "git_blob": "3974effda89954149092b845939a3f45613a86f5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 225819,
-      "lines": 885,
-      "sha256": "df8a882ccc5ac0158b635fa48e23c575bc3360d7308a81c7e8de19e0cbb4f143",
-      "git_blob": "dd5f7c816929310fed98720cf18b1ed607900ffe",
+      "bytes": 226435,
+      "lines": 887,
+      "sha256": "a92b35d4f394ff0f9dd8da955084e1032cdff303be9db2ff353da19bc2160994",
+      "git_blob": "991c231ee1a138f1b2a3b7300ef757b5e61db2ea",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 370689,
-      "lines": 12068,
-      "sha256": "f5c49f900a8ae2ee05b0c197e177a17344f603445410963f70d1154f6edf71eb",
-      "git_blob": "95058ee2ca0ed3a869639dfd45a9a26fc63ba2de",
+      "bytes": 371313,
+      "lines": 12086,
+      "sha256": "d256989f15027ae73703c8160ca20bc02b1da07733da1ce797e11f2b4a58bd4a",
+      "git_blob": "ff78d0b252bd5d64c137af261c0ef0b030621766",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8440,6 +8440,7 @@
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
+      "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -8992,6 +8993,7 @@
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
+      "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
@@ -9230,6 +9232,7 @@
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
+      "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -9782,6 +9785,7 @@
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
+      "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
@@ -9952,6 +9956,7 @@
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
+      "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -10356,6 +10361,7 @@
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
+      "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
@@ -11368,6 +11374,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/GridSearchBehavior.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/GridSortBehavior.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -14574,6 +14585,11 @@
     ],
     "tests/Kern.Tests/GrdNvT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/GridSortBehaviorTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
