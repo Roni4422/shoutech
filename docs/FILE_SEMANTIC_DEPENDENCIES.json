@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "8a005203c18ecf2e66b84ca6a953bb8235c0d4a6",
+  "generated_from_commit": "bdb245b6a542d5f644642ec7706ca2116052d856",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 471,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 550788,
+    "resolved_symbol_nodes": 550905,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1716,6 +1716,7 @@
     "app/Views/HelpWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs"
     ],
@@ -6504,6 +6505,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/GrpMgW.cs",
+      "app/Views/HelpWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/InsW.cs",
       "app/Views/InvoiceWin.cs",
@@ -9567,7 +9569,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1272,
+    "resource_key_links": 1299,
     "source_path_links": 0
   },
   "native_metrics": {

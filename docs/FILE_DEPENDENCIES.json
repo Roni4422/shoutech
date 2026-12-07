@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8a005203c18ecf2e66b84ca6a953bb8235c0d4a6",
+  "generated_from_commit": "bdb245b6a542d5f644642ec7706ca2116052d856",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1375,10 +1375,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 57542,
-      "lines": 1528,
-      "sha256": "6300230de34098bcc06d775a278d93eacf51efe30565a79450046924cd3ba31b",
-      "git_blob": "17253ae4e14d021b48bcce935c86092bf2997c3b",
+      "bytes": 57824,
+      "lines": 1536,
+      "sha256": "ca9f83d746574a39683eaf526878419ba4a755081eb154f9b382b0fb8ed9b99f",
+      "git_blob": "e9aec14c9973657458c597404c93d8ebe98b9371",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -2005,20 +2005,20 @@
     },
     {
       "path": "app/Views/DashVw.xaml",
-      "bytes": 13400,
-      "lines": 114,
-      "sha256": "d30cd29a8501c2ce3a9d09da1b439c94e040f4efd2f75518befed2edf2cfbf51",
-      "git_blob": "7f7171d3673689cf6ed46aa55affb31325952203",
+      "bytes": 20984,
+      "lines": 165,
+      "sha256": "3cc75dc973c4d4c19a6d1223e48c4677a06dcf85ec9828e3a0e18759346ae6b1",
+      "git_blob": "6c9bdbe76b15b7835fe5ce2e66610c736186da09",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.DashVw"
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 19056,
-      "lines": 461,
-      "sha256": "31e6e28466bf08f8f088b2c7c914846b41ab9ec67f7a73233b336bebb30be7aa",
-      "git_blob": "a72f7a3f912d1db3720947e3337e78f760e1a359",
+      "bytes": 21565,
+      "lines": 522,
+      "sha256": "da2f0f34330f8363003d92e4cced895db6fcfdd015ed27640224e4a134b6d5bb",
+      "git_blob": "1e4660de8b1044fb7e32f76dc68bcadc8738290d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares DashVw"
@@ -2115,10 +2115,10 @@
     },
     {
       "path": "app/Views/HelpWin.cs",
-      "bytes": 9865,
+      "bytes": 9886,
       "lines": 243,
-      "sha256": "d4f01374595a6de7b477582d784c277602c411eebcda2296a390b8f0ef486df4",
-      "git_blob": "6cc74ae142c077b93b61050c329d374b7631c731",
+      "sha256": "ac55f7ea5c5b4e47bab4d886decd2f2bf09919611fae541b8545f779a8044ff7",
+      "git_blob": "d4bf1ffef9256d6bc0f59a970b2b4fdf35ccb4fb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Help window: renders the shipped English user guide (docs/USER_GUIDE_EN.md, with docs/SHOUTECH_ERP_EN.md as a legacy fallback) as a readable FlowDocument. The section list navigates to headings. If neither manual is present in the deploymen"
@@ -3897,8 +3897,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 654554,
       "lines": 15299,
-      "sha256": "0a4dab492d21b6e803f2c68823506b1650ce543680da57d56e9fbddd26bae4a6",
-      "git_blob": "714eaac0b500ec5e776e3de35ac36b2cfde2d6fd",
+      "sha256": "ba8632ed55be85978db86b62d3e6771beaceb534d678832a8777186537e90d99",
+      "git_blob": "3bcd78e36b11955123a56359f1dab313a5377daf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3907,8 +3907,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "c68d8bc27e454098c375b5f5a47c59655f919f955a77b00cc21766e88eb91991",
-      "git_blob": "e1e2d15ef27163921987bf8df8391492bccc50c4",
+      "sha256": "801ad09b963c2433120dbd6574693bbb3d8f89df7b51bb01626605fe578f50c0",
+      "git_blob": "56e52ac09593accb88de08441290238b7ae512af",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -3917,8 +3917,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 226435,
       "lines": 887,
-      "sha256": "49bc80f3d55d51e260db21178419904a788ed2527821e7316286cde2cf66b4b2",
-      "git_blob": "6fa7da041575a7b9c829398d66eca0167fe2cac7",
+      "sha256": "9a83195c8efb6163443e375b4c387fad7dd344d37afd3dc177388aec3d627550",
+      "git_blob": "76bbf3bfc4123f41a4c7dedfc71064427c11e859",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3927,8 +3927,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 371313,
       "lines": 12086,
-      "sha256": "44630f8e05b021dc62c60f77e72a980747f7f35c06c35089a3fc18b061cc4fd2",
-      "git_blob": "e9e760a6ae354f97b3aebe878dc169c3236ed0fe",
+      "sha256": "ce2c83faebf0db58459dc2c2e0c35d826207367180d8ab658da07062136ab81f",
+      "git_blob": "e8c4ab813e4a33a612959164906d1c237080f039",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7335,10 +7335,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 10920,
-      "lines": 207,
-      "sha256": "584c51e8e01f779ace13386fe3bf36ad1a94aa24505c4925e1e122d6f3583c2b",
-      "git_blob": "a2e256dc09c6003a0d5cc33e0f695b3a0255d713",
+      "bytes": 11289,
+      "lines": 214,
+      "sha256": "5de3b5c8afdfdfff0244d769031e2192a603dca7ac5b523f5ff804661e0eae64",
+      "git_blob": "39b6a32b47906cf78f9b6a70aaefb3b9738a6069",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
