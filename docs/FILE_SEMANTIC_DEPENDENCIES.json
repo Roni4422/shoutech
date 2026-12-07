@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "ae957713bc9c459088174bb1047631ee772f96fe",
+  "generated_from_commit": "1b7fd748383bc3ce1f6118f0a2237c9f23a4f586",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 469,
+    "csharp_files": 471,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 550390,
+    "resolved_symbol_nodes": 550787,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -471,7 +471,8 @@
     ],
     "app/SvcApp/GridEngine.cs": [
       "app/GrdTbB.cs",
-      "app/SvcApp/GridSearchBehavior.cs"
+      "app/SvcApp/GridSearchBehavior.cs",
+      "app/SvcApp/GridSortBehavior.cs"
     ],
     "app/SvcApp/GridLayoutBehavior.cs": [
       "app/SvcApp/AppHost.cs",
@@ -484,6 +485,11 @@
     "app/SvcApp/GridSearchBehavior.cs": [
       "app/LocRes/Loc.cs",
       "app/SvcApp/LookupSearch.cs"
+    ],
+    "app/SvcApp/GridSortBehavior.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/InfoSvc.cs": [
       "app/SvcApp/Auth.cs",
@@ -2628,6 +2634,7 @@
       "app/GrdTbB.cs",
       "app/Rptng/ReportModels.cs",
       "app/Rptng/RptDVM.cs",
+      "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/F2WinUi.cs"
     ],
@@ -3685,6 +3692,9 @@
     ],
     "tests/Kern.Tests/GrdNvT.cs": [
       "app/GrdNav.cs"
+    ],
+    "tests/Kern.Tests/GridSortBehaviorTests.cs": [
+      "app/SvcApp/GridSortBehavior.cs"
     ],
     "tests/Kern.Tests/GrnAgT.cs": [
       "app/AppConfig.cs",
@@ -5209,6 +5219,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/InvRepo.cs",
@@ -5679,6 +5690,7 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/InvRepo.cs",
@@ -5836,6 +5848,11 @@
     "app/SvcApp/GridSearchBehavior.cs": [
       "app/SvcApp/GridEngine.cs",
       "app/Views/BaseWin.cs"
+    ],
+    "app/SvcApp/GridSortBehavior.cs": [
+      "app/SvcApp/GridEngine.cs",
+      "app/Views/RptGrV.xaml.cs",
+      "tests/Kern.Tests/GridSortBehaviorTests.cs"
     ],
     "app/SvcApp/InfoSvc.cs": [
       "app/Views/AccCard.xaml.cs",
@@ -8629,6 +8646,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ae957713bc9c459088174bb1047631ee772f96fe",
+  "generated_from_commit": "1b7fd748383bc3ce1f6118f0a2237c9f23a4f586",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -915,10 +915,10 @@
     },
     {
       "path": "app/SvcApp/GridEngine.cs",
-      "bytes": 2343,
-      "lines": 45,
-      "sha256": "3fbc6ae113307dcb6d37f1875624318953296d28d9a3d8a4a40e064988bdd429",
-      "git_blob": "0e7dfef40e1bde54a3d5ec81c7ef616af11f42ce",
+      "bytes": 2383,
+      "lines": 46,
+      "sha256": "45f9983f22b1cf58ce5f03167bf0a84d3fde2354f583fe66b21ce37c61f16e87",
+      "git_blob": "b4d12ba87c3b64bcaa94973b365fc6f96b732685",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Application-wide policy for editable and read-only data tables. Domain windows own their columns and persistence; this engine owns shared Excel-like interaction, virtualization and visual defaults."
@@ -942,6 +942,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. The search is applied to visible bound columns and preserves any filter already owned by the window."
+    },
+    {
+      "path": "app/SvcApp/GridSortBehavior.cs",
+      "bytes": 6193,
+      "lines": 185,
+      "sha256": "3c12db0f46a781fa61b4b50b055f2817cd7cf69695ce6e5c437dbdeadfcd3141",
+      "git_blob": "fee84f8ee16d198ffd83fcd7ed28d7fdc69a8f0e",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Applies one predictable sort contract to every standard ERP grid: first click descending, second click on the same header ascending. Sorting is performed by the bound value, not its formatted cell text."
     },
     {
       "path": "app/SvcApp/InfoSvc.cs",
@@ -2845,10 +2855,10 @@
     },
     {
       "path": "app/Views/RptGrV.xaml.cs",
-      "bytes": 7500,
-      "lines": 180,
-      "sha256": "fb352712d244eced096665441c015cf163312b2ee47d8e92d444e840c9a403ce",
-      "git_blob": "abf9930f0f6b05914f5d3e12836ec9b1e11c5796",
+      "bytes": 7580,
+      "lines": 182,
+      "sha256": "6ca5c4b86acaa4ae7c3a6cd260c20324f2b9e59e5f110fec414fba2d6db36dbe",
+      "git_blob": "197b80e60278d67b4f32cf90645c65f2359ea417",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares ReportGridVw"
@@ -3885,10 +3895,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 651429,
-      "lines": 15229,
-      "sha256": "66d3992b74bc06ad47c87c9f98e855b17c549e9e7910bd235f387e62874964f7",
-      "git_blob": "c8d4e4ee2d0a1c5d9f1ad438746d8abc1a095496",
+      "bytes": 652474,
+      "lines": 15253,
+      "sha256": "d447fbb422e57bbfe8666f29cef3358f9e4268aa88882f0406feee91af25f003",
+      "git_blob": "afdd135e0a16b1330fe527fa9b89089faa539ff9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3897,28 +3907,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "f64ad954160a4aaf3c2684861b82e2d5fdc3d8337efb43214eedaf4e430ab921",
-      "git_blob": "3b201ba2753aa0ec50acf740af376058037d65c5",
+      "sha256": "2f905910ed8a5ec7222481f4c3680568c6cbfe4c43526e6726e18369e0ee393e",
+      "git_blob": "285e12d1dd6c5f92f7e35ea41e9f9458f5fbe0d7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 225416,
-      "lines": 883,
-      "sha256": "c100bb01ab39709725936ab914e96c6cf2b56be2759f4c3f2df308a32a7d17b7",
-      "git_blob": "bed5190bfd0acd070692506ebdbc2635757b39c1",
+      "bytes": 225819,
+      "lines": 885,
+      "sha256": "df8a882ccc5ac0158b635fa48e23c575bc3360d7308a81c7e8de19e0cbb4f143",
+      "git_blob": "dd5f7c816929310fed98720cf18b1ed607900ffe",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 370299,
-      "lines": 12056,
-      "sha256": "5231974bdc631b290c570d009ffa2c94ab44f1af833bfc1b88303cf12a340636",
-      "git_blob": "1b068e7f98795de0808c2c2d746a3263140af9d2",
+      "bytes": 370689,
+      "lines": 12068,
+      "sha256": "f5c49f900a8ae2ee05b0c197e177a17344f603445410963f70d1154f6edf71eb",
+      "git_blob": "95058ee2ca0ed3a869639dfd45a9a26fc63ba2de",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3965,10 +3975,10 @@
     },
     {
       "path": "docs/GRID_PROGRAM.md",
-      "bytes": 21036,
-      "lines": 414,
-      "sha256": "a57e00c8e9ea2dc056edea69bc6f9a6526e311c4c44166ffbbfb103fd254a196",
-      "git_blob": "615d4fdae92ed11f42dd79468c88a98c255f874f",
+      "bytes": 23111,
+      "lines": 448,
+      "sha256": "4649f04b6285cb418dbf7df86e8c7c883ac8cf92a8a3cf8d099ab21ae8ee7480",
+      "git_blob": "596c00b391472e593d73bad2bcd83913df3f8d59",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Grid + directory program (owner spec 2026-11-24 15:07 + reference image 15:10, attribution corrected 15:19/15:20)"
@@ -6544,6 +6554,16 @@
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"
     },
     {
+      "path": "tests/Kern.Tests/GridSortBehaviorTests.cs",
+      "bytes": 1316,
+      "lines": 42,
+      "sha256": "6105ba75fe1e8555922e97aec89d36e21001ec4b6f83100a6f674f8f140a6938",
+      "git_blob": "505b32ad7c7128fd5c296b8e322c22c420ff0dc7",
+      "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares GridSortBehaviorTests"
+    },
+    {
       "path": "tests/Kern.Tests/GrnAgT.cs",
       "bytes": 27660,
       "lines": 447,
@@ -8726,6 +8746,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVOICE_FAMILY.md",
       "docs/LICENSING_BUILD.md",
+      "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
       "docs/MERGE_BATCH1_FOUNDATION.md",
@@ -9048,6 +9069,7 @@
       "tools/Info/Program.cs",
       "tools/LicT/LicHarness.csproj",
       "tools/LicT/Program.cs",
+      "tools/main_dashboard_audit.py",
       "tools/MfgOp/MfgOpsHarness.csproj",
       "tools/MfgOp/Program.cs",
       "tools/migcheck.py",
@@ -9514,6 +9536,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVOICE_FAMILY.md",
       "docs/LICENSING_BUILD.md",
+      "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
       "docs/MERGE_BATCH1_FOUNDATION.md",
@@ -9836,6 +9859,7 @@
       "tools/Info/Program.cs",
       "tools/LicT/LicHarness.csproj",
       "tools/LicT/Program.cs",
+      "tools/main_dashboard_audit.py",
       "tools/MfgOp/MfgOpsHarness.csproj",
       "tools/MfgOp/Program.cs",
       "tools/migcheck.py",
@@ -13180,6 +13204,10 @@
       "tools/LicT/LicHarness.csproj",
       "tools/LicT/Program.cs"
     ],
+    "docs/MAIN_DASHBOARD_STUDY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/MATCARD_FIXES.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -15212,7 +15240,9 @@
       "docs/STRUCTURE_AUDIT.md"
     ],
     "tools/main_dashboard_audit.py": [
-      ".github/workflows/windows-ci.yml"
+      ".github/workflows/windows-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tools/migcheck.py": [
       "docs/FILE_ABBR.md",
