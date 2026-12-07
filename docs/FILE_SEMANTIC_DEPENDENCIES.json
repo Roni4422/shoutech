@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "dc64bcc5062ce6d4d28788251ad6edeaca97c3c1",
+  "generated_from_commit": "ae957713bc9c459088174bb1047631ee772f96fe",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 469,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 549637,
+    "resolved_symbol_nodes": 550390,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1599,7 +1599,12 @@
       "app/Common.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
-      "app/SvcApp/IServices.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Localization.cs",
+      "app/SvcApp/RptNav.cs",
+      "app/SvcApp/WinPref.cs",
+      "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/DatWin.xaml.cs": [
@@ -4630,6 +4635,7 @@
       "app/Views/ComWin.xaml.cs"
     ],
     "app/Views/DashVw.xaml": [
+      "App.xaml",
       "app/Themes/VisuId.xaml",
       "app/Views/DashVw.xaml.cs"
     ],
@@ -4820,6 +4826,7 @@
       "app/Views/CatWin.xaml",
       "app/Views/ColChW.xaml",
       "app/Views/ComWin.xaml",
+      "app/Views/DashVw.xaml",
       "app/Views/Lang.xaml",
       "app/Views/LogWin.xaml",
       "app/Views/MatCard.xaml",
@@ -5406,6 +5413,7 @@
       "app/Views/ComWin.xaml.cs",
       "app/Views/CshWin.cs",
       "app/Views/CusRpW.cs",
+      "app/Views/DashVw.xaml.cs",
       "app/Views/DatWin.xaml.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
@@ -5729,6 +5737,7 @@
       "app/Views/CstCard.cs",
       "app/Views/CurCard.cs",
       "app/Views/CusRpW.cs",
+      "app/Views/DashVw.xaml.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/F2WinUi.cs",
@@ -5944,7 +5953,6 @@
       "app/Views/ChqListWin.cs",
       "app/Views/ChqWin.cs",
       "app/Views/CshWin.cs",
-      "app/Views/DashVw.xaml.cs",
       "app/Views/DatWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/MaintWin.cs",
@@ -5992,6 +6000,7 @@
       "app/Views/BkpWin.xaml.cs",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ComWin.xaml.cs",
+      "app/Views/DashVw.xaml.cs",
       "app/Views/DatWin.xaml.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/Lang.xaml.cs",
@@ -6278,6 +6287,7 @@
       "app/SvcApp/RibbonNav.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/CoaWin.xaml.cs",
+      "app/Views/DashVw.xaml.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/ToolsWin.cs"
@@ -6560,6 +6570,7 @@
       "app/SvcApp/PrefReset.cs",
       "app/Views/BaseWin.cs",
       "app/Views/CshWin.cs",
+      "app/Views/DashVw.xaml.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/MWin.xaml.cs",
@@ -6723,6 +6734,7 @@
       "app/Views/ComWin.xaml.cs",
       "app/Views/CshWin.cs",
       "app/Views/CusRpW.cs",
+      "app/Views/DashVw.xaml.cs",
       "app/Views/DatWin.xaml.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
@@ -9537,7 +9549,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1252,
+    "resource_key_links": 1272,
     "source_path_links": 0
   },
   "native_metrics": {

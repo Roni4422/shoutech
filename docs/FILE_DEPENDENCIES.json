@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "dc64bcc5062ce6d4d28788251ad6edeaca97c3c1",
+  "generated_from_commit": "ae957713bc9c459088174bb1047631ee772f96fe",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 5450,
-      "lines": 131,
-      "sha256": "242a5b0c0340c0aa805ee2012287ad0002b29b3ad2bd8adb4ed86d2eb1c62324",
-      "git_blob": "2bd5288cc94d7b3b36b0829a8550e2fbdfdd1e4c",
+      "bytes": 5566,
+      "lines": 134,
+      "sha256": "e354f3392e73aeaf4e81bd708a4a693e9bc5777187485e65dcbdf4273c646c6c",
+      "git_blob": "65a4f897ea93cc15d515bacb011b7469f75a50db",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 328428,
-      "lines": 6016,
-      "sha256": "27d4c524774b5997633a09ee4fa76de22365f55444d694f7a3f198dd00bd3ecf",
-      "git_blob": "1b6fdaeb1131fd1cd07a071885868694d83503fd",
+      "bytes": 336001,
+      "lines": 6080,
+      "sha256": "a707003d58c77fb91a84ab4c816412c55bae60ef496d58f3a26565754a743b22",
+      "git_blob": "f1a7d3f88c73b480e84f3a265f623b31f179f257",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 246685,
-      "lines": 5886,
-      "sha256": "85bc021c954657b7eaefdbcbff6c403176ce4be8fba3887c87e2ba6d076a31ba",
-      "git_blob": "5b480c8025d0ae45de554d9377a46fed6b741e41",
+      "bytes": 252066,
+      "lines": 5950,
+      "sha256": "2f84bb44aba6fadd654e83b1443feaf525cb6b69c6c59e7475e76420bdc0e42d",
+      "git_blob": "4bb3dfed5ceb9676f9676347ffbe27b05aa3d90a",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 268568,
-      "lines": 5817,
-      "sha256": "07d2d231bb03d949875312d3b0ceab91406b17c0a3f67111b4149181f2525af4",
-      "git_blob": "2ab80131fc2334ad8480182b9f3ac12b923a91f2",
+      "bytes": 274789,
+      "lines": 5881,
+      "sha256": "6e9b6c3e674fe6f78372a653837349d33b06258d104ae3d1d6b8a29047a2de52",
+      "git_blob": "3c36f02cd20fd16d0a656dcc9e0b31f328aa7a26",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 253132,
-      "lines": 5817,
-      "sha256": "35aa0fed9fd9c4691360374f1d78f12574e5de33c5d448b28d6d3dd7c2aba401",
-      "git_blob": "494eb0a2bc817431d09c26db894ae92839119273",
+      "bytes": 258930,
+      "lines": 5881,
+      "sha256": "3eaa958e56d451c3ac95b5e192f9f52033c0a3ef904912450cb8f9efd5d7c978",
+      "git_blob": "b060c2f69dbdcb6b56ff259bfa798fcd256c48b5",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1995,20 +1995,20 @@
     },
     {
       "path": "app/Views/DashVw.xaml",
-      "bytes": 4783,
-      "lines": 127,
-      "sha256": "326ca64937cd786d6c361ed38e5aa2c61647c4b80cc470b64d5a6ed5d1e50240",
-      "git_blob": "5e3e1e336cc6d495b645ef1686f9254bbdd68942",
+      "bytes": 13400,
+      "lines": 114,
+      "sha256": "d30cd29a8501c2ce3a9d09da1b439c94e040f4efd2f75518befed2edf2cfbf51",
+      "git_blob": "7f7171d3673689cf6ed46aa55affb31325952203",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.DashVw"
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 1289,
-      "lines": 43,
-      "sha256": "e42dcbee363d71b903b9c43b84d1d4be401fc0a9a8626bfb8b56f494131b0c96",
-      "git_blob": "92e65191d9e2d9a68dc69f95de6c5e22e957a50a",
+      "bytes": 19056,
+      "lines": 461,
+      "sha256": "31e6e28466bf08f8f088b2c7c914846b41ab9ec67f7a73233b336bebb30be7aa",
+      "git_blob": "a72f7a3f912d1db3720947e3337e78f760e1a359",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares DashVw"
@@ -2105,10 +2105,10 @@
     },
     {
       "path": "app/Views/HelpWin.cs",
-      "bytes": 7306,
-      "lines": 194,
-      "sha256": "e4c5184656126662b43ceb3bba3c773b724af5c3876a3158c3292a42c8dae55b",
-      "git_blob": "82ef066cade5e7098ca3eacc5b9675003244b976",
+      "bytes": 9874,
+      "lines": 243,
+      "sha256": "6002172624bddb254ae52ba1c655b9b130363bb4d53968381456f3f48f9d1560",
+      "git_blob": "90a767ac0b34e515c3145399efab9fc2a667c18f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Help window: renders the shipped English user guide (docs/USER_GUIDE_EN.md, with docs/SHOUTECH_ERP_EN.md as a legacy fallback) as a readable FlowDocument. The section list navigates to headings. If neither manual is present in the deploymen"
@@ -3887,8 +3887,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 651429,
       "lines": 15229,
-      "sha256": "dfc1f4ec5af241d573a7466bb0ce0172b1490b2af15227c9728db321ab2a14ff",
-      "git_blob": "17b1cac36ed2e9e769cf5aeaeb1ba0c3c91479e4",
+      "sha256": "66d3992b74bc06ad47c87c9f98e855b17c549e9e7910bd235f387e62874964f7",
+      "git_blob": "c8d4e4ee2d0a1c5d9f1ad438746d8abc1a095496",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3897,8 +3897,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "6c5f641569c6c51974f3c002ccc8a9a389260c27cd7b24bd3c5e75d34eb7230b",
-      "git_blob": "6a40fc597017e11e921a60c61e026215d23e3b7b",
+      "sha256": "f64ad954160a4aaf3c2684861b82e2d5fdc3d8337efb43214eedaf4e430ab921",
+      "git_blob": "3b201ba2753aa0ec50acf740af376058037d65c5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -3907,18 +3907,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 225416,
       "lines": 883,
-      "sha256": "d4309ba853c0c5a9737cb8ec9518262a6d7ec962912c841cccc97ea15c6feb9a",
-      "git_blob": "e9038337d8109e02d8d36596e7caaf40d4b03308",
+      "sha256": "c100bb01ab39709725936ab914e96c6cf2b56be2759f4c3f2df308a32a7d17b7",
+      "git_blob": "bed5190bfd0acd070692506ebdbc2635757b39c1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 370172,
-      "lines": 12052,
-      "sha256": "95a9f91b380683324e1ecbfcc6438156878d140fba52d6d00cb5f87e362f789c",
-      "git_blob": "0ca1204075841bcb67bf514a9aa26ba5433369f2",
+      "bytes": 370299,
+      "lines": 12056,
+      "sha256": "5231974bdc631b290c570d009ffa2c94ab44f1af833bfc1b88303cf12a340636",
+      "git_blob": "1b068e7f98795de0808c2c2d746a3263140af9d2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4042,6 +4042,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Licensing & protection build (feat/licensing)"
+    },
+    {
+      "path": "docs/MAIN_DASHBOARD_STUDY.md",
+      "bytes": 4545,
+      "lines": 40,
+      "sha256": "b748d4982be43dc551b3615d11c402655775e078308e06a4b6905170b262ef79",
+      "git_blob": "73bba0053d57c06af4c1c0292b5f964b791125a2",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Main dashboard redesign"
     },
     {
       "path": "docs/MATCARD_FIXES.md",
@@ -4615,10 +4625,10 @@
     },
     {
       "path": "docs/USER_GUIDE_EN.md",
-      "bytes": 13046,
-      "lines": 201,
-      "sha256": "3bff5a5743961a33bb2a288022c3d4796b0af55f0ad620522ccdb7fd2eae159c",
-      "git_blob": "7d34ded0a16748ee604ee34b0de0a1d1a61a6c9d",
+      "bytes": 42849,
+      "lines": 638,
+      "sha256": "a495870f72b295312d1beaf2718ece5fac9daca4e3db91af41d43417743493c1",
+      "git_blob": "3b0e8115e1e95d9bc61331ca0afb5a22f5c2ed9f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — User Guide"
@@ -7304,6 +7314,16 @@
       "description": "The §6.1 server double at the HttpMessageHandler seam: report/verdict/initiate/parts/complete with per-part SHA-256 checks and retention-3 pruning. Records every request so legs can prove what did NOT happen (the retired /sync path)."
     },
     {
+      "path": "tools/main_dashboard_audit.py",
+      "bytes": 10920,
+      "lines": 207,
+      "sha256": "584c51e8e01f779ace13386fe3bf36ad1a94aa24505c4925e1e122d6f3583c2b",
+      "git_blob": "a2e256dc09c6003a0d5cc33e0f695b3a0255d713",
+      "role": "Developer automation or verification script",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "Developer automation or verification script"
+    },
+    {
       "path": "tools/MfgOp/MfgOpsHarness.csproj",
       "bytes": 1002,
       "lines": 24,
@@ -7525,10 +7545,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 34408,
-      "lines": 690,
-      "sha256": "55b8b5b2b6468a353cb68b26b35bd0b1b2eb07ee0f9cd165e52ddbba39140cbc",
-      "git_blob": "4e62b83b48491189763fe0d9cf4e3a627b53e44d",
+      "bytes": 34986,
+      "lines": 696,
+      "sha256": "5a3ad696453eb8011d086175351298b7e5137148826a4c398dc5fbe3da7de2df",
+      "git_blob": "10b9b6b521b73b18fbe0f5d446d6412577da0dda",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7782,6 +7802,7 @@
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tools/audit_new_look.py",
       "tools/gen_index.py",
+      "tools/main_dashboard_audit.py",
       "tools/ribbon_census.py",
       "tools/rtl_audit.py",
       "tools/StDevId/StDevId.csproj",
@@ -15189,6 +15210,9 @@
       "docs/FILE_INDEX.md",
       "docs/REFACTOR.md",
       "docs/STRUCTURE_AUDIT.md"
+    ],
+    "tools/main_dashboard_audit.py": [
+      ".github/workflows/windows-ci.yml"
     ],
     "tools/migcheck.py": [
       "docs/FILE_ABBR.md",
