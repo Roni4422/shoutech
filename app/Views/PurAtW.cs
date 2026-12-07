@@ -47,10 +47,10 @@ public sealed class PurchaseAttachmentsWin : BaseWin
     private bool IsPurchase => _ownerKind==ShouTech.Domain.Entities.AttachmentOwnerKind.PurchaseDocument;
     private void BuildUi()
     {
-        var root=new DockPanel{Margin=new Thickness(12)};
+        var root=new DockPanel{Margin=new Thickness(8)};
         // Bottom-buttons rule (owner, restated 2026-11-24): the
         // command bar lives at the BOTTOM of the window, exclusively.
-        var bar=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,8,0,0)};
+        var bar=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,4,0,0)};
         FlowAlign.End(bar);
         StyleButton(_upload,"PurchaseAttachments.Upload");StyleButton(_open,"PurchaseAttachments.OpenFile");StyleButton(_delete,"PurchaseAttachments.Delete");StyleButton(_refresh,"PurchaseAttachments.Refresh");StyleButton(_close,"PurchaseAttachments.Close");
         _upload.Click+=async(_,_)=>await UploadAsync();_open.Click+=async(_,_)=>await OpenAsync();_delete.Click+=async(_,_)=>await DeleteAsync();_refresh.Click+=async(_,_)=>await RefreshAsync();_close.Click+=(_,_)=>Close();

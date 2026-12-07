@@ -91,7 +91,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(buttons);
         F2Ui.StyleButton(_load, "Purchasing.ReceiptReturn.LoadReceipt");
@@ -115,7 +115,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         DockPanel.SetDock(buttons, Dock.Bottom);
         root.Children.Add(buttons);
 
-        _status.Margin = new Thickness(0, 8, 0, 0);
+        _status.Margin = new Thickness(0, 4, 0, 0);
         DockPanel.SetDock(_status, Dock.Bottom);
         root.Children.Add(_status);
 

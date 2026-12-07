@@ -52,7 +52,7 @@ public sealed class PurchaseReturnWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_loadButton, "PurchaseReturn.LoadInvoice");

@@ -134,7 +134,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(10) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var toolbar = new WrapPanel();
         FlowAlign.End(toolbar);
@@ -183,16 +183,16 @@ public sealed class ChqWin : BaseWin, IWindowMode
         {
             Child = toolbar,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0)
+            Padding = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
         var footer = new Border
         {
-            Margin = new Thickness(0, 8, 0, 0),
-            Padding = new Thickness(8, 6, 8, 6),
+            Margin = new Thickness(0, 4, 0, 0),
+            Padding = new Thickness(6, 4, 6, 4),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6)
         };

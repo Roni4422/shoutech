@@ -89,11 +89,11 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
         var statusBorder = new Border
         {
             Child = _status,
-            Padding = new Thickness(4, 6, 4, 2),
+            Padding = new Thickness(4, 4, 4, 2),
             BorderThickness = new Thickness(0, 1, 0, 0)
         };
         statusBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
@@ -103,7 +103,7 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
         var commands = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 8, 0, 0)
+            Margin = new Thickness(0, 4, 0, 0)
         };
         FlowAlign.End(commands);
         StyleButton(_save, "PurchaseMatch.Save");
@@ -127,8 +127,8 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
 
         var settings = new Border
         {
-            Padding = new Thickness(12),
-            Margin = new Thickness(0, 0, 0, 10),
+            Padding = new Thickness(8),
+            Margin = new Thickness(0, 0, 0, 4),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6)
         };
@@ -136,7 +136,7 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
         var settingsPanel = new StackPanel();
         settingsPanel.Children.Add(_enabled);
         settingsPanel.Children.Add(_requireReceipt);
-        var fields = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        var fields = new Grid { Margin = new Thickness(0, 4, 0, 0) };
         for (var i = 0; i < 3; i++)
             fields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         for (var i = 0; i < 3; i++)
@@ -157,7 +157,7 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
         content.Children.Add(settings);
 
         var historyPanel = new DockPanel();
-        var historyHeader = new TextBlock { Margin = new Thickness(0, 0, 0, 6), FontWeight = FontWeights.SemiBold };
+        var historyHeader = new TextBlock { Margin = new Thickness(0, 0, 0, 4), FontWeight = FontWeights.SemiBold };
         historyHeader.SetBinding(TextBlock.TextProperty, new Binding());
         historyHeader.Text = T("PurchaseMatch.RecentEvaluations");
         DockPanel.SetDock(historyHeader, Dock.Top);
@@ -186,13 +186,13 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
         _matchDetails.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         _matchDetails.MinHeight = 100;
         _matchDetails.MaxHeight = 170;
-        _matchDetails.Margin = new Thickness(0, 8, 0, 0);
+        _matchDetails.Margin = new Thickness(0, 4, 0, 0);
         _matchDetails.SetResourceReference(Control.BackgroundProperty, "SurfaceBrush");
         _matchDetails.SetResourceReference(Control.ForegroundProperty, "TextBrush");
         _matchDetails.ToolTip = T("PurchaseMatch.MatchDetails");
         historyPanel.Children.Add(_matchDetails);
 
-        var releasePanel = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var releasePanel = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
         var reasonLabel = new TextBlock
         {
             Text = T("PurchaseMatch.ReleaseReason"),
@@ -236,8 +236,8 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
 
     private static void AddThresholdField(Grid grid, int column, int row, string key, TextBox input)
     {
-        var panel = new StackPanel { Margin = new Thickness(5, 3, 12, 3) };
-        panel.Children.Add(new TextBlock { Text = T(key), Margin = new Thickness(0, 0, 0, 3) });
+        var panel = new StackPanel { Margin = new Thickness(4, 2, 8, 2) };
+        panel.Children.Add(new TextBlock { Text = T(key), Margin = new Thickness(0, 0, 0, 1) });
         input.MinWidth = 110;
         input.MaxLength = 24;
         input.SetResourceReference(Control.BackgroundProperty, "SurfaceBrush");

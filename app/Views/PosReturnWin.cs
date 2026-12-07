@@ -94,7 +94,7 @@ public sealed class PosReturnWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_loadButton, "POS.LoadBill");
@@ -121,7 +121,7 @@ public sealed class PosReturnWin : BaseWin
         DockPanel.SetDock(form, Dock.Top);
         content.Children.Add(form);
 
-        var info = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var info = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
         _billInfo.FontWeight = FontWeights.SemiBold;
         info.Children.Add(_billInfo);
         info.Children.Add(_returnTotal);
@@ -164,7 +164,7 @@ public sealed class PosReturnWin : BaseWin
     private void BuildExchangePanel()
     {
         var addForm = F2Ui.CreateFormGrid(3);
-        addForm.Margin = new Thickness(0, 8, 0, 4);
+        addForm.Margin = new Thickness(0, 4, 0, 2);
         F2Ui.AddField(_labels, addForm, 0, 0, "POS.ExchangeNewCode", _newCode);
         _newMaterialSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
             _newCode,

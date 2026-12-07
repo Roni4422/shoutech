@@ -214,7 +214,7 @@ public sealed class MfgWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(10) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var toolbar = new WrapPanel();
         FlowAlign.End(toolbar);
@@ -266,16 +266,16 @@ public sealed class MfgWin : BaseWin
         {
             Child = toolbar,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0)
+            Padding = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
         var footer = new Border
         {
-            Margin = new Thickness(0, 8, 0, 0),
-            Padding = new Thickness(8, 6, 8, 6),
+            Margin = new Thickness(0, 4, 0, 0),
+            Padding = new Thickness(6, 4, 6, 4),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6)
         };
@@ -302,7 +302,7 @@ public sealed class MfgWin : BaseWin
         // aligned across rows; the memo spans the last three pairs
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
-        headerForm.Margin = new Thickness(0, 0, 0, 8);
+        headerForm.Margin = new Thickness(0, 0, 0, 3);
         AddFormField(headerForm, 0, 0, "MfgOrder.OrderNo", _txtDocNo);
         AddFormField(headerForm, 0, 1, "MfgOrder.Date", _dtDate);
         AddFormField(headerForm, 0, 2, "MfgOrder.TargetMaterial", _txtItem);

@@ -352,7 +352,7 @@ public abstract class BaseWin : Window
     // largest number of label+field pairs in any row, then place each
     // field with AddFormField. Fields carry NO Width/Height of their
     // own: height comes from the central field styles (FieldHeight =
-    // 24) and width from the column they sit in.
+    // 22) and width from the column they sit in.
     //
     // Side labels created here carry the central VisuTextBlockLabelStyle
     // (Themes/VisuId.xaml), which owns the label contract: text aligns
@@ -363,11 +363,11 @@ public abstract class BaseWin : Window
     // RTL and pushed Arabic labels to the far edge of their columns.
     // ================================================================
 
-    /// <summary>Two-pixel spacing below every form field.</summary>
-    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 2);
+    /// <summary>One-pixel spacing below every form field.</summary>
+    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 1);
 
-    /// <summary>Two-pixel row rhythm for labels, aligned with their fields.</summary>
-    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 1);
+    /// <summary>Compact label alignment within each field row.</summary>
+    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 0);
 
     /// <summary>
     /// Creates the one shared column grid of a form: <paramref name="pairs"/>

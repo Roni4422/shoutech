@@ -80,7 +80,7 @@ public sealed class PosSalesWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_reprintButton, "PosSales.Reprint");
@@ -102,7 +102,7 @@ public sealed class PosSalesWin : BaseWin
         content.Children.Add(form);
         _session.SelectionChanged += async (_, _) => await RefreshSalesAsync();
 
-        _totals.Margin = new Thickness(0, 6, 0, 0);
+        _totals.Margin = new Thickness(0, 4, 0, 0);
         _totals.FontWeight = FontWeights.SemiBold;
         DockPanel.SetDock(_totals, Dock.Bottom);
         content.Children.Add(_totals);
