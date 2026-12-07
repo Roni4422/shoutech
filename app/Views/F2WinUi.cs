@@ -135,7 +135,7 @@ internal static class F2Ui
         grid.Children.Add(control);
     }
 
-    /// <summary>Applies the central input style for the control type (height 32).</summary>
+    /// <summary>Applies the central input style using the shared 22px field-height token.</summary>
     public static void ApplyFieldStyle(Control control)
     {
         switch (control)
