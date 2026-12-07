@@ -45,11 +45,11 @@ public sealed class PurchaseRequisitionWin : BaseWin
     }
     private void BuildUi()
     {
-        var root=new DockPanel{Margin=new Thickness(12)};
+        var root=new DockPanel{Margin=new Thickness(8)};
         // Action buttons live in the bottom bar (standing layout rule),
         // with the status line directly above them.
         var bottomBar=new StackPanel();
-        var statusBar=new Border{Child=_status,Padding=new Thickness(5),BorderThickness=new Thickness(0,1,0,0),Margin=new Thickness(0,8,0,0)};
+        var statusBar=new Border{Child=_status,Padding=new Thickness(4),BorderThickness=new Thickness(0,1,0,0),Margin=new Thickness(0,4,0,0)};
         var toolbar=new WrapPanel{Margin=new Thickness(0,4,0,0)};
         FlowAlign.End(toolbar);
         StyleButton(_new,"PurchaseRequisition.New");StyleButton(_load,"PurchaseRequisition.Load");StyleButton(_save,"PurchaseRequisition.Save");StyleButton(_submit,"PurchaseRequisition.Submit");StyleButton(_approve,"PurchaseRequisition.Approve");StyleButton(_reject,"PurchaseRequisition.Reject");StyleButton(_convert,"PurchaseRequisition.Convert");StyleButton(_convertRfq,"PurchaseRequisition.ConvertToRfq");StyleButton(_cancelReq,"PurchaseRequisition.CancelRequisition");StyleButton(_closeReq,"PurchaseRequisition.CloseRequisition");StyleButton(_attachments,"PurchaseAttachments.Open");StyleButton(_close,"PurchaseRequisition.Close");
@@ -57,7 +57,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         foreach(var b in new[]{_new,_load,_save,_submit,_approve,_reject,_convert,_convertRfq,_cancelReq,_closeReq,_attachments,_close})toolbar.Children.Add(b);
         bottomBar.Children.Add(statusBar);bottomBar.Children.Add(toolbar);DockPanel.SetDock(bottomBar,Dock.Bottom);root.Children.Add(bottomBar);
         var body=new Grid();body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(2,GridUnitType.Star)});body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
-        var header=new Grid{Margin=new Thickness(0,0,0,2)};for(int i=0;i<4;i++)header.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});for(int i=0;i<3;i++)header.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+        var header=new Grid{Margin=new Thickness(0,0,0,1)};for(int i=0;i<4;i++)header.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});for(int i=0;i<3;i++)header.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         AddField(header,0,0,"PurchaseRequisition.Number",_number);AddField(header,1,0,"PurchaseRequisition.Date",_date);AddField(header,2,0,"PurchaseRequisition.Department",_department);AddField(header,3,0,"PurchaseRequisition.Currency",_currency);AddField(header,0,1,"PurchaseRequisition.ExchangeRate",_rate);AddField(header,1,1,"PurchaseRequisition.Warehouse",_warehouse);AddField(header,2,1,"PurchaseRequisition.Notes",_notes);AddField(header,3,1,"PurchaseRequisition.Approvers",_approvers);AddField(header,0,2,"PurchaseRequisition.RequiredDate",_requiredBy);AddField(header,1,2,"PurchaseRequisition.RequestType",_requestType);Grid.SetRow(header,0);body.Children.Add(header);
         ConfigureGrid(_lines);AddCol(_lines,"PurchaseRequisition.LineNo",nameof(LineVm.LineNo),55,numeric:true);AddCol(_lines,"PurchaseRequisition.MaterialId",nameof(LineVm.MaterialId),85,numeric:true);AddCol(_lines,"PurchaseRequisition.MaterialCode",nameof(LineVm.MaterialCode),100);AddCol(_lines,"PurchaseRequisition.Description",nameof(LineVm.Description),2);AddCol(_lines,"PurchaseRequisition.Unit",nameof(LineVm.Unit),65);AddCol(_lines,"PurchaseRequisition.Quantity",nameof(LineVm.Quantity),85,numeric:true);AddCol(_lines,"PurchaseRequisition.EstimatedPrice",nameof(LineVm.EstimatedPrice),110,numeric:true);Grid.SetRow(_lines,1);body.Children.Add(_lines);
         var decision=new Grid{Margin=new Thickness(0,2,0,2)};decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(2,GridUnitType.Star)});decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});AddField(decision,0,0,"PurchaseRequisition.Reason",_reason);AddField(decision,1,0,"PurchaseRequisition.SupplierId",_supplierId);AddField(decision,2,0,"PurchaseRequisition.SupplierName",_supplierName);Grid.SetRow(decision,2);body.Children.Add(decision);
@@ -79,7 +79,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
     private static void StyleButton(Button b,string key){b.Tag=key;b.Content=T(key);b.MinWidth=82;b.Margin=new Thickness(3);b.Padding=new Thickness(8,4,8,4);}
     private static void ConfigureGrid(DataGrid g){GridEngine.ApplyStandard(g);g.CanUserAddRows=true;g.CanUserDeleteRows=true;g.Margin=new Thickness(0,0,0,8);}
     private static void AddCol(DataGrid g,string key,string path,double width,bool numeric=false){var col=new DataGridTextColumn{Header=T(key),Binding=new Binding(path){UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged},Width=width==2?new DataGridLength(1,DataGridLengthUnitType.Star):new DataGridLength(width)};if(numeric)col.ElementStyle=g.TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;g.Columns.Add(col);}
-    private static void AddField(Grid g,int col,int row,string key,Control input){var panel=new StackPanel{Margin=new Thickness(2)};panel.Children.Add(new TextBlock{Text=T(key),Tag=key,Margin=new Thickness(0,0,0,2)});input.Margin=new Thickness(0,0,2,0);input.MinWidth=100;panel.Children.Add(input);Grid.SetColumn(panel,col);Grid.SetRow(panel,row);g.Children.Add(panel);}
+    private static void AddField(Grid g,int col,int row,string key,Control input){var panel=new StackPanel{Margin=new Thickness(1)};panel.Children.Add(new TextBlock{Text=T(key),Tag=key,Margin=new Thickness(0,0,0,1)});input.Margin=new Thickness(0,0,2,0);input.MinWidth=100;panel.Children.Add(input);Grid.SetColumn(panel,col);Grid.SetRow(panel,row);g.Children.Add(panel);}
 
     protected override void ApplyLocalizedText()
     {

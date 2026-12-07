@@ -140,7 +140,7 @@ public sealed class SalesDeliveryWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var actions = new WrapPanel();
         FlowAlign.End(actions);
@@ -181,8 +181,8 @@ public sealed class SalesDeliveryWin : BaseWin
         var actionBorder = new Border
         {
             Child = actions,
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0),
             BorderThickness = new Thickness(0, 1, 0, 0)
         };
         actionBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
@@ -191,8 +191,8 @@ public sealed class SalesDeliveryWin : BaseWin
 
         var footer = new Border
         {
-            Padding = new Thickness(8, 6, 8, 6),
-            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(8, 4, 8, 4),
+            Margin = new Thickness(0, 4, 0, 0),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Child = _lblStatus
@@ -206,7 +206,7 @@ public sealed class SalesDeliveryWin : BaseWin
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        var header = new Grid { Margin = new Thickness(0, 0, 0, 2) };
+        var header = new Grid { Margin = new Thickness(0, 0, 0, 1) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -242,10 +242,10 @@ public sealed class SalesDeliveryWin : BaseWin
     private void AddHeaderField(Grid grid, int column, string labelKey, Control control)
     {
         var panel = new StackPanel { Margin = new Thickness(0, 0, 2, 0) };
-        var label = new TextBlock { Text = T(labelKey), Margin = new Thickness(0, 0, 0, 2) };
+        var label = new TextBlock { Text = T(labelKey), Margin = new Thickness(0, 0, 0, 1) };
         _headerLabels.Add((label, labelKey));
         panel.Children.Add(label);
-        control.Margin = new Thickness(0, 0, 0, 2);
+        control.Margin = new Thickness(0, 0, 0, 1);
         panel.Children.Add(control);
         Grid.SetColumn(panel, column);
         grid.Children.Add(panel);
