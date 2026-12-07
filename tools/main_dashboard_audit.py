@@ -66,8 +66,13 @@ if root is not None:
     ]
     check("exactly eight report open actions", len(open_buttons) == 8, str(len(open_buttons)))
 
-    for name in ("ClockHours", "ClockMinutes", "ClockSeconds", "ClockDate"):
-        check(f"flip clock component {name}", any(node.attrib.get(x_ns) == name for node in root.iter()))
+    for name in ("ClockHours", "ClockMinutes", "ClockSeconds"):
+        parts = ("Top", "Bottom", "Flap", "Scale", "BottomFlap", "BottomScale")
+        check(f"flip clock component {name}",
+              all(any(node.attrib.get(x_ns) == f"{name}{part}" for node in root.iter())
+                  for part in parts) and f"AnimateFlipCard({name}Top" in code)
+    check("flip clock date remains visible",
+          any(node.attrib.get(x_ns) == "ClockDate" for node in root.iter()))
 
     check("daily insight cards stack vertically",
           '<ItemsControl.ItemTemplate>' in xaml and
@@ -119,7 +124,9 @@ check("report preferences are loaded and saved per company/user",
       "AppState.CurrentCompanyCode" in code and
       "AppState.CurrentUser?.Username" in code)
 check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
-check("clock digits use a subtle flip transition", "AnimateClockDigit" in code and "DoubleAnimation" in code and "QuadraticEase" in code)
+check("clock digits use a native two-stage flip transition",
+      "AnimateFlipCard" in code and "ScaleTransform.ScaleYProperty" in code and
+      "CubicEase" in code and "AnimateClockDigit" not in code)
 check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
 check("ten insight categories persist per company/user",
       len(re.findall(r'Dashboard\.Fact\.\{key\}', code)) >= 1 and
