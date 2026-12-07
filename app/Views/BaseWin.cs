@@ -364,10 +364,10 @@ public abstract class BaseWin : Window
     // ================================================================
 
     /// <summary>Two-pixel spacing below every form field.</summary>
-    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 2);
+    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 1);
 
     /// <summary>Two-pixel row rhythm for labels, aligned with their fields.</summary>
-    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 1);
+    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 0);
 
     /// <summary>
     /// Creates the one shared column grid of a form: <paramref name="pairs"/>

@@ -109,7 +109,7 @@ public sealed class PayRecWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var statusBorder = new Border
         {
@@ -142,7 +142,7 @@ public sealed class PayRecWin : BaseWin
         {
             Child = bar,
             Padding = new Thickness(4),
-            Margin = new Thickness(0, 8, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0),
             BorderThickness = new Thickness(0, 1, 0, 0)
         };
         barBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
@@ -154,7 +154,7 @@ public sealed class PayRecWin : BaseWin
         // Selector = one shared column grid (3 pairs), side labels,
         // aligned edges (Phenix rule).
         var selectorRow = CreateFormGrid(3);
-        selectorRow.Margin = new Thickness(0, 0, 0, 8);
+        selectorRow.Margin = new Thickness(0, 0, 0, 3);
         _partyKind.Items.Add(new ComboBoxItem { Tag = "C" });
         _partyKind.Items.Add(new ComboBoxItem { Tag = "S" });
         _partyKind.SelectedIndex = 0;
@@ -173,7 +173,7 @@ public sealed class PayRecWin : BaseWin
 
         var docPanel = new DockPanel { Margin = new Thickness(0, 0, 12, 0) };
         _docsHeader.FontWeight = FontWeights.SemiBold;
-        _docsHeader.Margin = new Thickness(0, 0, 0, 6);
+        _docsHeader.Margin = new Thickness(0, 0, 0, 4);
         DockPanel.SetDock(_docsHeader, Dock.Top);
         docPanel.Children.Add(_docsHeader);
         ConfigureGrid(_docGrid);
@@ -197,7 +197,7 @@ public sealed class PayRecWin : BaseWin
 
         var payPanel = new DockPanel();
         _paysHeader.FontWeight = FontWeights.SemiBold;
-        _paysHeader.Margin = new Thickness(0, 0, 0, 6);
+        _paysHeader.Margin = new Thickness(0, 0, 0, 4);
         DockPanel.SetDock(_paysHeader, Dock.Top);
         payPanel.Children.Add(_paysHeader);
         ConfigureGrid(_payGrid);

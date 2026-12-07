@@ -103,7 +103,7 @@ internal static class F2Ui
         {
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 2)
+            Margin = new Thickness(0, 0, 0, 1)
         };
         label.SetResourceReference(FrameworkElement.StyleProperty, "VisuTextBlockLabelStyle");
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
@@ -125,7 +125,7 @@ internal static class F2Ui
     private static void PlaceControl(Grid grid, int row, int pair, Control control, int spanPairs)
     {
         ApplyFieldStyle(control);
-        control.Margin = new Thickness(0, 0, 0, 2);
+        control.Margin = new Thickness(0, 0, 0, 1);
         if (control is CheckBox or RadioButton)
             control.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetRow(control, row);
@@ -176,8 +176,8 @@ internal static class F2Ui
         var border = new Border
         {
             Child = bar,
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0),
             BorderThickness = new Thickness(0, 1, 0, 0)
         };
         border.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
