@@ -34,7 +34,7 @@ public sealed class HelpWin : BaseWin
     private readonly Button _closeButton = new();
     private readonly string? _topicKey;
 
-    private static readonly IReadOnlyDictionary<string, string> TopicSectionAliases =
+    private static readonly Dictionary<string, string> TopicSectionAliases =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["CoaWin"] = "Chart of accounts design",
