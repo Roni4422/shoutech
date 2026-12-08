@@ -65,16 +65,6 @@
                 </Setter>
             </Style>
 
-            <!-- Keep the custom main-window title bar visually subdued while inactive. -->
-            <Style x:Key="WindowChromeBarStyle" TargetType="{x:Type Grid}">
-                <Style.Triggers>
-                    <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                 Value="False">
-                        <Setter Property="Opacity" Value="0.72"/>
-                    </DataTrigger>
-                </Style.Triggers>
-            </Style>
-
             <!-- Window chrome close button (red hover) -->
             <Style x:Key="WindowChromeCloseButtonStyle"
                    TargetType="Button"
