@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e3be9deb035a6d84bb8f5a359e947b8354deafc1",
+  "generated_from_commit": "3c2a5d505f8ef720db4ef8d18b7c6ff5d1c15560",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 336626,
-      "lines": 6089,
-      "sha256": "cd35a017e0016f0e9cd6fc1830ddfecae03fc652d2ea52862c69d77966ebd091",
-      "git_blob": "ef89f2e8abf62b939e83e7ffcf5373c519d7af8d",
+      "bytes": 336925,
+      "lines": 6094,
+      "sha256": "92c0a71380c2894c543e369124864ab9585b0829f7dbf06e0e3ee1dc21834f37",
+      "git_blob": "1fc6a178571ed5cd32c41c0ec83163ef7e75df24",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 252524,
-      "lines": 5959,
-      "sha256": "5ffcc0e5260d0641eb157cd94fe199fa1beb07b62057158caf435a11198a3ba4",
-      "git_blob": "48e76ed9f526b7aebcb0a11a3b1e7090d92e3b19",
+      "bytes": 252721,
+      "lines": 5964,
+      "sha256": "853f6818b196db8e16621c6ae704cb5f29a4e19b06292ad10abfc7dd99b20f2d",
+      "git_blob": "c57d4c62f863ec9b156e4fbbabd0da8f0762cc31",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 275201,
-      "lines": 5889,
-      "sha256": "d870436f0e380e70129d9bac9e016adae064e80925ecb6f7feaeeaa9828ba66c",
-      "git_blob": "1d10020f5f17070e4ba35222925774f01d6d9c50",
+      "bytes": 275444,
+      "lines": 5894,
+      "sha256": "e695a21e250cdbda070b6fb864751ce27c53f4cf010fa16ca7a8117f12a39b8c",
+      "git_blob": "0c04efb538cc4a0d2cc051de73ac609c519495d2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 259381,
-      "lines": 5889,
-      "sha256": "62a60df909192bbf252429559296fc964364981dad0e6f7c9542ffa8fc471a2e",
-      "git_blob": "7e9a7e260761307fa0c3d618889b1df7ae644751",
+      "bytes": 259594,
+      "lines": 5894,
+      "sha256": "05b7473094b4fffdc73c23c30a662df6335c732d579e22130c2d20f0f08d2c9d",
+      "git_blob": "8fa9d3baf923541a2372813531e91aa275301501",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -985,10 +985,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 356788,
-      "lines": 6174,
-      "sha256": "39457dc65787d4a0143e053464ff0fb99a602c1ec473a2b5d5903871aecdaa96",
-      "git_blob": "60fd9a3c23d5ec91d3dec0acfb89442421de9110",
+      "bytes": 357193,
+      "lines": 6180,
+      "sha256": "d232ed93e7784e96affebb7b324a82128998c0c9125a48bd755716eb74b94b11",
+      "git_blob": "7ef9de94c09eafb44caf7ab2a038673c3305da2a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -1205,10 +1205,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 209749,
-      "lines": 3696,
-      "sha256": "4ec7cfbf88c78bd354e3fb1aee938ba53e17a1248a96c206596eb3eaf609ae3c",
-      "git_blob": "a0bcbf319315cc94490c5a3055fb3b2ea3c9b848",
+      "bytes": 209787,
+      "lines": 3697,
+      "sha256": "07a940baddf8279ae190d2e2b6386b6ac86e2cc7d7ee2311b4ccda8b79dc61d8",
+      "git_blob": "45b12a4ffc3652b18f8015aa1cc66287c17709c9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -2585,10 +2585,10 @@
     },
     {
       "path": "app/Views/PosSeW.cs",
-      "bytes": 16546,
-      "lines": 323,
-      "sha256": "f2811e976465793047b7cf23074336550fef5fa767d4ac0efa31abddc0436e57",
-      "git_blob": "cfdb880f6f07ed7ebc18f6a453477ee5d9d12d1c",
+      "bytes": 17620,
+      "lines": 339,
+      "sha256": "d0cd73eee9c3f724bcda351ef5e8752c1d95841d180b2571e549f5d2c38edde1",
+      "git_blob": "b492efab79c1306732b3bba6954a3054880e5ea3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS session window (Build POS 066): opens a session with the counted opening float (POS.SESSION.OPEN), shows the open session with its live Z figures, and closes it with the counted cash — expected and variance are computed from the session"
@@ -2625,10 +2625,10 @@
     },
     {
       "path": "app/Views/PriceListWin.cs",
-      "bytes": 31092,
-      "lines": 606,
-      "sha256": "24619a8d06c195a0f3764db103f6837dcdfb03bd76d22b35a9b7a5b1f194549e",
-      "git_blob": "c205fb99b2e1064c4efd7b4ccb4c73a376b10ffc",
+      "bytes": 31279,
+      "lines": 608,
+      "sha256": "40e342e1f1bc186fff27ef1ecdf35199f2328ff6b7e178e6c335e428e46394bd",
+      "git_blob": "6ca90c2f973d62e937636cb8b7acff545f1d9d77",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Manufactured material costs per production order: actual vs standard cost and variance (mfg_orders, migration 034)."
@@ -3245,10 +3245,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 108328,
-      "lines": 2366,
-      "sha256": "c7f8f11a92098367dd736f950f646fd2ceec56a209980f75857f45a47dd4bdbf",
-      "git_blob": "1b8076c995af2dfff4c534db2ad9fd33b5b4f864",
+      "bytes": 109196,
+      "lines": 2384,
+      "sha256": "d759432dd1112d90c79f6a7b4c6112d8414e5e8e03f309062220f0ba8e0417f0",
+      "git_blob": "b357294c08ae1de22c578bf72fee85eecad167f5",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3305,10 +3305,10 @@
     },
     {
       "path": "dba/mig/postgresql/pos_tax.sql",
-      "bytes": 49012,
-      "lines": 807,
-      "sha256": "a9e9f465bdcc595e16138b65463042c7b508080073d1cfed25854101ef1b05dd",
-      "git_blob": "7fd824659e76a10b3c8cfc56d5730afcdba5d250",
+      "bytes": 49890,
+      "lines": 818,
+      "sha256": "63db88bfa9d5c90b9e6233abf3852c07a921473ca0483eb81c15d3983766ce2c",
+      "git_blob": "4f0c8da793331aa618ddf1080b46a2064e9a14bd",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3405,10 +3405,10 @@
     },
     {
       "path": "dba/mig/sqlite/pos_tax.sql",
-      "bytes": 54858,
-      "lines": 927,
-      "sha256": "e8e97a9ed0aa9c23240cb820be696b61b0b7a29a033a3680c812acfbf6f533a5",
-      "git_blob": "83d0aa24e25a6c3e3f2477b357fb925e3d11ab82",
+      "bytes": 55732,
+      "lines": 938,
+      "sha256": "0f92d3b4d1dff3c3d93e687f0d431b5c7518918927c380f89fbf1d4cecd472e4",
+      "git_blob": "06ca158b7ae9dc10a6086daedcf0b79830022116",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 658114,
-      "lines": 15375,
-      "sha256": "4004bb971743e10f8f15f79367fd611ba1e43e89cb573bbbdaa0de1094b97b6f",
-      "git_blob": "407ecaa1bc0ab6d3926075b11cdfa3858d3d110d",
+      "bytes": 658818,
+      "lines": 15391,
+      "sha256": "4a3fa2be98330bd909c3bfb0684f87823e1b6e9b31f55bd81bd08c9666d77469",
+      "git_blob": "c107bc0319df401aedab312ff62b81de431b40fd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3917,18 +3917,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2667,
       "lines": 59,
-      "sha256": "4721ae0f5c56690b3be3370cbd7a60ff8c0c38b47207ec2a377299e5bf6c745c",
-      "git_blob": "4b44a18c87dcd93b979f3d9a7d9a7d44e91514fa",
+      "sha256": "dc1ab635be945e3345fa7102e16a8dd218c0d34d650c5f0fce31c343f2465662",
+      "git_blob": "03b5ebbc9c977b9806c3a09749920d1ba10c1339",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 227815,
-      "lines": 892,
-      "sha256": "5b849423356ed40c6b55d90f2d513e8ab42afb031e5ad896d42bb638d502eb14",
-      "git_blob": "614c1efbd6e96226aec20c558de80371aadd6d93",
+      "bytes": 228057,
+      "lines": 893,
+      "sha256": "da991a7b27d2cf725f0f662c5352fbcb11c98328cdd4cd2f7fe52a9fb5693e12",
+      "git_blob": "cdbeb4bb521dc877b847e7fb0c68fb67195ccd4e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3937,8 +3937,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 372679,
       "lines": 12128,
-      "sha256": "d9b88cef892782982ff02847eb69cc9758830d24d1ff80dd723cb3441d7b71e8",
-      "git_blob": "93755d201b12ab244c3c7c1ac12ec9512c377f83",
+      "sha256": "040a1c9a9101cc194b6d2d1a4a00c6accfeb0172353880653bd6c7f786a25d41",
+      "git_blob": "2820a4ed1d0013d1e6217355fa8327c36da0a13b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4252,6 +4252,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: POS family completion (owner workstream 2026-11-24 15:31)"
+    },
+    {
+      "path": "docs/POS_STAGE5_2026-12-08.md",
+      "bytes": 8814,
+      "lines": 131,
+      "sha256": "6fde6da984d99daffbff57ed2b0851ca86bb6f7baeadc4b09bb634767904e374",
+      "git_blob": "917d0703238ad97497642bfd60615f391195e2a5",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Stage 5 — POS cycle review + develop (2026-12-08)"
     },
     {
       "path": "docs/PRINT_DESIGNER_STUDY.md",
@@ -5325,10 +5335,10 @@
     },
     {
       "path": "src/App/SvcApp/PosService.cs",
-      "bytes": 18963,
-      "lines": 277,
-      "sha256": "e85a6170fc682f49d4cc1b6834e88846700a5c8bb478ba3b8eef5f1231744dab",
-      "git_blob": "d32eb46747e0ecef52a36cdf0fa6636f82df90cb",
+      "bytes": 20260,
+      "lines": 294,
+      "sha256": "9f3bfdc3351d5f94dda2ffab96a11003a652f3613ac1029e6d9654d17d6a3977",
+      "git_blob": "75a2b3111a7636f9a173ed408e0dee7470342eda",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "POS application service (migration 066, docs/BUILD_POS.md). All invariants are validated here before the repository is touched (the repository re-checks state inside its transactions, and the posting path re-checks the session inside ITS tr"
@@ -5685,10 +5695,10 @@
     },
     {
       "path": "src/Dom/Entty/Pos.cs",
-      "bytes": 37150,
-      "lines": 737,
-      "sha256": "964b86f065cdce51fcd7068d7048f06b1da389432c1f7bd5f4d0fcfa170461bc",
-      "git_blob": "d0edb346d4b4e69ebda514672c16e37623a12bda",
+      "bytes": 38359,
+      "lines": 760,
+      "sha256": "94fae9bf35cbc1ad317b80b9eb0f35f2aaf17f79eb8364f82a8a80241dbb1a2c",
+      "git_blob": "2a036dff1fa68f81e447801b0fb59ca10af482df",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "POS session lifecycle (migration 066)."
@@ -5855,10 +5865,10 @@
     },
     {
       "path": "src/Dom/Intfc/IOpsR.cs",
-      "bytes": 39623,
-      "lines": 549,
-      "sha256": "23127d92fa37bf48e608a3ddb45aa7521af3ffb03a2a3a588d99a85ea5b746ac",
-      "git_blob": "7677719d1d2fdb1bbc5f6c18d73ea0ea2bbb16d1",
+      "bytes": 40058,
+      "lines": 553,
+      "sha256": "08810aafacb81b1c8e442381baaf893c0dd4c9b617f7dd3e0c062f952d981dc2",
+      "git_blob": "bbb8aac023981fddc3efeb888587e1ca49d239f4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Persistence contract for the Operations module (ribbon completion pass): bank reconciliation marks, POS cash closings, outbox viewer, audit viewers, fiscal roll-over, invoice compression, document repost and support tickets. Implemented pro"
@@ -6215,10 +6225,10 @@
     },
     {
       "path": "src/Infra/PosRp.cs",
-      "bytes": 100976,
-      "lines": 1607,
-      "sha256": "4959db337b5d33cc52ef004f6684a5649b889e7ff18e69156607a884e8868387",
-      "git_blob": "771bd250499b144507ff62ea5176aee41829e7b3",
+      "bytes": 102851,
+      "lines": 1625,
+      "sha256": "5253bbfff55d3c5644cff94a3fafb8d9b21e1a012481c677c249e1e7e843137e",
+      "git_blob": "7a5929585bc57bca03a393cfdce5944df46cf88b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral POS persistence (migration 066, docs/BUILD_POS.md): parameterized SQL only, company scoping (by CODE) on every statement, single-transaction writes. Sessions, tenders, held bills and the Z report live here; the sale documen"
@@ -6855,10 +6865,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosBdT.cs",
-      "bytes": 52068,
-      "lines": 980,
-      "sha256": "a23d00e3575c51fab48985d7e43265b44bd0cde292a719c742fdd1cbe74b018a",
-      "git_blob": "0b57409c016da979fd0092616524e5af9f53d6d8",
+      "bytes": 54251,
+      "lines": 1018,
+      "sha256": "9127195028c540252edd27f2b6a7dcd47ffa2ded6f6c9cf71d492b89f94b44a3",
+      "git_blob": "6e1a432590d7ca153d5f7099a8fc0be673c56900",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD POS (migration 066) — pins, against real migrated SQLite databases: * the pure tender math: a 60 cash / 40 card split settles a 100 bill with no change; cash tendered 70 applied 60 gives 10 change; a mismatch is POS-1004; on-account f"
@@ -7545,10 +7555,10 @@
     },
     {
       "path": "tools/PosT/Program.cs",
-      "bytes": 22064,
-      "lines": 348,
-      "sha256": "28a967fce50f24ca196f1a697f455b625a505c9260f47e49fe37e3db6822ba31",
-      "git_blob": "5e24b2756d97d1babfbed6b7df3242c09d5baccc",
+      "bytes": 23499,
+      "lines": 366,
+      "sha256": "f559f769674dd3ed7f687631a070c8725b76bc8a35b6f4025d41d898ede875da",
+      "git_blob": "7dc2077e3556664edd04857e0f56a2e6e05e980c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8807,6 +8817,7 @@
       "docs/INFO_WINDOW_STUDY.md",
       "docs/IntlStd.md",
       "docs/INV_SCHEDULE_STUDY.md",
+      "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
       "docs/LICENSING_BUILD.md",
       "docs/MAIN_DASHBOARD_STUDY.md",
@@ -9604,6 +9615,7 @@
       "docs/INFO_WINDOW_STUDY.md",
       "docs/IntlStd.md",
       "docs/INV_SCHEDULE_STUDY.md",
+      "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
       "docs/LICENSING_BUILD.md",
       "docs/MAIN_DASHBOARD_STUDY.md",
@@ -10597,6 +10609,10 @@
     ],
     "docs/PHENIX_V10_EVIDENCE.md": [
       "docs/POS_FAMILY.md"
+    ],
+    "docs/POS_STAGE5_2026-12-08.md": [
+      "docs/POS_FAMILY.md",
+      "tools/bundle_migrations.py"
     ],
     "docs/PURCHASE_CYCLE_COMPLETION.md": [
       "src/Infra/Withholding.cs",
@@ -13274,6 +13290,10 @@
       "docs/FILE_INDEX.md",
       "docs/REDUCE_PLAN.md"
     ],
+    "docs/INVENTORY_STAGE4_2026-12-08.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/INVOICE_FAMILY.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -13393,6 +13413,7 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/PHENIX_V10_EVIDENCE.md",
+      "docs/POS_STAGE5_2026-12-08.md",
       "docs/REDUCE_PLAN.md"
     ],
     "docs/PRINT_DESIGNER_STUDY.md": [
@@ -15318,6 +15339,7 @@
       "docs/DATABASE_MIGRATIONS.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/POS_STAGE5_2026-12-08.md",
       "docs/STOCK_RESERVATION_STUDY.md"
     ],
     "tools/devfence.py": [
