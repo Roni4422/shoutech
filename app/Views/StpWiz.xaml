@@ -6,7 +6,7 @@
         Width="660"
         Height="620"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="CanResize"
+        ResizeMode="NoResize"
         Style="{StaticResource VisuWindowStyle}"
         ShowInTaskbar="True"
         FlowDirection="{DynamicResource AppFlowDirection}"
@@ -20,7 +20,7 @@
              local FlowDirection fallback that can keep a control LTR
              inside an RTL window. -->
         <Style x:Key="WizardTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource AppTextBoxStyle}">
-            <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
+            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="Padding" Value="6,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -28,7 +28,7 @@
         </Style>
 
         <Style x:Key="WizardPasswordStyle" TargetType="PasswordBox" BasedOn="{StaticResource AppPasswordBoxStyle}">
-            <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
+            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="Padding" Value="6,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -36,7 +36,7 @@
         </Style>
 
         <Style x:Key="WizardComboStyle" TargetType="ComboBox" BasedOn="{StaticResource AppComboBoxStyle}">
-            <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
+            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="Padding" Value="4,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -45,7 +45,7 @@
         </Style>
 
         <Style x:Key="WizardDateStyle" TargetType="DatePicker" BasedOn="{StaticResource Win11DatePickerStyle}">
-            <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
+            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="HorizontalContentAlignment" Value="{DynamicResource FieldContentAlignment}"/>
         </Style>

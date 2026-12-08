@@ -104,7 +104,7 @@ namespace ShouTech.App.Views
                 ResizeMode = ResizeMode.NoResize;
                 AllowsTransparency = false;
 
-                if (TryFindResource("SurfaceBrush") is System.Windows.Media.Brush surface)
+                if (TryFindResource("BackgroundBrush") is System.Windows.Media.Brush surface)
                 {
                     Background = surface;
                     rootSurfaceGrid.Background = surface;
@@ -118,7 +118,7 @@ namespace ShouTech.App.Views
             Width = 980;
             Height = 680;
 
-            if (TryFindResource("SurfaceBrush") is System.Windows.Media.Brush surfaceMgmt)
+            if (TryFindResource("BackgroundBrush") is System.Windows.Media.Brush surfaceMgmt)
             {
                 Background = surfaceMgmt;
                 rootSurfaceGrid.Background = surfaceMgmt;

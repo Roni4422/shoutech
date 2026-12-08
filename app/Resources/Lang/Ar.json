@@ -1191,7 +1191,9 @@
     "OperationSuccess": "تمت العملية بنجاح",
     "OperationFailed": "فشلت العملية",
     "InvalidInput": "إدخال غير صحيح",
-    "RequiredField": "هذا الحقل مطلوب"
+    "RequiredField": "هذا الحقل مطلوب",
+    "PurchaseRequisitions": "طلبات الشراء",
+    "LandedCosts": "تكاليف الوصول"
   },
   "Common": {
     "Other": "أخرى",
@@ -2768,7 +2770,15 @@
     "DeclineInvitation": "رفض",
     "InvitedSuppliers": "المورّدون المدعوون",
     "InvitationStatus": "الحالة",
-    "DerivedStatus": "الحالة المشتقة"
+    "DerivedStatus": "الحالة المشتقة",
+    "CreateSupplierInvoice": "إنشاء فاتورة مورد",
+    "PurchaseOrderLine": "سطر أمر الشراء",
+    "SupplierInvoiceCreated": "تم ترحيل فاتورة المورد",
+    "NoReceivedToInvoice": "لا توجد كميات مستلمة متاحة للفوترة.",
+    "CreateReceipt": "استلام البضاعة",
+    "ReceiptCreated": "تم ترحيل استلام البضاعة",
+    "NoRemainingReceipt": "لا توجد كميات متبقية للاستلام.",
+    "MaterialRequiredForReceipt": "اربط كل سطر في أمر الشراء ببطاقة مادة قبل استلام البضاعة."
   },
   "BarcodeDesign": {
     "SaveDesign": "حفظ التصميم",
@@ -4765,7 +4775,9 @@
     "WithholdingAccount": "حساب مستحقات الاستقطاع",
     "WithholdingThreshold": "الحد الأدنى (0 = بدون حد)",
     "WithholdingThresholdMode": "نمط الحد الأدنى",
-    "Program": "البرنامج الضريبي"
+    "Program": "البرنامج الضريبي",
+    "EnabledReviewStatus": "الضريبة مفعلة لـ {0}. النظام: {1}. ما تزال {2} قاعدة بدء تحتاج إلى مراجعة؛ وتم تسجيل {3} قاعدة مهيأة. لا يمكن استخدام قواعد البدء في الترحيل.",
+    "EnabledConfiguredStatus": "الضريبة مفعلة لـ {0}. النظام: {1}. تم تسجيل {3} قاعدة مهيأة. تأكد من المتطلبات القانونية المحلية المعمول بها قبل الاستخدام."
   },
   "TaxReport": {
     "Title": "تقرير الفترة الضريبية",

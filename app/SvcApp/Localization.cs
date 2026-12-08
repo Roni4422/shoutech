@@ -132,6 +132,7 @@ public static class LangDirSv
 			// Window flow direction only (Arabic => RTL). Children inherit; do not
 			// force FlowDirection on every control (that breaks label/field grids).
 			window.FlowDirection = GetFlowDirection(code);
+			ApplyNativeCaptionDirection(window, isRtl);
 
 			try
 			{
@@ -213,7 +214,8 @@ public static class LangDirSv
             public string NativeExStyleHex { get; init; } = "0x0";
             public bool NativeLayoutRtlActive { get; init; }
             public bool NativeRightOrRtlReading { get; init; }
-            public bool Compliant => WindowFlowDirection == TargetFlowDirection && !NativeLayoutRtlActive;
+            public bool Compliant => WindowFlowDirection == TargetFlowDirection &&
+                NativeLayoutRtlActive == (TargetFlowDirection == FlowDirection.RightToLeft);
         }
 
         private const int GwlExStyle = -20;
@@ -226,6 +228,59 @@ public static class LangDirSv
 
         [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
         private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr value);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
+        private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int value);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter,
+            int x, int y, int cx, int cy, uint flags);
+
+        private const uint SwpNoSize = 0x0001;
+        private const uint SwpNoMove = 0x0002;
+        private const uint SwpNoZOrder = 0x0004;
+        private const uint SwpFrameChanged = 0x0020;
+
+        /// <summary>
+        /// Stage 11 owner rule: the native Windows caption follows the
+        /// language direction. WS_EX_LAYOUTRTL makes Windows draw the
+        /// caption buttons on the left and the title on the right for
+        /// Arabic; clearing it restores buttons-right/title-left for
+        /// en/fr/tr. The buttons and title themselves are drawn by
+        /// Windows only — nothing here paints chrome. No-op until the
+        /// window handle exists (Win11Chrome re-applies at
+        /// SourceInitialized); re-applied on every language switch
+        /// through ApplyToWindow/ApplyToAllWindows.
+        /// </summary>
+        public static void ApplyNativeCaptionDirection(Window window, bool isRtl)
+        {
+            try
+            {
+                var hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd == IntPtr.Zero)
+                    return;
+                var current = GetWindowExStyleSafe(window);
+                var updated = isRtl
+                    ? current | WsExLayoutRtl
+                    : current & ~WsExLayoutRtl;
+                if (updated == current)
+                    return;
+                if (Environment.Is64BitProcess)
+                    _ = SetWindowLongPtr64(hwnd, GwlExStyle, new IntPtr(updated));
+                else
+                    _ = SetWindowLong32(hwnd, GwlExStyle, (int)updated);
+                _ = SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0,
+                    SwpNoMove | SwpNoSize | SwpNoZOrder | SwpFrameChanged);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                    "LangDirSv.ApplyNativeCaptionDirection");
+            }
+        }
 
         private static long GetWindowExStyleSafe(Window window)
         {
@@ -386,8 +441,7 @@ public static class LangDirSv
 
             if (node is FrameworkElement fe)
             {
-                if (fe.Name is "RecycleBinLayer" or "RecycleBinCornerButton" or "CalcDisplay"
-                    or "WindowChromeBar" or "PART_TitleBarChrome")
+                if (fe.Name is "RecycleBinLayer" or "RecycleBinCornerButton" or "CalcDisplay")
                     return true;
 
                 if (fe is DataGridColumnHeader || fe is DataGridCell)

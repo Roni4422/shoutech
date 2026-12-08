@@ -15,8 +15,8 @@ DOC = ROOT / "docs" / "MAIN_DASHBOARD_STUDY.md"
 HELP_DOC = ROOT / "docs" / "USER_GUIDE_EN.md"
 LANGS = ("En", "Ar", "Fr", "Tr")
 REQUIRED = [
-    "ClockCaption", "FactsHeader", "FactsDisclaimer", "ReportsHeader",
-    "OpenReport", "FinancialTitle", "MarketTitle", "MarketsTitle", "StandardsTitle", "ProgramTitle",
+    "ClockCaption", "FactsHeader", "FactsDisclaimer",
+    "FinancialTitle", "MarketTitle", "MarketsTitle", "StandardsTitle", "ProgramTitle",
     "FactsSettingsTitle", "FactsSettingsTip", "FactFinance", "FactMarkets",
     "FactStandards", "FactExcel", "FactReports", "FactAnalysis", "FactCost",
     "FactInventory", "FactAudit", "FactProgram", "ExcelTitle", "ReportsTitle",
@@ -52,20 +52,12 @@ except ET.ParseError as exc:
 
 if root is not None:
     x_ns = "{http://schemas.microsoft.com/winfx/2006/xaml}Name"
-    slot_names = {f"ReportSlot{i}" for i in range(1, 9)}
-    actual_slots = {
-        node.attrib.get(x_ns)
-        for node in root.iter()
-        if node.attrib.get(x_ns, "").startswith("ReportSlot")
-    }
-    check("exactly eight report selectors", actual_slots == slot_names, str(actual_slots))
-
-    open_buttons = [
-        node for node in root.iter()
-        if node.tag.endswith("Button") and node.attrib.get("Click") == "OpenReportClick"
-    ]
-    check("exactly eight report open actions", len(open_buttons) == 8, str(len(open_buttons)))
-
+    check("favorite-report fields with Open buttons deleted entirely",
+          "ReportSlot" not in xaml and "OpenReportClick" not in xaml
+          and "ReportsHeader" not in xaml and "ReportOption" not in code)
+    check("flip clock is large and strong (76x88 cards, 44pt digits)",
+          xaml.count('Width="76" Height="88"') == 3
+          and xaml.count('FontSize="44"') >= 12)
     for name in ("ClockHours", "ClockMinutes", "ClockSeconds"):
         parts = ("Top", "Bottom", "Flap", "Scale", "BottomFlap", "BottomScale")
         check(f"flip clock component {name}",
@@ -81,48 +73,16 @@ if root is not None:
           all(f'Fact{name}Check' in xaml for name in
               ("Finance", "Markets", "Standards", "Excel", "Reports", "Analysis", "Cost", "Inventory", "Audit", "Program"))
           and xaml.count('Checked="FactFilterChanged"') == 10)
-    check("main layout preserves exact 25:50:25 dashboard proportions",
-          xaml.count('ColumnDefinition Width="1*"') == 2 and
-          'ColumnDefinition Width="2*"' in xaml)
-    check("dashboard uses a fixed-size canvas inside a clipping viewport",
-          'x:Name="DashboardViewport"' in xaml and
-          'x:Name="DashboardCanvas"' in xaml and
-          'HorizontalAlignment="Left" VerticalAlignment="Top"' in xaml and
-          'ClipToBounds="True"' in xaml)
-    check("dashboard canvas size is captured once and preserved during resize",
-          "DashboardCanvas.Width = DashboardViewport.ActualWidth" in code and
-          "DashboardCanvas.Height = DashboardViewport.ActualHeight" in code and
-          "_fixedCanvasInitialized" in code)
-    check("dashboard viewport tracks resize edges and restores full view",
-          "OnDashboardWindowSizeChanged" in code and
-          "OnDashboardWindowStateChanged" in code and
-          "ApplyDashboardCanvasOffset" in code)
-    check("physical dashboard columns remain stable in RTL and LTR",
-          'Grid x:Name="DashboardViewport" Margin="18" ClipToBounds="True"' in xaml and
-          'Grid x:Name="DashboardCanvas"' in xaml and
-          xaml.count('FlowDirection="{DynamicResource AppFlowDirection}"') >= 3)
+    check("balanced centered dashboard, no fixed canvas or empty side panel",
+          'MaxWidth="680"' in xaml and 'HorizontalAlignment="Center"' in xaml
+          and "DashboardCanvas" not in xaml and "FutureLogoArea" not in xaml
+          and "_fixedCanvasInitialized" not in code)
     check("flip clock uses shared theme tokens",
           all(token in xaml for token in ("ShellRibbonBackgroundBrush", "ShellRibbonForegroundBrush", "ShellContentBorderBrush")) and
           not re.search(r'#[0-9A-Fa-f]{6,8}\\b', xaml))
     check("old dashboard counters removed",
           all(old not in xaml for old in ("CustomersCount", "ProductsCount", "PendingCount")))
 
-def array_keys(name):
-    match = re.search(rf"{name}\s*=\s*\[(.*?)\];", code, re.S)
-    return re.findall(r'"([^"]+)"', match.group(1)) if match else []
-
-report_keys = array_keys("ReportKeys")
-default_keys = array_keys("DefaultReportKeys")
-check("report catalog is non-empty", len(report_keys) >= 8)
-check("exactly eight default report selections", len(default_keys) == 8, str(len(default_keys)))
-check("default reports are valid catalog entries",
-      len(default_keys) == 8 and all(key in report_keys for key in default_keys))
-check("report opening uses the central report router", "RptNav.TryHandle(key, owner)" in code)
-check("report preferences are loaded and saved per company/user",
-      "WinPref.LoadValue(PreferenceScope()" in code and
-      "WinPref.SaveValue(" in code and
-      "AppState.CurrentCompanyCode" in code and
-      "AppState.CurrentUser?.Username" in code)
 check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
 check("clock digits use a native two-stage flip transition",
       "AnimateFlipCard" in code and "ScaleTransform.ScaleYProperty" in code and
@@ -135,9 +95,6 @@ check("insight cards are filtered and limited to three daily topics",
       "var selected = categories.Where(item => LoadFactFilter(item.Key, true)).ToArray();" in code and
       "var visibleCount = Math.Min(3, selected.Length);" in code and
       "selected[(startIndex + i) % selected.Length]" in code)
-
-missing_routes = [key for key in report_keys if f'"{key}"' not in routes]
-check("all selectable reports have central routes", not missing_routes, ", ".join(missing_routes))
 
 for language in LANGS:
     path = ROOT / "app" / "Resources" / "Lang" / f"{language}.json"

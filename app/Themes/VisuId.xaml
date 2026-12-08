@@ -219,8 +219,8 @@
          them explicitly. -->
     <System:Double x:Key="StartupShellFontSize">11</System:Double>
     <System:Double x:Key="StartupShellTitleFontSize">13</System:Double>
-    <System:Double x:Key="StartupDialogFontSize">13</System:Double>
-    <System:Double x:Key="StartupDialogTitleFontSize">16</System:Double>
+    <System:Double x:Key="StartupDialogFontSize">11</System:Double>
+    <System:Double x:Key="StartupDialogTitleFontSize">13</System:Double>
     <System:Double x:Key="FontSize9">9</System:Double>
     <System:Double x:Key="FontSize10">10</System:Double>
     <System:Double x:Key="FontSize10_5">10.5</System:Double>
@@ -263,16 +263,16 @@
     <System:Double x:Key="StartupFieldHeight">22</System:Double>
     <System:Double x:Key="StartupMultilineFieldHeight">64</System:Double>
     <System:Double x:Key="StartupFormWidth">376</System:Double>
-    <System:Double x:Key="StartupListItemHeight">44</System:Double>
-    <System:Double x:Key="StartupCompanyWindowWidth">660</System:Double>
-    <System:Double x:Key="StartupCompanyWindowHeight">380</System:Double>
-    <System:Double x:Key="StartupLoginWindowWidth">520</System:Double>
-    <System:Double x:Key="StartupLoginWindowHeight">380</System:Double>
-    <System:Double x:Key="StartupLoginCompactHeight">340</System:Double>
-    <System:Double x:Key="StartupLanguageWindowWidth">560</System:Double>
-    <System:Double x:Key="StartupLanguageWindowHeight">360</System:Double>
-    <System:Double x:Key="StartupSplashWindowWidth">680</System:Double>
-    <System:Double x:Key="StartupSplashWindowHeight">384</System:Double>
+    <System:Double x:Key="StartupListItemHeight">34</System:Double>
+    <System:Double x:Key="StartupCompanyWindowWidth">460</System:Double>
+    <System:Double x:Key="StartupCompanyWindowHeight">320</System:Double>
+    <System:Double x:Key="StartupLoginWindowWidth">460</System:Double>
+    <System:Double x:Key="StartupLoginWindowHeight">320</System:Double>
+    <System:Double x:Key="StartupLoginCompactHeight">320</System:Double>
+    <System:Double x:Key="StartupLanguageWindowWidth">460</System:Double>
+    <System:Double x:Key="StartupLanguageWindowHeight">320</System:Double>
+    <System:Double x:Key="StartupSplashWindowWidth">560</System:Double>
+    <System:Double x:Key="StartupSplashWindowHeight">320</System:Double>
 
     <System:Double x:Key="StandardSpacing">8</System:Double>
     <System:Double x:Key="LargeSpacing">16</System:Double>
@@ -320,8 +320,6 @@
     <System:Double x:Key="MultilineFieldHeight">36</System:Double>
     <Thickness x:Key="MarginFormLabel">0,0,0,2</Thickness>
     <Thickness x:Key="MarginFormField">0,0,0,2</Thickness>
-    <System:Double x:Key="WindowChromeButtonHeight">36</System:Double>
-    <System:Double x:Key="WindowChromeButtonFontSize">24</System:Double>
     <System:Double x:Key="IconButtonFontSize">14</System:Double>
     <System:Double x:Key="TableHeaderHeight">22</System:Double>
     <System:Double x:Key="TableRowHeight">20</System:Double>
@@ -329,7 +327,6 @@
     <System:Double x:Key="CompactFontSize">11</System:Double>
     <System:Double x:Key="WindowChromeFontSize">11</System:Double>
     <FontFamily x:Key="ShellChromeFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="WindowChromeSymbolFontFamily">Segoe UI Symbol</FontFamily>
     <FontFamily x:Key="MonospaceFontFamily">Consolas</FontFamily>
 
     <!-- Shared, deliberately restrained elevation effects. -->
@@ -2403,483 +2400,31 @@
 
 
     <!-- =========================================================
-         WINDOW TITLE
-         ========================================================= -->
-
-    <Style
-        x:Key="VisuChromeTitleStyle"
-        TargetType="{x:Type TextBlock}">
-
-        <Setter
-            Property="FontFamily"
-            Value="{DynamicResource ApplicationFontFamilyStrong}"/>
-
-        <Setter
-            Property="FontSize"
-            Value="{DynamicResource TitleFontSize}"/>
-
-        <Setter
-            Property="FontWeight"
-            Value="SemiBold"/>
-
-        <Setter
-            Property="Foreground"
-            Value="{DynamicResource ChromeForegroundBrush}"/>
-
-        <Setter
-            Property="VerticalAlignment"
-            Value="Center"/>
-
-        <Setter
-            Property="TextAlignment"
-            Value="{DynamicResource FieldTextAlignment}"/>
-
-        <Setter
-            Property="TextTrimming"
-            Value="CharacterEllipsis"/>
-
-    </Style>
-
-
-    <!-- =========================================================
-         WINDOW CHROME BUTTON
-         ========================================================= -->
-
-    <Style
-        x:Key="VisuChromeButtonStyle"
-        TargetType="{x:Type Button}">
-
-        <Setter
-            Property="Width"
-            Value="{DynamicResource ChromeButtonWidth}"/>
-
-        <Setter
-            Property="Height"
-            Value="{DynamicResource ChromeHeight}"/>
-
-        <Setter
-            Property="Background"
-            Value="Transparent"/>
-
-        <Setter
-            Property="Foreground"
-            Value="{DynamicResource ChromeForegroundBrush}"/>
-
-        <Setter
-            Property="BorderThickness"
-            Value="0"/>
-
-        <Setter
-            Property="Padding"
-            Value="0"/>
-
-        <Setter
-            Property="FocusVisualStyle"
-            Value="{x:Null}"/>
-
-        <Setter
-            Property="Cursor"
-            Value="Hand"/>
-
-        <Setter
-            Property="HorizontalContentAlignment"
-            Value="Center"/>
-
-        <Setter
-            Property="VerticalContentAlignment"
-            Value="Center"/>
-
-        <Style.Triggers>
-
-            <Trigger
-                Property="IsMouseOver"
-                Value="True">
-
-                <Setter
-                    Property="Background"
-                    Value="{DynamicResource ChromeButtonHoverBrush}"/>
-
-            </Trigger>
-
-            <Trigger
-                Property="IsPressed"
-                Value="True">
-
-                <Setter
-                    Property="Background"
-                    Value="{DynamicResource ChromeButtonPressedBrush}"/>
-
-            </Trigger>
-
-        </Style.Triggers>
-
-    </Style>
-
-
-    <!-- =========================================================
-         WINDOW CLOSE BUTTON
-         ========================================================= -->
-
-    <Style
-		x:Key="VisuChromeCloseButtonStyle"
-		TargetType="{x:Type Button}"
-		BasedOn="{StaticResource VisuChromeButtonStyle}">
-
-		<!-- Keep the close glyph neutral until the pointer enters the button. -->
-		<Setter Property="Background" Value="Transparent"/>
-		<Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}"/>
-
-		<Setter Property="Template">
-			<Setter.Value>
-				<ControlTemplate TargetType="{x:Type Button}">
-					<Border x:Name="ChromeCloseBorder"
-							Background="{TemplateBinding Background}"
-							BorderThickness="0"
-							SnapsToDevicePixels="True">
-						<ContentPresenter HorizontalAlignment="Center"
-										  VerticalAlignment="Center"
-										  TextElement.Foreground="{TemplateBinding Foreground}"/>
-					</Border>
-					<ControlTemplate.Triggers>
-						
-						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="ChromeCloseBorder" Property="Background" Value="{DynamicResource ChromeCloseHoverBrush}"/>
-							<Setter Property="Foreground" Value="{DynamicResource ChromeCloseForegroundBrush}"/>
-						</Trigger>
-						
-						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="ChromeCloseBorder" Property="Background" Value="{DynamicResource ChromeClosePressedBrush}"/>
-							<Setter Property="Foreground" Value="{DynamicResource ChromeCloseForegroundBrush}"/>
-						</Trigger>
-					</ControlTemplate.Triggers>
-				</ControlTemplate>
-			</Setter.Value>
-		</Setter>
-	</Style>
-
-
-    <!-- =========================================================
-         CENTRAL WINDOW
+         CENTRAL WINDOW (Stage 11, owner rule 2026-12-08)
+         Native Windows caption only: the operating system draws
+         the title bar and the minimize/maximize/close buttons
+         from Windows libraries. No custom-drawn title bar, no
+         WindowChrome template. Caption buttons follow the
+         language direction (WS_EX_LAYOUTRTL for Arabic, applied
+         centrally in LangDirSv/Win11Chrome) and Windows places
+         the title on the opposite side. Startup windows are
+         close-only (ResizeMode NoResize, enforced centrally in
+         VisuId.ApplyWindow); normal windows keep
+         minimize/maximize/close.
          ========================================================= -->
 
     <Style
         x:Key="VisuWindowStyle"
         TargetType="{x:Type Window}">
-
-        <Setter
-            Property="WindowStyle"
-            Value="None"/>
-
-        <Setter
-            Property="ResizeMode"
-            Value="CanResize"/>
-
-        <Setter
-            Property="Background"
-            Value="{DynamicResource BackgroundBrush}"/>
-
-        <Setter
-            Property="Foreground"
-            Value="{DynamicResource TextPrimary}"/>
-
-        <Setter
-            Property="FontFamily"
-            Value="{DynamicResource ApplicationFontFamily}"/>
-
-        <Setter
-            Property="FontSize"
-            Value="{DynamicResource ApplicationFontSize}"/>
-
-        <Setter
-            Property="FlowDirection"
-            Value="{DynamicResource AppFlowDirection}"/>
-
-        <Setter
-            Property="UseLayoutRounding"
-            Value="True"/>
-
-        <Setter
-            Property="SnapsToDevicePixels"
-            Value="True"/>
-
-
-        <!-- Window chrome configuration -->
-        <Setter
-            Property="shell:WindowChrome.WindowChrome">
-
-            <Setter.Value>
-
-                <shell:WindowChrome
-                    CaptionHeight="{DynamicResource ChromeHeight}"
-                    ResizeBorderThickness="{DynamicResource ChromeResizeBorderThickness}"
-                    CornerRadius="{DynamicResource ChromeCornerRadius}"
-                    GlassFrameThickness="0"
-                    UseAeroCaptionButtons="True"/>
-
-            </Setter.Value>
-
-        </Setter>
-
-
-        <!-- Central window template -->
-        <Setter
-            Property="Template">
-
-            <Setter.Value>
-
-                <ControlTemplate
-                    TargetType="{x:Type Window}">
-
-                    <Border
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="{DynamicResource ChromeBorderBrush}"
-                        BorderThickness="1">
-
-                        <Grid>
-
-                            <Grid.RowDefinitions>
-
-                                <!-- GridLength resource, not Double -->
-                                <RowDefinition
-                                    Height="{DynamicResource ChromeRowHeight}"/>
-
-                                <RowDefinition
-                                    Height="*"/>
-
-                            </Grid.RowDefinitions>
-
-
-                            <!-- Title bar -->
-
-                            <Border
-                                Grid.Row="0"
-                                Background="{DynamicResource ChromeBackgroundBrush}"
-                                BorderBrush="{DynamicResource ChromeBorderBrush}"
-                                BorderThickness="0,0,0,1">
-
-                                <Grid
-                                    x:Name="PART_TitleBarChrome"
-                                    FlowDirection="LeftToRight">
-
-                                    <Grid.ColumnDefinitions>
-
-                                        <ColumnDefinition
-                                            Width="*"/>
-
-                                        <!-- GridLength resources -->
-                                        <ColumnDefinition
-                                            Width="{DynamicResource ChromeButtonColumnWidth}"/>
-
-                                        <ColumnDefinition
-                                            Width="{DynamicResource ChromeButtonColumnWidth}"/>
-
-                                        <ColumnDefinition
-                                            Width="{DynamicResource ChromeButtonColumnWidth}"/>
-
-                                    </Grid.ColumnDefinitions>
-
-
-                                    <!-- Window title -->
-
-                                    <TextBlock
-                                        x:Name="PART_WindowTitle"
-                                        Grid.Column="0"
-                                        Margin="14,0,8,0"
-                                        VerticalAlignment="Center"
-                                        HorizontalAlignment="Left"
-                                        TextAlignment="Left"
-                                        Text="{TemplateBinding Title}"
-                                        Style="{DynamicResource VisuChromeTitleStyle}"/>
-
-                                    <!-- New-look identity rule: a slate
-                                         accent line under the title,
-                                         spanning the title column in
-                                         both directions. -->
-                                    <Border
-                                        Grid.Column="0"
-                                        Height="2"
-                                        Margin="14,0,8,0"
-                                        VerticalAlignment="Bottom"
-                                        Background="{DynamicResource AccentPrimary}"/>
-
-
-                                    <!-- Minimize -->
-
-                                    <Button
-                                        x:Name="MinimizeButton" Visibility="Collapsed"
-                                        Grid.Column="1"
-                                        shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                        Command="{x:Static wpf:SystemCommands.MinimizeWindowCommand}"
-                                        CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
-                                        Style="{DynamicResource VisuChromeButtonStyle}"
-                                        ToolTip="Minimize">
-
-                                        <TextBlock
-                                            Text="&#x2500;"
-                                            FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
-                                            FontSize="{DynamicResource WindowChromeButtonFontSize}"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"/>
-
-                                    </Button>
-
-
-                                    <!-- Maximize -->
-
-                                    <Grid
-                                        Grid.Column="2">
-
-                                        <Button
-                                            x:Name="MaximizeButton" Visibility="Collapsed"
-                                            shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                            Command="{x:Static wpf:SystemCommands.MaximizeWindowCommand}"
-                                            CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
-                                            Style="{DynamicResource VisuChromeButtonStyle}"
-                                            ToolTip="Maximize">
-
-                                            <TextBlock
-                                                Text="&#x25A1;"
-                                                FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
-                                                FontSize="{DynamicResource WindowChromeButtonFontSize}"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"/>
-
-                                        </Button>
-
-
-                                        <!-- Restore -->
-
-                                        <Button
-                                            x:Name="RestoreButton"
-                                            shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                            Command="{x:Static wpf:SystemCommands.RestoreWindowCommand}"
-                                            CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
-                                            Style="{DynamicResource VisuChromeButtonStyle}"
-                                            ToolTip="Restore"
-                                            Visibility="Collapsed">
-
-                                            <TextBlock
-                                                Text="&#x2750;"
-                                                FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
-                                                FontSize="{DynamicResource WindowChromeButtonFontSize}"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"/>
-
-                                        </Button>
-
-                                    </Grid>
-
-
-                                    <!-- Close -->
-
-                                    <Button
-                                        Grid.Column="3"
-                                        Visibility="Collapsed"
-                                        shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                        Command="{x:Static wpf:SystemCommands.CloseWindowCommand}"
-                                        CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
-                                        Style="{DynamicResource VisuChromeCloseButtonStyle}"
-                                        ToolTip="Close">
-
-                                        <TextBlock
-                                            Text="&#x00D7;"
-                                            FontFamily="{DynamicResource WindowChromeSymbolFontFamily}"
-                                            FontSize="{DynamicResource WindowChromeButtonFontSize}"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"/>
-
-                                    </Button>
-
-                                </Grid>
-
-                            </Border>
-
-
-                            <!-- Window content -->
-
-                            <AdornerDecorator
-                                Grid.Row="1">
-
-                                <ContentPresenter
-                                    Content="{TemplateBinding Content}"
-                                    ContentTemplate="{TemplateBinding ContentTemplate}"
-                                    ContentStringFormat="{TemplateBinding ContentStringFormat}"
-                                    Margin="0"/>
-
-                            </AdornerDecorator>
-
-                        </Grid>
-
-                    </Border>
-
-
-                    <!-- Window state -->
-
-                    <ControlTemplate.Triggers>
-
-                        <Trigger
-                            Property="WindowState"
-                            Value="Maximized">
-
-                            <Setter
-                                TargetName="MaximizeButton"
-                                Property="Visibility"
-                                Value="Collapsed"/>
-
-                            <Setter
-                                TargetName="RestoreButton"
-                                Property="Visibility"
-                                Value="Visible"/>
-
-                        </Trigger>
-
-                        <!-- Fixed-size windows show no maximize
-                             affordance they cannot use. -->
-                        <Trigger
-                            Property="ResizeMode"
-                            Value="NoResize">
-
-                            <Setter
-                                TargetName="MinimizeButton"
-                                Property="Visibility"
-                                Value="Collapsed"/>
-
-                            <Setter
-                                TargetName="MaximizeButton"
-                                Property="Visibility"
-                                Value="Collapsed"/>
-
-                            <Setter
-                                TargetName="RestoreButton"
-                                Property="Visibility"
-                                Value="Collapsed"/>
-
-                        </Trigger>
-
-                        <Trigger
-                            Property="ResizeMode"
-                            Value="CanMinimize">
-
-                            <Setter
-                                TargetName="MaximizeButton"
-                                Property="Visibility"
-                                Value="Collapsed"/>
-
-                            <Setter
-                                TargetName="RestoreButton"
-                                Property="Visibility"
-                                Value="Collapsed"/>
-
-                        </Trigger>
-
-                    </ControlTemplate.Triggers>
-
-                </ControlTemplate>
-
-            </Setter.Value>
-
-        </Setter>
-
+        <Setter Property="WindowStyle" Value="SingleBorderWindow"/>
+        <Setter Property="ResizeMode" Value="CanResize"/>
+        <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource ApplicationFontSize}"/>
+        <Setter Property="FlowDirection" Value="{DynamicResource AppFlowDirection}"/>
+        <Setter Property="UseLayoutRounding" Value="True"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
 

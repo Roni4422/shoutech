@@ -330,9 +330,10 @@ public static class RibbonNav
 
     private static void ShowAbout(Window? owner)
     {
-        var version = typeof(RibbonNav).Assembly.GetName().Version?.ToString() ?? "";
-        var text = AppHost.Localization.GetString("Messages.AboutText", $"ShouTech ERP\nVersion {version}");
-        MessageBox.Show(owner, text, "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Information);
+        // Stage 11: About is a real window treated like the startup
+        // windows — native caption, close button only.
+        var about = new ShouTech.App.Views.AbtWin { Owner = owner };
+        about.ShowDialog();
     }
 
     private static void ConfirmExit(Window? owner) => RequestExit(owner);

@@ -23,7 +23,7 @@
         <Style x:Key="CompanyListItemStyle" TargetType="ListBoxItem"
                BasedOn="{StaticResource VisuListBoxItemStyle}">
             <Setter Property="Height" Value="{StaticResource StartupListItemHeight}"/>
-            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Padding" Value="8,2"/>
             <Setter Property="Margin" Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -81,7 +81,7 @@
 
     <Grid x:Name="rootSurfaceGrid"
           Background="{DynamicResource BackgroundBrush}"
-          Margin="12,8,12,8">
+          Margin="10,6,10,6">
 
         <DockPanel x:Name="rootDock" LastChildFill="True">
 
@@ -112,7 +112,7 @@
                         <Button x:Name="btnMgmtOpen"
                                 Content="Open"
                                 loc:LocProps.Key="Common.Open"
-                                Height="30"
+                                Height="28"
                                 FontSize="{DynamicResource StartupDialogFontSize}"
                                 Margin="0,0,0,6"
                                 HorizontalAlignment="Stretch"
@@ -122,7 +122,7 @@
                         <Button x:Name="btnMgmtEdit"
                                 Content="Edit"
                                 loc:LocProps.Key="Common.Edit"
-                                Height="30"
+                                Height="28"
                                 FontSize="{DynamicResource StartupDialogFontSize}"
                                 Margin="0,0,0,6"
                                 HorizontalAlignment="Stretch"
@@ -130,7 +130,7 @@
                                 Style="{DynamicResource CompactSecondaryButtonStyle}"/>
 
                         <Button x:Name="btnMgmtDelete"
-                                Height="30"
+                                Height="28"
                                 FontSize="{DynamicResource StartupDialogFontSize}"
                                 Margin="0,0,0,6"
                                 HorizontalAlignment="Stretch"
@@ -173,7 +173,7 @@
                         <Button x:Name="btnMgmtReindex"
                                 Content="Content"
                                 loc:LocProps.Key="CompanyManagement.Reindex"
-                                Height="30"
+                                Height="28"
                                 FontSize="{DynamicResource StartupDialogFontSize}"
                                 Margin="0,0,0,6"
                                 HorizontalAlignment="Stretch"
@@ -186,7 +186,7 @@
                             Content="Close"
                             loc:LocProps.Key="Common.Close"
                             DockPanel.Dock="Bottom"
-                            Height="30"
+                            Height="28"
                             FontSize="{DynamicResource StartupDialogFontSize}"
                             Margin="0,14,0,0"
                             HorizontalAlignment="Stretch"
@@ -694,7 +694,7 @@
                             Grid.Column="0"
                             Content="Content"
                             loc:LocProps.Key="CompanySelection.CreateCompany"
-                            Height="30"
+                            Height="28"
                             FontSize="{DynamicResource StartupDialogFontSize}"
                             Padding="10,0"
                             FontWeight="SemiBold"
@@ -705,7 +705,7 @@
                             Grid.Column="2"
                             Content="OK"
                             loc:LocProps.Key="CompanySelection.Ok"
-                            Height="30"
+                            Height="28"
                             FontSize="{DynamicResource StartupDialogFontSize}"
                             FontWeight="SemiBold"
                             Click="BtnContinue_Click"
@@ -716,7 +716,7 @@
                             Grid.Column="4"
                             Content="Cancel"
                             loc:LocProps.Key="Buttons.Cancel"
-                            Height="30"
+                            Height="28"
                             FontSize="{DynamicResource StartupDialogFontSize}"
                             Click="BtnCancel_Click"
                             IsCancel="True"
@@ -734,7 +734,7 @@
                                 Content="Save"
                                 loc:LocProps.Key="Common.Save"
                                 Width="88"
-                                Height="30"
+                                Height="28"
                                 FontSize="{DynamicResource StartupDialogFontSize}"
                                 Margin="0,0,6,0"
                                 Click="BtnEditSave_Click"
@@ -743,7 +743,7 @@
                                 Content="Cancel"
                                 loc:LocProps.Key="Common.Cancel"
                                 Width="88"
-                                Height="30"
+                                Height="28"
                                 FontSize="{DynamicResource StartupDialogFontSize}"
                                 Click="BtnEditCancel_Click"
                                 Style="{DynamicResource CompactSecondaryButtonStyle}"/>

@@ -190,8 +190,12 @@ public static class Win11Chrome
             catch (Exception exL186)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL186, "Win11Chrome.ApplyToHandle");
-                // Older DWM: keep the WPF WindowChrome corner radius.
+                // Older DWM: native caption keeps square corners.
             }
+
+            // Native caption buttons/title follow the language direction.
+            LangDirSv.ApplyNativeCaptionDirection(window,
+                window.FlowDirection == FlowDirection.RightToLeft);
 
             ApplyBackdrop(hwnd, ResolveBackdropKind());
         }

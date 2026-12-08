@@ -53,7 +53,7 @@ public sealed class HrLoanWin : BaseWin
     public HrLoanWin()
     {
         _service = AppHost.Hr;
-        Width = 1080; Height = 600; MinWidth = 720; MinHeight = 400;
+        Width = 1080; Height = 600; MinWidth = 640; MinHeight = 360;
         BuildUi();
         Loaded += OnLoaded;
     }

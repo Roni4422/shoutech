@@ -14,6 +14,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ShouTech.App.Localization;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
 
@@ -220,9 +221,12 @@ internal sealed class GridSearchBehavior
                     if (value is not null)
                         values.Add(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // One inaccessible display property must not break grid search.
+                    // One inaccessible display property must not break
+                    // grid search, but the failure is catalog-reported.
+                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                        "GridSearchBehavior.GetSearchText");
                 }
             }
         }

@@ -62,7 +62,7 @@ public sealed class CrmSvcWin : BaseWin
     public CrmSvcWin()
     {
         _service = AppHost.Crm;
-        Width = 1120; Height = 660; MinWidth = 720; MinHeight = 420;
+        Width = 1120; Height = 660; MinWidth = 640; MinHeight = 360;
         BuildUi();
         Loaded += OnLoaded;
     }
