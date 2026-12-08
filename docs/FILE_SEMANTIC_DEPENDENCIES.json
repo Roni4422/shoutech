@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "353156b9dcb681a3dd394c812ac2f5b664e2f0ce",
+  "generated_from_commit": "6f32d65019785a0bed6c62a6896be1f3f6c16583",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 471,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 550918,
+    "resolved_symbol_nodes": 552084,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -80,6 +80,7 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/InvDoc.cs": [
+      "app/SvcApp/Accounting.cs",
       "src/Infra/BatchSerial.cs"
     ],
     "app/LocRes/ErrorCatalog.cs": [
@@ -135,6 +136,7 @@
       "app/SvcApp/PrnPg.cs"
     ],
     "app/SvcApp/Accounting.cs": [
+      "App.xaml.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
@@ -4849,6 +4851,7 @@
     "App.xaml.cs": [
       "App.xaml",
       "app/LocRes/Loc.cs",
+      "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/DtExS.cs",
@@ -5155,6 +5158,7 @@
       "app/Views/RptBase.cs"
     ],
     "app/SvcApp/Accounting.cs": [
+      "app/InvDoc.cs",
       "app/SvcApp/Company.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
@@ -9569,7 +9573,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1299,
+    "resource_key_links": 1301,
     "source_path_links": 0
   },
   "native_metrics": {
