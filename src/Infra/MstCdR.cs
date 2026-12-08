@@ -44,6 +44,15 @@ public sealed class MasterCardRepository : IMasterCardRepository
     private string DeletedValue => _provider == "PostgreSQL" ? "true" : "1";
     private string NowExpr => _provider == "PostgreSQL" ? "now()" : "datetime('now')";
 
+    // Base-currency amounts arrive with migration 062. Databases and
+    // fixtures that predate it keep working on the transaction amounts,
+    // matching the guard pattern used by the other Infra repositories
+    // (GlPosting, JrnRp, PartyLedger).
+    private (string Debit, string Credit) JournalBaseExpressions(DbConnection connection)
+        => PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "base_debit")
+            ? ("COALESCE(l.base_debit, l.debit)", "COALESCE(l.base_credit, l.credit)")
+            : ("l.debit", "l.credit");
+
     // ------------------------------------------------------------ Cost centers
 
     public async Task<IReadOnlyList<CostCenter>> GetCostCentersAsync(string companyId, CancellationToken cancellationToken = default)
@@ -149,8 +158,9 @@ public sealed class MasterCardRepository : IMasterCardRepository
             return balance;
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var (debitExpr, creditExpr) = JournalBaseExpressions(connection);
         await using var command = CreateCommand(connection, null,
-            "SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id WHERE e.company_id = @company AND e.status IN (@posted, @reversed) AND l.cost_center = @code");
+            $"SELECT COALESCE(SUM({debitExpr}), 0), COALESCE(SUM({creditExpr}), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id WHERE e.company_id = @company AND e.status IN (@posted, @reversed) AND l.cost_center = @code");
         Add(command, "@company", companyId.Trim());
         Add(command, "@posted", (int)JournalEntryStatus.Posted);
         Add(command, "@reversed", (int)JournalEntryStatus.Reversed);
@@ -170,8 +180,9 @@ public sealed class MasterCardRepository : IMasterCardRepository
         var result = new Dictionary<string, LedgerBalance>(StringComparer.OrdinalIgnoreCase);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var (debitExpr, creditExpr) = JournalBaseExpressions(connection);
         await using var command = CreateCommand(connection, null,
-            "SELECT l.cost_center, COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id WHERE e.company_id = @company AND e.status IN (@posted, @reversed) AND l.cost_center IS NOT NULL AND l.cost_center <> '' GROUP BY l.cost_center");
+            $"SELECT l.cost_center, COALESCE(SUM({debitExpr}), 0), COALESCE(SUM({creditExpr}), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id WHERE e.company_id = @company AND e.status IN (@posted, @reversed) AND l.cost_center IS NOT NULL AND l.cost_center <> '' GROUP BY l.cost_center");
         Add(command, "@company", companyId.Trim());
         Add(command, "@posted", (int)JournalEntryStatus.Posted);
         Add(command, "@reversed", (int)JournalEntryStatus.Reversed);
@@ -487,8 +498,9 @@ public sealed class MasterCardRepository : IMasterCardRepository
             return balance;
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var (debitExpr, creditExpr) = JournalBaseExpressions(connection);
         await using var command = CreateCommand(connection, null,
-            "SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = e.company_id WHERE e.company_id = @company AND e.status IN (@posted, @reversed) AND a.account_code = @gl");
+            $"SELECT COALESCE(SUM({debitExpr}), 0), COALESCE(SUM({creditExpr}), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = e.company_id WHERE e.company_id = @company AND e.status IN (@posted, @reversed) AND a.account_code = @gl");
         Add(command, "@company", companyId.Trim());
         Add(command, "@posted", (int)JournalEntryStatus.Posted);
         Add(command, "@reversed", (int)JournalEntryStatus.Reversed);

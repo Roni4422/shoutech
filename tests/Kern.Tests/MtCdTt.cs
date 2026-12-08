@@ -144,7 +144,7 @@ namespace Kern.Tests
             Assert.Contains(m.Attributes, a => a.Key == "ColorTemp" && a.Value == "3000K" && a.Group == "Electrical" && a.SortOrder == 1);
             Assert.Contains(m.Attributes, a => a.Key == "Voltage" && a.Value == "220V" && a.Group == "Electrical" && a.SortOrder == 2);
             Assert.Single(m.ExtraBarcodes);
-            Assert.Equal("EXTRA-1", m.ExtraBarcodes[0].Barcode);
+            Assert.Equal("EXTRA-RT-001", m.ExtraBarcodes[0].Barcode);
             Assert.Single(m.PriceLines);
             Assert.Equal(77m, m.PriceLines[0].Price);
             Assert.Single(m.Suppliers);
@@ -260,7 +260,7 @@ namespace Kern.Tests
             GroupCode = "GRP-1",
             Status = "Inactive",
             ItemType = "Kit",
-            Category = null,
+            Category = "CAT-9",
             Brand = "BrandX",
             Model = "ModelY",
             Color = "Purple",
