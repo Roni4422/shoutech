@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3c2a5d505f8ef720db4ef8d18b7c6ff5d1c15560",
+  "generated_from_commit": "afabde61a3318319f95048f9b80baf84f9f1865b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -465,20 +465,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 73031,
-      "lines": 1418,
-      "sha256": "5b9f532ae0c38fe2f395530ebc3596c051dfd5f7a906f15a0adf183401ae6ebb",
-      "git_blob": "b4d2759e80e897f897913a429e0969e9c4de7bab",
+      "bytes": 73342,
+      "lines": 1424,
+      "sha256": "b232797028ad5d5e87fa4b8df4d255280516131520cfbfc82ab815d11ff534f7",
+      "git_blob": "d4faeecde2735220cec9561be9a5ff9401f3d413",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 59357,
-      "lines": 1418,
-      "sha256": "5307f24ebcf03c35dd9c65bbe8f6e7c8f7c5aff8cacb0068c25f492eeac45157",
-      "git_blob": "62fa1f7870dff9f19086cf9aacf041aeeb39edd2",
+      "bytes": 59610,
+      "lines": 1424,
+      "sha256": "a5fde7bac23a762c9b77ca5e562f65a5478b68d4ef5335a8b9b8387a4dad7934",
+      "git_blob": "9cdb842368a40272ffd8ce128dd78a8ec8d53410",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -495,20 +495,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 66077,
-      "lines": 1418,
-      "sha256": "cbb473b949900eaadc209031e4e80a03147e7a6eb975822550c4b543f276aaf4",
-      "git_blob": "285fe81e2893ffe9fe5473cfdfa28f2469a24fd8",
+      "bytes": 66344,
+      "lines": 1424,
+      "sha256": "e1cbbd11e50d410ce2fa5bbc8e897b3fe2c55b5aeac46ace06cc920dcebe19f0",
+      "git_blob": "1c4c0cd542b01c9d8d416146bcff93440ac940a5",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 61239,
-      "lines": 1418,
-      "sha256": "a2cd8bea5b2f2b4dd7459938430e0fde81ea8cccf6b246d9a0389b645abea54e",
-      "git_blob": "5660981a37dc0e05b8c2bcc0cd77f55dc63adbae",
+      "bytes": 61509,
+      "lines": 1424,
+      "sha256": "cac10b19ddd46dd6e7b50b9746445d3017308e131129921ed95af95e28963160",
+      "git_blob": "e3bb62692256e904bfc921266a36c7b399f3aedc",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 336925,
-      "lines": 6094,
-      "sha256": "92c0a71380c2894c543e369124864ab9585b0829f7dbf06e0e3ee1dc21834f37",
-      "git_blob": "1fc6a178571ed5cd32c41c0ec83163ef7e75df24",
+      "bytes": 337254,
+      "lines": 6098,
+      "sha256": "5ff94119849fa74ae747ac406316a50cbd7bebf5526465664b79fb49a30257bd",
+      "git_blob": "e1f26f5b1b854276d8d2d4466fb3b6e798d89dfa",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 252721,
-      "lines": 5964,
-      "sha256": "853f6818b196db8e16621c6ae704cb5f29a4e19b06292ad10abfc7dd99b20f2d",
-      "git_blob": "c57d4c62f863ec9b156e4fbbabd0da8f0762cc31",
+      "bytes": 252978,
+      "lines": 5968,
+      "sha256": "d78cf8b44f0f6a327338fc6d6a4a9ba6d16e794fcfa738918a1d5410fbcf7637",
+      "git_blob": "1c73eab1a79836735b2a7da838f3fc5842e53b9c",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 275444,
-      "lines": 5894,
-      "sha256": "e695a21e250cdbda070b6fb864751ce27c53f4cf010fa16ca7a8117f12a39b8c",
-      "git_blob": "0c04efb538cc4a0d2cc051de73ac609c519495d2",
+      "bytes": 275743,
+      "lines": 5898,
+      "sha256": "541970acedd853bbb5a658b010bb3662e941ccc6fe686c42b497ba0bad94df6c",
+      "git_blob": "52070086c97657129cbc0c6660c5bd7a1ab65958",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 259594,
-      "lines": 5894,
-      "sha256": "05b7473094b4fffdc73c23c30a662df6335c732d579e22130c2d20f0f08d2c9d",
-      "git_blob": "8fa9d3baf923541a2372813531e91aa275301501",
+      "bytes": 259870,
+      "lines": 5898,
+      "sha256": "e11ec33dd9a78ec7f3243057d87ff30bcd332718c261f5227c84dc61958ddfca",
+      "git_blob": "0d536762a082499e8db5d1b151a6ee60533193d0",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2395,10 +2395,10 @@
     },
     {
       "path": "app/Views/MfgWin.cs",
-      "bytes": 47031,
-      "lines": 971,
-      "sha256": "c864270f049547c222ba3e3209de1bfb1d4deeeafb5042502cbf6d6275345f04",
-      "git_blob": "5ba93821234f15f8e3f3e57a82ec4f47369ee3cf",
+      "bytes": 49581,
+      "lines": 1020,
+      "sha256": "a4dc20cdbddcc34257b1f5f37182c61aee48727f9bbf506e10d30739ca74cecf",
+      "git_blob": "a103b70581705e426e7b901c353b32b3b10dc24e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Manufacturing order (RS-8 + staged workflow, migration 058). The header links a BOM (Fetch explodes it into the lines), planned start/end dates, a sales order, a cost center and split warehouses (source / WIP / target / scrap, defaulting fr"
@@ -3245,10 +3245,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 109196,
-      "lines": 2384,
-      "sha256": "d759432dd1112d90c79f6a7b4c6112d8414e5e8e03f309062220f0ba8e0417f0",
-      "git_blob": "b357294c08ae1de22c578bf72fee85eecad167f5",
+      "bytes": 109914,
+      "lines": 2400,
+      "sha256": "eb9eba6f88016076912c54890ae1a4a7e4f26220e714cab5b0819a7e67af2058",
+      "git_blob": "7e6b404af24440d9660e27610665153503692c95",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3295,10 +3295,10 @@
     },
     {
       "path": "dba/mig/postgresql/mfg.sql",
-      "bytes": 34469,
-      "lines": 537,
-      "sha256": "40de35a355547139d1c18174705c356ab1b0e6461136a65418fe9b9740021d41",
-      "git_blob": "b7bbfaee3d15bfae833c054889ddaf6cb350eea4",
+      "bytes": 35570,
+      "lines": 554,
+      "sha256": "a242e84a7eb095d4400af8a2718b02c069ab15ccead93a2651212d479354d47f",
+      "git_blob": "18bbf8755ca5a26a17f98578b8d73572e9051f41",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3395,10 +3395,10 @@
     },
     {
       "path": "dba/mig/sqlite/mfg.sql",
-      "bytes": 41871,
-      "lines": 718,
-      "sha256": "49ce3592a662fdff5949803038ff80eadbd779561d89a97acd3b556b903ecab9",
-      "git_blob": "29dcd068e5254b6ff583220a5222ee519bb79ddf",
+      "bytes": 43565,
+      "lines": 744,
+      "sha256": "d132f1a9117664ea4932861a70199baee55b54819130530fbea116c314e89f1c",
+      "git_blob": "eb9b21d8bcb002af17ba493b7f72070f1a376c68",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3855,10 +3855,10 @@
     },
     {
       "path": "docs/ERROR_CATALOG.md",
-      "bytes": 48777,
-      "lines": 382,
-      "sha256": "d312e7f5ab07e033f8bcd8c982e7991590a6e366be8830eb9308aac09b917693",
-      "git_blob": "2b55876b8f8273696fe6abe0787945422974cba8",
+      "bytes": 49710,
+      "lines": 387,
+      "sha256": "414f121c832d19fd6cf41ed6bda972f6b834d17838f6374ef441699bc3810749",
+      "git_blob": "ac3fa5e7bd560e24aec0f6f30ed889f9d5e0bdfc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Error Catalog (the index)"
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 658818,
-      "lines": 15391,
-      "sha256": "4a3fa2be98330bd909c3bfb0684f87823e1b6e9b31f55bd81bd08c9666d77469",
-      "git_blob": "c107bc0319df401aedab312ff62b81de431b40fd",
+      "bytes": 659700,
+      "lines": 15413,
+      "sha256": "774c310857e7b4eb3f835877b339ddf39a567d02c29e6a9dc9449068cb976af8",
+      "git_blob": "91886e979633a88c67d4525990a41ab1eff8947a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3917,18 +3917,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2667,
       "lines": 59,
-      "sha256": "dc1ab635be945e3345fa7102e16a8dd218c0d34d650c5f0fce31c343f2465662",
-      "git_blob": "03b5ebbc9c977b9806c3a09749920d1ba10c1339",
+      "sha256": "b94c71e3292b986deff889192ef51983dfe78b2533a5ec5d5aeba8694ee24110",
+      "git_blob": "bf1f343327ba40853679cf250d31235442fef56b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 228057,
-      "lines": 893,
-      "sha256": "da991a7b27d2cf725f0f662c5352fbcb11c98328cdd4cd2f7fe52a9fb5693e12",
-      "git_blob": "cdbeb4bb521dc877b847e7fb0c68fb67195ccd4e",
+      "bytes": 228278,
+      "lines": 894,
+      "sha256": "f462ed5abd4e2efb67815db3d06be44aa7516f2cc54a0b1a42b193a759b708ad",
+      "git_blob": "84e9e4ffddefe0057be204756b478882cbbd9864",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3937,8 +3937,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 372679,
       "lines": 12128,
-      "sha256": "040a1c9a9101cc194b6d2d1a4a00c6accfeb0172353880653bd6c7f786a25d41",
-      "git_blob": "2820a4ed1d0013d1e6217355fa8327c36da0a13b",
+      "sha256": "1cb5b7f2909a4d0014747ab7f8113d7891705fb2d4a9052215df91e8003e3c98",
+      "git_blob": "8681dcccc436b1e98f606c2f1cace61086d7c172",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4132,6 +4132,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Manufacturing operations upgrade study — compare first, then choose the best"
+    },
+    {
+      "path": "docs/MFG_STAGE6_2026-12-08.md",
+      "bytes": 10096,
+      "lines": 146,
+      "sha256": "a98fc21c4fe6ad795c3c0b6ade8ed8d2abc7ae81b618a96c8e4dc0a184086be9",
+      "git_blob": "c16ffa1311c09d9ce171eb36a1bdabfcd5da2066",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Stage 6 — Manufacturing cycle review + develop (2026-12-08)"
     },
     {
       "path": "docs/MODULE_CATALOG.md",
@@ -5275,10 +5285,10 @@
     },
     {
       "path": "src/App/SvcApp/MfgOdS.cs",
-      "bytes": 8031,
-      "lines": 138,
-      "sha256": "d7d77f11d235a75eda53b12589a732971fc3914e7dca2d21dd83631a5f2aae97",
-      "git_blob": "0f628c95d4a3f672a3b8f720479bf59e62310d62",
+      "bytes": 8680,
+      "lines": 148,
+      "sha256": "dc2157f84e9e4ec84207888d4b7c8ba083c19d6bcebc16900a979924fb0decb4",
+      "git_blob": "b5d8c706adb60d9348c4bb365b654233e319fd7c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Manufacturing orders service (RS-8): validation lives here; the repository owns the transactional stock posting (consume RAW lines, produce the finished item at the computed unit cost, snapshot the standard unit cost for the variance report"
@@ -5655,10 +5665,10 @@
     },
     {
       "path": "src/Dom/Entty/MfgOrder.cs",
-      "bytes": 8378,
-      "lines": 162,
-      "sha256": "c5b93320a0019491890d29012f499a67f62b4130ebcd5fe3a15ac7cbd54c2c8d",
-      "git_blob": "2401a0a3bca586466133caebbf97c8cd039056d4",
+      "bytes": 8668,
+      "lines": 167,
+      "sha256": "11d1cb3e5e921563cb2304d048b332bb8edbdd3d8b388859cb801d1fd95a315a",
+      "git_blob": "b3ecf44b0fbad8ffe721946919453c47acfbb1c1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Manufacturing order lifecycle statuses (RS-8 + staged workflow, migration 058). Legacy one-step orders move Draft → Posted → Cancelled. Staged orders move Draft → Confirmed → InProcess → Completed → Closed, with Cancelled reachable from eve"
@@ -5815,10 +5825,10 @@
     },
     {
       "path": "src/Dom/ErrorCodes.cs",
-      "bytes": 24211,
-      "lines": 409,
-      "sha256": "68b2c94578e6a36cc4a5fc8a5d72092053d3c998cac0c0fc0f17ddfa58bb1f70",
-      "git_blob": "586937d5b5c9f4741259ec3ee0e3c52b73e986c1",
+      "bytes": 24343,
+      "lines": 411,
+      "sha256": "77d4eefcafc4fd0713ba2256f3593b52ee1c238eec39ae6866a8ff52aef1bd77",
+      "git_blob": "8f22df993f5224de5aba52125836b0b94c6186b2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
@@ -5865,10 +5875,10 @@
     },
     {
       "path": "src/Dom/Intfc/IOpsR.cs",
-      "bytes": 40058,
-      "lines": 553,
-      "sha256": "08810aafacb81b1c8e442381baaf893c0dd4c9b617f7dd3e0c062f952d981dc2",
-      "git_blob": "bbb8aac023981fddc3efeb888587e1ca49d239f4",
+      "bytes": 40634,
+      "lines": 561,
+      "sha256": "810c23ab877d69cb140809d5510011bd6e3096f0837ecd0375d2827a0b50e7d2",
+      "git_blob": "4fa120255b07843d5b62046193afa18833f88bbb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Persistence contract for the Operations module (ribbon completion pass): bank reconciliation marks, POS cash closings, outbox viewer, audit viewers, fiscal roll-over, invoice compression, document repost and support tickets. Implemented pro"
@@ -6145,10 +6155,10 @@
     },
     {
       "path": "src/Infra/MfgOdR.cs",
-      "bytes": 104608,
-      "lines": 1577,
-      "sha256": "829a125e1647b101f526c52a98fcb68c3e31feb6a6f6ab5577f4e5399661e0b5",
-      "git_blob": "6ba552a2c7a9da8fcfe1c413f6a1385344f775e0",
+      "bytes": 117369,
+      "lines": 1769,
+      "sha256": "4dc8070c06a179c963fa85493c0040eccc9aefab16ec283355f0fcf7fd3cb00d",
+      "git_blob": "9401d5c7a38b14de977bbe98703d1095c28ed1a7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Manufacturing persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Posting follows the StkPost / CommercialDocumentRepository stock convention: on-hand is"
@@ -6735,10 +6745,10 @@
     },
     {
       "path": "tests/Kern.Tests/MfgBdT.cs",
-      "bytes": 25406,
-      "lines": 505,
-      "sha256": "e30bc72490c1cd268849f7e59383644b507866986ab19c3b20e0a81d1fef1c74",
-      "git_blob": "2851a61e79afd97bd19d21f97997da883eac2359",
+      "bytes": 27818,
+      "lines": 548,
+      "sha256": "6bc0fbc85ee96821b5edc5826038fe6d8d0a329cff2a2e87f52cf8ba0e664a51",
+      "git_blob": "5a3433254bcfcb68d9c7516394067abe8f606ca7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD Manufacturing (migration 058) — pins, against real migrated SQLite databases: * BOM explosion over two levels is exact (quantities x scrap, unit-converted to base), and a self-referencing BOM (direct or transitive) is refused at save "
@@ -7425,10 +7435,10 @@
     },
     {
       "path": "tools/MfgOp/Program.cs",
-      "bytes": 13633,
-      "lines": 234,
-      "sha256": "9241e842776e2047599b1d688cb14e6b1544efd2febdff768851e78e4ea613c6",
-      "git_blob": "c10ded31102a723ce0223a447861a953828c5afe",
+      "bytes": 19205,
+      "lines": 298,
+      "sha256": "9ebab7e471750a690859ec03aca3546ad6e0fcdbaa6d0867c60abcece1c90e97",
+      "git_blob": "9560065880a568f99fd56a91823b8fb0c7cb33c1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8837,6 +8847,7 @@
       "docs/PERMISSIONS_STUDY.md",
       "docs/PHENIX_V10_EVIDENCE.md",
       "docs/POS_FAMILY.md",
+      "docs/POS_STAGE5_2026-12-08.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
       "docs/PURCHASE_CYCLE_COMPLETION.md",
@@ -9635,6 +9646,7 @@
       "docs/PERMISSIONS_STUDY.md",
       "docs/PHENIX_V10_EVIDENCE.md",
       "docs/POS_FAMILY.md",
+      "docs/POS_STAGE5_2026-12-08.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
       "docs/PURCHASE_CYCLE_COMPLETION.md",
@@ -10580,6 +10592,9 @@
     "docs/MFG_OPS_STUDY.md": [
       "docs/FORMULA_UPGRADE_STUDY.md",
       "docs/PHENIX_V10_EVIDENCE.md"
+    ],
+    "docs/MFG_STAGE6_2026-12-08.md": [
+      "docs/ERROR_CATALOG.md"
     ],
     "docs/MSBench.md": [
       "docs/ARCHITECTURE.md",
@@ -13171,6 +13186,7 @@
       "docs/FILE_INDEX.md",
       "docs/FIX_PHASE_STEP1.md",
       "docs/LICENSING_BUILD.md",
+      "docs/MFG_STAGE6_2026-12-08.md",
       "docs/MSBench.md",
       "src/Dom/AppError.cs"
     ],
@@ -13415,6 +13431,10 @@
       "docs/PHENIX_V10_EVIDENCE.md",
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/REDUCE_PLAN.md"
+    ],
+    "docs/POS_STAGE5_2026-12-08.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/PRINT_DESIGNER_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
