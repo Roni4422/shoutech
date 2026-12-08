@@ -203,6 +203,11 @@ change and not yet converted.
 | MFG-1004 | MfgIssueExceedsRequired | Issuing {1} of '{0}' would exceed the required quantity on the order. | Thrown by MfgOrderRepository.IssueAsync when a staged issue exceeds the line's remaining required quantity (Build 058). |
 | MFG-1005 | MfgFinishExceedsPlanned | Receiving {1} of '{0}' would exceed the planned production quantity. | Thrown by MfgOrderRepository.FinishAsync when a receipt exceeds the order's remaining planned quantity (Build 058). |
 | MFG-1006 | PlanningConversionInvalid | Planning row '{0}' cannot be converted in status '{1}'. | Thrown by PlanningRepository conversions when the row is not Planned/Suggested or was already converted (Build 058). |
+| MFG-1007 | WorkCenterNotFound | Work center '{0}' was not found for this company. | Thrown when a BOM routing step references an unknown work center (migration 147). |
+| MFG-1008 | JobCardSequenceViolation | Job card step {0} cannot start before the previous step is completed. | Thrown by MfgOpsRepository.StartJobCardAsync (migration 147). |
+| MFG-1009 | JobCardQtyExceedsPlanned | Completed plus scrap quantity {1} exceeds the planned quantity {2} on job card '{0}'. | Thrown by MfgOpsRepository.CompleteJobCardAsync (migration 147). |
+| MFG-1010 | JobCardStateInvalid | Job card '{0}' cannot perform this action in status '{1}'. | Thrown by job-card actions in the wrong status (migration 147). |
+| MFG-1011 | MfgReturnExceedsIssued | Returning {1} of '{0}' would exceed the quantity issued to this order. | Thrown by MfgOrderRepository.ReturnAsync when a material return exceeds the line's consumed quantity (stage 6). |
 | HR-1001 | HrEmployeeCodeDuplicate | Employee code '{0}' already exists for this company. | Thrown by HrRepository.SaveEmployeeAsync on a duplicate employee code (Build HR 065). |
 | HR-1002 | HrEmployeeInvalid | Employee '{0}' has invalid data and cannot be saved. | Thrown when an employee card fails validation (missing code/name/hire date, terminated without a termination date) (Build HR 065). |
 | HR-1003 | HrLeaveBalanceInsufficient | Leave balance is insufficient for '{0}': the requested days exceed the available balance. | Thrown by HrRepository.ApproveLeaveAsync when approval would take the balance negative and the caller holds no HR.LEAVE.OVERRIDE (Build HR 065). |

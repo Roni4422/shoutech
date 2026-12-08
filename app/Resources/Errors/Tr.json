@@ -561,6 +561,12 @@
     "message": "'{0}' is karti '{1}' durumunda bu islemi yapamaz.",
     "hint": "Is karti sirasini izleyin: Bekliyor, Devam Ediyor, Tamamlandi."
   },
+  "MFG-1011": {
+    "code": "MFG-1011",
+    "name": "MfgReturnExceedsIssued",
+    "message": "'{0}' malzemesinden {1} iade etmek, bu emre çıkışı yapılan miktarı aşar.",
+    "hint": "Satırda gösterilen tüketilen miktardan fazlasını iade etmeyin."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",

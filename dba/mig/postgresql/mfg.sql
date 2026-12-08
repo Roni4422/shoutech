@@ -535,3 +535,20 @@ BEGIN
     ALTER TABLE mfg_production_events ADD CONSTRAINT ck_mfg_production_events_event_type
         CHECK (event_type IN ('Confirm','Issue','Finish','Close','Cancel','Operation'));
 END $$;
+-- @shoutech-migration 151_mfg_material_return.sql AB7F4F1F8A0781D4037813415A3A8B2C24AB42CDC82D696E0DDABC9A66FE4506 4918D2E17EFEE9BD85B9C4EB062B31B36B94CB4634990C3886EBB0B0E3811C51 4918D2E17EFEE9BD85B9C4EB062B31B36B94CB4634990C3886EBB0B0E3811C51 4918D2E17EFEE9BD85B9C4EB062B31B36B94CB4634990C3886EBB0B0E3811C51
+-- 151 - Manufacturing material return (stage 6, PostgreSQL): widen
+-- the production-event type CHECK for 'Return' events (de-issue of
+-- issued-but-unused raw material back to stock), mirroring the
+-- SQLite rebuild and migration 147's constraint swap.
+DO $$
+DECLARE cname TEXT;
+BEGIN
+    SELECT conname INTO cname FROM pg_constraint
+    WHERE conrelid = 'mfg_production_events'::regclass AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%event_type%';
+    IF cname IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE mfg_production_events DROP CONSTRAINT %I', cname);
+    END IF;
+    ALTER TABLE mfg_production_events ADD CONSTRAINT ck_mfg_production_events_event_type
+        CHECK (event_type IN ('Confirm','Issue','Return','Finish','Close','Cancel','Operation'));
+END $$;

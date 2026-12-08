@@ -226,6 +226,8 @@ public static class ErrorCodes
     public const string JobCardSequenceViolation = "MFG-1008";
     public const string JobCardQtyExceedsPlanned = "MFG-1009";
     public const string JobCardStateInvalid = "MFG-1010";
+    // Stage 6 material return (de-issue of unused issued material).
+    public const string MfgReturnExceedsIssued = "MFG-1011";
 
     // ---- HR 1001-1999 (HR/Payroll build, migration 065) ----------------
     // The HR module takes its own prefix block, like MFG. (The legacy

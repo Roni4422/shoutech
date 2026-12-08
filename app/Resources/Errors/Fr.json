@@ -561,6 +561,12 @@
     "message": "La fiche de travail '{0}' ne peut pas effectuer cette action dans le statut '{1}'.",
     "hint": "Suivez la sequence de la fiche : En attente, En cours, Terminee."
   },
+  "MFG-1011": {
+    "code": "MFG-1011",
+    "name": "MfgReturnExceedsIssued",
+    "message": "Retourner {1} de '{0}' dépasserait la quantité sortie pour cet ordre.",
+    "hint": "Ne retournez pas plus que la quantité consommée affichée sur la ligne."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",

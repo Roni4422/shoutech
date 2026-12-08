@@ -300,6 +300,14 @@ public interface IMfgOrderRepository
     /// Inventory per component. First issue moves Confirmed → InProcess.</summary>
     Task<MfgStageResult> IssueAsync(string companyId, Guid orderId, IReadOnlyList<MfgIssueLine> issues, string userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Returns issued-but-unused RAW quantities to stock
+    /// (stage 6 de-issue): stock re-enters at the original issue rate
+    /// into its original batches/serials, GL Dr Inventory (service
+    /// lines Dr Applied Overhead) / Cr WIP, consumed quantities and
+    /// the WIP balance fall by the returned value. Refused beyond the
+    /// consumed quantity with MFG-1011.</summary>
+    Task<MfgStageResult> ReturnAsync(string companyId, Guid orderId, IReadOnlyList<MfgReturnLine> returns, string userId, CancellationToken cancellationToken = default);
+
     /// <summary>Receives finished quantity (partial receipts allowed)
     /// plus the given by-product / scrap line quantities. The receipt is
     /// valued from the order's WIP pool (accumulated cost attributable

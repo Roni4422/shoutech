@@ -561,6 +561,12 @@
     "message": "Job card '{0}' cannot perform this action in status '{1}'.",
     "hint": "Follow the job-card sequence: Pending, In Progress, Completed."
   },
+  "MFG-1011": {
+    "code": "MFG-1011",
+    "name": "MfgReturnExceedsIssued",
+    "message": "Returning {1} of '{0}' would exceed the quantity issued to this order.",
+    "hint": "Return no more than the consumed quantity shown on the line."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",
