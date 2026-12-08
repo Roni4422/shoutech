@@ -388,6 +388,10 @@ namespace ShouTech.App.Services
             public const string PayrollPost = "HR.PAYROLL.POST";
             public const string PayrollBankFile = "HR.PAYROLL.BANKFILE";
             public const string ReportView = "HR.REPORT.VIEW";
+            // Stage 7 loans/advances: disbursement posts GL, so Edit
+            // is sensitive and seeded to the administrator role only.
+            public const string LoanView = "HR.LOAN.VIEW";
+            public const string LoanEdit = "HR.LOAN.EDIT";
         }
 
         public static class Crm

@@ -218,6 +218,12 @@ change and not yet converted.
 | HR-1008 | HrMasterInUse | This record is still referenced by other data and cannot be deleted. | Thrown when deleting a department/designation/employee/leave type that other HR data references; employees with payslips can never be deleted (Build HR 065). |
 | HR-1009 | HrEmployeeNotPayable | Employee '{0}' is terminated and cannot receive a salary assignment or payroll. | Thrown by HrService.SaveAssignmentAsync for a terminated employee (Build HR 065). |
 | HR-1010 | HrMasterCodeDuplicate | Code '{0}' already exists for this company. | Thrown on duplicate department/designation/leave-type/component/structure codes (Build HR 065). |
+| HR-1011 | HrFormulaInvalid | The salary formula is invalid: {0} | Thrown when a bounded payroll formula fails validation or evaluation (migration 148). |
+| HR-1012 | HrSlabInvalid | The tax slab table is invalid: {0} | Thrown when slab bands overlap/are out of range or a slab line has no active table (migration 148). |
+| HR-1013 | HrPayrollSettingsInvalid | The payroll settings are invalid: {0} | Thrown for an unknown divisor mode or a non-positive custom divisor (migration 148). |
+| HR-1014 | HrBankFileInvalid | The bank payment file cannot be created: {0} | Thrown for a non-posted run or a bank-paid employee without bank details (migration 148). |
+| HR-1015 | HrLoanInvalid | The employee loan is invalid: {0} | Thrown by HrRepository.CreateLoanAsync/CancelLoanAsync for duplicate numbers, bad amounts/dates/accounts, or cancelling a loan with recoveries (stage 7, migration 152). |
+| HR-1016 | HrLeaveOverlap | Employee '{0}' already has approved leave overlapping this period. | Thrown by HrRepository.ApproveLeaveAsync when another approved application overlaps (stage 7). |
 | POS-1001 | PosNoOpenSession | No POS session is open for this sale. | Thrown by PosService.RequireSessionForSaleAsync and re-checked by InvRepo.Post inside the posting transaction when a POS context names no open session and session-less mode is off (Build POS 066). |
 | POS-1002 | PosSessionAlreadyOpen | Terminal '{0}' already has an open session. | Thrown by PosRepository.OpenSessionAsync on a second open for the same terminal (Build POS 066). |
 | POS-1003 | PosSessionStateInvalid | The POS session state does not allow this operation. | Thrown for closing a non-open/missing session and negative opening or counted cash (Build POS 066). |

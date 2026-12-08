@@ -651,6 +651,18 @@
     "message": "Banka odeme dosyasi olusturulamiyor: {0}",
     "hint": "Once bordroyu kesinlestirin ve bankayla odenen calisanlarin banka bilgilerini kontrol edin."
   },
+  "HR-1015": {
+    "code": "HR-1015",
+    "name": "HrLoanInvalid",
+    "message": "Calisan kredisi gecersiz: {0}",
+    "hint": "Kredi no, calisan, tutarlar, tarihler ve hesaplari kontrol edin; tahsilati olan kredi iptal edilemez."
+  },
+  "HR-1016": {
+    "code": "HR-1016",
+    "name": "HrLeaveOverlap",
+    "message": "Calisan '{0}' icin bu donemle cakisan onayli izin zaten var.",
+    "hint": "Once cakisan izinlerden birini iptal edin veya tasiyin."
+  },
   "POS-1001": {
     "code": "POS-1001",
     "name": "PosNoOpenSession",

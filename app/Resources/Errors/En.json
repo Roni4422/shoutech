@@ -651,6 +651,18 @@
     "message": "The bank payment file cannot be created: {0}",
     "hint": "Post the payroll run first and make sure bank-paid employees have bank account details."
   },
+  "HR-1015": {
+    "code": "HR-1015",
+    "name": "HrLoanInvalid",
+    "message": "The employee loan is invalid: {0}",
+    "hint": "Check the loan number, employee, amounts, dates and accounts; a loan with recoveries cannot be cancelled."
+  },
+  "HR-1016": {
+    "code": "HR-1016",
+    "name": "HrLeaveOverlap",
+    "message": "Employee '{0}' already has approved leave overlapping this period.",
+    "hint": "Cancel or move one of the overlapping leave applications first."
+  },
   "POS-1001": {
     "code": "POS-1001",
     "name": "PosNoOpenSession",

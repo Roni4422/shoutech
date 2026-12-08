@@ -389,6 +389,11 @@ public sealed class HrRepository : IHrRepository
                     ("@company", companyId.Trim()), ("@id", FormatGuid(employeeId))).ConfigureAwait(false) > 0)
                 throw new AppError(ErrorCodes.HrMasterInUse,
                     "This employee has payslips and cannot be deleted; terminate the employee instead.");
+            if (await CountAsync(connection, transaction,
+                    "SELECT COUNT(*) FROM hr_employee_loans WHERE company_id = @company AND employee_id = @id AND status = 'Active'",
+                    ("@company", companyId.Trim()), ("@id", FormatGuid(employeeId))).ConfigureAwait(false) > 0)
+                throw new AppError(ErrorCodes.HrMasterInUse,
+                    "This employee has an active loan or advance and cannot be deleted.");
             await SoftDeleteAsync(connection, transaction, "hr_employees", companyId, employeeId, userId, cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -775,6 +780,18 @@ public sealed class HrRepository : IHrRepository
             if (app.Status != HrLeaveStatuses.Open)
                 throw new AppError(ErrorCodes.HrLeaveStateInvalid,
                     $"Only an Open leave application can be approved (current status: '{app.Status}').", app.Status);
+
+            // One employee cannot be on two approved leaves at once:
+            // overlapping approvals double-deducted the balance and
+            // the second overwrote the first's attendance rows, so
+            // cancelling it erased leave that was still approved.
+            if (await CountAsync(connection, transaction,
+                    "SELECT COUNT(*) FROM hr_leave_applications WHERE company_id = @company AND employee_id = @emp AND id <> @id AND status = 'Approved' AND from_date <= @to AND to_date >= @from",
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(app.EmployeeId)),
+                    ("@id", FormatGuid(app.Id)), ("@to", app.ToDate), ("@from", app.FromDate)).ConfigureAwait(false) > 0)
+                throw new AppError(ErrorCodes.HrLeaveOverlap,
+                    $"Employee '{app.EmployeeCode}' already has approved leave overlapping {app.FromDate} to {app.ToDate}.",
+                    app.EmployeeCode ?? string.Empty);
 
             var year = DateOnly.Parse(app.FromDate, CultureInfo.InvariantCulture).Year;
             var balance = await ScalarDecimalAsync(connection, transaction,
@@ -1476,6 +1493,237 @@ public sealed class HrRepository : IHrRepository
     }
 
     // ==================================================================
+    // Employee loans / advances (migration 152, stage 7)
+    // ==================================================================
+
+    private const string LoanSelect = """
+        SELECT l.id, l.loan_no, l.employee_id, e.employee_code,
+               e.first_name, e.middle_name, e.last_name, l.kind,
+               l.principal, l.installment_amount,
+               COALESCE((SELECT SUM(r.amount) FROM hr_loan_recoveries r
+                         WHERE r.loan_id = l.id AND r.status = 'Posted'), 0),
+               l.disbursement_date, l.first_recovery_date,
+               l.receivable_account, l.payment_account, l.currency_code,
+               l.status, l.journal_doc_no, l.notes
+        FROM hr_employee_loans l
+        JOIN hr_employees e ON e.id = l.employee_id
+        """;
+
+    private static HrEmployeeLoan ReadLoan(DbDataReader reader) => new()
+    {
+        Id = ReadGuid(reader, 0), LoanNo = ReadString(reader, 1) ?? string.Empty,
+        EmployeeId = ReadGuid(reader, 2), EmployeeCode = ReadString(reader, 3),
+        EmployeeName = string.Join(" ", new[] { ReadString(reader, 4), ReadString(reader, 5), ReadString(reader, 6) }
+            .Where(p => !string.IsNullOrWhiteSpace(p))),
+        Kind = ReadString(reader, 7) ?? HrLoanKinds.Loan,
+        Principal = ReadDecimal(reader, 8), InstallmentAmount = ReadDecimal(reader, 9),
+        RecoveredAmount = ReadDecimal(reader, 10),
+        DisbursementDate = ReadString(reader, 11) ?? string.Empty,
+        FirstRecoveryDate = ReadString(reader, 12) ?? string.Empty,
+        ReceivableAccount = ReadString(reader, 13) ?? HrGlAccounts.EmployeeAdvances,
+        PaymentAccount = ReadString(reader, 14) ?? HrGlAccounts.Cash,
+        CurrencyCode = ReadString(reader, 15) ?? "SAR",
+        Status = ReadString(reader, 16) ?? HrLoanStatuses.Active,
+        JournalDocNo = ReadString(reader, 17), Notes = ReadString(reader, 18)
+    };
+
+    public async Task<IReadOnlyList<HrEmployeeLoan>> GetLoansAsync(string companyId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            LoanSelect + $" WHERE l.company_id = @company AND l.{NotDeleted} ORDER BY l.disbursement_date DESC, l.loan_no");
+        Add(command, "@company", companyId.Trim());
+        var result = new List<HrEmployeeLoan>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            result.Add(ReadLoan(reader));
+        return result;
+    }
+
+    private async Task<HrEmployeeLoan?> LoadLoanAsync(DbConnection connection, DbTransaction? transaction, string companyId, Guid loanId, CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            LoanSelect + $" WHERE l.company_id = @company AND l.id = @id AND l.{NotDeleted}");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@id", FormatGuid(loanId));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? ReadLoan(reader) : null;
+    }
+
+    /// <summary>Disburses one loan/advance: validation (HR-1015), the
+    /// loan row and Dr receivable / Cr payment-account journal commit
+    /// or roll back together, so a loan can never exist without its
+    /// money movement (or the reverse).</summary>
+    public async Task<string> CreateLoanAsync(string companyId, HrEmployeeLoan loan, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(loan);
+        AppError Invalid(string message) => new(ErrorCodes.HrLoanInvalid, message, loan.LoanNo.Trim());
+        if (string.IsNullOrWhiteSpace(loan.LoanNo)) throw Invalid("A loan number is required.");
+        if (loan.EmployeeId == Guid.Empty) throw Invalid("A loan requires an employee.");
+        if (!HrLoanKinds.All.Contains(loan.Kind)) throw Invalid($"Unknown loan kind '{loan.Kind}'.");
+        if (loan.Principal <= 0) throw Invalid("Loan principal must be greater than zero.");
+        if (loan.InstallmentAmount <= 0) throw Invalid("Loan installment must be greater than zero.");
+        if (!DateOnly.TryParseExact(loan.DisbursementDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var disbursed))
+            throw Invalid("A valid disbursement date is required.");
+        if (!DateOnly.TryParseExact(loan.FirstRecoveryDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var firstRecovery))
+            throw Invalid("A valid first recovery date is required.");
+        if (firstRecovery < disbursed) throw Invalid("The first recovery cannot precede the disbursement.");
+        var receivable = NullIfBlank(loan.ReceivableAccount) ?? HrGlAccounts.EmployeeAdvances;
+        var payment = NullIfBlank(loan.PaymentAccount) ?? HrGlAccounts.Cash;
+        if (string.Equals(receivable, payment, StringComparison.Ordinal))
+            throw Invalid("The receivable and payment accounts must differ.");
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var employeeStatus = await ScalarStringAsync(connection, transaction,
+                $"SELECT status FROM hr_employees WHERE company_id = @company AND id = @id AND {NotDeleted}",
+                ("@company", companyId.Trim()), ("@id", FormatGuid(loan.EmployeeId))).ConfigureAwait(false)
+                ?? throw Invalid("The loan's employee was not found for this company.");
+            if (employeeStatus == HrEmployeeStatuses.Terminated)
+                throw new AppError(ErrorCodes.HrEmployeeNotPayable,
+                    "A terminated employee cannot receive a loan or advance.", loan.LoanNo.Trim());
+            if (await CountAsync(connection, transaction,
+                    $"SELECT COUNT(*) FROM hr_employee_loans WHERE company_id = @company AND loan_no = @no AND {NotDeleted}",
+                    ("@company", companyId.Trim()), ("@no", loan.LoanNo.Trim())).ConfigureAwait(false) > 0)
+                throw Invalid($"Loan number '{loan.LoanNo.Trim()}' already exists for this company.");
+
+            if (loan.Id == Guid.Empty) loan.Id = Guid.NewGuid();
+            loan.ReceivableAccount = receivable;
+            loan.PaymentAccount = payment;
+            loan.Status = HrLoanStatuses.Active;
+            await using (var insert = CreateCommand(connection, transaction, """
+                INSERT INTO hr_employee_loans (id, company_id, loan_no, employee_id, kind, principal,
+                    installment_amount, disbursement_date, first_recovery_date, receivable_account,
+                    payment_account, currency_code, status, notes, created_by, updated_by)
+                VALUES (@id, @company, @no, @emp, @kind, @principal, @installment, @disbursed,
+                    @first, @receivable, @payment, @currency, 'Active', @notes, @actor, @actor)
+                """))
+            {
+                Add(insert, "@id", FormatGuid(loan.Id));
+                Add(insert, "@company", companyId.Trim());
+                Add(insert, "@no", loan.LoanNo.Trim());
+                Add(insert, "@emp", FormatGuid(loan.EmployeeId));
+                Add(insert, "@kind", loan.Kind);
+                Add(insert, "@principal", PayrollCalculator.Round(loan.Principal));
+                Add(insert, "@installment", PayrollCalculator.Round(loan.InstallmentAmount));
+                Add(insert, "@disbursed", loan.DisbursementDate.Trim());
+                Add(insert, "@first", loan.FirstRecoveryDate.Trim());
+                Add(insert, "@receivable", receivable);
+                Add(insert, "@payment", payment);
+                Add(insert, "@currency", (NullIfBlank(loan.CurrencyCode) ?? "SAR").ToUpperInvariant());
+                Add(insert, "@notes", (object?)NullIfBlank(loan.Notes) ?? DBNull.Value);
+                Add(insert, "@actor", userId.Trim());
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            var companyGuid = await ResolveCompanyGuidAsync(connection, transaction, companyId).ConfigureAwait(false);
+            var result = GlPosting.PostInTransaction(connection, transaction, _provider,
+                new GlDocumentRequest(companyGuid, disbursed,
+                    $"Employee {loan.Kind.ToLowerInvariant()} {loan.LoanNo.Trim()}",
+                    "HR-LOAN", loan.Id.ToString("D"), loan.LoanNo.Trim(),
+                    (NullIfBlank(loan.CurrencyCode) ?? "SAR").ToUpperInvariant(), 0m,
+                    new[]
+                    {
+                        new GlLineRequest(receivable, PayrollCalculator.Round(loan.Principal), 0m, null, loan.LoanNo.Trim()),
+                        new GlLineRequest(payment, 0m, PayrollCalculator.Round(loan.Principal), null, loan.LoanNo.Trim())
+                    }), userId.Trim());
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_employee_loans SET journal_entry_id = @entry, journal_doc_no = @doc, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id",
+                ("@entry", (object)result.JournalEntryId.ToString("D")), ("@doc", (object)result.DocumentNumber),
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@id", FormatGuid(loan.Id))).ConfigureAwait(false);
+            loan.JournalDocNo = result.DocumentNumber;
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return result.DocumentNumber;
+        }
+        catch { await RollbackAsync(transaction).ConfigureAwait(false); throw; }
+    }
+
+    /// <summary>Cancels a loan that has no recoveries at all (a draft
+    /// recovery means a generated run already plans to collect it —
+    /// regenerate that run after cancelling is impossible, so the
+    /// operator reverses/regenerates first). The disbursement journal
+    /// is reversed in the same transaction.</summary>
+    public async Task<string> CancelLoanAsync(string companyId, Guid loanId, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var loan = await LoadLoanAsync(connection, transaction, companyId, loanId, cancellationToken).ConfigureAwait(false)
+                ?? throw new AppError(ErrorCodes.HrLoanInvalid, "The loan was not found for this company.");
+            if (loan.Status != HrLoanStatuses.Active)
+                throw new AppError(ErrorCodes.HrLoanInvalid,
+                    $"Only an Active loan can be cancelled (current status: '{loan.Status}').", loan.LoanNo);
+            if (await CountAsync(connection, transaction,
+                    "SELECT COUNT(*) FROM hr_loan_recoveries WHERE company_id = @company AND loan_id = @id",
+                    ("@company", companyId.Trim()), ("@id", FormatGuid(loanId))).ConfigureAwait(false) > 0)
+                throw new AppError(ErrorCodes.HrLoanInvalid,
+                    $"Loan '{loan.LoanNo}' already has payroll recoveries and cannot be cancelled.", loan.LoanNo);
+            var entryId = await ScalarGuidOrNullAsync(connection, transaction,
+                "SELECT journal_entry_id FROM hr_employee_loans WHERE company_id = @company AND id = @id",
+                ("@company", companyId.Trim()), ("@id", FormatGuid(loanId))).ConfigureAwait(false)
+                ?? throw new AppError(ErrorCodes.HrLoanInvalid,
+                    $"Loan '{loan.LoanNo}' has no disbursement journal to reverse.", loan.LoanNo);
+            var reversalId = GlPosting.ReverseInTransaction(connection, transaction, _provider,
+                entryId, userId.Trim(), $"Employee loan {loan.LoanNo} cancelled");
+            var reversalDoc = await ScalarStringAsync(connection, transaction,
+                "SELECT document_number FROM journal_entries WHERE journal_entry_id = @id",
+                ("@id", FormatGuid(reversalId))).ConfigureAwait(false) ?? string.Empty;
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_employee_loans SET status = 'Cancelled', updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id",
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@id", FormatGuid(loanId))).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return reversalDoc;
+        }
+        catch { await RollbackAsync(transaction).ConfigureAwait(false); throw; }
+    }
+
+    /// <summary>Active loans due for recovery in a period, with the
+    /// amount already committed by posted recoveries and by draft
+    /// recoveries of runs up to this period (excluding this run, whose
+    /// draft recoveries regeneration has just deleted).</summary>
+    private async Task<List<(HrEmployeeLoan Loan, decimal Committed)>> DueLoansAsync(
+        DbConnection connection, DbTransaction transaction, string companyId,
+        Guid runId, string periodTo, int year, int month, CancellationToken cancellationToken)
+    {
+        var result = new List<(HrEmployeeLoan, decimal)>();
+        await using var command = CreateCommand(connection, transaction, LoanSelect + $"""
+             WHERE l.company_id = @company AND l.{NotDeleted} AND l.status = 'Active'
+               AND l.first_recovery_date <= @to ORDER BY e.employee_code, l.loan_no
+            """);
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@to", periodTo);
+        var loans = new List<HrEmployeeLoan>();
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                loans.Add(ReadLoan(reader));
+        foreach (var loan in loans)
+        {
+            var committed = await ScalarDecimalAsync(connection, transaction, """
+                SELECT COALESCE(SUM(r.amount), 0) FROM hr_loan_recoveries r
+                JOIN hr_payroll_runs run ON run.id = r.run_id
+                WHERE r.company_id = @company AND r.loan_id = @loan AND r.run_id <> @run
+                  AND (r.status = 'Posted'
+                       OR run.period_year * 100 + run.period_month <= @period)
+                """,
+                ("@company", companyId.Trim()), ("@loan", FormatGuid(loan.Id)),
+                ("@run", FormatGuid(runId)), ("@period", (object)(year * 100 + month))).ConfigureAwait(false);
+            result.Add((loan, committed));
+        }
+        return result;
+    }
+
+    // ==================================================================
     // Payroll runs
     // ==================================================================
 
@@ -1506,6 +1754,11 @@ public sealed class HrRepository : IHrRepository
                     throw new AppError(ErrorCodes.HrPayrollAlreadyPosted,
                         $"Payroll run {runNo} is already posted. Reverse it before regenerating.", runNo);
                 runId = found;
+                // Draft loan recoveries are plans of this run only;
+                // regeneration replaces them with fresh ones below.
+                await ExecAsync(connection, transaction,
+                    "DELETE FROM hr_loan_recoveries WHERE company_id = @company AND run_id = @run AND status = 'Draft'",
+                    ("@company", companyId.Trim()), ("@run", FormatGuid(runId))).ConfigureAwait(false);
                 await ExecAsync(connection, transaction,
                     "DELETE FROM hr_payslip_lines WHERE payslip_id IN (SELECT id FROM hr_payslips WHERE run_id = @run)",
                     ("@run", FormatGuid(runId))).ConfigureAwait(false);
@@ -1607,6 +1860,8 @@ public sealed class HrRepository : IHrRepository
                         : null);
             }
 
+            var dueLoans = await DueLoansAsync(connection, transaction, companyId, runId, to, year, month, cancellationToken).ConfigureAwait(false);
+
             var totalGross = 0m; var totalDeductions = 0m; var totalNet = 0m; var totalEmployer = 0m;
             string? runCurrency = null;
             foreach (var employee in employees)
@@ -1629,6 +1884,29 @@ public sealed class HrRepository : IHrRepository
                     throw new AppError(ErrorCodes.HrFormulaInvalid, ex.Message, ex.Message);
                 }
 
+                // Loan/advance recoveries due this period: explicit
+                // system deduction lines credited to each loan's
+                // receivable account at posting (never silent, never
+                // editable on the slip — fix the loan and regenerate).
+                var slipLines = calc.Lines.ToList();
+                var loanRecoveries = new List<(HrEmployeeLoan Loan, decimal Amount)>();
+                foreach (var (loan, committed) in dueLoans.Where(d => d.Loan.EmployeeId == employee.Id))
+                {
+                    var due = HrEmployeeLoan.RecoveryDue(loan.Principal, committed, loan.InstallmentAmount);
+                    if (due <= 0) continue;
+                    loanRecoveries.Add((loan, due));
+                    slipLines.Add(new HrPayslipLine
+                    {
+                        LineNo = slipLines.Count + 1,
+                        ComponentCode = PayrollCalculator.LoanRecoveryComponentCode,
+                        ComponentName = "Loan Recovery",
+                        Kind = HrComponentKinds.Deduction, CalcType = HrCalcTypes.Fixed,
+                        Amount = due, IsSystem = true, AccountCode = loan.ReceivableAccount,
+                        Notes = loan.LoanNo
+                    });
+                }
+                var loanDeductions = loanRecoveries.Sum(r => r.Amount);
+
                 var slip = new HrPayslip
                 {
                     Id = Guid.NewGuid(), RunId = runId, EmployeeId = employee.Id,
@@ -1637,11 +1915,26 @@ public sealed class HrRepository : IHrRepository
                     CostCenter = employee.CostCenter, BaseSalary = baseSalary,
                     PeriodDays = divisor, PaidDays = calc.PaidDays,
                     UnpaidLeaveDays = unpaid, AbsentDays = absent, OvertimeHours = overtime,
-                    GrossPay = calc.GrossPay, TotalDeductions = calc.TotalDeductions,
-                    NetPay = calc.NetPay, EmployerCost = calc.EmployerCost,
-                    Status = HrPayrollStatuses.Draft, Lines = calc.Lines.ToList()
+                    GrossPay = calc.GrossPay, TotalDeductions = calc.TotalDeductions + loanDeductions,
+                    NetPay = calc.NetPay - loanDeductions, EmployerCost = calc.EmployerCost,
+                    Status = HrPayrollStatuses.Draft, Lines = slipLines
                 };
                 await InsertPayslipAsync(connection, transaction, companyId, slip, userId, cancellationToken).ConfigureAwait(false);
+                foreach (var (loan, amount) in loanRecoveries)
+                {
+                    await using var recovery = CreateCommand(connection, transaction, """
+                        INSERT INTO hr_loan_recoveries (id, company_id, loan_id, run_id, payslip_id, amount, status, created_by, updated_by)
+                        VALUES (@id, @company, @loan, @run, @slip, @amount, 'Draft', @actor, @actor)
+                        """);
+                    Add(recovery, "@id", FormatGuid(Guid.NewGuid()));
+                    Add(recovery, "@company", companyId.Trim());
+                    Add(recovery, "@loan", FormatGuid(loan.Id));
+                    Add(recovery, "@run", FormatGuid(runId));
+                    Add(recovery, "@slip", FormatGuid(slip.Id));
+                    Add(recovery, "@amount", amount);
+                    Add(recovery, "@actor", userId.Trim());
+                    await recovery.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                }
                 totalGross += slip.GrossPay; totalDeductions += slip.TotalDeductions;
                 totalNet += slip.NetPay; totalEmployer += slip.EmployerCost;
             }
@@ -1909,12 +2202,18 @@ public sealed class HrRepository : IHrRepository
                 throw new AppError(ErrorCodes.HrPayrollAlreadyPosted,
                     $"Payroll run {run.RunNo} is posted; its payslips are final and cannot be edited.", run.RunNo);
             var slip = run.Payslips.Single(p => p.Id == payslipId);
+            // Multiset match: several system lines may share a code
+            // (two loan recoveries), so each stored line must consume
+            // one identical incoming line.
+            var incomingSystem = lines.Where(l => l.IsSystem).ToList();
             foreach (var systemLine in slip.Lines.Where(l => l.IsSystem))
             {
-                var incoming = lines.FirstOrDefault(l => l.ComponentCode == systemLine.ComponentCode && l.IsSystem);
-                if (incoming is null || incoming.Amount != systemLine.Amount)
+                var match = incomingSystem.FirstOrDefault(l =>
+                    l.ComponentCode == systemLine.ComponentCode && l.Amount == systemLine.Amount);
+                if (match is null)
                     throw new AppError(ErrorCodes.HrPayrollStateInvalid,
-                        $"System line '{systemLine.ComponentCode}' is computed from attendance/leave and cannot be edited on the payslip; fix the attendance or leave record and regenerate.", systemLine.ComponentCode);
+                        $"System line '{systemLine.ComponentCode}' is computed from attendance/leave/loans and cannot be edited on the payslip; fix the source record and regenerate.", systemLine.ComponentCode);
+                incomingSystem.Remove(match);
             }
 
             await ExecAsync(connection, transaction,
@@ -2055,6 +2354,21 @@ public sealed class HrRepository : IHrRepository
             await ExecAsync(connection, transaction,
                 "UPDATE hr_payslips SET status = 'Final' WHERE company_id = @company AND run_id = @run",
                 ("@company", companyId.Trim()), ("@run", FormatGuid(runId))).ConfigureAwait(false);
+            // Loan recoveries become money only now, with the journal:
+            // Draft plans turn Posted and fully-recovered loans settle.
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_loan_recoveries SET status = 'Posted', updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND run_id = @run AND status = 'Draft'",
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@run", FormatGuid(runId))).ConfigureAwait(false);
+            await ExecAsync(connection, transaction, $"""
+                UPDATE hr_employee_loans SET status = 'Settled', updated_by = @actor, updated_at = {NowExpr}
+                WHERE company_id = @company AND status = 'Active'
+                  AND id IN (SELECT loan_id FROM hr_loan_recoveries WHERE company_id = @company AND run_id = @run)
+                  AND principal <= COALESCE((SELECT SUM(amount) FROM hr_loan_recoveries
+                      WHERE loan_id = hr_employee_loans.id AND status = 'Posted'), 0)
+                """,
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@run", FormatGuid(runId))).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return result.DocumentNumber;
         }
@@ -2088,6 +2402,16 @@ public sealed class HrRepository : IHrRepository
             await ExecAsync(connection, transaction,
                 "UPDATE hr_payslips SET status = 'Draft' WHERE company_id = @company AND run_id = @run",
                 ("@company", companyId.Trim()), ("@run", FormatGuid(runId))).ConfigureAwait(false);
+            // The reversal un-collects this run's loan recoveries:
+            // they return to Draft plans and settled loans re-open.
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_loan_recoveries SET status = 'Draft', updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND run_id = @run AND status = 'Posted'",
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@run", FormatGuid(runId))).ConfigureAwait(false);
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_employee_loans SET status = 'Active', updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND status = 'Settled' AND id IN (SELECT loan_id FROM hr_loan_recoveries WHERE company_id = @company AND run_id = @run)",
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@run", FormatGuid(runId))).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return reversalDoc;
         }

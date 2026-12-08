@@ -4261,7 +4261,8 @@
     "GroupCards": "Kartlar",
     "GroupAttendanceLeave": "Devam ve izin",
     "GroupPayroll": "Bordro",
-    "GroupReports": "Raporlar"
+    "GroupReports": "Raporlar",
+    "Loans": "Avans & krediler"
   },
   "Hr": {
     "EmployeesTitle": "Calisanlar",
@@ -4455,7 +4456,20 @@
       "Employee": "Calisan",
       "Year": "Yil",
       "Month": "Ay"
-    }
+    },
+    "LoansTitle": "Calisan Avans ve Kredileri",
+    "LoanNo": "Kredi no",
+    "Principal": "Anapara",
+    "Installment": "Taksit",
+    "Recovered": "Tahsil edilen",
+    "Outstanding": "Kalan",
+    "DisbursementDate": "Odeme tarihi",
+    "FirstRecoveryDate": "Ilk tahsil tarihi",
+    "ReceivableAccount": "Alacak hesabi",
+    "PaymentAccount": "Odeme hesabi",
+    "Disburse": "Ode",
+    "CancelLoan": "Krediyi iptal et",
+    "LoanStatusLine": "{0} · kalan {1} · yevmiye {2}"
   },
   "TaxSetup": {
     "Title": "Vergi Yapılandırması",

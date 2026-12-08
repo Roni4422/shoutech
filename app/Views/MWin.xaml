@@ -496,6 +496,7 @@
                     <ribbon:RibbonGroup loc:LocProps.Key="HR.GroupPayroll" Header="Payroll">
                         <ribbon:RibbonButton loc:LocProps.Key="HR.Structures" Label="Salary structures" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="HR.Payroll" Label="Payroll runs" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="HR.Loans" Label="Loans &amp; advances" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="HR.GroupReports" Header="Reports">
                         <ribbon:RibbonButton loc:LocProps.Key="HR.PayrollSummary" Label="Payroll summary" Click="OnRibbonButtonClick"/>

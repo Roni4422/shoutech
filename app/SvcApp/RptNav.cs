@@ -294,6 +294,7 @@ public static class RptNav
     public static void OpenHrLeave(Window? owner = null) => Show(new HrLeaveWin(), owner);
     public static void OpenHrStructures(Window? owner = null) => Show(new HrStructureWin(), owner);
     public static void OpenHrPayroll(Window? owner = null) => Show(new HrPayrollWin(), owner);
+    public static void OpenHrLoans(Window? owner = null) => Show(new HrLoanWin(), owner);
     public static void OpenSalesOrder(Window? owner = null) => Show(new OrdWin(OrdKind.Sales), owner);
     public static void OpenPurchaseOrder(Window? owner = null) => Show(new OrdWin(OrdKind.Purchase), owner);
     public static void OpenPurchaseMatchPolicy(Window? owner = null) => Show(new PurchaseMatchPolicyWin(), owner);

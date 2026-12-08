@@ -4261,7 +4261,8 @@
     "GroupCards": "Fiches",
     "GroupAttendanceLeave": "Presence et conges",
     "GroupPayroll": "Paie",
-    "GroupReports": "Rapports"
+    "GroupReports": "Rapports",
+    "Loans": "Prets & avances"
   },
   "Hr": {
     "EmployeesTitle": "Employes",
@@ -4455,7 +4456,20 @@
       "Employee": "Employe",
       "Year": "Annee",
       "Month": "Mois"
-    }
+    },
+    "LoansTitle": "Prets et avances employes",
+    "LoanNo": "No de pret",
+    "Principal": "Principal",
+    "Installment": "Mensualite",
+    "Recovered": "Recupere",
+    "Outstanding": "Restant",
+    "DisbursementDate": "Date de versement",
+    "FirstRecoveryDate": "Premiere recuperation",
+    "ReceivableAccount": "Compte de creance",
+    "PaymentAccount": "Compte de paiement",
+    "Disburse": "Verser",
+    "CancelLoan": "Annuler le pret",
+    "LoanStatusLine": "{0} · restant {1} · journal {2}"
   },
   "TaxSetup": {
     "Title": "Configuration fiscale",

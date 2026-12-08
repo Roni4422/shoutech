@@ -651,6 +651,18 @@
     "message": "Le fichier de paiement bancaire ne peut pas etre cree : {0}",
     "hint": "Validez d'abord le bulletin de paie et verifiez les coordonnees bancaires des employes payes par banque."
   },
+  "HR-1015": {
+    "code": "HR-1015",
+    "name": "HrLoanInvalid",
+    "message": "Le pret employe est invalide : {0}",
+    "hint": "Verifiez le numero, l employe, les montants, les dates et les comptes ; un pret avec recuperations ne peut pas etre annule."
+  },
+  "HR-1016": {
+    "code": "HR-1016",
+    "name": "HrLeaveOverlap",
+    "message": "L employe '{0}' a deja un conge approuve chevauchant cette periode.",
+    "hint": "Annulez ou deplacez d abord un des conges chevauchants."
+  },
   "POS-1001": {
     "code": "POS-1001",
     "name": "PosNoOpenSession",

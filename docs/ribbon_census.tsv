@@ -196,6 +196,7 @@ TabHR	HR.Attendance	Attendance	RibbonNav	HrAttendanceWin	a-window-class-found
 TabHR	HR.Leave	Leave	RibbonNav	HrLeaveWin	a-window-class-found
 TabHR	HR.Structures	Salary structures	RibbonNav	HrStructureWin	a-window-class-found
 TabHR	HR.Payroll	Payroll runs	RibbonNav	HrPayrollWin	a-window-class-found
+TabHR	HR.Loans	Loans &amp; advances	RibbonNav	HrLoanWin	a-window-class-found
 TabHR	HR.PayrollSummary	Payroll summary	RibbonNav	HrPayrollSummaryWin	a-window-class-found
 TabHR	HR.PayslipReport	Payslip	RibbonNav	HrPayslipWin	a-window-class-found
 TabHR	HR.AttendanceSummary	Attendance summary	RibbonNav	HrAttendanceSummaryWin	a-window-class-found
@@ -225,6 +226,7 @@ TabReports	Reports.NewCustomers	New customers	RptNav	NewCustWin	a-window-class-f
 TabReports	Reports.SalesByPeriod	Sales by period	RptNav	SalPeriodWin	a-window-class-found
 TabReports	Reports.SalesByCustomer	Sales by customer	RptNav	SalByCustWin	a-window-class-found
 TabReports	Reports.SalesByWarehouse	Sales by warehouse	RptNav	SalByWhWin	a-window-class-found
+TabReports	Reports.SalesByGroup	Sales by material group	RptNav	SalByGroupWin	a-window-class-found
 TabReports	Reports.SalesReturns	Sales returns	RptNav	SalReturnsWin	a-window-class-found
 TabReports	Reports.ContractFulfillment	Contract fulfillment	RptNav	ContractFulWin	a-window-class-found
 TabReports	Reports.SerialMovement	Serial movement	RptNav	SerialMoveWin	a-window-class-found

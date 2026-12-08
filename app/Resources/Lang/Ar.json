@@ -4461,7 +4461,8 @@
     "GroupCards": "البطاقات",
     "GroupAttendanceLeave": "الحضور والإجازات",
     "GroupPayroll": "الرواتب",
-    "GroupReports": "التقارير"
+    "GroupReports": "التقارير",
+    "Loans": "السلف والقروض"
   },
   "Hr": {
     "EmployeesTitle": "الموظفون",
@@ -4655,7 +4656,20 @@
       "Employee": "الموظف",
       "Year": "السنة",
       "Month": "الشهر"
-    }
+    },
+    "LoansTitle": "سلف وقروض الموظفين",
+    "LoanNo": "رقم السلفة",
+    "Principal": "المبلغ",
+    "Installment": "القسط",
+    "Recovered": "المسترد",
+    "Outstanding": "المتبقي",
+    "DisbursementDate": "تاريخ الصرف",
+    "FirstRecoveryDate": "تاريخ أول استرداد",
+    "ReceivableAccount": "حساب السلف",
+    "PaymentAccount": "حساب الدفع",
+    "Disburse": "صرف",
+    "CancelLoan": "إلغاء السلفة",
+    "LoanStatusLine": "{0} · المتبقي {1} · القيد {2}"
   },
   "RecordNavigation": {
     "Number": "الرقم",

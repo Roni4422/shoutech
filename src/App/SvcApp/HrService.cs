@@ -397,6 +397,25 @@ public sealed class HrService
         return _repository.GetPayrollSummaryByDeptAsync(RequireCompany(companyId), runId, cancellationToken);
     }
 
+    // ---- Employee loans / advances (migration 152, stage 7) --------------------------
+    public Task<IReadOnlyList<HrEmployeeLoan>> GetLoansAsync(string companyId, CancellationToken cancellationToken = default)
+        => _repository.GetLoansAsync(RequireCompany(companyId), cancellationToken);
+
+    /// <summary>Disbursement posts GL, so the window gates it on
+    /// HR.LOAN.EDIT; validation itself is cataloged (HR-1015) in the
+    /// repository, inside the disbursement transaction.</summary>
+    public Task<string> CreateLoanAsync(string companyId, HrEmployeeLoan loan, string userId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(loan);
+        return _repository.CreateLoanAsync(RequireCompany(companyId), loan, RequireUser(userId), cancellationToken);
+    }
+
+    public Task<string> CancelLoanAsync(string companyId, Guid loanId, string userId, CancellationToken cancellationToken = default)
+    {
+        if (loanId == Guid.Empty) throw new ArgumentException("Loan is required.", nameof(loanId));
+        return _repository.CancelLoanAsync(RequireCompany(companyId), loanId, RequireUser(userId), cancellationToken);
+    }
+
     // ---- Formula engine (migration 148) ----------------------------------------------
     public Task<HrPayrollSettings> GetPayrollSettingsAsync(string companyId, CancellationToken cancellationToken = default)
         => _repository.GetPayrollSettingsAsync(RequireCompany(companyId), cancellationToken);

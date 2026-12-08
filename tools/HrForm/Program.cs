@@ -4,6 +4,7 @@
 //   B: calculator with formula/slab lines + governed divisor.
 //   C: generic bank CSV shape.
 //   D: repository on a real migrated SQLite database — settings,
+//   E: employee loans/advances + leave-overlap guard (stage 7),
 //      slabs, invalid-formula refusal, run generation with overtime
 //      attendance, posting, bank rows, draft refusal.
 using ShouTech.App.Services;
@@ -248,6 +249,89 @@ async Task RunRepositorySectionAsync()
         var csv = PayrollBankFile.BuildCsv(rows);
         Report("D10 posted run bank CSV carries net 2755.00",
             csv.Contains("E001,Ahmad Ali,Bank A,123,SA00,2755.00,SAR,") && rows.Count == 1, csv.Replace("\r\n", " / "));
+
+        // ---- E: employee loans/advances (stage 7, migration 152) ----
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath};"))
+        {
+            connection.Open();
+            void Exec(string sql)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+            foreach (var (code, name, type) in new[] { ("1206", "Advances and Imprests", "ASSET"), ("131", "Cash", "ASSET") })
+                Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
+        }
+        var loan = new HrEmployeeLoan
+        {
+            LoanNo = "LN-1", EmployeeId = employee.Id, Kind = HrLoanKinds.Advance,
+            Principal = 500m, InstallmentAmount = 200m,
+            DisbursementDate = "2026-02-15", FirstRecoveryDate = "2026-03-01",
+            ReceivableAccount = "1206", PaymentAccount = "131", CurrencyCode = "SAR"
+        };
+        var loanDoc = await repo.CreateLoanAsync(company, loan, actor);
+        Report("E1 loan disbursed with journal", loanDoc.Length > 0, loanDoc);
+        string? dupCode = null;
+        try { await repo.CreateLoanAsync(company, new HrEmployeeLoan { LoanNo = "LN-1", EmployeeId = employee.Id, Principal = 10m, InstallmentAmount = 10m, DisbursementDate = "2026-02-16", FirstRecoveryDate = "2026-03-01" }, actor); }
+        catch (AppError ex) { dupCode = ex.Code; }
+        Report("E2 duplicate loan number refused HR-1015", dupCode == ErrorCodes.HrLoanInvalid, dupCode ?? "none");
+
+        // March: base 2800, slab tax 180, loan recovery 200 -> net 2420.
+        var march = await repo.GenerateRunAsync(company, 2026, 3, actor);
+        var marchSlip = march.Payslips.Single();
+        Report("E3 March net 2420 after loan recovery", marchSlip.NetPay == 2420m, marchSlip.NetPay.ToString());
+        Report("E4 one LOAN_RECOVERY system line of 200",
+            marchSlip.Lines.Count(l => l.ComponentCode == PayrollCalculator.LoanRecoveryComponentCode && l.IsSystem && l.Amount == 200m) == 1);
+        var marchAgain = await repo.GenerateRunAsync(company, 2026, 3, actor);
+        Report("E5 regeneration replaces draft recovery (still 200, net 2420)",
+            marchAgain.Payslips.Single().NetPay == 2420m
+            && marchAgain.Payslips.Single().Lines.Count(l => l.ComponentCode == PayrollCalculator.LoanRecoveryComponentCode) == 1);
+        await repo.PostRunAsync(company, marchAgain.Id, actor);
+        var afterMarch = (await repo.GetLoansAsync(company)).Single(l => l.LoanNo == "LN-1");
+        Report("E6 posted recovery 200, outstanding 300, still Active",
+            afterMarch.RecoveredAmount == 200m && afterMarch.Outstanding == 300m && afterMarch.Status == HrLoanStatuses.Active);
+        await repo.ReverseRunAsync(company, marchAgain.Id, actor);
+        var afterReverse = (await repo.GetLoansAsync(company)).Single(l => l.LoanNo == "LN-1");
+        Report("E7 run reversal un-collects recovery (recovered 0)",
+            afterReverse.RecoveredAmount == 0m && afterReverse.Status == HrLoanStatuses.Active);
+        await repo.PostRunAsync(company, marchAgain.Id, actor);
+
+        var april = await repo.GenerateRunAsync(company, 2026, 4, actor);
+        await repo.PostRunAsync(company, april.Id, actor);
+        var may = await repo.GenerateRunAsync(company, 2026, 5, actor);
+        Report("E8 final recovery capped at outstanding 100",
+            may.Payslips.Single().Lines.Single(l => l.ComponentCode == PayrollCalculator.LoanRecoveryComponentCode).Amount == 100m);
+        await repo.PostRunAsync(company, may.Id, actor);
+        var settled = (await repo.GetLoansAsync(company)).Single(l => l.LoanNo == "LN-1");
+        Report("E9 loan Settled at principal 500",
+            settled.Status == HrLoanStatuses.Settled && settled.RecoveredAmount == 500m && settled.Outstanding == 0m);
+        string? cancelCode = null;
+        try { await repo.CancelLoanAsync(company, settled.Id, actor); }
+        catch (AppError ex) { cancelCode = ex.Code; }
+        Report("E10 settled loan cancel refused HR-1015", cancelCode == ErrorCodes.HrLoanInvalid, cancelCode ?? "none");
+
+        var fresh = new HrEmployeeLoan
+        {
+            LoanNo = "LN-2", EmployeeId = employee.Id, Principal = 100m, InstallmentAmount = 100m,
+            DisbursementDate = "2026-05-20", FirstRecoveryDate = "2026-06-01"
+        };
+        await repo.CreateLoanAsync(company, fresh, actor);
+        await repo.CancelLoanAsync(company, fresh.Id, actor);
+        Report("E11 fresh loan cancels with disbursement reversal",
+            (await repo.GetLoansAsync(company)).Single(l => l.LoanNo == "LN-2").Status == HrLoanStatuses.Cancelled);
+
+        // Overlapping approved leave is refused (HR-1016).
+        var unpaid = (await repo.GetLeaveTypesAsync(company)).Single(t => t.Code == "UNPAID");
+        var leave1 = new HrLeaveApplication { EmployeeId = employee.Id, LeaveTypeId = unpaid.Id, FromDate = "2026-06-10", ToDate = "2026-06-11" };
+        await repo.SaveLeaveApplicationAsync(company, leave1, actor);
+        await repo.ApproveLeaveAsync(company, leave1.Id, allowOverride: true, actor);
+        var leave2 = new HrLeaveApplication { EmployeeId = employee.Id, LeaveTypeId = unpaid.Id, FromDate = "2026-06-11", ToDate = "2026-06-12" };
+        await repo.SaveLeaveApplicationAsync(company, leave2, actor);
+        string? overlapCode = null;
+        try { await repo.ApproveLeaveAsync(company, leave2.Id, allowOverride: true, actor); }
+        catch (AppError ex) { overlapCode = ex.Code; }
+        Report("E12 overlapping approved leave refused HR-1016", overlapCode == ErrorCodes.HrLeaveOverlap, overlapCode ?? "none");
     }
     catch (Exception ex)
     {

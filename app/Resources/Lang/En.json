@@ -4330,7 +4330,8 @@
     "GroupCards": "Cards",
     "GroupAttendanceLeave": "Attendance & Leave",
     "GroupPayroll": "Payroll",
-    "GroupReports": "Reports"
+    "GroupReports": "Reports",
+    "Loans": "Loans & advances"
   },
   "Hr": {
     "EmployeesTitle": "Employees",
@@ -4524,7 +4525,20 @@
       "Employee": "Employee",
       "Year": "Year",
       "Month": "Month"
-    }
+    },
+    "LoansTitle": "Employee Loans & Advances",
+    "LoanNo": "Loan no.",
+    "Principal": "Principal",
+    "Installment": "Installment",
+    "Recovered": "Recovered",
+    "Outstanding": "Outstanding",
+    "DisbursementDate": "Disbursement date",
+    "FirstRecoveryDate": "First recovery date",
+    "ReceivableAccount": "Receivable account",
+    "PaymentAccount": "Payment account",
+    "Disburse": "Disburse",
+    "CancelLoan": "Cancel loan",
+    "LoanStatusLine": "{0} · outstanding {1} · journal {2}"
   },
   "RecordNavigation": {
     "Number": "No.",
