@@ -41,6 +41,7 @@ public sealed class PosSessionWin : BaseWin
     private readonly TextBox _expenseAmount = new() { Text = "0" };
     private readonly TextBox _expenseReason = new();
     private readonly TextBox _expenseRef = new();
+    private readonly ComboBox _movementKind = new();
     private readonly TextBlock _openInfo = new();
     private readonly TextBlock _zInfo = new();
     private readonly DataGrid _grid = new();
@@ -78,6 +79,7 @@ public sealed class PosSessionWin : BaseWin
         _openButton.Click += async (_, _) => await OpenAsync();
         _closeSessionButton.Click += async (_, _) => await CloseSessionAsync();
         _paidOutButton.Click += async (_, _) => await PaidOutAsync();
+        _movementKind.SelectionChanged += (_, _) => ApplyMovementKindText();
         _xButton.Click += async (_, _) => await ShowXReportAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
@@ -92,6 +94,7 @@ public sealed class PosSessionWin : BaseWin
         F2Ui.AddField(_labels, form, 1, 0, "POS.ExpenseAmount", _expenseAmount);
         F2Ui.AddField(_labels, form, 1, 1, "POS.ExpenseReason", _expenseReason);
         F2Ui.AddField(_labels, form, 1, 2, "POS.ExpenseRef", _expenseRef);
+        F2Ui.AddField(_labels, form, 2, 0, "POS.DrawerMovementKind", _movementKind);
         DockPanel.SetDock(form, Dock.Top);
         content.Children.Add(form);
 
@@ -138,6 +141,10 @@ public sealed class PosSessionWin : BaseWin
     {
         Title = T("POS.SessionTitle");
         F2Ui.ApplyTexts(_labels, _headers, new[] { _openButton, _closeSessionButton, _xButton, _paidOutButton, _refreshButton, _closeButton }, T);
+        var kindIndex = _movementKind.SelectedIndex < 0 ? 0 : _movementKind.SelectedIndex;
+        _movementKind.ItemsSource = new[] { T("POS.PaidOut"), T("POS.PaidIn") };
+        _movementKind.SelectedIndex = kindIndex;
+        ApplyMovementKindText();
         UpdateInfo();
     }
 
@@ -165,7 +172,7 @@ public sealed class PosSessionWin : BaseWin
                 // expected drawer figure; expected cash appears on
                 // the X report (and as variance after the Z close).
                 var x = await service.GetXReportAsync(CurrentCompanyCode, _open.Id);
-                _zInfo.Text = $"{T("POS.XSummary")}: {x.SalesCount} · {F2Ui.Fmt(x.SalesTotal)} | {T("POS.ZPaidOuts")}: {F2Ui.Fmt(x.PaidOutsTotal)}";
+                _zInfo.Text = $"{T("POS.XSummary")}: {x.SalesCount} · {F2Ui.Fmt(x.SalesTotal)} | {T("POS.ZPaidOuts")}: {F2Ui.Fmt(x.PaidOutsTotal)} | {T("POS.ZPaidIns")}: {F2Ui.Fmt(x.PaidInsTotal)}";
                 if (!string.Equals(_denomTerminal, _open.TerminalCode, StringComparison.OrdinalIgnoreCase))
                 {
                     _denomTerminal = _open.TerminalCode;
@@ -198,6 +205,13 @@ public sealed class PosSessionWin : BaseWin
         _denomGrid.IsEnabled = _open is not null;
     }
 
+    private void ApplyMovementKindText()
+    {
+        // One bottom button records either drawer movement; its
+        // label follows the kind picker (OUT default, as before).
+        _paidOutButton.Content = T(_movementKind.SelectedIndex == 1 ? "POS.PaidIn" : "POS.PaidOut");
+    }
+
     /// <summary>Records a drawer paid-out against the open session
     /// (W9): POS.EXPENSE.MANAGE, a positive amount and a reason are
     /// required; the paid-out immediately reduces the session's
@@ -212,13 +226,15 @@ public sealed class PosSessionWin : BaseWin
             var amount = F2Ui.ParseDecimal(_expenseAmount.Text);
             if (amount <= 0) { ShowWarn("POS.ExpenseNeedsAmount"); return; }
             if (string.IsNullOrWhiteSpace(_expenseReason.Text)) { ShowWarn("POS.ExpenseNeedsReason"); return; }
-            if (!AskConfirm("POS.ConfirmPaidOut")) return;
-            var expense = await service.RecordSessionExpenseAsync(CurrentCompanyCode, _open.Id, amount,
+            var paidIn = _movementKind.SelectedIndex == 1;
+            if (!AskConfirm(paidIn ? "POS.ConfirmPaidIn" : "POS.ConfirmPaidOut")) return;
+            var expense = await service.RecordSessionDrawerMovementAsync(CurrentCompanyCode, _open.Id,
+                paidIn ? PosDrawerMovementKinds.In : PosDrawerMovementKinds.Out, amount,
                 _expenseReason.Text.Trim(), _expenseRef.Text.Trim(), CurrentUserId);
             _expenseAmount.Text = "0";
             _expenseReason.Clear();
             _expenseRef.Clear();
-            _statusBar.Text = $"{T("POS.PaidOut")}: {expense.ExpenseNo} · {F2Ui.Fmt(expense.Amount)}";
+            _statusBar.Text = $"{T(paidIn ? "POS.PaidIn" : "POS.PaidOut")}: {expense.ExpenseNo} · {F2Ui.Fmt(expense.Amount)}";
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -288,7 +304,7 @@ public sealed class PosSessionWin : BaseWin
             var service = AppHost.Pos ?? throw new InvalidOperationException(T("POS.ServiceUnavailable"));
             if (_open is null) return;
             var x = await service.GetXReportAsync(CurrentCompanyCode, _open.Id);
-            _zInfo.Text = $"{T("POS.XSummary")}: {x.SalesCount} · {F2Ui.Fmt(x.SalesTotal)} | {T("POS.ZPaidOuts")}: {F2Ui.Fmt(x.PaidOutsTotal)} | {T("POS.ExpectedCash")}: {F2Ui.Fmt(x.ExpectedCash)}";
+            _zInfo.Text = $"{T("POS.XSummary")}: {x.SalesCount} · {F2Ui.Fmt(x.SalesTotal)} | {T("POS.ZPaidOuts")}: {F2Ui.Fmt(x.PaidOutsTotal)} | {T("POS.ZPaidIns")}: {F2Ui.Fmt(x.PaidInsTotal)} | {T("POS.ExpectedCash")}: {F2Ui.Fmt(x.ExpectedCash)}";
         }
         catch (Exception ex)
         {

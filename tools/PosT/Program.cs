@@ -15,6 +15,7 @@
 //   J: X report does not close; denomination close persists rows,
 //      counted cash and variance (Z).
 //   K: invalid payment method / commission config refused
+//   L: drawer paid-in/out (150): expected cash, Z split, perf split.
 //      (POS-1015 / POS-1016).
 using System.Globalization;
 using Microsoft.Data.Sqlite;
@@ -343,6 +344,23 @@ Check("K3 missing required reference refused (POS-1015)",
     {
         new() { TenderType = PosTenderTypes.Card, Amount = 50m, PaymentMethodCode = "VISA" }
     }, Actor, _ => new Dictionary<int, LineBatchSerialCapture>())) == ErrorCodes.PosPaymentMethodInvalid);
+
+// ---------------------------------------------------------------- L: drawer movements (150)
+var paidIn = await pos.RecordSessionDrawerMovementAsync(CompanyCode, session2.Id, PosDrawerMovementKinds.In, 50m, "Float top-up", "TOP-1", Actor);
+await pos.RecordSessionExpenseAsync(CompanyCode, session2.Id, 20m, "Till supplies", null, Actor);
+var xl = await pos.GetXReportAsync(CompanyCode, session2.Id);
+Check("L1 paid-in numbered PIN, kind persisted, X expected = 0 + 50 - 20",
+    paidIn.ExpenseNo.StartsWith("PIN-", StringComparison.Ordinal) && paidIn.MovementKind == "IN"
+    && xl.PaidInsCount == 1 && xl.PaidInsTotal == 50m && xl.PaidOutsCount == 1 && xl.PaidOutsTotal == 20m
+    && xl.ExpectedCash == 30m,
+    $"pin={paidIn.ExpenseNo} in={xl.PaidInsTotal} out={xl.PaidOutsTotal} exp={xl.ExpectedCash}");
+Check("L2 unknown movement kind refused (cataloged)",
+    await CatchCode(() => pos.RecordSessionDrawerMovementAsync(CompanyCode, session2.Id, "SIDE", 5m, "x", null, Actor))
+    == ErrorCodes.PosSessionStateInvalid);
+var perf = await pos.GetPerformanceAsync(CompanyCode, DateTime.Today.AddDays(-1), DateTime.Today.AddDays(1), "T1", null);
+Check("L3 performance splits paid-ins from paid-outs",
+    perf.Sum(r => r.PaidIns) == 50m && perf.Sum(r => r.PaidOuts) == 20m,
+    $"in={perf.Sum(r => r.PaidIns)} out={perf.Sum(r => r.PaidOuts)}");
 
 Console.WriteLine($"PosHarness: {pass} passed, {fail} failed");
 return fail == 0 ? 0 : 1;

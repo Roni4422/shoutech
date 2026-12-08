@@ -2635,6 +2635,7 @@ public static class RptQuery
             ["ReturnsTotal"] = r.ReturnsTotal,
             ["Discounts"] = r.DiscountsGiven,
             ["PaidOuts"] = r.PaidOuts,
+            ["PaidIns"] = r.PaidIns,
             ["NetSales"] = r.NetSales,
             ["AvgBasket"] = r.AverageBasket
         }).ToList();

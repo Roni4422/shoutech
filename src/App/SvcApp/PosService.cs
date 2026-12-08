@@ -239,6 +239,23 @@ public sealed class PosService
         return _repository.RecordSessionExpenseAsync(companyId, sessionId, amount, reason.Trim(), referenceNo, RequireUser(userId), cancellationToken);
     }
 
+    /// <summary>Records a drawer paid-in or paid-out (migration 150):
+    /// same positive-amount, reason and open-session rules; IN adds
+    /// to expected cash, OUT subtracts. Unknown kinds are refused
+    /// with the cataloged session-state error.</summary>
+    public Task<PosSessionExpense> RecordSessionDrawerMovementAsync(string companyId, Guid sessionId, string movementKind, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        var kind = (movementKind ?? string.Empty).Trim().ToUpperInvariant();
+        if (!PosDrawerMovementKinds.IsValid(kind))
+            throw new AppError(ErrorCodes.PosSessionStateInvalid, $"Unknown drawer movement kind '{movementKind}'.", movementKind ?? string.Empty);
+        if (amount <= 0)
+            throw new AppError(ErrorCodes.PosSessionStateInvalid, "A drawer movement amount must be positive.");
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new AppError(ErrorCodes.PosSessionStateInvalid, "A drawer movement needs a reason.");
+        return _repository.RecordSessionDrawerMovementAsync(companyId, sessionId, kind, amount, reason.Trim(), referenceNo, RequireUser(userId), cancellationToken);
+    }
+
     public Task<IReadOnlyList<PosSessionExpense>> GetSessionExpensesAsync(string companyId, Guid sessionId, CancellationToken cancellationToken = default)
         => _repository.GetSessionExpensesAsync(RequireCompany(companyId), sessionId, cancellationToken);
 

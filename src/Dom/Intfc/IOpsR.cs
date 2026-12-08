@@ -529,6 +529,10 @@ public interface IPosRepository
     /// otherwise); the paid-out subtracts from the session's expected
     /// cash in the Z report and at close.</summary>
     Task<PosSessionExpense> RecordSessionExpenseAsync(string companyId, Guid sessionId, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default);
+    /// <summary>Records a drawer movement of either kind (migration
+    /// 150): OUT subtracts from, IN adds to expected cash. Same
+    /// validation and open-session rule as a paid-out.</summary>
+    Task<PosSessionExpense> RecordSessionDrawerMovementAsync(string companyId, Guid sessionId, string movementKind, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<PosSessionExpense>> GetSessionExpensesAsync(string companyId, Guid sessionId, CancellationToken cancellationToken = default);
 
     // ---- Discount limits (migration 104) ------------------------------------------------

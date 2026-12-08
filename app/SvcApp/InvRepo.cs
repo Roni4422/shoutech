@@ -4342,9 +4342,15 @@ public static class InvRepo
                 // the unpaid remainder to Receivable — so invoice + return
                 // net to zero on EVERY account, cash/bank included.
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
+                // POS returns carry their own tender legs (method
+                // accounts / cash-card split below) and need no
+                // header settlement account; only a plain collected
+                // return settling through the header does.
                 if (paid > 0m &&
                     (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
-                    headerSettleAccount is null)
+                    headerSettleAccount is null &&
+                    doc.PosTenderLegs is null &&
+                    !(doc.PosCashApplied is decimal && doc.PosCardApplied is decimal))
                     throw new InvalidOperationException("Select a valid cash or bank account from the chart of accounts before posting the refund.");
                 if (doc.PosTenderLegs is { } refundLegs)
                 {
