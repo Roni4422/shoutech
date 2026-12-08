@@ -148,8 +148,6 @@ public sealed class PurchaseRequisitionWorkflowRepository:IPurchaseRequisitionWo
                 throw new InvalidOperationException(existingPo is null
                     ? "The requisition is marked converted but has no linked purchase order."
                     : "The requisition has already been converted.");
-            if(existingPo is not null)
-                throw new InvalidOperationException("The requisition already carries a purchase-order link and cannot start another conversion.");
             if(conversionStarted)
                 throw new InvalidOperationException("This requisition is already being converted to a purchase order.");
             if(status!="Approved")
@@ -203,15 +201,6 @@ public sealed class PurchaseRequisitionWorkflowRepository:IPurchaseRequisitionWo
                 await t.CommitAsync(ct).ConfigureAwait(false);
                 return;
             }
-            await using(var linked=Cmd(c,t,"SELECT COUNT(*) FROM document_links WHERE company_id=@c AND source_doc_kind='PRQ' AND source_doc_id=@id AND target_doc_kind IN ('PO','RFQ')"))
-            {
-                Add(linked,"@c",Co(company));Add(linked,"@id",id);
-                if(Convert.ToInt64(await linked.ExecuteScalarAsync(ct).ConfigureAwait(false),CultureInfo.InvariantCulture)>0)
-                {
-                    await t.CommitAsync(ct).ConfigureAwait(false);
-                    return;
-                }
-            }
             await using(var update=Cmd(c,t,"UPDATE purchase_requisition_workflow SET conversion_started_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE company_id=@c AND requisition_doc_id=@id AND status='Approved' AND conversion_started_at IS NOT NULL"))
             {
                 Add(update,"@c",Co(company));Add(update,"@id",id);
@@ -247,8 +236,6 @@ public sealed class PurchaseRequisitionWorkflowRepository:IPurchaseRequisitionWo
                     throw new InvalidOperationException("Purchase requisition workflow was not found.");
                 var status=Text(reader,0);
                 var existingPo=reader.IsDBNull(1)?(long?)null:Num(reader,1);
-                if(existingPo is long linkedPo && linkedPo!=poId)
-                    throw new InvalidOperationException("A requisition conversion cannot replace an existing purchase-order link.");
                 if(string.Equals(status,"Converted",StringComparison.Ordinal))
                 {
                     if(existingPo!=poId)
@@ -278,6 +265,32 @@ public sealed class PurchaseRequisitionWorkflowRepository:IPurchaseRequisitionWo
             throw;
         }
     }
+    public async Task MarkPartiallyConvertedAsync(Guid company,long id,long poId,string actor,CancellationToken ct=default)
+    {
+        Require(company,id);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(poId);
+        if(string.IsNullOrWhiteSpace(actor))throw new ArgumentException("Actor is required.",nameof(actor));
+        await using var c=Open();
+        await c.OpenAsync(ct).ConfigureAwait(false);
+        await using var t=await c.BeginTransactionAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await using(var update=Cmd(c,t,"UPDATE purchase_requisition_workflow SET purchase_order_id=@po,conversion_started_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE company_id=@c AND requisition_doc_id=@id AND status='Approved'"))
+            {
+                Add(update,"@po",poId);Add(update,"@c",Co(company));Add(update,"@id",id);
+                if(await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false)!=1)
+                    throw new InvalidOperationException("Only an approved requisition can be partially converted.");
+            }
+            await Event(c,t,company,id,"PartiallyConverted",actor.Trim(),$"PO:{poId}",ct);
+            await t.CommitAsync(ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            await t.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
     public async Task MarkConvertedToRfqAsync(Guid company,long id,long rfqId,string actor,CancellationToken ct=default)
     {
         Require(company,id);

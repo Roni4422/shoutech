@@ -4925,6 +4925,7 @@
     "Unit": "Birim",
     "Quantity": "Miktar",
     "EstimatedPrice": "Tahmini birim fiyat",
+    "ConvertQuantity": "Dönüştürülecek miktar",
     "RequiredDate": "Gerekli tarih",
     "ApprovalStep": "Adım",
     "Approver": "Onaylayan",

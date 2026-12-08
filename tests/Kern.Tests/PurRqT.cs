@@ -257,6 +257,49 @@ namespace Kern.Tests
         }
 
         [Fact]
+        public async Task PartialConversion_MultiplePurchaseOrders_NeverExceedsApprovedQuantity()
+        {
+            var f = await Fixture.CreateAsync();
+            try
+            {
+                var id = await f.CreateRequisitionAsync(qty: 10m, price: 20m);
+                await f.Workflow.SubmitAsync(f.CompanyId, id, Steps("manager-1"), Actor);
+                await ApproveAllAsync(f, id);
+
+                // First partial conversion: 4 of 10 to supplier nine.
+                var first = await f.Workflow.ConvertPartialToPurchaseOrderDraftAsync(
+                    f.CompanyId, id, 9, "Supplier Nine", "SAR", 1m, null,
+                    new[] { new PurchaseRequisitionLineSelection(1, 4m) }, "buyer-1");
+                Assert.False(first.FullyConverted);
+                var afterFirst = await f.Workflow.GetAsync(f.CompanyId, id);
+                Assert.Equal("Approved", afterFirst!.Status);
+                Assert.Contains(afterFirst.Events, e => e.Action == "PartiallyConverted");
+                var firstPo = await f.Orders.FindByIdAsync(CommercialDocSide.Purchase, first.PurchaseOrderId);
+                Assert.Single(firstPo!.Lines);
+                Assert.Equal(4m, firstPo.Lines[0].Qty);
+
+                // Over-conversion beyond the remaining 6 is rejected.
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    f.Workflow.ConvertPartialToPurchaseOrderDraftAsync(
+                        f.CompanyId, id, 9, "Supplier Nine", "SAR", 1m, null,
+                        new[] { new PurchaseRequisitionLineSelection(1, 7m) }, "buyer-1"));
+
+                // Whole conversion now converts only the remaining 6 and
+                // completes the requisition.
+                var second = await f.Workflow.ConvertToPurchaseOrderDraftAsync(
+                    f.CompanyId, id, 10, "Supplier Ten", "SAR", 1m, null, "buyer-1");
+                Assert.True(second.FullyConverted);
+                Assert.NotEqual(first.PurchaseOrderId, second.PurchaseOrderId);
+                var secondPo = await f.Orders.FindByIdAsync(CommercialDocSide.Purchase, second.PurchaseOrderId);
+                Assert.Single(secondPo!.Lines);
+                Assert.Equal(6m, secondPo.Lines[0].Qty);
+                var done = await f.Workflow.GetAsync(f.CompanyId, id);
+                Assert.Equal("Converted", done!.Status);
+            }
+            finally { f.Cleanup(); }
+        }
+
+        [Fact]
         public async Task Permissions_ConvertWithoutConvertPermission_RejectedWithCataloguedError()
         {
             var f = await Fixture.CreateAsync();

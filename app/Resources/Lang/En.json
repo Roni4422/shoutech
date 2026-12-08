@@ -5006,6 +5006,7 @@
     "Unit": "Unit",
     "Quantity": "Quantity",
     "EstimatedPrice": "Estimated unit price",
+    "ConvertQuantity": "Convert qty",
     "RequiredDate": "Required date",
     "ApprovalStep": "Step",
     "Approver": "Approver",

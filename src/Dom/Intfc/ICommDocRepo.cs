@@ -230,6 +230,7 @@ public interface IPurchaseRequisitionWorkflowRepository
     Task<bool> BeginConversionAsync(Guid companyId,long requisitionId,string actor,CancellationToken ct=default);
     Task AbortConversionAsync(Guid companyId,long requisitionId,string actor,string reason,CancellationToken ct=default);
     Task MarkConvertedAsync(Guid companyId,long requisitionId,long purchaseOrderId,string actor,CancellationToken ct=default);
+    Task MarkPartiallyConvertedAsync(Guid companyId,long requisitionId,long purchaseOrderId,string actor,CancellationToken ct=default);
 }
 
 // ---- merged from src/Domain/Interfaces/IPurchaseDocumentAttachmentRepository.cs ----

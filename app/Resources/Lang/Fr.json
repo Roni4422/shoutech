@@ -4925,6 +4925,7 @@
     "Unit": "Unité",
     "Quantity": "Quantité",
     "EstimatedPrice": "Prix unitaire estimé",
+    "ConvertQuantity": "Qté à convertir",
     "RequiredDate": "Date requise",
     "ApprovalStep": "Étape",
     "Approver": "Approbateur",

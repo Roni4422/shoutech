@@ -44,5 +44,10 @@ public sealed class PurchaseRequisitionApproval
     public DateTime? DecidedAt { get; set; }
 }
 public sealed record PurchaseRequisitionEvent(long EventId,string Action,string Actor,string? Reason,DateTime CreatedAt);
-public sealed record PurchaseRequisitionConversion(long PurchaseOrderId,string PurchaseOrderNo);
+public sealed record PurchaseRequisitionConversion(long PurchaseOrderId,string PurchaseOrderNo,bool FullyConverted=true);
+/// <summary>One requisition line quantity selected for partial conversion
+/// to a purchase order (stage 1 purchase cycle). Quantities are in the
+/// requisition line unit; cumulative selections across purchase orders
+/// may never exceed the approved line quantity.</summary>
+public sealed record PurchaseRequisitionLineSelection(int LineNo,decimal Quantity);
 public sealed record PurchaseRequisitionRfqConversion(long RfqId,string RfqNo);
