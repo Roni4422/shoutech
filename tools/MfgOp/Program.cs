@@ -230,5 +230,69 @@ Check("cancel reverses MFG-OPER GL",
 Check("cancelled order WIP zeroed",
     Scalar($"SELECT COALESCE(wip_balance,0) FROM mfg_orders WHERE id='{order2.Id:D}'") == 0m);
 
+
+// ------------------------------------------------- stage 6 material return
+Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (3, '{CompanyCode}', 'SVC-1', 'Service One', 0, 1, 'WeightedAvg', 0, 0);");
+var order3 = NewOrder();
+order3.BomId = null;
+order3.BomVersion = null;
+order3.Lines.Add(new MfgOrderLine { LineKind = MfgLineKinds.Raw, ItemCode = "SVC-1", ItemName = "Service One", Qty = 4m, UnitCode = "PCS", UnitCost = 5m, StandardUnitCost = 5m });
+await orders.SaveDraftAsync(CompanyCode, order3, Actor);
+await orders.ConfirmAsync(CompanyCode, order3.Id, Actor);
+var loaded3 = await orders.GetByDocNoAsync(CompanyCode, order3.DocNo);
+var rmLine3 = loaded3!.Lines.Single(l => l.ItemCode == "RM-1");
+var svcLine3 = loaded3.Lines.Single(l => l.ItemCode == "SVC-1");
+var issue3 = await orders.IssueAsync(CompanyCode, order3.Id,
+    new[] { new MfgIssueLine(rmLine3.Id, 20m), new MfgIssueLine(svcLine3.Id, 4m) }, Actor);
+Check("issue stock+service into WIP (40+20=60)", issue3.Amount == 60m && issue3.WipBalance == 60m,
+    $"amount={issue3.Amount} wip={issue3.WipBalance}");
+Check("service line moved no stock",
+    Scalar("SELECT COUNT(*) FROM material_stock_movements WHERE material_id=3") == 0);
+var excessEx = await Capture(() => orders.ReturnAsync(CompanyCode, order3.Id,
+    new[] { new MfgReturnLine(rmLine3.Id, 21m) }, Actor));
+Check("return beyond issued refused MFG-1011", CodeOf(excessEx) == ErrorCodes.MfgReturnExceedsIssued,
+    excessEx?.Message ?? "no exception");
+var stockBeforeReturn = Scalar("SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1");
+var returned = await orders.ReturnAsync(CompanyCode, order3.Id,
+    new[] { new MfgReturnLine(rmLine3.Id, 2m), new MfgReturnLine(rmLine3.Id, 3m), new MfgReturnLine(svcLine3.Id, 1m) }, Actor);
+Check("return stock+service out of WIP (10+5=15, split rows aggregated)",
+    returned.Amount == 15m && returned.WipBalance == 45m && returned.JournalDocNo is not null,
+    $"amount={returned.Amount} wip={returned.WipBalance}");
+Check("returned stock back on hand at original rate",
+    Scalar("SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1") == stockBeforeReturn + 5m
+    && Scalar("SELECT COALESCE(SUM(cost_amount),0) FROM material_stock_movements WHERE movement_type='MFG_RETURN' AND material_id=1") == 10m);
+Check("MFG-RETURN GL Dr Inventory 10 + Dr Applied Overhead 5 / Cr WIP 15",
+    Scalar("SELECT COALESCE(SUM(l.debit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id WHERE e.source_doc_type='MFG-RETURN' AND a.account_code='1203'") == 10m
+    && Scalar("SELECT COALESCE(SUM(l.debit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id WHERE e.source_doc_type='MFG-RETURN' AND a.account_code='409'") == 5m
+    && Scalar("SELECT COALESCE(SUM(l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id WHERE e.source_doc_type='MFG-RETURN' AND a.account_code='1211'") == 15m);
+var afterReturn = await orders.GetByDocNoAsync(CompanyCode, order3.DocNo);
+Check("consumed quantities net of return (RM 15 / SVC 3)",
+    afterReturn!.Lines.Single(l => l.ItemCode == "RM-1").ConsumedQty == 15m
+    && afterReturn.Lines.Single(l => l.ItemCode == "SVC-1").ConsumedQty == 3m
+    && afterReturn.AccumulatedCost == 45m);
+Check("Return production event recorded",
+    Scalar($"SELECT COUNT(*) FROM mfg_production_events WHERE order_id='{order3.Id:D}' AND event_type='Return' AND amount=15") == 1);
+var finish3 = await orders.FinishAsync(CompanyCode, order3.Id, 10m, Array.Empty<MfgReceiptLine>(), Actor);
+Check("Finish after return values FG at net pool (45+overhead 10=55)",
+    finish3.Amount == 55m && finish3.WipBalance == 0m, $"amount={finish3.Amount} wip={finish3.WipBalance}");
+var close3 = await orders.CloseAsync(CompanyCode, order3.Id, Actor);
+Check("Close after return settles zero variance", close3.Status == MfgOrderStatuses.Closed && close3.Amount == 0m);
+
+// --------------------------------------- cancel after return nets correctly
+var order4 = NewOrder();
+order4.BomId = null;
+order4.BomVersion = null;
+await orders.SaveDraftAsync(CompanyCode, order4, Actor);
+await orders.ConfirmAsync(CompanyCode, order4.Id, Actor);
+var loaded4 = await orders.GetByDocNoAsync(CompanyCode, order4.DocNo);
+var stockBefore4 = Scalar("SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1");
+await orders.IssueAsync(CompanyCode, order4.Id, new[] { new MfgIssueLine(loaded4!.Lines[0].Id, 10m) }, Actor);
+await orders.ReturnAsync(CompanyCode, order4.Id, new[] { new MfgReturnLine(loaded4.Lines[0].Id, 4m) }, Actor);
+await orders.CancelAsync(CompanyCode, order4.Id, Actor);
+Check("cancel after return restores stock exactly (no double re-entry)",
+    Scalar("SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1") == stockBefore4);
+Check("cancel reverses MFG-RETURN GL too",
+    Scalar($"SELECT COUNT(*) FROM journal_entries WHERE source_doc_type IN ('MFG-ISSUE','MFG-RETURN') AND source_doc_id LIKE '{order4.Id:D}#%' AND reversal_of_entry_id IS NULL AND status=1") == 0);
+
 Console.WriteLine($"MFGOPS HARNESS: {pass} PASS / {fail} FAIL");
 return fail == 0 ? 0 : 1;

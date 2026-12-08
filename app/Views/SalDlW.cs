@@ -433,6 +433,7 @@ public sealed class SalesDeliveryWin : BaseWin
                 _orderId.Value,
                 DateOnly.FromDateTime(_dtDelivery.SelectedDate ?? DateTime.Today),
                 CurrentUserId,
+                AppHost.Permissions.Has,
                 quantities,
                 order.WarehouseId,
                 deliveryCost: ParseMoney(_txtDeliveryCost.Text));
@@ -471,7 +472,7 @@ public sealed class SalesDeliveryWin : BaseWin
         {
             _busy = true;
             UpdateState();
-            await AppHost.Orders.PostSalesDeliveryAsync(_deliveryId.Value, CurrentUserId);
+            await AppHost.Orders.PostSalesDeliveryAsync(_deliveryId.Value, CurrentUserId, AppHost.Permissions.Has);
             _deliveryStatus = CommercialDocumentStatus.Posted;
             _lblStatus.Text = $"{T("SalesDelivery.Posted")}: {_txtDeliveryNo.Text}";
             if (_orderId is not null)
@@ -517,7 +518,8 @@ public sealed class SalesDeliveryWin : BaseWin
             var result = await AppHost.Orders.CreateSalesInvoiceFromDeliveryAsync(
                 _deliveryId.Value,
                 DateOnly.FromDateTime(DateTime.Today),
-                CurrentUserId);
+                CurrentUserId,
+                AppHost.Permissions.Has);
             _lblStatus.Text = $"{T("SalesDelivery.InvoiceCreated")}: {result.InvoiceDocNo}";
             var invoiceWindow = new InvoiceWin(result.InvoiceId, InvDocKind.SalesInvoice) { Owner = this };
             invoiceWindow.Show();
@@ -575,7 +577,8 @@ public sealed class SalesDeliveryWin : BaseWin
             var result = await AppHost.Orders.CreateConsolidatedInvoiceAsync(
                 selectedIds,
                 DateOnly.FromDateTime(DateTime.Today),
-                CurrentUserId);
+                CurrentUserId,
+                AppHost.Permissions.Has);
             _lblStatus.Text = $"{T("SalesDelivery.ConsolidatedCreated")}: {result.InvoiceDocNo}";
             var invoiceWindow = new InvoiceWin(result.InvoiceId, InvDocKind.SalesInvoice) { Owner = this };
             invoiceWindow.Show();

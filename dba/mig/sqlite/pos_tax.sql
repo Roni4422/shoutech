@@ -925,3 +925,14 @@ CREATE INDEX IF NOT EXISTS ix_einvoice_submissions_doc
     ON einvoice_submissions (company_id, doc_kind, doc_id, submission_id);
 CREATE INDEX IF NOT EXISTS ix_einvoice_submissions_status
     ON einvoice_submissions (company_id, status);
+-- @shoutech-migration 150_pos_drawer_paid_in.sql 18E73CCBF80076740E1B988D6C87FBE0B154AF51CCDE3624054FB22B86E1BD8A DF0452CA75EDB65A42DAF4C930872F3CB8C44E668770CC9B736ECF7AE10BBC26 DF0452CA75EDB65A42DAF4C930872F3CB8C44E668770CC9B736ECF7AE10BBC26 DF0452CA75EDB65A42DAF4C930872F3CB8C44E668770CC9B736ECF7AE10BBC26
+-- 150 - POS drawer paid-ins (SQLite): pos_session_expenses gains
+-- movement_kind. Existing rows are paid-outs (OUT, the default);
+-- IN rows are cash paid into the drawer during an open session
+-- (float top-up) and ADD to expected cash in X/Z and at close,
+-- where OUT subtracts. Same reconciliation model as migration
+-- 104: a session record, no parallel GL posting.
+-- @if-column-missing pos_session_expenses.movement_kind
+ALTER TABLE pos_session_expenses
+    ADD COLUMN movement_kind TEXT NOT NULL DEFAULT 'OUT'
+    CHECK (movement_kind IN ('IN', 'OUT'));

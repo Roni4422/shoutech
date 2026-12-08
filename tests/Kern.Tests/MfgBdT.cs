@@ -245,6 +245,49 @@ public class ManufacturingBuildTests
     }
 
     // ------------------------------------------------------------------
+    // (d2) Stage 6 material return (de-issue)
+    // ------------------------------------------------------------------
+
+    [Fact]
+    public async Task StagedOrder_MaterialReturn_NetsWipStockAndGl_ExcessRefusedMfg1011()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 1, "RM-1", "KG", 1m, null, 0m);
+        SeedMaterial(db, 2, "FG-1", "PCS", 1m, null, 0m);
+        SeedBalance(db, materialId: 1, qty: 100m, avg: 2m);
+        var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
+
+        var order = await SaveStagedOrderAsync(repo, qty: 10m, rawQty: 20m, overhead: 10m, stdUnitCost: 0m, withByProduct: false);
+        var rawLine = order.Lines.Single(l => l.LineKind == MfgLineKinds.Raw);
+        await repo.ConfirmAsync(Company, order.Id, Actor);
+        await repo.IssueAsync(Company, order.Id, new[] { new MfgIssueLine(rawLine.Id, 20m) }, Actor);
+        Assert.Equal(80m, OnHand(db, 1));
+
+        var excess = await Assert.ThrowsAsync<AppError>(() =>
+            repo.ReturnAsync(Company, order.Id, new[] { new MfgReturnLine(rawLine.Id, 21m) }, Actor));
+        Assert.Equal(ErrorCodes.MfgReturnExceedsIssued, excess.Code);
+
+        // Split instructions for one line aggregate before the guard.
+        var returned = await repo.ReturnAsync(Company, order.Id,
+            new[] { new MfgReturnLine(rawLine.Id, 2m), new MfgReturnLine(rawLine.Id, 3m) }, Actor);
+        Assert.Equal(10m, returned.Amount);          // 5 KG back at original rate 2
+        Assert.Equal(30m, returned.WipBalance);      // 40 issued - 10 returned
+        Assert.Equal(85m, OnHand(db, 1));
+        Assert.Equal(10m, GlNet(db, "MFG-RETURN", order.Id, "1203"));   // Dr Inventory
+        Assert.Equal(-10m, GlNet(db, "MFG-RETURN", order.Id, "1211"));  // Cr WIP
+
+        var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
+        Assert.Equal(15m, loaded!.Lines.Single().ConsumedQty);
+        Assert.Equal(30m, loaded.AccumulatedCost);
+
+        // Finish values FG at the net pool: 30 materials + 10 overhead.
+        var finish = await repo.FinishAsync(Company, order.Id, 10m, Array.Empty<MfgReceiptLine>(), Actor);
+        Assert.Equal(40m, finish.Amount);
+        Assert.Equal(0m, finish.WipBalance);
+        Assert.Equal(40m, BalanceValue(db, 2));
+    }
+
+    // ------------------------------------------------------------------
     // (e) Planning: netting + conversions
     // ------------------------------------------------------------------
 

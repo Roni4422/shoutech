@@ -9,78 +9,69 @@
           d:DesignWidth="1100"
           FlowDirection="{DynamicResource AppFlowDirection}">
 
-    <Grid x:Name="DashboardViewport" Margin="18" ClipToBounds="True">
-        <Grid x:Name="DashboardCanvas" HorizontalAlignment="Left" VerticalAlignment="Top"
-              FlowDirection="LeftToRight" ClipToBounds="True">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1*"/>
-            <ColumnDefinition Width="2*"/>
-            <ColumnDefinition Width="1*"/>
-        </Grid.ColumnDefinitions>
-        <Grid Grid.Column="0" Margin="0,0,8,0" FlowDirection="{DynamicResource AppFlowDirection}">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <Border Grid.Row="0" Background="{DynamicResource ShellRibbonBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,0,0,8">
+    <!-- Stage 11: balanced centered dashboard. The right-side
+         favorite-report fields with Open buttons are deleted
+         entirely (owner directive); no fixed canvas, so the
+         layout follows window size and language direction. -->
+    <Grid Margin="18">
+        <Grid MaxWidth="680" HorizontalAlignment="Center" VerticalAlignment="Top">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Border Grid.Row="0" Background="{DynamicResource ShellRibbonBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,10">
                 <StackPanel HorizontalAlignment="Center">
-                    <TextBlock x:Name="ClockCaption" Text="LOCAL TIME" Foreground="{DynamicResource ShellRibbonForegroundBrush}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,5"/>
+                    <TextBlock x:Name="ClockCaption" Text="LOCAL TIME" Foreground="{DynamicResource ShellRibbonForegroundBrush}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,7"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" FlowDirection="LeftToRight">
-                        <Grid x:Name="ClockHoursCard" Width="54" Height="58" ClipToBounds="False">
+                        <Grid x:Name="ClockHoursCard" Width="76" Height="88" ClipToBounds="False">
                             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                            <Border Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True">
-                                <TextBlock x:Name="ClockHoursTop" Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="30" Margin="0,0,0,-7"/>
+                            <Border Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" ClipToBounds="True">
+                                <TextBlock x:Name="ClockHoursTop" Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="44" Margin="0,0,0,-10"/>
                             </Border>
-                            <Border Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True">
-                                <TextBlock x:Name="ClockHoursBottom" Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="30" Margin="0,-7,0,0"/>
+                            <Border Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,8,8" ClipToBounds="True">
+                                <TextBlock x:Name="ClockHoursBottom" Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="44" Margin="0,-10,0,0"/>
                             </Border>
-                            <Border x:Name="ClockHoursFlap" RenderTransformOrigin="0.5,1" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockHoursScale" ScaleY="1"/></Border.RenderTransform>
-                                <TextBlock Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="30" Margin="0,0,0,-7"/>
-
+                            <Border x:Name="ClockHoursFlap" RenderTransformOrigin="0.5,1" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockHoursScale" ScaleY="1"/></Border.RenderTransform>
+                                <TextBlock Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="44" Margin="0,0,0,-10"/>
                             </Border>
-                            <Border x:Name="ClockHoursBottomFlap" RenderTransformOrigin="0.5,0" Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockHoursBottomScale" ScaleY="0"/></Border.RenderTransform>
-                                <TextBlock Text="00" FontFamily="Consolas" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="30" Margin="0,-7,0,0"/>
-
+                            <Border x:Name="ClockHoursBottomFlap" RenderTransformOrigin="0.5,0" Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,8,8" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockHoursBottomScale" ScaleY="0"/></Border.RenderTransform>
+                                <TextBlock Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="44" Margin="0,-10,0,0"/>
                             </Border>
                             <Border Grid.RowSpan="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ShellContentBorderBrush}" Panel.ZIndex="3"/>
                         </Grid>
-                        <TextBlock Text=":" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="1,0"/>
-                        <Grid x:Name="ClockMinutesCard" Width="48" Height="58" ClipToBounds="False">
+                        <TextBlock Text=":" FontSize="36" FontWeight="SemiBold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="3,0"/>
+                        <Grid x:Name="ClockMinutesCard" Width="76" Height="88" ClipToBounds="False">
                             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                            <Border Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True">
-                                <TextBlock x:Name="ClockMinutesTop" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
+                            <Border Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" ClipToBounds="True">
+                                <TextBlock x:Name="ClockMinutesTop" Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="44" Margin="0,0,0,-10"/>
                             </Border>
-                            <Border Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True">
-                                <TextBlock x:Name="ClockMinutesBottom" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="25" Margin="0,-6,0,0"/>
+                            <Border Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,8,8" ClipToBounds="True">
+                                <TextBlock x:Name="ClockMinutesBottom" Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="44" Margin="0,-10,0,0"/>
                             </Border>
-                            <Border x:Name="ClockMinutesFlap" RenderTransformOrigin="0.5,1" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockMinutesScale" ScaleY="1"/></Border.RenderTransform>
-                                <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
-
+                            <Border x:Name="ClockMinutesFlap" RenderTransformOrigin="0.5,1" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockMinutesScale" ScaleY="1"/></Border.RenderTransform>
+                                <TextBlock Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="44" Margin="0,0,0,-10"/>
                             </Border>
-                            <Border x:Name="ClockMinutesBottomFlap" RenderTransformOrigin="0.5,0" Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockMinutesBottomScale" ScaleY="0"/></Border.RenderTransform>
-                                <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="25" Margin="0,-6,0,0"/>
-
+                            <Border x:Name="ClockMinutesBottomFlap" RenderTransformOrigin="0.5,0" Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,8,8" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockMinutesBottomScale" ScaleY="0"/></Border.RenderTransform>
+                                <TextBlock Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="44" Margin="0,-10,0,0"/>
                             </Border>
                             <Border Grid.RowSpan="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ShellContentBorderBrush}" Panel.ZIndex="3"/>
                         </Grid>
-                        <TextBlock Text=":" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="1,0"/>
-                        <Grid x:Name="ClockSecondsCard" Width="48" Height="58" ClipToBounds="False">
+                        <TextBlock Text=":" FontSize="36" FontWeight="SemiBold" Foreground="{DynamicResource ShellRibbonForegroundBrush}" VerticalAlignment="Center" Margin="3,0"/>
+                        <Grid x:Name="ClockSecondsCard" Width="76" Height="88" ClipToBounds="False">
                             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                            <Border Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True">
-                                <TextBlock x:Name="ClockSecondsTop" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
+                            <Border Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" ClipToBounds="True">
+                                <TextBlock x:Name="ClockSecondsTop" Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="44" Margin="0,0,0,-10"/>
                             </Border>
-                            <Border Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True">
-                                <TextBlock x:Name="ClockSecondsBottom" Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="25" Margin="0,-6,0,0"/>
+                            <Border Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,8,8" ClipToBounds="True">
+                                <TextBlock x:Name="ClockSecondsBottom" Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="44" Margin="0,-10,0,0"/>
                             </Border>
-                            <Border x:Name="ClockSecondsFlap" RenderTransformOrigin="0.5,1" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockSecondsScale" ScaleY="1"/></Border.RenderTransform>
-                                <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="25" Margin="0,0,0,-6"/>
-
+                            <Border x:Name="ClockSecondsFlap" RenderTransformOrigin="0.5,1" Grid.Row="0" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockSecondsScale" ScaleY="1"/></Border.RenderTransform>
+                                <TextBlock Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" LineHeight="44" Margin="0,0,0,-10"/>
                             </Border>
-                            <Border x:Name="ClockSecondsBottomFlap" RenderTransformOrigin="0.5,0" Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,5,5" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockSecondsBottomScale" ScaleY="0"/></Border.RenderTransform>
-                                <TextBlock Text="00" FontFamily="Consolas" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="25" Margin="0,-6,0,0"/>
-
+                            <Border x:Name="ClockSecondsBottomFlap" RenderTransformOrigin="0.5,0" Grid.Row="1" Background="{DynamicResource ShellStatusBarBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,8,8" ClipToBounds="True" Panel.ZIndex="2"><Border.RenderTransform><ScaleTransform x:Name="ClockSecondsBottomScale" ScaleY="0"/></Border.RenderTransform>
+                                <TextBlock Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Foreground="{DynamicResource ShellStatusBarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" LineHeight="44" Margin="0,-10,0,0"/>
                             </Border>
                             <Border Grid.RowSpan="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ShellContentBorderBrush}" Panel.ZIndex="3"/>
                         </Grid>
                     </StackPanel>
-                    <TextBlock x:Name="ClockDate" Text=" " Foreground="{DynamicResource ShellRibbonForegroundBrush}" FontSize="10" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                    <TextBlock x:Name="ClockDate" Text=" " Foreground="{DynamicResource ShellRibbonForegroundBrush}" FontSize="11" HorizontalAlignment="Center" Margin="0,7,0,0"/>
                 </StackPanel>
             </Border>
             <StackPanel Grid.Row="1" Margin="2,0,2,6">
@@ -140,26 +131,6 @@
                     </Border>
                 </DataTemplate></ItemsControl.ItemTemplate>
             </ItemsControl>
-        </Grid>
-        <Grid Grid.Column="1" x:Name="FutureLogoArea" Margin="8,0" Background="Transparent" FlowDirection="LeftToRight"/>
-        <Border Grid.Column="2" Margin="8,0,0,0" FlowDirection="{DynamicResource AppFlowDirection}" Background="{DynamicResource ShellContentBackgroundBrush}" BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8" MinWidth="0">
-            <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <TextBlock x:Name="ReportsHeader" Text="FAVORITE REPORTS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="3,2,3,7" TextWrapping="Wrap"/>
-                <Grid Grid.Row="1">
-                    <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <ComboBox x:Name="ReportSlot1" Grid.Row="0" Grid.Column="0" Tag="0" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="0" Grid.Column="1" Tag="0" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot2" Grid.Row="1" Grid.Column="0" Tag="1" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="1" Grid.Column="1" Tag="1" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot3" Grid.Row="2" Grid.Column="0" Tag="2" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="2" Grid.Column="1" Tag="2" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot4" Grid.Row="3" Grid.Column="0" Tag="3" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="3" Grid.Column="1" Tag="3" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot5" Grid.Row="4" Grid.Column="0" Tag="4" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="4" Grid.Column="1" Tag="4" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot6" Grid.Row="5" Grid.Column="0" Tag="5" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="5" Grid.Column="1" Tag="5" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot7" Grid.Row="6" Grid.Column="0" Tag="6" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="6" Grid.Column="1" Tag="6" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                    <ComboBox x:Name="ReportSlot8" Grid.Row="7" Grid.Column="0" Tag="7" Margin="2,3" MinWidth="0" SelectionChanged="ReportSelectionChanged"/><Button Grid.Row="7" Grid.Column="1" Tag="7" Content="Open" Style="{DynamicResource VisuButtonStyle}" MinWidth="40" Margin="2,3" Padding="2,2" Click="OpenReportClick"/>
-                </Grid>
-            </Grid>
-        </Border>
         </Grid>
     </Grid>
 </UserControl>

@@ -516,3 +516,73 @@ UPDATE permissions SET group_code='HR',feature_code='PAYROLL',operation_code='BA
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'HR.PAYROLL.BANKFILE';
+-- @shoutech-migration 152_hr_employee_loans.sql 78FB4E220C31C9ACA822954F9E4FDF25105C61C63B536263E3C17FD99508F3EB 0D745712ECDF57F0495C69B904C207316BA755062F65803B73FACC5686DAA33C 0D745712ECDF57F0495C69B904C207316BA755062F65803B73FACC5686DAA33C 0D745712ECDF57F0495C69B904C207316BA755062F65803B73FACC5686DAA33C
+-- 152 - Employee loans / advances (stage 7, SQLite): the loans/EOS
+-- family's first document (docs/BUILD_HR_DESIGN.md section 2.6 gap).
+-- A loan disburses Dr receivable (default 1206 Advances and Imprests)
+-- / Cr cash-or-bank through GlPosting and recovers as an explicit
+-- LOAN_RECOVERY system deduction line on generated payslips.
+-- hr_loan_recoveries links each recovery to its run + payslip:
+-- Draft recoveries are plans (regeneration replaces them), Posted
+-- recoveries are money (they reduce the outstanding balance and a
+-- run reversal returns them to Draft). Permissions HR.LOAN.VIEW/EDIT
+-- seed like the 065/148 HR permissions (admin both, user/viewer view;
+-- disbursement posts GL so edit stays with the administrator role
+-- until a company grants it wider).
+CREATE TABLE IF NOT EXISTS hr_employee_loans (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    loan_no TEXT NOT NULL,
+    employee_id TEXT NOT NULL REFERENCES hr_employees(id),
+    kind TEXT NOT NULL DEFAULT 'Loan' CHECK (kind IN ('Loan','Advance')),
+    principal REAL NOT NULL CHECK (principal > 0),
+    installment_amount REAL NOT NULL CHECK (installment_amount > 0),
+    disbursement_date TEXT NOT NULL,
+    first_recovery_date TEXT NOT NULL,
+    receivable_account TEXT NOT NULL DEFAULT '1206',
+    payment_account TEXT NOT NULL DEFAULT '131',
+    currency_code TEXT NOT NULL DEFAULT 'SAR',
+    status TEXT NOT NULL DEFAULT 'Active'
+        CHECK (status IN ('Active','Settled','Cancelled')),
+    journal_entry_id TEXT,
+    journal_doc_no TEXT,
+    notes TEXT,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_by TEXT,
+    updated_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_employee_loans_company_no
+    ON hr_employee_loans(company_id, loan_no) WHERE is_deleted = 0;
+CREATE INDEX IF NOT EXISTS ix_hr_employee_loans_company_emp
+    ON hr_employee_loans(company_id, employee_id, status) WHERE is_deleted = 0;
+
+CREATE TABLE IF NOT EXISTS hr_loan_recoveries (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    loan_id TEXT NOT NULL REFERENCES hr_employee_loans(id),
+    run_id TEXT NOT NULL REFERENCES hr_payroll_runs(id),
+    payslip_id TEXT NOT NULL REFERENCES hr_payslips(id),
+    amount REAL NOT NULL CHECK (amount > 0),
+    status TEXT NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft','Posted')),
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_by TEXT,
+    updated_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_loan_recoveries_loan_run
+    ON hr_loan_recoveries(loan_id, run_id);
+CREATE INDEX IF NOT EXISTS ix_hr_loan_recoveries_company_run
+    ON hr_loan_recoveries(company_id, run_id, status);
+
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LOAN.VIEW','HR Loans - View','HR','LOAN','VIEW','HR Loans - View','HR Loans - View','View employee loans and advances (stage 7)',384,0);
+UPDATE permissions SET group_code='HR',feature_code='LOAN',operation_code='VIEW',name_ar='HR Loans - View',name_en='HR Loans - View',display_order=384,is_sensitive=0 WHERE permission_code='HR.LOAN.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('HR.LOAN.EDIT','HR Loans - Edit','HR','LOAN','EDIT','HR Loans - Edit','HR Loans - Edit','Disburse and cancel employee loans and advances (stage 7)',385,1);
+UPDATE permissions SET group_code='HR',feature_code='LOAN',operation_code='EDIT',name_ar='HR Loans - Edit',name_en='HR Loans - Edit',display_order=385,is_sensitive=1 WHERE permission_code='HR.LOAN.EDIT';
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('HR.LOAN.VIEW','HR.LOAN.EDIT');
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'HR.LOAN.VIEW';

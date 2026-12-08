@@ -4171,91 +4171,29 @@ public static class InvRepo
         // header goods account as the fallback behind each material's
         // own account. Unresolved legacy free text keeps the previous
         // constant behavior, so old documents post exactly as before.
-        string? ResolveHeaderAccount(string? text)
-        {
-            if (string.IsNullOrWhiteSpace(text))
-                return null;
-            var needle = text.Trim();
-            var separatorIndex = needle.IndexOf(" - ", StringComparison.Ordinal);
-            var isLegacyCashLabel = string.Equals(needle, "Cash Account", StringComparison.OrdinalIgnoreCase);
-            var isLegacyBankLabel = string.Equals(needle, "Bank Account", StringComparison.OrdinalIgnoreCase);
-            var displayCode = isLegacyCashLabel ? "131"
-                : isLegacyBankLabel ? "132"
-                : separatorIndex >= 0 ? needle[..separatorIndex].Trim() : needle;
-            var postable = DatabaseRuntime.IsPostgreSql() ? "is_postable = TRUE" : "is_postable = 1";
-            var active = DatabaseRuntime.IsPostgreSql() ? "is_active = TRUE" : "is_active = 1";
-            var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
-            var candidates = new List<(string Code, string Name, string NameAr)>();
-            using var cmd = connection.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = $"""
-                SELECT account_code, account_name, COALESCE(name_ar, '')
-                FROM chart_of_accounts
-                WHERE CAST(company_id AS TEXT) = $company AND {postable} AND {active} AND {notDeleted}
-                ORDER BY account_code;
-                """;
-            var companyParam = cmd.CreateParameter();
-            companyParam.ParameterName = "$company";
-            companyParam.Value = companyGuid.ToString("D");
-            cmd.Parameters.Add(companyParam);
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                candidates.Add((
-                    Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
-                    Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
-                    Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty));
-            }
-            var exactByDisplayCode = candidates.Where(a =>
-                string.Equals(a.Code, displayCode, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (exactByDisplayCode.Count == 1)
-                return exactByDisplayCode[0].Code;
-            if (exactByDisplayCode.Count > 1)
-                return null;
-
-            if ((isLegacyCashLabel || isLegacyBankLabel) && exactByDisplayCode.Count == 0)
-            {
-                var term = isLegacyCashLabel ? "cash" : "bank";
-                var arabicTerms = isLegacyCashLabel
-                    ? new[] { "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629" }
-                    : new[] { "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641" };
-                var legacyMatches = candidates.Where(a =>
-                    a.NameAr.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    a.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    arabicTerms.Any(arabicTerm =>
-                        a.NameAr.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase) ||
-                        a.Name.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase))).ToList();
-                if (legacyMatches.Count == 1)
-                    return legacyMatches[0].Code;
-                return null;
-            }
-
-            var exact = candidates.Where(a =>
-                string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(a.Name, needle, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(a.NameAr, needle, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (exact.Count == 1)
-                return exact[0].Code;
-            if (exact.Count > 1)
-                return null;
-            var partial = candidates.Where(a =>
-                a.Code.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
-                a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
-                a.NameAr.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
-            return partial.Count == 1 ? partial[0].Code : null;
-        }
         var usesHeaderSettlement = doc.PaymentMethod == InvPaymentMethod.Cash ||
             doc.PaymentMethod == InvPaymentMethod.Checks;
         var headerSettleAccount = usesHeaderSettlement
-            ? ResolveHeaderAccount(doc.PartyAccountName)
+            ? GlPosting.ResolveHeaderAccount(connection, tx, provider, companyGuid, doc.PartyAccountName)
             : null;
-        var headerGoodsAccount = ResolveHeaderAccount(doc.GoodsAccountName);
+        var headerGoodsAccount = GlPosting.ResolveHeaderAccount(
+            connection, tx, provider, companyGuid, doc.GoodsAccountName);
         // Cash and cheque documents carry a chart account in this field;
         // credit documents carry the selected party name instead.
         if (usesHeaderSettlement && !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
         if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null)
             throw new InvalidOperationException($"The goods account '{doc.GoodsAccountName.Trim()}' does not match exactly one postable chart account.");
+
+        // Stage 2: the unpaid remainder of a sales invoice / return
+        // rides on the customer's own settlement account when their card
+        // configures one (parties.gl_account_code), else the 1201
+        // control account; a configured but non-postable account refuses
+        // with SAL-7031. POS tender legs keep the control account (the
+        // tender record's own GL fallback), so POS is untouched here.
+        var customerAccount = doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn
+            ? GlPosting.ResolveCustomerAccount(connection, tx, provider, companyGuid, Company, doc.PartyId, doc.PartyCode)
+            : GlAccounts.Receivable;
 
         // Settlement account for any amount paid at the document: cash
         // box for cash, bank for checks/card; a credit document is never
@@ -4312,9 +4250,9 @@ public static class InvRepo
                 else if (doc.Kind == InvDocKind.PosSale || paid > 0)
                 {
                     Add(settleAccount, paid, 0);
-                    Add(GlAccounts.Receivable, grand - paid, 0);
+                    Add(doc.Kind == InvDocKind.PosSale ? GlAccounts.Receivable : customerAccount, grand - paid, 0);
                 }
-                else Add(GlAccounts.Receivable, grand, 0);
+                else Add(customerAccount, grand, 0);
                 for (var i = 0; i < doc.Lines.Count; i++)
                     Add(CodeOr(infos[i].AccSales, headerGoodsAccount ?? GlAccounts.SalesRevenue), 0, leg[i], cc);
                 if (splitTax) foreach (var taxGroup in taxAccountGroups) Add(taxGroup.Account, 0, taxGroup.Amount);
@@ -4404,9 +4342,15 @@ public static class InvRepo
                 // the unpaid remainder to Receivable — so invoice + return
                 // net to zero on EVERY account, cash/bank included.
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
+                // POS returns carry their own tender legs (method
+                // accounts / cash-card split below) and need no
+                // header settlement account; only a plain collected
+                // return settling through the header does.
                 if (paid > 0m &&
                     (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
-                    headerSettleAccount is null)
+                    headerSettleAccount is null &&
+                    doc.PosTenderLegs is null &&
+                    !(doc.PosCashApplied is decimal && doc.PosCardApplied is decimal))
                     throw new InvalidOperationException("Select a valid cash or bank account from the chart of accounts before posting the refund.");
                 if (doc.PosTenderLegs is { } refundLegs)
                 {
@@ -4441,7 +4385,7 @@ public static class InvRepo
                 else
                 {
                     Add(settleAccount, 0, paid);
-                    Add(GlAccounts.Receivable, 0, grand - paid);
+                    Add(customerAccount, 0, grand - paid);
                 }
                 AddCogs(reverse: true);
                 break;

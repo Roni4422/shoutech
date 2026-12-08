@@ -1412,3 +1412,62 @@ UPDATE permissions SET group_code='SALES',feature_code='RECURRING',operation_cod
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('SALES.RECURRING.VIEW','SALES.RECURRING.MANAGE');
+-- @shoutech-migration 153_crm_service_requests.sql 078C1B6941D66D8BF254A10706CE025E101F90194176BD525BF0ACA0DE93B3B7 217F593DEE65C30F56C443518E6CAD8BC74573566A4A332F0182A17FFDC4E27B 217F593DEE65C30F56C443518E6CAD8BC74573566A4A332F0182A17FFDC4E27B 217F593DEE65C30F56C443518E6CAD8BC74573566A4A332F0182A17FFDC4E27B
+-- 153 - CRM service requests (stage 8, SQLite): after-sales service
+-- register against customer/supplier parties, optionally linked to a
+-- warranty (swa_warranties, 105) and/or a contract (sct_contracts, 101).
+-- Each request keeps one linked follow-up in crm_activities through the
+-- new service_request_id column, so follow-up and service never drift.
+-- Permissions CRM.SERVICE.VIEW/EDIT seed like the CRM permissions
+-- (admin both, user/viewer view-only).
+CREATE TABLE IF NOT EXISTS crm_service_requests (
+    request_id TEXT NOT NULL PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    request_no TEXT NOT NULL,
+    party_id TEXT NOT NULL,
+    subject TEXT NOT NULL DEFAULT '',
+    description TEXT,
+    kind TEXT NOT NULL DEFAULT 'Support'
+        CHECK (kind IN ('Repair','Maintenance','Installation','Inspection','Support','Other')),
+    priority TEXT NOT NULL DEFAULT 'Normal'
+        CHECK (priority IN ('Low','Normal','High','Urgent')),
+    status TEXT NOT NULL DEFAULT 'Open'
+        CHECK (status IN ('Open','InProgress','WaitingCustomer','Resolved','Closed','Cancelled')),
+    contact_name TEXT,
+    contact_phone TEXT,
+    assigned_to TEXT,
+    opened_date TEXT NOT NULL,
+    due_date TEXT NOT NULL,
+    resolved_date TEXT,
+    resolution_notes TEXT,
+    warranty_id INTEGER,
+    contract_id TEXT,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT,
+    created_by TEXT,
+    updated_by TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_crm_service_requests_company_no
+    ON crm_service_requests(company_id, request_no) WHERE is_deleted = 0;
+CREATE INDEX IF NOT EXISTS ix_crm_service_requests_company_status_due
+    ON crm_service_requests(company_id, status, due_date) WHERE is_deleted = 0;
+CREATE INDEX IF NOT EXISTS ix_crm_service_requests_party
+    ON crm_service_requests(company_id, party_id) WHERE is_deleted = 0;
+
+-- @if-column-missing crm_activities.service_request_id
+ALTER TABLE crm_activities ADD COLUMN service_request_id TEXT;
+CREATE INDEX IF NOT EXISTS ix_crm_activities_service_request
+    ON crm_activities(company_id, service_request_id)
+    WHERE service_request_id IS NOT NULL AND is_deleted = 0;
+
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.SERVICE.VIEW','CRM Service Requests - View','CRM','SERVICE','VIEW','CRM Service Requests - View','CRM Service Requests - View','View CRM service requests and their follow-ups (stage 8)',386,0);
+UPDATE permissions SET group_code='CRM',feature_code='SERVICE',operation_code='VIEW',name_ar='CRM Service Requests - View',name_en='CRM Service Requests - View',display_order=386,is_sensitive=0 WHERE permission_code='CRM.SERVICE.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.SERVICE.EDIT','CRM Service Requests - Edit','CRM','SERVICE','EDIT','CRM Service Requests - Edit','CRM Service Requests - Edit','Create, update, resolve and delete CRM service requests (stage 8)',387,1);
+UPDATE permissions SET group_code='CRM',feature_code='SERVICE',operation_code='EDIT',name_ar='CRM Service Requests - Edit',name_en='CRM Service Requests - Edit',display_order=387,is_sensitive=1 WHERE permission_code='CRM.SERVICE.EDIT';
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('CRM.SERVICE.VIEW','CRM.SERVICE.EDIT');
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'CRM.SERVICE.VIEW';

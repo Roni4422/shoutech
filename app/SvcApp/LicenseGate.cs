@@ -10,9 +10,12 @@ namespace ShouTech.App.Services
     /// <summary>
     /// The startup/company license gate (owner directive
     /// 2026-12-02): a valid license proceeds silently, an active
-    /// trial proceeds, otherwise the unlicensed message offers
-    /// License or Continue to trial. An expired or tampered trial
-    /// offers License or Close with the data preserved. The gate
+    /// trial proceeds, otherwise the unlicensed message (neither
+    /// dongle nor license file found; trial of 15 days or 100
+    /// journal vouchers) offers Contact us first and Trial
+    /// second; Contact us opens the license window. An expired
+    /// or tampered trial offers Contact us or Close with the
+    /// data preserved. The gate
     /// never strands the user without a path.
     /// </summary>
     public static class LicenseGate
@@ -44,7 +47,7 @@ namespace ShouTech.App.Services
                     continue;
                 }
 
-                if (window.Choice == UnlicensedWin.GateChoice.License)
+                if (window.Choice == UnlicensedWin.GateChoice.ContactUs)
                 {
                     var licenseWin = new LicenseWin { Owner = owner };
                     licenseWin.ShowDialog();

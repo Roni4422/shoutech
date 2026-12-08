@@ -161,9 +161,12 @@ public static class GridSortBehavior
                 var converted = Convert.ChangeType(right, targetType, CultureInfo.InvariantCulture);
                 return comparable.CompareTo(converted);
             }
-            catch
+            catch (Exception ex)
             {
-                // Mixed or non-convertible values fall back to stable text comparison.
+                // Mixed or non-convertible values fall back to stable
+                // text comparison; the failure is catalog-reported.
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                    "GridSortBehavior.CompareValues");
             }
         }
 

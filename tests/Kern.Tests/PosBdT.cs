@@ -533,6 +533,44 @@ public class PosBuildTests
     }
 
     [Fact]
+    public async Task PaidIn_AddsToExpectedCash_ZSplitsMovements_InvalidKindRefused()
+    {
+        using var db = await SeededAsync();
+        var repo = new PosRepository("SQLite", db.ConnectionString);
+        var service = new PosService(repo);
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 200m, Actor);
+
+        var paidIn = await service.RecordSessionDrawerMovementAsync(CompanyCode, session.Id,
+            PosDrawerMovementKinds.In, 50m, "Float top-up", "TOP-1", Actor);
+        Assert.StartsWith("PIN-", paidIn.ExpenseNo);
+        Assert.Equal(PosDrawerMovementKinds.In, paidIn.MovementKind);
+        await service.RecordSessionExpenseAsync(CompanyCode, session.Id, 30m, "Cleaning supplies", null, Actor);
+
+        // Expected cash: 200 opening + 50 paid-in - 30 paid-out = 220.
+        var z = await service.GetZReportAsync(CompanyCode, session.Id);
+        Assert.Equal(1, z.PaidInsCount);
+        Assert.Equal(50m, z.PaidInsTotal);
+        Assert.Equal(1, z.PaidOutsCount);
+        Assert.Equal(30m, z.PaidOutsTotal);
+        Assert.Equal(220m, z.ExpectedCash);
+
+        var movements = await repo.GetSessionExpensesAsync(CompanyCode, session.Id);
+        Assert.Equal(2, movements.Count);
+        Assert.Contains(movements, m => m.MovementKind == PosDrawerMovementKinds.In && m.Amount == 50m);
+        Assert.Contains(movements, m => m.MovementKind == PosDrawerMovementKinds.Out && m.Amount == 30m);
+
+        var badKind = await Assert.ThrowsAsync<AppError>(() =>
+            service.RecordSessionDrawerMovementAsync(CompanyCode, session.Id, "SIDE", 5m, "x", null, Actor));
+        Assert.Equal(ErrorCodes.PosSessionStateInvalid, badKind.Code);
+
+        var closed = await service.CloseSessionAsync(CompanyCode, session.Id, countedCash: 220m, Actor);
+        Assert.Equal(0m, closed.Variance);
+        var afterClose = await Assert.ThrowsAsync<AppError>(() =>
+            service.RecordSessionDrawerMovementAsync(CompanyCode, session.Id, PosDrawerMovementKinds.In, 5m, "Late", null, Actor));
+        Assert.Equal(ErrorCodes.PosSessionStateInvalid, afterClose.Code);
+    }
+
+    [Fact]
     public async Task Exchange_PositiveNet_ReturnCreditCoversPart_CashSettlesDifference()
     {
         using var db = await SeededAsync();

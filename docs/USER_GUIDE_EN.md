@@ -636,3 +636,250 @@ The application links each returned line to its original supplier-invoice line, 
 - Use the application's authorized reversal, return, or credit-note workflow when available.
 - The current purchase invoice workflow does not yet enforce uniqueness of the supplier's external invoice number or attach the original supplier file. Retain those originals in the approved document-control process until that feature is delivered.
 - Press **F1** from a purchase window to open the relevant help topic when contextual help is enabled.
+
+# Complete operating reference
+
+This part of the guide describes every working area of ShouTech in
+ShouTech's own words. Press F1 inside any window and the guide opens
+at the matching topic. Use the search box above the section list to
+find a word anywhere in the guide. What you can open always depends
+on your permissions, the enabled modules, and the company you are
+signed in to.
+
+## 32. Sales cycle in detail
+
+The sales path runs from an offer to money in the bank, and each
+step keeps a link to the step before it so nothing is typed twice.
+
+### Quotations and sales orders
+- A quotation records what you offered, at what price, and until
+  when. It moves no stock and posts no accounting entry.
+- Converting a quotation creates a sales order carrying the same
+  customer, lines, prices, and discounts. The order reserves stock
+  when reservation is switched on, so promised goods are not sold
+  twice; free stock in shortage lists already excludes reservations.
+- Orders can be delivered in parts. Each delivery shows what
+  remains open, and the order closes when everything is delivered
+  or the remainder is cancelled by an authorized user.
+
+### Delivery, invoicing, and returns
+- A delivery note moves stock out of the chosen warehouse without
+  yet recording revenue. The sales invoice records revenue, tax
+  where the company's tax system applies, and the customer's debt.
+- One invoice window serves every invoice kind. The header holds
+  the date, the automatic number with its step arrows, the
+  customer, cash/credit/check payment choice, currency and its
+  equivalence, sales representative, warehouse, tax system, cost
+  center, account, statement, and goods account. Lines hold the
+  material, unit and its equivalent quantity, price, discounts, and
+  tax. Service and non-stock materials can be sold but never touch
+  warehouse quantities.
+- A sales return refers back to the original invoice lines, brings
+  stock back at the original cost basis, and reverses the matching
+  part of revenue and tax. Quantities above what remains returnable
+  are refused.
+- Receipts settle invoices through allocation: receiving money and
+  assigning it to invoices are two separate, auditable events.
+
+### Sales reports
+Sales by customer, by material group, by warehouse, by period,
+returns, exceptions, invoice aging, invoice profit, and item profit
+reports read only posted documents for the chosen company and
+period. Filter first, then print or export from the report window.
+
+## 33. Point of sale in detail
+
+- A terminal belongs to a warehouse and a cash drawer. Opening a
+  session records the starting float; only one session per terminal
+  should be open at a time.
+- The sales screen is built for speed: scan or type the material,
+  quantities and prices fill from the material card and price list,
+  held bills wait without blocking the queue, and payment can split
+  across cash, card, and check where enabled.
+- Drawer paid-ins and paid-outs record money that enters or leaves
+  the drawer outside a sale, each with its own number and reason,
+  so the expected cash stays explainable.
+- A POS return refers to the original receipt and settles back
+  through the same drawer rules; a return cannot settle more than
+  the original sale.
+- Closing produces the session (Z) report with sales, returns,
+  paid-ins/outs, expected cash, counted cash, and the variance.
+  Cash and performance reports summarize any chosen period.
+
+## 34. Manufacturing in detail
+
+- A bill of materials lists what one unit of a finished material
+  consumes, including scrap allowance. Work orders plan a quantity
+  against a BOM, issue materials from a warehouse, record stage
+  quantities as production advances, and receive finished goods.
+- Material issued by mistake returns through the material-return
+  document, re-entering stock at the original rate and batch or
+  serial identity, with its own accounting effect.
+- Finishing a work order values the received goods from the issued
+  material cost plus recorded conversion cost. Variance and cost
+  reports compare planned against actual consumption.
+
+## 35. Human resources and payroll in detail
+
+- Employee cards hold identity, department, designation, salary
+  structure, and bank details. Attendance and leave records feed
+  the payroll run; overlapping approved leave for one employee is
+  refused so days are never counted twice.
+- Payroll calculates earnings, deductions, and net pay from the
+  salary structure and attendance, produces a payslip per employee,
+  and posts one summarized accounting entry for the run.
+- Employee loans and advances disburse through accounting, then
+  recover in fixed instalments as a named payslip line until the
+  balance reaches zero. Reversing a disbursement restores the
+  balance exactly.
+
+## 36. Customers, follow-up, and service in detail
+
+- Leads record possible customers before they become parties;
+  duplicate detection warns before the same lead is entered twice.
+  Converting a lead creates or links the customer card and can open
+  an opportunity in the sales pipeline.
+- Opportunities move through configurable stages with expected
+  amount from their lines; funnel, forecast, and win-rate reports
+  summarize the pipeline. Activities are the follow-up diary:
+  calls, visits, and tasks with due dates and an overdue worklist.
+- Service requests register after-sales work against a customer or
+  supplier, with kind, priority, contact, assignee, due date, and
+  optional warranty or contract links. Resolving requires
+  resolution notes. Each request keeps a linked follow-up activity
+  that completes or cancels with the request, so the diary and the
+  service register never disagree.
+- Warranty registration ties a serial number to its sale; claims
+  record the decision, and a return claim links to an RMA that can
+  become a draft sales return. Sales contracts track agreed
+  quantities and fulfilment.
+
+## 37. Assets, projects, and budgets
+
+- Asset cards record purchase cost, useful life, and depreciation
+  method; depreciation runs post their accounting entry and the
+  asset register shows book value at any date.
+- Projects collect cost and revenue through cost centers and
+  project-linked documents; project reports compare budget against
+  actual. Budgets set expected amounts per account and period, and
+  the variance report shows where reality departed from plan.
+
+## 38. Reports in detail
+
+Every report window follows the same pattern: choose the company
+context you are already in, set the period and filters, refresh,
+then read the schedule. Schedules behave like a spreadsheet:
+sortable and resizable columns, range selection, copy and paste of
+blocks, fill-down, row numbers, and a totals row that always
+reflects the filtered rows.
+
+- Financial reports: trial balance, balance sheet, income
+  statement, cash flow, account statements and movement, cost
+  center trial and reports, closing accounts, exchange differences,
+  and the tax report. They read only real posted entries, so the
+  trial balance, balance sheet, and tax report agree with each
+  other for the same company and period.
+- Party reports: customer and supplier balances, statements,
+  aging, due documents, collections, and representative movement.
+- Material reports: stock balance, movement, batch and serial
+  movement, expiry, stagnant and most-active materials, negative
+  stock, shortage list on free stock, price history, and material
+  statistics.
+- Reversed documents net against their originals in every report,
+  so a corrected entry never double-counts.
+
+### Designing your own report
+The custom report designer lets an authorized user add, remove, and
+reorder columns, hide columns without deleting them, set widths and
+captions, and add formula columns whose value is calculated per row
+at display time, for example quantity multiplied by price, with
+functions such as rounding and conditional choice. A totals formula
+can summarize a column in the totals row. Header background, header
+text, and row banding colors, fonts, paper, margins, and
+orientation are part of the design and persist with it. Saving
+keeps the design for your company; exporting writes an encrypted
+design file that only the same report accepts back.
+
+## 39. Printing and print design in detail
+
+One print designer serves every printable window. Choose the
+target first: each sales, purchase, return, stock entry, and stock
+exit invoice kind, journal and cash vouchers, the cheque form, POS
+receipt, POS cash, performance and session reports, custom reports,
+and barcode labels each keep their own design.
+
+- Basic options come first: paper (A4, A5, A3, Letter, Legal,
+  custom size, 58 or 80 millimetre thermal roll, adhesive label
+  roll), width and height, four margins, landscape, scale, copies,
+  repeating header and footer, page numbers, thermal cut, and label
+  columns and gap.
+- From there the detailed surface opens for that target: invoice
+  bands and columns in the invoice designer, columns, formulas,
+  and colors in the report designer, label elements in the barcode
+  designer.
+- Every window's design exports to its own encrypted file type, and
+  importing refuses another window's file even if it was renamed,
+  because the file itself records which window it belongs to.
+- Print preview, the print dialog, PDF, and spreadsheet export all
+  use the saved design for that window, including thermal width and
+  copies for POS receipts and label columns for label rolls.
+- If printed output looks wrong, check the target you edited, the
+  paper actually loaded in the printer, and the scale before
+  changing the design itself.
+
+### Barcode and label design
+The barcode designer arranges material name, price, barcode, and
+other fields on the label, with size and position per element.
+Labels print across the roll columns set in the page setup.
+Generating barcodes for materials without one keeps codes unique
+within the company.
+
+## 40. Options, tools, and security in detail
+
+- Options govern behavior across all windows: numbering, posting
+  approvals, tax system choice, receipt text, defaults for
+  warehouse and currency, and similar company-wide switches. An
+  option that appears to do nothing should be reported, not worked
+  around.
+- Tools include data export and import with validation preview,
+  recalculating costs, reposting, period close and year rollover,
+  the recycle bin for deleted records, and the activity log that
+  records who did what.
+- Users sign in with their own password; permissions decide which
+  windows and actions each role may use. Hiding the username at
+  sign-in requires unique passwords, because the password alone
+  then identifies the user. The last-company option opens the
+  previous company directly when enabled.
+- Activation uses the license file or dongle for the device. When
+  neither is found the program offers its trial limits and a way to
+  contact the vendor; an activation file is accepted only when its
+  device information matches.
+
+## 41. Keyboard, schedules, and everyday habits
+
+- Enter moves across the editable cells of an entry schedule and
+  wraps to the next row; Shift+Enter moves back. In Arabic the
+  whole window mirrors right-to-left and movement mirrors with it.
+- Arrow keys adjust date fields by day, month, and year depending
+  on the part of the date you are editing. Invoice numbers step
+  with their arrow buttons and cannot be typed over.
+- F1 opens this guide at the current window's topic. F11 opens a
+  journal voucher and Ctrl+F11 the chart of accounts from most
+  windows.
+- Errors carry a catalog number and name. Quote that number when
+  asking for support; it identifies the exact situation.
+- Back up before period close, year rollover, bulk import, or any
+  recalculation, and keep backups away from the working database.
+
+## 42. Window index
+
+Use F1 inside a window for its topic. In short: company and sign-in
+windows choose where you work; cards maintain customers, suppliers,
+materials, accounts, warehouses, currencies, representatives, and
+cost centers; invoice, voucher, cheque, and journal windows record
+documents; order, quotation, delivery, receipt, and return windows
+run the sales and purchase paths; POS windows run the till;
+manufacturing, HR, CRM, asset, project, and budget windows run
+their cycles; report windows read posted data; the print, invoice,
+report, and barcode designers shape printed output; options, tools,
+users, backup, and license windows administer the program.

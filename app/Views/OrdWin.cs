@@ -1019,7 +1019,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
             else
             {
                 var result = await AppHost.Orders.ConvertToInvoiceAsync(
-                    Side, _docId.Value, DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+                    Side, _docId.Value, DateOnly.FromDateTime(DateTime.Today), CurrentUserId,
+                    AppHost.Permissions.Has);
                 invoiceDocNo = result.InvoiceDocNo;
             }
             _lblStatus.Text = $"{T(_kind == OrdKind.Purchase ? "OrderDoc.SupplierInvoiceCreated" : "OrderDoc.Converted")}: {invoiceDocNo}";

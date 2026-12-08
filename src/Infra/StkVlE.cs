@@ -438,6 +438,20 @@ public static class StockValuationEngine
         var isPg = prov == "PostgreSQL";
 
         var material = LoadMaterial(connection, transaction, isPg, company, request.MaterialId);
+        // Service-material rule (owner, 2026-11-17) at the ONE stock
+        // choke point: a service / non-stock material is sellable and
+        // purchasable but NEVER stock, on every path (invoices, POS,
+        // transfers, counts, manufacturing, quality, bin mirrors).
+        // Callers that legitimately skip such lines check stockable
+        // first; a movement that still reaches the engine is a defect
+        // and is refused with a cataloged error instead of creating
+        // stock. A legacy row typed Service with inconsistent flags
+        // is honored the same way.
+        if (!material.IsStocked || material.IsService
+            || string.Equals(material.ItemType, "Service", StringComparison.OrdinalIgnoreCase))
+            throw new AppError(ErrorCodes.ServiceMaterialNotStockable,
+                $"Material '{material.Code}' is a service / non-stock material and cannot move stock.",
+                material.Code);
         var method = ValuationMath.NormalizeMethod(material.CostMethod);
         var balance = LoadBalance(connection, transaction, isPg, company, request.WarehouseId, request.MaterialId);
 
@@ -655,7 +669,7 @@ public static class StockValuationEngine
     private sealed record MaterialInfo(
         string CompanyKey, string Code, string? CostMethod, decimal StandardCost,
         decimal LastPurchaseCost, decimal CardAvgCost, bool AllowNegative,
-        MaterialTracking Tracking, bool IsService, bool IsStocked);
+        MaterialTracking Tracking, bool IsService, bool IsStocked, string? ItemType = null);
 
     private static MaterialInfo LoadMaterial(
         DbConnection connection, DbTransaction transaction, bool isPg, string company, long materialId)
@@ -668,8 +682,8 @@ public static class StockValuationEngine
         foreach (var scoped in new[] { true, false })
         {
             using var cmd = CreateCommand(connection, transaction, scoped
-                ? $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked FROM materials WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
-                : $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked FROM materials WHERE material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
+                ? $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM materials WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
+                : $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM materials WHERE material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
             if (scoped) Add(cmd, "@c", company);
             Add(cmd, "@m", materialId);
             using var reader = cmd.ExecuteReader();
@@ -696,7 +710,8 @@ public static class StockValuationEngine
                     IsService: Flag(14),
                     // A legacy row with a NULL is_stocked is stocked
                     // (the column is NOT NULL DEFAULT 1 since 013).
-                    IsStocked: reader.IsDBNull(15) || Flag(15));
+                    IsStocked: reader.IsDBNull(15) || Flag(15),
+                    ItemType: ValuationText.ToText(reader.GetValue(16)));
             }
         }
         throw new AppError(ErrorCodes.StockValuationFailed,

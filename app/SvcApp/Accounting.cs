@@ -228,7 +228,7 @@ namespace ShouTech.App.Services
 ///     code -&gt; Guid through the companies row first (the same resolution
 ///     JournalRepository.ResolveCompanyIdAsync performs for JrnWin).
 ///   * Balances are NEVER stored: AccRec.Balance/Debit/Credit are computed
-///     at load from POSTED journal_entry_lines (status = 1). The old cached
+///     at load from POSTED journal_entry_lines (status 1 Posted + 2 Reversed original, netting the compensating reversal). The old cached
 ///     accounts.balance/debit/credit columns are gone (sweep defect C-2).
 ///   * Parent linkage is by parent_account_id (Guid FK), not by code text:
 ///     renaming a parent code can no longer orphan its children (C-6), and
@@ -382,10 +382,10 @@ internal static class AccRepo
         LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
         LEFT JOIN chart_of_accounts cl ON cl.account_id = a.closing_account_id
         LEFT JOIN (
-            SELECT l.account_id AS aid, SUM(l.debit) AS d, SUM(l.credit) AS cr
+            SELECT l.account_id AS aid, SUM(COALESCE(l.base_debit, l.debit)) AS d, SUM(COALESCE(l.base_credit, l.credit)) AS cr
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-            WHERE j.status = 1
+            WHERE j.status IN (1, 2)
             GROUP BY l.account_id
         ) bal ON bal.aid = a.account_id
         """ + Environment.NewLine;
@@ -895,10 +895,10 @@ internal static class AccRepo
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            SELECT COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0)
+            SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0)
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-            WHERE l.account_id = $id AND j.status = 1;
+            WHERE l.account_id = $id AND j.status IN (1, 2);
             """;
         Add(command, "$id", AccountValue(accountId));
         using var reader = command.ExecuteReader();

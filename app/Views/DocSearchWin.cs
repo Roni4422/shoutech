@@ -425,7 +425,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             var orderId = await AppHost.Orders.ConvertQuotationToOrderAsync(
-                row.DocId, DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+                row.DocId, DateOnly.FromDateTime(DateTime.Today), CurrentUserId,
+                AppHost.Permissions.Has);
             _lblStatus.Text = $"{T("DocSearch.ConvertedToOrder")}: {orderId}";
             await SearchAsync();
         }

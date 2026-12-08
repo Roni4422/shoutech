@@ -235,6 +235,18 @@ public sealed class OptWin : BaseWin
     private int _companySection = -1;
     private bool _companyLoaded;
 
+    // Sales approval toggles (Stage 2 sales): company policy flags
+    // sau_sales_settings.require_approval (via OrderService) and
+    // srt_return_settings.approval_required (via SrtRepo, preserving
+    // the loaded inspection threshold). Same loaded-flag discipline
+    // as the POS section; gated on SYS.SETTINGS.UPDATE.
+    private readonly CheckBox _chkSalesApproval = new();
+    private readonly CheckBox _chkReturnApproval = new();
+    private bool _approvalLoaded;
+    private bool _approvalCanManage;
+    private Guid _approvalCompanyId;
+    private decimal? _returnInspectionThreshold;
+
     private UsrPref _pref = UsrPref.Load();
 
     public OptWin()
@@ -410,6 +422,8 @@ public sealed class OptWin : BaseWin
         AddCheck(company, _chkGroupInvoices, "Options.GroupInvoicesByType");
         AddCheck(company, _chkRestorePriceUnit, "Options.RestorePriceOnUnitChange");
         AddCheck(company, _chkScalePriceUnit, "Options.ScalePriceOnUnitChange");
+        AddCheck(company, _chkSalesApproval, "Options.SalesApprovalRequired");
+        AddCheck(company, _chkReturnApproval, "Options.ReturnApprovalRequired");
 
         // ---- Session & startup --------------------------------------
         var session = BeginSection("Options.Session", "Options.ScopePersonal");
@@ -630,7 +644,10 @@ public sealed class OptWin : BaseWin
         if (index == _posSection)
             LoadPos();
         if (index == _companySection)
+        {
             LoadCompanyOptions();
+            LoadApproval();
+        }
     }
 
     private void LoadCompanyOptions()
@@ -696,6 +713,61 @@ public sealed class OptWin : BaseWin
             return false;
         }
         return true;
+    }
+
+    private async void LoadApproval()
+    {
+        if (_approvalLoaded) return;
+        try
+        {
+            _approvalCanManage = AppHost.Permissions.Has(PermCat.System.SettingsUpdate);
+            var orders = AppHost.Orders ?? throw new InvalidOperationException(T("Options.CompanySaveFailed"));
+            if (AppHost.JournalStore is null)
+                throw new InvalidOperationException(T("Options.CompanySaveFailed"));
+            _approvalCompanyId = await AppHost.JournalStore.ResolveCompanyIdAsync(CurrentCompanyCode);
+            _chkSalesApproval.IsChecked = await orders.IsSalesApprovalRequiredAsync(_approvalCompanyId);
+            var returnSettings = SrtRepo.GetSettings();
+            _chkReturnApproval.IsChecked = returnSettings.ApprovalRequired;
+            _returnInspectionThreshold = returnSettings.InspectionAmountThreshold;
+            _chkSalesApproval.IsEnabled = _approvalCanManage;
+            _chkReturnApproval.IsEnabled = _approvalCanManage;
+            _approvalLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.LoadApproval");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task<bool> SaveApprovalAsync()
+    {
+        if (!_approvalLoaded || !_approvalCanManage) return true;
+        try
+        {
+            var orders = AppHost.Orders ?? throw new InvalidOperationException(T("Options.CompanySaveFailed"));
+            var actor = AppState.CurrentUser?.Username ?? Environment.UserName;
+            await orders.SetSalesApprovalRequiredAsync(
+                _approvalCompanyId, _chkSalesApproval.IsChecked == true, actor);
+            // Preserve the inspection threshold: this window edits
+            // only the approval flag of the return settings row.
+            SrtRepo.SaveSettings(
+                new SrtRepo.SrtSettings(_chkReturnApproval.IsChecked == true, _returnInspectionThreshold),
+                actor);
+            return true;
+        }
+        catch (AppError ex)
+        {
+            AppHost.Errors.Report(ex.Code, ex, "OptWin.SaveApprovalAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SaveApprovalAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
     }
 
     private async void LoadPos()
@@ -1595,6 +1667,8 @@ public sealed class OptWin : BaseWin
         if (!SaveCompanyOptions())
             return;
         if (!await SavePosAsync())
+            return;
+        if (!await SaveApprovalAsync())
             return;
         _pref.PrintInvoiceCopies = Math.Clamp(invoiceCopies, 1, 9);
         _pref.PrintVoucherCopies = Math.Clamp(voucherCopies, 1, 9);

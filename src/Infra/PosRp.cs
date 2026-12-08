@@ -1230,9 +1230,11 @@ public sealed class PosRepository : IPosRepository
         // Paid-outs (migration 104): cash that left the drawer for
         // till expenses reduces the expectation exactly like a refund.
         var expenses = await ReadSessionExpensesAsync(connection, transaction, companyId, sessionId).ConfigureAwait(false);
-        z.PaidOutsCount = expenses.Count;
-        z.PaidOutsTotal = expenses.Sum(e => e.Amount);
-        z.ExpectedCash = PosTenderMath.ExpectedCash(session.OpeningCash, tenders, z.PaidOutsTotal);
+        z.PaidOutsCount = expenses.Count(e => e.MovementKind == PosDrawerMovementKinds.Out);
+        z.PaidOutsTotal = expenses.Where(e => e.MovementKind == PosDrawerMovementKinds.Out).Sum(e => e.Amount);
+        z.PaidInsCount = expenses.Count(e => e.MovementKind == PosDrawerMovementKinds.In);
+        z.PaidInsTotal = expenses.Where(e => e.MovementKind == PosDrawerMovementKinds.In).Sum(e => e.Amount);
+        z.ExpectedCash = PosTenderMath.ExpectedCash(session.OpeningCash, tenders, z.PaidOutsTotal, z.PaidInsTotal);
         z.Variance = session.CountedCash is decimal counted ? counted - z.ExpectedCash : null;
         return z;
     }
@@ -1257,11 +1259,17 @@ public sealed class PosRepository : IPosRepository
     // Session paid-outs (migration 104)
     // ==================================================================
 
-    public async Task<PosSessionExpense> RecordSessionExpenseAsync(string companyId, Guid sessionId, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
+    public Task<PosSessionExpense> RecordSessionExpenseAsync(string companyId, Guid sessionId, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
+        => RecordSessionDrawerMovementAsync(companyId, sessionId, PosDrawerMovementKinds.Out, amount, reason, referenceNo, userId, cancellationToken);
+
+    public async Task<PosSessionExpense> RecordSessionDrawerMovementAsync(string companyId, Guid sessionId, string movementKind, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
-        if (amount <= 0) throw new AppError(ErrorCodes.PosSessionStateInvalid, "A paid-out amount must be positive.");
-        if (string.IsNullOrWhiteSpace(reason)) throw new AppError(ErrorCodes.PosSessionStateInvalid, "A paid-out needs a reason.");
+        var kind = (movementKind ?? string.Empty).Trim().ToUpperInvariant();
+        if (!PosDrawerMovementKinds.IsValid(kind))
+            throw new AppError(ErrorCodes.PosSessionStateInvalid, $"Unknown drawer movement kind '{movementKind}'.", movementKind ?? string.Empty);
+        if (amount <= 0) throw new AppError(ErrorCodes.PosSessionStateInvalid, "A drawer movement amount must be positive.");
+        if (string.IsNullOrWhiteSpace(reason)) throw new AppError(ErrorCodes.PosSessionStateInvalid, "A drawer movement needs a reason.");
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -1272,15 +1280,17 @@ public sealed class PosRepository : IPosRepository
                 ("@company", companyId.Trim()), ("@id", FormatGuid(sessionId))).ConfigureAwait(false)
                 ?? throw new AppError(ErrorCodes.PosSessionStateInvalid, "The POS session was not found for this company.");
             if (!string.Equals(status, PosSessionStatuses.Open, StringComparison.Ordinal))
-                throw new AppError(ErrorCodes.PosSessionStateInvalid, "Paid-outs can only be recorded against an open session.", status);
+                throw new AppError(ErrorCodes.PosSessionStateInvalid, "Drawer movements can only be recorded against an open session.", status);
             var year = DateTime.Today.Year;
+            var prefix = kind == PosDrawerMovementKinds.In ? "PIN" : "EXP";
             var count = await CountAsync(connection, transaction,
                 "SELECT COUNT(*) FROM pos_session_expenses WHERE company_id = @company AND expense_no LIKE @pattern",
-                ("@company", companyId.Trim()), ("@pattern", $"EXP-{year}-%")).ConfigureAwait(false);
+                ("@company", companyId.Trim()), ("@pattern", $"{prefix}-{year}-%")).ConfigureAwait(false);
             var expense = new PosSessionExpense
             {
                 SessionId = sessionId,
-                ExpenseNo = $"EXP-{year}-{(count + 1).ToString("D4", CultureInfo.InvariantCulture)}",
+                ExpenseNo = $"{prefix}-{year}-{(count + 1).ToString("D4", CultureInfo.InvariantCulture)}",
+                MovementKind = kind,
                 Amount = amount,
                 Reason = reason.Trim(),
                 ReferenceNo = NullIfBlank(referenceNo),
@@ -1288,11 +1298,11 @@ public sealed class PosRepository : IPosRepository
             };
             await ExecAsync(connection, transaction, """
                 INSERT INTO pos_session_expenses
-                    (id, company_id, session_id, expense_no, amount, reason, reference_no, created_by)
-                VALUES (@id, @company, @session, @no, @amount, @reason, @ref, @user)
+                    (id, company_id, session_id, expense_no, movement_kind, amount, reason, reference_no, created_by)
+                VALUES (@id, @company, @session, @no, @kind, @amount, @reason, @ref, @user)
                 """,
                 ("@id", (object)FormatGuid(expense.Id)), ("@company", companyId.Trim()),
-                ("@session", FormatGuid(sessionId)), ("@no", expense.ExpenseNo),
+                ("@session", FormatGuid(sessionId)), ("@no", expense.ExpenseNo), ("@kind", kind),
                 ("@amount", expense.Amount), ("@reason", expense.Reason),
                 ("@ref", (object?)expense.ReferenceNo ?? DBNull.Value), ("@user", userId)).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -1312,7 +1322,7 @@ public sealed class PosRepository : IPosRepository
     private async Task<List<PosSessionExpense>> ReadSessionExpensesAsync(DbConnection connection, DbTransaction? transaction, string companyId, Guid sessionId)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT id, session_id, expense_no, amount, reason, reference_no, created_by, CAST(created_at AS TEXT)
+            SELECT id, session_id, expense_no, amount, reason, reference_no, created_by, CAST(created_at AS TEXT), movement_kind
             FROM pos_session_expenses
             WHERE company_id = @company AND session_id = @session AND {NotDeleted}
             ORDER BY created_at, expense_no
@@ -1327,7 +1337,8 @@ public sealed class PosRepository : IPosRepository
                 Id = ReadGuid(reader, 0), SessionId = ReadGuid(reader, 1),
                 ExpenseNo = ReadString(reader, 2) ?? string.Empty, Amount = ReadDecimal(reader, 3),
                 Reason = ReadString(reader, 4) ?? string.Empty, ReferenceNo = ReadString(reader, 5),
-                CreatedBy = ReadString(reader, 6), CreatedAt = ReadString(reader, 7)
+                CreatedBy = ReadString(reader, 6), CreatedAt = ReadString(reader, 7),
+                MovementKind = ReadString(reader, 8) ?? PosDrawerMovementKinds.Out
             });
         return result;
     }
@@ -1415,6 +1426,11 @@ public sealed class PosRepository : IPosRepository
                    - COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN d.discount_amount ELSE 0 END), 0),
                    COALESCE((SELECT SUM(e.amount) FROM pos_session_expenses e
                              WHERE e.company_id = @company AND e.session_id = s.id AND e.{NotDeleted}
+                               AND e.movement_kind = 'OUT'
+                               AND {expenseDate} >= @efrom AND {expenseDate} <= @eto), 0),
+                   COALESCE((SELECT SUM(e.amount) FROM pos_session_expenses e
+                             WHERE e.company_id = @company AND e.session_id = s.id AND e.{NotDeleted}
+                               AND e.movement_kind = 'IN'
                                AND {expenseDate} >= @efrom AND {expenseDate} <= @eto), 0)
             FROM pos_sessions s
             JOIN sales_documents d ON d.company_id = @company AND d.pos_session_id = s.id
@@ -1426,7 +1442,8 @@ public sealed class PosRepository : IPosRepository
             GROUP BY s.id, s.terminal_code, s.cashier
             UNION ALL
             SELECT s.terminal_code, s.cashier, 0, 0, 0, 0, 0,
-                   COALESCE(SUM(e.amount), 0)
+                   COALESCE(SUM(CASE WHEN e.movement_kind = 'OUT' THEN e.amount ELSE 0 END), 0),
+                   COALESCE(SUM(CASE WHEN e.movement_kind = 'IN' THEN e.amount ELSE 0 END), 0)
             FROM pos_sessions s
             JOIN pos_session_expenses e ON e.company_id = @company AND e.session_id = s.id AND e.{NotDeleted}
             WHERE s.company_id = @company AND s.{NotDeleted}
@@ -1466,6 +1483,7 @@ public sealed class PosRepository : IPosRepository
             row.ReturnsTotal += ReadDecimal(reader, 5);
             row.DiscountsGiven += ReadDecimal(reader, 6);
             row.PaidOuts += ReadDecimal(reader, 7);
+            row.PaidIns += ReadDecimal(reader, 8);
         }
         return byKey.Values.OrderBy(r => r.TerminalCode).ThenBy(r => r.Cashier).ToList();
     }

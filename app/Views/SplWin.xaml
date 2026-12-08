@@ -6,18 +6,16 @@
         Width="{StaticResource StartupSplashWindowWidth}"
         Height="{StaticResource StartupSplashWindowHeight}"
         WindowStartupLocation="CenterScreen"
-        WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent"
+        WindowStyle="SingleBorderWindow"
+        Background="{DynamicResource BackgroundBrush}"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Topmost="True"
         FontFamily="{DynamicResource ApplicationFontFamily}"
         FlowDirection="{DynamicResource AppFlowDirection}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
-    <Border CornerRadius="8"
+    <Border CornerRadius="0"
             ClipToBounds="True">
         <Border.Background>
             <ImageBrush ImageSource="pack://application:,,,/Resources/Ico/spl.png"

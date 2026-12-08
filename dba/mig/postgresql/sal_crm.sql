@@ -1100,3 +1100,57 @@ INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('SALES.RECURRING.VIEW','SALES.RECURRING.MANAGE') ON CONFLICT DO NOTHING;
+-- @shoutech-migration 153_crm_service_requests.sql 5B1B83A884B016BD8C8BE82019288CBCD68E1D3418754601EDC9E97ED6250F00 268E075A2183D572DEAA64E3E5A51A8A1D3CB4CF13B91179C880E46103DC303A 268E075A2183D572DEAA64E3E5A51A8A1D3CB4CF13B91179C880E46103DC303A 268E075A2183D572DEAA64E3E5A51A8A1D3CB4CF13B91179C880E46103DC303A
+-- 153 - CRM service requests (stage 8, PostgreSQL): counterpart of the
+-- SQLite file. uuid ids, BOOLEAN flags, TIMESTAMPTZ audit stamps; same
+-- table, checks, follow-up link column and permission seeds.
+CREATE TABLE IF NOT EXISTS crm_service_requests (
+    request_id uuid NOT NULL PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    request_no TEXT NOT NULL,
+    party_id uuid NOT NULL,
+    subject TEXT NOT NULL DEFAULT '',
+    description TEXT,
+    kind TEXT NOT NULL DEFAULT 'Support'
+        CHECK (kind IN ('Repair','Maintenance','Installation','Inspection','Support','Other')),
+    priority TEXT NOT NULL DEFAULT 'Normal'
+        CHECK (priority IN ('Low','Normal','High','Urgent')),
+    status TEXT NOT NULL DEFAULT 'Open'
+        CHECK (status IN ('Open','InProgress','WaitingCustomer','Resolved','Closed','Cancelled')),
+    contact_name TEXT,
+    contact_phone TEXT,
+    assigned_to TEXT,
+    opened_date TEXT NOT NULL,
+    due_date TEXT NOT NULL,
+    resolved_date TEXT,
+    resolution_notes TEXT,
+    warranty_id BIGINT,
+    contract_id TEXT,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ,
+    created_by TEXT,
+    updated_by TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_crm_service_requests_company_no
+    ON crm_service_requests(company_id, request_no) WHERE is_deleted = FALSE;
+CREATE INDEX IF NOT EXISTS ix_crm_service_requests_company_status_due
+    ON crm_service_requests(company_id, status, due_date) WHERE is_deleted = FALSE;
+CREATE INDEX IF NOT EXISTS ix_crm_service_requests_party
+    ON crm_service_requests(company_id, party_id) WHERE is_deleted = FALSE;
+
+ALTER TABLE crm_activities ADD COLUMN IF NOT EXISTS service_request_id uuid;
+CREATE INDEX IF NOT EXISTS ix_crm_activities_service_request
+    ON crm_activities(company_id, service_request_id)
+    WHERE service_request_id IS NOT NULL AND is_deleted = FALSE;
+
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.SERVICE.VIEW','CRM Service Requests - View','CRM','SERVICE','VIEW','CRM Service Requests - View','CRM Service Requests - View','View CRM service requests and their follow-ups (stage 8)',386,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('CRM.SERVICE.EDIT','CRM Service Requests - Edit','CRM','SERVICE','EDIT','CRM Service Requests - Edit','CRM Service Requests - Edit','Create, update, resolve and delete CRM service requests (stage 8)',387,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code IN ('CRM.SERVICE.VIEW','CRM.SERVICE.EDIT')
+ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'CRM.SERVICE.VIEW'
+ON CONFLICT DO NOTHING;

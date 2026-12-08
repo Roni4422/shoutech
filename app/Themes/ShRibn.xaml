@@ -18,7 +18,9 @@
         <Setter Property="Background" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="7,2"/>
+        <Setter Property="Margin" Value="0"/>
     </Style>
 
     <Style TargetType="{x:Type ribbon:RibbonGroup}">

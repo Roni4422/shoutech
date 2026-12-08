@@ -561,6 +561,12 @@
     "message": "Job card '{0}' cannot perform this action in status '{1}'.",
     "hint": "Follow the job-card sequence: Pending, In Progress, Completed."
   },
+  "MFG-1011": {
+    "code": "MFG-1011",
+    "name": "MfgReturnExceedsIssued",
+    "message": "Returning {1} of '{0}' would exceed the quantity issued to this order.",
+    "hint": "Return no more than the consumed quantity shown on the line."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",
@@ -644,6 +650,18 @@
     "name": "HrBankFileInvalid",
     "message": "The bank payment file cannot be created: {0}",
     "hint": "Post the payroll run first and make sure bank-paid employees have bank account details."
+  },
+  "HR-1015": {
+    "code": "HR-1015",
+    "name": "HrLoanInvalid",
+    "message": "The employee loan is invalid: {0}",
+    "hint": "Check the loan number, employee, amounts, dates and accounts; a loan with recoveries cannot be cancelled."
+  },
+  "HR-1016": {
+    "code": "HR-1016",
+    "name": "HrLeaveOverlap",
+    "message": "Employee '{0}' already has approved leave overlapping this period.",
+    "hint": "Cancel or move one of the overlapping leave applications first."
   },
   "POS-1001": {
     "code": "POS-1001",
@@ -764,6 +782,12 @@
     "name": "CrmOpportunityItemInvalid",
     "message": "Opportunity item '{0}' must have a quantity greater than zero and a non-negative price.",
     "hint": "Correct the item quantity and price, then save again."
+  },
+  "CRM-9009": {
+    "code": "CRM-9009",
+    "name": "CrmServiceRequestInvalid",
+    "message": "Service request '{0}' is invalid.",
+    "hint": "Check the party, dates, links and status, then save again."
   },
   "SAL-7001": {
     "code": "SAL-7001",
@@ -922,6 +946,12 @@
     "name": "StockReservedByOrder",
     "message": "The stock for '{0}' is reserved for sales orders and cannot be issued here.",
     "hint": "Issue only the unreserved quantity, or deliver against the reserving sales order."
+  },
+  "SAL-7031": {
+    "code": "SAL-7031",
+    "name": "CustomerSettlementAccountInvalid",
+    "message": "The customer's settlement account '{0}' is not a postable chart account. Fix the account on the customer card before posting.",
+    "hint": "Set a postable GL account on the customer card, or clear it to use the receivables control account."
   },
   "PUR-1001": {
     "code": "PUR-1001",
@@ -1307,6 +1337,12 @@
     "message": "A material with this name already exists.",
     "hint": "Use a different material name or open the existing material."
   },
+  "INV-6020": {
+    "code": "INV-6020",
+    "name": "ServiceMaterialNotStockable",
+    "message": "A service / non-stock material cannot move stock.",
+    "hint": "Remove the material from the stock document, or change its card to a stocked material."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",
@@ -1358,7 +1394,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "The 15-day trial has ended.",
+    "message": "The trial has ended (15 days or 100 journal vouchers).",
     "hint": "Your data is preserved. Activate a license to continue working."
   },
   "LIC-8011": {

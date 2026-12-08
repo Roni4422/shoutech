@@ -393,9 +393,9 @@ namespace Kern.Tests
                 await service.PostAsync(orderId, "chain-test");
 
                 var (deliveryId, _) = await orderService.CreateSalesDeliveryAsync(
-                    orderId, new DateOnly(2026, 10, 21), "chain-test",
+                    orderId, new DateOnly(2026, 10, 21), "chain-test", _ => true,
                     new Dictionary<int, decimal> { [1] = 5m });
-                await orderService.PostSalesDeliveryAsync(deliveryId, "chain-test");
+                await orderService.PostSalesDeliveryAsync(deliveryId, "chain-test", _ => true);
 
                 var afterDelivery = await repository.FindSalesByIdAsync(orderId);
                 Assert.NotNull(afterDelivery);
@@ -404,8 +404,8 @@ namespace Kern.Tests
                 Assert.Equal(SalesChainDerivedStatus.ToDeliverAndBill, afterDelivery.DerivedStatus);
 
                 var (invoiceId, _) = await orderService.CreateSalesInvoiceFromDeliveryAsync(
-                    deliveryId, new DateOnly(2026, 10, 22), "chain-test");
-                await orderService.PostSalesChainDocumentAsync(invoiceId, "chain-test");
+                    deliveryId, new DateOnly(2026, 10, 22), "chain-test", _ => true);
+                await orderService.PostSalesChainDocumentAsync(invoiceId, "chain-test", _ => true);
 
                 var afterInvoice = await repository.FindSalesByIdAsync(orderId);
                 Assert.NotNull(afterInvoice);
@@ -420,8 +420,8 @@ namespace Kern.Tests
                 Assert.Equal(SalesChainDerivedStatus.ToDeliverAndBill, progress.DerivedStatus);
 
                 var (secondDeliveryId, _) = await orderService.CreateSalesDeliveryAsync(
-                    orderId, new DateOnly(2026, 10, 23), "chain-test");
-                await orderService.PostSalesDeliveryAsync(secondDeliveryId, "chain-test");
+                    orderId, new DateOnly(2026, 10, 23), "chain-test", _ => true);
+                await orderService.PostSalesDeliveryAsync(secondDeliveryId, "chain-test", _ => true);
 
                 // Fully delivered, half billed: the derived status flips
                 // to To Bill, driven by the stored columns.
@@ -432,8 +432,8 @@ namespace Kern.Tests
                 Assert.Equal(SalesChainDerivedStatus.ToBill, afterSecondDelivery.DerivedStatus);
 
                 var (secondInvoiceId, _) = await orderService.CreateSalesInvoiceFromDeliveryAsync(
-                    secondDeliveryId, new DateOnly(2026, 10, 24), "chain-test");
-                await orderService.PostSalesChainDocumentAsync(secondInvoiceId, "chain-test");
+                    secondDeliveryId, new DateOnly(2026, 10, 24), "chain-test", _ => true);
+                await orderService.PostSalesChainDocumentAsync(secondInvoiceId, "chain-test", _ => true);
 
                 var completed = await repository.FindSalesByIdAsync(orderId);
                 Assert.NotNull(completed);
@@ -481,7 +481,7 @@ namespace Kern.Tests
 
                 // Converting the expired quotation is blocked with SAL-7008.
                 var expiredError = await Assert.ThrowsAsync<AppError>(() =>
-                    orderService.ConvertQuotationToOrderAsync(expiredId, today, "chain-test"));
+                    orderService.ConvertQuotationToOrderAsync(expiredId, today, "chain-test", _ => true));
                 Assert.Equal(ErrorCodes.QuotationExpired, expiredError.Code);
 
                 // Expiry is a quotation-only transition.
@@ -514,7 +514,7 @@ namespace Kern.Tests
 
                 await orderService.ConvertToInvoiceAsync(
                     global::ShouTech.Domain.Interfaces.CommercialDocSide.Sales,
-                    orderId, new DateOnly(2026, 10, 25), "chain-test");
+                    orderId, new DateOnly(2026, 10, 25), "chain-test", _ => true);
 
                 var order = await repository.FindSalesByIdAsync(orderId);
                 Assert.NotNull(order);

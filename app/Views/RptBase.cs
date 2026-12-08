@@ -76,6 +76,20 @@ public abstract class RptBase : BaseWin
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
         => Array.Empty<KeyValuePair<string, string>>();
 
+    // Sales filters (S2-R1): choices come from the company masters
+    // through RptQuery by default; a window may override.
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCustomerChoices()
+        => RptQuery.CustomerChoices();
+
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadRepChoices()
+        => RptQuery.RepChoices();
+
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCostCenterChoices()
+        => RptQuery.CostCenterChoices();
+
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCurrencyChoices()
+        => RptQuery.CurrencyChoices();
+
     protected RptBase()
     {
         Width = 1040;
@@ -236,6 +250,10 @@ public abstract class RptBase : BaseWin
                 RptFltKind.Choice => BuildCombo(flt.Choices, localizeItems: true),
                 RptFltKind.Warehouse => BuildCombo(LoadWarehouseChoices()),
                 RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
+                RptFltKind.Customer => BuildCombo(LoadCustomerChoices()),
+                RptFltKind.Rep => BuildCombo(LoadRepChoices()),
+                RptFltKind.CostCenter => BuildCombo(LoadCostCenterChoices()),
+                RptFltKind.Currency => BuildCombo(LoadCurrencyChoices()),
                 RptFltKind.Material => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.MaterialFilterHint") },
                 _ => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort }
             };

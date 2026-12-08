@@ -69,6 +69,12 @@ public static class UiScaleSvc
         {
             var sizes = preferences.FontSizes ?? new UiFontSizes();
             var global = UiScaleMetrics.ClampFont(preferences.FontSize);
+            // Stage 11: startup dialogs (company/login/language) stay
+            // compact Al-Ameen-like at the 11pt base scale so fields
+            // and buttons are fully visible on small screens/scaling;
+            // a larger Options font still governs working windows.
+            if (window.GetType().Name is "ComWin" or "LogWin" or "Lang")
+                global = Math.Min(global, 11);
             window.FontSize = global;
             if (!string.IsNullOrWhiteSpace(preferences.FontFamily))
                 window.FontFamily = new FontFamily(preferences.FontFamily);
@@ -247,6 +253,11 @@ public static class UiScaleSvc
                 textBlock.FontSize = sizes.GetValue(UiFontScope.StatusBar, global);
                 return;
             }
+            // Display text (flip-clock digits, splash/heading numerals)
+            // keeps its designed size: flattening it to the body font
+            // made the MWin clock weak and clipped (Stage 11 defect).
+            if (textBlock.FontSize >= 18 && textBlock.FontSize > global)
+                return;
             if (textBlock.Name.Contains("Title", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(textBlock.Tag as string, "WindowTitle", StringComparison.Ordinal))
             {

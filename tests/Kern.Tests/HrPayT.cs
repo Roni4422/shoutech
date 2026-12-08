@@ -372,6 +372,72 @@ public class HrPayrollTests
             + GlNet(db, "PAYROLL-PAY", run.Id, "2204", includeReversed: true, sourceIdSuffix: "-PAY"));
     }
 
+    [Fact]
+    public async Task Loan_DisbursesRecoversSettles_AndOverlapLeaveRefused()
+    {
+        using var db = await SeededAsync();
+        var repo = new HrRepository("SQLite", db.ConnectionString);
+        var employee = FullEmployee("E-001", null, null);
+        await repo.SaveEmployeeAsync(Company, employee, Actor);
+
+        var loan = new HrEmployeeLoan
+        {
+            LoanNo = "LN-1", EmployeeId = employee.Id, Kind = HrLoanKinds.Advance,
+            Principal = 500m, InstallmentAmount = 200m,
+            DisbursementDate = "2026-02-15", FirstRecoveryDate = "2026-03-01",
+            ReceivableAccount = "1206", PaymentAccount = "131", CurrencyCode = "SAR"
+        };
+        await repo.CreateLoanAsync(Company, loan, Actor);
+        Assert.Equal(500m, GlNet(db, "HR-LOAN", loan.Id, "1206"));
+        Assert.Equal(-500m, GlNet(db, "HR-LOAN", loan.Id, "131"));
+
+        // Base 1000, no structure: March net = 1000 - 200 recovery.
+        var march = await repo.GenerateRunAsync(Company, 2026, 3, Actor);
+        Assert.Equal(800m, march.Payslips.Single().NetPay);
+        Assert.Single(march.Payslips.Single().Lines,
+            l => l.ComponentCode == PayrollCalculator.LoanRecoveryComponentCode && l.IsSystem);
+        var regenerated = await repo.GenerateRunAsync(Company, 2026, 3, Actor);
+        Assert.Equal(800m, regenerated.Payslips.Single().NetPay);
+
+        await repo.PostRunAsync(Company, regenerated.Id, Actor);
+        var afterMarch = Assert.Single(await repo.GetLoansAsync(Company));
+        Assert.Equal(200m, afterMarch.RecoveredAmount);
+        Assert.Equal(-200m, GlNet(db, "PAYROLL", regenerated.Id, "1206"));
+
+        await repo.ReverseRunAsync(Company, regenerated.Id, Actor);
+        Assert.Equal(0m, Assert.Single(await repo.GetLoansAsync(Company)).RecoveredAmount);
+        await repo.PostRunAsync(Company, regenerated.Id, Actor);
+
+        var april = await repo.GenerateRunAsync(Company, 2026, 4, Actor);
+        await repo.PostRunAsync(Company, april.Id, Actor);
+        var may = await repo.GenerateRunAsync(Company, 2026, 5, Actor);
+        Assert.Equal(900m, may.Payslips.Single().NetPay); // final recovery capped at 100
+        await repo.PostRunAsync(Company, may.Id, Actor);
+        var settled = Assert.Single(await repo.GetLoansAsync(Company));
+        Assert.Equal(HrLoanStatuses.Settled, settled.Status);
+        Assert.Equal(500m, settled.RecoveredAmount);
+        var cancelError = await Assert.ThrowsAsync<AppError>(() => repo.CancelLoanAsync(Company, settled.Id, Actor));
+        Assert.Equal(ErrorCodes.HrLoanInvalid, cancelError.Code);
+
+        var unpaid = (await repo.GetLeaveTypesAsync(Company)).Single(t => t.Code == "UNPAID");
+        var first = new HrLeaveApplication
+        {
+            EmployeeId = employee.Id, LeaveTypeId = unpaid.Id,
+            FromDate = "2026-06-10", ToDate = "2026-06-11"
+        };
+        await repo.SaveLeaveApplicationAsync(Company, first, Actor);
+        await repo.ApproveLeaveAsync(Company, first.Id, allowOverride: true, Actor);
+        var second = new HrLeaveApplication
+        {
+            EmployeeId = employee.Id, LeaveTypeId = unpaid.Id,
+            FromDate = "2026-06-11", ToDate = "2026-06-12"
+        };
+        await repo.SaveLeaveApplicationAsync(Company, second, Actor);
+        var overlap = await Assert.ThrowsAsync<AppError>(
+            () => repo.ApproveLeaveAsync(Company, second.Id, allowOverride: true, Actor));
+        Assert.Equal(ErrorCodes.HrLeaveOverlap, overlap.Code);
+    }
+
     // ------------------------------------------------------------------
     // Fixtures + helpers
     // ------------------------------------------------------------------
@@ -465,7 +531,7 @@ public class HrPayrollTests
                 """);
         foreach (var (code, name, type) in new[]
         {
-            ("131", "Cash", "ASSET"), ("501", "Salaries and Wages", "EXPENSE"),
+            ("131", "Cash", "ASSET"), ("1206", "Advances and Imprests", "ASSET"), ("501", "Salaries and Wages", "EXPENSE"),
             ("2204", "Salaries and Wages Payable", "LIABILITY"), ("2211", "Payroll Taxes Payable", "LIABILITY")
         })
             Exec($"""

@@ -716,3 +716,29 @@ DROP TABLE mfg_production_events;
 ALTER TABLE mfg_production_events_new RENAME TO mfg_production_events;
 CREATE INDEX IF NOT EXISTS ix_mfg_production_events_order
     ON mfg_production_events(company_id, order_id, seq);
+-- @shoutech-migration 151_mfg_material_return.sql 4809E8515D3A626CA9D1157468FCE7B0004C502C6D4D43CA6A543D30CEF93F8A BA6F921020247CF0ADE094B05D5351BBB7F86406FADD0C10C377BDBDFF5C1D34 BA6F921020247CF0ADE094B05D5351BBB7F86406FADD0C10C377BDBDFF5C1D34 BA6F921020247CF0ADE094B05D5351BBB7F86406FADD0C10C377BDBDFF5C1D34
+-- 151 - Manufacturing material return (stage 6, SQLite): widen the
+-- production-event type CHECK for 'Return' events (de-issue of
+-- issued-but-unused raw material back to stock). SQLite cannot alter
+-- a CHECK in place, so the table is rebuilt exactly as migration 147
+-- did for 'Operation'; existing rows are copied unchanged.
+CREATE TABLE mfg_production_events_new (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    order_id TEXT NOT NULL REFERENCES mfg_orders(id),
+    event_type TEXT NOT NULL CHECK (event_type IN ('Confirm','Issue','Return','Finish','Close','Cancel','Operation')),
+    event_date TEXT NOT NULL,
+    seq INTEGER NOT NULL DEFAULT 0,
+    qty REAL NOT NULL DEFAULT 0,
+    amount REAL NOT NULL DEFAULT 0,
+    journal_doc_no TEXT,
+    notes TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+INSERT INTO mfg_production_events_new (id, company_id, order_id, event_type, event_date, seq, qty, amount, journal_doc_no, notes, created_by, created_at)
+    SELECT id, company_id, order_id, event_type, event_date, seq, qty, amount, journal_doc_no, notes, created_by, created_at FROM mfg_production_events;
+DROP TABLE mfg_production_events;
+ALTER TABLE mfg_production_events_new RENAME TO mfg_production_events;
+CREATE INDEX IF NOT EXISTS ix_mfg_production_events_order
+    ON mfg_production_events(company_id, order_id, seq);

@@ -8,7 +8,10 @@
 //   * tax report base totals == posted tax-account journal lines,
 //     every register row backed by a posted journal, and the invoice
 //     reversal nets the tax report to zero;
-//   * a tax snapshot with no posted journal behind it never appears.
+//   * a tax snapshot with no posted journal behind it never appears;
+//   * Stage 3: P&L/account statement/cash position/cost centers/chart
+//     balances/bank book lines/TB integrity all net a reversed pair
+//     (status 2 original + status 1 compensating reversal) to zero.
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using ShouTech.App;
@@ -148,6 +151,32 @@ Check("BS Feb balances: assets == liabilities + equity + earnings",
     assets == bs.Where(r => (string)r["Code"]! != "131").Sum(r => Dec(r["Amount"])));
 Check("BS Feb reconciles to TB closing (cash)",
     assets == Row(febTb, "131", "Balance"));
+
+// Stage 3 reversal-netting: every finance aggregate/listing must count
+// the reversed original (status 2) together with its compensating
+// reversal (status 1); counting status 1 alone showed the Feb sale as
+// -400 revenue and cash 350 instead of netting to zero / 750.
+var febPl = await RptQuery.IncomeStatementAsync(new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
+Check("P&L Feb reversed pair nets to zero (no revenue/expense rows)", febPl.Count == 0,
+    string.Join(",", febPl.Select(r => $"{r["Code"]}={Dec(r["Amount"])}")));
+var febStmt = await RptQuery.AccountStatementAsync("131", new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
+Check("Account statement Feb shows original + reversal netting to zero",
+    febStmt.Count == 2 && febStmt.Sum(r => Dec(r["Debit"]) - Dec(r["Credit"])) == 0m
+    && Dec(febStmt[0]["Opening"]) == 750m,
+    $"{febStmt.Count} rows");
+var cashPos = await RptQuery.CashPositionAsync(new DateTime(2026, 2, 28), CancellationToken.None);
+Check("Cash position Feb 750 (reversal nets)", Dec(cashPos.Single()["Balance"]) == 750m,
+    Dec(cashPos.Single()["Balance"]).ToString(CultureInfo.InvariantCulture));
+var ccFeb = await RptQuery.CostCenterReportAsync(new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
+Check("Cost-center report Feb nets to zero", ccFeb.Sum(r => Dec(r["Balance"])) == 0m
+    && ccFeb.Sum(r => Dec(r["Debit"])) == 800m);
+var bankLines = await new OperationsRepository("SQLite", cs).GetBankJournalLinesAsync(CompanyCode, "131");
+Check("Bank book lines include original + reversal (net 750)",
+    bankLines.Sum(r => r.Debit - r.Credit) == 750m && bankLines.Count == 4,
+    $"{bankLines.Count} lines net {bankLines.Sum(r => r.Debit - r.Credit)}");
+var integrity = await new OperationsRepository("SQLite", cs).GetTrialBalanceIntegrityAsync(CompanyCode);
+Check("TB integrity periods balance with reversal pair counted",
+    integrity.Periods.All(r => r.Debit == r.Credit) && integrity.UnbalancedEntries.Count == 0);
 
 // ------------------------------------------------------------- taxed invoice
 var doc = new InvDoc

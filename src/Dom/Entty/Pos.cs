@@ -446,16 +446,28 @@ public sealed class PosOriginalBill
     });
 }
 
-/// <summary>One cash paid-out recorded against an open session
-/// (migration 104): money that left the drawer for a till expense —
-/// it is NOT a tender and posts no GL of its own (sessions reconcile
-/// cash, they do not journal at close); it subtracts from the
-/// session's expected cash in the Z report and at close.</summary>
+/// <summary>Drawer movement kinds (migration 150): OUT is a paid-out
+/// (money leaves the drawer), IN is a paid-in (float top-up / cash
+/// added to the drawer during the session).</summary>
+public static class PosDrawerMovementKinds
+{
+    public const string In = "IN";
+    public const string Out = "OUT";
+    public static bool IsValid(string? kind) => kind is In or Out;
+}
+
+/// <summary>One drawer movement recorded against an open session
+/// (paid-out migration 104; paid-in migration 150): money that left
+/// (OUT) or entered (IN) the drawer — it is NOT a tender and posts
+/// no GL of its own (sessions reconcile cash, they do not journal
+/// at close); OUT subtracts from and IN adds to the session's
+/// expected cash in the Z report and at close.</summary>
 public sealed class PosSessionExpense
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid SessionId { get; set; }
     public string ExpenseNo { get; set; } = string.Empty;
+    public string MovementKind { get; set; } = PosDrawerMovementKinds.Out;
     public decimal Amount { get; set; }
     public string Reason { get; set; } = string.Empty;
     public string? ReferenceNo { get; set; }
@@ -486,6 +498,7 @@ public sealed class PosPerformanceRow
     public decimal ReturnsTotal { get; set; }
     public decimal DiscountsGiven { get; set; }
     public decimal PaidOuts { get; set; }
+    public decimal PaidIns { get; set; }
     public decimal NetSales => GrossSales - ReturnsTotal;
     public decimal AverageBasket => SalesCount == 0 ? 0m : decimal.Round(GrossSales / SalesCount, 2, MidpointRounding.AwayFromZero);
 }
@@ -527,7 +540,12 @@ public sealed class PosZReport
     /// from the drawer expectation.</summary>
     public int PaidOutsCount { get; set; }
     public decimal PaidOutsTotal { get; set; }
-    /// <summary>opening + cash sales − cash refunds − paid-outs.</summary>
+    /// <summary>Cash paid into the drawer during the session
+    /// (migration 150) — counts and total; the total is added to
+    /// the drawer expectation.</summary>
+    public int PaidInsCount { get; set; }
+    public decimal PaidInsTotal { get; set; }
+    /// <summary>opening + cash sales − cash refunds − paid-outs + paid-ins.</summary>
     public decimal ExpectedCash { get; set; }
     public decimal? CountedCash { get; set; }
     public decimal? Variance { get; set; }
@@ -631,6 +649,11 @@ public static class PosTenderMath
     /// the expectation exactly like a cash refund does.</summary>
     public static decimal ExpectedCash(decimal openingCash, IEnumerable<PosTender> sessionTenders, decimal paidOutsTotal)
         => ExpectedCash(openingCash, sessionTenders) - paidOutsTotal;
+
+    /// <summary>Expected drawer cash with both drawer movements
+    /// (migration 150): paid-outs leave, paid-ins enter.</summary>
+    public static decimal ExpectedCash(decimal openingCash, IEnumerable<PosTender> sessionTenders, decimal paidOutsTotal, decimal paidInsTotal)
+        => ExpectedCash(openingCash, sessionTenders, paidOutsTotal) + paidInsTotal;
 
     /// <summary>The net a POS exchange settles: positive when the new
     /// sale is worth more than the return (the customer pays the

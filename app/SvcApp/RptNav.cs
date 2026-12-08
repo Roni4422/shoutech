@@ -212,6 +212,8 @@ public static class RptNav
                 Show(new SalByCustWin(), owner); return true;
             case "Reports.SalesByWarehouse":
                 Show(new SalByWhWin(), owner); return true;
+            case "Reports.SalesByGroup":
+                OpenSalesByGroup(owner); return true;
             case "Reports.SalesReturns":
                 Show(new SalReturnsWin(), owner); return true;
             case "Reports.ContractFulfillment":
@@ -292,6 +294,7 @@ public static class RptNav
     public static void OpenHrLeave(Window? owner = null) => Show(new HrLeaveWin(), owner);
     public static void OpenHrStructures(Window? owner = null) => Show(new HrStructureWin(), owner);
     public static void OpenHrPayroll(Window? owner = null) => Show(new HrPayrollWin(), owner);
+    public static void OpenHrLoans(Window? owner = null) => Show(new HrLoanWin(), owner);
     public static void OpenSalesOrder(Window? owner = null) => Show(new OrdWin(OrdKind.Sales), owner);
     public static void OpenPurchaseOrder(Window? owner = null) => Show(new OrdWin(OrdKind.Purchase), owner);
     public static void OpenPurchaseMatchPolicy(Window? owner = null) => Show(new PurchaseMatchPolicyWin(), owner);
@@ -320,6 +323,20 @@ public static class RptNav
             return;
         }
         Show(new CrmFunnelWin(), owner);
+    }
+
+    // Sales by material group (S2-R1) gates on SALES.REPORTS.VIEW,
+    // checked here so a denied user never sees the window flash open.
+    public static void OpenSalesByGroup(Window? owner = null)
+    {
+        if (!AppHost.Permissions.Has(PermCat.Sales.ReportsView))
+        {
+            MessageBox.Show(owner,
+                AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
+                "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Show(new SalByGroupWin(), owner);
     }
 
     public static void OpenSalesChainExceptions(Window? owner = null)

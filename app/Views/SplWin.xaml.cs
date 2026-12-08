@@ -18,6 +18,7 @@ namespace ShouTech.App.Views
         public SplWin()
         {
             InitializeComponent();
+            VisuId.ApplyWindow(this);
             // SkipSplash: the startup pipeline still runs, the splash
             // window itself is not shown.
             if (UsrPref.Load().SkipSplash)

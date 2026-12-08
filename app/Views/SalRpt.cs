@@ -26,6 +26,34 @@ internal static class SalRptUtil
         => (filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)),
             filters.GetDateOr("To", DateTime.Today));
 
+    // Sales filters (S2-R1): customer / rep / cost center / currency
+    // choice combos over the company masters; empty = all. No
+    // project filter: sales_documents has no project column.
+    public static RptFlt[] SalesFilters() => new RptFlt[]
+    {
+        new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
+        new() { Key = "Rep", LabelTextKey = "Reports.Filter.Rep", Kind = RptFltKind.Rep },
+        new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
+        new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
+    };
+
+    /// <summary>Contract rows carry no rep/cost-center columns, so
+    /// that window offers only the two filters it can honour.</summary>
+    public static RptFlt[] ContractFilters() => new RptFlt[]
+    {
+        new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
+        new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
+    };
+
+    public static RptFlt[] DateAndSalesFilters()
+        => DateFilters().Concat(SalesFilters()).ToArray();
+
+    public static SalFlt SalFltFrom(RptFltValues filters) => new(
+        filters.GetString("Customer"),
+        filters.GetString("Rep"),
+        filters.GetString("CostCenter"),
+        filters.GetString("Currency"));
+
 }
 
 /// <summary>Net sales per day/month/year (invoices minus returns).</summary>
@@ -57,13 +85,17 @@ public sealed class SalPeriodWin : RptBase
                     new KeyValuePair<string, string>("Year", "Reports.GranularityYear"),
                 }
             },
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
+            new() { Key = "Rep", LabelTextKey = "Reports.Filter.Rep", Kind = RptFltKind.Rep },
+            new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
+            new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var (from, to) = SalRptUtil.Dates(filters);
-        var raw = await RptQuery.SalesByPeriodAsync(from, to, filters.GetString("Granularity") ?? "Month", ct);
+        var raw = await RptQuery.SalesByPeriodAsync(from, to, filters.GetString("Granularity") ?? "Month", SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "Period") };
@@ -83,13 +115,13 @@ public sealed class SalByCustWin : RptBase
             new() { Key = "PartyName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 240 },
             new() { Key = "Actual", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 150, Format = "N2" },
         },
-        Filters = SalRptUtil.DateFilters()
+        Filters = SalRptUtil.DateAndSalesFilters()
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var (from, to) = SalRptUtil.Dates(filters);
-        var raw = await RptQuery.SalesByPartyAsync(from, to, ct);
+        var raw = await RptQuery.SalesByPartyAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "PartyName") };
@@ -112,13 +144,13 @@ public sealed class SalByWhWin : RptBase
             new() { Key = "Tax", HeaderTextKey = "Reports.Col.Tax", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Total", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 140, Format = "N2" },
         },
-        Filters = SalRptUtil.DateFilters()
+        Filters = SalRptUtil.DateAndSalesFilters()
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var (from, to) = SalRptUtil.Dates(filters);
-        var raw = await RptQuery.SalesByWarehouseAsync(from, to, ct);
+        var raw = await RptQuery.SalesByWarehouseAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "WarehouseName") };
@@ -144,13 +176,13 @@ public sealed class SalReturnsWin : RptBase
             new() { Key = "Total", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 130, Format = "N2" },
             new() { Key = "Currency", HeaderTextKey = "Reports.Col.Currency", Type = RptColType.Text, Width = 70 },
         },
-        Filters = SalRptUtil.DateFilters()
+        Filters = SalRptUtil.DateAndSalesFilters()
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var (from, to) = SalRptUtil.Dates(filters);
-        var raw = await RptQuery.SalesReturnsAsync(from, to, ct);
+        var raw = await RptQuery.SalesReturnsAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "PartyName") };
@@ -177,13 +209,13 @@ public sealed class ContractFulWin : RptBase
             new() { Key = "RemainingValue", HeaderTextKey = "Reports.Col.Remaining", Type = RptColType.Money, Width = 130, Format = "N2" },
             new() { Key = "FulfillmentPct", HeaderTextKey = "Reports.Col.FulfillmentPct", Type = RptColType.Percent, Width = 110 },
         },
-        Filters = SalRptUtil.DateFilters()
+        Filters = SalRptUtil.DateFilters().Concat(SalRptUtil.ContractFilters()).ToArray()
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var (from, to) = SalRptUtil.Dates(filters);
-        var raw = await RptQuery.ContractFulfillmentAsync(from, to, ct);
+        var raw = await RptQuery.ContractFulfillmentAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "PartyName", "FulfillmentPct") };
@@ -214,5 +246,35 @@ public sealed class NewCustWin : RptBase
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData { Columns = def.Columns, Rows = rows };
+    }
+}
+
+/// <summary>Net posted sales grouped by material group (S2-R1).</summary>
+public sealed class SalByGroupWin : RptBase
+{
+    protected override RptDef BuildDefinition() => new()
+    {
+        ReportKey = "Sales.ByGroup",
+        TitleTextKey = "Reports.SalesByGroup",
+        Columns = new RptCol[]
+        {
+            new() { Key = "GroupCode", HeaderTextKey = "Reports.Col.GroupCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "GroupName", HeaderTextKey = "Reports.Col.GroupName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 100 },
+            new() { Key = "Qty", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+            new() { Key = "Subtotal", HeaderTextKey = "Reports.Col.Subtotal", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "Tax", HeaderTextKey = "Reports.Col.Tax", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Total", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 140, Format = "N2" },
+        },
+        Filters = SalRptUtil.DateAndSalesFilters()
+    };
+
+    protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
+    {
+        var (from, to) = SalRptUtil.Dates(filters);
+        var raw = await RptQuery.SalesByGroupAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
+        var def = BuildDefinition();
+        var rows = RptWinUtil.Map(raw, def.Columns);
+        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "GroupName") };
     }
 }

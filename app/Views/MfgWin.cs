@@ -26,6 +26,7 @@ namespace ShouTech.App.Views;
 /// produced quantities, a per-line source warehouse, a BOUND standard
 /// unit cost column (sweep MFG-4) and by-product lines with a cost
 /// share. Workflow: Save (Draft) → Confirm → Issue (partial, repeated)
+/// → Return unused material to stock (stage 6 de-issue)
 /// → Finish (partial receipts, by-products, scrap) → Close (variance
 /// settled), or Cancel (full symmetric reversal). The legacy one-step
 /// Post remains for simple Draft orders and shares the same valuation
@@ -67,6 +68,7 @@ public sealed class MfgWin : BaseWin
     private readonly Button _btnFetchBom = new();
     private readonly Button _btnConfirm = new();
     private readonly Button _btnIssue = new();
+    private readonly Button _btnReturn = new();
     private readonly Button _btnFinish = new();
     private readonly Button _btnCloseOrder = new();
 
@@ -228,6 +230,7 @@ public sealed class MfgWin : BaseWin
         StyleButton(_btnFetchBom, "MfgOrder.FetchBom");
         StyleButton(_btnConfirm, "MfgOrder.Confirm");
         StyleButton(_btnIssue, "MfgOrder.Issue");
+        StyleButton(_btnReturn, "MfgOrder.ReturnMaterials");
         StyleButton(_btnFinish, "MfgOrder.Finish");
         StyleButton(_btnCloseOrder, "MfgOrder.CloseOrder");
 
@@ -239,6 +242,7 @@ public sealed class MfgWin : BaseWin
         _btnFetchBom.Click += async (_, _) => await FetchBomAsync();
         _btnConfirm.Click += async (_, _) => await ConfirmOrderAsync();
         _btnIssue.Click += async (_, _) => await IssueOrderAsync();
+        _btnReturn.Click += async (_, _) => await ReturnOrderAsync();
         _btnFinish.Click += async (_, _) => await FinishOrderAsync();
         _btnCloseOrder.Click += async (_, _) => await CloseOrderAsync();
         _btnAddItem.Click += (_, _) =>
@@ -259,7 +263,7 @@ public sealed class MfgWin : BaseWin
             }
         };
 
-        foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnCancelOrder, _btnAddItem, _btnRemItem, _btnPrint, _btnFetchBom, _btnConfirm, _btnIssue, _btnFinish, _btnCloseOrder })
+        foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnCancelOrder, _btnAddItem, _btnRemItem, _btnPrint, _btnFetchBom, _btnConfirm, _btnIssue, _btnReturn, _btnFinish, _btnCloseOrder })
             toolbar.Children.Add(b);
 
         var actionBar = new Border
@@ -420,12 +424,24 @@ public sealed class MfgWin : BaseWin
         var inProcess = string.Equals(_status, MfgOrderStatuses.InProcess, StringComparison.OrdinalIgnoreCase)
             || string.Equals(_status, MfgOrderStatuses.Confirmed, StringComparison.OrdinalIgnoreCase);
         _btnIssue.IsEnabled = inProcess;
+        _btnReturn.IsEnabled = inProcess
+            || string.Equals(_status, MfgOrderStatuses.Completed, StringComparison.OrdinalIgnoreCase);
         _btnFinish.IsEnabled = inProcess;
+        _btnAddItem.IsEnabled = editable;
+        _btnRemItem.IsEnabled = editable;
         _btnCloseOrder.IsEnabled = string.Equals(_status, MfgOrderStatuses.Completed, StringComparison.OrdinalIgnoreCase);
         _btnCancelOrder.IsEnabled = _currentId.HasValue
             && !string.Equals(_status, MfgOrderStatuses.Cancelled, StringComparison.OrdinalIgnoreCase)
             && !string.Equals(_status, MfgOrderStatuses.Closed, StringComparison.OrdinalIgnoreCase);
-        _grid.IsReadOnly = !editable;
+        // Stage 6 fix: the grid used to go fully read-only after
+        // Confirm, so the Stage Qty column could never be typed into
+        // and partial issue / receipt / return were unreachable from
+        // this window. Now only the Stage Qty column (index 7) stays
+        // editable on a confirmed order; every persisted line field
+        // is locked outside Draft.
+        _grid.IsReadOnly = false;
+        for (var i = 0; i < _grid.Columns.Count; i++)
+            _grid.Columns[i].IsReadOnly = editable ? i is 0 or 6 : i != 7;
     }
 
     private static decimal ParseDecimal(TextBox box)
@@ -696,6 +712,39 @@ public sealed class MfgWin : BaseWin
         catch (Exception ex)
         {
             ReportFailure("Issue", ex);
+        }
+    }
+
+
+    private async Task ReturnOrderAsync()
+    {
+        if (!_currentId.HasValue) return;
+        if (!AppHost.Permissions.Has(PermCat.Manufacturing.ProductionPost))
+        {
+            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            _grid.CommitEdit(DataGridEditingUnit.Cell, true);
+            _grid.CommitEdit(DataGridEditingUnit.Row, true);
+            if (AppHost.Manufacturing is not { } service)
+                throw new InvalidOperationException(T("MfgOrders.ServiceUnavailable"));
+            var lines = _items
+                .Where(i => i.Id != Guid.Empty && i.StageQty > 0 && string.Equals(i.LineKind, MfgLineKinds.Raw, StringComparison.OrdinalIgnoreCase))
+                .Select(i => new MfgReturnLine(i.Id, i.StageQty))
+                .ToList();
+            if (lines.Count == 0)
+                throw new InvalidOperationException(T("MfgOrder.NothingToReturn"));
+            var result = await service.ReturnAsync(CurrentCompanyCode, _currentId.Value, lines, CurrentUserId);
+            _status = result.Status;
+            RefreshStageButtons();
+            LoadOrder(int.Parse(_txtDocNo.Text, CultureInfo.InvariantCulture));
+            MessageBox.Show(this, Tf("MfgOrder.ReturnedLine", result.Amount), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            ReportFailure("Return", ex);
         }
     }
 

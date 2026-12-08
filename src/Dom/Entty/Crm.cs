@@ -384,3 +384,82 @@ public sealed record CrmPipelineBoard(IReadOnlyList<CrmPipelineColumn> Columns)
         .Where(c => c.Stage.StageType == CrmStageTypes.Open)
         .Sum(c => c.WeightedAmount);
 }
+
+/// <summary>Service-request kinds (stage 8, migration 153).</summary>
+public static class CrmServiceKinds
+{
+    public const string Repair = "Repair";
+    public const string Maintenance = "Maintenance";
+    public const string Installation = "Installation";
+    public const string Inspection = "Inspection";
+    public const string Support = "Support";
+    public const string Other = "Other";
+    public static readonly IReadOnlyList<string> All =
+        new[] { Repair, Maintenance, Installation, Inspection, Support, Other };
+}
+
+/// <summary>Service-request priorities; Urgent/High drive the worklist order.</summary>
+public static class CrmServicePriorities
+{
+    public const string Low = "Low";
+    public const string Normal = "Normal";
+    public const string High = "High";
+    public const string Urgent = "Urgent";
+    public static readonly IReadOnlyList<string> All = new[] { Low, Normal, High, Urgent };
+}
+
+/// <summary>Service-request lifecycle. Closed and Cancelled are terminal;
+/// Resolved may still be closed or reopened. Overdue is derived from the
+/// due date, never stored.</summary>
+public static class CrmServiceStatuses
+{
+    public const string Open = "Open";
+    public const string InProgress = "InProgress";
+    public const string WaitingCustomer = "WaitingCustomer";
+    public const string Resolved = "Resolved";
+    public const string Closed = "Closed";
+    public const string Cancelled = "Cancelled";
+    public static readonly IReadOnlyList<string> All =
+        new[] { Open, InProgress, WaitingCustomer, Resolved, Closed, Cancelled };
+    public static bool IsOpen(string status) =>
+        status is Open or InProgress or WaitingCustomer;
+    public static bool IsTerminal(string status) => status is Closed or Cancelled;
+}
+
+/// <summary>One after-sales service request (migration 153) against a
+/// customer or supplier party in the unified master, optionally linked
+/// to a registered warranty and/or a sales/service contract. Saving a
+/// request keeps one linked CRM follow-up activity in step (due date,
+/// assignee, completion), so the follow-up worklist never disagrees
+/// with the service register.</summary>
+public sealed class CrmServiceRequest
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string RequestNo { get; set; } = string.Empty;
+    public Guid PartyId { get; set; }
+    /// <summary>Display snapshot resolved by the repository.</summary>
+    public string? PartyName { get; set; }
+    public string Subject { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Kind { get; set; } = CrmServiceKinds.Support;
+    public string Priority { get; set; } = CrmServicePriorities.Normal;
+    public string Status { get; set; } = CrmServiceStatuses.Open;
+    public string? ContactName { get; set; }
+    public string? ContactPhone { get; set; }
+    public string? AssignedTo { get; set; }
+    /// <summary>'yyyy-MM-dd' text (CRM date convention).</summary>
+    public string OpenedDate { get; set; } = string.Empty;
+    public string DueDate { get; set; } = string.Empty;
+    public string? ResolvedDate { get; set; }
+    public string? ResolutionNotes { get; set; }
+    public long? WarrantyId { get; set; }
+    public string? ContractId { get; set; }
+
+    public bool IsOverdue(string asOfDate) =>
+        CrmServiceStatuses.IsOpen(Status)
+        && string.CompareOrdinal(DueDate, asOfDate) < 0;
+}
+
+/// <summary>Service-register roll-up for the window status line/report.</summary>
+public sealed record CrmServiceSummary(
+    int Total, int Open, int Overdue, int UrgentOpen, int Resolved);

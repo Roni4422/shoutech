@@ -105,6 +105,43 @@ public class CoaUnificationTests
     }
 
     [Fact]
+    public async Task ReversedPair_NetsToZero_InFinanceReportsAndChartBalances()
+    {
+        // Stage 3: reversal marks the original Reversed (status 2) and
+        // posts a compensating entry (status 1). Finance aggregates
+        // must count BOTH; status-1-only queries showed the reversal
+        // leg alone (negative revenue, understated cash).
+        using var db = await SeededCompanyAsync();
+        var store = new ShouTech.Infrastructure.JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(store);
+        var cash = await store.ResolveAccountIdAsync(db.CompanyId, "131");
+        var sales = await store.ResolveAccountIdAsync(db.CompanyId, "51");
+        var entry = await journal.CreateDraftAsync(
+            db.CompanyId, new DateOnly(2026, 3, 10), "Sale to reverse", Actor,
+            new[] { new JournalLineRequest(cash, 400m, 0m), new JournalLineRequest(sales, 0m, 400m) },
+            documentNumber: "JV-CT-REV");
+        await journal.PostAsync(entry, Actor);
+        await journal.ReverseAsync(entry, Actor);
+
+        var pl = await RptQuery.IncomeStatementAsync(
+            new DateTime(2026, 3, 1), new DateTime(2026, 3, 31), CancellationToken.None);
+        Assert.Empty(pl);
+
+        var stmt = await RptQuery.AccountStatementAsync(
+            "131", new DateTime(2026, 3, 1), new DateTime(2026, 3, 31), CancellationToken.None);
+        Assert.Equal(2, stmt.Count);
+        Assert.Equal(0m, stmt.Sum(r => Dec(r["Debit"]) - Dec(r["Credit"])));
+
+        var cashPos = await RptQuery.CashPositionAsync(new DateTime(2026, 3, 31), CancellationToken.None);
+        Assert.Equal(0m, Dec(cashPos.Single()["Balance"]));
+
+        var chartCash = AccRepo.LoadAll().Single(x => x.Code == "131");
+        Assert.Equal(400m, chartCash.Debit);
+        Assert.Equal(400m, chartCash.Credit);
+        Assert.Equal(0m, chartCash.Balance);
+    }
+
+    [Fact]
     public async Task AccRecBalances_AreComputedFromPostedLines_NotStored()
     {
         using var db = await SeededCompanyAsync();

@@ -68,13 +68,8 @@ ALLOW = {
     ("MWin.xaml", 'Canvas.Left="24"'): "recycle-bin default position is resolved in code",
     ("MWin.xaml.cs", "Canvas.SetLeft"): "draggable recycle-bin position",
     ("MWin.xaml.cs", "Canvas.GetLeft"): "draggable recycle-bin bounds check",
-    # Caption buttons and title sit inside WindowChromeBar (FlowDirection=LeftToRight):
-    # caption buttons stay on visual right, window title stays on visual left.
-    ("MWin.xaml", 'HorizontalAlignment="Right"'): "caption cluster in LeftToRight titlebar chrome",
-    ("MWin.xaml", 'HorizontalAlignment="Left"'): "title text in LeftToRight titlebar chrome",
-    ("MWin.xaml", 'TextAlignment="Left"'): "title text alignment in LeftToRight titlebar chrome",
     ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
-    ("DashVw.xaml", 'HorizontalAlignment="Left"'): "fixed dashboard canvas stays physically anchored while its clipped viewport follows resize direction",
+    ("DashVw.xaml", 'HorizontalAlignment="Left"'): "daily-insight category chip start alignment",
     # Toggle knob: an RTL DataTrigger in the same template mirrors
     # alignment, margin and travel direction.
     ("WhsWin.xaml", 'HorizontalAlignment="Left"'): "knob mirrored by RTL trigger",
@@ -242,32 +237,46 @@ def central_style_failures():
     if numeric_editor is None or 'TextAlignment" Value="Center"' not in numeric_editor.group(0):
         failures.append("numeric DataGrid editor is not centered")
 
-    # Owner Arabic UI contract: the caption strip is physically LTR so
-    # title remains left and caption buttons remain right in every language.
+    # Stage 11 owner contract: native Windows caption only. No
+    # custom-drawn title bar or caption buttons anywhere in MWin or
+    # the central theme; Windows draws title/buttons, buttons follow
+    # the language direction via WS_EX_LAYOUTRTL (LangDirSv), title
+    # on the opposite side. Startup windows close-only, normal
+    # windows minimize/maximize/close (VisuId.ApplyNativeCaption).
     mwin_xaml = (VIEWS / "MWin.xaml").read_text(encoding="utf-8", errors="ignore")
     mwin_cs = (VIEWS / "MWin.xaml.cs").read_text(encoding="utf-8", errors="ignore")
     user_pref = (ROOT / "app" / "UsrPref.cs").read_text(encoding="utf-8", errors="ignore")
     for needle, label in (
-        ('x:Name="WindowChromeBar"', "main caption bar"),
-        ('FlowDirection="LeftToRight"', "main caption fixed direction"),
-        ('x:Name="WindowChromeTitleText"', "main caption title"),
-        ('Grid.Column="0"', "main caption title left column"),
-        ('x:Name="MinimizeButton"', "main minimize button"),
-        ('x:Name="MaximizeButton"', "main maximize button"),
-        ('x:Name="CloseButton"', "main close button"),
+        ('WindowStyle="SingleBorderWindow"', "main native window style"),
         ('x:Name="QuickAccessRow" Height="0"', "zero-height default quick-access row"),
-        ('x:Name="QuickAccessBar" Grid.Row="2" Visibility="Collapsed"', "hidden quick-access strip"),
+        ('x:Name="QuickAccessBar" Grid.Row="1" Visibility="Collapsed"', "hidden quick-access strip"),
         ('IsMinimized="True"', "collapsed ribbon default"),
         ('RibbonQuickAccessToolBar Visibility="Collapsed"', "hidden Ribbon QAT"),
     ):
         if needle not in mwin_xaml:
             failures.append(f"MWin shell contract missing: {label}")
+    for banned in ('x:Name="WindowChromeBar"', 'x:Name="MinimizeButton"',
+                   'x:Name="MaximizeButton"', 'x:Name="CloseButton"',
+                   'WindowChrome.WindowChrome', 'WindowStyle="None"'):
+        if banned in mwin_xaml:
+            failures.append(f"MWin custom chrome must stay deleted: {banned}")
+    if 'PART_TitleBarChrome' in visu or 'VisuChromeButtonStyle' in visu:
+        failures.append("central theme still carries a custom-drawn title bar")
+    if '<Setter Property="WindowStyle" Value="SingleBorderWindow"/>' not in visu:
+        failures.append("central window style is not the native caption style")
+    visu_cs = (ROOT / "app" / "SvcApp" / "VisuId.cs").read_text(encoding="utf-8", errors="ignore")
+    for needle in ("ApplyNativeCaption", "IsStartupCloseOnlyWindow",
+                   "ResizeMode.NoResize", "ResizeMode.CanResize",
+                   "WindowChrome.SetWindowChrome(window, null)", '"AbtWin"'):
+        if needle not in visu_cs:
+            failures.append(f"native caption mechanism missing: {needle}")
+    loc_cs = (ROOT / "app" / "SvcApp" / "Localization.cs").read_text(encoding="utf-8", errors="ignore")
+    if "ApplyNativeCaptionDirection" not in loc_cs or "WsExLayoutRtl" not in loc_cs:
+        failures.append("caption direction does not follow language (WS_EX_LAYOUTRTL)")
     if 'QuickAccessRow.Height = pref.ShowToolBar ? GridLength.Auto : new GridLength(0);' not in mwin_cs:
         failures.append("MWin does not remove quick-access row height when hidden")
     if 'public bool ShowToolBar { get; set; }' not in user_pref or 'public bool ShowToolBar { get; set; } = true;' in user_pref:
         failures.append("ShowToolBar is not opt-in by default")
-    if 'FlowDirection="LeftToRight"' not in visu or 'x:Name="PART_TitleBarChrome"' not in visu:
-        failures.append("secondary window caption chrome is not fixed LTR")
     basewin_spacing = (VIEWS / "BaseWin.cs").read_text(encoding="utf-8", errors="ignore")
     if 'new Thickness(0, 0, 0, 2)' not in basewin_spacing or 'm.Left > 0 ? 2 : 0' not in basewin_spacing:
         failures.append("BaseWin form spacing is not centrally normalized to 2px")
@@ -622,7 +631,7 @@ def recycle_bin_layout_failures():
     failures = []
     layer = xaml.split('<Canvas x:Name="RecycleBinLayer"', 1)
     layer_xaml = layer[1].split("</Canvas>", 1)[0] if len(layer) == 2 else ""
-    if 'Grid.Row="3"' not in layer_xaml or 'Grid.RowSpan="1"' not in layer_xaml:
+    if 'Grid.Row="2"' not in layer_xaml or 'Grid.RowSpan="1"' not in layer_xaml:
         failures.append("recycle bin layer must stay inside the content workspace")
     if 'Canvas.Bottom=' in layer_xaml:
         failures.append("recycle bin must not be anchored beyond the workspace bottom")

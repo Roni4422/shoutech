@@ -189,6 +189,23 @@ public class ValuationEngineTests
     }
 
     [Fact]
+    public async Task ServiceMaterial_EngineRefusesStockMovement_Inv6020()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 47, "WeightedAvg");
+        using (var cmd = db.Connection.CreateCommand())
+        {
+            cmd.Transaction = db.Tx;
+            // Legacy inconsistency: Service type with stocked flags.
+            cmd.CommandText = "UPDATE materials SET item_type = 'Service' WHERE material_id = 47;";
+            cmd.ExecuteNonQuery();
+        }
+        var ex = Assert.Throws<AppError>(() =>
+            Apply(db, Req(47, "2026-01-01", "ENT", "SVC-1", qtyIn: 5m, receiptCost: 10m)));
+        Assert.Equal(ErrorCodes.ServiceMaterialNotStockable, ex.Code);
+    }
+
+    [Fact]
     public async Task BackDatedPurchase_RecalculateCosts_RevaluesLaterMovements()
     {
         using var db = await SeededAsync();

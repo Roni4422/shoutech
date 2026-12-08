@@ -150,9 +150,10 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            "SELECT COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id WHERE e.company_id = @company AND e.status = @posted AND l.cost_center = @code");
+            "SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id WHERE e.company_id = @company AND e.status IN (@posted, @reversed) AND l.cost_center = @code");
         Add(command, "@company", companyId.Trim());
         Add(command, "@posted", (int)JournalEntryStatus.Posted);
+        Add(command, "@reversed", (int)JournalEntryStatus.Reversed);
         Add(command, "@code", code.Trim());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -170,9 +171,10 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            "SELECT l.cost_center, COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id WHERE e.company_id = @company AND e.status = @posted AND l.cost_center IS NOT NULL AND l.cost_center <> '' GROUP BY l.cost_center");
+            "SELECT l.cost_center, COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id WHERE e.company_id = @company AND e.status IN (@posted, @reversed) AND l.cost_center IS NOT NULL AND l.cost_center <> '' GROUP BY l.cost_center");
         Add(command, "@company", companyId.Trim());
         Add(command, "@posted", (int)JournalEntryStatus.Posted);
+        Add(command, "@reversed", (int)JournalEntryStatus.Reversed);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -486,9 +488,10 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            "SELECT COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = e.company_id WHERE e.company_id = @company AND e.status = @posted AND a.account_code = @gl");
+            "SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = e.company_id WHERE e.company_id = @company AND e.status IN (@posted, @reversed) AND a.account_code = @gl");
         Add(command, "@company", companyId.Trim());
         Add(command, "@posted", (int)JournalEntryStatus.Posted);
+        Add(command, "@reversed", (int)JournalEntryStatus.Reversed);
         Add(command, "@gl", glAccountCode.Trim());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))

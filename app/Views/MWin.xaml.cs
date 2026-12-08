@@ -90,7 +90,6 @@ namespace ShouTech.App.Views
                 WindowState = WindowState.Maximized;
 
                 ApplyUiDirection();
-                UpdateWindowChromeState();
                 RefreshLocalizedText();
 
                 // Apply language direction safely.
@@ -164,9 +163,10 @@ namespace ShouTech.App.Views
                 return;
 
             var modifiers = Keyboard.Modifiers;
-            if (e.Key == Key.P &&
+            if ((e.Key == Key.P &&
                 (modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) ==
-                (ModifierKeys.Control | ModifierKeys.Shift))
+                (ModifierKeys.Control | ModifierKeys.Shift)) ||
+                (e.Key == Key.K && modifiers == ModifierKeys.Control))
             {
                 e.Handled = true;
                 ShowCommandPalette();
@@ -368,17 +368,10 @@ namespace ShouTech.App.Views
         }
 
         private void OnWindowStateChanged(object? sender, EventArgs e)
-		{
-			if (RootBorder == null)
-				return;
-
-			RootBorder.CornerRadius =
-				WindowState == WindowState.Maximized
-					? new CornerRadius(0)
-					: new CornerRadius(14);
-
-			UpdateWindowChromeState();
-		}
+        {
+            // Native Windows caption owns minimize/maximize/close and
+            // the title; no custom chrome state to refresh.
+        }
 
         private void OnAccentPickerClick(
             object sender,
@@ -1197,120 +1190,6 @@ namespace ShouTech.App.Views
             }
         }
 
-        private void OnTitleBarMouseLeftButtonDown(
-            object sender,
-            MouseButtonEventArgs e)
-        {
-            if (e.ChangedButton != MouseButton.Left)
-                return;
-
-            if (e.OriginalSource is DependencyObject source &&
-                FindAncestor<Button>(source) is not null)
-            {
-                return;
-            }
-
-            var pointer = e.GetPosition(this);
-
-            if (e.ClickCount == 2)
-            {
-                ToggleWindowState();
-                return;
-            }
-
-            // Match native Windows behavior:
-            // dragging the title area of a maximized window
-            // restores it and keeps the pointer attached.
-            if (WindowState == WindowState.Maximized)
-            {
-                var screenPoint = PointToScreen(pointer);
-                var restore = RestoreBounds;
-
-                var restoreWidth =
-                    restore.Width > 0
-                        ? restore.Width
-                        : 1200;
-
-                var restoreHeight =
-                    restore.Height > 0
-                        ? restore.Height
-                        : 700;
-
-                var ratioX =
-                    ActualWidth > 0
-                        ? pointer.X / ActualWidth
-                        : 0.5;
-
-                var grabY =
-                    Math.Max(
-                        0,
-                        Math.Min(pointer.Y, 34));
-
-                WindowState = WindowState.Normal;
-
-                Width = restoreWidth;
-                Height = restoreHeight;
-
-                Left =
-                    screenPoint.X -
-                    (restoreWidth * ratioX);
-
-                Top =
-                    screenPoint.Y -
-                    grabY;
-            }
-
-            try
-            {
-                DragMove();
-            }
-            catch (InvalidOperationException exL468)
-            {
-                AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, exL468, "MWin.xaml.OnTitleBarMouseLeftButtonDown");
-                // DragMove can fail during shutdown
-                // or a state transition.
-            }
-        }
-
-        private static T? FindAncestor<T>(
-            DependencyObject? element)
-            where T : DependencyObject
-        {
-            var current = element;
-
-            while (current is not null)
-            {
-                if (current is T match)
-                    return match;
-
-                current =
-                    VisualTreeHelper.GetParent(current);
-            }
-
-            return null;
-        }
-
-        private void OnMinimizeClick(
-            object sender,
-            RoutedEventArgs e)
-        {
-            WindowState = WindowState.Minimized;
-        }
-
-        private void OnMaximizeClick(
-            object sender,
-            RoutedEventArgs e)
-        {
-            ToggleWindowState();
-        }
-
-        private void OnCloseClick(
-            object sender,
-            RoutedEventArgs e)
-        {
-            Close();
-        }
-
         // Options -> Behavior: ConfirmOnExit governs leaving the
         // program (close button, Alt+X, system close alike).
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
@@ -1325,35 +1204,6 @@ namespace ShouTech.App.Views
                 return;
             }
             base.OnClosing(e);
-        }
-
-        private void ToggleWindowState()
-        {
-            WindowState =
-                WindowState == WindowState.Maximized
-                    ? WindowState.Normal
-                    : WindowState.Maximized;
-
-            UpdateWindowChromeState();
-        }
-
-        private void UpdateWindowChromeState()
-        {
-            if (MaximizeButton == null)
-                return;
-
-            var maximized =
-                WindowState == WindowState.Maximized;
-
-            MaximizeButton.Content =
-                maximized
-                    ? "❐"
-                    : "□";
-
-            MaximizeButton.ToolTip =
-                maximized
-                    ? "Restore"
-                    : "Maximize";
         }
 
         private void RefreshLocalizedText()
@@ -1962,10 +1812,6 @@ namespace ShouTech.App.Views
             // operational surfaces.
             // Only File ribbon Open and Exit remain usable.
 
-            MinimizeButton.IsEnabled = false;
-            MaximizeButton.IsEnabled = false;
-            CloseButton.IsEnabled = false;
-
             QuickAccessBar.IsEnabled = false;
 
             RibbonControl.IsEnabled = true;
@@ -2018,10 +1864,6 @@ namespace ShouTech.App.Views
 
         internal void UnfreezeAfterCompanyLogin()
         {
-            MinimizeButton.IsEnabled = true;
-            MaximizeButton.IsEnabled = true;
-            CloseButton.IsEnabled = true;
-
             QuickAccessBar.IsEnabled = true;
             RibbonControl.IsEnabled = true;
             MainStatusBar.IsEnabled = true;

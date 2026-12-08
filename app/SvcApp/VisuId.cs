@@ -17,10 +17,6 @@ using ShouTech.App.Views;
 using ShouTech.Domain;
 namespace ShouTech.App.Services
 {
-    public interface INativeWindowChrome
-    {
-    }
-
     /// <summary>
     /// Central ShouTech ERP visual identity and window manager.
     ///
@@ -37,7 +33,7 @@ namespace ShouTech.App.Services
     /// - visual identity loading
     /// - window styling
     /// - rendering behavior
-    /// - WindowChrome behavior
+    /// - native Windows caption behavior (Stage 11)
     /// - accent management
     /// - common window commands
     ///
@@ -422,10 +418,7 @@ namespace ShouTech.App.Services
 
 			ApplyWindowStyle(window);
 			ApplyWindowRendering(window);
-			if (window is not INativeWindowChrome)
-                ApplyWindowChrome(window);
-            else
-                WindowChrome.SetWindowChrome(window, null);
+			ApplyNativeCaption(window);
 			AttachWindowBehavior(window);
 
 			// Re-apply direction AFTER the style/template is applied so the
@@ -500,7 +493,7 @@ namespace ShouTech.App.Services
              * central visual properties and keep their own template.
              */
 
-            if (window is RibbonWindow || window is INativeWindowChrome)
+            if (window is RibbonWindow)
             {
                 ApplyShellVisualProperties(window);
                 return;
@@ -682,6 +675,10 @@ namespace ShouTech.App.Services
 
         private static void ApplyCompactFields(Window window)
         {
+            // Scale pass first; the compact-field contract below is
+            // applied after it so startup fields/buttons keep their
+            // exact compact sizes instead of being overwritten.
+            UiScaleSvc.ApplyWindow(window);
             var startupFields = IsStartupDialogWindow(window);
             var pending = new Stack<(DependencyObject Node, bool InsideDataGrid)>();
             pending.Push((window, false));
@@ -689,6 +686,14 @@ namespace ShouTech.App.Services
             {
                 var (current, insideDataGrid) = pending.Pop();
                 var childInsideDataGrid = insideDataGrid || current is DataGrid;
+                if (startupFields && !insideDataGrid &&
+                    current is Button startupButton &&
+                    startupButton.TemplatedParent == null)
+                {
+                    startupButton.Height = 28;
+                    startupButton.MinHeight = 28;
+                    startupButton.FontSize = ResolveMetric("StartupDialogFontSize", 11);
+                }
                 if (!insideDataGrid &&
                     current is FrameworkElement element &&
                     element.TemplatedParent == null &&
@@ -719,7 +724,6 @@ namespace ShouTech.App.Services
                     pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
             }
 
-            UiScaleSvc.ApplyWindow(window);
         }
 
         // ============================================================
@@ -919,9 +923,6 @@ namespace ShouTech.App.Services
             if (string.Equals(window.GetType().Name, "CalcW", StringComparison.Ordinal))
                 return false;
 
-            if (element.Name is "WindowChromeTitleText" or "PART_WindowTitle")
-                return false;
-
             if (LangDirSv.GetPreserveLtr(element))
                 return false;
 
@@ -977,71 +978,65 @@ namespace ShouTech.App.Services
         }
 
         // ============================================================
-        // CENTRAL WINDOW CHROME
+        // CENTRAL NATIVE CAPTION (Stage 11 owner rule)
+        //
+        // Custom-drawn title bars are cancelled. Every window uses
+        // the native Windows caption: Windows libraries draw the
+        // title and the minimize/maximize/close buttons, the
+        // buttons follow the language direction (WS_EX_LAYOUTRTL
+        // via LangDirSv) and the title sits on the opposite side.
+        // Normal windows: minimize/maximize/close. Startup windows
+        // (splash/company/login/language/setup/about): close only.
+        // Company management is a normal working window, not the
+        // startup picker, so it keeps all three buttons.
         // ============================================================
 
-        private static void ApplyWindowChrome(Window window)
+        private static bool IsStartupCloseOnlyWindow(Window window)
         {
-            /*
-             * MWin owns its own shell/chrome.
-             *
-             * Do not attach another WindowChrome to RibbonWindow.
-             *
-             * This prevents the central WindowChrome from fighting
-             * with MWin's existing title bar and shell layout.
-             */
+            if (window is IWindowMode mode &&
+                string.Equals(mode.ModeKey, "Management", StringComparison.Ordinal))
+                return false;
+            return window.GetType().Name is
+                "SplWin" or "ComWin" or "LogWin" or "Lang" or "StpWiz" or "AbtWin";
+        }
 
-            if (window is RibbonWindow)
+        public static void ApplyNativeCaption(Window window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            // No WPF WindowChrome: it replaces the native caption.
+            WindowChrome.SetWindowChrome(window, null);
+
+            if (window.AllowsTransparency)
+                window.AllowsTransparency = false;
+            window.WindowStyle = WindowStyle.SingleBorderWindow;
+            window.ResizeMode = IsStartupCloseOnlyWindow(window)
+                ? ResizeMode.NoResize
+                : ResizeMode.CanResize;
+
+            CapWindowToWorkArea(window);
+            LangDirSv.ApplyNativeCaptionDirection(window,
+                window.FlowDirection == FlowDirection.RightToLeft);
+        }
+
+        /// <summary>
+        /// No window may open larger than the usable screen: on a
+        /// small display or high scaling the native caption and the
+        /// bottom buttons stay reachable instead of clipping.
+        /// </summary>
+        private static void CapWindowToWorkArea(Window window)
+        {
+            var work = SystemParameters.WorkArea;
+            if (work.Width <= 0 || work.Height <= 0)
                 return;
-
-            /*
-             * Normal windows receive WindowChrome from
-             * VisuWindowStyle in VisuId.xaml.
-             */
-
-            var existingChrome =
-                WindowChrome.GetWindowChrome(window);
-
-            if (existingChrome != null)
-            {
-                existingChrome.UseAeroCaptionButtons = true;
-                return;
-            }
-
-            /*
-             * Fallback for a normal window which does not yet
-             * have WindowChrome from its central style.
-             */
-
-            var chrome = new WindowChrome
-            {
-                CaptionHeight =
-                    FindResource(
-                        window,
-                        "ChromeHeight",
-                        36d),
-
-                ResizeBorderThickness =
-                    FindResource(
-                        window,
-                        "ChromeResizeBorderThickness",
-                        new Thickness(6)),
-
-                CornerRadius =
-                    FindResource(
-                        window,
-                        "ChromeCornerRadius",
-                        new CornerRadius(8)),
-
-                GlassFrameThickness =
-                    new Thickness(0),
-
-                UseAeroCaptionButtons = true
-            };
-
-            WindowChrome.SetWindowChrome(
-                window,
-                chrome);
+            if (double.IsFinite(window.Width) && window.Width > work.Width)
+                window.Width = work.Width;
+            if (double.IsFinite(window.Height) && window.Height > work.Height)
+                window.Height = work.Height;
+            if (window.MinWidth > work.Width)
+                window.MinWidth = work.Width;
+            if (window.MinHeight > work.Height)
+                window.MinHeight = work.Height;
         }
 
         // ============================================================
@@ -1066,33 +1061,21 @@ namespace ShouTech.App.Services
             window.StateChanged += Window_StateChanged;
             window.PreviewKeyDown += Window_PreviewKeyDown;
 
-            if (window is not INativeWindowChrome)
-                AttachChromeCommands(window);
-        }
-
-        /// <summary>
-        /// The custom title bar in VisuWindowStyle uses the WPF SystemCommands
-        /// (close / minimize / maximize / restore). Those commands do nothing
-        /// unless the window handles them, so bind them here once for every
-        /// window that goes through VisuId.ApplyWindow.
-        /// </summary>
-        private static void AttachChromeCommands(Window window)
-        {
-            window.CommandBindings.Add(new CommandBinding(
-                SystemCommands.CloseWindowCommand,
-                (_, _) => SystemCommands.CloseWindow(window)));
-
-            window.CommandBindings.Add(new CommandBinding(
-                SystemCommands.MinimizeWindowCommand,
-                (_, _) => SystemCommands.MinimizeWindow(window)));
-
-            window.CommandBindings.Add(new CommandBinding(
-                SystemCommands.MaximizeWindowCommand,
-                (_, _) => SystemCommands.MaximizeWindow(window)));
-
-            window.CommandBindings.Add(new CommandBinding(
-                SystemCommands.RestoreWindowCommand,
-                (_, _) => SystemCommands.RestoreWindow(window)));
+            // Derived constructors set size/ResizeMode after the base
+            // constructor ran ApplyWindow; re-assert the native
+            // caption contract once the handle exists, before show.
+            window.SourceInitialized += (_, _) =>
+            {
+                try
+                {
+                    ApplyNativeCaption(window);
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                        "VisuId.ApplyNativeCaption.SourceInitialized");
+                }
+            };
         }
 
         private static void Window_Closed(
@@ -1192,108 +1175,6 @@ namespace ShouTech.App.Services
                 return;
 
             window.Close();
-        }
-
-        // ============================================================
-        // OPTIONAL CENTRAL TITLE-BAR DRAG SUPPORT
-        // ============================================================
-
-        /// <summary>
-        /// Enables optional centralized drag behavior on a UI element.
-        ///
-        /// Normal windows do not need this because WindowChrome
-        /// handles the title-bar caption area automatically.
-        ///
-        /// This property remains available for special shell
-        /// elements that explicitly require centralized dragging.
-        /// </summary>
-        public static readonly DependencyProperty
-            EnableChromeDragProperty =
-                DependencyProperty.RegisterAttached(
-                    "EnableChromeDrag",
-                    typeof(bool),
-                    typeof(VisuId),
-                    new PropertyMetadata(
-                        false,
-                        OnEnableChromeDragChanged));
-
-        public static void SetEnableChromeDrag(
-            DependencyObject element,
-            bool value)
-        {
-            if (element == null)
-                return;
-
-            element.SetValue(
-                EnableChromeDragProperty,
-                value);
-        }
-
-        public static bool GetEnableChromeDrag(
-            DependencyObject element)
-        {
-            if (element == null)
-                return false;
-
-            return (bool)element.GetValue(
-                EnableChromeDragProperty);
-        }
-
-        private static void OnEnableChromeDragChanged(
-            DependencyObject d,
-            DependencyPropertyChangedEventArgs e)
-        {
-            if (d is not UIElement element)
-                return;
-
-            if ((bool)e.NewValue)
-            {
-                element.MouseLeftButtonDown +=
-                    Chrome_MouseLeftButtonDown;
-            }
-            else
-            {
-                element.MouseLeftButtonDown -=
-                    Chrome_MouseLeftButtonDown;
-            }
-        }
-
-        private static void Chrome_MouseLeftButtonDown(
-            object sender,
-            MouseButtonEventArgs e)
-        {
-            if (sender is not DependencyObject element)
-                return;
-
-            var window =
-                Window.GetWindow(element);
-
-            if (window == null)
-                return;
-
-            if (e.ChangedButton != MouseButton.Left)
-                return;
-
-            if (e.ClickCount == 2)
-            {
-                ToggleMaximize(window);
-                e.Handled = true;
-                return;
-            }
-
-            try
-            {
-                window.DragMove();
-                e.Handled = true;
-            }
-            catch (Exception exL727)
-            {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL727, "VisuId.Chrome_MouseLeftButtonDown");
-                /*
-                 * DragMove may fail for an invalid mouse state.
-                 * Nothing needs to be done.
-                 */
-            }
         }
 
         // ============================================================

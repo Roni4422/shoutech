@@ -340,9 +340,69 @@ public sealed class CrmService
         return _repository.SoftDeleteActivityAsync(RequireCompany(companyId), activityId, RequireUser(userId), cancellationToken);
     }
 
+    // ---- Service requests (stage 8, migration 153) -----------------------------------
+    public Task<IReadOnlyList<CrmServiceRequest>> GetServiceRequestsAsync(string companyId, bool openOnly = false, CancellationToken cancellationToken = default)
+        => _repository.GetServiceRequestsAsync(RequireCompany(companyId), openOnly, cancellationToken);
+
+    public Task SaveServiceRequestAsync(string companyId, CrmServiceRequest request, string userId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.PartyId == Guid.Empty)
+            throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                "A service request must name its customer or supplier party.", request.Subject);
+        if (string.IsNullOrWhiteSpace(request.Subject))
+            throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                "A service request subject is required.", request.RequestNo);
+        if (!CrmServiceKinds.All.Contains(request.Kind)
+            || !CrmServicePriorities.All.Contains(request.Priority)
+            || !CrmServiceStatuses.All.Contains(request.Status))
+            throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                $"Service request '{request.Subject}' carries an unknown kind, priority or status.", request.Subject);
+        if (!DateOnly.TryParseExact(request.OpenedDate, "yyyy-MM-dd", out var opened)
+            || !DateOnly.TryParseExact(request.DueDate, "yyyy-MM-dd", out var due)
+            || due < opened)
+            throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                $"Service request '{request.Subject}' needs valid opened/due dates with due on or after opened.", request.Subject);
+        if (request.Status is CrmServiceStatuses.Resolved or CrmServiceStatuses.Closed)
+        {
+            if (string.IsNullOrWhiteSpace(request.ResolutionNotes))
+                throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                    $"Service request '{request.Subject}' cannot be resolved or closed without resolution notes.", request.Subject);
+            if (string.IsNullOrWhiteSpace(request.ResolvedDate))
+                request.ResolvedDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+            if (!DateOnly.TryParseExact(request.ResolvedDate, "yyyy-MM-dd", out var resolved) || resolved < opened)
+                throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                    $"Service request '{request.Subject}' has an invalid resolved date.", request.Subject);
+        }
+        else if (CrmServiceStatuses.IsOpen(request.Status))
+        {
+            request.ResolvedDate = null;
+        }
+        if (request.WarrantyId is <= 0) request.WarrantyId = null;
+        request.Subject = request.Subject.Trim();
+        request.RequestNo = request.RequestNo.Trim();
+        return _repository.SaveServiceRequestAsync(RequireCompany(companyId), request, RequireUser(userId), cancellationToken);
+    }
+
+    public Task DeleteServiceRequestAsync(string companyId, Guid requestId, string userId, CancellationToken cancellationToken = default)
+    {
+        if (requestId == Guid.Empty) throw new ArgumentException("Service request is required.", nameof(requestId));
+        return _repository.SoftDeleteServiceRequestAsync(RequireCompany(companyId), requestId, RequireUser(userId), cancellationToken);
+    }
+
+    public Task<CrmServiceSummary> GetServiceSummaryAsync(string companyId, string asOfDate, CancellationToken cancellationToken = default)
+    {
+        if (!DateOnly.TryParseExact(asOfDate, "yyyy-MM-dd", out _))
+            throw new ArgumentException("A valid as-of date (yyyy-MM-dd) is required.", nameof(asOfDate));
+        return _repository.GetServiceSummaryAsync(RequireCompany(companyId), asOfDate, cancellationToken);
+    }
+
     // ---- Lookups ------------------------------------------------------------------------
     public Task<IReadOnlyList<CrmPartyOption>> GetPartyOptionsAsync(string companyId, CancellationToken cancellationToken = default)
         => _repository.GetPartyOptionsAsync(RequireCompany(companyId), cancellationToken);
+
+    public Task<IReadOnlyList<CrmPartyOption>> GetAllPartyOptionsAsync(string companyId, CancellationToken cancellationToken = default)
+        => _repository.GetAllPartyOptionsAsync(RequireCompany(companyId), cancellationToken);
 
     public Task<IReadOnlyList<CrmRepOption>> GetRepOptionsAsync(string companyId, CancellationToken cancellationToken = default)
         => _repository.GetRepOptionsAsync(RequireCompany(companyId), cancellationToken);

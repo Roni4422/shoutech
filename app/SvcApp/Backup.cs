@@ -1432,7 +1432,7 @@ internal static class SteiSvc
             => CreateBackupCoreAsync(companyCode, string.Empty, ct);
 
         // ═══════════════════════════════════════════════════════════
-        //   shouteck_backup_dd-MM-yyyy_HH-mm_<CompanyCode>_<Note>.stb
+        //   shouteck_backup_dd-MM-yyyy_HH-mm-ss_<CompanyCode>_<Note>.stb
         // ═══════════════════════════════════════════════════════════
         private async Task<string> CreateBackupCoreAsync(
             string companyCode,
@@ -1453,7 +1453,7 @@ internal static class SteiSvc
 
            
             var fileName = BuildBackupFileName(companyCode, notes);
-            var fullPath = Path.Combine(root, fileName);
+            var fullPath = ResolveUniqueBackupPath(root, fileName);
 
             var password = BackupKeyProvider.GetPackagePassword();
             var tmpPath = fullPath + ".tmp";
@@ -1468,7 +1468,20 @@ internal static class SteiSvc
                 }
 
                
-                File.Move(tmpPath, fullPath, overwrite: true);
+                // Restore drill at creation time, in the service so
+                // manual, scheduled, and online backups all prove the
+                // package decrypts, verifies, and matches this company
+                // before it becomes the newest retained backup and
+                // rotation can prune an older known-good package.
+                var validation = await SteiSvc.ValidateForRestoreAsync(tmpPath, password, ct);
+                if (!validation.Success)
+                {
+                    _log.LogError("Backup", $"Created backup failed validation: {validation.Message}");
+                    throw new InvalidOperationException(
+                        $"Backup validation failed: {validation.Message}");
+                }
+
+                File.Move(tmpPath, fullPath, overwrite: false);
                 PruneOldBackups(root);
 
                 _log.LogInfo("Backup",
@@ -1488,7 +1501,7 @@ internal static class SteiSvc
             var now = DateTime.Now;
 
             
-            var stamp = now.ToString("dd-MM-yyyy_HH-mm", CultureInfo.InvariantCulture);
+            var stamp = now.ToString("dd-MM-yyyy_HH-mm-ss", CultureInfo.InvariantCulture);
 
             var safeCompany = SanitizeFileNameSegment(companyCode, maxLength: 20);
             var safeNotes   = SanitizeFileNameSegment(notes,        maxLength: 40);
@@ -1500,6 +1513,25 @@ internal static class SteiSvc
                 safeNotes = "manual";
 
             return $"shouteck_backup_{stamp}_{safeCompany}_{safeNotes}.stb";
+        }
+
+        // Two backups in the same second (manual + scheduled, or a
+        // retry) must never overwrite each other: the earlier package
+        // may be the last known-good restore point.
+        internal static string ResolveUniqueBackupPath(string directory, string fileName)
+        {
+            var candidate = Path.Combine(directory, fileName);
+            if (!File.Exists(candidate))
+                return candidate;
+
+            var stem = Path.GetFileNameWithoutExtension(fileName);
+            var extension = Path.GetExtension(fileName);
+            for (var suffix = 2; ; suffix++)
+            {
+                candidate = Path.Combine(directory, $"{stem}_{suffix}{extension}");
+                if (!File.Exists(candidate))
+                    return candidate;
+            }
         }
 
    
@@ -1652,6 +1684,8 @@ internal static class SteiSvc
                 var files = Directory.EnumerateFiles(directory, "*.stb", SearchOption.TopDirectoryOnly)
                     .Select(path => new FileInfo(path))
                     .OrderByDescending(file => file.LastWriteTimeUtc)
+                    .ThenByDescending(file => file.CreationTimeUtc)
+                    .ThenByDescending(file => file.Name, StringComparer.Ordinal)
                     .ToList();
 
                 foreach (var obsolete in files.Skip(keep))

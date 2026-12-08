@@ -148,6 +148,11 @@ public static class ErrorCodes
     // Company file options: duplicate material names refused when
     // AllowDuplicateMaterialName is off.
     public const string DuplicateMaterialName = "INV-6019";
+    // Stage 4 inventory: the valuation engine (the one stock choke
+    // point) refuses any movement for a service / non-stock material,
+    // including a legacy row whose item_type is Service while its
+    // flags disagree (owner service-material rule, 2026-11-17).
+    public const string ServiceMaterialNotStockable = "INV-6020";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";
@@ -191,6 +196,8 @@ public static class ErrorCodes
     // and opportunity-item validation.
     public const string CrmDuplicateLeadOrParty = "CRM-9007";
     public const string CrmOpportunityItemInvalid = "CRM-9008";
+    // Stage 8 (migration 153): service-request state/link violations.
+    public const string CrmServiceRequestInvalid = "CRM-9009";
 
     // ---- EIN 9000-9099 (Gulf e-invoicing, migration 142) ---------------
     // Saudi ZATCA / UAE e-invoice generation, validation and submission.
@@ -221,6 +228,8 @@ public static class ErrorCodes
     public const string JobCardSequenceViolation = "MFG-1008";
     public const string JobCardQtyExceedsPlanned = "MFG-1009";
     public const string JobCardStateInvalid = "MFG-1010";
+    // Stage 6 material return (de-issue of unused issued material).
+    public const string MfgReturnExceedsIssued = "MFG-1011";
 
     // ---- HR 1001-1999 (HR/Payroll build, migration 065) ----------------
     // The HR module takes its own prefix block, like MFG. (The legacy
@@ -240,6 +249,9 @@ public static class ErrorCodes
     public const string HrSlabInvalid = "HR-1012";
     public const string HrPayrollSettingsInvalid = "HR-1013";
     public const string HrBankFileInvalid = "HR-1014";
+    // Stage 7 employee loans/advances + leave overlap guard (migration 152).
+    public const string HrLoanInvalid = "HR-1015";
+    public const string HrLeaveOverlap = "HR-1016";
 
     // ---- PUR 1001-1999 (purchase requisition completion, migration 107) --
     // The purchasing workflow module takes its own prefix block, like
@@ -396,4 +408,9 @@ public static class ErrorCodes
     public const string CrossCurrencyAllocationInvalid = "SAL-7028";
     public const string ConsolidationMismatch = "SAL-7029";
     public const string StockReservedByOrder = "SAL-7030";
+    // Stage 2 sales: the customer's configured settlement account
+    // (parties.gl_account_code) does not resolve to exactly one
+    // postable chart account, so sales posting refuses instead of
+    // silently falling back to the 1201 control account.
+    public const string CustomerSettlementAccountInvalid = "SAL-7031";
 }

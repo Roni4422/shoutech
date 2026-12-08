@@ -929,9 +929,17 @@ public sealed partial class JournalRepository : IJournalRepository
                                 $"The advance purchase order '{linkPoDocId.Value}' is not a posted purchase order of the linked supplier in this company.", linkPoDocId.Value.ToString(CultureInfo.InvariantCulture));
                     }
 
+                    // Stage 2: a customer receipt voucher must settle
+                    // through the customer's own settlement account when
+                    // configured (SAL-7031 when configured but not
+                    // postable), else the 1201 control account — the
+                    // account their invoices debit.
                     var controlAccount = linkIsAdvance
                         ? GlAccounts.SupplierAdvances
-                        : linkKind == "C" ? GlAccounts.Receivable : GlAccounts.Payable;
+                        : linkKind == "C"
+                            ? GlPosting.ResolveCustomerAccount(connection, transaction, _provider,
+                                companyId, linkCompany, linkParty, null)
+                            : GlAccounts.Payable;
                     decimal totalDebit, totalCredit, controlDebit, controlCredit;
                     await using (var control = CreateCommand(connection, transaction, """
                         SELECT COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0),

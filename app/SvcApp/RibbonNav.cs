@@ -55,6 +55,7 @@ public static class RibbonNav
             case "CRM.Opportunities": Show(new CrmOppWin(), owner); return true;
             case "CRM.Activities": Show(new CrmActivitiesWin(), owner); return true;
             case "CRM.Campaigns": Show(new CrmCampaignWin(), owner); return true;
+            case "CRM.ServiceRequests": Show(new CrmSvcWin(), owner); return true;
 
             // ------------------------------------------------ After-sales (W10 Level 3, migration 105; CommWin pattern)
             case "Invoices.Warranty": Show(new WarrantyWin(), owner); return true;
@@ -68,6 +69,7 @@ public static class RibbonNav
             case "HR.Leave": Show(new HrLeaveWin(), owner); return true;
             case "HR.Structures": Show(new HrStructureWin(), owner); return true;
             case "HR.Payroll": Show(new HrPayrollWin(), owner); return true;
+            case "HR.Loans": Show(new HrLoanWin(), owner); return true;
             case "HR.PayrollSummary": Show(new HrPayrollSummaryWin(), owner); return true;
             case "HR.PayslipReport": Show(new HrPayslipWin(), owner); return true;
             case "HR.AttendanceSummary": Show(new HrAttendanceSummaryWin(), owner); return true;
@@ -328,9 +330,10 @@ public static class RibbonNav
 
     private static void ShowAbout(Window? owner)
     {
-        var version = typeof(RibbonNav).Assembly.GetName().Version?.ToString() ?? "";
-        var text = AppHost.Localization.GetString("Messages.AboutText", $"ShouTech ERP\nVersion {version}");
-        MessageBox.Show(owner, text, "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Information);
+        // Stage 11: About is a real window treated like the startup
+        // windows — native caption, close button only.
+        var about = new ShouTech.App.Views.AbtWin { Owner = owner };
+        about.ShowDialog();
     }
 
     private static void ConfirmExit(Window? owner) => RequestExit(owner);

@@ -561,6 +561,12 @@
     "message": "'{0}' is karti '{1}' durumunda bu islemi yapamaz.",
     "hint": "Is karti sirasini izleyin: Bekliyor, Devam Ediyor, Tamamlandi."
   },
+  "MFG-1011": {
+    "code": "MFG-1011",
+    "name": "MfgReturnExceedsIssued",
+    "message": "'{0}' malzemesinden {1} iade etmek, bu emre çıkışı yapılan miktarı aşar.",
+    "hint": "Satırda gösterilen tüketilen miktardan fazlasını iade etmeyin."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",
@@ -644,6 +650,18 @@
     "name": "HrBankFileInvalid",
     "message": "Banka odeme dosyasi olusturulamiyor: {0}",
     "hint": "Once bordroyu kesinlestirin ve bankayla odenen calisanlarin banka bilgilerini kontrol edin."
+  },
+  "HR-1015": {
+    "code": "HR-1015",
+    "name": "HrLoanInvalid",
+    "message": "Calisan kredisi gecersiz: {0}",
+    "hint": "Kredi no, calisan, tutarlar, tarihler ve hesaplari kontrol edin; tahsilati olan kredi iptal edilemez."
+  },
+  "HR-1016": {
+    "code": "HR-1016",
+    "name": "HrLeaveOverlap",
+    "message": "Calisan '{0}' icin bu donemle cakisan onayli izin zaten var.",
+    "hint": "Once cakisan izinlerden birini iptal edin veya tasiyin."
   },
   "POS-1001": {
     "code": "POS-1001",
@@ -764,6 +782,12 @@
     "name": "CrmOpportunityItemInvalid",
     "message": "'{0}' fırsat kalemi sıfırdan büyük bir miktara ve negatif olmayan bir fiyata sahip olmalıdır.",
     "hint": "Kalem miktarını ve fiyatını düzeltip tekrar kaydedin."
+  },
+  "CRM-9009": {
+    "code": "CRM-9009",
+    "name": "CrmServiceRequestInvalid",
+    "message": "'{0}' servis talebi geçersiz.",
+    "hint": "Tarafı, tarihleri, bağlantıları ve durumu kontrol edip yeniden kaydedin."
   },
   "SAL-7001": {
     "code": "SAL-7001",
@@ -922,6 +946,12 @@
     "name": "StockReservedByOrder",
     "message": "'{0}' stoğu satış siparişleri için rezerve edilmiştir ve buradan çıkarılamaz.",
     "hint": "Yalnızca rezerve edilmemiş miktarı çıkarın veya rezerve eden satış siparişine teslim edin."
+  },
+  "SAL-7031": {
+    "code": "SAL-7031",
+    "name": "CustomerSettlementAccountInvalid",
+    "message": "Müşterinin ödeme hesabı '{0}' hesap planında kayıt yapılabilir bir hesap değil. Kayıt yapmadan önce müşteri kartındaki hesabı düzeltin.",
+    "hint": "Müşteri kartında kayıt yapılabilir bir hesap belirleyin veya alacak kontrol hesabını kullanmak için temizleyin."
   },
   "PUR-1001": {
     "code": "PUR-1001",
@@ -1307,6 +1337,12 @@
     "message": "Bu ada sahip bir malzeme zaten var.",
     "hint": "Farklı bir malzeme adı kullanın veya mevcut malzemeyi açın."
   },
+  "INV-6020": {
+    "code": "INV-6020",
+    "name": "ServiceMaterialNotStockable",
+    "message": "Hizmet / stok dışı malzeme stok hareketi yapamaz.",
+    "hint": "Malzemeyi stok belgesinden çıkarın veya kartını stoklu malzeme yapın."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",
@@ -1358,7 +1394,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "15 günlük deneme süresi sona erdi.",
+    "message": "Deneme sona erdi (15 gün veya 100 yevmiye fişi).",
     "hint": "Verileriniz korunuyor. Çalışmaya devam etmek için bir lisans etkinleştirin."
   },
   "LIC-8011": {
