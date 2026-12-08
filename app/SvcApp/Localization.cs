@@ -214,8 +214,11 @@ public static class LangDirSv
             public string NativeExStyleHex { get; init; } = "0x0";
             public bool NativeLayoutRtlActive { get; init; }
             public bool NativeRightOrRtlReading { get; init; }
+            // Owner correction 2026-12-08: caption buttons sit
+            // opposite the language direction, so the native layout
+            // flag is the inverse of the content direction.
             public bool Compliant => WindowFlowDirection == TargetFlowDirection &&
-                NativeLayoutRtlActive == (TargetFlowDirection == FlowDirection.RightToLeft);
+                NativeLayoutRtlActive != (TargetFlowDirection == FlowDirection.RightToLeft);
         }
 
         private const int GwlExStyle = -20;
@@ -245,11 +248,13 @@ public static class LangDirSv
         private const uint SwpFrameChanged = 0x0020;
 
         /// <summary>
-        /// Stage 11 owner rule: the native Windows caption follows the
-        /// language direction. WS_EX_LAYOUTRTL makes Windows draw the
-        /// caption buttons on the left and the title on the right for
-        /// Arabic; clearing it restores buttons-right/title-left for
-        /// en/fr/tr. The buttons and title themselves are drawn by
+        /// Owner rule (corrected 2026-12-08): the native Windows
+        /// caption buttons sit opposite the language direction and
+        /// the window name/title on the opposite side from the
+        /// buttons. Arabic (RTL) therefore clears WS_EX_LAYOUTRTL so
+        /// Windows draws buttons-right/title-left; en/fr/tr (LTR) set
+        /// it so Windows draws buttons-left/title-right. The buttons
+        /// and title themselves are drawn by
         /// Windows only — nothing here paints chrome. No-op until the
         /// window handle exists (Win11Chrome re-applies at
         /// SourceInitialized); re-applied on every language switch
@@ -264,8 +269,8 @@ public static class LangDirSv
                     return;
                 var current = GetWindowExStyleSafe(window);
                 var updated = isRtl
-                    ? current | WsExLayoutRtl
-                    : current & ~WsExLayoutRtl;
+                    ? current & ~WsExLayoutRtl
+                    : current | WsExLayoutRtl;
                 if (updated == current)
                     return;
                 if (Environment.Is64BitProcess)

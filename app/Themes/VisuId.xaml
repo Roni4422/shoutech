@@ -2404,10 +2404,11 @@
          Native Windows caption only: the operating system draws
          the title bar and the minimize/maximize/close buttons
          from Windows libraries. No custom-drawn title bar, no
-         WindowChrome template. Caption buttons follow the
-         language direction (WS_EX_LAYOUTRTL for Arabic, applied
-         centrally in LangDirSv/Win11Chrome) and Windows places
-         the title on the opposite side. Startup windows are
+         WindowChrome template. Caption buttons sit opposite the
+         language direction (WS_EX_LAYOUTRTL cleared for Arabic,
+         set for en/fr/tr, applied centrally in
+         LangDirSv/Win11Chrome) and Windows places the title on
+         the opposite side from the buttons. Startup windows are
          close-only (ResizeMode NoResize, enforced centrally in
          VisuId.ApplyWindow); normal windows keep
          minimize/maximize/close.

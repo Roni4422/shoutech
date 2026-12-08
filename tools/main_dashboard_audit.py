@@ -15,7 +15,7 @@ DOC = ROOT / "docs" / "MAIN_DASHBOARD_STUDY.md"
 HELP_DOC = ROOT / "docs" / "USER_GUIDE_EN.md"
 LANGS = ("En", "Ar", "Fr", "Tr")
 REQUIRED = [
-    "ClockCaption", "FactsHeader", "FactsDisclaimer",
+    "FactsHeader", "FactsDisclaimer",
     "FinancialTitle", "MarketTitle", "MarketsTitle", "StandardsTitle", "ProgramTitle",
     "FactsSettingsTitle", "FactsSettingsTip", "FactFinance", "FactMarkets",
     "FactStandards", "FactExcel", "FactReports", "FactAnalysis", "FactCost",
@@ -55,38 +55,41 @@ if root is not None:
     check("favorite-report fields with Open buttons deleted entirely",
           "ReportSlot" not in xaml and "OpenReportClick" not in xaml
           and "ReportsHeader" not in xaml and "ReportOption" not in code)
-    check("flip clock is large and strong (76x88 cards, 44pt digits)",
-          xaml.count('Width="76" Height="88"') == 3
-          and xaml.count('FontSize="44"') >= 12)
-    for name in ("ClockHours", "ClockMinutes", "ClockSeconds"):
-        parts = ("Top", "Bottom", "Flap", "Scale", "BottomFlap", "BottomScale")
-        check(f"flip clock component {name}",
-              all(any(node.attrib.get(x_ns) == f"{name}{part}" for node in root.iter())
-                  for part in parts) and f"AnimateFlipCard({name}Top" in code)
-    check("flip clock date remains visible",
-          any(node.attrib.get(x_ns) == "ClockDate" for node in root.iter()))
-
-    check("daily insight cards stack vertically",
+    check("flip clock on physical left, no caption/date/bordered section",
+          'x:Name="ClockPanel"' in xaml
+          and 'HorizontalAlignment="Left"' in xaml
+          and "ClockCaption" not in xaml and "ClockDate" not in xaml
+          and "ClockCaption" not in code and "ClockDate" not in code
+          and 'MaxWidth="680"' not in xaml)
+    check("each digit is two clipped halves of one full-height glyph",
+          "CreateFlipDigit" in code and "CreateHalfText" in code
+          and "DigitHeight / 2" in code and "ClipToBounds = true" in code
+          and "new FlipDigit[6]" in code)
+    check("daily information is plain text under the clock, no cards/boxes",
           '<ItemsControl.ItemTemplate>' in xaml and
-          '<StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>' in xaml)
+          '<StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>' in xaml
+          and "ModuleCardBackgroundBrush" not in xaml
+          and xaml.index('x:Name="ClockPanel"') < xaml.index('x:Name="FactsList"'))
     check("daily insight settings expose ten category checkboxes",
           all(f'Fact{name}Check' in xaml for name in
               ("Finance", "Markets", "Standards", "Excel", "Reports", "Analysis", "Cost", "Inventory", "Audit", "Program"))
           and xaml.count('Checked="FactFilterChanged"') == 10)
-    check("balanced centered dashboard, no fixed canvas or empty side panel",
-          'MaxWidth="680"' in xaml and 'HorizontalAlignment="Center"' in xaml
+    check("left dashboard column, no fixed canvas or empty side panel",
+          'Width="384"' in xaml and 'HorizontalAlignment="Left"' in xaml
           and "DashboardCanvas" not in xaml and "FutureLogoArea" not in xaml
           and "_fixedCanvasInitialized" not in code)
     check("flip clock uses shared theme tokens",
-          all(token in xaml for token in ("ShellRibbonBackgroundBrush", "ShellRibbonForegroundBrush", "ShellContentBorderBrush")) and
+          all(token in code for token in ("ShellStatusBarBackgroundBrush", "ShellStatusBarForegroundBrush", "ShellContentBorderBrush")) and
           not re.search(r'#[0-9A-Fa-f]{6,8}\\b', xaml))
     check("old dashboard counters removed",
           all(old not in xaml for old in ("CustomersCount", "ProductsCount", "PendingCount")))
 
 check("clock refreshes every second", "Interval = TimeSpan.FromSeconds(1)" in code)
-check("clock digits use a native two-stage flip transition",
-      "AnimateFlipCard" in code and "ScaleTransform.ScaleYProperty" in code and
-      "CubicEase" in code and "AnimateClockDigit" not in code)
+check("clock digits use a clear two-stage split-flap flip",
+      "SetDigit" in code and "ScaleTransform.ScaleYProperty" in code and
+      "CubicEase" in code and "BackEase" in code and
+      "UpperFlapText" in code and "LowerFlapText" in code and
+      "AnimateClockDigit" not in code)
 check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
 check("ten insight categories persist per company/user",
       len(re.findall(r'Dashboard\.Fact\.\{key\}', code)) >= 1 and

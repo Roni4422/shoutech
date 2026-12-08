@@ -983,8 +983,9 @@ namespace ShouTech.App.Services
         // Custom-drawn title bars are cancelled. Every window uses
         // the native Windows caption: Windows libraries draw the
         // title and the minimize/maximize/close buttons, the
-        // buttons follow the language direction (WS_EX_LAYOUTRTL
-        // via LangDirSv) and the title sits on the opposite side.
+        // buttons sit opposite the language direction
+        // (WS_EX_LAYOUTRTL via LangDirSv) and the title sits on
+        // the opposite side from the buttons.
         // Normal windows: minimize/maximize/close. Startup windows
         // (splash/company/login/language/setup/about): close only.
         // Company management is a normal working window, not the

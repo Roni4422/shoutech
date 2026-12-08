@@ -69,7 +69,7 @@ ALLOW = {
     ("MWin.xaml.cs", "Canvas.SetLeft"): "draggable recycle-bin position",
     ("MWin.xaml.cs", "Canvas.GetLeft"): "draggable recycle-bin bounds check",
     ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
-    ("DashVw.xaml", 'HorizontalAlignment="Left"'): "daily-insight category chip start alignment",
+    ("DashVw.xaml", 'HorizontalAlignment="Left"'): "flip clock and daily text pinned to physical left (owner correction 2026-12-08)",
     # Toggle knob: an RTL DataTrigger in the same template mirrors
     # alignment, margin and travel direction.
     ("WhsWin.xaml", 'HorizontalAlignment="Left"'): "knob mirrored by RTL trigger",
@@ -239,9 +239,10 @@ def central_style_failures():
 
     # Stage 11 owner contract: native Windows caption only. No
     # custom-drawn title bar or caption buttons anywhere in MWin or
-    # the central theme; Windows draws title/buttons, buttons follow
-    # the language direction via WS_EX_LAYOUTRTL (LangDirSv), title
-    # on the opposite side. Startup windows close-only, normal
+    # the central theme; Windows draws title/buttons, buttons sit
+    # opposite the language direction via WS_EX_LAYOUTRTL
+    # (LangDirSv, owner correction 2026-12-08), title on the
+    # opposite side from the buttons. Startup windows close-only, normal
     # windows minimize/maximize/close (VisuId.ApplyNativeCaption).
     mwin_xaml = (VIEWS / "MWin.xaml").read_text(encoding="utf-8", errors="ignore")
     mwin_cs = (VIEWS / "MWin.xaml.cs").read_text(encoding="utf-8", errors="ignore")
@@ -272,7 +273,9 @@ def central_style_failures():
             failures.append(f"native caption mechanism missing: {needle}")
     loc_cs = (ROOT / "app" / "SvcApp" / "Localization.cs").read_text(encoding="utf-8", errors="ignore")
     if "ApplyNativeCaptionDirection" not in loc_cs or "WsExLayoutRtl" not in loc_cs:
-        failures.append("caption direction does not follow language (WS_EX_LAYOUTRTL)")
+        failures.append("caption direction mechanism missing (WS_EX_LAYOUTRTL)")
+    if "current & ~WsExLayoutRtl" not in loc_cs or "opposite the language direction" not in loc_cs:
+        failures.append("caption buttons are not opposite the language direction")
     if 'QuickAccessRow.Height = pref.ShowToolBar ? GridLength.Auto : new GridLength(0);' not in mwin_cs:
         failures.append("MWin does not remove quick-access row height when hidden")
     if 'public bool ShowToolBar { get; set; }' not in user_pref or 'public bool ShowToolBar { get; set; } = true;' in user_pref:
@@ -582,8 +585,8 @@ def classify_pin(path, lines, i, line):
         return "central FlowAlign implementation"
     if name == "DashVw.xaml" and 'FlowDirection="LeftToRight"' in line:
         return "digital clock digits keep chronological order"
-    if name == "DashVw.xaml" and 'x:Name="DashboardCanvas"' in line and 'HorizontalAlignment="Left"' in line:
-        return "fixed dashboard physical canvas anchor"
+    if name == "DashVw.xaml" and 'HorizontalAlignment="Left"' in line:
+        return "flip clock pinned to physical left (owner correction 2026-12-08)"
     if name in ("MWin.xaml", "MWin.xaml.cs"):
         return "caption cluster / recycle-bin coordinate canvas"
     if "PART_" in window or "SortArrow" in window or "Knob" in window \
