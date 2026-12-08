@@ -407,6 +407,9 @@ namespace ShouTech.App.Services
             // W10 (migration 105): campaigns master + outcome roll-up.
             public const string CampaignView = "CRM.CAMPAIGN.VIEW";
             public const string CampaignEdit = "CRM.CAMPAIGN.EDIT";
+            // Stage 8 (migration 153): service requests.
+            public const string ServiceView = "CRM.SERVICE.VIEW";
+            public const string ServiceEdit = "CRM.SERVICE.EDIT";
         }
 
         // =====================================================================

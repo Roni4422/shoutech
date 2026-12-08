@@ -783,6 +783,12 @@
     "message": "L'article d'opportunité '{0}' doit avoir une quantité supérieure à zéro et un prix non négatif.",
     "hint": "Corrigez la quantité et le prix de l'article, puis enregistrez à nouveau."
   },
+  "CRM-9009": {
+    "code": "CRM-9009",
+    "name": "CrmServiceRequestInvalid",
+    "message": "La demande de service '{0}' est invalide.",
+    "hint": "Vérifiez le tiers, les dates, les liens et le statut, puis enregistrez à nouveau."
+  },
   "SAL-7001": {
     "code": "SAL-7001",
     "name": "ChainSourceNotPosted",

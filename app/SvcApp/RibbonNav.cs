@@ -55,6 +55,7 @@ public static class RibbonNav
             case "CRM.Opportunities": Show(new CrmOppWin(), owner); return true;
             case "CRM.Activities": Show(new CrmActivitiesWin(), owner); return true;
             case "CRM.Campaigns": Show(new CrmCampaignWin(), owner); return true;
+            case "CRM.ServiceRequests": Show(new CrmSvcWin(), owner); return true;
 
             // ------------------------------------------------ After-sales (W10 Level 3, migration 105; CommWin pattern)
             case "Invoices.Warranty": Show(new WarrantyWin(), owner); return true;

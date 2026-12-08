@@ -427,6 +427,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="CRM.Opportunities" Label="CRM opportunities" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="CRM.Activities" Label="CRM activities" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="CRM.Campaigns" Label="CRM campaigns" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="CRM.ServiceRequests" Label="Service requests" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.CrmFunnel" Label="CRM funnel" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.CustomersReports" Header="Reports">

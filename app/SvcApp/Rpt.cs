@@ -3499,6 +3499,42 @@ public static class RptQuery
             ("$today", FmtDate(today)));
     }
 
+    /// <summary>Service requests opened in [from, to] (stage 8,
+    /// migration 153) with party, kind/priority/status, due and resolved
+    /// dates and the derived overdue flag — the service report data.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CrmServiceRequestsAsync(
+        DateTime from, DateTime to, DateTime today, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        const string sql = """
+            SELECT r.request_no AS RequestNo,
+                   COALESCE(NULLIF(p.name_en, ''), p.name_ar, '') AS PartyName,
+                   r.subject AS Subject,
+                   r.kind AS Kind,
+                   r.priority AS Priority,
+                   r.status AS Status,
+                   COALESCE(r.assigned_to, '') AS AssignedTo,
+                   r.opened_date AS OpenedDate,
+                   r.due_date AS DueDate,
+                   r.resolved_date AS ResolvedDate,
+                   CASE WHEN r.status IN ('Open','InProgress','WaitingCustomer')
+                         AND r.due_date < $today THEN 1 ELSE 0 END AS Overdue
+            FROM crm_service_requests r
+            LEFT JOIN parties p
+              ON p.id = r.party_id AND p.company_id = r.company_id
+             AND CAST(p.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE r.company_id = $company
+              AND CAST(r.is_deleted AS TEXT) IN ('0', 'false')
+              AND r.opened_date >= $from AND r.opened_date <= $to
+            ORDER BY r.due_date, r.request_no;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$from", FmtDate(from)),
+            ("$to", FmtDate(to)),
+            ("$today", FmtDate(today)));
+    }
+
     /// <summary>Lines of every Posted sales order of the current company.
     /// The exceptions window allocates the linked delivered quantities
     /// against these lines with the same material-key, line-order

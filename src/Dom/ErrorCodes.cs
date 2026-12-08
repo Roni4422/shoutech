@@ -196,6 +196,8 @@ public static class ErrorCodes
     // and opportunity-item validation.
     public const string CrmDuplicateLeadOrParty = "CRM-9007";
     public const string CrmOpportunityItemInvalid = "CRM-9008";
+    // Stage 8 (migration 153): service-request state/link violations.
+    public const string CrmServiceRequestInvalid = "CRM-9009";
 
     // ---- EIN 9000-9099 (Gulf e-invoicing, migration 142) ---------------
     // Saudi ZATCA / UAE e-invoice generation, validation and submission.

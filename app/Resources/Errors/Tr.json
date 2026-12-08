@@ -783,6 +783,12 @@
     "message": "'{0}' fırsat kalemi sıfırdan büyük bir miktara ve negatif olmayan bir fiyata sahip olmalıdır.",
     "hint": "Kalem miktarını ve fiyatını düzeltip tekrar kaydedin."
   },
+  "CRM-9009": {
+    "code": "CRM-9009",
+    "name": "CrmServiceRequestInvalid",
+    "message": "'{0}' servis talebi geçersiz.",
+    "hint": "Tarafı, tarihleri, bağlantıları ve durumu kontrol edip yeniden kaydedin."
+  },
   "SAL-7001": {
     "code": "SAL-7001",
     "name": "ChainSourceNotPosted",

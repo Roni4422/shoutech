@@ -55,6 +55,7 @@ CrmFunnelWin	RptBase	central
 CrmLeadWin	BaseWin	central
 CrmOppWin	BaseWin	central
 CrmPipelineWin	BaseWin	central
+CrmSvcWin	BaseWin	central
 CshWin	BaseWin	central
 CstCard	BaseWin	central
 CurCard	BaseWin	central

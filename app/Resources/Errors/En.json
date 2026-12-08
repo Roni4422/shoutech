@@ -783,6 +783,12 @@
     "message": "Opportunity item '{0}' must have a quantity greater than zero and a non-negative price.",
     "hint": "Correct the item quantity and price, then save again."
   },
+  "CRM-9009": {
+    "code": "CRM-9009",
+    "name": "CrmServiceRequestInvalid",
+    "message": "Service request '{0}' is invalid.",
+    "hint": "Check the party, dates, links and status, then save again."
+  },
   "SAL-7001": {
     "code": "SAL-7001",
     "name": "ChainSourceNotPosted",

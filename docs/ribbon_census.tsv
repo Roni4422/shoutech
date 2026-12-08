@@ -158,6 +158,7 @@ TabCustomers	CRM.Pipeline	CRM pipeline	RibbonNav	CrmPipelineWin	a-window-class-f
 TabCustomers	CRM.Opportunities	CRM opportunities	RibbonNav	CrmOppWin	a-window-class-found
 TabCustomers	CRM.Activities	CRM activities	RibbonNav	CrmActivitiesWin	a-window-class-found
 TabCustomers	CRM.Campaigns	CRM campaigns	RibbonNav	CrmCampaignWin	a-window-class-found
+TabCustomers	CRM.ServiceRequests	Service requests	RibbonNav	CrmSvcWin	a-window-class-found
 TabCustomers	Reports.CrmFunnel	CRM funnel	RptNav	CrmFunnelWin	a-window-class-found
 TabCustomers	Customers.CustomerBalance	Customer balances	RptNav	-	b-routed-target-needs-resolution
 TabCustomers	Customers.BalanceAccounts	Settle customer accounts	RibbonNav	PayRecWin	a-window-class-found

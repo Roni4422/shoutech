@@ -1343,16 +1343,398 @@ public sealed class CrmRepository : ICrmRepository
     };
 
     // ------------------------------------------------------------------
-    // Lookups
+    // Service requests (stage 8, migration 153)
     // ------------------------------------------------------------------
-    public async Task<IReadOnlyList<CrmPartyOption>> GetPartyOptionsAsync(string companyId, CancellationToken cancellationToken = default)
+    private const string ServiceColumns =
+        "r.request_id, r.request_no, r.party_id, COALESCE(NULLIF(p.name_en, ''), p.name_ar, ''), " +
+        "r.subject, r.description, r.kind, r.priority, r.status, r.contact_name, r.contact_phone, " +
+        "r.assigned_to, r.opened_date, r.due_date, r.resolved_date, r.resolution_notes, r.warranty_id, r.contract_id";
+
+    public async Task<IReadOnlyList<CrmServiceRequest>> GetServiceRequestsAsync(
+        string companyId, bool openOnly = false, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var sql = $"""
+            SELECT {ServiceColumns}
+            FROM crm_service_requests r
+            LEFT JOIN parties p ON p.id = r.party_id AND p.company_id = r.company_id
+                AND {(IsPg ? "p.is_deleted = false" : "p.is_deleted = 0")}
+            WHERE r.company_id = @c AND {(IsPg ? "r.is_deleted = false" : "r.is_deleted = 0")}
+            """;
+        if (openOnly) sql += " AND r.status IN ('Open','InProgress','WaitingCustomer')";
+        sql += """
+             ORDER BY CASE WHEN r.status IN ('Open','InProgress','WaitingCustomer') THEN 0 ELSE 1 END,
+                      r.due_date,
+                      CASE r.priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END,
+                      r.request_no
+            """;
+        await using var command = CreateCommand(connection, null, sql);
+        Add(command, "@c", companyId.Trim());
+        var result = new List<CrmServiceRequest>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            result.Add(ReadServiceRequest(reader));
+        return result;
+    }
+
+    public async Task SaveServiceRequestAsync(
+        string companyId, CrmServiceRequest request, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(request);
+        RequireUser(userId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // Party must be a live customer/supplier of this company.
+            await using (var party = CreateCommand(connection, transaction, $"""
+                SELECT COUNT(*) FROM parties
+                WHERE company_id = @c AND id = @id AND kind IN ('C','S') AND {NotDeleted}
+                """))
+            {
+                Add(party, "@c", companyId.Trim());
+                Add(party, "@id", FormatGuid(request.PartyId));
+                if (Convert.ToInt64(await party.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
+                    throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                        $"Service request '{request.Subject}' names a party that does not exist for this company.", request.Subject);
+            }
+            if (request.WarrantyId is long warrantyId)
+            {
+                await using var warranty = CreateCommand(connection, transaction, $"""
+                    SELECT COUNT(*) FROM swa_warranties
+                    WHERE company_id = @c AND warranty_id = @id AND {NotDeleted}
+                    """);
+                Add(warranty, "@c", companyId.Trim());
+                Add(warranty, "@id", warrantyId);
+                if (Convert.ToInt64(await warranty.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
+                    throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                        $"Service request '{request.Subject}' links a warranty that does not exist for this company.", request.Subject);
+            }
+            if (!string.IsNullOrWhiteSpace(request.ContractId))
+            {
+                await using var contract = CreateCommand(connection, transaction, $"""
+                    SELECT COUNT(*) FROM sct_contracts
+                    WHERE company_id = @c AND contract_id = @id AND {NotDeleted}
+                    """);
+                Add(contract, "@c", companyId.Trim());
+                Add(contract, "@id", request.ContractId.Trim());
+                if (Convert.ToInt64(await contract.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
+                    throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                        $"Service request '{request.Subject}' links a contract that does not exist for this company.", request.Subject);
+            }
+
+            string? existingStatus = null;
+            await using (var existing = CreateCommand(connection, transaction, $"""
+                SELECT status FROM crm_service_requests
+                WHERE company_id = @c AND request_id = @id AND {NotDeleted}
+                """))
+            {
+                Add(existing, "@c", companyId.Trim());
+                Add(existing, "@id", FormatGuid(request.Id));
+                var value = await existing.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                existingStatus = value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+            }
+            if (existingStatus is not null
+                && CrmServiceStatuses.IsTerminal(existingStatus)
+                && request.Status != existingStatus)
+                throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                    $"Service request '{request.RequestNo}' is {existingStatus} and cannot change state.", request.RequestNo);
+
+            if (string.IsNullOrWhiteSpace(request.RequestNo))
+                request.RequestNo = await AllocateServiceRequestNoAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            await using (var duplicate = CreateCommand(connection, transaction, $"""
+                SELECT COUNT(*) FROM crm_service_requests
+                WHERE company_id = @c AND request_no = @no AND request_id <> @id AND {NotDeleted}
+                """))
+            {
+                Add(duplicate, "@c", companyId.Trim());
+                Add(duplicate, "@no", request.RequestNo.Trim());
+                Add(duplicate, "@id", FormatGuid(request.Id));
+                if (Convert.ToInt64(await duplicate.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                    throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
+                        $"Service request number '{request.RequestNo}' already exists for this company.", request.RequestNo);
+            }
+
+            if (existingStatus is null)
+            {
+                await using var insert = CreateCommand(connection, transaction, """
+                    INSERT INTO crm_service_requests (request_id, company_id, request_no, party_id, subject,
+                        description, kind, priority, status, contact_name, contact_phone, assigned_to,
+                        opened_date, due_date, resolved_date, resolution_notes, warranty_id, contract_id, created_by)
+                    VALUES (@id, @c, @no, @party, @subject, @description, @kind, @priority, @status,
+                        @contact, @phone, @assigned, @opened, @due, @resolved, @resolution, @warranty, @contract, @user)
+                    """);
+                BindServiceRequest(insert, companyId, request, userId);
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                await using var update = CreateCommand(connection, transaction, $"""
+                    UPDATE crm_service_requests SET request_no = @no, party_id = @party, subject = @subject,
+                        description = @description, kind = @kind, priority = @priority, status = @status,
+                        contact_name = @contact, contact_phone = @phone, assigned_to = @assigned,
+                        opened_date = @opened, due_date = @due, resolved_date = @resolved,
+                        resolution_notes = @resolution, warranty_id = @warranty, contract_id = @contract,
+                        updated_by = @user, updated_at = {NowExpr}
+                    WHERE company_id = @c AND request_id = @id AND {NotDeleted}
+                    """);
+                BindServiceRequest(update, companyId, request, userId);
+                await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await SyncServiceFollowUpAsync(connection, transaction, companyId, request, userId, cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>One linked follow-up activity per service request: created
+    /// on save, due/assignee/subject kept in step, completed when the
+    /// request resolves/closes and cancelled when it is cancelled.</summary>
+    private async Task SyncServiceFollowUpAsync(DbConnection connection, DbTransaction transaction,
+        string companyId, CrmServiceRequest request, string userId, CancellationToken cancellationToken)
+    {
+        var activityStatus = request.Status switch
+        {
+            CrmServiceStatuses.Resolved or CrmServiceStatuses.Closed => CrmActivityStatuses.Done,
+            CrmServiceStatuses.Cancelled => CrmActivityStatuses.Cancelled,
+            _ => CrmActivityStatuses.Planned
+        };
+        var subject = $"{request.RequestNo}: {request.Subject}";
+        var dueAt = $"{request.DueDate} 09:00";
+        Guid? activityId = null;
+        await using (var existing = CreateCommand(connection, transaction, $"""
+            SELECT activity_id FROM crm_activities
+            WHERE company_id = @c AND service_request_id = @id AND {NotDeleted}
+            """))
+        {
+            Add(existing, "@c", companyId.Trim());
+            Add(existing, "@id", FormatGuid(request.Id));
+            var value = await existing.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            if (value is not null and not DBNull)
+                activityId = Guid.Parse(Convert.ToString(value, CultureInfo.InvariantCulture)!);
+        }
+        if (activityId is null)
+        {
+            await using var insert = CreateCommand(connection, transaction, $"""
+                INSERT INTO crm_activities (activity_id, company_id, subject, activity_type, due_at,
+                    completed_at, status, party_id, service_request_id, assigned_to, result_notes, created_by)
+                VALUES (@id, @c, @subject, 'Task', @due,
+                    {(activityStatus == CrmActivityStatuses.Done ? NowExpr : "NULL")},
+                    @status, @party, @request, @assigned, @result, @user)
+                """);
+            Add(insert, "@id", FormatGuid(Guid.NewGuid()));
+            Add(insert, "@c", companyId.Trim());
+            Add(insert, "@subject", subject);
+            Add(insert, "@due", dueAt);
+            Add(insert, "@status", activityStatus);
+            Add(insert, "@party", FormatGuid(request.PartyId));
+            Add(insert, "@request", FormatGuid(request.Id));
+            Add(insert, "@assigned", (object?)NullIfBlank(request.AssignedTo) ?? DBNull.Value);
+            Add(insert, "@result", (object?)NullIfBlank(request.ResolutionNotes) ?? DBNull.Value);
+            Add(insert, "@user", RequireUser(userId));
+            await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await using var update = CreateCommand(connection, transaction, $"""
+                UPDATE crm_activities SET subject = @subject, due_at = @due, status = @status,
+                    completed_at = {(activityStatus == CrmActivityStatuses.Done ? NowExpr : "NULL")},
+                    party_id = @party, assigned_to = @assigned, result_notes = @result,
+                    updated_by = @user, updated_at = {NowExpr}
+                WHERE company_id = @c AND activity_id = @id AND {NotDeleted}
+                """);
+            Add(update, "@subject", subject);
+            Add(update, "@due", dueAt);
+            Add(update, "@status", activityStatus);
+            Add(update, "@party", FormatGuid(request.PartyId));
+            Add(update, "@assigned", (object?)NullIfBlank(request.AssignedTo) ?? DBNull.Value);
+            Add(update, "@result", (object?)NullIfBlank(request.ResolutionNotes) ?? DBNull.Value);
+            Add(update, "@user", RequireUser(userId));
+            Add(update, "@c", companyId.Trim());
+            Add(update, "@id", FormatGuid(activityId.Value));
+            await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    public async Task SoftDeleteServiceRequestAsync(
+        string companyId, Guid requestId, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        RequireUser(userId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using (var activity = CreateCommand(connection, transaction, $"""
+                UPDATE crm_activities SET is_deleted = {(IsPg ? "true" : "1")},
+                    updated_by = @user, updated_at = {NowExpr}
+                WHERE company_id = @c AND service_request_id = @id AND {NotDeleted}
+                """))
+            {
+                Add(activity, "@user", userId.Trim());
+                Add(activity, "@c", companyId.Trim());
+                Add(activity, "@id", FormatGuid(requestId));
+                await activity.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await using (var request = CreateCommand(connection, transaction, $"""
+                UPDATE crm_service_requests SET is_deleted = {(IsPg ? "true" : "1")},
+                    updated_by = @user, updated_at = {NowExpr}
+                WHERE company_id = @c AND request_id = @id AND {NotDeleted}
+                """))
+            {
+                Add(request, "@user", userId.Trim());
+                Add(request, "@c", companyId.Trim());
+                Add(request, "@id", FormatGuid(requestId));
+                await request.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public async Task<CrmServiceSummary> GetServiceSummaryAsync(
+        string companyId, string asOfDate, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT id, code, name_en, ledger_id FROM parties
-            WHERE company_id = @c AND kind = 'C' AND {NotDeleted} ORDER BY code
+            SELECT COUNT(*),
+                SUM(CASE WHEN status IN ('Open','InProgress','WaitingCustomer') THEN 1 ELSE 0 END),
+                SUM(CASE WHEN status IN ('Open','InProgress','WaitingCustomer') AND due_date < @asof THEN 1 ELSE 0 END),
+                SUM(CASE WHEN status IN ('Open','InProgress','WaitingCustomer') AND priority = 'Urgent' THEN 1 ELSE 0 END),
+                SUM(CASE WHEN status IN ('Resolved','Closed') THEN 1 ELSE 0 END)
+            FROM crm_service_requests
+            WHERE company_id = @c AND {NotDeleted}
+            """);
+        Add(command, "@asof", asOfDate.Trim());
+        Add(command, "@c", companyId.Trim());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        int Count(int ordinal) => reader.IsDBNull(ordinal)
+            ? 0 : Convert.ToInt32(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
+        return new CrmServiceSummary(Count(0), Count(1), Count(2), Count(3), Count(4));
+    }
+
+    /// <summary>SR-{year}-{D4} from the shared document-number sequence
+    /// (doc_kind SRQ), seeded from the highest existing numeric suffix —
+    /// the AllocateQuotationDocNoAsync pattern.</summary>
+    private async Task<string> AllocateServiceRequestNoAsync(DbConnection connection, DbTransaction transaction,
+        string companyId, CancellationToken cancellationToken)
+    {
+        var year = DateTime.Today.Year;
+        var prefix = $"SR-{year}-";
+        var suffixStart = prefix.Length + 1;
+        var numericPredicate = IsPg
+            ? "SUBSTRING(request_no FROM @start) ~ '^[0-9]+$'"
+            : "SUBSTR(request_no, @start) GLOB '[0-9]*' AND SUBSTR(request_no, @start) NOT GLOB '*[^0-9]*'";
+        long maximum = 0;
+        await using (var maxCommand = CreateCommand(connection, transaction, $"""
+            SELECT COALESCE(MAX(CAST({(IsPg ? "SUBSTRING(request_no FROM @start)" : "SUBSTR(request_no, @start)")} AS {(IsPg ? "BIGINT" : "INTEGER")})), 0)
+            FROM crm_service_requests
+            WHERE company_id = @c AND request_no LIKE @pattern AND {numericPredicate}
+            """))
+        {
+            Add(maxCommand, "@c", companyId.Trim());
+            Add(maxCommand, "@pattern", $"{prefix}%");
+            Add(maxCommand, "@start", suffixStart);
+            maximum = Convert.ToInt64(await maxCommand.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        }
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "document_number_sequences"))
+            return $"{prefix}{(maximum + 1).ToString("D4", CultureInfo.InvariantCulture)}";
+        var advance = IsPg
+            ? "GREATEST(document_number_sequences.last_value + 1, EXCLUDED.last_value)"
+            : "MAX(document_number_sequences.last_value + 1, excluded.last_value)";
+        await using var sequence = CreateCommand(connection, transaction, $"""
+            INSERT INTO document_number_sequences (company_id, doc_kind, doc_year, last_value)
+            VALUES (@company, 'SRQ', @year, @next)
+            ON CONFLICT (company_id, doc_kind, doc_year)
+            DO UPDATE SET last_value = {advance}
+            RETURNING last_value
+            """);
+        Add(sequence, "@company", companyId.Trim());
+        Add(sequence, "@year", year);
+        Add(sequence, "@next", maximum + 1);
+        var allocated = Convert.ToInt64(await sequence.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        return $"{prefix}{allocated.ToString("D4", CultureInfo.InvariantCulture)}";
+    }
+
+    private void BindServiceRequest(DbCommand command, string companyId, CrmServiceRequest r, string userId)
+    {
+        Add(command, "@id", FormatGuid(r.Id));
+        Add(command, "@c", companyId.Trim());
+        Add(command, "@no", r.RequestNo.Trim());
+        Add(command, "@party", FormatGuid(r.PartyId));
+        Add(command, "@subject", r.Subject.Trim());
+        Add(command, "@description", (object?)NullIfBlank(r.Description) ?? DBNull.Value);
+        Add(command, "@kind", r.Kind);
+        Add(command, "@priority", r.Priority);
+        Add(command, "@status", r.Status);
+        Add(command, "@contact", (object?)NullIfBlank(r.ContactName) ?? DBNull.Value);
+        Add(command, "@phone", (object?)NullIfBlank(r.ContactPhone) ?? DBNull.Value);
+        Add(command, "@assigned", (object?)NullIfBlank(r.AssignedTo) ?? DBNull.Value);
+        Add(command, "@opened", r.OpenedDate.Trim());
+        Add(command, "@due", r.DueDate.Trim());
+        Add(command, "@resolved", (object?)NullIfBlank(r.ResolvedDate) ?? DBNull.Value);
+        Add(command, "@resolution", (object?)NullIfBlank(r.ResolutionNotes) ?? DBNull.Value);
+        Add(command, "@warranty", r.WarrantyId is long w ? (object)w : DBNull.Value);
+        Add(command, "@contract", (object?)NullIfBlank(r.ContractId) ?? DBNull.Value);
+        Add(command, "@user", RequireUser(userId));
+    }
+
+    private static CrmServiceRequest ReadServiceRequest(DbDataReader reader) => new()
+    {
+        Id = ReadGuid(reader, 0),
+        RequestNo = ReadString(reader, 1) ?? string.Empty,
+        PartyId = ReadGuid(reader, 2),
+        PartyName = ReadString(reader, 3),
+        Subject = ReadString(reader, 4) ?? string.Empty,
+        Description = ReadString(reader, 5),
+        Kind = ReadString(reader, 6) ?? CrmServiceKinds.Support,
+        Priority = ReadString(reader, 7) ?? CrmServicePriorities.Normal,
+        Status = ReadString(reader, 8) ?? CrmServiceStatuses.Open,
+        ContactName = ReadString(reader, 9),
+        ContactPhone = ReadString(reader, 10),
+        AssignedTo = ReadString(reader, 11),
+        OpenedDate = ReadString(reader, 12) ?? string.Empty,
+        DueDate = ReadString(reader, 13) ?? string.Empty,
+        ResolvedDate = ReadString(reader, 14),
+        ResolutionNotes = ReadString(reader, 15),
+        WarrantyId = ReadLongOrNull(reader, 16),
+        ContractId = ReadString(reader, 17)
+    };
+
+    // ------------------------------------------------------------------
+    // Lookups
+    // ------------------------------------------------------------------
+    public Task<IReadOnlyList<CrmPartyOption>> GetPartyOptionsAsync(string companyId, CancellationToken cancellationToken = default)
+        => GetPartyOptionsCoreAsync(companyId, "kind = 'C'", cancellationToken);
+
+    public Task<IReadOnlyList<CrmPartyOption>> GetAllPartyOptionsAsync(string companyId, CancellationToken cancellationToken = default)
+        => GetPartyOptionsCoreAsync(companyId, "kind IN ('C','S')", cancellationToken);
+
+    private async Task<IReadOnlyList<CrmPartyOption>> GetPartyOptionsCoreAsync(
+        string companyId, string kindPredicate, CancellationToken cancellationToken)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null, $"""
+            SELECT id, code, COALESCE(NULLIF(name_en, ''), name_ar, ''), ledger_id FROM parties
+            WHERE company_id = @c AND {kindPredicate} AND {NotDeleted} ORDER BY code
             """);
         Add(command, "@c", companyId.Trim());
         var result = new List<CrmPartyOption>();

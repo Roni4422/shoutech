@@ -587,6 +587,76 @@ public class CrmPipelineTests
         Assert.Empty(await db.Crm.GetCampaignsAsync(CO));
     }
 
+    [Fact]
+    public async Task ServiceRequest_NumberedFollowUpSummary_AndTerminalGuard()
+    {
+        using var db = await SeededAsync();
+        var partyId = Guid.NewGuid();
+        db.Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id) VALUES ('{partyId:D}', '{CO}', 'S', 'SUP-77', 'Service Supplier', 7701);");
+        // Suppliers are offered for service, not for opportunities.
+        Assert.Contains(await db.Crm.GetAllPartyOptionsAsync(CO), p => p.Id == partyId);
+        Assert.DoesNotContain(await db.Crm.GetPartyOptionsAsync(CO), p => p.Id == partyId);
+
+        var today = DateTime.Today;
+        var request = new CrmServiceRequest
+        {
+            PartyId = partyId,
+            Subject = "Pump repair",
+            Description = "Seal leaking",
+            Kind = CrmServiceKinds.Repair,
+            Priority = CrmServicePriorities.Urgent,
+            ContactName = "Omar",
+            ContactPhone = "+300-77",
+            AssignedTo = "REP-1",
+            OpenedDate = today.AddDays(-5).ToString("yyyy-MM-dd"),
+            DueDate = today.AddDays(-1).ToString("yyyy-MM-dd")
+        };
+        await db.Crm.SaveServiceRequestAsync(CO, request, Actor);
+        Assert.StartsWith($"SR-{today.Year}-", request.RequestNo);
+
+        var saved = Assert.Single(await db.Crm.GetServiceRequestsAsync(CO, openOnly: true));
+        Assert.Equal("Service Supplier", saved.PartyName);
+        Assert.True(saved.IsOverdue(today.ToString("yyyy-MM-dd")));
+        var summary = await db.Crm.GetServiceSummaryAsync(CO, today.ToString("yyyy-MM-dd"));
+        Assert.Equal(new CrmServiceSummary(1, 1, 1, 1, 0), summary);
+        // One linked planned follow-up carries the due date.
+        Assert.Equal(1, db.ScalarLong(
+            $"SELECT COUNT(*) FROM crm_activities WHERE company_id = '{CO}' AND service_request_id = '{request.Id:D}' AND status = 'Planned' AND party_id = '{partyId:D}'"));
+
+        // Duplicate number and unknown warranty link are CRM-9009.
+        var duplicate = new CrmServiceRequest
+        {
+            PartyId = partyId, Subject = "Copy", RequestNo = request.RequestNo,
+            OpenedDate = request.OpenedDate, DueDate = request.DueDate
+        };
+        var dupEx = await Assert.ThrowsAsync<AppError>(() => db.Crm.SaveServiceRequestAsync(CO, duplicate, Actor));
+        Assert.Equal(ErrorCodes.CrmServiceRequestInvalid, dupEx.Code);
+        var badLink = new CrmServiceRequest
+        {
+            PartyId = partyId, Subject = "Bad link", WarrantyId = 999999,
+            OpenedDate = request.OpenedDate, DueDate = request.DueDate
+        };
+        var linkEx = await Assert.ThrowsAsync<AppError>(() => db.Crm.SaveServiceRequestAsync(CO, badLink, Actor));
+        Assert.Equal(ErrorCodes.CrmServiceRequestInvalid, linkEx.Code);
+
+        // Resolving requires notes, then completes the follow-up.
+        saved.Status = CrmServiceStatuses.Resolved;
+        var noteEx = await Assert.ThrowsAsync<AppError>(() => db.Crm.SaveServiceRequestAsync(CO, saved, Actor));
+        Assert.Equal(ErrorCodes.CrmServiceRequestInvalid, noteEx.Code);
+        saved.ResolutionNotes = "Seal replaced and tested";
+        await db.Crm.SaveServiceRequestAsync(CO, saved, Actor);
+        Assert.Equal(1, db.ScalarLong(
+            $"SELECT COUNT(*) FROM crm_activities WHERE service_request_id = '{request.Id:D}' AND status = 'Done'"));
+        Assert.Empty(await db.Crm.GetServiceRequestsAsync(CO, openOnly: true));
+
+        // Closed is terminal.
+        saved.Status = CrmServiceStatuses.Closed;
+        await db.Crm.SaveServiceRequestAsync(CO, saved, Actor);
+        saved.Status = CrmServiceStatuses.Open;
+        var terminalEx = await Assert.ThrowsAsync<AppError>(() => db.Crm.SaveServiceRequestAsync(CO, saved, Actor));
+        Assert.Equal(ErrorCodes.CrmServiceRequestInvalid, terminalEx.Code);
+    }
+
     private static CrmLead FullLead() => new()
     {
         LeadName = "Sara Haddad",
