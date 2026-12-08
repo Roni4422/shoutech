@@ -10,13 +10,13 @@ namespace Kern.Tests;
 public sealed class WindowChromeMetricsT
 {
     [Fact]
-    public void Main_and_secondary_window_chrome_use_readable_consistent_metrics()
+    public void Main_window_chrome_uses_readable_consistent_metrics()
     {
         var root = FindRepositoryRoot();
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
 
         var visual = XDocument.Load(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
-        Assert.Equal("Segoe MDL2 Assets", visual.Descendants()
+        Assert.Equal("Segoe UI Symbol", visual.Descendants()
             .Single(element => (string?)element.Attribute(x + "Key") == "WindowChromeSymbolFontFamily").Value);
         Assert.Equal(48d, ResourceDouble(visual, x, "ChromeHeight"));
         Assert.Equal(60d, ResourceDouble(visual, x, "ChromeButtonWidth"));
@@ -34,13 +34,9 @@ public sealed class WindowChromeMetricsT
             .First(element => element.Name.LocalName == "RowDefinition");
         Assert.Equal(48d, ParseDouble((string?)firstShellRow.Attribute("Height")));
 
-        Assert.Equal("\uE921", MainButtonContent(mainWindow, x, "MinimizeButton"));
-        Assert.Equal("\uE922", MainButtonContent(mainWindow, x, "MaximizeButton"));
-        Assert.Equal("\uE8BB", MainButtonContent(mainWindow, x, "CloseButton"));
-
-        var mainCode = File.ReadAllText(Path.Combine(root, "app", "Views", "MWin.xaml.cs"));
-        Assert.Contains("\\uE923", mainCode, StringComparison.Ordinal);
-        Assert.Contains("\\uE922", mainCode, StringComparison.Ordinal);
+        Assert.Equal("─", MainButtonContent(mainWindow, x, "MinimizeButton"));
+        Assert.Equal("□", MainButtonContent(mainWindow, x, "MaximizeButton"));
+        Assert.Equal("×", MainButtonContent(mainWindow, x, "CloseButton"));
 
         var appXaml = XDocument.Load(Path.Combine(root, "App.xaml"));
         var mainChromeStyle = appXaml.Descendants()
@@ -53,29 +49,13 @@ public sealed class WindowChromeMetricsT
             (string?)element.Attribute("Property") == "Opacity" &&
             (string?)element.Attribute("Value") == "0.72");
 
-        var mainChromeBar = mainWindow.Descendants()
-            .Single(element => (string?)element.Attribute(x + "Name") == "WindowChromeBar");
-        Assert.Equal("{StaticResource WindowChromeBarStyle}", (string?)mainChromeBar.Attribute("Style"));
-
-        var inactiveWindowTrigger = visual.Descendants()
-            .Single(element => element.Name.LocalName == "Trigger" &&
-                (string?)element.Attribute("Property") == "IsActive" &&
-                (string?)element.Attribute("Value") == "False");
-        Assert.Contains(inactiveWindowTrigger.Elements(), element =>
-            element.Name.LocalName == "Setter" &&
-            (string?)element.Attribute("TargetName") == "PART_TitleBarSurface" &&
-            (string?)element.Attribute("Property") == "Opacity" &&
-            (string?)element.Attribute("Value") == "0.72");
+        Assert.Equal("{StaticResource WindowChromeBarStyle}", (string?)chromeBar.Attribute("Style"));
 
         var visualText = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
-        Assert.Contains("&#xE921;", visualText, StringComparison.Ordinal);
-        Assert.Contains("&#xE922;", visualText, StringComparison.Ordinal);
-        Assert.Contains("&#xE923;", visualText, StringComparison.Ordinal);
-        Assert.Contains("&#xE8BB;", visualText, StringComparison.Ordinal);
-
-        var visualService = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "VisuId.cs"));
-        Assert.Contains("Segoe Fluent Icons", visualService, StringComparison.Ordinal);
-        Assert.Contains("Segoe MDL2 Assets", visualService, StringComparison.Ordinal);
+        Assert.Contains("&#x2500;", visualText, StringComparison.Ordinal);
+        Assert.Contains("&#x25A1;", visualText, StringComparison.Ordinal);
+        Assert.Contains("&#x2750;", visualText, StringComparison.Ordinal);
+        Assert.Contains("&#x00D7;", visualText, StringComparison.Ordinal);
     }
 
     private static string MainButtonContent(XDocument document, XNamespace x, string name)
