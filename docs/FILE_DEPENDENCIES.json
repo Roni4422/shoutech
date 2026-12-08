@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ae884190e320bb2f6a69801a9bb3d6962dc53b74",
+  "generated_from_commit": "353156b9dcb681a3dd394c812ac2f5b664e2f0ce",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2345,10 +2345,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 106980,
-      "lines": 2603,
-      "sha256": "4d4fffe151c33ab1bbf94acdc00c3e09ec147295554a7ae975f93efcac1933a8",
-      "git_blob": "185eb269b8e60224305abaa73b891b4999b489a1",
+      "bytes": 106857,
+      "lines": 2601,
+      "sha256": "63e0c0c8232dd53ce5b118fc25368c652c44a4f8c38593da5939603cecc5dc49",
+      "git_blob": "e5d7808010931f6ec038565a81c3bfd72058018e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -2435,10 +2435,10 @@
     },
     {
       "path": "app/Views/MtDrW.xaml.cs",
-      "bytes": 54695,
+      "bytes": 54686,
       "lines": 1678,
-      "sha256": "5f5ec7dcb4366f5921fe82ae9417f5ca75c6eef1332856dc83ec3521e9928937",
-      "git_blob": "0044d38bb9819db338312223a9316877d5dd70ea",
+      "sha256": "72679f6393a88c83b4d1808c484eda32533ce7683ae74e9f964e7a7a915e5ac9",
+      "git_blob": "550634374bd2691cb9ec78b53af2c0dee13249f9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "One node of the material directory tree (owner grid spec item 6): a group (category) node carries child groups and materials; a material node is a leaf. IsExpanded binds two-way to the TreeViewItem so the template can swap the folder glyph "
@@ -3895,10 +3895,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 655012,
-      "lines": 15309,
-      "sha256": "37c1620a8939b1dd10bd2aa685c02e508294e7a24abb1038c14ea04c07f8774c",
-      "git_blob": "03d4396a727bfe9fc50f9d5931b74e91f5e8a865",
+      "bytes": 654554,
+      "lines": 15299,
+      "sha256": "3013d8ff24faca9d1e3877c7be02cef1c5c49cdde9b95df22e4139af93953c8d",
+      "git_blob": "009684b0f207ecd7f1eaf26132cc02390f177479",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3907,18 +3907,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "87d44ca06bed21ac5bbc563156950c448e17ddc0fb5627b89e52034b05e2e56c",
-      "git_blob": "23601097b9e00f42048fd25728dc02ce52bacda6",
+      "sha256": "671fc64384530913705b680805b1ce219bcf682319b07fbce335c1f74cd6cbc0",
+      "git_blob": "b01d25de3854021b8bab8f7a1ffe764a54144e45",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 226637,
-      "lines": 888,
-      "sha256": "1234c74fc574ab5ee510c5c7b2a557ec93f856d3f9df09e430b921486ab48de9",
-      "git_blob": "a945bdaf64288b463e924aa2670716c8497605ec",
+      "bytes": 226435,
+      "lines": 887,
+      "sha256": "ac53c4f977bd6a2e65ee787b511fe50afff322d4139758b1f4fe95cba0c42a9b",
+      "git_blob": "e18b77e16761ee7c074a8ce519a8d6b88c543a7f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3927,8 +3927,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 371375,
       "lines": 12088,
-      "sha256": "6a871e0bbcc24fc3bf4e7438723dbca87c24ccc23810091ae2d69a8b1e30aded",
-      "git_blob": "966079c9ebf478f03fdfcafbe879845a141f066b",
+      "sha256": "5b321f84db88929e3c09b9a38a412534bc665b98e7c60313e6feabc7a5b96060",
+      "git_blob": "7f170df56d48fcddf0e8b8817192865fb92e5131",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6725,10 +6725,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 1502,
+      "bytes": 1500,
       "lines": 59,
-      "sha256": "0ccded8c0fec7a4d1d71302b9d1cc463015809a929acb18a24fdcec354e766a5",
-      "git_blob": "776e62d68d08011de4679baea390727754a41aad",
+      "sha256": "1a4bbd4d1f56151ca560492ea39d89f4b9f16c91fd03d156fa6ba19a9255a859",
+      "git_blob": "f7b57cac14433b2d21d9359699791734ae41db44",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
