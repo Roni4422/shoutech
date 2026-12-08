@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3a9cc7b3a054bfe38bd821b67cdb9d2de00b067e",
+  "generated_from_commit": "78bb7657d98380fdf5c326f26b2171050c4b5e68",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -715,10 +715,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 86429,
-      "lines": 1776,
-      "sha256": "7aa417325c8ac9b2502e52bcddcb60c0e92df2b1b10577a3e605a8ef979befe9",
-      "git_blob": "a5c04aaad5bab47e8ed1c5d83c9b6eb542106407",
+      "bytes": 88193,
+      "lines": 1810,
+      "sha256": "1ebfc7b7f08a5712c79c07699681fd8f6d7dcbe343fb4519bcc78d64b0e38596",
+      "git_blob": "f54466a655044ac3e38ba9dd5048fd56c1368621",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -1205,10 +1205,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 211569,
+      "bytes": 211558,
       "lines": 3733,
-      "sha256": "7ac5d9ffdbe00b3319faff0595f01f5c5ab84969c6d6b5a17c421ab60f395b14",
-      "git_blob": "eb34ffa8c61cb7de0add0b884eca85bc623bd6e8",
+      "sha256": "7c1996e1eb16f95f47cc86ac9c04eab8e99689bb61fd35dd384f3adca284cd38",
+      "git_blob": "54d76f141f110c4c75833a30ae91ab53b2ef682d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -3945,10 +3945,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 669989,
+      "bytes": 669996,
       "lines": 15655,
-      "sha256": "843e3f2e8f32acc8ae3e857053ad32f516d6fdd8257693fb8e3ede287ee9fcc0",
-      "git_blob": "49763880537362ca76048847ed1dab37cc8e7d5a",
+      "sha256": "bedd812a81f5d11cdd092ce0cca08c29f0bd010f8d63f36c608c44b56e131f58",
+      "git_blob": "6fdc3e42f583f4c0a87599d95641ba43ccdea6b7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3957,28 +3957,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "a1209c1664582589da1be6915f7486981aa186b7686b6513ee3723747db441e1",
-      "git_blob": "6677fa2c10f4802288aa81a95b21a5b7c4d381dd",
+      "sha256": "83aebb85b0526d20706439718900d3e80546511faf6a2a94e608eabad84df0a8",
+      "git_blob": "e5f7ca4d7cec4dae2330c9156003ef0c6f8f8d90",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 231434,
+      "bytes": 231441,
       "lines": 906,
-      "sha256": "db4bf7fcaf4a1f022dc80dd046fbcdafeb754277e789d9f400e75b4744e2dd1e",
-      "git_blob": "a5e7476d1ffd6508a2515d03a5f880830c689289",
+      "sha256": "b45425d50835f114791d4f5edce0943912a2642679fd5574aaaae83eb434426f",
+      "git_blob": "0574e712f2a6fba7cc59be054525bfb3a1de2789",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 375304,
-      "lines": 12213,
-      "sha256": "b19e4a12e6a3847ac84077e1ff43fae39283247f85036ce64f491ba4ba0cab15",
-      "git_blob": "3790b04efca36f6ad41b2e386e871e215f55139b",
+      "bytes": 375926,
+      "lines": 12233,
+      "sha256": "0d4ba0c2c330e30eefbd5819c5fceae9a6d79f675f6a8960bc06b2914f517383",
+      "git_blob": "f756e1890c0599bd309e957ff03901eaeea313bf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4462,6 +4462,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Architecture Refactoring Program"
+    },
+    {
+      "path": "docs/RELEASE_STAGE12_2026-12-08.md",
+      "bytes": 8460,
+      "lines": 126,
+      "sha256": "0e7818d72182290e46381f0439a03478a6889573a502a91e81913aa8eb96a379",
+      "git_blob": "fef79f55a5135bdf4b5e644b64af2cb77628ef6a",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Stage 12 — Database, backup, performance, release readiness (2026-12-08)"
     },
     {
       "path": "docs/REPORTS_STAGE9_2026-12-08.md",
@@ -6945,10 +6955,10 @@
     },
     {
       "path": "tests/Kern.Tests/Ph4ScT.cs",
-      "bytes": 9873,
-      "lines": 258,
-      "sha256": "0d8a2ebfde30cab691c66bf48a21c5d4f96caa26de7f9e8ba542b2fbb43261ef",
-      "git_blob": "04e42acfcd082897bf5477ac34a8c1b84f8e2c04",
+      "bytes": 10983,
+      "lines": 284,
+      "sha256": "bb301e43372af4f4979dd28080ce1ec4ab14520239f314d82f50702fb08b5beb",
+      "git_blob": "56eeb53f0f3db65f323a6995ca342a194d44e78e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase 4 enterprise security tests: password policy, login lockout state machine, SQL identifier safety, and webhook HMAC-SHA256 signing. (Database-backed lockout enforcement is covered by the runtime smoke harness against a migrated SQLite "
@@ -7315,10 +7325,10 @@
     },
     {
       "path": "tools/devfence.py",
-      "bytes": 2775,
+      "bytes": 2771,
       "lines": 69,
-      "sha256": "27271523d12c99ed02fbc1a407831412ad65a37136996685f3efed0c233b9671",
-      "git_blob": "8344fcf51f7aa482f6c9055479de3ecc021a2f36",
+      "sha256": "c2abf8a0774f505006055c6f70d4fb72687370b9fd1514817368a4cd5451c320",
+      "git_blob": "f9f4e99497da8c6f34406051a13eea672917c992",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7345,10 +7355,10 @@
     },
     {
       "path": "tools/engcheck.py",
-      "bytes": 4483,
+      "bytes": 4423,
       "lines": 107,
-      "sha256": "6900f541e95c4ee6555aa392396a7b59098ed06df24e590a3a83765908d8d912",
-      "git_blob": "8596c53cfb2e30a2dac80dcce3daf8cbf2fcf150",
+      "sha256": "6296f237f6f1bb8853953540eabb4a1e2df5ee6207ad41fa3aca63659a08f907",
+      "git_blob": "1cfcab87492e29158327554108c9ea05520867dd",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -10804,6 +10814,11 @@
       "src/Infra/HrRepository.cs",
       "tools/gen_index.py"
     ],
+    "docs/RELEASE_STAGE12_2026-12-08.md": [
+      "packaging/README.md",
+      "tools/devfence.py",
+      "tools/engcheck.py"
+    ],
     "docs/REPORTS_STAGE9_2026-12-08.md": [
       "app/Views/HelpWin.cs",
       "docs/REDUCE_PLAN.md",
@@ -11213,6 +11228,10 @@
     ],
     "tools/devfence.py": [
       "cfg/appset.json"
+    ],
+    "tools/engcheck.py": [
+      "tests/Kern.Tests/DtExT.cs",
+      "tests/Kern.Tests/StiRtT.cs"
     ],
     "tools/errcheck.py": [
       "docs/ALL_SECTIONS_UPGRADE_STUDY.md"
@@ -13935,6 +13954,7 @@
     "packaging/README.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/RELEASE_STAGE12_2026-12-08.md",
       "docs/SALE_READINESS.md",
       "docs/STPWIZ_DB_STUDY.md"
     ],
@@ -14885,7 +14905,8 @@
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tools/engcheck.py"
     ],
     "tests/Kern.Tests/DtSegT.cs": [
       "docs/FILE_ABBR.md",
@@ -15155,7 +15176,8 @@
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tools/engcheck.py"
     ],
     "tests/Kern.Tests/TaxEgT.cs": [
       "docs/FILE_ABBR.md",
@@ -15583,13 +15605,15 @@
     "tools/devfence.py": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/RELEASE_STAGE12_2026-12-08.md"
     ],
     "tools/engcheck.py": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/OPTIONS_STAGE10_2026-12-08.md"
+      "docs/OPTIONS_STAGE10_2026-12-08.md",
+      "docs/RELEASE_STAGE12_2026-12-08.md"
     ],
     "tools/errcheck.py": [
       "docs/FILE_ABBR.md",
