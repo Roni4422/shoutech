@@ -415,7 +415,12 @@ def material_search_failures():
             failures.append(f"TaxSvc {label} is missing")
 
     legacy_name_column = "name" + "_" + "ar"
-    if legacy_name_column in tax:
+    # The parties table still carries name_en/name_ar; only the retired
+    # material name column is banned. Exclude the party lookup query.
+    tax_material = "\n".join(
+        line for line in tax.splitlines() if "FROM parties" not in line
+        and "ledger_id, COALESCE" not in line)
+    if legacy_name_column in tax_material:
         failures.append("TaxSvc still references the retired locale-specific material name column")
     if "OR name=$code" not in tax:
         failures.append("TaxSvc does not match the canonical material name exactly")
