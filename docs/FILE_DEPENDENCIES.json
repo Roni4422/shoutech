@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "afabde61a3318319f95048f9b80baf84f9f1865b",
+  "generated_from_commit": "579e848c90457c08aeac0bbf2f1b022e44726f8b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -465,20 +465,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 73342,
-      "lines": 1424,
-      "sha256": "b232797028ad5d5e87fa4b8df4d255280516131520cfbfc82ab815d11ff534f7",
-      "git_blob": "d4faeecde2735220cec9561be9a5ff9401f3d413",
+      "bytes": 73952,
+      "lines": 1436,
+      "sha256": "87bf9e32307c77b7b8ebbedec4c1d0792826dfa9300efce8d301a41d5d7b52e0",
+      "git_blob": "152f34bff35286a1ae43210eefdef4a02713b9c5",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 59610,
-      "lines": 1424,
-      "sha256": "a5fde7bac23a762c9b77ca5e562f65a5478b68d4ef5335a8b9b8387a4dad7934",
-      "git_blob": "9cdb842368a40272ffd8ce128dd78a8ec8d53410",
+      "bytes": 60102,
+      "lines": 1436,
+      "sha256": "8e12a9e58960d4e875f9402ad206cc5f92bd0ebeeb6036cf3b04e123a2ce5737",
+      "git_blob": "9f8e8d3f56f031402f83c968f0af8638167acff3",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -495,20 +495,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 66344,
-      "lines": 1424,
-      "sha256": "e1cbbd11e50d410ce2fa5bbc8e897b3fe2c55b5aeac46ace06cc920dcebe19f0",
-      "git_blob": "1c4c0cd542b01c9d8d416146bcff93440ac940a5",
+      "bytes": 66848,
+      "lines": 1436,
+      "sha256": "2c5f84196963bc52bfbb2b86d8533f9a0a8aa2e1c10667298d2ff4076aea7224",
+      "git_blob": "045358084807b8e11cd14897b1592aa1029f22e1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 61509,
-      "lines": 1424,
-      "sha256": "cac10b19ddd46dd6e7b50b9746445d3017308e131129921ed95af95e28963160",
-      "git_blob": "e3bb62692256e904bfc921266a36c7b399f3aedc",
+      "bytes": 61979,
+      "lines": 1436,
+      "sha256": "2f93f857aaa90fde059bf77002dec1da732ad03b5cac7b34f8be4effcbce0717",
+      "git_blob": "22c3c432e0ba2eeb6e1636a57c6315cd16fc4056",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 337254,
-      "lines": 6098,
-      "sha256": "5ff94119849fa74ae747ac406316a50cbd7bebf5526465664b79fb49a30257bd",
-      "git_blob": "e1f26f5b1b854276d8d2d4466fb3b6e798d89dfa",
+      "bytes": 337884,
+      "lines": 6112,
+      "sha256": "56d596bb3570e4f47ce8889be37be7c96f554714742f16b1e7aeec5748dbfe3e",
+      "git_blob": "0b57fdc04c4d70924b113c4a5be6863b083855e4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 252978,
-      "lines": 5968,
-      "sha256": "d78cf8b44f0f6a327338fc6d6a4a9ba6d16e794fcfa738918a1d5410fbcf7637",
-      "git_blob": "1c73eab1a79836735b2a7da838f3fc5842e53b9c",
+      "bytes": 253531,
+      "lines": 5982,
+      "sha256": "11b0a69aea3b5a8f045e2f7dbf1f644e7e6f3de6625db0d5d35b930f008130a4",
+      "git_blob": "9b49951592219974c8c1c906f4b8b27ed5f4c384",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 275743,
-      "lines": 5898,
-      "sha256": "541970acedd853bbb5a658b010bb3662e941ccc6fe686c42b497ba0bad94df6c",
-      "git_blob": "52070086c97657129cbc0c6660c5bd7a1ab65958",
+      "bytes": 276293,
+      "lines": 5912,
+      "sha256": "c162dd073d070ca31ee1e002b03c9b1f4e96d1412bdb639f6cafc1ce8be9eaee",
+      "git_blob": "369363cbdf608ea899e9d3b9cd4743e7714f79c1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 259870,
-      "lines": 5898,
-      "sha256": "e11ec33dd9a78ec7f3243057d87ff30bcd332718c261f5227c84dc61958ddfca",
-      "git_blob": "0d536762a082499e8db5d1b151a6ee60533193d0",
+      "bytes": 260394,
+      "lines": 5912,
+      "sha256": "7dc20477e956bd37915ccb21009c4621541dce7ee8db4f35850bf19e694c37db",
+      "git_blob": "8ac5164ec3ce9e66ccad2299cdafe5bc1feacce4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1095,10 +1095,10 @@
     },
     {
       "path": "app/SvcApp/Permissions.cs",
-      "bytes": 154491,
-      "lines": 2975,
-      "sha256": "c9fbbac8b725a714eb168c1e68183321d3958a7e27b35d49d77772966d12ce15",
-      "git_blob": "8997f1de26babde1eb7a99b15dbea61a021d9c75",
+      "bytes": 154754,
+      "lines": 2979,
+      "sha256": "1c8b86fd5168acf8332f45ed262853564a9f378be5c1db4ea4ae6ac7070ab736",
+      "git_blob": "ffefc547f16b0de6b1549f6a7791ae3f2d9c81f1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Permission keys used across the system. Keep values stable after release."
@@ -1195,10 +1195,10 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 23719,
-      "lines": 371,
-      "sha256": "166bcbf38aa2c6e69560466806af9587800e2a85cfab853e4ea8663963ed4481",
-      "git_blob": "954417cf9ad735dbc3a48082578ea70d783538eb",
+      "bytes": 23792,
+      "lines": 372,
+      "sha256": "5bafe8aac760385d92a98173af60cdafb88142b42cf33ce59dbd4fb0f6d044bd",
+      "git_blob": "dd80c386b21af4f1e31a2633e2a941a317b01e34",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
@@ -1215,10 +1215,10 @@
     },
     {
       "path": "app/SvcApp/RptNav.cs",
-      "bytes": 20491,
-      "lines": 362,
-      "sha256": "e55107fd8d42b41a12aee2cec432e58941bede7a14ed72fa0125d2788a00fb51",
-      "git_blob": "0204fadf9e90f020304009f62b63f0e465efbe64",
+      "bytes": 20582,
+      "lines": 363,
+      "sha256": "1c3231707d5b018f768358feae6282d6fdb5e23c4c065c8046ccd95a6646af45",
+      "git_blob": "d36652ed9db01c5228bc6745d5ca62d1c1d4f3bf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central launcher for standard reports and commercial documents. Maps ribbon/menu localization keys to concrete windows."
@@ -2154,6 +2154,16 @@
       "description": "Leave management (Build HR 065, design section 3.4): leave types, per-employee balances with allocation, and applications with the approve/reject workflow. Approval is permission-separated (HR.LEAVE.APPROVE) and balance-checked in the repos"
     },
     {
+      "path": "app/Views/HrLoanWin.cs",
+      "bytes": 12329,
+      "lines": 256,
+      "sha256": "f3520248d96d2da7b8d80226d4f3ae1bb65eba9ac981a805547b23b653153055",
+      "git_blob": "c1cf567f61ea867fce2d53bbdb7962b4e66835c8",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Employee loans / advances (stage 7, migration 152): list + card on the HR master pattern. Disbursing posts Dr receivable / Cr payment account through the repository in one transaction; recovery then happens automatically as a LOAN_RECOVERY "
+    },
+    {
       "path": "app/Views/HrOrgWins.cs",
       "bytes": 19416,
       "lines": 429,
@@ -2465,10 +2475,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 81440,
-      "lines": 988,
-      "sha256": "8b1c69287aa8d38dbfa8556c898b009f990c34306fd3b88ca3480fa0c2c58aee",
-      "git_blob": "988aaef70671a81aa2ca821b1dd9088ea8369923",
+      "bytes": 81573,
+      "lines": 989,
+      "sha256": "f0468ffd314e93d2657f9800b5a650fc10c0b707b6a1781a72d03e63d9b2d9fd",
+      "git_blob": "0898fc58b7048f2c0a3437c3778589b13d8f7510",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3245,10 +3255,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 109914,
-      "lines": 2400,
-      "sha256": "eb9eba6f88016076912c54890ae1a4a7e4f26220e714cab5b0819a7e67af2058",
-      "git_blob": "7e6b404af24440d9660e27610665153503692c95",
+      "bytes": 110624,
+      "lines": 2416,
+      "sha256": "16c9f010027d5fe0dfe442492db41845c7e39f2e1fdf542071d29271b23d08d6",
+      "git_blob": "df91d5b62c53e0f827fb01688e12215671f271bc",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3275,10 +3285,10 @@
     },
     {
       "path": "dba/mig/postgresql/hr.sql",
-      "bytes": 29658,
-      "lines": 462,
-      "sha256": "d0e33c8250f39e65857d5c099add8eae136dd02ac1b802df922e0677b12a1e10",
-      "git_blob": "309d0e4c1eafab3cc0c4c94f297f6cc2c268f243",
+      "bytes": 33900,
+      "lines": 523,
+      "sha256": "bcf8145998997d3589cc4a242ba1675cbd4fd4a1577075eba68cbf87cde28afc",
+      "git_blob": "b499f3059755320fcab946072d2edb3931386c9d",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3375,10 +3385,10 @@
     },
     {
       "path": "dba/mig/sqlite/hr.sql",
-      "bytes": 30550,
-      "lines": 518,
-      "sha256": "8eea6d53cecb41e251d220b3812b7e589004b9511d0ae4ddaed046ffd02731e8",
-      "git_blob": "a6528692ec1faac0e489ec167ff97f89aad3613f",
+      "bytes": 35187,
+      "lines": 588,
+      "sha256": "f1d52b8ec7f33ce66c16284207ed4df7bab6e1a74eab726afe1dfec3bdc63b50",
+      "git_blob": "860213e44c1478eddb2d377cce0cef3f5cfb1dfc",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3855,10 +3865,10 @@
     },
     {
       "path": "docs/ERROR_CATALOG.md",
-      "bytes": 49710,
-      "lines": 387,
-      "sha256": "414f121c832d19fd6cf41ed6bda972f6b834d17838f6374ef441699bc3810749",
-      "git_blob": "ac3fa5e7bd560e24aec0f6f30ed889f9d5e0bdfc",
+      "bytes": 50806,
+      "lines": 393,
+      "sha256": "117a02ef559734ef0658adbb4815f7436f68fbbdc25d3c73027372c8f3a708d6",
+      "git_blob": "3418e3c212831b6f2c3eb92a8bfb3b6714621a67",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Error Catalog (the index)"
@@ -3905,10 +3915,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 659700,
-      "lines": 15413,
-      "sha256": "774c310857e7b4eb3f835877b339ddf39a567d02c29e6a9dc9449068cb976af8",
-      "git_blob": "91886e979633a88c67d4525990a41ab1eff8947a",
+      "bytes": 660501,
+      "lines": 15433,
+      "sha256": "18701e5cd34a11f1fa10c6e9a2fe33782c0cf106d83af42e1dfb0b719420306c",
+      "git_blob": "7d11501efb3f134100f2db11c35f0eeb6957e01b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3917,18 +3927,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2667,
       "lines": 59,
-      "sha256": "b94c71e3292b986deff889192ef51983dfe78b2533a5ec5d5aeba8694ee24110",
-      "git_blob": "bf1f343327ba40853679cf250d31235442fef56b",
+      "sha256": "72010e7ea3b08c8c0cd11a5dd846c5ed9c0e8667b7d197b6beda4a108ffe2ff9",
+      "git_blob": "5da9d67a3d605fc90625c975eb7247cb82cf1582",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 228278,
-      "lines": 894,
-      "sha256": "f462ed5abd4e2efb67815db3d06be44aa7516f2cc54a0b1a42b193a759b708ad",
-      "git_blob": "84e9e4ffddefe0057be204756b478882cbbd9864",
+      "bytes": 228510,
+      "lines": 895,
+      "sha256": "196d520b20135bf7f67951d098c7f0f4020a346e8a4bf1cf62a5f27a9f7c8140",
+      "git_blob": "fce91c818ae2619183bb6c2dffd6420b79bc0a01",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3937,8 +3947,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 372679,
       "lines": 12128,
-      "sha256": "1cb5b7f2909a4d0014747ab7f8113d7891705fb2d4a9052215df91e8003e3c98",
-      "git_blob": "8681dcccc436b1e98f606c2f1cace61086d7c172",
+      "sha256": "2aa6b0315bd4b414914ccdc06a03ff0f78120a6be1a07971ba3b2e4f1e56c284",
+      "git_blob": "9d54066db1ac9bf36b0079532d84f7f52ffd18f3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4022,6 +4032,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: HR Formula Engine Study — compare first, then choose the best"
+    },
+    {
+      "path": "docs/HR_STAGE7_2026-12-08.md",
+      "bytes": 9720,
+      "lines": 142,
+      "sha256": "e15ecd84c64a2225f6ae0f235e07c178066d24814554b89e0568d56605993049",
+      "git_blob": "025de87abb596c9d6ec0aef14f61888a5ef02da5",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Stage 7 — HR/payroll cycle review + develop (2026-12-08)"
     },
     {
       "path": "docs/INFO_WINDOW_STUDY.md",
@@ -4425,10 +4445,10 @@
     },
     {
       "path": "docs/ribbon_census.tsv",
-      "bytes": 27086,
-      "lines": 276,
-      "sha256": "b5dbb99a1b5c549636913f567528d36c62e4c6292f1339892735060aae0d7c04",
-      "git_blob": "c0cd0cff657ab1e95ba7f44cc2d25a02c20f76a8",
+      "bytes": 27263,
+      "lines": 278,
+      "sha256": "7e73422b20020f3f11d050c3fc46c55efd785e42ad7d6a30b2bbd7c8f41c50ff",
+      "git_blob": "78271da665757441ae71a0027bb7262bd60169c9",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -5265,10 +5285,10 @@
     },
     {
       "path": "src/App/SvcApp/HrService.cs",
-      "bytes": 29346,
-      "lines": 453,
-      "sha256": "11d13b3e2985bfe57e174deb127ba6ddd024b0e6d50ade9b56825d1833d40f5f",
-      "git_blob": "45db20f4800e37987ae44b3f923e41a44c017801",
+      "bytes": 30554,
+      "lines": 472,
+      "sha256": "33c676e7a55823b9dd662121d4bd0e29ab854e968c984c5d50ce1ea6705017ee",
+      "git_blob": "44b80366634c9f9820f30b221a166c459ef0425e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "HR / Payroll application service (migration 065, design docs/BUILD_HR_DESIGN.md). All invariants are validated here before the repository is touched (the repository re-checks company scope, duplicates and state inside its transactions as a "
@@ -5605,10 +5625,10 @@
     },
     {
       "path": "src/Dom/Entty/Hr.cs",
-      "bytes": 42313,
-      "lines": 969,
-      "sha256": "4cbf827b12bd70a1bc9d353727acefa8a00369559674d4eed18e0992cf85121e",
-      "git_blob": "3a3dcc6463d92262be6f7f11b931ec2782f4da19",
+      "bytes": 45211,
+      "lines": 1028,
+      "sha256": "74d81bfb93c79f491693765bc0d5d10609b73513a597ec2604dc3cb401e6fadc",
+      "git_blob": "25bfe95fe481dc17bf39768a6b7bffcb03dc443a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Employee lifecycle (migration 065, design section 3.2). Only Active employees enter a payroll run or the attendance grid; Terminated employees keep all history and leave payroll."
@@ -5825,10 +5845,10 @@
     },
     {
       "path": "src/Dom/ErrorCodes.cs",
-      "bytes": 24343,
-      "lines": 411,
-      "sha256": "77d4eefcafc4fd0713ba2256f3593b52ee1c238eec39ae6866a8ff52aef1bd77",
-      "git_blob": "8f22df993f5224de5aba52125836b0b94c6186b2",
+      "bytes": 24527,
+      "lines": 414,
+      "sha256": "a5dec1b017c22a196aba91411db71f16e87995a12706ba2a0b760832c0e304ff",
+      "git_blob": "f0ece07f633bd9c509a7425d1f358e1044b748db",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
@@ -5855,10 +5875,10 @@
     },
     {
       "path": "src/Dom/Intfc/IHrR.cs",
-      "bytes": 9842,
-      "lines": 107,
-      "sha256": "e7026650b39ed135620fca9bfb71cefdeda1a814cfdf3b6a879dde1e4103e91f",
-      "git_blob": "92045bf4965d217206c9572f6e7d69566760f999",
+      "bytes": 10761,
+      "lines": 118,
+      "sha256": "e817b2d1a67d5b24cdc33da1da8476472b1650d62eacffec1e20857db09957bf",
+      "git_blob": "4d15eb361201b10ba7db88676bbd583373c1bc62",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "HR / Payroll persistence (migration 065, design docs/BUILD_HR_DESIGN.md). HR lives in the party world, so every method keys the company by its CODE — the key parties / sales_reps use — unlike the journal-world repositories, which key by Gui"
@@ -6105,10 +6125,10 @@
     },
     {
       "path": "src/Infra/HrRepository.cs",
-      "bytes": 150171,
-      "lines": 2286,
-      "sha256": "7b76a042bc266a5dc37bd2de291b2aedb2ff5cee812ca73090bc3476ee254395",
-      "git_blob": "3f7a78c2ae3519d078ef8c70542e72284cbb44f9",
+      "bytes": 172857,
+      "lines": 2610,
+      "sha256": "35774a122309946b250f88388b82f2e592278955a05f66fb72d8d5c0d0cc9abc",
+      "git_blob": "b4b314ce8849bf93b0c119013e76aad48d38c537",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral HR / Payroll persistence (migration 065, design docs/BUILD_HR_DESIGN.md): parameterized SQL only, company scoping (by CODE — the party world) on every statement, single-transaction writes, soft deletes. Payroll generation r"
@@ -6645,10 +6665,10 @@
     },
     {
       "path": "tests/Kern.Tests/HrPayT.cs",
-      "bytes": 24937,
-      "lines": 477,
-      "sha256": "a2ebcc12ac3f30a3340678ffe18341e71679971c7b4907231dc65aa3bcc625e3",
-      "git_blob": "437807e108718a001387f4e4a31fade4ef36b5c8",
+      "bytes": 28563,
+      "lines": 543,
+      "sha256": "43ecf991ccbb04de336640d41fb20eca9f302911aa2cf253801d5f1a822fd0bd",
+      "git_blob": "23539de874fe1b72207b80c299098f9f54202881",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD HR/Payroll (migration 065) — pins, against real migrated SQLite databases: * the pure PayrollCalculator: the design's worked case nets exactly 1213.33, % -of-gross is order-independent, employer components never touch gross/net, per-l"
@@ -7365,10 +7385,10 @@
     },
     {
       "path": "tools/HrForm/Program.cs",
-      "bytes": 13419,
-      "lines": 266,
-      "sha256": "c34285bea14117e599f98a4ddc16a557792424355142e3d24140988d94e8572c",
-      "git_blob": "11a069c9f5feef3f43c2ffaa9353ff76d0d66847",
+      "bytes": 19465,
+      "lines": 350,
+      "sha256": "81b3937224a1688a6b389aa57814fa2765d988b3f719626756163c4a5b2be4d4",
+      "git_blob": "e4eeba7e6c66449fe7a2115b840114100469330e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8835,6 +8855,7 @@
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
       "docs/MERGE_BATCH1_FOUNDATION.md",
       "docs/MFG_OPS_STUDY.md",
+      "docs/MFG_STAGE6_2026-12-08.md",
       "docs/MODULE_CATALOG.md",
       "docs/MSBench.md",
       "docs/MULTI_TAX_STUDY.md",
@@ -9634,6 +9655,7 @@
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
       "docs/MERGE_BATCH1_FOUNDATION.md",
       "docs/MFG_OPS_STUDY.md",
+      "docs/MFG_STAGE6_2026-12-08.md",
       "docs/MODULE_CATALOG.md",
       "docs/MSBench.md",
       "docs/MULTI_TAX_STUDY.md",
@@ -10574,6 +10596,10 @@
     ],
     "docs/HR_FORMULA_STUDY.md": [
       "docs/BUILD_HR_DESIGN.md"
+    ],
+    "docs/HR_STAGE7_2026-12-08.md": [
+      "docs/BUILD_HR_DESIGN.md",
+      "docs/ERROR_CATALOG.md"
     ],
     "docs/INVOICE_FAMILY.md": [
       "docs/GRID_PROGRAM.md"
@@ -13063,6 +13089,7 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/HR_FORMULA_STUDY.md",
+      "docs/HR_STAGE7_2026-12-08.md",
       "src/App/SvcApp/HrService.cs",
       "src/Dom/Intfc/IHrR.cs",
       "src/Infra/HrRepository.cs",
@@ -13185,6 +13212,7 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FIX_PHASE_STEP1.md",
+      "docs/HR_STAGE7_2026-12-08.md",
       "docs/LICENSING_BUILD.md",
       "docs/MFG_STAGE6_2026-12-08.md",
       "docs/MSBench.md",
@@ -13351,6 +13379,10 @@
     "docs/MFG_OPS_STUDY.md": [
       "dba/mig/postgresql/mfg.sql",
       "dba/mig/sqlite/mfg.sql",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/MFG_STAGE6_2026-12-08.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],

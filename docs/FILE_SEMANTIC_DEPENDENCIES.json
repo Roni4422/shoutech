@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "afabde61a3318319f95048f9b80baf84f9f1865b",
+  "generated_from_commit": "579e848c90457c08aeac0bbf2f1b022e44726f8b",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 472,
+    "csharp_files": 473,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 556468,
+    "resolved_symbol_nodes": 558712,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -741,6 +741,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrReports.cs",
@@ -827,6 +828,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrStW.cs",
@@ -1741,6 +1743,14 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/HrLeaveWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/HrOrgWins.cs",
+      "src/App/SvcApp/HrService.cs",
+      "src/Dom/Entty/Hr.cs"
+    ],
+    "app/Views/HrLoanWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
@@ -5327,6 +5337,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrReports.cs",
@@ -6161,6 +6172,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrStW.cs",
@@ -6897,6 +6909,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrReports.cs",
@@ -7260,12 +7273,17 @@
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs"
     ],
+    "app/Views/HrLoanWin.cs": [
+      "app/SvcApp/RibbonNav.cs",
+      "app/SvcApp/RptNav.cs"
+    ],
     "app/Views/HrOrgWins.cs": [
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrStW.cs"
     ],
@@ -7908,6 +7926,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrReports.cs",
@@ -8406,6 +8425,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrStW.cs",
