@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7af493861142c78f362eaf70d0e349495e3afd8a",
+  "generated_from_commit": "db01642b8b79e8feafc9d6a4ce70db9ae1d1d016",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -665,10 +665,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 63895,
+      "bytes": 64067,
       "lines": 1293,
-      "sha256": "a7c521d2626d1a27b1a5d3c3d02fa153b9a490d149a7c00925ab35a3d05828e3",
-      "git_blob": "4a7a80de7cb8725f66b172c91dde5e3aa93a021b",
+      "sha256": "fdbdadcec83dd0b5a97d65202f6bf6913060f8fc2a415b399ca856b72cda66a0",
+      "git_blob": "85cc1e116056271aa2b9e7dbd0de29c3bb64bca0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
@@ -955,10 +955,10 @@
     },
     {
       "path": "app/SvcApp/InfoSvc.cs",
-      "bytes": 50569,
+      "bytes": 50624,
       "lines": 1050,
-      "sha256": "c76b8ab784bbbd339f80df9d1ae5be9aaa76ec97f5a687265ce4e93fe480f090",
-      "git_blob": "383c723c3d603772b346e5a509be5d7275ce2aa5",
+      "sha256": "5e7f3cf9f8c6bdd653eb00ed99a4e1a649dacc9997417db626f5ca213c03a55d",
+      "git_blob": "8d88e2629cabfdb76ecf01cf431be46449927b39",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Entity kinds the global Information Window can describe."
@@ -1205,10 +1205,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 209399,
+      "bytes": 209489,
       "lines": 3696,
-      "sha256": "ba89bf100780f08116151e1881d0b9ea8acb4287428b81998f5e3060a81dd68d",
-      "git_blob": "4cf4ecb916e1ddf676bc7e310096c7accf4673c4",
+      "sha256": "8a23be050617f4db722aa02fdcb40a2adfd5241692ebbe4fbdd13571ea798842",
+      "git_blob": "46f3f870a6c8ff76621ea88ac72a5dd958326e56",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -3905,43 +3905,53 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 658986,
-      "lines": 15391,
-      "sha256": "7f26c27ec0af307d35ebc1af6dedb5ece83198331d8e90f338ac232d5a9f72ea",
-      "git_blob": "45939382d0e8761bef1fb7aa8bdddd822f40aa3f",
+      "bytes": 657527,
+      "lines": 15363,
+      "sha256": "b6484f84de42ba57486b0b9bb5ca4b25859f2a6265884d8fef5f46644f8c2fa6",
+      "git_blob": "e9fcc6f53c686629933631c7bf6e60b1ab047bf1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2660,
+      "bytes": 2667,
       "lines": 59,
-      "sha256": "43b92fdc71cb4e9f098b0377a250bdacd8ca3118cd18917893166454254c608d",
-      "git_blob": "0fbe0278183edf7386756eeaae49f9858bfd852e",
+      "sha256": "1683cba9712bdceaa4440c5f477d845065777776bc3552021629fc9c4d92dcf6",
+      "git_blob": "64386446655a74305b69a782b9213a224d9fd75d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 228401,
-      "lines": 895,
-      "sha256": "9de004ede6470e61e36c65e9d2f1d8dc88944adb28c13133e3482814cf1bf239",
-      "git_blob": "9bef279ff86670114bfbc5a54286b298e2a862e4",
+      "bytes": 227576,
+      "lines": 891,
+      "sha256": "f0f32c30f0563f4653f654d577e6590c2615440804ce5ab0831997fb62665731",
+      "git_blob": "ea9e0d6b85c2264b1168e37d6063ac51e38dfcaf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 371491,
-      "lines": 12092,
-      "sha256": "83f65b38eeb6a65a6234c40704caeab0b89c8fa713879475565a3a8645cd9be7",
-      "git_blob": "732449741f17abd4a9a6cf425d815f02adffaaf1",
+      "bytes": 372618,
+      "lines": 12126,
+      "sha256": "3806e25063c1d995a7d465cf125af521bb1b180d7cef5c93cdbb8bc384c6839d",
+      "git_blob": "5eb77cc92b089647313d9318be4965ad1a1762a5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FINANCE_STAGE3_2026-12-08.md",
+      "bytes": 8191,
+      "lines": 118,
+      "sha256": "5686175ef93dbf83a155811ec2097c536d7a08779bc6d441e0e5b92d4b598d9b",
+      "git_blob": "691a5416c12d9299c68d862afc2cedea9ff0d67a",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Stage 3 — Finance/accounting cycle review + develop (2026-12-08)"
     },
     {
       "path": "docs/FINANCIAL_REPORTS_STUDY.md",
@@ -5885,10 +5895,10 @@
     },
     {
       "path": "src/Infra/AccStR.cs",
-      "bytes": 29123,
+      "bytes": 29130,
       "lines": 387,
-      "sha256": "fcb306866bec1dafbfa036ed2f2585724be1e23f356dfd708158345f5d93529c",
-      "git_blob": "cab00437060cce0a9053056934da6c1d718162ce",
+      "sha256": "7a9d0c43c71d895fc7a1ff23c0625ba0db184dd86a2b0bbb0825bf78bfc23ec2",
+      "git_blob": "1d3d2e43dbec318ee57d68d60162a85520ac0110",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Creates and closes accounting structures with checks shared by SQLite and PostgreSQL."
@@ -6145,20 +6155,20 @@
     },
     {
       "path": "src/Infra/MstCdR.cs",
-      "bytes": 138219,
-      "lines": 2233,
-      "sha256": "c3677817fb5b4e5e9d119a02529970177159956e1e0cf587f646ed03302daee6",
-      "git_blob": "f8ed7c568fed8cd66782f3b398a9b7f56ad99109",
+      "bytes": 138618,
+      "lines": 2236,
+      "sha256": "5f4e4c33fec36d8ae6f6ca4b2414ef2003351bcf1d9799e7745a8a9f07a13e98",
+      "git_blob": "22c635913093f00e1d68cd7d9c493d7d91b38c6c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral MasterCard persistence (SQLite + PostgreSQL), following the ProjectRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, and single-transaction writes with an in-transaction uniquene"
     },
     {
       "path": "src/Infra/OpsRp.cs",
-      "bytes": 122836,
+      "bytes": 122887,
       "lines": 2165,
-      "sha256": "34d36986e4ff06bda0ed00291769b80256482ae551a3ae818e174e197056f93b",
-      "git_blob": "0f5257b02b5b244cdfc3888b30d5386f71a1818a",
+      "sha256": "c43816584120b4a8de46c05a77ea44444cc0b78cede09738dc97e646dcaf2c50",
+      "git_blob": "7fb741ffc69edfe86cd58f5ff9b9f6ea9e137deb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Operations persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Covers bank reconciliation marks (035), POS cash closings + support tickets (037), the out"
@@ -6485,10 +6495,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 13837,
-      "lines": 307,
-      "sha256": "5c669ac9276ecfb2f72b800cd0b8f398b0d972f6818b1e8a807ac8fd8cefc5a9",
-      "git_blob": "252e4cc0c670c41175aba94bb34e318845a95beb",
+      "bytes": 15787,
+      "lines": 344,
+      "sha256": "dc513c7b5427dcdd9ed55f2cbe3bf21180b5e6b6f7c2ba88cd49d0a87e1c022f",
+      "git_blob": "18779e0dcc1b896af35f499beb7f278ccf5f8afc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
@@ -7235,10 +7245,10 @@
     },
     {
       "path": "tools/FinT/Program.cs",
-      "bytes": 15182,
-      "lines": 246,
-      "sha256": "b1739b3651cf78cf1bb66410a0703ae4489a3ac701b395b50e838bf39c7c741e",
-      "git_blob": "e45fecbc49461295b3ed2a583639ba5c0ed33090",
+      "bytes": 17469,
+      "lines": 275,
+      "sha256": "d2104c81967f1f62b27aa1b8eaf6b50c5194572c3c00e68b12671f2bc226aa52",
+      "git_blob": "656d8bba086e3bc5b0a74346c816b7f49406aaba",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -9180,6 +9190,7 @@
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
+      "src/App/SvcApp/OrderService.cs",
       "src/Dom/AppError.cs",
       "src/Dom/Entty/ComDoc.cs",
       "src/Dom/Entty/MasterCards.cs",
@@ -9188,8 +9199,7 @@
       "src/Infra/AccStR.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
-      "src/Infra/PartyLedger.cs",
-      "tools/SqlMig/Program.cs"
+      "src/Infra/PartyLedger.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -10445,6 +10455,7 @@
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
+      "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
@@ -13917,6 +13928,7 @@
     ],
     "src/App/SvcApp/OrderService.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -14868,7 +14880,8 @@
     ],
     "tests/Kern.Tests/SalSt2T.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/SchMgT.cs": [
       "docs/FILE_ABBR.md",
@@ -15172,7 +15185,6 @@
     "tools/SqlMig/Program.cs": [
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/SCHEMA_AUDIT_PHASE1.md"
