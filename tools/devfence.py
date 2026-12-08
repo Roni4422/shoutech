@@ -4,7 +4,7 @@
 Fails (exit 1) when ANY of these hold:
   1. A shipped configuration file enables Licensing.DevMode
      (cfg/appset.json in the repo, and any appset*.json under cfg/).
-  2. The DevMode grant in Services/Entitlements.cs is not fenced
+  2. The DevMode grant in SvcApp/Entitlements.cs is not fenced
      inside an `#if DEBUG` block (the grant must be impossible in
      Release builds even if the config flag is edited in the field).
   3. AppConfig's DevMode default is not false-equivalent (the
@@ -38,7 +38,7 @@ for path in candidates:
         failures.append(f"{path}: Licensing.DevMode is true in a shipped config")
 
 # 2. The grant must sit inside `#if DEBUG`.
-entitlements = root / "app" / "Services" / "Entitlements.cs"
+entitlements = root / "app" / "SvcApp" / "Entitlements.cs"
 if not entitlements.is_file():
     failures.append(f"{entitlements}: not found")
 else:

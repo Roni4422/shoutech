@@ -2262,7 +2262,7 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
-    /// <summary>Currency balance (Al-Ameen ميزان العملات): posted GL
+    /// <summary>Currency balance (Al-Ameen currency-balance report): posted GL
     /// debit/credit grouped by entry currency, transaction amounts
     /// beside their stored base amounts.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CurrencyBalancesAsync(
@@ -2946,7 +2946,7 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
-    /// <summary>Customers created in the period (Al-Ameen الزبائن الجديدة).</summary>
+    /// <summary>Customers created in the period (Al-Ameen new-customers report).</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> NewCustomersAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
