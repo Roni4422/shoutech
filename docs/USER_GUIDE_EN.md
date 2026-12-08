@@ -883,3 +883,25 @@ manufacturing, HR, CRM, asset, project, and budget windows run
 their cycles; report windows read posted data; the print, invoice,
 report, and barcode designers shape printed output; options, tools,
 users, backup, and license windows administer the program.
+
+## 43. Representatives, commissions, loyalty, attachments, and custom fields
+
+- Sales representatives have their own card. Invoices can carry the
+  representative, and the commissions window calculates what each
+  representative earned over a chosen period from posted sales, so
+  commission statements agree with the sales reports.
+- Loyalty points are earned and redeemed at the point of sale under
+  the rates set in Options. The loyalty window shows member
+  balances and movement; points applied at the till reduce the
+  amount due and are recorded with the sale.
+- Documents can carry attachments (for example a supplier invoice
+  scan on a purchase document). Attachments stay linked to their
+  record, travel with company backup packages, and are found again
+  from the document or document search.
+- Custom fields defined in the definitions window appear on the
+  cards and documents they belong to and save with the record, so
+  company-specific data is stored in the database rather than in
+  side notes.
+- Branches and cost centers classify movement for reporting.
+  Assign them on documents where they apply and use the branch and
+  cost-center reports to review each unit separately.
