@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c27a1f8abc44608eb974e86fb67bfd678d5b1310",
+  "generated_from_commit": "972d993470b865e50e14679470dd813becfcf1e2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1025,10 +1025,10 @@
     },
     {
       "path": "app/SvcApp/Localization.cs",
-      "bytes": 39971,
-      "lines": 1038,
-      "sha256": "cb0794e1865558541fd5d6033f1ccf08750836a509f695025c858c54627b1410",
-      "git_blob": "79a21bb5787164913372587c816ebd13890cbf5c",
+      "bytes": 40273,
+      "lines": 1043,
+      "sha256": "04747a159e2a82ccd92fd121841129eaf2153037ea6baa2d66ddb25142c79f33",
+      "git_blob": "f99191a44e7bdc31143b2f6cd0cff8d8e4f6d1bf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves the one active language used by localization, window direction, and alignment. Live catalog state wins; the application command and persisted preference are bootstrap fallbacks only."
@@ -1375,10 +1375,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 55086,
-      "lines": 1417,
-      "sha256": "5dfc96ce90663b3ac6dd9f1d0bc22ed804f9ae48fa26bf25828d79ff04a62a1d",
-      "git_blob": "97b690a4e735d0eff100dc53d8ace697fec6b4bb",
+      "bytes": 55121,
+      "lines": 1418,
+      "sha256": "04c544f524f168a5511a70a34c1376b05ea2843b06763d3f9358c56a137f8857",
+      "git_blob": "12902f5aea592edaad4d191c21f6427466f32808",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1397,8 +1397,8 @@
       "path": "app/SvcApp/Win11Chrome.cs",
       "bytes": 8010,
       "lines": 231,
-      "sha256": "d9256fa495be7605a3ea2fdaab5232f6899de282e4ee02a0721d81dbaa93a4f9",
-      "git_blob": "879a4e63cd2c6c01073841a431c3cfe425f08bb7",
+      "sha256": "388f31e8ebed26bbe0d21db1197d5930e7a18d408c6759fcfb5ede2db959d252",
+      "git_blob": "a94d420df458ef0daf5bb3cbef9e0c577f4f6b95",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Windows 11 window chrome effects (rounded corners + Mica backdrop) applied through the Desktop Window Manager. This is a best-effort visual layer only: * every call is wrapped so a failure can never block a window, * on Windows 10 / older D"
@@ -1475,10 +1475,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 232736,
-      "lines": 4574,
-      "sha256": "53e6bed58e03760e0cc9ada6d499264f24c32c3212c5d388fb9c2e6eeaa59397",
-      "git_blob": "46e242feaeec599c5acb14b98bed3f33a3e3cced",
+      "bytes": 232795,
+      "lines": 4575,
+      "sha256": "888e09c39f8ad981326742e7ca6de900be33fa2f4730d25bc0c0a08ff256d6ae",
+      "git_blob": "2175f547acfc2a62ffff8229ad8fda63433b26de",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1495,13 +1495,13 @@
     },
     {
       "path": "app/Views/AbtWin.cs",
-      "bytes": 19241,
+      "bytes": 19240,
       "lines": 464,
-      "sha256": "3c838bbd50c2f50c7b0340a2e5de30f18301391962398a1b9cacf4aca06b0e98",
-      "git_blob": "7417e6925e40b0f22887e2f3a58c890e859c7d62",
+      "sha256": "c1f7ac4be55573e344294fbd3a8206cac37b6c3a3661ee037f2e6979fc6e568f",
+      "git_blob": "42a4a94ccc0d15b0eda7f2ec0065851f811d245c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "About window (Stage 11 owner rule + modern-About addition): treated like the startup windows — native Windows caption with the close button only, no minimize/maximize, title on the opposite side, buttons following the language direction. En"
+      "description": "About window (Stage 11 owner rule + modern-About addition): treated like the startup windows — native Windows caption with the close button only, no minimize/maximize, title on the opposite side, buttons opposite the language direction. Enf"
     },
     {
       "path": "app/Views/AccCard.xaml",
@@ -2025,20 +2025,20 @@
     },
     {
       "path": "app/Views/DashVw.xaml",
-      "bytes": 17131,
-      "lines": 136,
-      "sha256": "a448a4dceefa3078ac0f9664ba570ff5415b29aebed168dded52bf295703b628",
-      "git_blob": "7c93c78efac3a2d2340a9e1d8a9f5a211289a282",
+      "bytes": 6612,
+      "lines": 84,
+      "sha256": "deae4363722927123da26e833be7e98e2ac753804cdbac239a4dc31d84e5e365",
+      "git_blob": "dd5cb70916ffa8966e609de470866191ac7a3f83",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.DashVw"
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 11241,
-      "lines": 267,
-      "sha256": "4b49491bef0ae52221e2e9eecb39460f752c168fc34a0ef493e0c3f783deb1bf",
-      "git_blob": "d1f5c62b8b0febd0a6cfe54595936144357c3833",
+      "bytes": 20176,
+      "lines": 466,
+      "sha256": "a5c5cdb716d59604bb356910f0067fcbc0a5bbfd5716bebcd106f3c43c9a8e98",
+      "git_blob": "6370d05f3e2faba5908a51954ee314c22e799328",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares DashVw"
@@ -3967,8 +3967,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 673484,
       "lines": 15743,
-      "sha256": "ad1895cd20fafefdfcc80be78beda19678c95217ad1a0dac47d6cc37123cdd22",
-      "git_blob": "ad882fa5656443a33cacc1bb77704effa81a9fef",
+      "sha256": "126557a0c2433733e22e9fa6bafee172582fed423d6c8cdfb0773f479d05f464",
+      "git_blob": "4accebb0e6519abc5a57308feff33befa2922f78",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3977,8 +3977,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "609fbee176ab4358eb9a6bd2f57e91dcf8972d761ab19c6da4b9e17a2ea2253d",
-      "git_blob": "a56e3181cb1a0884d8f1cf0fb08ea771a49eff61",
+      "sha256": "708a59ae7bb00e1f2704be89af57c44841598a7e86b34a07fff129f67fbb5c90",
+      "git_blob": "5680a6b1894d4dae1de58c184d182902c08c7053",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -3987,8 +3987,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 232343,
       "lines": 910,
-      "sha256": "a62baeb714eddd7d8129a3ad7995a23ebfedf5ceb48f21d0c181d828d6b8e161",
-      "git_blob": "d68e1beaf11cb1c3aad8f777c14fdc627408dcd6",
+      "sha256": "e2acc81f0c115c50bcaa20eae13fea8ed11d2abb6b33cdf90367940723b4b548",
+      "git_blob": "7a3c1e8035ae6afc4ef40259703be6637e736aae",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3997,8 +3997,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 375926,
       "lines": 12233,
-      "sha256": "b343d0325399c48deb61cc936ae0da57d5ee174ea7322dbab80133e20b9afb14",
-      "git_blob": "114653bd9b39afd56f7d7d0eceee1050b282d73d",
+      "sha256": "96254e3e0e1e246571464a9e55bf84630e3bad5bcceed865d7b8ac080e37e7a1",
+      "git_blob": "c683ab9d374af8a880b938551e1c44cf53754d86",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4155,10 +4155,10 @@
     },
     {
       "path": "docs/MAIN_DASHBOARD_STUDY.md",
-      "bytes": 4545,
-      "lines": 40,
-      "sha256": "b748d4982be43dc551b3615d11c402655775e078308e06a4b6905170b262ef79",
-      "git_blob": "73bba0053d57c06af4c1c0292b5f964b791125a2",
+      "bytes": 4488,
+      "lines": 49,
+      "sha256": "34945cf075d83efef91b8c82949ae5dd969b9878971da51353e10a584da4a48a",
+      "git_blob": "786f63edf1148fd880a9e08b3a62a0f0fcd841b5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Main dashboard redesign"
@@ -4785,10 +4785,10 @@
     },
     {
       "path": "docs/UI_STAGE11_2026-12-08.md",
-      "bytes": 10898,
+      "bytes": 11348,
       "lines": 146,
-      "sha256": "d0c2fae892f29dec55f11625a7c0e09b4990e0a396aca8e033bb6cd9fe4fa202",
-      "git_blob": "df2013886139302a819fd6c7e923b1fe29d9ff0b",
+      "sha256": "0044c7f3f91a74c845790f42a262d6c91aabad5ff56dd3beebf59e464d86c99e",
+      "git_blob": "127aede6a9e828bcce430e5aa96560d6c31e6548",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Stage 11 — UI/UX all windows, languages/RTL/alignment (2026-12-08)"
@@ -7555,10 +7555,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 9003,
-      "lines": 171,
-      "sha256": "c67490d3c83f5b981cf948d7a773cd41202ec06fff910f25fc2393e7aa29813b",
-      "git_blob": "97973f0a910897098853d13c3b4c215376d226c9",
+      "bytes": 9180,
+      "lines": 174,
+      "sha256": "c6406f2d9704291f90ed9e90b6243c7da7fb3712063ecd2fb735bb4356b4f478",
+      "git_blob": "1930a9246980286e99577ea4019bb9b0c650ed5e",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7785,10 +7785,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 35838,
-      "lines": 710,
-      "sha256": "aa6366ad7b9014904ebe0ed0612541455962a793f471911b329146de25edbe5c",
-      "git_blob": "968b5b909a03c97f36bd8b38cb7de51c27c3ccf3",
+      "bytes": 36098,
+      "lines": 713,
+      "sha256": "99a9d3fa06f3541d176f044ac72b4f9bf3f004ddff11674289a8832764d7298d",
+      "git_blob": "446c8538e88d34c7275a32b966d4c4a267fbbc82",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
