@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "db01642b8b79e8feafc9d6a4ce70db9ae1d1d016",
+  "generated_from_commit": "e3be9deb035a6d84bb8f5a359e947b8354deafc1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -465,20 +465,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 72688,
-      "lines": 1412,
-      "sha256": "c5832b6e0d6fdb5c4f79fd68d6a050031e59245873ed66bc094287e8ae16ce23",
-      "git_blob": "6dec472dbd663d4d1462e24cb5d2f7e004fefc87",
+      "bytes": 73031,
+      "lines": 1418,
+      "sha256": "5b9f532ae0c38fe2f395530ebc3596c051dfd5f7a906f15a0adf183401ae6ebb",
+      "git_blob": "b4d2759e80e897f897913a429e0969e9c4de7bab",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 59094,
-      "lines": 1412,
-      "sha256": "62a1fa14f1f6fcb6a38020f18bb238b4c0cf55b56af180ee5681e6028b20bbe2",
-      "git_blob": "263e63b4ef9b068c768622303a49ce2e1bc5b9ae",
+      "bytes": 59357,
+      "lines": 1418,
+      "sha256": "5307f24ebcf03c35dd9c65bbe8f6e7c8f7c5aff8cacb0068c25f492eeac45157",
+      "git_blob": "62fa1f7870dff9f19086cf9aacf041aeeb39edd2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -495,20 +495,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 65804,
-      "lines": 1412,
-      "sha256": "6aef305073d68b7cf195e5963ebb4446a18af970d16ef41684da3f7e2344248e",
-      "git_blob": "3752b9c64e3e15ada176a501539f67a6a1361135",
+      "bytes": 66077,
+      "lines": 1418,
+      "sha256": "cbb473b949900eaadc209031e4e80a03147e7a6eb975822550c4b543f276aaf4",
+      "git_blob": "285fe81e2893ffe9fe5473cfdfa28f2469a24fd8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 60984,
-      "lines": 1412,
-      "sha256": "34a4fe6d6ba8b80944da0e2a312f65820dd743234428de2bf8a8f0ac956c56cc",
-      "git_blob": "6abab45ddf9197aff2f27dd07f449bec09f5acf2",
+      "bytes": 61239,
+      "lines": 1418,
+      "sha256": "a2cd8bea5b2f2b4dd7459938430e0fde81ea8cccf6b246d9a0389b645abea54e",
+      "git_blob": "5660981a37dc0e05b8c2bcc0cd77f55dc63adbae",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1205,10 +1205,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 209489,
+      "bytes": 209749,
       "lines": 3696,
-      "sha256": "8a23be050617f4db722aa02fdcb40a2adfd5241692ebbe4fbdd13571ea798842",
-      "git_blob": "46f3f870a6c8ff76621ea88ac72a5dd958326e56",
+      "sha256": "4ec7cfbf88c78bd354e3fb1aee938ba53e17a1248a96c206596eb3eaf609ae3c",
+      "git_blob": "a0bcbf319315cc94490c5a3055fb3b2ea3c9b848",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1305,10 +1305,10 @@
     },
     {
       "path": "app/SvcApp/StkPost.cs",
-      "bytes": 67187,
+      "bytes": 67283,
       "lines": 1365,
-      "sha256": "cf14411ce545b6f8c4f3698d166926e7fffef83c9795c07a68060703445a3373",
-      "git_blob": "8bbacec4d31aa173441ecd019c14ad38e194c98e",
+      "sha256": "198a9f5055bcb72e515e6724337a21a86b15bbfaa8845d05c30854bce7d04c95",
+      "git_blob": "a95207bab44def41259358ee447bd4f8049c20b0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posts inventory effects for commercial documents. Sales: qty out; Sales return: qty in; Purchase: qty in; Purchase return: qty out. Updates the material stock ledger and appends movement audit rows."
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 657527,
-      "lines": 15363,
-      "sha256": "b6484f84de42ba57486b0b9bb5ca4b25859f2a6265884d8fef5f46644f8c2fa6",
-      "git_blob": "e9fcc6f53c686629933631c7bf6e60b1ab047bf1",
+      "bytes": 658114,
+      "lines": 15375,
+      "sha256": "4004bb971743e10f8f15f79367fd611ba1e43e89cb573bbbdaa0de1094b97b6f",
+      "git_blob": "407ecaa1bc0ab6d3926075b11cdfa3858d3d110d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3917,28 +3917,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2667,
       "lines": 59,
-      "sha256": "1683cba9712bdceaa4440c5f477d845065777776bc3552021629fc9c4d92dcf6",
-      "git_blob": "64386446655a74305b69a782b9213a224d9fd75d",
+      "sha256": "4721ae0f5c56690b3be3370cbd7a60ff8c0c38b47207ec2a377299e5bf6c745c",
+      "git_blob": "4b44a18c87dcd93b979f3d9a7d9a7d44e91514fa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 227576,
-      "lines": 891,
-      "sha256": "f0f32c30f0563f4653f654d577e6590c2615440804ce5ab0831997fb62665731",
-      "git_blob": "ea9e0d6b85c2264b1168e37d6063ac51e38dfcaf",
+      "bytes": 227815,
+      "lines": 892,
+      "sha256": "5b849423356ed40c6b55d90f2d513e8ab42afb031e5ad896d42bb638d502eb14",
+      "git_blob": "614c1efbd6e96226aec20c558de80371aadd6d93",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 372618,
-      "lines": 12126,
-      "sha256": "3806e25063c1d995a7d465cf125af521bb1b180d7cef5c93cdbb8bc384c6839d",
-      "git_blob": "5eb77cc92b089647313d9318be4965ad1a1762a5",
+      "bytes": 372679,
+      "lines": 12128,
+      "sha256": "d9b88cef892782982ff02847eb69cc9758830d24d1ff80dd723cb3441d7b71e8",
+      "git_blob": "93755d201b12ab244c3c7c1ac12ec9512c377f83",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4052,6 +4052,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Invoice schedule study — Al-Ameen invoice vs ShouTech invoice"
+    },
+    {
+      "path": "docs/INVENTORY_STAGE4_2026-12-08.md",
+      "bytes": 7989,
+      "lines": 116,
+      "sha256": "f01d87c539baeb815376716cd3efb7bfe6156f4f25b50042ab7dd1f32e94903c",
+      "git_blob": "99b762dda8b1516aade026e3cd023b5a46f24cdd",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Stage 4 — Inventory/warehouse cycle review + develop (2026-12-08)"
     },
     {
       "path": "docs/INVOICE_FAMILY.md",
@@ -5795,10 +5805,10 @@
     },
     {
       "path": "src/Dom/ErrorCodes.cs",
-      "bytes": 23869,
-      "lines": 404,
-      "sha256": "5b2bfe3c1b763c60fdbf986c785794ff228da73ce17fc52ba79a96dde984a741",
-      "git_blob": "972744e0408ca8b063700b940702b6a6182580ec",
+      "bytes": 24211,
+      "lines": 409,
+      "sha256": "68b2c94578e6a36cc4a5fc8a5d72092053d3c998cac0c0fc0f17ddfa58bb1f70",
+      "git_blob": "586937d5b5c9f4741259ec3ee0e3c52b73e986c1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
@@ -6345,10 +6355,10 @@
     },
     {
       "path": "src/Infra/StkVlE.cs",
-      "bytes": 54341,
-      "lines": 966,
-      "sha256": "0dab172cda13bf3c347fda3a653ef068eaf3ce3a4a3e26e8fb402869f8aeac4b",
-      "git_blob": "f9cca239aeffae8f2879133ec630c2a18eae3870",
+      "bytes": 55426,
+      "lines": 981,
+      "sha256": "06311c971fbe51d224d9f6b0425e98c2e99c7890bf53af578b84d364d0df2e65",
+      "git_blob": "3a8c29ea68557f7775bae993c1d7a1c0ae864754",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "One movement to value and record. Exactly one of QtyIn / QtyOut is positive. Receipt pricing is resolved by the caller into at most one of: ReceiptCostAmount (exact value — transfers in), LinkedRate (the original movement's rate — linked re"
@@ -7055,10 +7065,10 @@
     },
     {
       "path": "tests/Kern.Tests/ValEnT.cs",
-      "bytes": 17237,
-      "lines": 375,
-      "sha256": "e87d85ef6639c6156d03ef203ce25f3f727ab8b11d6e575e0209b7896a81c4ff",
-      "git_blob": "6abcf824c21f5a68a6802ec275e02abaa58d4d31",
+      "bytes": 17970,
+      "lines": 392,
+      "sha256": "9615a4808ade5417eb6540b0dd345294df8c4d66d9caf5aaf9a8cbaeaf88d6a5",
+      "git_blob": "0be8e93e0f8b03811b501fe60968ddacf85d33fb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 6 — valuation unification (Phase B migration 053). Pins, against real migrated SQLite databases: * the pure ValuationMath invariants (weighted average, FIFO/LIFO layer order, residue absorption, negative-layer settlement); * "
@@ -7735,10 +7745,10 @@
     },
     {
       "path": "tools/StkRv/Program.cs",
-      "bytes": 19368,
-      "lines": 295,
-      "sha256": "cf1cc05d0b4e167f94e0cf1e586402b30208f2109de500a5bde06f3b4c3fa10b",
-      "git_blob": "f360e49c3932e0f81b7112895f9d0a610e0f4a6d",
+      "bytes": 22794,
+      "lines": 355,
+      "sha256": "1c25fdfb864ec2e481acb13f11767a17c36ecf5985804bd3cbe9565081eef42b",
+      "git_blob": "eb0c0b13fffc3ab0de933f37d26fe8ca928df75c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8786,6 +8796,7 @@
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINANCE_STAGE3_2026-12-08.md",
       "docs/FINANCIAL_REPORTS_STUDY.md",
       "docs/FIX_PHASE_STEP1.md",
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
@@ -9582,6 +9593,7 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINANCE_STAGE3_2026-12-08.md",
       "docs/FINANCIAL_REPORTS_STUDY.md",
       "docs/FIX_PHASE_STEP1.md",
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
@@ -13207,6 +13219,10 @@
       "docs/REFACTOR.md",
       "docs/STRUCTURE_AUDIT.md",
       "tools/gen_index.py"
+    ],
+    "docs/FINANCE_STAGE3_2026-12-08.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/FINANCIAL_REPORTS_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
