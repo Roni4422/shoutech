@@ -179,7 +179,7 @@ public sealed class LicenseWin : BaseWin
             _info.Items.Add($"{T("License.GraceEnds")}: {(snapshot.GraceEndsAt?.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) ?? "-")}");
             _info.Items.Add($"{T("License.MaxUsers")}: {(snapshot.MaxUsers?.ToString(CultureInfo.CurrentCulture) ?? "-")} · {T("License.MaxCompanies")}: {(snapshot.MaxCompanies?.ToString(CultureInfo.CurrentCulture) ?? "-")}");
 
-            // ---- 15-day demo trial state ----
+            // ---- 15-day / 100-journal-voucher demo trial state ----
             if (snapshot.Source == EntitlementSource.Trial)
             {
                 var days = snapshot.ExpiresAt is { } end
@@ -188,6 +188,10 @@ public sealed class LicenseWin : BaseWin
                 _info.Items.Add(T("License.TrialDaysLeft").Replace("{0}", days.ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal));
                 _info.Items.Add($"{T("License.TrialStarted")}: {(snapshot.ExpiresAt?.AddDays(-TrialStore.TrialDays).ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) ?? "-")}");
                 _info.Items.Add($"{T("License.TrialEnds")}: {(snapshot.ExpiresAt?.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) ?? "-")}");
+                var trialEval = AppHost.Entitlements?.EvaluateTrial();
+                _info.Items.Add(T("License.TrialVouchersUsed")
+                    .Replace("{0}", (trialEval?.JournalVouchersUsed ?? 0).ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal)
+                    .Replace("{1}", TrialStore.TrialJournalVoucherLimit.ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal));
             }
 
             // ---- Licensing build: check-in / server state (study §8) ----

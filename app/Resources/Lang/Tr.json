@@ -3908,10 +3908,13 @@
     "ActivationRequestSaved": "Etkinleştirme isteği kaydedildi. Dosyayı tedarikçinize gönderin; gelen etkinleştirme dosyasını içe aktarın.",
     "ActivationRequestSent": "Etkinleştirme tamamlandı.",
     "UnlicensedTitle": "Program lisanssız",
-    "UnlicensedMessage": "Bu program lisanslı değil. Etkinleştirmek için Lisans seçeneğini seçin veya 15 günlük denemeyle devam edin.",
-    "TrialExpiredMessage": "Deneme süresi sona erdi. Verileriniz korunuyor. Programı etkinleştirmek için Lisans seçeneğini seçin.",
+    "UnlicensedMessage": "Program ne kilidi ne de lisans dosyasını buldu. 15 gün veya 100 yevmiye fişi deneme olarak çalışacaktır.",
+    "TrialExpiredMessage": "Deneme sona erdi (15 gün veya 100 yevmiye fişi). Verileriniz korunuyor. Programı etkinleştirmek için bize ulaşın.",
     "ContinueTrial": "Denemeye devam et",
-    "Activate": "Lisans"
+    "Activate": "Lisans",
+    "ContactUs": "Bize ulaşın",
+    "TrialButton": "Deneme",
+    "TrialVouchersUsed": "Kullanılan yevmiye fişleri: {0} / {1}"
   },
   "Addons": {
     "Title": "Program Eklentileri",

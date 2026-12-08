@@ -964,18 +964,20 @@ namespace ShouTech.App.Services
         }
 
         public TrialEvaluation EvaluateTrial()
-            => _trialStore?.Evaluate(createIfMissing: false)
+            => _trialStore?.Evaluate(createIfMissing: false,
+                   journalVouchersUsed: TrialDbStore.CountJournalVouchers())
                ?? new TrialEvaluation(TrialState.NotStarted, null, DateTime.UtcNow, null);
 
         public async Task<EntitlementSnapshot> StartTrialAsync(CancellationToken ct = default)
         {
             if (_trialStore is null)
                 return await RefreshAsync(ct).ConfigureAwait(false);
-            var evaluation = _trialStore.Evaluate(createIfMissing: true);
+            var evaluation = _trialStore.Evaluate(createIfMissing: true,
+                journalVouchersUsed: TrialDbStore.CountJournalVouchers());
             if (evaluation.State == TrialState.Active)
             {
                 Audit(SecurityAuditLog.TrialStarted,
-                    $"trial={evaluation.Payload?.TrialId ?? "-"};days={evaluation.DaysRemaining}");
+                    $"trial={evaluation.Payload?.TrialId ?? "-"};days={evaluation.DaysRemaining};vouchers={evaluation.JournalVouchersUsed}/{TrialStore.TrialJournalVoucherLimit}");
                 var envelope = _trialStore.CurrentEnvelopeJson();
                 if (!string.IsNullOrWhiteSpace(envelope))
                     await TrialDbStore.WriteAsync(envelope, ct).ConfigureAwait(false);
@@ -1081,7 +1083,22 @@ namespace ShouTech.App.Services
         public void EnsureCanWrite()
         {
             if (CanWrite)
+            {
+                // A live trial also ends at 100 journal vouchers:
+                // re-evaluate against the posted-journal count so
+                // the voucher that crosses the limit is refused in
+                // session, not only at the next startup gate.
+                if (_current is { IsTrial: true, Source: EntitlementSource.Trial }
+                    && _trialStore is not null
+                    && EvaluateTrial().State == TrialState.Expired)
+                {
+                    Audit(SecurityAuditLog.LicenseBlocked,
+                        $"write;code={ErrorCodes.TrialExpired};reason=trial-voucher-limit");
+                    throw new AppError(ErrorCodes.TrialExpired,
+                        ResolveEnglishMessage(ErrorCodes.TrialExpired, null));
+                }
                 return;
+            }
 
             var code = _verdictDemoReason is not null
                 ? ErrorCodes.LicenseReadOnly

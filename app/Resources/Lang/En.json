@@ -3992,10 +3992,13 @@
     "ActivationRequestSaved": "Activation request saved. Send the file to your supplier; import the activation file you receive.",
     "ActivationRequestSent": "Activation completed.",
     "UnlicensedTitle": "Program unlicensed",
-    "UnlicensedMessage": "This program is not licensed. Choose License to activate it, or continue with the 15-day trial.",
-    "TrialExpiredMessage": "The trial period has ended. Your data is preserved. Choose License to activate the program.",
+    "UnlicensedMessage": "The program found neither the dongle nor a license file. It will run a trial of 15 days or 100 journal vouchers.",
+    "TrialExpiredMessage": "The trial has ended (15 days or 100 journal vouchers). Your data is preserved. Contact us to activate the program.",
     "ContinueTrial": "Continue to trial",
-    "Activate": "License"
+    "Activate": "License",
+    "ContactUs": "Contact us",
+    "TrialButton": "Trial",
+    "TrialVouchersUsed": "Journal vouchers used: {0} of {1}"
   },
   "Addons": {
     "Title": "Program Add-ons",

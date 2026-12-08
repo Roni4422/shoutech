@@ -6,18 +6,22 @@ using ShouTech.App.Services;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// The unlicensed startup message (owner directive 2026-12-02):
-/// after the splash, an unlicensed program says so and offers
-/// License or Continue to trial; an expired trial offers License
-/// or Close with the data preserved. Plain single-surface window,
-/// central styling, full RTL mirroring.
+/// The unlicensed startup message (owner directive 2026-12-02,
+/// confirmed 2026-12-08): after the splash, the program says it
+/// found neither the dongle nor a license file and will run a
+/// trial of 15 days or 100 journal vouchers, with two buttons —
+/// Contact us first, Trial second. Contact us opens the license
+/// window (activation request / license import, the vendor
+/// contact path). An expired trial offers Contact us or Close
+/// with the data preserved. Plain single-surface window, central
+/// styling, full RTL mirroring.
 /// </summary>
 public sealed class UnlicensedWin : Window
 {
     public enum GateChoice
     {
         None,
-        License,
+        ContactUs,
         ContinueTrial
     }
 
@@ -43,20 +47,20 @@ public sealed class UnlicensedWin : Window
         };
         DockPanel.SetDock(buttons, Dock.Bottom);
 
-        var licenseButton = new Button
+        var contactButton = new Button
         {
-            Content = Loc.Get("License.Activate", "License"),
+            Content = Loc.Get("License.ContactUs", "Contact us"),
             MinWidth = 110,
             Margin = new Thickness(0, 0, 8, 0),
             IsDefault = true
         };
-        licenseButton.SetResourceReference(StyleProperty, "PrimaryButtonStyle");
-        licenseButton.Click += (_, _) =>
+        contactButton.SetResourceReference(StyleProperty, "PrimaryButtonStyle");
+        contactButton.Click += (_, _) =>
         {
-            Choice = GateChoice.License;
+            Choice = GateChoice.ContactUs;
             DialogResult = true;
         };
-        buttons.Children.Add(licenseButton);
+        buttons.Children.Add(contactButton);
 
         if (trialExpired)
         {
@@ -73,8 +77,8 @@ public sealed class UnlicensedWin : Window
         {
             var trialButton = new Button
             {
-                Content = Loc.Get("License.ContinueTrial", "Continue to trial"),
-                MinWidth = 150
+                Content = Loc.Get("License.TrialButton", "Trial"),
+                MinWidth = 110
             };
             trialButton.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
             trialButton.Click += (_, _) =>
@@ -90,8 +94,8 @@ public sealed class UnlicensedWin : Window
         var message = new TextBlock
         {
             Text = trialExpired
-                ? Loc.Get("License.TrialExpiredMessage", "The trial period has ended. Your data is preserved. Choose License to activate the program.")
-                : Loc.Get("License.UnlicensedMessage", "This program is not licensed. Choose License to activate it, or continue with the 15-day trial."),
+                ? Loc.Get("License.TrialExpiredMessage", "The trial has ended (15 days or 100 journal vouchers). Your data is preserved. Contact us to activate the program.")
+                : Loc.Get("License.UnlicensedMessage", "The program found neither the dongle nor a license file. It will run a trial of 15 days or 100 journal vouchers."),
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = 13

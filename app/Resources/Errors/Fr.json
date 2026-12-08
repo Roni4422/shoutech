@@ -1394,7 +1394,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "La période d'essai de 15 jours est terminée.",
+    "message": "L'essai est terminé (15 jours ou 100 pièces comptables).",
     "hint": "Vos données sont conservées. Activez une licence pour continuer à travailler."
   },
   "LIC-8011": {

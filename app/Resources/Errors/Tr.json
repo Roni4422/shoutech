@@ -1394,7 +1394,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "15 günlük deneme süresi sona erdi.",
+    "message": "Deneme sona erdi (15 gün veya 100 yevmiye fişi).",
     "hint": "Verileriniz korunuyor. Çalışmaya devam etmek için bir lisans etkinleştirin."
   },
   "LIC-8011": {

@@ -1,13 +1,21 @@
 // ========================================================================
 // FILE: Services/Trial.cs
-// PROJECT: SHOUTECH ERP — 15-day empty demo trial (owner directive
+// PROJECT: SHOUTECH ERP — 15-day / 100-journal-voucher empty demo
+// trial (owner directive
 //          2026-12-02; study: docs/DEMO_TRIAL_STUDY.md)
 //
 // The trial is an entitlement SOURCE inside the existing chain
 // (Dongle → LicenseFile → Online → Trial → DevMode), never a
 // parallel licensing system. The demo starts empty — the trial
 // grants full features on the user's own fresh company — and
-// turns off after 15 days into the existing view-only demo state.
+// turns off after 15 days or 100 journal vouchers, whichever comes
+// first, into the existing view-only demo state. A journal voucher
+// is the collector for any accounting operation: every posted
+// journal entry counts once (each cash-journal line posts as its
+// own entry, so it counts once too). The used count lives in the
+// signed payload and merges monotonically (maximum wins), fed by
+// the live journal_entries count, so deleting entries or a copy
+// never buys vouchers back.
 //
 // Anti-reset design (study): the trial record is an RSA-PSS-signed
 // envelope (license shape) signed with the per-installation key,
@@ -57,6 +65,9 @@ namespace ShouTech.App.Services
         public DateTime ExpiresUtc { get; set; }
         public DateTime LastSeenUtc { get; set; }
         public long Seq { get; set; }
+        /// <summary>Journal vouchers consumed (posted journal
+        /// entries). Monotonic: merges take the maximum.</summary>
+        public long JournalVouchersUsed { get; set; }
     }
 
     public enum TrialState
@@ -77,6 +88,11 @@ namespace ShouTech.App.Services
         public int DaysRemaining => Payload is null
             ? 0
             : Math.Max(0, (int)Math.Ceiling((Payload.ExpiresUtc - EffectiveNowUtc).TotalDays));
+
+        public long JournalVouchersUsed => Payload?.JournalVouchersUsed ?? 0;
+
+        public long JournalVouchersRemaining => Math.Max(0,
+            TrialStore.TrialJournalVoucherLimit - JournalVouchersUsed);
     }
 
     /// <summary>
@@ -89,6 +105,7 @@ namespace ShouTech.App.Services
     public sealed class TrialStore
     {
         public const int TrialDays = 15;
+        public const int TrialJournalVoucherLimit = 100;
 
         private readonly string _securityPath;
         private readonly string _appDataPath;
@@ -118,7 +135,8 @@ namespace ShouTech.App.Services
         /// Side effect: all file copies are rewritten converged, so
         /// a deleted copy is restored from its survivors and
         /// last-seen only ever moves forward.</summary>
-        public TrialEvaluation Evaluate(string? dbEnvelopeJson = null, bool createIfMissing = true)
+        public TrialEvaluation Evaluate(string? dbEnvelopeJson = null, bool createIfMissing = true,
+            long journalVouchersUsed = 0)
         {
             var now = _clock();
             var device = _fingerprint.Collect();
@@ -182,10 +200,13 @@ namespace ShouTech.App.Services
                     StartedUtc = now,
                     ExpiresUtc = now.AddDays(TrialDays),
                     LastSeenUtc = now,
-                    Seq = 1
+                    Seq = 1,
+                    JournalVouchersUsed = Math.Max(0, journalVouchersUsed)
                 };
                 WriteCopies(started);
-                return new TrialEvaluation(TrialState.Active, started, now, null);
+                return started.JournalVouchersUsed >= TrialJournalVoucherLimit
+                    ? new TrialEvaluation(TrialState.Expired, started, now, ErrorCodes.TrialExpired)
+                    : new TrialEvaluation(TrialState.Active, started, now, null);
             }
 
             // Merge: earliest signed start wins (a later copy can
@@ -199,7 +220,10 @@ namespace ShouTech.App.Services
                 StartedUtc = start,
                 ExpiresUtc = start.AddDays(TrialDays),
                 LastSeenUtc = lastSeen > now ? lastSeen : now,
-                Seq = applicable.Max(p => p.Seq) + 1
+                Seq = applicable.Max(p => p.Seq) + 1,
+                JournalVouchersUsed = Math.Max(
+                    applicable.Max(p => p.JournalVouchersUsed),
+                    Math.Max(0, journalVouchersUsed))
             };
 
             // Effective time never goes backwards: a rolled-back
@@ -209,6 +233,7 @@ namespace ShouTech.App.Services
             WriteCopies(merged);
 
             return effectiveNow >= merged.ExpiresUtc
+                   || merged.JournalVouchersUsed >= TrialJournalVoucherLimit
                 ? new TrialEvaluation(TrialState.Expired, merged, effectiveNow, ErrorCodes.TrialExpired)
                 : new TrialEvaluation(TrialState.Active, merged, effectiveNow, null);
         }
@@ -419,6 +444,101 @@ namespace ShouTech.App.Services
             }
         }
 
+        /// <summary>Posted journal vouchers in the open company:
+        /// every journal entry at posted (1) or reversed (2)
+        /// status, reversal entries included — each is one
+        /// accounting operation collected in the main journal.
+        /// Drafts (0) do not count until posted. Company match
+        /// accepts the code or the companies-registry GUID.
+        /// Returns 0 when no company/schema is bound (the signed
+        /// payload count still governs).</summary>
+        public static long CountJournalVouchers()
+        {
+            if (string.IsNullOrWhiteSpace(AppState.CurrentCompanyCode))
+                return 0;
+            try
+            {
+                var cs = DatabaseRuntime.GetConnectionString();
+                if (string.IsNullOrWhiteSpace(cs))
+                    return 0;
+                using var connection = Open(cs);
+                connection.Open();
+                return CountOn(connection);
+            }
+            catch (Exception ex) when (ex is DbException or InvalidOperationException)
+            {
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "Trial.VoucherCount");
+                return 0;
+            }
+        }
+
+        public static async Task<long> CountJournalVouchersAsync(CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(AppState.CurrentCompanyCode))
+                return 0;
+            try
+            {
+                var cs = DatabaseRuntime.GetConnectionString();
+                if (string.IsNullOrWhiteSpace(cs))
+                    return 0;
+                await using var connection = Open(cs);
+                await connection.OpenAsync(ct).ConfigureAwait(false);
+                return CountOn(connection);
+            }
+            catch (Exception ex) when (ex is DbException or InvalidOperationException)
+            {
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "Trial.VoucherCount");
+                return 0;
+            }
+        }
+
+        private static long CountOn(DbConnection connection)
+        {
+            // companies registry present: match code or its GUID.
+            try
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = """
+                    SELECT COUNT(*) FROM journal_entries
+                    WHERE status IN (1, 2)
+                      AND (CAST(company_id AS TEXT) = @company
+                           OR CAST(company_id AS TEXT) IN
+                              (SELECT CAST(company_id AS TEXT) FROM companies
+                               WHERE company_code = @company))
+                    """;
+                AddParam(command, "@company", AppState.CurrentCompanyCode!.Trim());
+                return Convert.ToInt64(command.ExecuteScalar() ?? 0,
+                    System.Globalization.CultureInfo.InvariantCulture);
+            }
+            catch (DbException)
+            {
+                // No companies registry (single-tenant layout):
+                // entries key by the code itself.
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    "SELECT COUNT(*) FROM journal_entries WHERE status IN (1, 2) AND CAST(company_id AS TEXT) = @company";
+                AddParam(command, "@company", AppState.CurrentCompanyCode!.Trim());
+                return Convert.ToInt64(command.ExecuteScalar() ?? 0,
+                    System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
+        private static void AddParam(DbCommand command, string name, object value)
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value;
+            command.Parameters.Add(parameter);
+        }
+
         private static DbConnection Open(string connectionString)
             => DatabaseRuntime.IsPostgreSql()
                 ? new NpgsqlConnection(connectionString)
@@ -428,7 +548,8 @@ namespace ShouTech.App.Services
     /// <summary>
     /// The trial as an entitlement source. Grants full features
     /// (all modules, writable) while the signed record is inside
-    /// its 15 days; afterwards yields the expired snapshot that
+    /// its 15 days and 100 journal vouchers; afterwards yields
+    /// the expired snapshot that
     /// drives the view-only demo state and the login expired
     /// screen. A real license always outranks it (chain order), so
     /// activation revives the same data untouched.
@@ -439,17 +560,20 @@ namespace ShouTech.App.Services
         private readonly ILogServ _log;
         private readonly Func<Task<string?>> _readDb;
         private readonly Func<string, Task> _writeDb;
+        private readonly Func<Task<long>> _countVouchers;
 
         public TrialProvider(
             TrialStore store,
             ILogServ log,
             Func<Task<string?>>? readDb = null,
-            Func<string, Task>? writeDb = null)
+            Func<string, Task>? writeDb = null,
+            Func<Task<long>>? countVouchers = null)
         {
             _store = store;
             _log = log;
             _readDb = readDb ?? (() => TrialDbStore.ReadAsync());
             _writeDb = writeDb ?? (json => TrialDbStore.WriteAsync(json));
+            _countVouchers = countVouchers ?? (() => TrialDbStore.CountJournalVouchersAsync());
         }
 
         public string Name => "Trial";
@@ -457,14 +581,15 @@ namespace ShouTech.App.Services
         public async Task<EntitlementSnapshot?> TryLoadAsync(CancellationToken ct = default)
         {
             var dbCopy = await _readDb().ConfigureAwait(false);
-            var evaluation = _store.Evaluate(dbCopy, createIfMissing: false);
+            var vouchers = await _countVouchers().ConfigureAwait(false);
+            var evaluation = _store.Evaluate(dbCopy, createIfMissing: false, vouchers);
 
             var envelope = _store.CurrentEnvelopeJson();
             if (!string.IsNullOrWhiteSpace(envelope))
                 await _writeDb(envelope).ConfigureAwait(false);
 
             _log.LogInfo("Entitlements",
-                $"Trial provider: state={evaluation.State} daysRemaining={evaluation.DaysRemaining} code={evaluation.FailureCode ?? "-"}.");
+                $"Trial provider: state={evaluation.State} daysRemaining={evaluation.DaysRemaining} vouchersUsed={evaluation.JournalVouchersUsed}/{TrialStore.TrialJournalVoucherLimit} code={evaluation.FailureCode ?? "-"}.");
 
             if (evaluation.State == TrialState.NotStarted)
                 return null;

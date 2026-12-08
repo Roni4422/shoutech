@@ -3908,10 +3908,13 @@
     "ActivationRequestSaved": "Demande d'activation enregistrée. Envoyez le fichier à votre fournisseur, puis importez le fichier d'activation reçu.",
     "ActivationRequestSent": "Activation terminée.",
     "UnlicensedTitle": "Programme sans licence",
-    "UnlicensedMessage": "Ce programme n'est pas licencié. Choisissez Licence pour l'activer, ou continuez avec l'essai de 15 jours.",
-    "TrialExpiredMessage": "La période d'essai est terminée. Vos données sont préservées. Choisissez Licence pour activer le programme.",
+    "UnlicensedMessage": "Le programme n'a trouvé ni la clé électronique ni un fichier de licence. Il fonctionnera en essai pendant 15 jours ou 100 pièces comptables.",
+    "TrialExpiredMessage": "L'essai est terminé (15 jours ou 100 pièces comptables). Vos données sont conservées. Contactez-nous pour activer le programme.",
     "ContinueTrial": "Continuer l'essai",
-    "Activate": "Licence"
+    "Activate": "Licence",
+    "ContactUs": "Contactez-nous",
+    "TrialButton": "Essai",
+    "TrialVouchersUsed": "Pièces comptables utilisées : {0} sur {1}"
   },
   "Addons": {
     "Title": "Modules complémentaires",

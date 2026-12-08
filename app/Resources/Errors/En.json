@@ -1394,7 +1394,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "The 15-day trial has ended.",
+    "message": "The trial has ended (15 days or 100 journal vouchers).",
     "hint": "Your data is preserved. Activate a license to continue working."
   },
   "LIC-8011": {
