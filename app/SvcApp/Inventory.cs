@@ -1106,13 +1106,29 @@ internal static class MatRepo
         {
             var code = reader.GetString(0);
             if (!code.StartsWith(prefix, StringComparison.Ordinal)) continue;
-            var i = code.Length - 1;
-            while (i >= 0 && char.IsDigit(code[i])) i--;
-            if (i < code.Length - 1
-                && long.TryParse(code[(i + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+            // A category code is itself a prefix (for example CAT-10),
+            // so only the digits after that exact prefix form the sequence.
+            // Parsing the entire trailing digit run would read CAT-100001 as
+            // 100001 instead of 0001 and cause the next allocation to jump.
+            string numericSuffix;
+            if (categoryCode is not null)
+            {
+                if (code.Length <= categoryCode.Length) continue;
+                numericSuffix = code[categoryCode.Length..];
+                if (numericSuffix.Length == 0 || !numericSuffix.All(char.IsDigit)) continue;
+            }
+            else
+            {
+                var i = code.Length - 1;
+                while (i >= 0 && char.IsDigit(code[i])) i--;
+                if (i >= code.Length - 1) continue;
+                numericSuffix = code[(i + 1)..];
+            }
+
+            if (long.TryParse(numericSuffix, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
             {
                 seed = Math.Max(seed, value);
-                width = Math.Max(width, code.Length - (i + 1));
+                width = Math.Max(width, numericSuffix.Length);
             }
         }
         return (seed, width);
