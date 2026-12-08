@@ -148,6 +148,11 @@ public static class ErrorCodes
     // Company file options: duplicate material names refused when
     // AllowDuplicateMaterialName is off.
     public const string DuplicateMaterialName = "INV-6019";
+    // Stage 4 inventory: the valuation engine (the one stock choke
+    // point) refuses any movement for a service / non-stock material,
+    // including a legacy row whose item_type is Service while its
+    // flags disagree (owner service-material rule, 2026-11-17).
+    public const string ServiceMaterialNotStockable = "INV-6020";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";

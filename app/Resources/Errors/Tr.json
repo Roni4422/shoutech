@@ -1313,6 +1313,12 @@
     "message": "Bu ada sahip bir malzeme zaten var.",
     "hint": "Farklı bir malzeme adı kullanın veya mevcut malzemeyi açın."
   },
+  "INV-6020": {
+    "code": "INV-6020",
+    "name": "ServiceMaterialNotStockable",
+    "message": "Hizmet / stok dışı malzeme stok hareketi yapamaz.",
+    "hint": "Malzemeyi stok belgesinden çıkarın veya kartını stoklu malzeme yapın."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",

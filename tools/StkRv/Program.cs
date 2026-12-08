@@ -291,5 +291,65 @@ Check("reservation events cover Reserve/Consume/Release/Restore",
 Check("document events record allocations",
     Scalar($"SELECT COUNT(*) FROM sau_document_events WHERE event_type='Allocated' AND doc_id IN ({so1},{so2})") >= 4);
 
+
+// ------------------------------------------------- stage 4 inventory
+// Service-material rule at the engine choke point + shortage list on
+// free stock (available - reserved), legacy Service item_type honored.
+Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, item_type, min_qty, cost_method, allow_negative, is_deleted) VALUES (46, '{CompanyCode}', 'LEG-SVC', 'Legacy service type', 1, 0, 'Service', 10, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 46, 3, 0, 5, 5, 15, 0);");
+Exec($"UPDATE materials SET min_qty = 5 WHERE material_id = 43;");
+Exec($"UPDATE materials SET min_qty = 10 WHERE material_id = 44;");
+
+Exception? svcEx = null;
+using (var connection = new SqliteConnection(cs))
+{
+    connection.Open();
+    using var tx = connection.BeginTransaction();
+    try
+    {
+        StockValuationEngine.Apply(connection, tx, "SQLite",
+            new StockMovementRequest(CompanyCode, 1, 44, "2026-11-08", "ENT", "SVC-IN-1", QtyIn: 5m, QtyOut: 0m, ReceiptUnitCost: 10m));
+        tx.Commit();
+    }
+    catch (Exception ex) { svcEx = ex; tx.Rollback(); }
+}
+Check("engine refuses stock receipt for service material INV-6020",
+    svcEx is AppError { Code: "INV-6020" }
+    && Scalar($"SELECT COUNT(*) FROM material_stock_movements WHERE material_id=44") == 0
+    && Scalar($"SELECT COUNT(*) FROM material_stock_balances WHERE material_id=44") == 0,
+    svcEx?.GetType().Name ?? "no exception");
+
+Exception? legacyEx = null;
+using (var connection = new SqliteConnection(cs))
+{
+    connection.Open();
+    using var tx = connection.BeginTransaction();
+    try
+    {
+        StockValuationEngine.Apply(connection, tx, "SQLite",
+            new StockMovementRequest(CompanyCode, 1, 46, "2026-11-08", "ENT", "LEG-IN-1", QtyIn: 5m, QtyOut: 0m, ReceiptUnitCost: 10m));
+        tx.Commit();
+    }
+    catch (Exception ex) { legacyEx = ex; tx.Rollback(); }
+}
+Check("engine refuses legacy Service item_type despite stocked flags INV-6020",
+    legacyEx is AppError { Code: "INV-6020" } && OnHand(46) == 3m,
+    legacyEx?.GetType().Name ?? "no exception");
+
+// MAT-43: on hand 10, reserved 6, minimum 5 -> free 4 is a shortage
+// (gross available 10 would have hidden it).
+var shortages = await RptQuery.ShortagesAsync(null, null, null, CancellationToken.None);
+string ShortCode(IReadOnlyDictionary<string, object?> r) =>
+    Convert.ToString(r.GetValueOrDefault("MaterialCode"), CultureInfo.InvariantCulture) ?? string.Empty;
+var shortage43 = shortages.FirstOrDefault(r => ShortCode(r) == "MAT-43");
+Check("shortage list uses free stock (10 - 6 reserved = 4 <= min 5)",
+    shortage43 is not null
+    && Convert.ToDecimal(shortage43.GetValueOrDefault("AvailableQty"), CultureInfo.InvariantCulture) == 4m);
+Check("shortage list excludes service and legacy Service-type materials",
+    shortages.All(r => ShortCode(r) != "SVC-44" && ShortCode(r) != "LEG-SVC"));
+var balanceRows = await RptQuery.StockBalancesAsync(null, "LEG-SVC", null, null, CancellationToken.None);
+Check("stock balance report excludes legacy Service-type material",
+    balanceRows.All(r => Convert.ToString(r.GetValueOrDefault("MaterialCode"), CultureInfo.InvariantCulture) != "LEG-SVC"));
+
 Console.WriteLine($"--- {pass} PASS / {fail} FAIL ---");
 return fail == 0 ? 0 : 1;

@@ -1313,6 +1313,12 @@
     "message": "A material with this name already exists.",
     "hint": "Use a different material name or open the existing material."
   },
+  "INV-6020": {
+    "code": "INV-6020",
+    "name": "ServiceMaterialNotStockable",
+    "message": "A service / non-stock material cannot move stock.",
+    "hint": "Remove the material from the stock document, or change its card to a stocked material."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",

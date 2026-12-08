@@ -1211,8 +1211,8 @@ public static class StkPost
         command.Transaction = tx;
         var postgres = DatabaseRuntime.IsPostgreSql();
         var stockable = postgres
-            ? "is_deleted=FALSE AND is_stocked=TRUE AND is_service=FALSE"
-            : "is_deleted=0 AND is_stocked=1 AND is_service=0";
+            ? "is_deleted=FALSE AND is_stocked=TRUE AND is_service=FALSE AND LOWER(COALESCE(item_type, '')) <> 'service'"
+            : "is_deleted=0 AND is_stocked=1 AND is_service=0 AND LOWER(COALESCE(item_type, '')) <> 'service'";
         var codeFilter = string.IsNullOrWhiteSpace(materialCode) ? "" : "AND code=$code";
         command.CommandText = $"""
             SELECT allow_negative FROM materials

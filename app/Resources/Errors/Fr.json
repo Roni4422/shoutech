@@ -1313,6 +1313,12 @@
     "message": "Un article portant ce nom existe déjà.",
     "hint": "Utilisez un autre nom d'article ou ouvrez l'article existant."
   },
+  "INV-6020": {
+    "code": "INV-6020",
+    "name": "ServiceMaterialNotStockable",
+    "message": "Un article de service / hors stock ne peut pas mouvementer le stock.",
+    "hint": "Retirez l'article du document de stock ou passez sa fiche en article stocké."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",

@@ -361,7 +361,7 @@ public static class RptQuery
                    m.code AS MaterialCode,
                    COALESCE(m.name, '') AS MaterialName,
                    COALESCE(m.default_unit, '') AS Unit,
-                   COALESCE(s.available_qty, 0) AS AvailableQty,
+                   COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) AS AvailableQty,
                    COALESCE(m.min_qty, 0) AS MinQty,
                    COALESCE(s.average_cost, m.avg_cost, 0) AS AvgCost
             FROM materials m
@@ -372,7 +372,7 @@ public static class RptQuery
               ON w.company_id = s.company_id AND w.warehouse_id = s.warehouse_id
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND COALESCE(m.min_qty, 0) > 0
-              AND COALESCE(s.available_qty, 0) <= COALESCE(m.min_qty, 0)
+              AND COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) <= COALESCE(m.min_qty, 0)
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
               AND ($group = '' OR COALESCE(m.group_code, '') = $group)
@@ -380,8 +380,8 @@ public static class RptQuery
             ORDER BY MaterialCode, Warehouse;
             """;
         sql += DatabaseRuntime.IsPostgreSql()
-            ? " AND (m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE)"
-            : " AND COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1";
+            ? " AND (m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE) AND LOWER(COALESCE(m.item_type, '')) <> 'service'"
+            : " AND COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1 AND LOWER(COALESCE(m.item_type, '')) <> 'service'";
         // The service/stock filter must sit before ORDER BY; rebuild:
         sql = sql.Replace("ORDER BY MaterialCode, Warehouse;", string.Empty, StringComparison.Ordinal)
                  + " ORDER BY MaterialCode, Warehouse;";
@@ -438,8 +438,8 @@ public static class RptQuery
         // Step 6: a STOCK report excludes service and non-stocked
         // materials (sweep finding — they inflated the stock value).
         sql += DatabaseRuntime.IsPostgreSql()
-            ? " AND (m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE)"
-            : " AND COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1";
+            ? " AND (m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE) AND LOWER(COALESCE(m.item_type, '')) <> 'service'"
+            : " AND COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1 AND LOWER(COALESCE(m.item_type, '')) <> 'service'";
         if (!string.IsNullOrWhiteSpace(warehouseId))
             sql += " AND CAST(s.warehouse_id AS TEXT) = $wh";
         sql += " ORDER BY Warehouse, MaterialCode;";
