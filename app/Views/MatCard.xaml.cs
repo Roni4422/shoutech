@@ -385,7 +385,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (!_isNew || !_isEditing || string.IsNullOrWhiteSpace(groupCode))
             return;
 
-        SetCombo(CmbCategory, groupCode.Trim());
+        SetCombo(CmbGroup, groupCode.Trim());
         RefreshNewMaterialCodePreview();
     }
 
@@ -398,10 +398,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             if (!ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement)
                 return;
-            var categoryCode = GetComboKey(CmbCategory)?.Trim() ?? string.Empty;
-            TxtCode.Text = ToWesternDigits(string.IsNullOrWhiteSpace(categoryCode)
-                ? MatRepo.PreviewCode()
-                : MatRepo.PreviewCodeForCategory(categoryCode));
+            var groupCode = GetComboKey(CmbGroup)?.Trim() ?? string.Empty;
+            TxtCode.Text = ToWesternDigits(MatRepo.PreviewCode(groupCode));
             TxtCode.IsReadOnly = false;
         }
         catch (Exception ex)

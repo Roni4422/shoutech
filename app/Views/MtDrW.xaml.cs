@@ -39,10 +39,10 @@ public string? Category { get; init; }
 
 public string? GroupCode { get; init; }
 
-// The Category field is the directory parent selected on MatCard.
-// GroupCode is retained only as a compatibility fallback for older rows.
+// GroupCode is the operational parent for the material directory.
+// Category remains a compatibility fallback for older records.
 public string? DirectoryParentCode =>
-    !string.IsNullOrWhiteSpace(Category) ? Category.Trim() : GroupCode?.Trim();
+    !string.IsNullOrWhiteSpace(GroupCode) ? GroupCode.Trim() : Category?.Trim();
 
 public string Status { get; init; } = "Active";
 

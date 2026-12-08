@@ -6,7 +6,7 @@ namespace Kern.Tests;
 public sealed class MaterialDirectoryTreeTests
 {
     [Fact]
-    public void DirectoryParentCode_PrefersSelectedCategoryOverOperationalGroup()
+    public void DirectoryParentCode_PrefersOperationalGroupOverClassification()
     {
         var item = new MatDirListItem
         {
@@ -14,19 +14,19 @@ public sealed class MaterialDirectoryTreeTests
             GroupCode = "GRP-01"
         };
 
-        Assert.Equal("CAT-10", item.DirectoryParentCode);
+        Assert.Equal("GRP-01", item.DirectoryParentCode);
     }
 
     [Fact]
-    public void DirectoryParentCode_UsesLegacyGroupWhenCategoryIsMissing()
+    public void DirectoryParentCode_UsesLegacyCategoryWhenGroupIsMissing()
     {
         var item = new MatDirListItem
         {
-            Category = " ",
-            GroupCode = "GRP-01"
+            Category = "CAT-10",
+            GroupCode = " "
         };
 
-        Assert.Equal("GRP-01", item.DirectoryParentCode);
+        Assert.Equal("CAT-10", item.DirectoryParentCode);
     }
 
     [Fact]
