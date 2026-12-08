@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "579e848c90457c08aeac0bbf2f1b022e44726f8b",
+  "generated_from_commit": "de699c1c71350a8a8d4d7bf8ce0be8c74e2777bf",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -465,20 +465,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 73952,
-      "lines": 1436,
-      "sha256": "87bf9e32307c77b7b8ebbedec4c1d0792826dfa9300efce8d301a41d5d7b52e0",
-      "git_blob": "152f34bff35286a1ae43210eefdef4a02713b9c5",
+      "bytes": 74222,
+      "lines": 1442,
+      "sha256": "c0b305961947dc50207e4d5c9c7526f1468e9b8136933e2f5f78ac08de2ad9f9",
+      "git_blob": "15343117b9ae0fd4354a60b9915e9520fc81fe17",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 60102,
-      "lines": 1436,
-      "sha256": "8e12a9e58960d4e875f9402ad206cc5f92bd0ebeeb6036cf3b04e123a2ce5737",
-      "git_blob": "9f8e8d3f56f031402f83c968f0af8638167acff3",
+      "bytes": 60318,
+      "lines": 1442,
+      "sha256": "f44e613760a2738630c7a7e371c0e1453bfb39badc5ed4350f7895b49d0ad8b2",
+      "git_blob": "2f3a267411edebb9620e6fad7ce4cc254e256ac1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -495,20 +495,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 66848,
-      "lines": 1436,
-      "sha256": "2c5f84196963bc52bfbb2b86d8533f9a0a8aa2e1c10667298d2ff4076aea7224",
-      "git_blob": "045358084807b8e11cd14897b1592aa1029f22e1",
+      "bytes": 67097,
+      "lines": 1442,
+      "sha256": "94c6367de953e696e531ae6f17bacc63c9a7baf6f361a1ad5046c643235c508b",
+      "git_blob": "78c34689fc984c5b3ef371e6d648c193501f3e95",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 61979,
-      "lines": 1436,
-      "sha256": "2f93f857aaa90fde059bf77002dec1da732ad03b5cac7b34f8be4effcbce0717",
-      "git_blob": "22c3c432e0ba2eeb6e1636a57c6315cd16fc4056",
+      "bytes": 62210,
+      "lines": 1442,
+      "sha256": "04ebc4c339be34782798ecb62d42449fbab88e9082458f853e67cdc487132ac8",
+      "git_blob": "b7a018e013fd8b7a65763009cf3051844279e655",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 337884,
-      "lines": 6112,
-      "sha256": "56d596bb3570e4f47ce8889be37be7c96f554714742f16b1e7aeec5748dbfe3e",
-      "git_blob": "0b57fdc04c4d70924b113c4a5be6863b083855e4",
+      "bytes": 338773,
+      "lines": 6129,
+      "sha256": "e37cd57a2bc2df1877687e96c2dfbe6e4fd368696253a50ab7ecaf27daccbed0",
+      "git_blob": "f58c6e6a076e36749bea6a61e72df4f16984c5d1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 253531,
-      "lines": 5982,
-      "sha256": "11b0a69aea3b5a8f045e2f7dbf1f644e7e6f3de6625db0d5d35b930f008130a4",
-      "git_blob": "9b49951592219974c8c1c906f4b8b27ed5f4c384",
+      "bytes": 254272,
+      "lines": 5999,
+      "sha256": "ee0e0832ec1c34335fd42f2b1fd72d2791fede6bae079c1205cfb349be099f17",
+      "git_blob": "af66f062419c475042795180db10c7eb24698fd2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 276293,
-      "lines": 5912,
-      "sha256": "c162dd073d070ca31ee1e002b03c9b1f4e96d1412bdb639f6cafc1ce8be9eaee",
-      "git_blob": "369363cbdf608ea899e9d3b9cd4743e7714f79c1",
+      "bytes": 277107,
+      "lines": 5929,
+      "sha256": "ec4d23d691191df6baf1831fc54a54ac3b83bb5adb7757b35c3d959c4c5b2f85",
+      "git_blob": "26b3f81277f31d089e6b48ab5ad9f2d331ccfa66",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 260394,
-      "lines": 5912,
-      "sha256": "7dc20477e956bd37915ccb21009c4621541dce7ee8db4f35850bf19e694c37db",
-      "git_blob": "8ac5164ec3ce9e66ccad2299cdafe5bc1feacce4",
+      "bytes": 261179,
+      "lines": 5929,
+      "sha256": "30f2f61fc5260e3510ea0e3e6e5c794fd3ed750187dc24336399c86bfdbd3fae",
+      "git_blob": "a572e43598799552c4266e7ec46fb716a63f3973",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1095,10 +1095,10 @@
     },
     {
       "path": "app/SvcApp/Permissions.cs",
-      "bytes": 154754,
-      "lines": 2979,
-      "sha256": "1c8b86fd5168acf8332f45ed262853564a9f378be5c1db4ea4ae6ac7070ab736",
-      "git_blob": "ffefc547f16b0de6b1549f6a7791ae3f2d9c81f1",
+      "bytes": 154947,
+      "lines": 2982,
+      "sha256": "0297301524d6bb83b4fdfbb7974579c4f2067b454345472f54660dec55092b88",
+      "git_blob": "837d50633b2f0fb31f0a20be1b59abd6149b945f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Permission keys used across the system. Keep values stable after release."
@@ -1195,20 +1195,20 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 23792,
-      "lines": 372,
-      "sha256": "5bafe8aac760385d92a98173af60cdafb88142b42cf33ce59dbd4fb0f6d044bd",
-      "git_blob": "dd80c386b21af4f1e31a2633e2a941a317b01e34",
+      "bytes": 23876,
+      "lines": 373,
+      "sha256": "63115421f5dd7d9b77e78a1c47454783fe995fffa007e90340461bbedc54bb10",
+      "git_blob": "a6295d1cb628dfda90ea6c2e24fdaa2d6be55d50",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 209787,
-      "lines": 3697,
-      "sha256": "07a940baddf8279ae190d2e2b6386b6ac86e2cc7d7ee2311b4ccda8b79dc61d8",
-      "git_blob": "45b12a4ffc3652b18f8015aa1cc66287c17709c9",
+      "bytes": 211569,
+      "lines": 3733,
+      "sha256": "7ac5d9ffdbe00b3319faff0595f01f5c5ab84969c6d6b5a17c421ab60f395b14",
+      "git_blob": "eb34ffa8c61cb7de0add0b884eca85bc623bd6e8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1964,6 +1964,16 @@
       "description": "CRM pipeline board (Phase B 057, design section 4.2's CrmPipelineWin; decision C2: a grouped-list board with move buttons, in the app's grid language — no drag-and-drop kanban in v1). One section per stage in sequence order, each with its o"
     },
     {
+      "path": "app/Views/CrmSvcWin.cs",
+      "bytes": 16724,
+      "lines": 346,
+      "sha256": "f11f4bb45f92f404c486bc5ca8b2467d26b1b7061c2151bcba11316a00a29ce8",
+      "git_blob": "21b040fc67ec90a40ac2be841e4595942159b4aa",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "CRM service requests (stage 8, migration 153): the after-sales register for customer/supplier parties, with kind, priority, due date, optional warranty/contract links and resolution. Saving keeps one linked follow-up activity in step, so th"
+    },
+    {
       "path": "app/Views/CshWin.cs",
       "bytes": 59478,
       "lines": 1226,
@@ -2475,10 +2485,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 81573,
-      "lines": 989,
-      "sha256": "f0468ffd314e93d2657f9800b5a650fc10c0b707b6a1781a72d03e63d9b2d9fd",
-      "git_blob": "0898fc58b7048f2c0a3437c3778589b13d8f7510",
+      "bytes": 81713,
+      "lines": 990,
+      "sha256": "258aab565b75cfabbd16a7293dfc259a8cef8cb05c36d125057da1c0e9a76fa2",
+      "git_blob": "2a3f9eb27047c4d60144635f5a7649e75a5171a8",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3255,10 +3265,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 110624,
-      "lines": 2416,
-      "sha256": "16c9f010027d5fe0dfe442492db41845c7e39f2e1fdf542071d29271b23d08d6",
-      "git_blob": "df91d5b62c53e0f827fb01688e12215671f271bc",
+      "bytes": 111346,
+      "lines": 2432,
+      "sha256": "13fd46f27536d54f5508f869184f61e6ecad7291ccfe175f4385b7759471ddc1",
+      "git_blob": "3ee9ea02aa89a636e9057a7e102fb50ded6e7197",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3335,10 +3345,10 @@
     },
     {
       "path": "dba/mig/postgresql/sal_crm.sql",
-      "bytes": 73945,
-      "lines": 1102,
-      "sha256": "85fce4e6e23cec519740f1e88b88ba26e4013c0b367e79c0fe2893f6973969a2",
-      "git_blob": "5608f17fdf5d769de75320c68985730ee52101b5",
+      "bytes": 78035,
+      "lines": 1156,
+      "sha256": "cd1b13863e4b4dd5d36032eb038f390384b889548e92a32ad2ca0c12ee5a2a3e",
+      "git_blob": "2ff8cc529257c0eb8c5a3476a32302982f9acd9e",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3435,10 +3445,10 @@
     },
     {
       "path": "dba/mig/sqlite/sal_crm.sql",
-      "bytes": 88873,
-      "lines": 1414,
-      "sha256": "3c388e050b2243995d339fdef51a22a84527f5e48ff79a5cc2a899bcf20ae8f5",
-      "git_blob": "a63a875ae782f9c24163e70b77ff683391d10fea",
+      "bytes": 93150,
+      "lines": 1473,
+      "sha256": "88b874f9016ff8d880250bfad896fe1da6337d7d03f3a0688cc4099eb3bcd6f9",
+      "git_blob": "74d5f4d15ec3bfebbd7e6184e399304ec0a93e56",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3764,6 +3774,16 @@
       "description": "Documentation: Startup company selection — comparison and decision (2026-12-01)"
     },
     {
+      "path": "docs/CRM_STAGE8_2026-12-08.md",
+      "bytes": 8637,
+      "lines": 123,
+      "sha256": "bd38c57a97898ea2a166b312d17a8659085ee75a7913d3b803fdc1c002c3a2e1",
+      "git_blob": "0fb7b5ab882c001306ffcae7cf06edc0a69c34a5",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Stage 8 — CRM/services cycle review + develop (2026-12-08)"
+    },
+    {
       "path": "docs/DATABASE_MIGRATIONS.md",
       "bytes": 13647,
       "lines": 108,
@@ -3865,10 +3885,10 @@
     },
     {
       "path": "docs/ERROR_CATALOG.md",
-      "bytes": 50806,
-      "lines": 393,
-      "sha256": "117a02ef559734ef0658adbb4815f7436f68fbbdc25d3c73027372c8f3a708d6",
-      "git_blob": "3418e3c212831b6f2c3eb92a8bfb3b6714621a67",
+      "bytes": 51450,
+      "lines": 396,
+      "sha256": "555daf166eca38cc7af19a261bc8857d5967380615f83423d395a90d732bb09b",
+      "git_blob": "49f6eb91caf1da14e4978933c91c51c955541a95",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Error Catalog (the index)"
@@ -3915,10 +3935,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 660501,
-      "lines": 15433,
-      "sha256": "18701e5cd34a11f1fa10c6e9a2fe33782c0cf106d83af42e1dfb0b719420306c",
-      "git_blob": "7d11501efb3f134100f2db11c35f0eeb6957e01b",
+      "bytes": 662018,
+      "lines": 15465,
+      "sha256": "bbbfdb93872e282862e9c875c469eab3b3646cc9108ed366886f4b4288495a59",
+      "git_blob": "311b9d1defb7ee4b28b886530f960585fb427c5a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3927,28 +3947,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2667,
       "lines": 59,
-      "sha256": "72010e7ea3b08c8c0cd11a5dd846c5ed9c0e8667b7d197b6beda4a108ffe2ff9",
-      "git_blob": "5da9d67a3d605fc90625c975eb7247cb82cf1582",
+      "sha256": "ad22a2f39c975eb75ba49d9fb4faba6b6f7cd516f995fad270cb30463267d745",
+      "git_blob": "64eadcec287060ae0725fc4405455768ba0bf48e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 228510,
-      "lines": 895,
-      "sha256": "196d520b20135bf7f67951d098c7f0f4020a346e8a4bf1cf62a5f27a9f7c8140",
-      "git_blob": "fce91c818ae2619183bb6c2dffd6420b79bc0a01",
+      "bytes": 229132,
+      "lines": 897,
+      "sha256": "960dd3389a20042d332f04e5ae033ea40225a68e024bd63b692abc7f3167c0f3",
+      "git_blob": "ef423fa86bd01e14d88345972de155bacdeff5aa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 372679,
-      "lines": 12128,
-      "sha256": "2aa6b0315bd4b414914ccdc06a03ff0f78120a6be1a07971ba3b2e4f1e56c284",
-      "git_blob": "9d54066db1ac9bf36b0079532d84f7f52ffd18f3",
+      "bytes": 373288,
+      "lines": 12148,
+      "sha256": "fdbe88cc15c588bd3957e4b98ee5cef5d451d15daf2d474f0c0a843c2723c817",
+      "git_blob": "6145e7b8467c2506264e9a181a119ec6daa04569",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4445,10 +4465,10 @@
     },
     {
       "path": "docs/ribbon_census.tsv",
-      "bytes": 27263,
-      "lines": 278,
-      "sha256": "7e73422b20020f3f11d050c3fc46c55efd785e42ad7d6a30b2bbd7c8f41c50ff",
-      "git_blob": "78271da665757441ae71a0027bb7262bd60169c9",
+      "bytes": 27355,
+      "lines": 279,
+      "sha256": "65f7dec0213ba86759a62401c9068a969ab6e142dffa60e759e97272ec309d0c",
+      "git_blob": "999b5aec99d0073033dc50978d7c6ec38463c9cb",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -4475,10 +4495,10 @@
     },
     {
       "path": "docs/rtl_audit.tsv",
-      "bytes": 6303,
-      "lines": 212,
-      "sha256": "c18bfa309bccbef80992e96cb2b3d66714787dd04a2fb69f03ae4b1fec61f75b",
-      "git_blob": "de37bad87276241b4cd443c323bf0a121cf0c805",
+      "bytes": 6330,
+      "lines": 213,
+      "sha256": "b56ddaced5435d249c24fd8fa9920df1b80eac161b7f454e0be8733522b5282f",
+      "git_blob": "40306cb0935ea5991def9eef0687242bcca8f4fd",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -5235,10 +5255,10 @@
     },
     {
       "path": "src/App/SvcApp/CrmService.cs",
-      "bytes": 23374,
-      "lines": 359,
-      "sha256": "c46d3e1a8d7de5e17312ad42751e952f8c8d7ea500bbe88d2350a63d50a477eb",
-      "git_blob": "02ce8376b4d6e475a071498eaac1a6ff6981f9e1",
+      "bytes": 27520,
+      "lines": 419,
+      "sha256": "a44a7ee2ab32ca0c2daf159923b9c9d9ca98a273fec79a6551859b9a27a6a943",
+      "git_blob": "5249d502104fea705c63c1c8760f44ea1042b470",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "CRM application service (Phase B 057). All invariants are validated here before the repository is touched (the repository re-checks company scope and state inside its transactions as a second line of defence): * a lead carries a name and a "
@@ -5545,10 +5565,10 @@
     },
     {
       "path": "src/Dom/Entty/Crm.cs",
-      "bytes": 17630,
-      "lines": 386,
-      "sha256": "13cac59d4c1a8aab7b2ea47676828d648f22e79788ae13edb412df93654d128d",
-      "git_blob": "6e5dd23f8f1601bcb509c01a456492e3a295e219",
+      "bytes": 21321,
+      "lines": 465,
+      "sha256": "9e803ba5de0a7215f3884d824497148386e7e8322b6e2079d8beb05cf4746621",
+      "git_blob": "9214018a8de6e06733c0112cbf6e412910c305ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Lead lifecycle (migration 057, design section 4.2). A lead is its own entity (decision C1); Converted is terminal and is stamped by the conversion transaction together with the party / opportunity links. Unqualified is the dead-end for a le"
@@ -5845,10 +5865,10 @@
     },
     {
       "path": "src/Dom/ErrorCodes.cs",
-      "bytes": 24527,
-      "lines": 414,
-      "sha256": "a5dec1b017c22a196aba91411db71f16e87995a12706ba2a0b760832c0e304ff",
-      "git_blob": "f0ece07f633bd9c509a7425d1f358e1044b748db",
+      "bytes": 24663,
+      "lines": 416,
+      "sha256": "c8be532479aa6635315ee2e952fef18445943e4c45207c86f2c07c92444eb3f4",
+      "git_blob": "587f9afd63e479c71c8498a2921405b6a21d3264",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
@@ -5865,10 +5885,10 @@
     },
     {
       "path": "src/Dom/Intfc/ICrmR.cs",
-      "bytes": 11641,
-      "lines": 161,
-      "sha256": "9f6af7d2d8f7b9f91e5a354fc995c3391c2f4908d8f34a469b0bb86ed0ecda83",
-      "git_blob": "79bfb74b53592580fce5e942b5869eb8d1c58678",
+      "bytes": 13091,
+      "lines": 179,
+      "sha256": "2e81ec5740d61038cf888f831b045ea3de1ca3492866d24bbd7f86ec4d0a514f",
+      "git_blob": "f44ecf3059689cb7afda7394f0c0d8cd17f83744",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "CRM persistence (migration 057). CRM lives in the party world, so every method keys the company by its CODE — the key parties / sales_reps are written with — unlike the journal-world repositories, which key by Guid. The one deliberate excep"
@@ -6035,10 +6055,10 @@
     },
     {
       "path": "src/Infra/CrmRp.cs",
-      "bytes": 118072,
-      "lines": 2029,
-      "sha256": "f5c4186417cc0a6377ca1a7905b43fd407178c370e75ac8ff4c9654547bca100",
-      "git_blob": "033cb8aa849cb780dea6181c65ce4112ad937e79",
+      "bytes": 140843,
+      "lines": 2411,
+      "sha256": "e9b89c267dd2967a839c07c88f4467ba0fb4b706d84af7a48461c7b807b2571a",
+      "git_blob": "743649a6043040a52cd78d8087fd458996eebaee",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral CRM persistence (migration 057), following the QualityRepository / MasterCardRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, single-transaction writes. Company keying is the pa"
@@ -6555,10 +6575,10 @@
     },
     {
       "path": "tests/Kern.Tests/CrmPlT.cs",
-      "bytes": 33013,
-      "lines": 664,
-      "sha256": "8cd4413f0dc995feb9ef5770f9d27afd2c7c9e48707f736e18b46c56198c32bf",
-      "git_blob": "98338926c02cb0c9f8225ff3e22516950fd3ea95",
+      "bytes": 36940,
+      "lines": 734,
+      "sha256": "8e363f659a400edfef259bfa71a4db23445fe4c685ea930fb54224b892743fc6",
+      "git_blob": "430476554b5201e905e2db8bd930b1dc2b978a2d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase B 057 — CRM pipeline (migration 057, CrmRepository/CrmService). Pins, against real migrated SQLite databases: * lead -> qualify -> convert creates the party in the UNIFIED master (parties, kind C, lead data carried, stable ledger_id),"
@@ -7212,6 +7232,26 @@
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
+    },
+    {
+      "path": "tools/CrmT/CrmServiceHarness.csproj",
+      "bytes": 727,
+      "lines": 20,
+      "sha256": "6ffdc8b33d7b9b676cf60ef78f510f4c4097002b2bf9d95da4026cc689e67e61",
+      "git_blob": "9339c3f7e2dd8cee6391b754316d010beeeb2e99",
+      "role": ".NET project/build configuration",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": ".NET build configuration for assembly CrmServiceHarness, target net10.0-windows"
+    },
+    {
+      "path": "tools/CrmT/Program.cs",
+      "bytes": 6537,
+      "lines": 138,
+      "sha256": "d630a9d275be1744f0b34433b3885008c8e9a4826ac0dcad2994b362a2f913df",
+      "git_blob": "30426990e4605520d018892baae1019731bd32bb",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "C# implementation; no XML summary or top-level type declaration detected"
     },
     {
       "path": "tools/DateT/DateHarness.csproj",
@@ -8216,6 +8256,9 @@
     "docs/COMWIN_STARTUP_STUDY.md": [
       "docs/PHENIX_V10_EVIDENCE.md"
     ],
+    "docs/CRM_STAGE8_2026-12-08.md": [
+      "docs/ERROR_CATALOG.md"
+    ],
     "docs/DATABASE_MIGRATIONS.md": [
       "dba/mig/checksums.json",
       "tools/bundle_migrations.py",
@@ -8661,6 +8704,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrReports.cs",
@@ -8844,6 +8888,7 @@
       "docs/GRID_PROGRAM.md",
       "docs/GULF_EINVOICE_STUDY.md",
       "docs/HR_FORMULA_STUDY.md",
+      "docs/HR_STAGE7_2026-12-08.md",
       "docs/INFO_WINDOW_STUDY.md",
       "docs/IntlStd.md",
       "docs/INV_SCHEDULE_STUDY.md",
@@ -9461,6 +9506,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrReports.cs",
@@ -9644,6 +9690,7 @@
       "docs/GRID_PROGRAM.md",
       "docs/GULF_EINVOICE_STUDY.md",
       "docs/HR_FORMULA_STUDY.md",
+      "docs/HR_STAGE7_2026-12-08.md",
       "docs/INFO_WINDOW_STUDY.md",
       "docs/IntlStd.md",
       "docs/INV_SCHEDULE_STUDY.md",
@@ -10193,6 +10240,7 @@
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/HrReports.cs",
@@ -12212,6 +12260,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
+    "app/Views/HrLoanWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/Views/HrOrgWins.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -13208,6 +13261,7 @@
       "docs/BUILD_MANUFACTURING.md",
       "docs/BUILD_PHASEB_054.md",
       "docs/BUILD_POS.md",
+      "docs/CRM_STAGE8_2026-12-08.md",
       "docs/ERROR_REPORTING_COVERAGE.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -13326,6 +13380,10 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/HR_FORMULA_STUDY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/HR_STAGE7_2026-12-08.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
