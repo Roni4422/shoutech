@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "2405b86cdbb5846031538fd1464a7e2473f6e48f",
+  "generated_from_commit": "7af493861142c78f362eaf70d0e349495e3afd8a",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 471,
+    "csharp_files": 472,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 552351,
+    "resolved_symbol_nodes": 554912,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2148,6 +2148,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/SeqSvc.cs",
+      "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinPref.cs",
@@ -2158,13 +2159,15 @@
       "app/Views/CashDrawer.cs",
       "app/Views/F2WinUi.cs",
       "src/App/SvcApp/OpsSv.cs",
+      "src/App/SvcApp/OrderService.cs",
       "src/App/SvcApp/PosService.cs",
       "src/Dom/AppError.cs",
       "src/Dom/BarcodeTpl.cs",
       "src/Dom/Entty/Pos.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
-      "src/Dom/WarnRules.cs"
+      "src/Dom/WarnRules.cs",
+      "src/Infra/JrnRp.cs"
     ],
     "app/Views/OrdTrW.cs": [
       "app/SvcApp/AppHost.cs",
@@ -2622,6 +2625,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/Inventory.cs",
+      "app/SvcApp/Rpt.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinPref.cs",
       "app/SvcApp/XptServ.cs",
@@ -2758,7 +2762,8 @@
       "app/SvcApp/Rpt.cs",
       "app/Views/BaseWin.cs",
       "app/Views/RptBase.cs",
-      "app/Views/RptWinUtil.cs"
+      "app/Views/RptWinUtil.cs",
+      "app/Views/SalRpt.cs"
     ],
     "app/Views/SupCmW.cs": [
       "app/SvcApp/AppHost.cs",
@@ -4094,6 +4099,18 @@
       "src/Infra/JrnRp.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/SalesPricing.cs"
+    ],
+    "tests/Kern.Tests/SalSt2T.cs": [
+      "src/App/SvcApp/OrderService.cs",
+      "src/App/SvcApp/SalChS.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/Entty/ComDoc.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/Intfc/ICommDocRepo.cs",
+      "src/Infra/ComDocRepo.cs",
+      "src/Infra/OrdDcR.cs",
+      "src/Infra/RecRp.cs",
+      "tests/Kern.Tests/SalPsT.cs"
     ],
     "tests/Kern.Tests/SchMgT.cs": [
       "app/SvcApp/Data.cs",
@@ -6292,6 +6309,7 @@
       "app/Views/MatMoveWin.cs",
       "app/Views/MfgOpsWin.cs",
       "app/Views/PriceListWin.cs",
+      "app/Views/RptBase.cs",
       "app/Views/SalExceptWin.cs",
       "app/Views/SalRpt.cs",
       "app/Views/SupAgingWin.cs",
@@ -6403,6 +6421,7 @@
     ],
     "app/SvcApp/SrtRepo.cs": [
       "app/SvcApp/InvRepo.cs",
+      "app/Views/OptWin.cs",
       "app/Views/RmaWin.cs",
       "app/Views/SalRtW.cs",
       "app/Views/WarrantyWin.cs",
@@ -7546,7 +7565,8 @@
       "app/SvcApp/RptNav.cs"
     ],
     "app/Views/SalRpt.cs": [
-      "app/SvcApp/RptNav.cs"
+      "app/SvcApp/RptNav.cs",
+      "app/Views/SupAgingWin.cs"
     ],
     "app/Views/SalRtW.cs": [
       "app/SvcApp/RptNav.cs"
@@ -7972,6 +7992,7 @@
       "app/SvcApp/AppHost.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PurRcR.cs",
@@ -7990,6 +8011,7 @@
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
+      "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/P2pT/Program.cs",
       "tools/StkRv/Program.cs",
@@ -8047,7 +8069,8 @@
       "src/App/SvcApp/OrderService.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/SalChT.cs",
-      "tests/Kern.Tests/SalPsT.cs"
+      "tests/Kern.Tests/SalPsT.cs",
+      "tests/Kern.Tests/SalSt2T.cs"
     ],
     "src/Dom/AppError.cs": [
       "App.xaml.cs",
@@ -8180,6 +8203,7 @@
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
+      "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
@@ -8277,6 +8301,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
+      "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/NumT/Program.cs",
       "tools/P2pT/Program.cs",
@@ -8848,6 +8873,7 @@
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
+      "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
@@ -8895,6 +8921,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
+      "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/NumT/Program.cs",
       "tools/P2pT/Program.cs",
@@ -9079,6 +9106,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
+      "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/P2pT/Program.cs",
       "tools/StkRv/Program.cs",
@@ -9215,6 +9243,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PurLdW.cs",
@@ -9312,6 +9341,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
+      "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/NumT/Program.cs",
       "tools/P2pT/Program.cs",
@@ -9408,6 +9438,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
+      "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/P2pT/Program.cs",
       "tools/W1Tst/Program.cs"
@@ -9499,6 +9530,9 @@
     "svc/WebSig.cs": [
       "svc/OutMWr.cs",
       "tests/Kern.Tests/Ph4ScT.cs"
+    ],
+    "tests/Kern.Tests/SalPsT.cs": [
+      "tests/Kern.Tests/SalSt2T.cs"
     ],
     "tools/FmtT/BarCdT.cs": [
       "tools/FmtT/Program.cs"
