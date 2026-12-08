@@ -21,7 +21,7 @@ namespace ShouTech.App.Views;
 /// About window (Stage 11 owner rule + modern-About addition):
 /// treated like the startup windows — native Windows caption with
 /// the close button only, no minimize/maximize, title on the
-/// opposite side, buttons following the language direction.
+/// opposite side, buttons opposite the language direction.
 /// Enforced centrally in VisuId.ApplyNativeCaption (AbtWin is in
 /// the close-only list); nothing here draws chrome.
 ///

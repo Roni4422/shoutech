@@ -193,7 +193,7 @@ public static class Win11Chrome
                 // Older DWM: native caption keeps square corners.
             }
 
-            // Native caption buttons/title follow the language direction.
+            // Native caption buttons sit opposite the language direction.
             LangDirSv.ApplyNativeCaptionDirection(window,
                 window.FlowDirection == FlowDirection.RightToLeft);
 

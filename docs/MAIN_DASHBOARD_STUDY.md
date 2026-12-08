@@ -2,17 +2,27 @@
 
 ## Layout contract
 
-The main shell's landing content is a deliberately quiet workspace: the old customer/product/approval summary cards are removed. The landing dashboard uses three physical zones in a 25:50:25 ratio:
+Owner correction 2026-12-08 (Windows photo) supersedes the earlier
+centered/three-zone layout: the main shell landing content is a quiet
+workspace with one left column. The split-flap flip clock sits on the
+physical left in every language, with no caption above it, no date
+below it and no bordered section around it. Daily information sits
+directly under the clock as plain text on the window background — no
+fields, cards or boxes. The former report rail was deleted entirely
+by the owner; there is no fixed canvas, so the layout follows window
+size. Text inside the daily-information block follows the active
+RTL/LTR direction; only the clock column anchor is physical-left.
 
-- A left quarter with a live local digital clock, a compact daily learning panel and ten user-selectable knowledge categories.
-- An empty center half reserved for a future company logo.
-- A right quarter with exactly eight one-line report slots. Each slot is independently selectable, persists by company and user through `WinPref`, and opens the selected report through the same central report navigation service used by the ribbon.
-
-The dashboard follows the main shell's active theme and language. The information zone remains physically on the left and the report rail physically on the right in every locale; text and controls inside each zone follow the active RTL/LTR direction. The clock uses three split-flap-style tiles with a subtle vertical transition. It does not change the ribbon, quick-access bar, status bar, internal-window dock, or navigation host.
+Each of the six digits is built from two clipped halves of one
+full-height glyph, hinged at the middle (the modern split-flap
+pattern, adapted as ShouTech's own WPF construction). On a change
+the upper flap carrying the old digit folds down to the hinge with
+shading, then the lower flap carrying the new digit drops into
+place; only digits that actually changed flip.
 
 ## Daily insight policy
 
-The dashboard displays up to three educational cards per day from the categories enabled by the user: finance, markets, standards, Excel, reports, analysis, cost, inventory, audit and ShouTech program guidance. The selected categories rotate deterministically through a seven-day content cycle. If all categories are disabled, the cards are hidden.
+The dashboard displays up to three educational items per day as plain text from the categories enabled by the user: finance, markets, standards, Excel, reports, analysis, cost, inventory, audit and ShouTech program guidance. The selected categories rotate deterministically through a seven-day content cycle. If all categories are disabled, the cards are hidden.
 
 The market material is explicitly educational and does not claim to show live exchange prices or investment signals. No fabricated quotes, indices, exchange rates, or performance figures are displayed. Online educational/news retrieval is not yet wired to the dashboard; the bundled Help library remains the offline source until a verified provider adapter and cache are implemented.
 
@@ -23,18 +33,17 @@ Report slot selections are stored with the existing preference store under the a
 ## Benchmark comparison
 
 - Microsoft Dynamics 365 and Microsoft 365 desktop patterns: clear landing workspace, consistent command navigation, compact information cards, keyboard-friendly native controls, and user-level personalization. ShouTech retains WPF-native controls and the existing ribbon rather than introducing a second navigation system.
-- Phenix ERP v10: clock and information panel are retained as useful shell affordances; the report rail provides direct access without copying its older visual language.
-- Al-Ameen ERP v10: direct access to frequent reports is preserved, while each shortcut is user-configurable.
+- Phenix ERP v10: clock and information are retained as quiet shell affordances without copying its older visual language.
+- Al-Ameen ERP v10 / Sahli Soft: calm main window with the clock as a quiet affordance; ShouTech keeps it borderless on the left.
 - ERPNext and Odoo: the dashboard favors compact, actionable shortcuts and clear cards over a crowded home page. Report execution remains in the existing report windows and shared query layer.
 
 ## Validation targets
 
-- Exactly eight report selectors and eight open actions.
-- Daily cards show up to three facts from the user's enabled categories.
+- Daily text shows up to three facts from the user's enabled categories, under the clock, without cards or boxes.
 - Report selections persist per company and user.
 - All four supported language catalogs provide the dashboard labels and all seven fact rotations.
 - Arabic RTL and English/French/Turkish LTR inherit the shell direction.
-- Physical left/center/right zones remain stable in RTL and LTR; only text and control direction changes.
-- The fixed canvas is clipped by the viewport during restore/resize and is fully revealed when maximized.
-- Clock digits animate with a short eased vertical transition and use shared theme resources.
+- The clock column stays on the physical left in RTL and LTR; daily text direction follows the language.
+- No caption above the clock, no date below it, no bordered clock section.
+- Each digit is two clipped halves; the flip is a clear two-stage fold/drop using shared theme resources.
 - The existing ribbon routes and report navigation remain unchanged.

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using ShouTech.App.Common;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
@@ -23,10 +24,12 @@ namespace ShouTech.App.Views.Modules
         private bool _subscribed;
         private DateTime _shownDate;
         private bool _clockInitialized;
+        private readonly FlipDigit[] _digits = new FlipDigit[6];
 
         public DashVw()
         {
             InitializeComponent();
+            BuildFlipClock();
             _factFilters =
             [
                 ("Finance", FactFinanceCheck), ("Markets", FactMarketsCheck),
@@ -80,7 +83,6 @@ namespace ShouTech.App.Views.Modules
 
         private void RefreshLocalizedContent()
         {
-            ClockCaption.Text = Loc.Get("MainDashboard.ClockCaption", "LOCAL TIME");
             FactsHeader.Text = Loc.Get("MainDashboard.FactsHeader", "DAILY INSIGHTS");
             FactsSettingsTitle.Text = Loc.Get("MainDashboard.FactsSettingsTitle", "Show information about");
             FactsSettingsButton.ToolTip = Loc.Get("MainDashboard.FactsSettingsTip", "Customize daily insights");
@@ -160,100 +162,297 @@ namespace ShouTech.App.Views.Modules
             _shownDate = DateTime.Today;
         }
 
+        // ------------------------------------------------------------
+        // Split-flap flip clock (owner correction 2026-12-08).
+        // Comparison: Microsoft/Windows clock surfaces use large
+        // Segoe numerals with no surrounding panel; modern split-flap
+        // clocks (and the mechanical boards they imitate) build every
+        // digit from two clipped halves of one full-height glyph,
+        // hinged at the middle. On a change the upper flap carrying
+        // the old digit folds down to the hinge, then the lower flap
+        // carrying the new digit drops into place; only digits that
+        // actually changed flip. Al-Ameen/Phenix/Sahli main windows
+        // keep the clock as a quiet shell affordance, so the clock
+        // here has no caption, date or bordered section. Adapted as
+        // ShouTech's own WPF construction; nothing copied.
+        // ------------------------------------------------------------
+
+        private const double DigitWidth = 48;
+        private const double DigitHeight = 76;
+        private const double DigitFontSize = 58;
+
+        private sealed class FlipDigit
+        {
+            public required TextBlock Top { get; init; }
+            public required TextBlock Bottom { get; init; }
+            public required TextBlock UpperFlapText { get; init; }
+            public required TextBlock LowerFlapText { get; init; }
+            public required ScaleTransform UpperScale { get; init; }
+            public required ScaleTransform LowerScale { get; init; }
+            public required Border UpperShade { get; init; }
+            public required Border LowerShade { get; init; }
+            public string Value { get; set; } = string.Empty;
+            public bool Flipping { get; set; }
+        }
+
+        private void BuildFlipClock()
+        {
+            for (var i = 0; i < _digits.Length; i++)
+            {
+                if (i is 2 or 4)
+                {
+                    var colon = new TextBlock
+                    {
+                        Text = ":",
+                        FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"),
+                        FontSize = 40,
+                        FontWeight = FontWeights.SemiBold,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(2, 0, 2, 6)
+                    };
+                    colon.SetResourceReference(
+                        TextBlock.ForegroundProperty, "ShellRibbonForegroundBrush");
+                    ClockPanel.Children.Add(colon);
+                }
+
+                var digit = CreateFlipDigit();
+                _digits[i] = digit.Digit;
+                ClockPanel.Children.Add(digit.Root);
+            }
+        }
+
+        private static (Grid Root, FlipDigit Digit) CreateFlipDigit()
+        {
+            var top = CreateHalfText(isTop: true);
+            var bottom = CreateHalfText(isTop: false);
+            var upperFlapText = CreateHalfText(isTop: true);
+            var lowerFlapText = CreateHalfText(isTop: false);
+            var upperShade = CreateShade();
+            var lowerShade = CreateShade();
+            var upperScale = new ScaleTransform(1, 1);
+            var lowerScale = new ScaleTransform(1, 0);
+
+            var root = new Grid
+            {
+                Width = DigitWidth,
+                Height = DigitHeight,
+                Margin = new Thickness(2, 0, 2, 0),
+                ClipToBounds = false,
+                Effect = new DropShadowEffect
+                {
+                    BlurRadius = 8,
+                    ShadowDepth = 2,
+                    Direction = 270,
+                    Opacity = 0.28,
+                    Color = Colors.Black
+                }
+            };
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            root.Children.Add(CreateHalf(top, isTop: true, flap: false, null, null));
+            root.Children.Add(CreateHalf(bottom, isTop: false, flap: false, null, null));
+            root.Children.Add(CreateHalf(upperFlapText, isTop: true, flap: true, upperScale, upperShade));
+            root.Children.Add(CreateHalf(lowerFlapText, isTop: false, flap: true, lowerScale, lowerShade));
+
+            // The hinge line where the two halves meet.
+            var hinge = new Border { Height = 2, VerticalAlignment = VerticalAlignment.Center };
+            hinge.SetResourceReference(Border.BackgroundProperty, "ShellContentBorderBrush");
+            Grid.SetRowSpan(hinge, 2);
+            Panel.SetZIndex(hinge, 3);
+            root.Children.Add(hinge);
+
+            return (root, new FlipDigit
+            {
+                Top = top,
+                Bottom = bottom,
+                UpperFlapText = upperFlapText,
+                LowerFlapText = lowerFlapText,
+                UpperScale = upperScale,
+                LowerScale = lowerScale,
+                UpperShade = upperShade,
+                LowerShade = lowerShade
+            });
+        }
+
+        private static TextBlock CreateHalfText(bool isTop)
+        {
+            // One full-height glyph per half, clipped by its half:
+            // the top half shows the glyph's upper portion, the
+            // bottom half its lower portion (never the whole digit
+            // twice, which was the photographed defect).
+            var text = new TextBlock
+            {
+                Text = "0",
+                FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"),
+                FontSize = DigitFontSize,
+                FontWeight = FontWeights.SemiBold,
+                Height = DigitHeight,
+                LineHeight = DigitHeight,
+                TextAlignment = TextAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = isTop
+                    ? new Thickness(0)
+                    : new Thickness(0, -DigitHeight / 2, 0, 0)
+            };
+            text.SetResourceReference(
+                TextBlock.ForegroundProperty, "ShellStatusBarForegroundBrush");
+            return text;
+        }
+
+        private static Border CreateShade() =>
+            new() { Background = Brushes.Black, Opacity = 0, IsHitTestVisible = false };
+
+        private static Border CreateHalf(
+            TextBlock text, bool isTop, bool flap,
+            ScaleTransform? scale, Border? shade)
+        {
+            var content = new Grid { ClipToBounds = true };
+            content.Children.Add(text);
+            if (shade is not null)
+                content.Children.Add(shade);
+
+            var half = new Border
+            {
+                ClipToBounds = true,
+                BorderThickness = isTop
+                    ? new Thickness(1, 1, 1, 0)
+                    : new Thickness(1, 0, 1, 1),
+                CornerRadius = isTop
+                    ? new CornerRadius(8, 8, 0, 0)
+                    : new CornerRadius(0, 0, 8, 8),
+                Child = content
+            };
+            half.SetResourceReference(
+                Border.BackgroundProperty, "ShellStatusBarBackgroundBrush");
+            half.SetResourceReference(
+                Border.BorderBrushProperty, "ShellContentBorderBrush");
+            Grid.SetRow(half, isTop ? 0 : 1);
+            if (flap && scale is not null)
+            {
+                // Hinge at the middle of the digit: the upper flap
+                // folds down around its bottom edge, the lower flap
+                // drops around its top edge.
+                half.RenderTransformOrigin = new Point(0.5, isTop ? 1 : 0);
+                half.RenderTransform = scale;
+                Panel.SetZIndex(half, 2);
+            }
+            return half;
+        }
+
         private void RefreshClock()
         {
             var now = DateTime.Now;
             var animate = _clockInitialized;
-            AnimateFlipCard(ClockHoursTop, ClockHoursBottom, ClockHoursFlap, ClockHoursScale,
-                ClockHoursBottomFlap, ClockHoursBottomScale,
-                now.ToString("HH", System.Globalization.CultureInfo.InvariantCulture), animate);
-            AnimateFlipCard(ClockMinutesTop, ClockMinutesBottom, ClockMinutesFlap, ClockMinutesScale,
-                ClockMinutesBottomFlap, ClockMinutesBottomScale,
-                now.ToString("mm", System.Globalization.CultureInfo.InvariantCulture), animate);
-            AnimateFlipCard(ClockSecondsTop, ClockSecondsBottom, ClockSecondsFlap, ClockSecondsScale,
-                ClockSecondsBottomFlap, ClockSecondsBottomScale,
-                now.ToString("ss", System.Globalization.CultureInfo.InvariantCulture), animate);
+            var time = now.ToString(
+                "HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+            for (var i = 0; i < _digits.Length; i++)
+                SetDigit(_digits[i], time[i].ToString(), animate);
             _clockInitialized = true;
-            ClockDate.Text = AppFormat.FormatDate(now);
             if (_shownDate != DateTime.Today)
                 RefreshDailyFacts();
         }
 
-        private static void AnimateFlipCard(
-            TextBlock upper,
-            TextBlock lower,
-            Border upperFlap,
-            ScaleTransform upperScale,
-            Border lowerFlap,
-            ScaleTransform lowerScale,
-            string value,
-            bool animate)
+        private static void SetDigit(FlipDigit digit, string value, bool animate)
         {
-            if (upperFlap.Child is not TextBlock upperFlapText ||
-                lowerFlap.Child is not TextBlock lowerFlapText)
-                return;
-
-            if (!animate || upper.Text == value)
+            if (!animate || digit.Value == value || digit.Flipping)
             {
-                upper.Text = value;
-                lower.Text = value;
-                upperFlapText.Text = value;
-                lowerFlapText.Text = value;
-                upperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                lowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                upperScale.ScaleY = 1;
-                lowerScale.ScaleY = 1;
+                if (digit.Value != value || !animate)
+                    ShowDigit(digit, value);
                 return;
             }
 
-            upperFlapText.Text = upper.Text;
-            lowerFlapText.Text = value;
-            upperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            lowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            upperScale.ScaleY = 1;
-            lowerScale.ScaleY = 0;
-            upper.Text = value;
+            digit.Flipping = true;
+            var old = digit.Value;
+            digit.Value = value;
 
-            var upperFlip = new DoubleAnimation
+            // Static top already carries the new digit (revealed as
+            // the old upper flap folds away); static bottom keeps the
+            // old digit until the new lower flap lands on it.
+            digit.Top.Text = value;
+            digit.Bottom.Text = old;
+            digit.UpperFlapText.Text = old;
+            digit.LowerFlapText.Text = value;
+
+            digit.UpperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            digit.LowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            digit.UpperScale.ScaleY = 1;
+            digit.LowerScale.ScaleY = 0;
+            digit.UpperShade.Opacity = 0;
+            digit.LowerShade.Opacity = 0.45;
+
+            var fold = new DoubleAnimation
             {
                 From = 1,
                 To = 0,
-                Duration = TimeSpan.FromMilliseconds(240),
+                Duration = TimeSpan.FromMilliseconds(300),
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
             };
-
-            upperFlip.Completed += (_, _) =>
+            var foldShade = new DoubleAnimation
             {
-                upperFlapText.Text = value;
-                upperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                upperScale.ScaleY = 1;
+                From = 0,
+                To = 0.45,
+                Duration = TimeSpan.FromMilliseconds(300),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+            };
+            fold.Completed += (_, _) =>
+            {
+                digit.UpperFlapText.Text = value;
+                digit.UpperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                digit.UpperScale.ScaleY = 1;
+                digit.UpperShade.Opacity = 0;
 
-                var lowerFlip = new DoubleAnimation
+                var drop = new DoubleAnimation
                 {
                     From = 0,
                     To = 1,
-                    Duration = TimeSpan.FromMilliseconds(240),
+                    Duration = TimeSpan.FromMilliseconds(340),
+                    EasingFunction = new BackEase
+                    {
+                        EasingMode = EasingMode.EaseOut,
+                        Amplitude = 0.25
+                    }
+                };
+                var dropShade = new DoubleAnimation
+                {
+                    From = 0.45,
+                    To = 0,
+                    Duration = TimeSpan.FromMilliseconds(340),
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                 };
-
-                lowerFlip.Completed += (_, _) =>
-                {
-                    lower.Text = value;
-                    lowerFlapText.Text = value;
-                    lowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                    lowerScale.ScaleY = 1;
-                };
-
-                lowerScale.BeginAnimation(
-                    ScaleTransform.ScaleYProperty,
-                    lowerFlip,
+                drop.Completed += (_, _) => ShowDigit(digit, value);
+                digit.LowerScale.BeginAnimation(
+                    ScaleTransform.ScaleYProperty, drop,
+                    HandoffBehavior.SnapshotAndReplace);
+                digit.LowerShade.BeginAnimation(
+                    UIElement.OpacityProperty, dropShade,
                     HandoffBehavior.SnapshotAndReplace);
             };
-
-            upperScale.BeginAnimation(
-                ScaleTransform.ScaleYProperty,
-                upperFlip,
+            digit.UpperScale.BeginAnimation(
+                ScaleTransform.ScaleYProperty, fold,
                 HandoffBehavior.SnapshotAndReplace);
+            digit.UpperShade.BeginAnimation(
+                UIElement.OpacityProperty, foldShade,
+                HandoffBehavior.SnapshotAndReplace);
+        }
+
+        private static void ShowDigit(FlipDigit digit, string value)
+        {
+            digit.Value = value;
+            digit.Flipping = false;
+            digit.Top.Text = value;
+            digit.Bottom.Text = value;
+            digit.UpperFlapText.Text = value;
+            digit.LowerFlapText.Text = value;
+            digit.UpperScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            digit.LowerScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            digit.UpperShade.BeginAnimation(UIElement.OpacityProperty, null);
+            digit.LowerShade.BeginAnimation(UIElement.OpacityProperty, null);
+            digit.UpperScale.ScaleY = 1;
+            digit.LowerScale.ScaleY = 1;
+            digit.UpperShade.Opacity = 0;
+            digit.LowerShade.Opacity = 0;
         }
 
         private static string PreferenceScope()
