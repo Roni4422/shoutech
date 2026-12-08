@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "78bb7657d98380fdf5c326f26b2171050c4b5e68",
+  "generated_from_commit": "40627e29b703377b80992b7fdb2d3b264dbfe11d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1595,10 +1595,10 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 16734,
-      "lines": 404,
-      "sha256": "ff672a17ae2d1bd00aabbe7c27fe49e36c010f184b0fdcd2ad23e04e841c2add",
-      "git_blob": "fe561fa0d409b00172138adf698bfaca55a4c184",
+      "bytes": 16916,
+      "lines": 407,
+      "sha256": "3c6f464f23e56f187a5bb55310e714fbae7598fec5e91fbd6529d94e8b21b3af",
+      "git_blob": "8226b56397ef889286460947711c4e5cabb7f6cf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Create barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE material (picked from the materials card or entered manually) and prints the requested number of copies. The preview and print output use the real Cod"
@@ -3924,6 +3924,16 @@
       "description": "Documentation: ShouTech ERP — End-User License Agreement (TEMPLATE)"
     },
     {
+      "path": "docs/FIELD_AUDIT_2026-12-08.md",
+      "bytes": 3964,
+      "lines": 88,
+      "sha256": "682e6899e98b792ec935eef61eaa76aafe98c589f7de934f4a2b1ba8bc28d648",
+      "git_blob": "63efc2ce0aaf996b991a419a594fbcedb71accac",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Interface + field/cell database-linkage audit (2026-12-08)"
+    },
+    {
       "path": "docs/FIELDS_TIGHTER_STUDY.md",
       "bytes": 4430,
       "lines": 80,
@@ -3945,10 +3955,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 669996,
-      "lines": 15655,
-      "sha256": "bedd812a81f5d11cdd092ce0cca08c29f0bd010f8d63f36c608c44b56e131f58",
-      "git_blob": "6fdc3e42f583f4c0a87599d95641ba43ccdea6b7",
+      "bytes": 670938,
+      "lines": 15679,
+      "sha256": "1182be57918a4caea83392d3eda3dfd4518068e9f27e5376a2ca073b8418ed54",
+      "git_blob": "b0e6437a395581abbf149c0e1e40d0484f91f13d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3957,18 +3967,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "83aebb85b0526d20706439718900d3e80546511faf6a2a94e608eabad84df0a8",
-      "git_blob": "e5f7ca4d7cec4dae2330c9156003ef0c6f8f8d90",
+      "sha256": "48a3f52a1369af2bebe69ca93d6d279791e345352e27457b4abc0fbdaca56efc",
+      "git_blob": "1faa0cc38b6c2201312c175de46b1f7aea9ada24",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 231441,
-      "lines": 906,
-      "sha256": "b45425d50835f114791d4f5edce0943912a2642679fd5574aaaae83eb434426f",
-      "git_blob": "0574e712f2a6fba7cc59be054525bfb3a1de2789",
+      "bytes": 231690,
+      "lines": 907,
+      "sha256": "1260095b5d8e140c389caaf387145a6d6517dd369beff5a7a9d788c776bf845b",
+      "git_blob": "88f78414f1fd1a6bd7f07a21e8ad6d9f4832a206",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3977,8 +3987,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 375926,
       "lines": 12233,
-      "sha256": "0d4ba0c2c330e30eefbd5819c5fceae9a6d79f675f6a8960bc06b2914f517383",
-      "git_blob": "f756e1890c0599bd309e957ff03901eaeea313bf",
+      "sha256": "848ac5495193cdedd8bf3e01575f722739a0d452b5a76ee9c094bceaba3dd7ce",
+      "git_blob": "0300b5ec4ddcc96c44cdc22386eb134aef5058bf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7394,6 +7404,16 @@
       "description": "C# implementation; no XML summary or top-level type declaration detected"
     },
     {
+      "path": "tools/fldcheck.py",
+      "bytes": 7955,
+      "lines": 174,
+      "sha256": "ca3dbd5461512f175033b98f678052ef11f8cd89b3be34e8b8919c673c71c5b3",
+      "git_blob": "8a1e58b0731ad74c044b3dfbd74f087ebdbdc8de",
+      "role": "Developer automation or verification script",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "Developer automation or verification script"
+    },
+    {
       "path": "tools/FmtT/BarCdT.cs",
       "bytes": 5642,
       "lines": 107,
@@ -8344,6 +8364,9 @@
       "app/Themes/VisuId.xaml",
       "app/Views/BaseWin.cs"
     ],
+    "docs/FIELD_AUDIT_2026-12-08.md": [
+      "tools/fldcheck.py"
+    ],
     "docs/FILE_ABBR.md": [
       "app/BoolVisConv.cs",
       "app/GrdNav.cs",
@@ -8981,6 +9004,7 @@
       "docs/R5_STUDY.md",
       "docs/REDUCE_PLAN.md",
       "docs/REFACTOR.md",
+      "docs/RELEASE_STAGE12_2026-12-08.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
       "docs/RIBBON_AUDIT.md",
@@ -9791,6 +9815,7 @@
       "docs/R5_STUDY.md",
       "docs/REDUCE_PLAN.md",
       "docs/REFACTOR.md",
+      "docs/RELEASE_STAGE12_2026-12-08.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
       "docs/RIBBON_AUDIT.md",
@@ -13721,6 +13746,10 @@
       "docs/FILE_INDEX.md",
       "docs/RIBBON_COMPLETION_INVENTORY.md"
     ],
+    "docs/RELEASE_STAGE12_2026-12-08.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/REPORTS_STAGE9_2026-12-08.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -15621,6 +15650,9 @@
       "docs/FILE_INDEX.md",
       "docs/OPTIONS_STAGE10_2026-12-08.md",
       "docs/REPORTS_STAGE9_2026-12-08.md"
+    ],
+    "tools/fldcheck.py": [
+      "docs/FIELD_AUDIT_2026-12-08.md"
     ],
     "tools/gen_index.py": [
       ".github/workflows/db-migrations-smoke.yml",
