@@ -2659,7 +2659,7 @@
 
                                 <Grid
                                     x:Name="PART_TitleBarChrome"
-                                    FlowDirection="{DynamicResource AppFlowDirection}">
+                                    FlowDirection="LeftToRight">
 
                                     <Grid.ColumnDefinitions>
 
