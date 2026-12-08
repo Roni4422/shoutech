@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "50b8419a985c86f4bc42c8a34b34273862883908",
+  "generated_from_commit": "c3f49190ba70721f979eed1e03aad49212cb3774",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -85,10 +85,10 @@
     },
     {
       "path": "App.xaml",
-      "bytes": 26414,
-      "lines": 448,
-      "sha256": "b59f55b4ba131ea3177cc5cf98553b8e037e6a89abddd1ecdc1223d193f8440d",
-      "git_blob": "d5a028c4d5467373dde0d9f325375700520235e1",
+      "bytes": 26954,
+      "lines": 458,
+      "sha256": "eb78e976cdb300fff191c0220dbdb32f7afa6476393e2ba2e053cc26961f48f7",
+      "git_blob": "53ba300cada0078afe4d7f1b45a0fee65ac25eff",
       "role": "WPF UI or resource markup",
       "area": "Repository root and build metadata",
       "description": "WPF markup for ShouTech.App.App"
@@ -1477,8 +1477,8 @@
       "path": "app/Themes/VisuId.xaml",
       "bytes": 249216,
       "lines": 5028,
-      "sha256": "a1cf7a1cc47ce38da58caaab56652699a5ed6d75583f787f9ef55202f5df8a64",
-      "git_blob": "ee71de5732334dddb57201cfe726c36d72c14220",
+      "sha256": "58e030b0c246b3816833839cff13e83605a01aa06df43748c494577ad9a46534",
+      "git_blob": "852db53c758c02d41bf0764c4122b8cc899bf48f",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2465,10 +2465,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 80988,
-      "lines": 983,
-      "sha256": "77689967ff1953cfedd2a235547105fc344b7dc6e9ecdeedb41414006056562b",
-      "git_blob": "ee991ce919a091aad9dab87bfed22b01e2c6267b",
+      "bytes": 81057,
+      "lines": 984,
+      "sha256": "e79aa050d1612a1a04ea96fe109b95843ff2020afcdfd1059031b0d7e2404247",
+      "git_blob": "38cf70631cd08915603bbd91d3bc18a31767d446",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3897,8 +3897,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 654554,
       "lines": 15299,
-      "sha256": "ff90d01719e064d26fddee46be9c85325a0ac7a7cab2a27b07661d30117cdd6e",
-      "git_blob": "1b540e427fe6df1aa1df51c2fb58ba1880875c70",
+      "sha256": "2dca2f6fc9fec82d19dbe989aec6ff66deb30652624ea2f311623da26441d98b",
+      "git_blob": "23e0953254c35e44906344513fa6689778f58e89",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3907,8 +3907,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "dc8b942448727f39eb75077006ec53d9fefee8de1e73eca099cae972a4d13750",
-      "git_blob": "a2fb57e5ee9c2a9a6a805138814c63c02a7eaea6",
+      "sha256": "9e3dabefe426fa1810c2c839bbbed15b9c2730b72b2cf72eaea54f309a713f11",
+      "git_blob": "32ecc6fc5a3cc22d14bdf63e8172400f9df8f43d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -3917,8 +3917,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 226435,
       "lines": 887,
-      "sha256": "2e1e02d0d7917b81138f2765924d8353049eaa88fb2eb8c01e88d2a649f61374",
-      "git_blob": "ff223f2e02d91a1d7527fd8d5a607984563d1e1c",
+      "sha256": "ee4be29e55254c9ae2155706da4ef650edb87a61cd32d9ff034f1bfc4328a8b7",
+      "git_blob": "912e8b121e46c948eb992a93095f5a81139ac58d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3927,8 +3927,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 371375,
       "lines": 12088,
-      "sha256": "12f24356e3c6448105964be5e083d6e66bea0348cc18a308f440bcd5e3ab0f19",
-      "git_blob": "a92a80d5b31231840dcd052c2c6ce6d453f9390a",
+      "sha256": "2c69cea87b05dfb8966becdf69e6200209c2f772a531d47797f8c79bbbc78c67",
+      "git_blob": "9412a3cbe6f1677c7d032f89f4715812d8f4b2dc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7012,6 +7012,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 6 — valuation unification (Phase B migration 053). Pins, against real migrated SQLite databases: * the pure ValuationMath invariants (weighted average, FIFO/LIFO layer order, residue absorption, negative-layer settlement); * "
+    },
+    {
+      "path": "tests/Kern.Tests/WnChrT.cs",
+      "bytes": 5961,
+      "lines": 117,
+      "sha256": "f25e44c19b49d1a26e62b5fd8c0d08353338b92cd46f6f4ecd61a16adb834874",
+      "git_blob": "64c919f36e9b390c8725b13bd24e0e7d7c354b93",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares WindowChromeMetricsT"
     },
     {
       "path": "tests/Kern.Tests/WthTxT.cs",
