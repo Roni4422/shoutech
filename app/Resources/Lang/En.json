@@ -424,6 +424,9 @@
     "UpdateFromFile": "Update from File",
     "PermissionDenied": "You do not have permission to view help.",
     "ManualNotFound": "The shipped manual (docs/SHOUTECH_ERP_EN.md) was not found in this installation.",
+    "Search": "Search",
+    "SearchResults": "{0} section(s) match. Press Search again for the next.",
+    "SearchNoResults": "No section matches that search.",
     "TopicPending": "The help topic for {0} is being prepared — the full manual is shown meanwhile."
   },
   "Inventory": {

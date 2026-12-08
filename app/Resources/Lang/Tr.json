@@ -1173,6 +1173,9 @@
     "About": "Program Hakkında",
     "PermissionDenied": "Yardımı görüntüleme yetkiniz yok.",
     "ManualNotFound": "Birlikte gelen kılavuz (docs/SHOUTECH_ERP_EN.md) bu kurulumda bulunamadı.",
+    "Search": "Ara",
+    "SearchResults": "{0} bölüm eşleşiyor. Sonraki için tekrar arayın.",
+    "SearchNoResults": "Eşleşen bölüm yok.",
     "TopicPending": "{0} için yardım konusu hazırlanıyor — bu arada tam kılavuz gösteriliyor."
   },
   "Messages": {

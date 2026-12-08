@@ -1173,6 +1173,9 @@
     "About": "À Propos du Programme",
     "PermissionDenied": "Vous n'avez pas l'autorisation de consulter l'aide.",
     "ManualNotFound": "Le manuel livré (docs/SHOUTECH_ERP_EN.md) est introuvable dans cette installation.",
+    "Search": "Rechercher",
+    "SearchResults": "{0} section(s) correspondent. Recherchez à nouveau pour la suivante.",
+    "SearchNoResults": "Aucune section ne correspond.",
     "TopicPending": "Le sujet d'aide pour {0} est en préparation — le manuel complet est affiché en attendant."
   },
   "Messages": {
