@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "40627e29b703377b80992b7fdb2d3b264dbfe11d",
+  "generated_from_commit": "a3c3a9073a115ff63e6958aefa5fc0f386955285",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2135,10 +2135,10 @@
     },
     {
       "path": "app/Views/HelpWin.cs",
-      "bytes": 17562,
-      "lines": 382,
-      "sha256": "eababe850477face9c2a0cd45ac878245c12bb2dc43e85c73c73a6d0fe45a2a8",
-      "git_blob": "2e6c39272655187714a9e782659a75937a1750ef",
+      "bytes": 17909,
+      "lines": 385,
+      "sha256": "b6631560e52498d49f0c4e8334a397af7c52911ee7669f551f74530aa8508973",
+      "git_blob": "05b1ef35b5801d040b636a4987f6d566f577f02c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Help window: renders the shipped English user guide (docs/USER_GUIDE_EN.md, with docs/SHOUTECH_ERP_EN.md as a legacy fallback) as a readable FlowDocument. The section list navigates to headings. If neither manual is present in the deploymen"
@@ -3624,6 +3624,16 @@
       "description": "Documentation: Chart of Accounts, Fiscal Periods, and Year-End Controls"
     },
     {
+      "path": "docs/ALAMEEN10_BENCHMARK_2026-12-08.md",
+      "bytes": 3376,
+      "lines": 36,
+      "sha256": "d35d3bd8c283a9f319b9308d7a626eed1ced05997b622a2d1a82e8e27be13928",
+      "git_blob": "8eebd8facf6f18122095080aeecc2e75515e5979",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Al-Ameen ERP 10 documentation benchmark (2026-12-08)"
+    },
+    {
       "path": "docs/ALAMEEN_CHM_TOPIC_CATALOG.md",
       "bytes": 10094,
       "lines": 146,
@@ -3955,10 +3965,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 670938,
-      "lines": 15679,
-      "sha256": "1182be57918a4caea83392d3eda3dfd4518068e9f27e5376a2ca073b8418ed54",
-      "git_blob": "b0e6437a395581abbf149c0e1e40d0484f91f13d",
+      "bytes": 672235,
+      "lines": 15711,
+      "sha256": "532fce637dfa6a35379e5986f79dfb524f533281bcd76dd988470cfcfcc3ae41",
+      "git_blob": "2503fc009d65990f976f34e04ce7755c5dc58f4f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3967,18 +3977,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "48a3f52a1369af2bebe69ca93d6d279791e345352e27457b4abc0fbdaca56efc",
-      "git_blob": "1faa0cc38b6c2201312c175de46b1f7aea9ada24",
+      "sha256": "d690a78a19ada10e873353bed42b14d4b3dec722470d876f8aa441ff931edff0",
+      "git_blob": "88f4f306e334f95d7cd556e126f1c2c7131a1908",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 231690,
-      "lines": 907,
-      "sha256": "1260095b5d8e140c389caaf387145a6d6517dd369beff5a7a9d788c776bf845b",
-      "git_blob": "88f78414f1fd1a6bd7f07a21e8ad6d9f4832a206",
+      "bytes": 232114,
+      "lines": 909,
+      "sha256": "428b95ff846ffab4049f1b0d7069ab950c93f55bd10866aafaef96efe087e1e7",
+      "git_blob": "730238e5cb8d9140f994e1064225917b9ca3b13d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3987,8 +3997,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 375926,
       "lines": 12233,
-      "sha256": "848ac5495193cdedd8bf3e01575f722739a0d452b5a76ee9c094bceaba3dd7ce",
-      "git_blob": "0300b5ec4ddcc96c44cdc22386eb134aef5058bf",
+      "sha256": "fb20ce51c62ba78b2b3ff97b1f7011e53ec76bb6f35a6652c9ead00975f8d0b1",
+      "git_blob": "80866df1bfc63ead90340e326bda7e2b3ae60ef1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4805,10 +4815,10 @@
     },
     {
       "path": "docs/USER_GUIDE_EN.md",
-      "bytes": 55585,
-      "lines": 885,
-      "sha256": "d890284e22a604b41e76d0b12e225f285b1098fcd304e885b1f681c90594b822",
-      "git_blob": "1f3d1ecec8348019f9760b03ba5fc83fdfdd9e41",
+      "bytes": 56806,
+      "lines": 907,
+      "sha256": "ac65c50c0f3a5c8037dfbd253dc01d64a51da2e7b9d0ad49bec46e9d0148eade",
+      "git_blob": "b59b6795065d0a4a52072f208985b9c1ffdf0c6b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — User Guide"
@@ -8277,6 +8287,10 @@
       "docs/BANK_IMPORT_STUDY.md",
       "docs/OPTWIN_SECTIONS.md"
     ],
+    "docs/ALAMEEN10_BENCHMARK_2026-12-08.md": [
+      "docs/FIELD_AUDIT_2026-12-08.md",
+      "tools/fldcheck.py"
+    ],
     "docs/ALL_SECTIONS_UPGRADE_STUDY.md": [
       "docs/ERROR_REPORTING_COVERAGE.md"
     ],
@@ -8951,6 +8965,7 @@
       "docs/ERROR_CATALOG.md",
       "docs/ERROR_REPORTING_COVERAGE.md",
       "docs/EULA_TEMPLATE.md",
+      "docs/FIELD_AUDIT_2026-12-08.md",
       "docs/FIELDS_TIGHTER_STUDY.md",
       "docs/FILE_ABBR.md",
       "docs/FILE_IMPACT_REPORT.md",
@@ -9293,6 +9308,7 @@
       "tools/errcheck.py",
       "tools/FinT/FinHarness.csproj",
       "tools/FinT/Program.cs",
+      "tools/fldcheck.py",
       "tools/FmtT/BarCdT.cs",
       "tools/FmtT/FmtHarness.csproj",
       "tools/FmtT/Program.cs",
@@ -9762,6 +9778,7 @@
       "docs/ERROR_CATALOG.md",
       "docs/ERROR_REPORTING_COVERAGE.md",
       "docs/EULA_TEMPLATE.md",
+      "docs/FIELD_AUDIT_2026-12-08.md",
       "docs/FIELDS_TIGHTER_STUDY.md",
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -10104,6 +10121,7 @@
       "tools/errcheck.py",
       "tools/FinT/FinHarness.csproj",
       "tools/FinT/Program.cs",
+      "tools/fldcheck.py",
       "tools/FmtT/BarCdT.cs",
       "tools/FmtT/FmtHarness.csproj",
       "tools/FmtT/Program.cs",
@@ -13434,6 +13452,11 @@
       "docs/FILE_INDEX.md",
       "docs/NEW_LOOK_STUDY.md"
     ],
+    "docs/FIELD_AUDIT_2026-12-08.md": [
+      "docs/ALAMEEN10_BENCHMARK_2026-12-08.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/FILE_ABBR.md": [
       "docs/ARCHITECTURE.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -15652,7 +15675,10 @@
       "docs/REPORTS_STAGE9_2026-12-08.md"
     ],
     "tools/fldcheck.py": [
-      "docs/FIELD_AUDIT_2026-12-08.md"
+      "docs/ALAMEEN10_BENCHMARK_2026-12-08.md",
+      "docs/FIELD_AUDIT_2026-12-08.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tools/gen_index.py": [
       ".github/workflows/db-migrations-smoke.yml",
