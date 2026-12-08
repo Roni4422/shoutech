@@ -310,7 +310,7 @@ namespace Kern.Tests
                 await service.PostOrderAsync(CommercialDocSide.Sales, docId, "order-test");
 
                 var (invoiceId, invoiceDocNo) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test");
+                    CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test", _ => true);
                 Assert.StartsWith("SAL-", invoiceDocNo);
 
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
@@ -325,7 +325,7 @@ namespace Kern.Tests
                 Assert.Equal(0m, progress.PerFulfilled);
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 3), "order-test"));
+                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 3), "order-test", _ => true));
 
                 await using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
@@ -389,7 +389,7 @@ namespace Kern.Tests
                     Order(companyId, CommercialDocKinds.SalesOrder, "SO-9010", 2m, 25m), "order-test");
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
                 var (invoiceId, _) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), "order-test");
+                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), "order-test", _ => true);
 
                 var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     orders.SetStatusAsync(CommercialDocSide.Sales, invoiceId,
@@ -422,7 +422,7 @@ namespace Kern.Tests
                 Assert.Equal(CommercialDocumentStatus.Closed, closed!.Status);
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test"));
+                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test", _ => true));
             }
             finally
             {
@@ -462,7 +462,7 @@ namespace Kern.Tests
                 await repo.PostSalesAsync(quotationId, "order-test");
 
                 var expiredError = await Assert.ThrowsAsync<ShouTech.Domain.AppError>(() =>
-                    service.ConvertQuotationToOrderAsync(quotationId, DateOnly.FromDateTime(DateTime.Today), "order-test"));
+                    service.ConvertQuotationToOrderAsync(quotationId, DateOnly.FromDateTime(DateTime.Today), "order-test", _ => true));
                 Assert.Equal(ShouTech.Domain.ErrorCodes.QuotationExpired, expiredError.Code);
             }
             finally
@@ -697,7 +697,7 @@ namespace Kern.Tests
                         partyId: party.LedgerId, partyCode: "CUST-DD"), "order-test");
                 await service.PostOrderAsync(CommercialDocSide.Sales, docId, "order-test");
                 var (invoiceId, _) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test");
+                    CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test", _ => true);
 
                 using var connection = new SqliteConnection(connectionString);
                 connection.Open();
@@ -754,7 +754,7 @@ namespace Kern.Tests
                 foreach (var pickingLine in found.Lines)
                     picked[pickingLine.SourceLineNo] = pickingLine.PickedQty;
                 var (deliveryId, _) = await service.CreateSalesDeliveryAsync(
-                    orderId, new DateOnly(2026, 11, 5), "order-test", picked, null, deliveryCost: 12.5m);
+                    orderId, new DateOnly(2026, 11, 5), "order-test", _ => true, picked, null, deliveryCost: 12.5m);
                 var delivery = await orders.FindByIdAsync(CommercialDocSide.Sales, deliveryId);
                 Assert.NotNull(delivery);
                 Assert.Equal(CommercialDocKinds.DeliveryNote, delivery!.DocKind);
@@ -804,6 +804,26 @@ namespace Kern.Tests
                 cleanup();
             }
         }
+        [Fact]
+        public async Task SalesApprovalPolicy_WrapperRoundTrips()
+        {
+            // Stage 2 sales: the Options-window toggles ride these
+            // OrderService wrappers over sau_sales_settings.
+            var (service, _, companyId, _, cleanup) = await CreateAsync();
+            try
+            {
+                Assert.False(await service.IsSalesApprovalRequiredAsync(companyId));
+                await service.SetSalesApprovalRequiredAsync(companyId, true, "opt-test");
+                Assert.True(await service.IsSalesApprovalRequiredAsync(companyId));
+                await service.SetSalesApprovalRequiredAsync(companyId, false, "opt-test");
+                Assert.False(await service.IsSalesApprovalRequiredAsync(companyId));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
         private static CommercialDocumentDraft Order(
             Guid companyId, string kind, string docNo, decimal qty, decimal price,
             long partyId = 7, string partyCode = "CUST-1", DateOnly? delivery = null, DateOnly? validTill = null)

@@ -270,6 +270,73 @@ public sealed class InvPostCorrectnessTests
             "SELECT COUNT(*) FROM sales_documents WHERE doc_kind = 'SRT' AND status = 'Posted' AND original_doc_id = " + original.DocId.ToString(CultureInfo.InvariantCulture)));
     }
 
+    [Fact]
+    public async Task CreditInvoiceAndReturn_CustomCustomerAccount_UseCustomNotControl()
+    {
+        using var db = await SeededAsync();
+        // Stage 2: the customer's configured settlement account
+        // (parties.gl_account_code) carries the invoice debit and the
+        // return credit; the 1201 control account stays untouched.
+        AccRepo.Save(null, new AccRepo.AccRec(
+            string.Empty, "1209", null, "Customer Settlement", "Customer Settlement",
+            "Postable", "Active", "Low", "Unspecified",
+            false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+            renumberDescendants: false);
+        var repo = new MasterCardRepository("SQLite", db.ConnectionString);
+        var party = new Party
+        {
+            Kind = "C", Code = "CUST-ST2-ACC", NameEn = "Posting Party",
+            CreditLimit = 100000m, GlAccountCode = "1209"
+        };
+        await repo.SavePartyAsync(CompanyCode, party, Actor);
+        Assert.True(party.LedgerId > 0);
+
+        var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 5m, price: 30m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(original);
+        InvRepo.Post(original.DocId, original.Kind, Actor);
+        var invoiceEntry = SingleEntry(db, "SAL", original.DocId);
+        Assert.Contains(invoiceEntry.Lines, line => line.Code == "1209" && line.Debit == 150m);
+        Assert.DoesNotContain(invoiceEntry.Lines, line => line.Code == "1201");
+
+        var salesReturn = new InvDoc
+        {
+            Kind = InvDocKind.SalesReturn,
+            DocNo = InvRepo.NextDocNo(InvDocKind.SalesReturn),
+            DocDate = new DateTime(2026, 11, 12),
+            PartyId = party.LedgerId,
+            PartyCode = party.Code,
+            PartyName = party.NameEn,
+            WarehouseId = 1,
+            CurrencyCode = original.CurrencyCode,
+            ExchangeRate = original.ExchangeRate,
+            PaymentMethod = InvPaymentMethod.Credit,
+            OriginalDocId = original.DocId,
+            OriginalDocKind = InvDocKind.SalesInvoice,
+            OriginalDocNo = original.DocNo,
+            Notes = "Customer return",
+            Lines =
+            {
+                new InvLine
+                {
+                    LineNo = 1,
+                    MaterialId = original.Lines[0].MaterialId,
+                    MaterialCode = original.Lines[0].MaterialCode,
+                    Description = original.Lines[0].Description,
+                    Unit = original.Lines[0].Unit,
+                    Qty = 2m,
+                    UnitPrice = original.Lines[0].UnitPrice,
+                    WarehouseId = original.Lines[0].WarehouseId
+                }
+            }
+        };
+        InvRepo.SaveDraft(salesReturn);
+        InvRepo.Post(salesReturn.DocId, InvDocKind.SalesReturn, Actor);
+        var returnEntry = SingleEntry(db, "SRT", salesReturn.DocId);
+        Assert.Contains(returnEntry.Lines, line => line.Code == "1209" && line.Credit == 60m);
+        Assert.DoesNotContain(returnEntry.Lines, line => line.Code == "1201");
+    }
+
     // ------------------------------------------------------------------
     // W10 (migration 105): RMA requests ride the W6 return machinery —
     // approval reuses SALES.RETURN.APPROVE, conversion creates a DRAFT
@@ -567,8 +634,8 @@ public sealed class InvPostCorrectnessTests
             Actor);
         await service.PostOrderAsync(CommercialDocSide.Sales, orderId, Actor);
         var (deliveryId, deliveryNo) = await service.CreateSalesDeliveryAsync(
-            orderId, new DateOnly(2026, 11, 11), Actor, new Dictionary<int, decimal> { [1] = 3m }, 1);
-        await service.PostSalesDeliveryAsync(deliveryId, Actor);
+            orderId, new DateOnly(2026, 11, 11), Actor, _ => true, new Dictionary<int, decimal> { [1] = 3m }, 1);
+        await service.PostSalesDeliveryAsync(deliveryId, Actor, _ => true);
         Assert.Equal(997m, StockQty(db));
 
         InvDoc BuildDeliveryReturn(decimal qty) => new()
@@ -814,14 +881,14 @@ public sealed class InvPostCorrectnessTests
         await service.PostOrderAsync(CommercialDocSide.Sales, orderId, Actor);
 
         var (deliveryId, deliveryNo) = await service.CreateSalesDeliveryAsync(
-            orderId, new DateOnly(2026, 11, 11), Actor,
+            orderId, new DateOnly(2026, 11, 11), Actor, _ => true,
             new Dictionary<int, decimal> { [1] = 2m }, 1);
-        await service.PostSalesDeliveryAsync(deliveryId, Actor);
+        await service.PostSalesDeliveryAsync(deliveryId, Actor, _ => true);
         var stockAfterDelivery = StockQty(db);
         Assert.Equal(998m, stockAfterDelivery);
 
         var (invoiceId, invoiceNo) = await service.CreateSalesInvoiceFromDeliveryAsync(
-            deliveryId, new DateOnly(2026, 11, 12), Actor);
+            deliveryId, new DateOnly(2026, 11, 12), Actor, _ => true);
         // Exercise the same repository entry point used by InvoiceWin.
         InvRepo.Post(invoiceId, InvDocKind.SalesInvoice, Actor);
 

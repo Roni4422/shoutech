@@ -212,6 +212,8 @@ public static class RptNav
                 Show(new SalByCustWin(), owner); return true;
             case "Reports.SalesByWarehouse":
                 Show(new SalByWhWin(), owner); return true;
+            case "Reports.SalesByGroup":
+                OpenSalesByGroup(owner); return true;
             case "Reports.SalesReturns":
                 Show(new SalReturnsWin(), owner); return true;
             case "Reports.ContractFulfillment":
@@ -320,6 +322,20 @@ public static class RptNav
             return;
         }
         Show(new CrmFunnelWin(), owner);
+    }
+
+    // Sales by material group (S2-R1) gates on SALES.REPORTS.VIEW,
+    // checked here so a denied user never sees the window flash open.
+    public static void OpenSalesByGroup(Window? owner = null)
+    {
+        if (!AppHost.Permissions.Has(PermCat.Sales.ReportsView))
+        {
+            MessageBox.Show(owner,
+                AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
+                "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Show(new SalByGroupWin(), owner);
     }
 
     public static void OpenSalesChainExceptions(Window? owner = null)

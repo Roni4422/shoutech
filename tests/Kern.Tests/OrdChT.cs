@@ -96,7 +96,7 @@ namespace Kern.Tests
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, Actor);
 
                 var (invoiceId, invoiceDocNo) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor);
+                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor, _ => true);
                 Assert.StartsWith("SAL-", invoiceDocNo);
 
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
@@ -131,7 +131,7 @@ namespace Kern.Tests
                 var progress = await service.GetProgressAsync(CommercialDocSide.Sales, orderId);
                 Assert.Equal(100m, progress.PerBilled);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 3), Actor));
+                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 3), Actor, _ => true));
             }
             finally
             {
@@ -573,7 +573,7 @@ namespace Kern.Tests
                 var (deliveryId, deliveryNo) = await service.CreateSalesDeliveryAsync(
                     orderId,
                     new DateOnly(2026, 11, 10),
-                    Actor,
+                    Actor, _ => true,
                     new Dictionary<int, decimal> { [1] = 2m });
 
                 Assert.StartsWith("DLV-", deliveryNo);
@@ -583,7 +583,7 @@ namespace Kern.Tests
                 Assert.Equal(CommercialDocumentStatus.Draft, draft.Status);
                 Assert.Equal(2m, Assert.Single(draft.Lines).Qty);
 
-                await service.PostSalesDeliveryAsync(deliveryId, Actor);
+                await service.PostSalesDeliveryAsync(deliveryId, Actor, _ => true);
 
                 var posted = await orders.FindByIdAsync(CommercialDocSide.Sales, deliveryId);
                 Assert.NotNull(posted);
@@ -611,20 +611,20 @@ namespace Kern.Tests
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, Actor);
 
                 var (deliveryId, deliveryNo) = await service.CreateSalesDeliveryAsync(
-                    orderId, new DateOnly(2026, 11, 10), Actor,
+                    orderId, new DateOnly(2026, 11, 10), Actor, _ => true,
                     new Dictionary<int, decimal> { [1] = 2m });
-                await service.PostSalesDeliveryAsync(deliveryId, Actor);
+                await service.PostSalesDeliveryAsync(deliveryId, Actor, _ => true);
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     service.ConvertToInvoiceAsync(CommercialDocSide.Sales, orderId,
-                        new DateOnly(2026, 11, 11), Actor));
+                        new DateOnly(2026, 11, 11), Actor, _ => true));
 
                 var (invoiceId, invoiceNo) = await service.CreateSalesInvoiceFromDeliveryAsync(
-                    deliveryId, new DateOnly(2026, 11, 11), Actor);
+                    deliveryId, new DateOnly(2026, 11, 11), Actor, _ => true);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     service.CreateSalesInvoiceFromDeliveryAsync(
-                        deliveryId, new DateOnly(2026, 11, 12), Actor));
-                await service.PostSalesChainDocumentAsync(invoiceId, Actor);
+                        deliveryId, new DateOnly(2026, 11, 12), Actor, _ => true));
+                await service.PostSalesChainDocumentAsync(invoiceId, Actor, _ => true);
 
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
                 Assert.NotNull(invoice);
@@ -671,7 +671,7 @@ namespace Kern.Tests
                     try
                     {
                         await service.ConvertToInvoiceAsync(
-                            CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 10), Actor);
+                            CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 10), Actor, _ => true);
                         return null;
                     }
                     catch (Exception exception)
@@ -1075,7 +1075,7 @@ namespace Kern.Tests
                 // Conversion bills ONLY the remaining 6 — and moves
                 // stock for exactly those 6.
                 var (invoiceId, _) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor);
+                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor, _ => true);
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
                 Assert.Equal(6m, invoice!.Lines[0].Qty);
                 Assert.Equal(150m, invoice.GrandTotal);
@@ -1111,7 +1111,7 @@ namespace Kern.Tests
                 Assert.Equal(75m, order.GrandTotal);
 
                 var (invoiceId, _) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor);
+                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor, _ => true);
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
                 Assert.NotNull(invoice);
                 Assert.Equal(invoiceId, invoice!.DocId);
@@ -1165,7 +1165,7 @@ namespace Kern.Tests
                 await chain.PostSalesAsync(quotationId, Actor);
 
                 var orderDocId = await service.ConvertQuotationToOrderAsync(
-                    quotationId, new DateOnly(2026, 11, 2), Actor);
+                    quotationId, new DateOnly(2026, 11, 2), Actor, _ => true);
 
                 var created = await chain.FindSalesByIdAsync(orderDocId);
                 Assert.NotNull(created);

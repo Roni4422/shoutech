@@ -712,6 +712,158 @@ public static class GlPosting
         catch (AppError ex) when (ex.Code == ErrorCodes.DocumentPostingAccountMissing) { return null; }
     }
 
+    /// <summary>
+    /// The ONE per-customer settlement-account resolver (Stage 2 sales):
+    /// the customer's configured <c>parties.gl_account_code</c> when it
+    /// resolves to a postable chart account, otherwise the receivables
+    /// control account (1201) when no account is configured. A configured
+    /// code that is missing / inactive / deleted / not postable — or
+    /// ambiguous across duplicate party rows — refuses with SAL-7031
+    /// instead of silently posting to 1201, so a customer whose card
+    /// names its own account can never drift onto the control account.
+    /// Party identity is the stable ledger id (falling back to the party
+    /// code only when no ledger id is carried); a document whose party
+    /// has no card row keeps the historical 1201 behavior. Runs inside
+    /// the caller's transaction on both providers.
+    /// </summary>
+    public static string ResolveCustomerAccount(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string? companyCode, long? partyLedgerId, string? partyCode)
+    {
+        var prov = NormalizeProvider(provider);
+        if ((partyLedgerId is null or <= 0) && string.IsNullOrWhiteSpace(partyCode))
+            return GlAccounts.Receivable;
+        if (!PartyLedger.TableExists(connection, transaction, prov, "parties")
+            || !PartyLedger.ColumnExists(connection, transaction, prov, "parties", "gl_account_code"))
+            return GlAccounts.Receivable;
+
+        var code = string.IsNullOrWhiteSpace(companyCode)
+            ? PartyLedger.ResolveCompanyCode(connection, transaction, prov, companyId.ToString("D"))
+            : companyCode.Trim();
+        var hasLedgerId = PartyLedger.ColumnExists(connection, transaction, prov, "parties", "ledger_id");
+        var identity = partyLedgerId is > 0 && hasLedgerId
+            ? "ledger_id = @party"
+            : "code = @partyCode";
+        var configured = new List<string>();
+        using (var command = CreateCommand(connection, transaction,
+            $"""
+            SELECT gl_account_code FROM parties
+            WHERE kind = 'C' AND {PartyLedger.NotDeleted(prov)}
+              AND (company_id = @companyCode OR CAST(company_id AS TEXT) = @companyGuid)
+              AND {identity}
+            """))
+        {
+            Add(command, "@companyCode", code);
+            Add(command, "@companyGuid", companyId.ToString("D"));
+            if (partyLedgerId is > 0 && hasLedgerId)
+                Add(command, "@party", partyLedgerId.Value);
+            else
+                Add(command, "@partyCode", (partyCode ?? string.Empty).Trim());
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (!reader.IsDBNull(0))
+                {
+                    var value = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)?.Trim();
+                    if (!string.IsNullOrWhiteSpace(value))
+                        configured.Add(value);
+                }
+            }
+        }
+        if (configured.Count == 0)
+            return GlAccounts.Receivable;
+        var distinct = configured.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (distinct.Count != 1
+            || TryResolveAccount(connection, transaction, prov, companyId, distinct[0]) is null)
+            throw new AppError(ErrorCodes.CustomerSettlementAccountInvalid,
+                $"The customer's settlement account '{distinct[0]}' is not a postable chart account. Fix the account on the customer card before posting.",
+                distinct[0]);
+        return distinct[0];
+    }
+
+    /// <summary>
+    /// Resolves a free-text header account field (party_account_name /
+    /// goods_account_name) to exactly one postable chart account code, or
+    /// null when the text is blank or does not match exactly one account.
+    /// Accepts the "code - name" display form, a bare code, an exact
+    /// account name (either language), a unique partial match, and the
+    /// legacy "Cash Account" / "Bank Account" labels. This is the shared
+    /// form of the resolver the native invoice path always used, so the
+    /// chain path honors header accounts identically.
+    /// </summary>
+    public static string? ResolveHeaderAccount(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+        var prov = NormalizeProvider(provider);
+        var needle = text.Trim();
+        var separatorIndex = needle.IndexOf(" - ", StringComparison.Ordinal);
+        var isLegacyCashLabel = string.Equals(needle, "Cash Account", StringComparison.OrdinalIgnoreCase);
+        var isLegacyBankLabel = string.Equals(needle, "Bank Account", StringComparison.OrdinalIgnoreCase);
+        var displayCode = isLegacyCashLabel ? GlAccounts.Cash
+            : isLegacyBankLabel ? GlAccounts.Bank
+            : separatorIndex >= 0 ? needle[..separatorIndex].Trim() : needle;
+        var postable = prov == "PostgreSQL" ? "is_postable = TRUE" : "is_postable = 1";
+        var active = prov == "PostgreSQL" ? "is_active = TRUE" : "is_active = 1";
+        var notDeleted = prov == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var candidates = new List<(string Code, string Name, string NameAr)>();
+        using (var command = CreateCommand(connection, transaction,
+            $"""
+            SELECT account_code, account_name, COALESCE(name_ar, '')
+            FROM chart_of_accounts
+            WHERE CAST(company_id AS TEXT) = @company AND {postable} AND {active} AND {notDeleted}
+            ORDER BY account_code
+            """))
+        {
+            Add(command, "@company", companyId.ToString("D"));
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                candidates.Add((
+                    Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                    Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                    Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty));
+            }
+        }
+        var exactByDisplayCode = candidates.Where(a =>
+            string.Equals(a.Code, displayCode, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (exactByDisplayCode.Count == 1)
+            return exactByDisplayCode[0].Code;
+        if (exactByDisplayCode.Count > 1)
+            return null;
+
+        if (isLegacyCashLabel || isLegacyBankLabel)
+        {
+            var term = isLegacyCashLabel ? "cash" : "bank";
+            var arabicTerms = isLegacyCashLabel
+                ? new[] { "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629" }
+                : new[] { "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641" };
+            var legacyMatches = candidates.Where(a =>
+                a.NameAr.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                arabicTerms.Any(arabicTerm =>
+                    a.NameAr.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase) ||
+                    a.Name.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase))).ToList();
+            return legacyMatches.Count == 1 ? legacyMatches[0].Code : null;
+        }
+
+        var exact = candidates.Where(a =>
+            string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a.Name, needle, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a.NameAr, needle, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (exact.Count == 1)
+            return exact[0].Code;
+        if (exact.Count > 1)
+            return null;
+        var partial = candidates.Where(a =>
+            a.Code.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+            a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+            a.NameAr.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
+        return partial.Count == 1 ? partial[0].Code : null;
+    }
+
     // ------------------------------------------------------------------
     // Internals
     // ------------------------------------------------------------------

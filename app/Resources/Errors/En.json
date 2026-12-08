@@ -923,6 +923,12 @@
     "message": "The stock for '{0}' is reserved for sales orders and cannot be issued here.",
     "hint": "Issue only the unreserved quantity, or deliver against the reserving sales order."
   },
+  "SAL-7031": {
+    "code": "SAL-7031",
+    "name": "CustomerSettlementAccountInvalid",
+    "message": "The customer's settlement account '{0}' is not a postable chart account. Fix the account on the customer card before posting.",
+    "hint": "Set a postable GL account on the customer card, or clear it to use the receivables control account."
+  },
   "PUR-1001": {
     "code": "PUR-1001",
     "name": "RequisitionNotEditable",

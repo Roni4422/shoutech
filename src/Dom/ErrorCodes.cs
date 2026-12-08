@@ -396,4 +396,9 @@ public static class ErrorCodes
     public const string CrossCurrencyAllocationInvalid = "SAL-7028";
     public const string ConsolidationMismatch = "SAL-7029";
     public const string StockReservedByOrder = "SAL-7030";
+    // Stage 2 sales: the customer's configured settlement account
+    // (parties.gl_account_code) does not resolve to exactly one
+    // postable chart account, so sales posting refuses instead of
+    // silently falling back to the 1201 control account.
+    public const string CustomerSettlementAccountInvalid = "SAL-7031";
 }

@@ -923,6 +923,12 @@
     "message": "Le stock de '{0}' est réservé pour des commandes de vente et ne peut pas être sorti ici.",
     "hint": "Sortez uniquement la quantité non réservée, ou livrez contre la commande de vente réservante."
   },
+  "SAL-7031": {
+    "code": "SAL-7031",
+    "name": "CustomerSettlementAccountInvalid",
+    "message": "Le compte de règlement du client '{0}' n'est pas un compte comptable imputable. Corrigez le compte sur la fiche client avant la comptabilisation.",
+    "hint": "Définissez un compte imputable sur la fiche client, ou effacez-le pour utiliser le compte de contrôle des créances."
+  },
   "PUR-1001": {
     "code": "PUR-1001",
     "name": "RequisitionNotEditable",

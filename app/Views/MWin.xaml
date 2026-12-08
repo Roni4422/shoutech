@@ -543,6 +543,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByPeriod" Label="Sales by period" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByCustomer" Label="Sales by customer" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByWarehouse" Label="Sales by warehouse" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByGroup" Label="Sales by material group" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesReturns" Label="Sales returns" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.ContractFulfillment" Label="Contract fulfillment" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SerialMovement" Label="Serial movement" Click="OnRibbonButtonClick"/>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
@@ -11,6 +12,28 @@ using ShouTech.App.Views.Reports;
 using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
+
+/// <summary>
+/// Sales report filter set (S2-R1): master codes collected by the
+/// Customer/Rep/CostCenter/Currency filter kinds; null/empty means
+/// "all". Customer matches sales_documents.party_code, Currency
+/// matches currency_code; Rep and CostCenter match the document's
+/// free-text sales_rep_name / cost_center either directly or through
+/// the master row carrying that code (the invoice header stores the
+/// rep NAME and the cost-center CODE, in the UI language at entry).
+/// There is deliberately no Project field: sales_documents has no
+/// project column, so a project filter cannot be honoured.
+/// </summary>
+public sealed record SalFlt(
+    string? Customer = null,
+    string? Rep = null,
+    string? CostCenter = null,
+    string? Currency = null)
+{
+    public bool IsEmpty =>
+        string.IsNullOrWhiteSpace(Customer) && string.IsNullOrWhiteSpace(Rep) &&
+        string.IsNullOrWhiteSpace(CostCenter) && string.IsNullOrWhiteSpace(Currency);
+}
 
 /// <summary>
 /// Shared, company-scoped query surface for standard report windows.
@@ -52,6 +75,50 @@ public static class RptQuery
 
     private static object DateEndExclusive(DateTime value)
         => DateStart(value.Date.AddDays(1));
+
+    // ---- Sales filters (S2-R1) -------------------------------------
+    // One parameterized fragment over a sales_documents alias; every
+    // sales aggregate below appends it so the filter set means the
+    // same thing in every report. Empty value = no restriction.
+    private static string SalWhere(string alias) => $"""
+          AND ($salCustomer = '' OR COALESCE({alias}.party_code, '') = $salCustomer)
+          AND ($salCurrency = '' OR COALESCE({alias}.currency_code, '') = $salCurrency)
+          AND ($salRep = '' OR COALESCE({alias}.sales_rep_name, '') = $salRep
+               OR EXISTS (SELECT 1 FROM sales_reps sr
+                          WHERE sr.company_id = {alias}.company_id AND sr.code = $salRep
+                            AND COALESCE({alias}.sales_rep_name, '') <> ''
+                            AND {alias}.sales_rep_name IN (sr.name_en, sr.name_ar)))
+          AND ($salCostCenter = '' OR COALESCE({alias}.cost_center, '') = $salCostCenter
+               OR EXISTS (SELECT 1 FROM cost_centers cc
+                          WHERE cc.company_id = {alias}.company_id AND cc.code = $salCostCenter
+                            AND COALESCE({alias}.cost_center, '') <> ''
+                            AND {alias}.cost_center IN (cc.name_en, cc.name_ar)))
+        """;
+
+    /// <summary>Contract rows carry party_code + currency_code but no
+    /// rep/cost-center columns; only those two filters can apply.</summary>
+    private static string SalContractWhere(string alias) => $"""
+          AND ($salCustomer = '' OR COALESCE({alias}.party_code, '') = $salCustomer)
+          AND ($salCurrency = '' OR COALESCE({alias}.currency_code, '') = $salCurrency)
+        """;
+
+    private static (string Name, object? Value)[] SalParams(SalFlt? flt) => new (string, object?)[]
+    {
+        ("$salCustomer", flt?.Customer?.Trim() ?? string.Empty),
+        ("$salRep", flt?.Rep?.Trim() ?? string.Empty),
+        ("$salCostCenter", flt?.CostCenter?.Trim() ?? string.Empty),
+        ("$salCurrency", flt?.Currency?.Trim() ?? string.Empty),
+    };
+
+    private static (string Name, object? Value)[] WithSal(
+        SalFlt? flt, params (string Name, object? Value)[] args)
+        => args.Concat(SalParams(flt)).ToArray();
+
+    /// <summary>Base-currency factor of a sales document: aggregate
+    /// sales totals are grand_total * exchange_rate (S2-R1), never a
+    /// face-value sum across currencies.</summary>
+    private static string SalRate(string alias)
+        => $"COALESCE(NULLIF({alias}.exchange_rate, 0), 1)";
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> TrialBalanceAsync(
         DateTime from, DateTime to, CancellationToken ct)
@@ -576,11 +643,18 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesInvoiceListAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesInvoiceListAsync(
         DateTime from, DateTime to, CancellationToken ct, string? status = null)
+        => SalesInvoiceListAsync(from, to, status, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesInvoiceListAsync(
+        DateTime from, DateTime to, string? status, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        // S2-R1: invoices only (SAL/POS) — returns, quotations and
+        // orders no longer leak into the invoice list. Amounts stay
+        // document-currency (the Currency column rides along).
+        var sql = $"""
             SELECT d.doc_date AS DocDate,
                    d.doc_no AS DocNo,
                    d.doc_kind AS Kind,
@@ -594,17 +668,19 @@ public static class RptQuery
             FROM sales_documents d
             LEFT JOIN parties c ON c.ledger_id = d.party_id AND c.company_id = d.company_id AND c.kind = 'C'
             WHERE d.company_id = $company
+              AND d.doc_kind IN ('SAL', 'POS')
               AND d.doc_date >= $from
               AND d.doc_date <= $to
               AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
               AND ($status = '' OR COALESCE(d.status, 'Draft') = $status)
+            {SalWhere("d")}
             ORDER BY d.doc_date DESC, d.doc_no DESC;
             """;
-        return await QueryAsync(sql, ct,
+        return await QueryAsync(sql, ct, WithSal(flt,
             ("$company", Company),
             ("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             ("$to", to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            ("$status", status ?? string.Empty));
+            ("$status", status ?? string.Empty)));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchaseInvoiceListAsync(
@@ -1309,15 +1385,34 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$asOf", FmtDate(asOf)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemProfitabilityAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemProfitabilityAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => ItemProfitabilityAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemProfitabilityAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
         // Step 6: Cost/Profit/MarginPct added — cost is the engine's
         // movement cost_amount per material (net of returns), so this
         // report finally shows profitability instead of revenue only.
         // Sales returns net against qty/revenue/cost.
-        var sql = PgBoolFix("""
+        // S2-R1: revenue/tax/total are base-currency (line amount *
+        // exchange_rate) so Profit compares like with like against
+        // the base-currency movement cost. With a sales filter set,
+        // the cost side is scoped through the movement's document
+        // (doc_no + kind, unique per company); unfiltered it keeps
+        // the legacy all-movements basis.
+        var costScope = flt is { IsEmpty: false }
+            ? $"""
+              INNER JOIN sales_documents sd
+                ON sd.company_id = mv.company_id AND sd.doc_no = mv.document_no
+               AND sd.doc_kind = mv.movement_type AND sd.status = 'Posted'
+               AND CAST(sd.is_deleted AS TEXT) IN ('0', 'false')
+              {SalWhere("sd")}
+              """
+            : string.Empty;
+        var sql = PgBoolFix($"""
             SELECT agg.MaterialCode AS MaterialCode,
                    agg.MaterialName AS MaterialName,
                    agg.QtySold AS QtySold,
@@ -1332,9 +1427,12 @@ public static class RptQuery
                 SELECT COALESCE(l.material_code, '') AS MaterialCode,
                        COALESCE(l.description, '') AS MaterialName,
                        COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END), 0) AS QtySold,
-                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END), 0) AS Revenue,
-                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_tax ELSE l.line_tax END), 0) AS Tax,
-                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END), 0) AS Total
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                    * {SalRate("d")}), 0) AS Revenue,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_tax ELSE l.line_tax END
+                                    * {SalRate("d")}), 0) AS Tax,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END
+                                    * {SalRate("d")}), 0) AS Total
                 FROM sales_document_lines l
                 INNER JOIN sales_documents d ON d.doc_id = l.doc_id
                 WHERE d.company_id = $company
@@ -1342,12 +1440,14 @@ public static class RptQuery
                   AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL','POS','SRT')
                   AND d.doc_date >= $from AND d.doc_date <= $to
+                {SalWhere("d")}
                 GROUP BY l.material_code, l.description
             ) agg
             LEFT JOIN (
                 SELECT mm.code AS code, -SUM(mv.cost_amount) AS Cost
                 FROM material_stock_movements mv
                 INNER JOIN materials mm ON mm.company_id = mv.company_id AND mm.material_id = mv.material_id
+                {costScope}
                 WHERE mv.company_id = $company AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                   AND mv.movement_type IN ('SAL', 'POS', 'SRT')
                   AND mv.movement_date >= $from AND mv.movement_date < $toEx
@@ -1355,11 +1455,11 @@ public static class RptQuery
             ) c ON c.code = agg.MaterialCode
             ORDER BY Revenue DESC;
             """);
-        return await QueryAsync(sql, ct,
+        return await QueryAsync(sql, ct, WithSal(flt,
             ("$company", Company),
             ("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             ("$to", to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            ("$toEx", DateEndExclusive(to)));
+            ("$toEx", DateEndExclusive(to))));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StockAdjustmentsAsync(
@@ -1454,6 +1554,74 @@ public static class RptQuery
                     Convert.ToString(values[0], CultureInfo.InvariantCulture) ?? "",
                     $"{code} — {name}"));
             }
+        }
+        return list;
+    }
+
+    // Sales filter choices (S2-R1): master code + display name, first
+    // row empty = all. Same shape as WarehouseChoices.
+    public static IReadOnlyList<KeyValuePair<string, string>> CustomerChoices()
+        => MasterChoices("""
+            SELECT code, COALESCE(name_ar, ''), COALESCE(name_en, '')
+            FROM parties
+            WHERE company_id = $company AND kind = 'C'
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
+            ORDER BY code;
+            """);
+
+    public static IReadOnlyList<KeyValuePair<string, string>> RepChoices()
+        => MasterChoices("""
+            SELECT code, COALESCE(name_ar, ''), COALESCE(name_en, '')
+            FROM sales_reps
+            WHERE company_id = $company
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
+            ORDER BY code;
+            """);
+
+    public static IReadOnlyList<KeyValuePair<string, string>> CostCenterChoices()
+        => MasterChoices("""
+            SELECT code, COALESCE(name_ar, ''), COALESCE(name_en, '')
+            FROM cost_centers
+            WHERE company_id = $company
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
+            ORDER BY code;
+            """);
+
+    public static IReadOnlyList<KeyValuePair<string, string>> CurrencyChoices()
+        => MasterChoices("""
+            SELECT code, COALESCE(name_ar, ''), COALESCE(name_en, '')
+            FROM currencies
+            WHERE company_id = $company
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
+            ORDER BY code;
+            """);
+
+    private static List<KeyValuePair<string, string>> MasterChoices(string sql)
+    {
+        DocSchema.Ensure();
+        if (DatabaseRuntime.IsPostgreSql())
+            sql = sql.Replace(
+                "CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')",
+                "is_deleted = FALSE AND is_active = TRUE",
+                StringComparison.Ordinal);
+        var rows = QueryAsync(sql, CancellationToken.None, ("$company", Company))
+            .GetAwaiter().GetResult();
+        var list = new List<KeyValuePair<string, string>> { new("", "—") };
+        foreach (var row in rows)
+        {
+            var values = row.Values.ToArray();
+            if (values.Length < 3) continue;
+            var code = Convert.ToString(values[0], CultureInfo.InvariantCulture) ?? "";
+            var nameAr = Convert.ToString(values[1], CultureInfo.InvariantCulture) ?? "";
+            var nameEn = Convert.ToString(values[2], CultureInfo.InvariantCulture) ?? "";
+            // CurrentUICulture carries the app language
+            // (LangDirSv.ApplyCulture) without touching WPF types,
+            // so headless harnesses can call the choice queries.
+            var name = string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "ar", StringComparison.OrdinalIgnoreCase)
+                || string.IsNullOrWhiteSpace(nameEn)
+                ? nameAr
+                : nameEn;
+            list.Add(new(code, string.IsNullOrWhiteSpace(name) ? code : $"{code} — {name}"));
         }
         return list;
     }
@@ -2535,21 +2703,31 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPartyAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPartyAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => SalesByPartyAsync(from, to, null, ct);
+
+    /// <summary>Net posted sales by customer (S2-R1): returns (SRT)
+    /// subtract, amounts are base-currency (grand_total *
+    /// exchange_rate), so Actual reconciles with the period net.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPartyAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT COALESCE(d.party_code, '') AS PartyCode,
-                   COALESCE(d.party_name, '') AS PartyName,
-                   COALESCE(SUM(d.grand_total), 0) AS Actual
+                   COALESCE(MAX(d.party_name), '') AS PartyName,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Actual
             FROM sales_documents d
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
-              AND d.doc_kind IN ('SAL', 'POS') AND d.doc_date >= $from AND d.doc_date <= $to
-            GROUP BY d.party_code, d.party_name
+              AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
+            GROUP BY d.party_code
             ORDER BY Actual DESC;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     // ---------------- Sales catalog (spec section 13 categories) ----------------
@@ -2557,56 +2735,126 @@ public static class RptQuery
     /// <summary>Net sales per day/month/year from posted documents:
     /// invoices (SAL/POS) minus returns (SRT), so the period total
     /// reconciles with the by-customer and by-warehouse reports.</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPeriodAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPeriodAsync(
         DateTime from, DateTime to, string granularity, CancellationToken ct)
+        => SalesByPeriodAsync(from, to, granularity, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPeriodAsync(
+        DateTime from, DateTime to, string granularity, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
         var len = granularity switch { "Day" => 10, "Year" => 4, _ => 7 };
         var sql = $"""
             SELECT substr(CAST(d.doc_date AS TEXT), 1, {len}) AS Period,
                    SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE 1 END) AS DocCount,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.grand_total END), 0) AS Invoiced,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN d.grand_total ELSE 0 END), 0) AS Returns,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END), 0) AS Net
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Invoiced,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN d.grand_total ELSE 0 END
+                                * {SalRate("d")}), 0) AS Returns,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Net
             FROM sales_documents d
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
             GROUP BY substr(CAST(d.doc_date AS TEXT), 1, {len})
             ORDER BY Period;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     /// <summary>Net posted sales grouped by warehouse (spec: sales by warehouse).</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByWarehouseAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByWarehouseAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => SalesByWarehouseAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByWarehouseAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT COALESCE(CAST(w.warehouse_code AS TEXT), '') AS WarehouseCode,
                    COALESCE(NULLIF(d.warehouse_name, ''), NULLIF(w.warehouse_name_en, ''), w.warehouse_name_ar, '') AS WarehouseName,
                    SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE 1 END) AS DocCount,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.subtotal ELSE d.subtotal END), 0) AS Subtotal,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.tax_amount ELSE d.tax_amount END), 0) AS Tax,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END), 0) AS Total
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.subtotal ELSE d.subtotal END
+                                * {SalRate("d")}), 0) AS Subtotal,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.tax_amount ELSE d.tax_amount END
+                                * {SalRate("d")}), 0) AS Tax,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Total
             FROM sales_documents d
             LEFT JOIN warehouses w ON w.company_id = d.company_id AND w.warehouse_id = d.warehouse_id
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
             GROUP BY COALESCE(CAST(w.warehouse_code AS TEXT), ''),
                      COALESCE(NULLIF(d.warehouse_name, ''), NULLIF(w.warehouse_name_en, ''), w.warehouse_name_ar, '')
             ORDER BY Total DESC;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    /// <summary>Net posted sales grouped by material group
+    /// (materials.group_code, S2-R1): returns subtract, amounts are
+    /// base-currency; lines whose material carries no group (or no
+    /// material) fall in the empty-code bucket, never dropped.</summary>
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByGroupAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => SalesByGroupAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByGroupAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT agg.GroupCode AS GroupCode,
+                   COALESCE((SELECT COALESCE(NULLIF(g.group_name_en, ''), g.group_name)
+                             FROM material_groups g
+                             WHERE g.company_id = $company AND g.group_code = agg.GroupCode
+                             ORDER BY g.group_id LIMIT 1), '') AS GroupName,
+                   agg.DocCount AS DocCount,
+                   agg.Qty AS Qty,
+                   agg.Subtotal AS Subtotal,
+                   agg.Tax AS Tax,
+                   agg.Total AS Total
+            FROM (
+                SELECT COALESCE(NULLIF(m.group_code, ''), '') AS GroupCode,
+                       COUNT(DISTINCT CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE d.doc_id END) AS DocCount,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END), 0) AS Qty,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                    * {SalRate("d")}), 0) AS Subtotal,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_tax ELSE l.line_tax END
+                                    * {SalRate("d")}), 0) AS Tax,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END
+                                    * {SalRate("d")}), 0) AS Total
+                FROM sales_document_lines l
+                INNER JOIN sales_documents d ON d.doc_id = l.doc_id
+                LEFT JOIN materials m
+                  ON m.company_id = d.company_id AND m.material_id = l.material_id
+                WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+                {SalWhere("d")}
+                GROUP BY COALESCE(NULLIF(m.group_code, ''), '')
+            ) agg
+            ORDER BY Total DESC;
+            """;
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     /// <summary>Posted sales returns with their recorded reasons
     /// (spec: sales returns and return reasons).</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesReturnsAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesReturnsAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => SalesReturnsAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesReturnsAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT d.doc_date AS DocDate,
                    d.doc_no AS DocNo,
                    COALESCE(d.party_code, '') AS PartyCode,
@@ -2624,18 +2872,24 @@ public static class RptQuery
              AND CAST(r.is_deleted AS TEXT) IN ('0', 'false')
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind = 'SRT' AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
             ORDER BY d.doc_date DESC, d.doc_no DESC;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     /// <summary>Contract fulfillment: contracted vs delivered vs invoiced
     /// value per contract overlapping the period (spec: contracts).</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ContractFulfillmentAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ContractFulfillmentAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => ContractFulfillmentAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ContractFulfillmentAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT c.contract_no AS ContractNo,
                    COALESCE(c.party_name, '') AS PartyName,
                    c.status AS Status,
@@ -2653,10 +2907,12 @@ public static class RptQuery
              AND CAST(l.is_deleted AS TEXT) IN ('0', 'false')
             WHERE c.company_id = $company AND CAST(c.is_deleted AS TEXT) IN ('0', 'false')
               AND c.start_date <= $to AND c.end_date >= $from
+            {SalContractWhere("c")}
             GROUP BY c.contract_no, c.party_name, c.status, c.start_date, c.end_date
             ORDER BY c.end_date, c.contract_no;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     /// <summary>Serial-number movement trace: every allocation of a

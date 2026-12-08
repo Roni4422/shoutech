@@ -598,7 +598,12 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
     /// Posts a sales document and writes its accounting side effects atomically:
     /// - DLV (delivery note): one material_stock_movements row per stock line and a
     ///   matching decrement (or initialization) of material_stock_balances.
-    /// - SAL (sales invoice): a party_ledger debit for the customer grand total.
+    /// - SAL (sales invoice): a party_ledger debit for the customer grand
+    ///   total, the GL split honoring paid_amount / payment_method /
+    ///   header accounts and the customer's settlement account, an RCV
+    ///   settlement entry pre-allocated for any amount collected at
+    ///   posting, and the journal_doc_no stamp (Stage 2 parity with the
+    ///   native InvRepo post).
     /// - QUO / SO: no side effects.
     /// </summary>
     public async Task PostSalesAsync(long docId, string userId, CancellationToken cancellationToken = default, PriceOverrideContext? priceOverride = null)
@@ -619,10 +624,23 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             decimal subtotal = 0m, taxAmount = 0m, exchangeRate = 1m;
             string? costCenter = null;
             string taxProgramCode = string.Empty;
+            // Stage 2 sales parity: a delivery-linked invoice edited in
+            // InvoiceWin carries paid_amount / payment_method / header
+            // accounts; the chain post must honor them exactly like the
+            // native InvRepo post instead of debiting the full total to
+            // the receivable control account. Column-guarded so a
+            // pre-023 fixture posts with the historical defaults.
+            decimal paidAmount = 0m;
+            string? paymentMethod = null, partyAccountName = null, goodsAccountName = null;
+            string Col(string name, string fallback) =>
+                PartyLedger.ColumnExists(connection, transaction, _provider, "sales_documents", name)
+                    ? name : fallback;
 
             string approvalState = SalesApprovalState.NotRequired;
-            await using (var header = CreateCommand(connection, transaction, """
-                SELECT company_id, doc_kind, doc_no, doc_date, party_id, warehouse_id, currency_code, grand_total, status, party_code, subtotal, tax_amount, cost_center, exchange_rate, approval_state, COALESCE(tax_program_code, '')
+            await using (var header = CreateCommand(connection, transaction, $"""
+                SELECT company_id, doc_kind, doc_no, doc_date, party_id, warehouse_id, currency_code, grand_total, status, party_code, subtotal, tax_amount, cost_center, exchange_rate, approval_state, COALESCE(tax_program_code, ''),
+                       {Col("paid_amount", "0")}, {Col("payment_method", "NULL")},
+                       {Col("party_account_name", "NULL")}, {Col("goods_account_name", "NULL")}
                 FROM sales_documents
                 WHERE doc_id = @doc AND is_deleted = 0
                 """))
@@ -651,6 +669,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 // currency_rates master, else ACC-5015).
                 exchangeRate = reader.IsDBNull(13) ? 0m : Convert.ToDecimal(reader.GetValue(13), CultureInfo.InvariantCulture);
                 taxProgramCode = reader.IsDBNull(15) ? string.Empty : reader.GetString(15);
+                paidAmount = reader.IsDBNull(16) ? 0m : Convert.ToDecimal(reader.GetValue(16), CultureInfo.InvariantCulture);
+                paymentMethod = reader.IsDBNull(17) ? null : Convert.ToString(reader.GetValue(17), CultureInfo.InvariantCulture);
+                partyAccountName = reader.IsDBNull(18) ? null : Convert.ToString(reader.GetValue(18), CultureInfo.InvariantCulture);
+                goodsAccountName = reader.IsDBNull(19) ? null : Convert.ToString(reader.GetValue(19), CultureInfo.InvariantCulture);
             }
 
             if (status != CommercialDocumentStatus.Draft)
@@ -698,6 +720,53 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 SalesPriceGuard.Validate(connection, transaction, _provider, companyId,
                     docKind, docNo, docId, guardLines,
                     priceOverride is null ? null : priceOverride with { DocKind = docKind, DocNo = docNo, DocId = docId });
+            }
+
+            // Stage 2 sales parity (native InvRepo.BuildGlLines rules):
+            // resolve the customer's settlement account (their configured
+            // gl_account_code, else 1201; SAL-7031 when configured but not
+            // postable), the header settlement account for cash/checks
+            // documents, and the header goods account — all BEFORE any
+            // ledger/GL write, inside this transaction.
+            var customerAccount = GlAccounts.Receivable;
+            var settleAccount = GlAccounts.Cash;
+            var goodsAccount = GlAccounts.SalesRevenue;
+            var settledAmount = 0m;
+            var journalDocNo = string.Empty;
+            if (docKind == CommercialDocKinds.SalesInvoice)
+            {
+                var companyGuid = Guid.Parse(companyId);
+                customerAccount = GlPosting.ResolveCustomerAccount(
+                    connection, transaction, _provider, companyGuid, null, partyId, partyCode);
+                var method = (paymentMethod ?? string.Empty).Trim();
+                var isChecks = string.Equals(method, "Checks", StringComparison.OrdinalIgnoreCase);
+                var isCard = string.Equals(method, "Card", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(method, "K-Net", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(method, "Visa", StringComparison.OrdinalIgnoreCase);
+                var isCredit = string.Equals(method, "Credit", StringComparison.OrdinalIgnoreCase);
+                var usesHeaderSettlement = !isCard && !isCredit;
+                var headerSettleAccount = usesHeaderSettlement
+                    ? GlPosting.ResolveHeaderAccount(connection, transaction, _provider, companyGuid, partyAccountName)
+                    : null;
+                var headerGoodsAccount = GlPosting.ResolveHeaderAccount(
+                    connection, transaction, _provider, companyGuid, goodsAccountName);
+                // Cash and cheque documents carry a chart account in the
+                // party-account field; credit documents carry the party
+                // name instead and are never resolved as an account.
+                if (usesHeaderSettlement && !string.IsNullOrWhiteSpace(partyAccountName) && headerSettleAccount is null)
+                    throw new InvalidOperationException(
+                        $"The party account '{partyAccountName.Trim()}' does not match exactly one postable chart account.");
+                if (!string.IsNullOrWhiteSpace(goodsAccountName) && headerGoodsAccount is null)
+                    throw new InvalidOperationException(
+                        $"The goods account '{goodsAccountName.Trim()}' does not match exactly one postable chart account.");
+                settledAmount = Math.Min(Math.Max(paidAmount, 0m), Math.Max(grandTotal, 0m));
+                if (settledAmount > 0m && usesHeaderSettlement && headerSettleAccount is null)
+                    throw new InvalidOperationException(
+                        "Select a valid cash or bank account from the chart of accounts before posting the paid amount.");
+                settleAccount = isChecks ? headerSettleAccount ?? GlAccounts.Bank
+                    : isCard ? GlAccounts.Bank
+                    : headerSettleAccount ?? GlAccounts.Cash;
+                goodsAccount = headerGoodsAccount ?? GlAccounts.SalesRevenue;
             }
 
             long? deliverySourceOrderId = null;
@@ -878,6 +947,54 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     grandTotal, 0m, currencyCode,
                     $"Sales invoice {docNo} posting",
                     exchangeRate: fx.Rate);
+
+                // Settlement at posting (Stage 2 parity with the native
+                // path): money collected on the document itself is a real
+                // RCV party-ledger credit in this same transaction,
+                // pre-allocated to this invoice, so the party balance and
+                // the open amount fall by exactly the collected amount and
+                // PayRecWin never sees it as an unallocated payment. The
+                // GL cash/bank leg below is driven by the same amount.
+                if (settledAmount > 0m)
+                {
+                    var (payDebit, payCredit) = PartyLedger.SettlementSides("C", settledAmount);
+                    var paymentLedgerId = PartyLedger.WriteEntry(connection, transaction, _provider,
+                        ledgerCompany, "C", partyId.Value,
+                        "RCV", docId, docNo, docDate,
+                        payDebit, payCredit, currencyCode,
+                        "Collected at document posting",
+                        exchangeRate: fx.Rate);
+                    if (PartyLedger.TableExists(connection, transaction, _provider, "payment_allocations"))
+                    {
+                        var hasDocumentCompany = PartyLedger.ColumnExists(
+                            connection, transaction, _provider, "payment_allocations", "document_company_id");
+                        await using var alloc = CreateCommand(connection, transaction, hasDocumentCompany
+                            ? """
+                              INSERT INTO payment_allocations
+                                  (allocation_id, company_id, document_company_id, party_kind, party_id, payment_ledger_id, doc_table, doc_id, doc_no, amount, allocated_by, note)
+                              VALUES
+                                  (@id, @company, @documentCompany, 'C', @party, @payment, 'SALES', @doc, @docNo, @amount, @user, @note)
+                              """
+                            : """
+                              INSERT INTO payment_allocations
+                                  (allocation_id, company_id, party_kind, party_id, payment_ledger_id, doc_table, doc_id, doc_no, amount, allocated_by, note)
+                              VALUES
+                                  (@id, @company, 'C', @party, @payment, 'SALES', @doc, @docNo, @amount, @user, @note)
+                              """);
+                        Add(alloc, "@id", Guid.NewGuid().ToString("D"));
+                        Add(alloc, "@company", ledgerCompany);
+                        if (hasDocumentCompany)
+                            Add(alloc, "@documentCompany", companyId);
+                        Add(alloc, "@party", partyId.Value);
+                        Add(alloc, "@payment", paymentLedgerId);
+                        Add(alloc, "@doc", docId);
+                        Add(alloc, "@docNo", docNo);
+                        Add(alloc, "@amount", settledAmount);
+                        Add(alloc, "@user", userId.Trim());
+                        Add(alloc, "@note", "Collected at document posting");
+                        await alloc.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    }
+                }
             }
 
             // Real GL posting (Step 3, J-2): a posted chain SALES INVOICE
@@ -926,8 +1043,15 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     var glLines = new List<GlLineRequest>();
                     if (grandTotal > 0m)
                     {
-                        glLines.Add(new GlLineRequest(GlAccounts.Receivable, grandTotal, 0m));
-                        glLines.Add(new GlLineRequest(GlAccounts.SalesRevenue, 0m, grandTotal - taxLeg, costCenter));
+                        // Stage 2 parity: the collected part debits the
+                        // settlement (cash/bank/header) account, only the
+                        // unpaid remainder rides on the customer's own
+                        // settlement account, and revenue credits the
+                        // header goods account when one is named.
+                        if (settledAmount > 0m)
+                            glLines.Add(new GlLineRequest(settleAccount, settledAmount, 0m));
+                        glLines.Add(new GlLineRequest(customerAccount, grandTotal - settledAmount, 0m));
+                        glLines.Add(new GlLineRequest(goodsAccount, 0m, grandTotal - taxLeg, costCenter));
                         foreach (var group in taxGroups)
                             glLines.Add(new GlLineRequest(group.Account, 0m, group.Amount));
                     }
@@ -945,6 +1069,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                             docId.ToString(CultureInfo.InvariantCulture), docNo,
                             currencyCode, exchangeRate, glLines),
                         userId);
+                    journalDocNo = glResult.DocumentNumber;
                     await InsertSalesTaxRowsAsync(
                         connection, transaction, taxRows,
                         glResult.DocumentNumber.Length > 0 ? glResult.DocumentNumber : docNo,
@@ -952,8 +1077,17 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 }
             }
 
+            // Stage 2 parity: stamp the real journal number on the
+            // invoice header (journal_doc_no), exactly like the native
+            // post; other chain kinds keep whatever the header carries.
+            var stampJournal = docKind == CommercialDocKinds.SalesInvoice
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "sales_documents", "journal_doc_no");
             await using var update = CreateCommand(connection, transaction,
-                "UPDATE sales_documents SET status = @posted, posted_by = @actor, posted_at = CURRENT_TIMESTAMP, tax_program_code = @taxProgram WHERE doc_id = @doc AND status = @draft AND is_deleted = 0");
+                "UPDATE sales_documents SET status = @posted, posted_by = @actor, posted_at = CURRENT_TIMESTAMP, tax_program_code = @taxProgram"
+                + (stampJournal ? ", journal_doc_no = @journal" : string.Empty)
+                + " WHERE doc_id = @doc AND status = @draft AND is_deleted = 0");
+            if (stampJournal)
+                Add(update, "@journal", journalDocNo);
             Add(update, "@posted", CommercialDocumentStatus.Posted);
             Add(update, "@actor", userId.Trim());
             Add(update, "@taxProgram", taxProgramCode);

@@ -445,18 +445,14 @@ public sealed class ItemProfitWin : RptBase
             new() { Key = "Profit", HeaderTextKey = "Reports.Col.Profit", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "MarginPct", HeaderTextKey = "Reports.Col.MarginPct", Type = RptColType.Percent, Width = 90, Format = "P1" },
         },
-        Filters = new RptFlt[]
-        {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
-        }
+        Filters = SalRptUtil.DateAndSalesFilters()
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.ItemProfitabilityAsync(from, to, ct);
+        var raw = await RptQuery.ItemProfitabilityAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
             ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
@@ -723,6 +719,10 @@ public sealed class SalListWin : RptBase
                     new KeyValuePair<string, string>("Cancelled", "Reports.DocStatusCancelled"),
                 }
             },
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
+            new() { Key = "Rep", LabelTextKey = "Reports.Filter.Rep", Kind = RptFltKind.Rep },
+            new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
+            new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
         }
     };
 
@@ -730,7 +730,7 @@ public sealed class SalListWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.SalesInvoiceListAsync(from, to, ct, filters.GetString("Status"));
+        var raw = await RptQuery.SalesInvoiceListAsync(from, to, filters.GetString("Status"), SalRptUtil.SalFltFrom(filters), ct);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
             ["DocDate"] = r.GetValueOrDefault("DocDate"),

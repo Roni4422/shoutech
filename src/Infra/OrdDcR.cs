@@ -2259,6 +2259,16 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 side == CommercialDocSide.Sales ? "C" : "S", order.PartyId.Value,
                 order.PartyCode, FxRates.ToBase(grandTotal, fx.Rate), "@", cancellationToken).ConfigureAwait(false);
 
+            // Stage 2: resolve the customer's settlement account up
+            // front (their configured gl_account_code, else 1201;
+            // SAL-7031 when configured but not postable) so an invalid
+            // account refuses before stock or ledger writes.
+            var customerAccount = side == CommercialDocSide.Sales
+                ? GlPosting.ResolveCustomerAccount(
+                    connection, transaction, _provider, order.CompanyId, null,
+                    order.PartyId, order.PartyCode)
+                : GlAccounts.Receivable;
+
             // Step 9 (sweep ORD-01 / I-4): the converted invoice is born
             // Posted, so its STOCK effect must happen HERE, in this same
             // transaction — before this fix the conversion wrote the
@@ -2398,7 +2408,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 var glLines = new List<GlLineRequest>();
                 if (side == CommercialDocSide.Sales)
                 {
-                    glLines.Add(new GlLineRequest(GlAccounts.Receivable, grandTotal, 0m));
+                    glLines.Add(new GlLineRequest(customerAccount, grandTotal, 0m));
                     glLines.Add(new GlLineRequest(GlAccounts.SalesRevenue, 0m, grandTotal - taxLeg, order.CostCenter));
                     foreach (var group in chainTaxGroups)
                         glLines.Add(new GlLineRequest(group.Account, 0m, group.Amount));
@@ -2450,6 +2460,18 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         order.CurrencyCode, fx.Rate, glLines),
                     userId);
                 chainJournalNo = glResult.DocumentNumber;
+            }
+
+            // Stage 2 parity: stamp the real journal number on the
+            // converted invoice header, like the native/chain posts.
+            if (side == CommercialDocSide.Sales
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "sales_documents", "journal_doc_no"))
+            {
+                await using var stamp = CreateCommand(connection, transaction,
+                    "UPDATE sales_documents SET journal_doc_no = @journal WHERE doc_id = @doc");
+                Add(stamp, "@journal", chainJournalNo);
+                Add(stamp, "@doc", invoiceId);
+                await stamp.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
             // The prepared register rows go in now, carrying the

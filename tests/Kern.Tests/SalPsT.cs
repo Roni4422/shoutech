@@ -542,7 +542,7 @@ namespace Kern.Tests
                 // active invoice existed; now the next invoice for the
                 // remaining 6 units is created normally (gap G14).
                 var next = await orders.CreateSalesInvoiceFromDeliveryAsync(
-                    deliveryId, new DateOnly(2026, 10, 23), "posting-test");
+                    deliveryId, new DateOnly(2026, 10, 23), "posting-test", _ => true);
                 Assert.True(next.InvoiceId > 0);
                 Assert.NotEqual(partialId, next.InvoiceId);
 
@@ -550,7 +550,7 @@ namespace Kern.Tests
                 // duplicate and is blocked.
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     orders.CreateSalesInvoiceFromDeliveryAsync(
-                        deliveryId, new DateOnly(2026, 10, 23), "posting-test"));
+                        deliveryId, new DateOnly(2026, 10, 23), "posting-test", _ => true));
 
                 // The created draft bills exactly the remaining quantity.
                 var snapshot = await repository.FindSalesByIdAsync(next.InvoiceId);

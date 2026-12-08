@@ -923,6 +923,12 @@
     "message": "'{0}' stoğu satış siparişleri için rezerve edilmiştir ve buradan çıkarılamaz.",
     "hint": "Yalnızca rezerve edilmemiş miktarı çıkarın veya rezerve eden satış siparişine teslim edin."
   },
+  "SAL-7031": {
+    "code": "SAL-7031",
+    "name": "CustomerSettlementAccountInvalid",
+    "message": "Müşterinin ödeme hesabı '{0}' hesap planında kayıt yapılabilir bir hesap değil. Kayıt yapmadan önce müşteri kartındaki hesabı düzeltin.",
+    "hint": "Müşteri kartında kayıt yapılabilir bir hesap belirleyin veya alacak kontrol hesabını kullanmak için temizleyin."
+  },
   "PUR-1001": {
     "code": "PUR-1001",
     "name": "RequisitionNotEditable",

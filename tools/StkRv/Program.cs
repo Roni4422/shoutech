@@ -194,9 +194,9 @@ Check("stock report: free 0, reserved 100, on-hand 100 (no double count)",
     && Convert.ToDecimal(reportRow.GetValueOrDefault("OnHand"), CultureInfo.InvariantCulture) == 100m);
 
 // ------------------------------------------------- partial delivery consumes
-var (dlv1, _) = await service.CreateSalesDeliveryAsync(so1, new DateOnly(2026, 11, 3), Actor,
+var (dlv1, _) = await service.CreateSalesDeliveryAsync(so1, new DateOnly(2026, 11, 3), Actor, _ => true,
     new Dictionary<int, decimal> { [1] = 20m });
-await service.PostSalesDeliveryAsync(dlv1, Actor);
+await service.PostSalesDeliveryAsync(dlv1, Actor, _ => true);
 Check("partial delivery 20 consumes 20 of SO1 hold",
     OnHand(42) == 80m && Reserved(42) == 80m && ResvQty(so1, 1, "reserved_qty") == 40m
     && ResvQty(so1, 1, "consumed_qty") == 20m && ResvStatus(so1, 1) == "PartiallyConsumed",
@@ -210,17 +210,17 @@ Check("DLV reversal restores stock and hold",
     && Scalar($"SELECT COALESCE(SUM(qty),0) FROM stock_reservation_events WHERE source_doc_id={dlv1} AND event_type='Restore'") == 20m);
 
 // ------------------------------------------------- deliver + invoice (no double consume)
-var (dlv2, _) = await service.CreateSalesDeliveryAsync(so1, new DateOnly(2026, 11, 4), Actor,
+var (dlv2, _) = await service.CreateSalesDeliveryAsync(so1, new DateOnly(2026, 11, 4), Actor, _ => true,
     new Dictionary<int, decimal> { [1] = 20m });
-await service.PostSalesDeliveryAsync(dlv2, Actor);
-var (sal1, _) = await service.CreateSalesInvoiceFromDeliveryAsync(dlv2, new DateOnly(2026, 11, 5), Actor);
-await service.PostSalesChainDocumentAsync(sal1, Actor);
+await service.PostSalesDeliveryAsync(dlv2, Actor, _ => true);
+var (sal1, _) = await service.CreateSalesInvoiceFromDeliveryAsync(dlv2, new DateOnly(2026, 11, 5), Actor, _ => true);
+await service.PostSalesChainDocumentAsync(sal1, Actor, _ => true);
 Check("DLV-linked invoice does not consume twice",
     OnHand(42) == 80m && Reserved(42) == 80m && ResvQty(so1, 1, "consumed_qty") == 20m
     && Scalar($"SELECT COUNT(*) FROM stock_reservation_events WHERE source_doc_id={sal1} AND event_type='Consume'") == 0);
 
 // ------------------------------------------------- direct invoice beyond hold refused
-var convertEx = await Capture(() => service.ConvertToInvoiceAsync(CommercialDocSide.Sales, so2, new DateOnly(2026, 11, 6), Actor));
+var convertEx = await Capture(() => service.ConvertToInvoiceAsync(CommercialDocSide.Sales, so2, new DateOnly(2026, 11, 6), Actor, _ => true));
 Check("direct invoice of 50 refused while only 40 held + 0 free (SAL-7030)",
     convertEx is AppError { Code: "SAL-7030" }, convertEx?.GetType().Name ?? "no exception");
 Check("refused conversion rolled back (no invoice, stock untouched)",
@@ -233,7 +233,7 @@ Check("closing SO1 releases its holds (42:40, 43:10, 45:5)",
     Reserved(42) == 40m && Reserved(43) == 0m && Reserved(45) == 0m
     && ResvStatus(so1, 1) == "Released" && ResvQty(so1, 1, "released_qty") == 40m);
 
-var (sal2, _) = await service.ConvertToInvoiceAsync(CommercialDocSide.Sales, so2, new DateOnly(2026, 11, 7), Actor);
+var (sal2, _) = await service.ConvertToInvoiceAsync(CommercialDocSide.Sales, so2, new DateOnly(2026, 11, 7), Actor, _ => true);
 Check("direct invoice consumes hold + free stock (50 issued)",
     OnHand(42) == 30m && Reserved(42) == 0m && ResvQty(so2, 1, "consumed_qty") == 40m
     && ResvStatus(so2, 1) == "Consumed",
