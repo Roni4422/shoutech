@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "a59f2878c5cd2a78e877475e42f419a655ca1c44",
+  "generated_from_commit": "0b9fe7948238f4f53892808b02a838483a723247",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 475,
+    "csharp_files": 476,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 562127,
+    "resolved_symbol_nodes": 561837,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -486,7 +486,10 @@
     ],
     "app/SvcApp/GridSearchBehavior.cs": [
       "app/LocRes/Loc.cs",
-      "app/SvcApp/LookupSearch.cs"
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/LookupSearch.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/GridSortBehavior.cs": [
       "app/SvcApp/AppHost.cs",
@@ -711,6 +714,7 @@
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/WinAct.cs",
       "app/UsrPref.cs",
+      "app/Views/AbtWin.cs",
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
       "app/Views/AppState.cs",
@@ -992,6 +996,7 @@
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/Win11Chrome.cs",
+      "app/SvcApp/WinAct.cs",
       "app/UsrPref.cs",
       "app/Views/F2WinUi.cs",
       "src/Dom/ErrorCodes.cs"
@@ -1012,6 +1017,7 @@
     "app/SvcApp/Win11Chrome.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Localization.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/WinAct.cs": [
@@ -1056,6 +1062,10 @@
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/WarnRules.cs"
+    ],
+    "app/Views/AbtWin.cs": [
+      "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs"
     ],
     "app/Views/AccCard.xaml.cs": [
       "app/LocRes/Loc.cs",
@@ -1623,12 +1633,9 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
-      "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Localization.cs",
-      "app/SvcApp/RptNav.cs",
       "app/SvcApp/WinPref.cs",
-      "app/Views/AppState.cs",
-      "src/Dom/ErrorCodes.cs"
+      "app/Views/AppState.cs"
     ],
     "app/Views/DatWin.xaml.cs": [
       "app/SvcApp/AppHost.cs",
@@ -1733,7 +1740,6 @@
     "app/Views/HelpWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
-      "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs"
     ],
@@ -2756,6 +2762,7 @@
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/VisuId.cs",
       "app/UsrPref.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/F2WinUi.cs",
@@ -5275,6 +5282,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -5748,6 +5756,7 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -5808,7 +5817,6 @@
       "app/Views/CstCard.cs",
       "app/Views/CurCard.cs",
       "app/Views/CusRpW.cs",
-      "app/Views/DashVw.xaml.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/F2WinUi.cs",
@@ -6070,6 +6078,7 @@
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/VisuId.cs",
+      "app/SvcApp/Win11Chrome.cs",
       "app/SvcApp/XptServ.cs",
       "app/UsrPref.cs",
       "app/Views/BaseWin.cs",
@@ -6366,7 +6375,6 @@
       "app/SvcApp/RibbonNav.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/CoaWin.xaml.cs",
-      "app/Views/DashVw.xaml.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/ToolsWin.cs"
@@ -6569,7 +6577,6 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/GrpMgW.cs",
-      "app/Views/HelpWin.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/InsW.cs",
       "app/Views/InvoiceWin.cs",
@@ -6605,6 +6612,7 @@
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/UnlW.cs",
       "app/Views/VendorPgWin.cs",
@@ -6627,6 +6635,7 @@
       "app/Common.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
+      "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ChqWin.cs",
       "app/Views/CloAcW.cs",
@@ -6751,6 +6760,9 @@
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UsrPfT.cs"
+    ],
+    "app/Views/AbtWin.cs": [
+      "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/AccCard.xaml.cs": [
       "app/Views/AccCard.xaml",
@@ -6887,6 +6899,7 @@
       "app/SvcApp/RptNav.cs"
     ],
     "app/Views/BaseWin.cs": [
+      "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
@@ -7181,6 +7194,7 @@
     "app/Views/F2WinUi.cs": [
       "app/SvcApp/Localization.cs",
       "app/SvcApp/VisuId.cs",
+      "app/Views/AbtWin.cs",
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
       "app/Views/AssetWin.cs",
@@ -8737,6 +8751,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
@@ -8801,7 +8816,6 @@
       "app/Views/CstCard.cs",
       "app/Views/CurCard.cs",
       "app/Views/CusRpW.cs",
-      "app/Views/DashVw.xaml.cs",
       "app/Views/DatWin.xaml.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/F2WinUi.cs",
@@ -9673,7 +9687,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1300,
+    "resource_key_links": 1260,
     "source_path_links": 0
   },
   "native_metrics": {
