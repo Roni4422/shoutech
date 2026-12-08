@@ -320,7 +320,7 @@
     <System:Double x:Key="MultilineFieldHeight">36</System:Double>
     <Thickness x:Key="MarginFormLabel">0,0,0,2</Thickness>
     <Thickness x:Key="MarginFormField">0,0,0,2</Thickness>
-    <System:Double x:Key="WindowChromeButtonHeight">36</System:Double>
+    <System:Double x:Key="WindowChromeButtonHeight">48</System:Double>
     <System:Double x:Key="WindowChromeButtonFontSize">24</System:Double>
     <System:Double x:Key="IconButtonFontSize">14</System:Double>
     <System:Double x:Key="TableHeaderHeight">22</System:Double>
@@ -353,12 +353,12 @@
          ========================================================= -->
 
     <!-- These are Double because the target properties require Double. -->
-    <System:Double x:Key="ChromeHeight">36</System:Double>
-    <System:Double x:Key="ChromeButtonWidth">48</System:Double>
+    <System:Double x:Key="ChromeHeight">48</System:Double>
+    <System:Double x:Key="ChromeButtonWidth">60</System:Double>
 
     <!-- These are GridLength because Grid definitions require GridLength. -->
-    <GridLength x:Key="ChromeRowHeight">36</GridLength>
-    <GridLength x:Key="ChromeButtonColumnWidth">48</GridLength>
+    <GridLength x:Key="ChromeRowHeight">48</GridLength>
+    <GridLength x:Key="ChromeButtonColumnWidth">60</GridLength>
 
     <Thickness x:Key="ChromeResizeBorderThickness">6</Thickness>
     <CornerRadius x:Key="ChromeCornerRadius">8</CornerRadius>
