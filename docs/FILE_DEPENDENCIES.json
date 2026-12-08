@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9f4520bbdf29687120a849c73cafdfea014cbbda",
+  "generated_from_commit": "2405b86cdbb5846031538fd1464a7e2473f6e48f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 336117,
-      "lines": 6081,
-      "sha256": "f59f7da641a99bf7a32868da926e3673cf0084a5c1efc56f038be8dd84951f8f",
-      "git_blob": "55eca23e001bdda194af9c861107a9acebb3142a",
+      "bytes": 336168,
+      "lines": 6082,
+      "sha256": "01be6c9a16e730f099d1d950e7111095c1fe7fcb3960d644e34eb95893d218ea",
+      "git_blob": "7083ca7f2620be0b602a89d1f65fa874c3b4fade",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 252153,
-      "lines": 5951,
-      "sha256": "cbdda6ca73bb97b5bab33de0aea76fd692d8a04244351eaf0d3212419a8d6e80",
-      "git_blob": "86310e8c270d1bba96c4f32e15174bb09922f153",
+      "bytes": 252192,
+      "lines": 5952,
+      "sha256": "1ca1a8184c1cb18ecd1e1b088106268de19fc8f840ba20a6fb3404c9bf1eb28c",
+      "git_blob": "3950bc0d846124df1feec6913ddc98b8704a12be",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 274789,
-      "lines": 5881,
-      "sha256": "6e9b6c3e674fe6f78372a653837349d33b06258d104ae3d1d6b8a29047a2de52",
-      "git_blob": "3c36f02cd20fd16d0a656dcc9e0b31f328aa7a26",
+      "bytes": 274834,
+      "lines": 5882,
+      "sha256": "e93f29479102465dc42c23db3f228f52c1db74e5075689f93b208a1a6ff006d4",
+      "git_blob": "dd0d6be9d0916b58cb59222d4d66fdb81a61228d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 258930,
-      "lines": 5881,
-      "sha256": "3eaa958e56d451c3ac95b5e192f9f52033c0a3ef904912450cb8f9efd5d7c978",
-      "git_blob": "b060c2f69dbdcb6b56ff259bfa798fcd256c48b5",
+      "bytes": 258984,
+      "lines": 5882,
+      "sha256": "1ce813a8dfe44b9499ec43db14d0c0d9c2af9a26efaf08ef3d9fa09db63f4264",
+      "git_blob": "bd681ca47d62761d6ecb67d7431a4388e0302339",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2735,10 +2735,10 @@
     },
     {
       "path": "app/Views/PurRqW.cs",
-      "bytes": 21845,
+      "bytes": 22475,
       "lines": 166,
-      "sha256": "a3115c4b8dc7413260791af6495636776518f09c4f539ee698aa59e78bc71619",
-      "git_blob": "e7cbc5d75b9f0427773be589b845608c030e652f",
+      "sha256": "ddbb4a958d38e2fdf3907850862bd3b22d7c3c5cd6587677da314dad94a95446",
+      "git_blob": "bb4f15c025fbbd5b9286875dfc9574d504a1a59f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Internal purchase request editor, sequential approvals, budget-checked submission, cancel/close lifecycle, and conversion to a linked purchase-order or request-for-quotation draft."
@@ -3905,10 +3905,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 655153,
-      "lines": 15313,
-      "sha256": "67de721f944d1f8dfeda1da7c27c84227487f2349741767aa7c2f8b3f480bc29",
-      "git_blob": "8ad7a0f971d02adee97509f3a87d8ccc7b6a89b3",
+      "bytes": 655242,
+      "lines": 15315,
+      "sha256": "af3f45a639931172e001c7ef1a43d2e3fc11ef38fda59793fdeab4208a39cb19",
+      "git_blob": "e9d59fd0e1a7d9c0e97b40ebff6eba4088da9857",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3917,18 +3917,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "f238f00e88c4ba79af55a27d283884c8084957a73acb072b1deede87d79a9e80",
-      "git_blob": "d120b6126840bbbdd67fe58c881a122a4151b591",
+      "sha256": "522f4ee5000f4dfb146071de4b0315abe43d8a103896979b2996c9573b38f152",
+      "git_blob": "5114f76e5e62f9015e430af6756302dc34636e37",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 226652,
+      "bytes": 226658,
       "lines": 888,
-      "sha256": "2d5349ba2a84a43f264c6be8af8185b3d3d9724a7524995c1de69b2dc07bf48d",
-      "git_blob": "3c53398d2826e126df26fe60a66159fe732c3459",
+      "sha256": "7cffb92ce36e815fda0b68198477642e4172ffa14469937987ca864a3d42b508",
+      "git_blob": "04810132674238e60af25c6c79560f6121a6eeb5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3937,8 +3937,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 371491,
       "lines": 12092,
-      "sha256": "3d34c21f6860513e3077e06ad8bdc1404bd9553dc78cc35c8aa4134139f4a931",
-      "git_blob": "136d1e8f6bf2d5e3196dcbc105b181f0bc472fb2",
+      "sha256": "6a41f24f879eceea0ddf64fa9af59f27b16d2d94a32ef54ff247d75e2bd8c429",
+      "git_blob": "da6678020777140fbf8d473e4b31bb19fc641b18",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4262,6 +4262,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Purchase Cycle Completion — ERPNext Parity (Procure-to-Pay)"
+    },
+    {
+      "path": "docs/PURCHASE_STAGE1_2026-12-08.md",
+      "bytes": 5416,
+      "lines": 63,
+      "sha256": "30a3c45837b974f86a5ae08eb9d44bbb3461c8bf72089a55fabae7edf85b0226",
+      "git_blob": "f3a99418fb58f8e31f9b69b78e194a9320b3d635",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Stage 1 — Purchase cycle review + develop (2026-12-08)"
     },
     {
       "path": "docs/PURCHASE_TO_PAY_CYCLE.md",
@@ -5185,10 +5195,10 @@
     },
     {
       "path": "src/App/SvcApp/DocAttSvc.cs",
-      "bytes": 40961,
-      "lines": 632,
-      "sha256": "d8283f37500cdfef13c800697d2653c6d536523dc3a5f6fdc2d7b6ed9111eac2",
-      "git_blob": "0003a8aa7bc144a9ea77ca1d2a83f32c9b9c21d1",
+      "bytes": 45000,
+      "lines": 693,
+      "sha256": "b7001695ef277fe7c0a6901791b06a914d53776d4cd6e2a68c41e7190b93795b",
+      "git_blob": "392efd36d601b72b4d17bb6b715ac49ce4c0c7df",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Secure company-scoped document attachments. File bytes are stored outside the database; only metadata and hashes are persisted. Migration 098 generalized the 086 purchase store: the same service now serves purchase documents (PURDOC), sales"
@@ -5695,10 +5705,10 @@
     },
     {
       "path": "src/Dom/Entty/PurReqWf.cs",
-      "bytes": 2498,
-      "lines": 48,
-      "sha256": "009624d7e40df8ec46537fc7320cdfc15066aa83631eaabf2ed60f7b6646f0ec",
-      "git_blob": "2914900c8accdad619d446b8c848b7db9f952915",
+      "bytes": 2890,
+      "lines": 53,
+      "sha256": "1718d595616f93838de84956a7f8cf2eef21a14d85574597daf191ce0da1c9ed",
+      "git_blob": "8e4f56a3bca42e1bcdd41da4c771e62dd6bc380c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Requisition purpose (migration 107, R5), modelled on the ERPNext Material Request types ShouTech supports. Stored as text on the document header; only Purchase converts to RFQ/PO in this build."
@@ -5775,10 +5785,10 @@
     },
     {
       "path": "src/Dom/Intfc/ICommDocRepo.cs",
-      "bytes": 22797,
-      "lines": 341,
-      "sha256": "6b00071a981c47a3fde9aa0f3b2e0592b91ed23d1a66b4b37275466a6712b630",
-      "git_blob": "e7d7057e24629c9e496db90802c86ffc65149217",
+      "bytes": 22934,
+      "lines": 342,
+      "sha256": "b073731d2b63f22e57eda386dd0b9de1b3cd7464965c9e10d8f508c67dbc8a53",
+      "git_blob": "78b910c180652f891731b426d29750f5c20e2896",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Persistence for commercial sales documents (sales_documents / sales_document_lines) and the cross-document chain links stored in document_links."
@@ -6225,10 +6235,10 @@
     },
     {
       "path": "src/Infra/PurReqWfRepo.cs",
-      "bytes": 30503,
-      "lines": 342,
-      "sha256": "874fbef71b449136dbcc966ea6178efca8b1896fd736ee1b53314104edfd2d9a",
-      "git_blob": "ff0a962a019f07237d460dda853055ca3dc5c1f1",
+      "bytes": 30971,
+      "lines": 355,
+      "sha256": "d377834de7f598ccd598a80437efb96e85b28cd70e531397ec42431b77a8c347",
+      "git_blob": "362ce058e251886edef834280e2c3963ebfc87ea",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral sequential approval persistence with company isolation and append-only decision events."
@@ -6865,10 +6875,10 @@
     },
     {
       "path": "tests/Kern.Tests/PurRqT.cs",
-      "bytes": 30215,
-      "lines": 577,
-      "sha256": "255bd41e0badd7dd7ffcbc2f59120e3565c5e55dda1b0fa98e71a21c4e0387ca",
-      "git_blob": "5f68ec03e60af7c54d46233270d4b9a417b97707",
+      "bytes": 32705,
+      "lines": 620,
+      "sha256": "57c5fb381884b97fefc176792fe964e6702098007556654098584a349b7b9383",
+      "git_blob": "09aa7d06f4658c2f4c07949d0d3ae917c0fc4b2c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Purchase requisition completion (P2P workstream A1, migration 107, docs/PURCHASE_CYCLE_COMPLETION.md R1-R6), against real migrated SQLite databases: * R1: a Stop budget on the Purchases account blocks submit with ACC-5018 and records a Bloc"
