@@ -27,7 +27,7 @@
                                 ResizeBorderThickness="0"
                                 GlassFrameThickness="0"
                                 CornerRadius="{DynamicResource Win11WindowCornerRadius}"
-                                UseAeroCaptionButtons="False"/>
+                                UseAeroCaptionButtons="True"/>
 
             <!-- Window chrome buttons: minimize / maximize -->
             <Style x:Key="WindowChromeButtonStyle" TargetType="Button">

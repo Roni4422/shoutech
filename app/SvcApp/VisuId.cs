@@ -1004,7 +1004,7 @@ namespace ShouTech.App.Services
 
             if (existingChrome != null)
             {
-                existingChrome.UseAeroCaptionButtons = false;
+                existingChrome.UseAeroCaptionButtons = true;
                 return;
             }
 
@@ -1036,7 +1036,7 @@ namespace ShouTech.App.Services
                 GlassFrameThickness =
                     new Thickness(0),
 
-                UseAeroCaptionButtons = false
+                UseAeroCaptionButtons = true
             };
 
             WindowChrome.SetWindowChrome(

@@ -2614,7 +2614,7 @@
                     ResizeBorderThickness="{DynamicResource ChromeResizeBorderThickness}"
                     CornerRadius="{DynamicResource ChromeCornerRadius}"
                     GlassFrameThickness="0"
-                    UseAeroCaptionButtons="False"/>
+                    UseAeroCaptionButtons="True"/>
 
             </Setter.Value>
 
@@ -2659,7 +2659,7 @@
 
                                 <Grid
                                     x:Name="PART_TitleBarChrome"
-                                    FlowDirection="LeftToRight">
+                                    FlowDirection="{DynamicResource AppFlowDirection}">
 
                                     <Grid.ColumnDefinitions>
 
@@ -2706,7 +2706,7 @@
                                     <!-- Minimize -->
 
                                     <Button
-                                        x:Name="MinimizeButton"
+                                        x:Name="MinimizeButton" Visibility="Collapsed"
                                         Grid.Column="1"
                                         shell:WindowChrome.IsHitTestVisibleInChrome="True"
                                         Command="{x:Static wpf:SystemCommands.MinimizeWindowCommand}"
@@ -2730,7 +2730,7 @@
                                         Grid.Column="2">
 
                                         <Button
-                                            x:Name="MaximizeButton"
+                                            x:Name="MaximizeButton" Visibility="Collapsed"
                                             shell:WindowChrome.IsHitTestVisibleInChrome="True"
                                             Command="{x:Static wpf:SystemCommands.MaximizeWindowCommand}"
                                             CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
@@ -2774,6 +2774,7 @@
 
                                     <Button
                                         Grid.Column="3"
+                                        Visibility="Collapsed"
                                         shell:WindowChrome.IsHitTestVisibleInChrome="True"
                                         Command="{x:Static wpf:SystemCommands.CloseWindowCommand}"
                                         CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"

@@ -22,6 +22,9 @@
         Foreground="{DynamicResource TextBrush}"
         FlowDirection="{DynamicResource AppFlowDirection}"
         StateChanged="OnWindowStateChanged">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="8" UseAeroCaptionButtons="True"/>
+    </shell:WindowChrome.WindowChrome>
 
 
 
@@ -112,7 +115,7 @@
                     Padding="0">
                 <Grid x:Name="WindowChromeBar"
                       Height="36"
-                      FlowDirection="LeftToRight"
+                      FlowDirection="{DynamicResource AppFlowDirection}"
                       HorizontalAlignment="Stretch"
                       Background="{DynamicResource ChromeBackgroundBrush}"
                       shell:WindowChrome.IsHitTestVisibleInChrome="True"
@@ -132,6 +135,7 @@
                                Style="{DynamicResource VisuChromeTitleStyle}"/>
 
                     <StackPanel Grid.Column="1"
+                                Visibility="Collapsed"
                                 Orientation="Horizontal"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Stretch"
