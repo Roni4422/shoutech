@@ -161,7 +161,7 @@ public sealed class OperationsRepository : IOperationsRepository
             INNER JOIN journal_entries j ON CAST(j.journal_entry_id AS TEXT) = CAST(l.journal_entry_id AS TEXT)
             LEFT JOIN bank_reconciliation_marks m
               ON m.company_id = @company AND m.journal_line_key = CAST(l.journal_entry_line_id AS TEXT)
-            WHERE CAST(j.company_id AS TEXT) = @companyGuid AND j.status = 1 AND CAST(l.account_id AS TEXT) IN ({inList})
+            WHERE CAST(j.company_id AS TEXT) = @companyGuid AND j.status IN (1, 2) AND CAST(l.account_id AS TEXT) IN ({inList})
             ORDER BY j.entry_date, l.line_number
             """;
         // No row cap (BNK-03: the old LIMIT 1000 silently truncated the
@@ -1070,7 +1070,7 @@ public sealed class OperationsRepository : IOperationsRepository
 
     /// <summary>
     /// Trial-balance integrity audit (B5, read-only): posted entries
-    /// (status = 1) must balance per fiscal period and individually;
+    /// (status 1 Posted + 2 Reversed original) must balance per fiscal period and individually;
     /// journal lines must never be orphaned; a posted entry must carry
     /// lines. journal_entries is Guid-keyed (059 unification) while
     /// callers pass the company code — the dual condition matches the
@@ -1102,7 +1102,7 @@ public sealed class OperationsRepository : IOperationsRepository
             FROM journal_entries e
             {periodJoin}
             LEFT JOIN journal_entry_lines l ON l.journal_entry_id = e.journal_entry_id
-            WHERE {companyCond} AND e.status = 1
+            WHERE {companyCond} AND e.status IN (1, 2)
             GROUP BY period, pstatus
             ORDER BY period
             """))
@@ -1132,7 +1132,7 @@ public sealed class OperationsRepository : IOperationsRepository
                    COALESCE(SUM(l.debit), 0) AS dr, COALESCE(SUM(l.credit), 0) AS cr
             FROM journal_entries e
             JOIN journal_entry_lines l ON l.journal_entry_id = e.journal_entry_id
-            WHERE {companyCond} AND e.status = 1
+            WHERE {companyCond} AND e.status IN (1, 2)
             GROUP BY e.journal_entry_id, e.entry_date
             HAVING ABS(COALESCE(SUM(l.debit), 0) - COALESCE(SUM(l.credit), 0)) > 0.004
             ORDER BY e.entry_date, e.journal_entry_id
@@ -1169,7 +1169,7 @@ public sealed class OperationsRepository : IOperationsRepository
         // Posted entries carrying no lines at all.
         await using (var cmd = CreateCommand(connection, null, $"""
             SELECT COUNT(*) FROM journal_entries e
-            WHERE {companyCond} AND e.status = 1
+            WHERE {companyCond} AND e.status IN (1, 2)
               AND NOT EXISTS (SELECT 1 FROM journal_entry_lines l WHERE l.journal_entry_id = e.journal_entry_id)
             """))
         {

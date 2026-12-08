@@ -337,7 +337,7 @@ public sealed class AccountingStructureRepository
             // Require revenue and expense balances to be cleared by a posted closing entry before locking the year.
             var zeroPredicate = _provider == "PostgreSQL" ? "a.is_active=true AND a.is_deleted=false" : "a.is_active=1 AND a.is_deleted=0";
             await using (var pnl = CreateCommand(connection, transaction,
-                $"SELECT COUNT(*) FROM (SELECT a.account_id, SUM(l.debit-l.credit) AS balance FROM fiscal_years fy JOIN journal_entries e ON e.company_id=fy.company_id AND e.entry_date BETWEEN fy.start_date AND fy.end_date AND e.status=1 JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id AND a.company_id=e.company_id WHERE fy.fiscal_year_id=@year AND {zeroPredicate} AND a.account_type IN ('REVENUE','EXPENSE') GROUP BY a.account_id HAVING ABS(SUM(l.debit-l.credit)) > 0.0001) unclosed"))
+                $"SELECT COUNT(*) FROM (SELECT a.account_id, SUM(l.debit-l.credit) AS balance FROM fiscal_years fy JOIN journal_entries e ON e.company_id=fy.company_id AND e.entry_date BETWEEN fy.start_date AND fy.end_date AND e.status IN (1,2) JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id AND a.company_id=e.company_id WHERE fy.fiscal_year_id=@year AND {zeroPredicate} AND a.account_type IN ('REVENUE','EXPENSE') GROUP BY a.account_id HAVING ABS(SUM(l.debit-l.credit)) > 0.0001) unclosed"))
             {
                 Add(pnl, "@year", fiscalYearId);
                 if (Convert.ToInt64(await pnl.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)

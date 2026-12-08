@@ -544,11 +544,11 @@ public static class InfoSvc
         // Posted-entry sums — the same convention CoaWin displays.
         var sums = Query(connection,
             """
-            SELECT COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0),
+            SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0),
                    COUNT(*), MAX(j.entry_date)
             FROM journal_entry_lines l
             JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-            WHERE j.company_id = @company AND j.status = 1 AND l.account_id = @account;
+            WHERE j.company_id = @company AND j.status IN (1, 2) AND l.account_id = @account;
             """,
             ("@company", companyGuid), ("@account", accountId));
         var debit = Dec(sums[0][0]);

@@ -260,7 +260,7 @@ public static class RptQuery
              AND j.company_id = a.company_id
             WHERE co.company_code = $company
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND j.status = 1
+              AND j.status IN (1, 2)
               AND j.entry_date >= $from
               AND j.entry_date < $to
               AND a.account_type IN ('REVENUE', 'EXPENSE')
@@ -302,7 +302,7 @@ public static class RptQuery
                              INNER JOIN companies cx ON cx.company_id = jx.company_id
                              WHERE cx.company_code = $company AND ax.account_code = $account
                                AND ($currency = '' OR COALESCE(jx.currency_code, 'SAR') = $currency)
-                               AND jx.status = 1 AND jx.entry_date < $from), 0) AS Opening
+                               AND jx.status IN (1, 2) AND jx.entry_date < $from), 0) AS Opening
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
@@ -312,7 +312,7 @@ public static class RptQuery
               AND ($currency = '' OR COALESCE(j.currency_code, 'SAR') = $currency)
               AND j.entry_date >= $from
               AND j.entry_date < $to
-              AND j.status = 1
+              AND j.status IN (1, 2)
             ORDER BY j.entry_date, j.journal_entry_id, l.line_number;
             """;
         return await QueryAsync(sql, ct,
@@ -2173,7 +2173,7 @@ public static class RptQuery
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1
+            WHERE co.company_code = $company AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY COALESCE(NULLIF(l.cost_center, ''), '-')
             ORDER BY CostCenter;
@@ -2196,7 +2196,7 @@ public static class RptQuery
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY a.account_code, a.name_ar, COALESCE(NULLIF(l.cost_center, ''), '-')
             ORDER BY CostCenter, AccountCode;
@@ -2223,7 +2223,7 @@ public static class RptQuery
                 SELECT journal_entry_id, SUM(COALESCE(base_debit, debit)) AS TotalDebit
                 FROM journal_entry_lines GROUP BY journal_entry_id
             ) t ON t.journal_entry_id = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status = 1
+            WHERE co.company_code = $company AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY COALESCE(j.currency_code, 'SAR'), substr(CAST(j.entry_date AS TEXT), 1, 7)
             ORDER BY Currency, Month;
@@ -2253,7 +2253,7 @@ public static class RptQuery
             FROM journal_entries j
             INNER JOIN companies co ON co.company_id = j.company_id
             INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status = 1
+            WHERE co.company_code = $company AND j.status IN (1, 2)
               AND COALESCE(j.exchange_rate, 1) <> 1
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY j.journal_entry_id, j.entry_date, j.document_number, j.currency_code, j.exchange_rate
@@ -2304,7 +2304,7 @@ public static class RptQuery
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY a.account_code, a.name_ar, substr(CAST(j.entry_date AS TEXT), 1, 7)
             ORDER BY AccountCode, Month;
@@ -2380,7 +2380,7 @@ public static class RptQuery
                         ORDER BY lx.line_number LIMIT 1) AS Code
                 FROM journal_entry_lines l2 GROUP BY l2.journal_entry_id
             ) cp ON cp.EntryId = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND {CashAccountSql}
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY Section
@@ -2399,7 +2399,7 @@ public static class RptQuery
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND {CashAccountSql}
               AND j.entry_date <= $asof;
             """);
@@ -2424,7 +2424,7 @@ public static class RptQuery
                 SELECT l.account_id AS aid, COALESCE(l.base_debit, l.debit) AS debit, COALESCE(l.base_credit, l.credit) AS credit, j.entry_date AS entry_date
                 FROM journal_entry_lines l
                 INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-                WHERE j.status = 1
+                WHERE j.status IN (1, 2)
             ) m ON m.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name
@@ -2475,7 +2475,7 @@ public static class RptQuery
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND ((j.entry_date >= $f1 AND j.entry_date <= $t1) OR (j.entry_date >= $f2 AND j.entry_date <= $t2))
             GROUP BY a.account_code, a.name_ar
             ORDER BY AccountCode;
@@ -2503,7 +2503,7 @@ public static class RptQuery
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {CashAccountSql}
-              AND j.status = 1
+              AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY j.journal_entry_id, j.entry_date, j.document_number, j.description, j.reference_number, j.status
             ORDER BY j.entry_date DESC, j.journal_entry_id DESC;
@@ -3226,7 +3226,7 @@ public static class RptQuery
                 SELECT l.account_id AS aid, COALESCE(l.base_debit, l.debit) AS debit, COALESCE(l.base_credit, l.credit) AS credit
                 FROM journal_entry_lines l
                 INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-                WHERE j.status = 1
+                WHERE j.status IN (1, 2)
             ) l ON l.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             GROUP BY a.account_code, a.name_ar
@@ -3251,7 +3251,7 @@ public static class RptQuery
                 SELECT l.account_id AS aid, COALESCE(l.base_debit, l.debit) AS debit, COALESCE(l.base_credit, l.credit) AS credit
                 FROM journal_entry_lines l
                 INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-                WHERE j.status = 1
+                WHERE j.status IN (1, 2)
             ) l ON l.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {BankAccountSql}
             GROUP BY a.account_code, a.name_ar
