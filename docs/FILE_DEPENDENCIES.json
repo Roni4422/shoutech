@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a3c3a9073a115ff63e6958aefa5fc0f386955285",
+  "generated_from_commit": "b5312f1a0cf2364b51b33d2fcc9689aaba2f2749",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -965,10 +965,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 162282,
-      "lines": 3339,
-      "sha256": "825b20d6165915286e5bd4f8a5e04eb856911d1627fc546ee5fcedcb958d3c8a",
-      "git_blob": "4b3297f4d32783c89316ad36431355b898102cc8",
+      "bytes": 162398,
+      "lines": 3342,
+      "sha256": "f0e772882a3660ee74bf81afd2bb2337e8aa7e04790655afa629bbe861caafd6",
+      "git_blob": "e8fb97ab9ffc8f5fd4b3fd5f4c3795a13e221f48",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1325,10 +1325,10 @@
     },
     {
       "path": "app/SvcApp/TaxSvc.cs",
-      "bytes": 92889,
+      "bytes": 92892,
       "lines": 1617,
-      "sha256": "f46860ef3671271b0b741aa9a6f29038bf3173c78d8be8480559abcf0e1eb3ca",
-      "git_blob": "d9fbac20921a9cb1a2dd8b11becdf8b8dfdeeb28",
+      "sha256": "e18ca36e8b19484def9eaebe9e569799cd4c4efc1cb00a913f39cd6b0f40a779",
+      "git_blob": "89c89c15efbff0ace722fe60d0150c420e220fc0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves tax settings and effective-dated rules for the active company."
@@ -3275,10 +3275,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 111346,
-      "lines": 2432,
-      "sha256": "13fd46f27536d54f5508f869184f61e6ecad7291ccfe175f4385b7759471ddc1",
-      "git_blob": "3ee9ea02aa89a636e9057a7e102fb50ded6e7197",
+      "bytes": 112044,
+      "lines": 2448,
+      "sha256": "3f2ad8e1456643ec5e9f1130d11a4909b17af7334963659ede3ebece82403ec7",
+      "git_blob": "6b5f6922df0d44879a6d47063dc03bc51fd62af8",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3345,10 +3345,10 @@
     },
     {
       "path": "dba/mig/postgresql/pur.sql",
-      "bytes": 47006,
-      "lines": 658,
-      "sha256": "c43777d54a56f2e649dffb6014e8fd02d479ac568e3659bf886a894f63368aa5",
-      "git_blob": "cba309786da752a92581d255240fc2033339d97b",
+      "bytes": 47967,
+      "lines": 669,
+      "sha256": "ed6c0022b43ed21b67c2b877826a34c801f0c898859eac4ba5e6257190a4eac9",
+      "git_blob": "eff69411677aa37d8818b221827101e406d0fa13",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3445,10 +3445,10 @@
     },
     {
       "path": "dba/mig/sqlite/pur.sql",
-      "bytes": 53487,
-      "lines": 815,
-      "sha256": "1a2dbb28522a6dd31b161c60d5dd5f1f82ca6301a760f59c9ca094f54e05a596",
-      "git_blob": "c08848a88c89ba76921091a6b2eefbb258c57810",
+      "bytes": 54448,
+      "lines": 826,
+      "sha256": "97b9e89571d44a8840cd95da3bb02ee9384584e1940b697d3ff52d5d8e82b40e",
+      "git_blob": "29fa3ca4cbca9c8d6622203a46c990eae2f923cb",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3965,10 +3965,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 672235,
-      "lines": 15711,
-      "sha256": "532fce637dfa6a35379e5986f79dfb524f533281bcd76dd988470cfcfcc3ae41",
-      "git_blob": "2503fc009d65990f976f34e04ce7755c5dc58f4f",
+      "bytes": 673263,
+      "lines": 15737,
+      "sha256": "df1cb7ef002394ff226b92b266b7eec3c1f54c87d03a59a12b3b89e769eb0961",
+      "git_blob": "17e4d180cf14ac5845b4ffcb5b6723cd264899bd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3977,18 +3977,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "d690a78a19ada10e873353bed42b14d4b3dec722470d876f8aa441ff931edff0",
-      "git_blob": "88f4f306e334f95d7cd556e126f1c2c7131a1908",
+      "sha256": "125c8868416c5403dae187a4abe50e34225c50e0757d83329d08655915e194f5",
+      "git_blob": "15a9dc07e965b226b838968b3b8f76e36fb3aec1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 232114,
-      "lines": 909,
-      "sha256": "428b95ff846ffab4049f1b0d7069ab950c93f55bd10866aafaef96efe087e1e7",
-      "git_blob": "730238e5cb8d9140f994e1064225917b9ca3b13d",
+      "bytes": 232343,
+      "lines": 910,
+      "sha256": "4f4952995cd562ed9892b9de98786999093deaa29b30a1d8bda04b3eec577bf9",
+      "git_blob": "6d244b3c3ed08046201d82e4d8a33268c401c93d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3997,8 +3997,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 375926,
       "lines": 12233,
-      "sha256": "fb20ce51c62ba78b2b3ff97b1f7011e53ec76bb6f35a6652c9ead00975f8d0b1",
-      "git_blob": "80866df1bfc63ead90340e326bda7e2b3ae60ef1",
+      "sha256": "5fe19b3376aa0c562a22d0f065c0d4ed59762fd0d590f622bf5337bddbaa5084",
+      "git_blob": "3faa6f6cab08c84b8490191c242231669536c29c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6295,10 +6295,10 @@
     },
     {
       "path": "src/Infra/MstCdR.cs",
-      "bytes": 138618,
-      "lines": 2236,
-      "sha256": "5f4e4c33fec36d8ae6f6ca4b2414ef2003351bcf1d9799e7745a8a9f07a13e98",
-      "git_blob": "22c635913093f00e1d68cd7d9c493d7d91b38c6c",
+      "bytes": 139305,
+      "lines": 2248,
+      "sha256": "2d005d67138f4cad7619b8b209d421798d7b2b78a3647681c289fc0277b74acc",
+      "git_blob": "0077a1d19ed00fdb92d6d02f77650ea46b6ee973",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral MasterCard persistence (SQLite + PostgreSQL), following the ProjectRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, and single-transaction writes with an in-transaction uniquene"
@@ -6895,10 +6895,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 22374,
+      "bytes": 22382,
       "lines": 513,
-      "sha256": "6c2ebbea98f4620c651ad96533de06855f0d2020ec82eeb98df684a3f8dd09c8",
-      "git_blob": "f03c082d4efd9dfc6459b64284e798fa3c53de38",
+      "sha256": "846992dc2e32081ab43d66c59422272d164ed7388548ae0703605ad25a55229f",
+      "git_blob": "25e47b5e5358f3d726bb3417ad86a7a8de6c3d38",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
@@ -8935,6 +8935,7 @@
       "dev/LicCr/Program.cs",
       "dev/README.md",
       "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md",
+      "docs/ALAMEEN10_BENCHMARK_2026-12-08.md",
       "docs/ALAMEEN_CHM_TOPIC_CATALOG.md",
       "docs/ALAMEEN_OPTIONS_STUDY.md",
       "docs/ALL_SECTIONS_UPGRADE_STUDY.md",
@@ -9748,6 +9749,7 @@
       "dev/LicCr/Program.cs",
       "dev/README.md",
       "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md",
+      "docs/ALAMEEN10_BENCHMARK_2026-12-08.md",
       "docs/ALAMEEN_CHM_TOPIC_CATALOG.md",
       "docs/ALAMEEN_OPTIONS_STUDY.md",
       "docs/ALL_SECTIONS_UPGRADE_STUDY.md",
@@ -13257,6 +13259,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/SECURITY_ENTERPRISE.md"
+    ],
+    "docs/ALAMEEN10_BENCHMARK_2026-12-08.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/ALAMEEN_CHM_TOPIC_CATALOG.md": [
       "docs/FILE_DEPENDENCIES.json",
