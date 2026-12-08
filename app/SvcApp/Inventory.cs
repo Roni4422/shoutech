@@ -1199,10 +1199,13 @@ internal static class MatRepo
                 if (Convert.ToInt64(parentCheck.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
                     throw new InvalidOperationException("The selected parent category is not available in the current company.");
 
-                if (!value.Code.StartsWith(categoryCode, StringComparison.Ordinal)
-                    || value.Code.Length <= categoryCode.Length
-                    || !value.Code[categoryCode.Length..].All(char.IsDigit))
-                    throw new InvalidOperationException("A categorized material code must start with its category code and end with a numeric sequence.");
+                // A category scopes the auto-generated code sequence
+                // (PreviewCodeForCategory), but it does not dictate the
+                // code itself: the card lets the user type a manual code,
+                // and imported/legacy materials carry codes that do not
+                // start with their category. Such codes persist as typed;
+                // only a code still matching the category preview below
+                // consumes the next sequence value.
             }
             var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix, scopedCategory);
             var nextPreview = checked(Math.Max(seed,

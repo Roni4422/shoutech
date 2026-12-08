@@ -656,3 +656,14 @@ CREATE INDEX IF NOT EXISTS ix_prt_unwinds_return
 
 CREATE INDEX IF NOT EXISTS ix_prt_unwinds_invoice
     ON purchase_return_match_unwinds (company_id, invoice_doc_id);
+-- @shoutech-migration 154_prq_multi_link.sql 905851F31AE9119B2E9B655FD631EED6D52F5D88CF06B7C18CFA82E7E26B3C0C 5BEDEDB84860C80F2B68CA517EABF2922D5D7F3438A1D1FCCE5A1771809F8120 5BEDEDB84860C80F2B68CA517EABF2922D5D7F3438A1D1FCCE5A1771809F8120 5BEDEDB84860C80F2B68CA517EABF2922D5D7F3438A1D1FCCE5A1771809F8120
+-- Partial purchase-requisition conversion may legitimately produce several
+-- purchase orders (and several RFQs) from one approved requisition, each
+-- covering part of the approved quantity; cumulative quantity allocation is
+-- enforced by the conversion workflow and its line-allocation records.
+-- The earlier single-link unique indexes therefore blocked a required
+-- feature. Duplicate links to the SAME target document remain impossible
+-- through the document_links table unique constraint, which includes
+-- target_doc_id.
+DROP INDEX IF EXISTS ux_purchase_requisition_single_po_link;
+DROP INDEX IF EXISTS ux_purchase_requisition_single_rfq_link;
