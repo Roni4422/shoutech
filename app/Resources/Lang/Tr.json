@@ -6047,6 +6047,11 @@
   "GridSearch.Next": "Sonraki eşleşme",
   "GridSearch.Previous": "Önceki eşleşme",
   "GridSearch.Filter": "Satırları filtrele",
+  "Context.Information": "Bilgi",
+  "Context.Cut": "Kes",
+  "Context.Copy": "Kopyala",
+  "Context.Paste": "Yapıştır",
+  "Context.Clear": "Temizle",
   "Splash": {
     "CheckingLanguageAlignment": "Dil ve görüntüleme yönü kontrol ediliyor..."
   },

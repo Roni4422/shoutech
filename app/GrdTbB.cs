@@ -1756,6 +1756,25 @@ public static class DataGridTableBehavior
         menu.FlowDirection = grid.FlowDirection;
         menu.Items.Clear();
 
+        var ownerWindow = Window.GetWindow(grid);
+        var hasInfo = (ownerWindow is ShouTech.App.Services.IInfoContextProvider provider
+                && provider.CurrentInfoRef != null)
+            || ShouTech.App.Services.InfoContextHub.LastRef != null;
+        if (hasInfo)
+        {
+            Add(menu, "Context.Information", "Information", (_, _) =>
+            {
+                if (ownerWindow is ShouTech.App.Services.IInfoContextProvider p
+                    && p.CurrentInfoRef is { } reference)
+                    ShouTech.App.Views.InfoWin.ShowFor(reference, p.CurrentInfoContext, ownerWindow);
+                else
+                    ShouTech.App.Views.InfoWin.ShowLast(ownerWindow);
+            }, true);
+        }
+        Add(menu, "Common.Search", "Search",
+            (_, _) => GridSearchBehavior.OpenSearch(grid), grid.Items.Count > 0);
+        menu.Items.Add(new Separator());
+
         var selectedCount = grid.SelectedItems.Count;
         var canEdit = !grid.IsReadOnly && grid.IsEnabled;
         var canDelete = canEdit && CanModifyItems(grid.ItemsSource);

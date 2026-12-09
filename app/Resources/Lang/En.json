@@ -6035,6 +6035,11 @@
   "GridSearch.Next": "Next match",
   "GridSearch.Previous": "Previous match",
   "GridSearch.Filter": "Filter rows",
+  "Context.Information": "Information",
+  "Context.Cut": "Cut",
+  "Context.Copy": "Copy",
+  "Context.Paste": "Paste",
+  "Context.Clear": "Clear",
   "Splash": {
     "CheckingLanguageAlignment": "Checking language and display direction..."
   },

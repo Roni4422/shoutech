@@ -6047,6 +6047,11 @@
   "GridSearch.Next": "Occurrence suivante",
   "GridSearch.Previous": "Occurrence précédente",
   "GridSearch.Filter": "Filtrer les lignes",
+  "Context.Information": "Informations",
+  "Context.Cut": "Couper",
+  "Context.Copy": "Copier",
+  "Context.Paste": "Coller",
+  "Context.Clear": "Effacer",
   "Splash": {
     "CheckingLanguageAlignment": "Vérification de la langue et du sens d'affichage..."
   },

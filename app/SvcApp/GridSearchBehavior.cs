@@ -41,6 +41,7 @@ internal sealed class GridSearchBehavior
     private readonly List<object> _matches = new();
     private readonly List<DataGridCell> _highlighted = new();
     private int _matchIndex = -1;
+    private bool _highlightQueued;
     private readonly Popup _popup;
     private readonly DispatcherTimer _debounce;
     private ICollectionView? _view;
@@ -241,10 +242,13 @@ internal sealed class GridSearchBehavior
             OpenPopup();
             return;
         }
-        if (e.Key == Key.F3 && !string.IsNullOrWhiteSpace(_query))
+        if (e.Key == Key.F3)
         {
             e.Handled = true;
-            Navigate((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
+            if (string.IsNullOrWhiteSpace(_query))
+                OpenPopup();
+            else
+                Navigate((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
         }
     }
 
@@ -460,10 +464,12 @@ internal sealed class GridSearchBehavior
         foreach (var cell in _highlighted)
             cell.ClearValue(Control.BackgroundProperty);
         _highlighted.Clear();
-        if (string.IsNullOrWhiteSpace(_query))
+        if (string.IsNullOrWhiteSpace(_query) || _highlightQueued)
             return;
+        _highlightQueued = true;
         _grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
+            _highlightQueued = false;
             foreach (var item in _grid.Items)
             {
                 if (_grid.ItemContainerGenerator.ContainerFromItem(item) is not DataGridRow row)

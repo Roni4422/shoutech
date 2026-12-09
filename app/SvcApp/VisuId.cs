@@ -1061,6 +1061,8 @@ namespace ShouTech.App.Services
             window.Closed += Window_Closed;
             window.StateChanged += Window_StateChanged;
             window.PreviewKeyDown += Window_PreviewKeyDown;
+            if (window is not BaseWin)
+                window.ContextMenuOpening += Window_ContextMenuOpening;
 
             // Derived constructors set size/ResizeMode after the base
             // constructor ran ApplyWindow; re-assert the native
@@ -1077,6 +1079,73 @@ namespace ShouTech.App.Services
                         "VisuId.ApplyNativeCaption.SourceInitialized");
                 }
             };
+        }
+
+        // Phenix right-mouse pattern for non-BaseWin windows (main,
+        // startup, setup, vendor): Information on top, field editing,
+        // Help. Existing menus preserved.
+        private static void Window_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            if (sender is not Window window || window is BaseWin) return;
+            try
+            {
+                FrameworkElement? element = null;
+                TextBox? textBox = null;
+                for (var node = e.OriginalSource as DependencyObject;
+                     node != null && node != window;
+                     node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+                {
+                    if (node is FrameworkElement fe)
+                    {
+                        element ??= fe;
+                        if (fe.ContextMenu != null || fe is DataGrid or TreeView) return;
+                    }
+                    textBox ??= node as TextBox;
+                }
+                element ??= window;
+                string T(string key, string fallback) => AppHost.Localization.GetString(key, fallback);
+                var menu = new ContextMenu { FlowDirection = window.FlowDirection };
+                void Add(string key, string fallback, Action action, bool enabled = true)
+                {
+                    var item = new MenuItem { Header = T(key, fallback), IsEnabled = enabled };
+                    item.Click += (_, _) =>
+                    {
+                        try { action(); }
+                        catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.ContextMenu"); }
+                    };
+                    menu.Items.Add(item);
+                }
+                if (InfoContextHub.LastRef != null)
+                {
+                    Add("Context.Information", "Information", () => InfoWin.ShowLast(window));
+                    menu.Items.Add(new Separator());
+                }
+                if (textBox != null)
+                {
+                    var editable = !textBox.IsReadOnly && textBox.IsEnabled;
+                    Add("Context.Cut", "Cut", () => textBox.Cut(), editable && textBox.SelectionLength > 0);
+                    Add("Context.Copy", "Copy", () => textBox.Copy(), textBox.SelectionLength > 0);
+                    Add("Context.Paste", "Paste", () => textBox.Paste(), editable && Clipboard.ContainsText());
+                    Add("Common.SelectAll", "Select All", () => { textBox.Focus(); textBox.SelectAll(); }, textBox.Text.Length > 0);
+                    Add("Context.Clear", "Clear", () => { textBox.Clear(); textBox.Focus(); }, editable && textBox.Text.Length > 0);
+                    menu.Items.Add(new Separator());
+                }
+                if (AppHost.Permissions.Has(PermCat.Help.View))
+                    Add("Menu.Help", "Help", () => new HelpWin { Owner = window }.ShowDialog());
+                if (menu.Items.Count == 0) return;
+                element.ContextMenu = menu;
+                menu.PlacementTarget = element;
+                menu.IsOpen = true;
+                e.Handled = true;
+                menu.Closed += (_, _) =>
+                {
+                    if (ReferenceEquals(element.ContextMenu, menu)) element.ContextMenu = null;
+                };
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.ContextMenuOpening");
+            }
         }
 
         private static void Window_Closed(
