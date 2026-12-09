@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `51529b67f7240c82f2eccb19a65a3fedd8946f90`
+Generated from commit: `0ed7d0b5db376d940e4a9f137eca003ff760f8d3`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -8,30 +8,30 @@ This report ranks files by the number of distinct tracked source files that refe
 
 | File | Direct dependents |
 |---|---:|
-| `src/Dom/ErrorCodes.cs` | 251 |
-| `app/SvcApp/AppHost.cs` | 208 |
-| `app/SvcApp/ErrorCatalog.cs` | 156 |
-| `src/Dom/AppError.cs` | 151 |
+| `src/Dom/ErrorCodes.cs` | 253 |
+| `app/SvcApp/AppHost.cs` | 210 |
+| `app/SvcApp/ErrorCatalog.cs` | 157 |
+| `src/Dom/AppError.cs` | 153 |
 | `app/Views/BaseWin.cs` | 128 |
-| `app/SvcApp/Permissions.cs` | 123 |
-| `app/Views/AppState.cs` | 112 |
-| `app/Views/F2WinUi.cs` | 101 |
-| `app/SvcApp/VisuId.cs` | 81 |
+| `app/SvcApp/Permissions.cs` | 125 |
+| `app/Views/AppState.cs` | 113 |
+| `app/Views/F2WinUi.cs` | 102 |
+| `app/SvcApp/VisuId.cs` | 82 |
 | `app/AppConfig.cs` | 74 |
-| `app/SvcApp/Data.cs` | 63 |
-| `app/SvcApp/Auth.cs` | 61 |
+| `app/SvcApp/Data.cs` | 64 |
+| `app/SvcApp/Auth.cs` | 62 |
 | `app/SvcApp/SchMig.cs` | 50 |
+| `app/SvcApp/IServices.cs` | 49 |
 | `app/InvDoc.cs` | 48 |
-| `app/SvcApp/IServices.cs` | 48 |
 | `app/SvcApp/Localization.cs` | 43 |
 | `App.xaml.cs` | 40 |
 | `src/Infra/JrnRp.cs` | 38 |
+| `app/UsrPref.cs` | 37 |
 | `src/Dom/Entty/ComDoc.cs` | 36 |
-| `app/UsrPref.cs` | 35 |
 | `src/Dom/Intfc/ICommDocRepo.cs` | 35 |
 | `src/Infra/GlPosting.cs` | 33 |
 | `src/Infra/AccStR.cs` | 32 |
-| `app/LocRes/Loc.cs` | 30 |
+| `app/LocRes/Loc.cs` | 31 |
 | `src/Dom/Entty/MasterCards.cs` | 30 |
 | `app/SvcApp/InvRepo.cs` | 29 |
 | `app/SvcApp/Inventory.cs` | 28 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 480 C# files, 30 XAML files and 25 native C/C++ files; 3852 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 483 C# files, 30 XAML files and 25 native C/C++ files; 3876 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.

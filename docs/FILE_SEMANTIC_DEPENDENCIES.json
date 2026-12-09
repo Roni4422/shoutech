@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "51529b67f7240c82f2eccb19a65a3fedd8946f90",
+  "generated_from_commit": "0ed7d0b5db376d940e4a9f137eca003ff760f8d3",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 480,
+    "csharp_files": 483,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 569977,
+    "resolved_symbol_nodes": 574173,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -116,6 +116,13 @@
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
+    "app/Rptng/Pivot.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/IServices.cs",
+      "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Rptng/ReportModels.cs": [
@@ -1667,9 +1674,11 @@
       "app/SvcApp/PrnPg.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/XptServ.cs",
+      "app/UsrPref.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptGrV.xaml.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
@@ -2702,6 +2711,21 @@
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/Entty/Operations.cs"
     ],
+    "app/Views/RptAnV.cs": [
+      "app/LocRes/Loc.cs",
+      "app/Rptng/Pivot.cs",
+      "app/Rptng/ReportModels.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/SvcApp/XptServ.cs",
+      "app/Views/AppState.cs",
+      "app/Views/F2WinUi.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/Views/RptBase.cs": [
       "app/Rptng/ReportModels.cs",
       "app/Rptng/RptRend.cs",
@@ -2710,14 +2734,17 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/Inventory.cs",
+      "app/SvcApp/Permissions.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinPref.cs",
       "app/SvcApp/XptServ.cs",
+      "app/UsrPref.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ColChW.xaml.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/SerWin.xaml.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
@@ -4000,6 +4027,9 @@
       "app/Views/AppState.cs",
       "svc/WebSig.cs"
     ],
+    "tests/Kern.Tests/PivotT.cs": [
+      "app/Rptng/Pivot.cs"
+    ],
     "tests/Kern.Tests/PosBdT.cs": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
@@ -5228,6 +5258,7 @@
       "app/Views/PermTplWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrmWin.xaml.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptGrV.xaml.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SerWin.xaml.cs",
@@ -5251,6 +5282,10 @@
       "app/Views/BcdGenWin.cs",
       "app/Views/PrnDesWin.cs"
     ],
+    "app/Rptng/Pivot.cs": [
+      "app/Views/RptAnV.cs",
+      "tests/Kern.Tests/PivotT.cs"
+    ],
     "app/Rptng/ReportModels.cs": [
       "app/Rptng/ReportRepo.cs",
       "app/Rptng/RptDVM.cs",
@@ -5265,6 +5300,7 @@
       "app/Views/MatMoveWin.cs",
       "app/Views/MfgOpsWin.cs",
       "app/Views/PriceListWin.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptGrV.xaml.cs",
       "app/Views/RptWinUtil.cs",
@@ -5337,6 +5373,7 @@
       "app/RibModMap.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/Pivot.cs",
       "app/Rptng/RptDVM.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/Activation.cs",
@@ -5507,6 +5544,7 @@
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
       "app/Views/RolloverWin.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
@@ -5586,6 +5624,7 @@
       "app/Views/PosSeW.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrnDesWin.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/UpdatesWin.cs",
       "app/Views/WhsWin.xaml.cs",
@@ -5693,6 +5732,7 @@
       "App.xaml.cs",
       "app/DocDesign.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/Pivot.cs",
       "app/Rptng/ReportRepo.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AiSvc.cs",
@@ -5951,6 +5991,7 @@
       "app/Views/QcTmW.cs",
       "app/Views/RecurWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
@@ -6102,6 +6143,7 @@
     "app/SvcApp/IServices.cs": [
       "App.xaml.cs",
       "app/GrdTbB.cs",
+      "app/Rptng/Pivot.cs",
       "app/SvcApp/Activation.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
@@ -6354,6 +6396,8 @@
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
       "app/Views/RolloverWin.cs",
+      "app/Views/RptAnV.cs",
+      "app/Views/RptBase.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
@@ -6713,6 +6757,7 @@
       "app/Views/RecurWin.cs",
       "app/Views/RepCard.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptGrV.xaml.cs",
       "app/Views/RstCoW.xaml.cs",
@@ -6790,6 +6835,7 @@
       "app/SvcApp/DtExS.cs",
       "app/Views/CusRpW.cs",
       "app/Views/DatWin.xaml.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs"
     ],
     "app/Themes/ShMenu.xaml": [
@@ -6851,6 +6897,7 @@
       "app/Views/CrmLeadWin.cs",
       "app/Views/CrmOppWin.cs",
       "app/Views/CshWin.cs",
+      "app/Views/CusRpW.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/MaintWin.cs",
@@ -6860,6 +6907,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PosSeW.cs",
       "app/Views/PosWin.cs",
+      "app/Views/RptBase.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
@@ -6956,6 +7004,7 @@
       "app/Views/PosSeW.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrnDesWin.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/ToolsWin.cs",
       "app/Views/WhsWin.xaml.cs",
@@ -7394,6 +7443,7 @@
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
       "app/Views/RolloverWin.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptGrV.xaml.cs",
       "app/Views/SalDlW.cs",
@@ -7710,6 +7760,10 @@
     ],
     "app/Views/RolloverWin.cs": [
       "app/SvcApp/RibbonNav.cs"
+    ],
+    "app/Views/RptAnV.cs": [
+      "app/Views/CusRpW.cs",
+      "app/Views/RptBase.cs"
     ],
     "app/Views/RptBase.cs": [
       "app/Views/CloAcW.cs",
@@ -8267,6 +8321,7 @@
     ],
     "src/Dom/AppError.cs": [
       "App.xaml.cs",
+      "app/Rptng/Pivot.cs",
       "app/SvcApp/BatSrC.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/Company.cs",
@@ -8323,6 +8378,7 @@
       "app/Views/PosTermWin.cs",
       "app/Views/RecurWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/SalDlW.cs",
       "app/Views/StpWiz.xaml.cs",
@@ -8853,6 +8909,7 @@
       "app/LocRes/ErrorCatalog.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/Pivot.cs",
       "app/Rptng/RptDVM.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/Activation.cs",
@@ -8990,6 +9047,7 @@
       "app/Views/QcTmW.cs",
       "app/Views/RecurWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
