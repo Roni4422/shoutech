@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "997430b67f6d285ac7fdf255366c3e4129cc823a",
+  "generated_from_commit": "7127ea2e3aa81f9c0ba932fa2d54215efdb371a4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3965,10 +3965,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 674152,
-      "lines": 15759,
-      "sha256": "62fb1dddfe3529f3c79647e15f7b552d4173c2a9162ff7cff5442eb601520e73",
-      "git_blob": "a6733a9611d0ffef8bb566b4e1f3c274a342c358",
+      "bytes": 676210,
+      "lines": 15805,
+      "sha256": "2f942cd6edc66c0a0afdc0de53f971c2f417b5de692d480b8bfb57dab76f4b0a",
+      "git_blob": "546cdb841efc4399adc6c0e63f695b9814a520a6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3977,28 +3977,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "17124ce91d3dc0ce1abde32ce05f20ac1da1fa3a1edc9cc3e25525034b5165a6",
-      "git_blob": "15bc01a73b6d8a54dacbe1c8476679443564b77c",
+      "sha256": "70ca7001df4d80cac3fa171df674012481959c5bb6f054b2fbe19b25a2470cc1",
+      "git_blob": "42ab2bd58ba3efdb3e5058c11a9e4d6a374a1bcf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 232570,
-      "lines": 911,
-      "sha256": "dbb9969642c68dbb99cfc86d0ed86f68afdfda669bd5cfbbfd2dcfa8e3d8d14e",
-      "git_blob": "ff317279c52609c31b8f35ae342e2236d5f6cb4d",
+      "bytes": 233370,
+      "lines": 914,
+      "sha256": "f7f862c39c5830779836d5f4f7ef125ea7e1fc41a03c3aef37f46e8fa338dff7",
+      "git_blob": "e8dbf58663cfff6dc6b60987feac1a7b3af9e531",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 376324,
-      "lines": 12245,
-      "sha256": "9f5a320681c86c86f8eb7874b08fdf513f763b4f84f7bb88f3f67a0615ce7370",
-      "git_blob": "ad8a06c74ab33dbd6782a35594ab2df8033e16f4",
+      "bytes": 376765,
+      "lines": 12259,
+      "sha256": "604cb82eaebc8999c648be91831ef8fd8ef6a9757204e1bd3fa860a94f7a04fa",
+      "git_blob": "4fe56d2e39c2c407b188d03067bf0a18a359dc7d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9088,6 +9088,7 @@
       "docs/STOCK_RESERVATION_STUDY.md",
       "docs/STPWIZ_DB_STUDY.md",
       "docs/STRUCTURE_AUDIT.md",
+      "docs/SUPERIORITY_2026-12-09.md",
       "docs/SVC1_STUDY.md",
       "docs/TaxRoadmap.md",
       "docs/TaxStatus.md",
@@ -9318,6 +9319,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
@@ -9387,6 +9389,7 @@
       "tools/Recalc/RecalcHarness.csproj",
       "tools/RepoG/Program.cs",
       "tools/RepoG/RepoGraph.csproj",
+      "tools/report_designer_audit.py",
       "tools/Reset/Program.cs",
       "tools/Reset/ResetHarness.csproj",
       "tools/ribbon_census.py",
@@ -9903,6 +9906,7 @@
       "docs/STOCK_RESERVATION_STUDY.md",
       "docs/STPWIZ_DB_STUDY.md",
       "docs/STRUCTURE_AUDIT.md",
+      "docs/SUPERIORITY_2026-12-09.md",
       "docs/SVC1_STUDY.md",
       "docs/TaxRoadmap.md",
       "docs/TaxStatus.md",
@@ -10133,6 +10137,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
@@ -10202,6 +10207,7 @@
       "tools/Recalc/RecalcHarness.csproj",
       "tools/RepoG/Program.cs",
       "tools/RepoG/RepoGraph.csproj",
+      "tools/report_designer_audit.py",
       "tools/Reset/Program.cs",
       "tools/Reset/ResetHarness.csproj",
       "tools/ribbon_census.py",
@@ -10716,6 +10722,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
@@ -13954,7 +13961,9 @@
       "README.md"
     ],
     "docs/SUPERIORITY_2026-12-09.md": [
-      "app/Views/CusRpW.cs"
+      "app/Views/CusRpW.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/SVC1_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15263,6 +15272,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/RptFrmT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/RtrMfT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -15767,6 +15781,10 @@
     ],
     "tools/migcheck.py": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "tools/report_designer_audit.py": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
