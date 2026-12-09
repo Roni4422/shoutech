@@ -13,7 +13,9 @@ Arabic lives ONLY in these approved places (Option A, owner decision):
     (tests/Kern.Tests/DtExT.cs,
     tests/Kern.Tests/UnitTest1.cs) — Arabic headers/names prove header
     resolution and payload handling for non-Latin input;
-  - the design docs (docs/) — comparison tables quote Arabic UI terms.
+  - the design docs (docs/) — comparison tables quote Arabic UI terms;
+  - the bilingual installer EULA (packaging/EULA.txt) — the Arabic
+    half is co-official customer legal text, not source.
 Everything else (app/library source, XAML, other tests) must be
 English-only; any hit there is a real violation.
 """
@@ -31,6 +33,7 @@ ALLOWED_PARTS = {
     Path("app/Resources/Errors"),
     Path("dba/mig"),
     Path("docs"),
+    Path("packaging/EULA.txt"),
     Path("tests/Kern.Tests/StiRtT.cs"),
     Path("tests/Kern.Tests/DtExT.cs"),
     Path("tests/Kern.Tests/UnitTest1.cs"),

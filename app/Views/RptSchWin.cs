@@ -217,7 +217,7 @@ public sealed class RptSchWin : BaseWin
         combo.SelectedIndex = 0;
     }
 
-    private static string ComboTag(ComboBox combo)
+    private static string SelectedTag(ComboBox combo)
         => (combo.SelectedItem as ComboBoxItem)?.Tag as string ?? string.Empty;
 
     private static void SetCombo(ComboBox combo, string tag)
@@ -291,10 +291,10 @@ public sealed class RptSchWin : BaseWin
             for (var i = 0; i < 7; i++)
                 if (_weekdays[i].IsChecked == true) mask |= 1 << i;
             _editingId = await RptSch.SaveScheduleAsync(
-                _editingId, _name.Text, ComboTag(_source), ComboTag(_period),
-                ComboTag(_format), ComboTag(_recurrence),
+                _editingId, _name.Text, SelectedTag(_source), SelectedTag(_period),
+                SelectedTag(_format), SelectedTag(_recurrence),
                 ParseInt(_interval.Text, 1), mask, ParseInt(_monthDay.Text, 1),
-                _runTime.Text.Trim(), ComboTag(_status), _recipients.Text);
+                _runTime.Text.Trim(), SelectedTag(_status), _recipients.Text);
             await RefreshAsync();
             _statusBar.Text = T("RptSch.Saved");
         }
