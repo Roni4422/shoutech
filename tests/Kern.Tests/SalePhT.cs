@@ -59,7 +59,7 @@ public sealed class SalePhaseTests
             SchemaMigrator.ResolveMigrationDirectory("sqlite"));
         var unknown = MigrationBundleReader.UnknownAppliedIds(
             migrations, new[] { migrations[0].Id, "999_future.sql", "" });
-        Assert.Equal(new[] { "<empty>", "999_future.sql" }, unknown);
+        Assert.Equal(new[] { "999_future.sql", "<empty>" }, unknown);
     }
 
     [Fact]

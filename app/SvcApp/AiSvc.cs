@@ -102,9 +102,15 @@ public static class AiSvc
     {
         var text = NormalizeDigits(question ?? string.Empty);
         var candidates = new List<(decimal Value, int Score, int Index)>();
+        var dateSpans = Regex.Matches(text,
+                @"\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}")
+            .Select(m => (m.Index, End: m.Index + m.Length)).ToList();
         foreach (Match match in Regex.Matches(text,
             @"(?<![\d.,])\d{1,3}(?:[ .,\u00A0]\d{3})+(?:[.,]\d{1,4})?(?![\d])|(?<![\d.,])\d+(?:[.,]\d{1,4})?(?![\d])"))
         {
+            if (dateSpans.Any(span => match.Index < span.End &&
+                    match.Index + match.Length > span.Index))
+                continue;
             var raw = match.Value.Trim();
             var before = text[..match.Index].TrimEnd();
             var after = text[(match.Index + match.Length)..].TrimStart();

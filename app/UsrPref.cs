@@ -622,7 +622,7 @@ public sealed class UsrPref
  valid = false;
  foreach (var t in SupportedThemes)
  if (string.Equals(t, Theme, StringComparison.OrdinalIgnoreCase)) { Theme = t; valid = true; break; }
- if (!valid) Theme = "Light";
+ if (!valid) Theme = "Dark";
 
  // CurrencyCode — must be a known ISO-4217-style code (rejects "sar-random").
  if (!string.IsNullOrWhiteSpace(CurrencyCode))
