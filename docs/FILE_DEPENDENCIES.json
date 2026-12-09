@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "04d17ed27ff54b08ab557218e6608fdaf834e031",
+  "generated_from_commit": "d5fd31cd3a5e45f38a6416d78106e43882953f9f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -705,10 +705,10 @@
     },
     {
       "path": "app/SvcApp/AiSvc.cs",
-      "bytes": 28975,
-      "lines": 527,
-      "sha256": "ca2ed7d0c44bc38c950ea7e00ad2a766d47e5a00493f7c9ecb8ea2856b86a23b",
-      "git_blob": "1c7fd05c7e1262433dddf240ee762c0f15b94ccb",
+      "bytes": 29326,
+      "lines": 533,
+      "sha256": "2b3f0c32e7e9e352608acc213ae602b895369f5ec542f998638186ab4f2694e9",
+      "git_blob": "1b45983fe5b2a0077bfa9925c96e3ed15e318626",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Free, fast, local AI assistant (docs/AI_ASSISTANT_2026-12-09.md). Deterministic intent parsing (ar/en/fr/tr keywords) + indexed report queries over the CURRENT company only. No paid API, no network, no fake model: answers are computed from "
@@ -1535,10 +1535,10 @@
     },
     {
       "path": "app/UsrPref.cs",
-      "bytes": 30243,
+      "bytes": 30242,
       "lines": 898,
-      "sha256": "ebca984a501a0e3f9a4076a682d4acac268ca00310280326b4aacb2fb44ec88e",
-      "git_blob": "ca5025cf42215e039684cd7a371b026ef3afd270",
+      "sha256": "01365f26e4f3a7e927dfcd138f7c62c5d7746306142808762a24459938a50c31",
+      "git_blob": "2a369f4cb08dbbfa77967c38ace981f530f93da8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Optional per-area font overrides. Null inherits the application size."
@@ -4085,40 +4085,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 689154,
-      "lines": 16099,
-      "sha256": "68d01c57538ace5bb9050cac7e53c055856a0e721a36e53837bebf8aed5266c5",
-      "git_blob": "ce5322d41f0778672a498aa53f76f8abe0eb9134",
+      "bytes": 690567,
+      "lines": 16117,
+      "sha256": "f8c0f7c9af7461ffe51e3e56d7e931aab33f0eb2bf154b8f7c0ab9f74e4e248e",
+      "git_blob": "624bdd6ad8c6f3b40d7218bb7f3616d1333ba598",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2664,
+      "bytes": 2659,
       "lines": 59,
-      "sha256": "f655d67a6238dc4a4e467806059be150ae760c609e3317277fbd0e753f1f52c6",
-      "git_blob": "5d5ac63e44c15e8cede1333a6d0f48844e4c350f",
+      "sha256": "13a1d719f2f3ef5ed9657e2295eac1c2fa5d7c80de56b3c1ceb78c2ba18314f4",
+      "git_blob": "b47b76322d0f562267fe2674f747b1b2cb812f29",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 238047,
+      "bytes": 238917,
       "lines": 932,
-      "sha256": "17926de89675b89cc32aff86e461b5b7a02e41b0715409f28b269e9414155a5d",
-      "git_blob": "0ea0732831da6149a95a23c9a0c8443fa3ba697f",
+      "sha256": "3060d9234318b44d8289512d6825551e537b5c4b43956622b69a1c509053daad",
+      "git_blob": "0c8ee73dbc5145eecee464e7ee6ab9fb31f26240",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 381016,
-      "lines": 12401,
-      "sha256": "146eace8d29129857cc62d3ca2fb116e1b6a4d60bf59e6484e5a2a5d783b8ad7",
-      "git_blob": "49a7aebef16587ebfa89d1965eac4dc57f25c0c1",
+      "bytes": 387956,
+      "lines": 12629,
+      "sha256": "0f0e88a0bf1c80b8e30fa1d3cf221df1a42dd002901eb786f30905f342a1dc0a",
+      "git_blob": "377474764d5c9e94fa7ad718c9522b4a5a5653e5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6455,10 +6455,10 @@
     },
     {
       "path": "src/Infra/MigBdR.cs",
-      "bytes": 20269,
-      "lines": 451,
-      "sha256": "46cbd034dcc59d908c6fef3af27a411c214a3aff5052f10eb2c3be85773637b3",
-      "git_blob": "c4fd90354796ff6ec23159d950c185159aaf2065",
+      "bytes": 20578,
+      "lines": 456,
+      "sha256": "9244291a58f683ef687da6e45de5d5fcae039a00bee7682175e4b50425b3c00b",
+      "git_blob": "8575fce1a21ff93fc1ca7955ec716ac46a7d8cb6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Reads provider-specific migration bundles while preserving migration IDs and checksums produced by both LF and CRLF working trees."
@@ -7287,8 +7287,8 @@
       "path": "tests/Kern.Tests/SalePhT.cs",
       "bytes": 4284,
       "lines": 106,
-      "sha256": "0cd9992787c801d0411c872c0a70f4647817a0d635203e44525a1db6404e772a",
-      "git_blob": "710fd58655d62ecb03e2bb4f416c37fcc8d05f5d",
+      "sha256": "0f66ec65107b95093268f721217fa749563b7094ed3d078acbf2c26b7f908fdd",
+      "git_blob": "6099554c0f7e29105f6c0c9457400533400c5ad1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Sale-readiness phase: schedule recurrence, theme resolution, and migration manifest/unknown/lock safety."
@@ -8896,6 +8896,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/DocSchema.cs",
       "app/SvcApp/DsgFlS.cs",
@@ -8937,6 +8938,8 @@
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/RptNav.cs",
+      "app/SvcApp/RptRun.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/SelfChk.cs",
@@ -9101,11 +9104,13 @@
       "app/Views/RepCard.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptGrV.xaml",
       "app/Views/RptGrV.xaml.cs",
+      "app/Views/RptSchWin.cs",
       "app/Views/RptWinUtil.cs",
       "app/Views/RstCoW.xaml",
       "app/Views/RstCoW.xaml.cs",
@@ -9275,6 +9280,7 @@
       "docs/RIBBON_WINDOW_CHECK.md",
       "docs/rtl_audit.tsv",
       "docs/RTL_MIRROR_AUDIT.md",
+      "docs/SALE_PHASE_2026-12-09.md",
       "docs/SALE_READINESS.md",
       "docs/SALES_CYCLE_UPGRADE.md",
       "docs/SALES_STAGE2_2026-12-08.md",
@@ -9309,6 +9315,7 @@
       "docs/WinFieldAudit.md",
       "docs/ZERO_WARNING_CLEANUP.md",
       "packaging/build-installer.ps1",
+      "packaging/EULA.txt",
       "packaging/README.md",
       "packaging/ShouTech.iss",
       "Properties/PublishProfiles/WinX64.pubxml",
@@ -9526,6 +9533,7 @@
       "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
+      "tests/Kern.Tests/SalePhT.cs",
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/SchMgT.cs",
@@ -9626,6 +9634,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvRepo.cs",
@@ -9647,8 +9656,7 @@
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/PartyLedger.cs",
-      "tools/SqlMig/Program.cs",
-      "tools/StDbConv/Program.cs"
+      "tools/SqlMig/Program.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -9724,6 +9732,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/DocSchema.cs",
       "app/SvcApp/DsgFlS.cs",
@@ -9765,6 +9774,8 @@
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/RptNav.cs",
+      "app/SvcApp/RptRun.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/SelfChk.cs",
@@ -9929,11 +9940,13 @@
       "app/Views/RepCard.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptGrV.xaml",
       "app/Views/RptGrV.xaml.cs",
+      "app/Views/RptSchWin.cs",
       "app/Views/RptWinUtil.cs",
       "app/Views/RstCoW.xaml",
       "app/Views/RstCoW.xaml.cs",
@@ -10103,6 +10116,7 @@
       "docs/RIBBON_WINDOW_CHECK.md",
       "docs/rtl_audit.tsv",
       "docs/RTL_MIRROR_AUDIT.md",
+      "docs/SALE_PHASE_2026-12-09.md",
       "docs/SALE_READINESS.md",
       "docs/SALES_CYCLE_UPGRADE.md",
       "docs/SALES_STAGE2_2026-12-08.md",
@@ -10137,6 +10151,7 @@
       "docs/WinFieldAudit.md",
       "docs/ZERO_WARNING_CLEANUP.md",
       "packaging/build-installer.ps1",
+      "packaging/EULA.txt",
       "packaging/README.md",
       "packaging/ShouTech.iss",
       "Properties/PublishProfiles/WinX64.pubxml",
@@ -10354,6 +10369,7 @@
       "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
+      "tests/Kern.Tests/SalePhT.cs",
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/SchMgT.cs",
@@ -10484,6 +10500,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/DocSchema.cs",
       "app/SvcApp/DsgFlS.cs",
@@ -10525,6 +10542,8 @@
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/RptNav.cs",
+      "app/SvcApp/RptRun.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/SelfChk.cs",
@@ -10688,11 +10707,13 @@
       "app/Views/RepCard.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptGrV.xaml",
       "app/Views/RptGrV.xaml.cs",
+      "app/Views/RptSchWin.cs",
       "app/Views/RptWinUtil.cs",
       "app/Views/RstCoW.xaml",
       "app/Views/RstCoW.xaml.cs",
@@ -10726,6 +10747,7 @@
       "app/VwMdl/PrmWinVM.cs",
       "app/VwMdl/RbnVM.cs",
       "cfg/appset.json",
+      "dba/mig/checksums.json",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -10945,6 +10967,7 @@
       "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
+      "tests/Kern.Tests/SalePhT.cs",
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/SchMgT.cs",
@@ -11930,6 +11953,12 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/SvcApp/DlgSvc.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/SvcApp/DocBinSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -12145,6 +12174,16 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/RptNav.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/RptRun.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/RptSch.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -13157,6 +13196,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
+    "app/Views/RoleWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/Views/RolloverWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -13183,6 +13227,11 @@
     ],
     "app/Views/RptGrV.xaml.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/Views/RptSchWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -13432,6 +13481,7 @@
       "docs/DATABASE_MIGRATIONS.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "ShouTech.ERP.csproj",
       "tools/migcheck.py"
     ],
@@ -14169,6 +14219,8 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/SALE_PHASE_2026-12-09.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/SALE_READINESS.md"
     ],
     "docs/SALE_READINESS.md": [
@@ -14360,6 +14412,8 @@
       "docs/SECURITY_ENTERPRISE.md"
     ],
     "packaging/EULA.txt": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "packaging/build-installer.ps1",
       "packaging/README.md"
     ],
@@ -15593,6 +15647,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/SalePhT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/SchMgT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -15921,7 +15980,6 @@
     ],
     "tools/StDbConv/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
