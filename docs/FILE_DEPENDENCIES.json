@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ccb52704cfc1778ee7874bfb4e54b538b1d9750d",
+  "generated_from_commit": "0fb36b584563edd5e571acadfcf82f70d0ea5c88",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -935,10 +935,10 @@
     },
     {
       "path": "app/SvcApp/GridSearchBehavior.cs",
-      "bytes": 19535,
-      "lines": 533,
-      "sha256": "618eee105f4e96d7f2d5d97c79f6805c74c7ac17a7b286ba53e8fba625de776f",
-      "git_blob": "27e6e0deddec5e6fc2619619d1f692ad7d006632",
+      "bytes": 19730,
+      "lines": 539,
+      "sha256": "e24454332ba99394f52d2fb4006c30e79bf7fdd3e4f183f52aed791d232f458b",
+      "git_blob": "368b434baeb4d51aa40b27584c9ef4b273bb8219",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. Microsoft-pattern phase (2026-12-09, Excel Find/Filter + Business Central list search, owner priority field/table search): partial/ contains matching over code/barcode/"
@@ -3965,10 +3965,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 676210,
-      "lines": 15805,
-      "sha256": "2f942cd6edc66c0a0afdc0de53f971c2f417b5de692d480b8bfb57dab76f4b0a",
-      "git_blob": "546cdb841efc4399adc6c0e63f695b9814a520a6",
+      "bytes": 677527,
+      "lines": 15839,
+      "sha256": "777917596ab3657565226354383a38da071d2924185695f4575591d732b6c04f",
+      "git_blob": "11ce7cc5632ebd204eef142c13a537e402f10edb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3977,28 +3977,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "70ca7001df4d80cac3fa171df674012481959c5bb6f054b2fbe19b25a2470cc1",
-      "git_blob": "42ab2bd58ba3efdb3e5058c11a9e4d6a374a1bcf",
+      "sha256": "3d4ce13e53d6b5c070ba1adb39502741a166285dc87558029bf127b62725d2ab",
+      "git_blob": "8dd81b468e0966d403527268bc57acfbdc034648",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 233370,
-      "lines": 914,
-      "sha256": "f7f862c39c5830779836d5f4f7ef125ea7e1fc41a03c3aef37f46e8fa338dff7",
-      "git_blob": "e8dbf58663cfff6dc6b60987feac1a7b3af9e531",
+      "bytes": 233648,
+      "lines": 915,
+      "sha256": "2aca2a4b3d2d09cb62d5600f94963a8fbf868d5c6bba158a7d1fec1bd8e0d32f",
+      "git_blob": "9a880454ffed9e63b83303df09725fb20fbc7eda",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 376765,
-      "lines": 12259,
-      "sha256": "604cb82eaebc8999c648be91831ef8fd8ef6a9757204e1bd3fa860a94f7a04fa",
-      "git_blob": "4fe56d2e39c2c407b188d03067bf0a18a359dc7d",
+      "bytes": 377040,
+      "lines": 12267,
+      "sha256": "a2a71b0804185a19b5f539ee5ec560e7b65db728625eb9fc97c016575a0eab4f",
+      "git_blob": "66d1c968d47a8a8a459387f674689a8617d1eb3c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9049,6 +9049,7 @@
       "docs/MERGE_BATCH1_FOUNDATION.md",
       "docs/MFG_OPS_STUDY.md",
       "docs/MFG_STAGE6_2026-12-08.md",
+      "docs/MICROSOFT_UI_2026-12-09.md",
       "docs/MODULE_CATALOG.md",
       "docs/MSBench.md",
       "docs/MULTI_TAX_STUDY.md",
@@ -9867,6 +9868,7 @@
       "docs/MERGE_BATCH1_FOUNDATION.md",
       "docs/MFG_OPS_STUDY.md",
       "docs/MFG_STAGE6_2026-12-08.md",
+      "docs/MICROSOFT_UI_2026-12-09.md",
       "docs/MODULE_CATALOG.md",
       "docs/MSBench.md",
       "docs/MULTI_TAX_STUDY.md",
@@ -13695,7 +13697,9 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/MICROSOFT_UI_2026-12-09.md": [
-      "app/Views/MWin.xaml.cs"
+      "app/Views/MWin.xaml.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/MODULE_CATALOG.md": [
       "DEV.md",
