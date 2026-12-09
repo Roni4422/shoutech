@@ -24,7 +24,8 @@ namespace ShouTech.App.Views.Modules
         private bool _subscribed;
         private DateTime _shownDate;
         private bool _clockInitialized;
-        private readonly FlipDigit[] _digits = new FlipDigit[6];
+        private readonly FlipDigit[] _digits = new FlipDigit[4];
+        private TextBlock? _ampm;
 
         public DashVw()
         {
@@ -163,18 +164,20 @@ namespace ShouTech.App.Views.Modules
         }
 
         // ------------------------------------------------------------
-        // Split-flap flip clock (owner correction 2026-12-08).
-        // Comparison: Microsoft/Windows clock surfaces use large
-        // Segoe numerals with no surrounding panel; modern split-flap
-        // clocks (and the mechanical boards they imitate) build every
-        // digit from two clipped halves of one full-height glyph,
-        // hinged at the middle. On a change the upper flap carrying
-        // the old digit folds down to the hinge, then the lower flap
-        // carrying the new digit drops into place; only digits that
-        // actually changed flip. Al-Ameen/Phenix/Sahli main windows
-        // keep the clock as a quiet shell affordance, so the clock
-        // here has no caption, date or bordered section. Adapted as
-        // ShouTech's own WPF construction; nothing copied.
+        // Split-flap flip clock (owner corrections 2026-12-08/09).
+        // Comparison reviewed before this part (docs/
+        // SUPERIORITY_2026-12-09.md): Phenix main window shows a
+        // large tile-per-digit HH:MM clock, small plain AM/PM beside
+        // it, no seconds, no border around the clock; the owner's
+        // FlipClock reference shows the same twelve-hour tile form.
+        // Microsoft/Windows clock surfaces use large Segoe numerals
+        // with no surrounding panel. ShouTech's own WPF form: four
+        // two-half tiles (one full-height glyph clipped per half,
+        // hinged at the middle; upper flap folds down, lower flap
+        // drops in; only changed digits flip), small localized
+        // AM/PM beside the tiles, no caption above/below, no
+        // bordered section, physical left in every language.
+        // Nothing copied from any reference.
         // ------------------------------------------------------------
 
         private const double DigitWidth = 42;
@@ -199,7 +202,7 @@ namespace ShouTech.App.Views.Modules
         {
             for (var i = 0; i < _digits.Length; i++)
             {
-                if (i is 2 or 4)
+                if (i is 2)
                 {
                     var colon = new TextBlock
                     {
@@ -219,6 +222,18 @@ namespace ShouTech.App.Views.Modules
                 _digits[i] = digit.Digit;
                 ClockPanel.Children.Add(digit.Root);
             }
+
+            _ampm = new TextBlock
+            {
+                FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"),
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(6, 6, 0, 0)
+            };
+            _ampm.SetResourceReference(
+                TextBlock.ForegroundProperty, "ShellRibbonForegroundBrush");
+            ClockPanel.Children.Add(_ampm);
         }
 
         private static (Grid Root, FlipDigit Digit) CreateFlipDigit()
@@ -346,7 +361,10 @@ namespace ShouTech.App.Views.Modules
             var now = DateTime.Now;
             var animate = _clockInitialized;
             var time = now.ToString(
-                "HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+                "hhmm", System.Globalization.CultureInfo.InvariantCulture);
+            if (_ampm is not null)
+                _ampm.Text = now.ToString(
+                    "tt", System.Globalization.CultureInfo.CurrentCulture);
             for (var i = 0; i < _digits.Length; i++)
                 SetDigit(_digits[i], time[i].ToString(), animate);
             _clockInitialized = true;

@@ -64,7 +64,7 @@ if root is not None:
     check("each digit is two clipped halves of one full-height glyph",
           "CreateFlipDigit" in code and "CreateHalfText" in code
           and "DigitHeight / 2" in code and "ClipToBounds = true" in code
-          and "new FlipDigit[6]" in code)
+          and "new FlipDigit[4]" in code)
     check("daily information is plain text under the clock, no cards/boxes",
           '<ItemsControl.ItemTemplate>' in xaml and
           '<StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>' in xaml
@@ -74,9 +74,10 @@ if root is not None:
           all(f'Fact{name}Check' in xaml for name in
               ("Finance", "Markets", "Standards", "Excel", "Reports", "Analysis", "Cost", "Inventory", "Audit", "Program"))
           and xaml.count('Checked="FactFilterChanged"') == 10)
-    check("flip clock is a little smaller (42x66 digits)",
+    check("flip clock is a little smaller (42x66 digits, HH:MM + AM/PM)",
           "DigitWidth = 42" in code and "DigitHeight = 66" in code
-          and "DigitFontSize = 50" in code)
+          and "DigitFontSize = 50" in code and '"hhmm"' in code
+          and '"tt"' in code and "HHmmss" not in code)
     check("left dashboard column, no fixed canvas or empty side panel",
           'Width="340"' in xaml and 'HorizontalAlignment="Left"' in xaml
           and "DashboardCanvas" not in xaml and "FutureLogoArea" not in xaml

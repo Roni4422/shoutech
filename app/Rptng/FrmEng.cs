@@ -9,7 +9,8 @@
 //   factor   := unary
 //   unary    := "-" unary | primary
 //   primary  := NUMBER | STRING | [ColumnKey] | FUNC(args) | "(" expr ")"
-//   FUNC     := ROUND | ABS | MIN | MAX | IF | COALESCE
+//   FUNC     := ROUND | ABS | MIN | MAX | IF | COALESCE | SUM | AVERAGE | COUNT
+//   Excel-style: optional leading "=", ";" argument separator, "^" power.
 // ========================================================================
 
 #nullable enable
@@ -125,8 +126,15 @@ namespace ShouTech.App.Reporting
                 "*" => l.Value * r.Value,
                 "/" => r.Value == 0m ? null : l.Value / r.Value,   // divide by zero -> NULL, never throws
                 "%" => r.Value == 0m ? null : l.Value % r.Value,
+                "^" => Power(l.Value, r.Value),
                 _ => null
             };
+        }
+
+        private static decimal? Power(decimal l, decimal r)
+        {
+            try { return (decimal)Math.Pow((double)l, (double)r); }
+            catch (OverflowException) { return null; }
         }
 
         private static bool Eq(decimal? l, decimal? r)
@@ -179,6 +187,23 @@ namespace ShouTech.App.Reporting
 
                 case "COALESCE" when vals.Count >= 1:
                     return vals.FirstOrDefault(v => v.HasValue);
+
+                case "SUM" when vals.Count >= 1:
+                {
+                    var present = vals.Where(v => v.HasValue)
+                                      .Select(v => v.GetValueOrDefault()).ToList();
+                    return present.Count > 0 ? present.Sum() : null;
+                }
+
+                case "AVERAGE" when vals.Count >= 1:
+                {
+                    var present = vals.Where(v => v.HasValue)
+                                      .Select(v => v.GetValueOrDefault()).ToList();
+                    return present.Count > 0 ? present.Average() : null;
+                }
+
+                case "COUNT" when vals.Count >= 1:
+                    return vals.Count(v => v.HasValue);
 
                 default:
                     throw new FormulaException(
@@ -256,8 +281,8 @@ namespace ShouTech.App.Reporting
                 {
                     case '(': tokens.Add(new Token(TokenKind.LParen, "(", i)); i++; continue;
                     case ')': tokens.Add(new Token(TokenKind.RParen, ")", i)); i++; continue;
-                    case ',': tokens.Add(new Token(TokenKind.Comma, ",", i)); i++; continue;
-                    case '+' or '-' or '*' or '/' or '%':
+                    case ',' or ';': tokens.Add(new Token(TokenKind.Comma, ",", i)); i++; continue;
+                    case '+' or '-' or '*' or '/' or '%' or '^':
                         tokens.Add(new Token(TokenKind.Op, c.ToString(), i)); i++; continue;
                     case '>' or '<':
                         if (i + 1 < formula.Length && (formula[i + 1] == '=' || (c == '<' && formula[i + 1] == '>')))
@@ -291,7 +316,7 @@ namespace ShouTech.App.Reporting
     {
         private static readonly HashSet<string> AllowedFunctions = new(StringComparer.Ordinal)
         {
-            "ROUND", "ABS", "MIN", "MAX", "IF", "COALESCE"
+            "ROUND", "ABS", "MIN", "MAX", "IF", "COALESCE", "SUM", "AVERAGE", "COUNT"
         };
 
         private readonly List<Token> _tokens;
@@ -336,12 +361,23 @@ namespace ShouTech.App.Reporting
 
         private Node ParseTerm()
         {
-            var left = ParseUnary();
+            var left = ParseFactor();
             while (Current.Kind == TokenKind.Op &&
                    (Current.Text == "*" || Current.Text == "/" || Current.Text == "%"))
             {
                 var op = Advance().Text;
-                left = new BinaryNode(left, op, ParseUnary());
+                left = new BinaryNode(left, op, ParseFactor());
+            }
+            return left;
+        }
+
+        private Node ParseFactor()
+        {
+            var left = ParseUnary();
+            if (Current.Kind == TokenKind.Op && Current.Text == "^")
+            {
+                Advance();
+                return new BinaryNode(left, "^", ParseFactor());
             }
             return left;
         }
@@ -381,7 +417,7 @@ namespace ShouTech.App.Reporting
                     if (!AllowedFunctions.Contains(token.Text))
                         throw new FormulaException(
                             $"Function '{token.Text}' is not allowed. " +
-                            "Allowed: ROUND, ABS, MIN, MAX, IF, COALESCE.", token.Position);
+                            "Allowed: ROUND, ABS, MIN, MAX, IF, COALESCE, SUM, AVERAGE, COUNT.", token.Position);
 
                     Expect(TokenKind.LParen, $"Expected '(' after function {token.Text}.");
                     var args = new List<Node> { ParseComparison() };
@@ -458,6 +494,20 @@ namespace ShouTech.App.Reporting
                 error = ex.Position >= 0 ? $"{ex.Message} (position {ex.Position})" : ex.Message;
                 return false;
             }
+        }
+
+        /// <summary>Column keys referenced as [Field] in the formula,
+        /// for unknown-field and self-reference validation at design
+        /// time (compile alone cannot know the report's fields).</summary>
+        public static IReadOnlyList<string> ReferencedFields(string formula)
+        {
+            if (string.IsNullOrWhiteSpace(formula))
+                return Array.Empty<string>();
+            return Tokenizer.Tokenize(formula.Trim())
+                .Where(t => t.Kind == TokenKind.Column)
+                .Select(t => t.Text)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         public decimal? Evaluate(IRowValueProvider row)

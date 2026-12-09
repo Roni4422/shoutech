@@ -829,11 +829,17 @@ reflects the filtered rows.
   so a corrected entry never double-counts.
 
 ### Designing your own report
+Open Reports, then Customize reports. Choose a data source (trial
+balance, journal, balances, aging, sales and purchase analysis,
+stock, POS cash, cost centres, and more), then New or Edit: the
+designer surface opens under the definition with the real rows.
 The custom report designer lets an authorized user add, remove, and
 reorder columns, hide columns without deleting them, set widths and
-captions, and add formula columns whose value is calculated per row
-at display time, for example quantity multiplied by price, with
-functions such as rounding and conditional choice. A totals formula
+captions, and add calculated columns whose Excel-style formula is
+calculated per cell at display time, for example `=[Qty]*[Price]`,
+with ROUND, ABS, MIN, MAX, IF, COALESCE, SUM, AVERAGE, and COUNT;
+a calculated column can feed a later calculated column, and an
+unknown or self reference is refused before saving. A totals formula
 can summarize a column in the totals row. Header background, header
 text, and row banding colors, fonts, paper, margins, and
 orientation are part of the design and persist with it. Saving
