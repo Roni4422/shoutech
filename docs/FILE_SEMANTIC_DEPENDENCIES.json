@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "0ed7d0b5db376d940e4a9f137eca003ff760f8d3",
+  "generated_from_commit": "7f6830cd817329f55fbf507aac2f0a12964a6191",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 483,
+    "csharp_files": 489,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 574173,
+    "resolved_symbol_nodes": 580312,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -397,6 +397,14 @@
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs"
     ],
+    "app/SvcApp/DlgSvc.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Localization.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/Views/F2WinUi.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/SvcApp/DocBinSvc.cs": [
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
@@ -737,6 +745,7 @@
       "App.xaml.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/RptNav.cs",
@@ -808,7 +817,9 @@
       "app/Views/RecurWin.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
+      "app/Views/RptSchWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SerWin.xaml.cs",
@@ -884,6 +895,25 @@
       "app/Views/SalRpt.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SupAgingWin.cs"
+    ],
+    "app/SvcApp/RptRun.cs": [
+      "app/Rptng/ReportModels.cs",
+      "app/SvcApp/Rpt.cs",
+      "app/SvcApp/XptServ.cs"
+    ],
+    "app/SvcApp/RptSch.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Localization.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/RptRun.cs",
+      "app/SvcApp/XptServ.cs",
+      "app/UsrPref.cs",
+      "app/Views/AppState.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/SchMig.cs": [
       "app/SvcApp/AppHost.cs",
@@ -1126,6 +1156,7 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/IServices.cs",
@@ -1164,6 +1195,7 @@
     ],
     "app/Views/AssetWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
@@ -1202,6 +1234,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -1270,6 +1303,7 @@
     "app/Views/BinWin.xaml.cs": [
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/RcyBnS.cs",
@@ -1282,6 +1316,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
@@ -1296,6 +1331,7 @@
     ],
     "app/Views/BnkCard.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/UsrPref.cs",
@@ -1320,6 +1356,7 @@
     ],
     "app/Views/BudgetWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
@@ -1347,6 +1384,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/VisuId.cs",
@@ -1356,6 +1394,7 @@
     ],
     "app/Views/CcCard.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
@@ -1365,6 +1404,7 @@
     ],
     "app/Views/CcListWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
@@ -1433,6 +1473,7 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Localization.cs",
@@ -1450,6 +1491,7 @@
     ],
     "app/Views/ComIvW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
@@ -1477,6 +1519,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Localization.cs",
@@ -1539,6 +1582,7 @@
     ],
     "app/Views/CrmLeadWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
@@ -1600,6 +1644,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/CardStore.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
@@ -1634,6 +1679,7 @@
     ],
     "app/Views/CstCard.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Permissions.cs",
@@ -1651,6 +1697,7 @@
     "app/Views/CurCard.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
@@ -1672,7 +1719,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrnPg.cs",
-      "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptRun.cs",
       "app/SvcApp/XptServ.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs",
@@ -1696,6 +1743,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
@@ -1709,6 +1757,7 @@
     ],
     "app/Views/DefMgW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinAct.cs",
@@ -1719,6 +1768,7 @@
     ],
     "app/Views/DelDsW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
@@ -1737,6 +1787,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/InvRepo.cs",
@@ -1781,6 +1832,7 @@
     ],
     "app/Views/GrpMgW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
@@ -1880,6 +1932,7 @@
     ],
     "app/Views/InsW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
@@ -1914,6 +1967,7 @@
       "app/SvcApp/BatSrC.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CoOptSvc.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/EinvSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -1967,6 +2021,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/CardStore.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
@@ -2005,6 +2060,7 @@
       "app/SvcApp/Activation.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/CheckIn.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
@@ -2059,6 +2115,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Permissions.cs",
@@ -2076,6 +2133,7 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/InfoSvc.cs",
@@ -2157,6 +2215,7 @@
       "App.xaml.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
@@ -2174,6 +2233,7 @@
       "App.xaml.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
@@ -2189,6 +2249,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
@@ -2198,6 +2259,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/Win11Chrome.cs",
@@ -2233,6 +2295,7 @@
       "app/SvcApp/BcdTplSvc.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/CshDrS.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/IServices.cs",
@@ -2280,6 +2343,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/BatSrC.cs",
       "app/SvcApp/CardStore.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
@@ -2328,6 +2392,7 @@
     ],
     "app/Views/PerClW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
@@ -2341,6 +2406,7 @@
       "App.xaml.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
@@ -2434,6 +2500,7 @@
       "app/GrdTbB.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/PosTermRepo.cs",
@@ -2453,6 +2520,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/InfoSvc.cs",
@@ -2528,6 +2596,7 @@
     ],
     "app/Views/ProjWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
@@ -2539,6 +2608,7 @@
     ],
     "app/Views/PtyMgW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
@@ -2558,6 +2628,7 @@
     ],
     "app/Views/PurAtW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
@@ -2584,6 +2655,7 @@
     ],
     "app/Views/PurRcR.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
@@ -2646,6 +2718,7 @@
     ],
     "app/Views/QcTmW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
@@ -2673,6 +2746,7 @@
     ],
     "app/Views/RepCard.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
@@ -2683,6 +2757,7 @@
     ],
     "app/Views/RepostWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
@@ -2703,8 +2778,21 @@
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
     ],
+    "app/Views/RoleWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/IServices.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/RptSch.cs",
+      "app/Views/AppState.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
+      "app/Views/RptSchWin.cs"
+    ],
     "app/Views/RolloverWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
@@ -2758,6 +2846,15 @@
       "app/SvcApp/VisuId.cs",
       "app/Views/F2WinUi.cs"
     ],
+    "app/Views/RptSchWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/RptRun.cs",
+      "app/SvcApp/RptSch.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs"
+    ],
     "app/Views/RptWinUtil.cs": [
       "app/Rptng/ReportModels.cs"
     ],
@@ -2776,6 +2873,7 @@
     "app/Views/SalDlW.cs": [
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/Permissions.cs",
@@ -2859,6 +2957,7 @@
       "app/Common.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Company.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
@@ -2881,6 +2980,7 @@
     ],
     "app/Views/SupCmW.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
@@ -2937,6 +3037,7 @@
     ],
     "app/Views/TaxSetupWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/TaxEngine.cs",
@@ -3008,6 +3109,7 @@
       "app/Common.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
@@ -3036,6 +3138,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
@@ -3471,6 +3574,10 @@
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IOpsR.cs",
       "src/Infra/GlPosting.cs"
+    ],
+    "src/Infra/MigBdR.cs": [
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "src/Infra/MstCdR.cs": [
       "src/Dom/AppError.cs",
@@ -4204,6 +4311,13 @@
       "src/Infra/OrdDcR.cs",
       "src/Infra/RcrRp.cs",
       "src/Infra/SalesPricing.cs"
+    ],
+    "tests/Kern.Tests/SalePhT.cs": [
+      "app/SvcApp/RptSch.cs",
+      "app/SvcApp/SchMig.cs",
+      "app/SvcApp/VisuId.cs",
+      "src/Dom/AppError.cs",
+      "src/Infra/MigBdR.cs"
     ],
     "tests/Kern.Tests/SalPsT.cs": [
       "src/App/SvcApp/CommService.cs",
@@ -5291,6 +5405,7 @@
       "app/Rptng/RptDVM.cs",
       "app/Rptng/RptRend.cs",
       "app/SvcApp/DtExS.cs",
+      "app/SvcApp/RptRun.cs",
       "app/SvcApp/XptServ.cs",
       "app/Views/CloAcW.cs",
       "app/Views/CrmFunnelWin.cs",
@@ -5389,6 +5504,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/DtExG.cs",
@@ -5417,6 +5533,7 @@
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/RptNav.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/SelfChk.cs",
@@ -5543,9 +5660,11 @@
       "app/Views/RepCard.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
+      "app/Views/RptSchWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
@@ -5599,6 +5718,7 @@
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxSvc.cs",
@@ -5624,6 +5744,7 @@
       "app/Views/PosSeW.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrnDesWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/UpdatesWin.cs",
@@ -5762,6 +5883,7 @@
       "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/SelfChk.cs",
@@ -5796,6 +5918,62 @@
     ],
     "app/SvcApp/DateArw.cs": [
       "App.xaml.cs"
+    ],
+    "app/SvcApp/DlgSvc.cs": [
+      "app/SvcApp/RibbonNav.cs",
+      "app/Views/AccCdP.xaml.cs",
+      "app/Views/AssetWin.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/BinWin.xaml.cs",
+      "app/Views/BkpWin.xaml.cs",
+      "app/Views/BnkCard.cs",
+      "app/Views/BudgetWin.cs",
+      "app/Views/CatWin.xaml.cs",
+      "app/Views/CcCard.cs",
+      "app/Views/CcListWin.cs",
+      "app/Views/CoaWin.xaml.cs",
+      "app/Views/ComIvW.cs",
+      "app/Views/ComWin.xaml.cs",
+      "app/Views/CrmLeadWin.cs",
+      "app/Views/CshWin.cs",
+      "app/Views/CstCard.cs",
+      "app/Views/CurCard.cs",
+      "app/Views/DatWin.xaml.cs",
+      "app/Views/DefMgW.cs",
+      "app/Views/DelDsW.cs",
+      "app/Views/DocSearchWin.cs",
+      "app/Views/GrpMgW.cs",
+      "app/Views/InsW.cs",
+      "app/Views/InvoiceWin.cs",
+      "app/Views/JrnWin.cs",
+      "app/Views/LicenseWin.cs",
+      "app/Views/MaintWin.cs",
+      "app/Views/MatCard.xaml.cs",
+      "app/Views/MtDrW.xaml.cs",
+      "app/Views/MtGrW.xaml.cs",
+      "app/Views/MWin.xaml.cs",
+      "app/Views/OptWin.cs",
+      "app/Views/OrdWin.cs",
+      "app/Views/PerClW.cs",
+      "app/Views/PermTplWin.cs",
+      "app/Views/PosTermWin.cs",
+      "app/Views/PosWin.cs",
+      "app/Views/ProjWin.cs",
+      "app/Views/PtyMgW.cs",
+      "app/Views/PurAtW.cs",
+      "app/Views/PurRcR.cs",
+      "app/Views/QcTmW.cs",
+      "app/Views/RepCard.cs",
+      "app/Views/RepostWin.cs",
+      "app/Views/RoleWin.cs",
+      "app/Views/RolloverWin.cs",
+      "app/Views/RptSchWin.cs",
+      "app/Views/SalDlW.cs",
+      "app/Views/StpWiz.xaml.cs",
+      "app/Views/SupCmW.cs",
+      "app/Views/TaxSetupWin.cs",
+      "app/Views/WhsWin.xaml.cs",
+      "app/VwMdl/MainShVM.cs"
     ],
     "app/SvcApp/DocBinSvc.cs": [
       "app/SvcApp/RcyBnS.cs",
@@ -5878,6 +6056,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/DtExG.cs",
@@ -5902,6 +6081,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/SelfChk.cs",
@@ -6182,6 +6362,7 @@
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/PosWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/UpdatesWin.cs",
@@ -6209,11 +6390,13 @@
       "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/BatSrC.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/Win11Chrome.cs",
@@ -6307,6 +6490,7 @@
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/RptNav.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/TxRpS.cs",
@@ -6395,9 +6579,11 @@
       "app/Views/RepCard.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
+      "app/Views/RptSchWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
@@ -6498,9 +6684,9 @@
     ],
     "app/SvcApp/Rpt.cs": [
       "app/SvcApp/AiSvc.cs",
+      "app/SvcApp/RptRun.cs",
       "app/Views/CloAcW.cs",
       "app/Views/CrmFunnelWin.cs",
-      "app/Views/CusRpW.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
       "app/Views/MatMoveWin.cs",
@@ -6528,6 +6714,17 @@
       "app/Views/MWin.xaml.cs",
       "app/Views/ToolsWin.cs"
     ],
+    "app/SvcApp/RptRun.cs": [
+      "app/SvcApp/RptSch.cs",
+      "app/Views/CusRpW.cs",
+      "app/Views/RptSchWin.cs"
+    ],
+    "app/SvcApp/RptSch.cs": [
+      "app/Views/MWin.xaml.cs",
+      "app/Views/RoleWin.cs",
+      "app/Views/RptSchWin.cs",
+      "tests/Kern.Tests/SalePhT.cs"
+    ],
     "app/SvcApp/SchMig.cs": [
       "App.xaml.cs",
       "app/SvcApp/Company.cs",
@@ -6549,6 +6746,7 @@
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
+      "tests/Kern.Tests/SalePhT.cs",
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/Unt1.cs",
@@ -6689,6 +6887,7 @@
     ],
     "app/SvcApp/VisuId.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ShellContext.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
@@ -6769,7 +6968,8 @@
       "app/Views/VendorPgWin.cs",
       "app/Views/WarrantyWin.cs",
       "app/Views/WhsWin.xaml.cs",
-      "app/VwMdl/MainShVM.cs"
+      "app/VwMdl/MainShVM.cs",
+      "tests/Kern.Tests/SalePhT.cs"
     ],
     "app/SvcApp/WarnGate.cs": [
       "app/Views/CshWin.cs",
@@ -6833,6 +7033,8 @@
     ],
     "app/SvcApp/XptServ.cs": [
       "app/SvcApp/DtExS.cs",
+      "app/SvcApp/RptRun.cs",
+      "app/SvcApp/RptSch.cs",
       "app/Views/CusRpW.cs",
       "app/Views/DatWin.xaml.cs",
       "app/Views/RptAnV.cs",
@@ -6883,6 +7085,7 @@
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/RibbonNav.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/Shell.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/UiScaleSvc.cs",
@@ -6970,6 +7173,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SelfChk.cs",
       "app/SvcApp/SeqSvc.cs",
       "app/SvcApp/ShellContext.cs",
@@ -7004,6 +7208,7 @@
       "app/Views/PosSeW.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrnDesWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/ToolsWin.cs",
@@ -7169,8 +7374,10 @@
       "app/Views/RepCard.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
       "app/Views/RptBase.cs",
+      "app/Views/RptSchWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SalExceptWin.cs",
@@ -7356,6 +7563,7 @@
       "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/F2WinUi.cs": [
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/AbtWin.cs",
@@ -7442,10 +7650,12 @@
       "app/Views/RepCard.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptGrV.xaml.cs",
+      "app/Views/RptSchWin.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SplWin.xaml.cs",
@@ -7758,6 +7968,9 @@
     "app/Views/RmaWin.cs": [
       "app/SvcApp/RibbonNav.cs"
     ],
+    "app/Views/RoleWin.cs": [
+      "app/SvcApp/RibbonNav.cs"
+    ],
     "app/Views/RolloverWin.cs": [
       "app/SvcApp/RibbonNav.cs"
     ],
@@ -7783,6 +7996,10 @@
     "app/Views/RptGrV.xaml.cs": [
       "app/Views/CusRpW.cs",
       "app/Views/RptGrV.xaml"
+    ],
+    "app/Views/RptSchWin.cs": [
+      "app/SvcApp/RibbonNav.cs",
+      "app/Views/RoleWin.cs"
     ],
     "app/Views/RptWinUtil.cs": [
       "app/SvcApp/Rpt.cs",
@@ -7899,6 +8116,9 @@
       "app/Views/PrmWin.xaml.cs"
     ],
     "cfg/appset.json": [
+      "ShouTech.ERP.csproj"
+    ],
+    "dba/mig/checksums.json": [
       "ShouTech.ERP.csproj"
     ],
     "dev/LicCr/Cli.cs": [
@@ -8343,6 +8563,7 @@
       "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SeqSvc.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StkPost.cs",
@@ -8413,6 +8634,7 @@
       "src/Infra/JrnRp.cs",
       "src/Infra/MfgOdR.cs",
       "src/Infra/MfgOpR.cs",
+      "src/Infra/MigBdR.cs",
       "src/Infra/MstCdR.cs",
       "src/Infra/OpsRp.cs",
       "src/Infra/OrdDcR.cs",
@@ -8453,6 +8675,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/SalChT.cs",
+      "tests/Kern.Tests/SalePhT.cs",
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/Unt1.cs",
@@ -8925,6 +9148,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/DtExG.cs",
@@ -8956,6 +9180,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/SelfChk.cs",
@@ -9095,6 +9320,7 @@
       "src/Infra/JrnRp.cs",
       "src/Infra/MfgOdR.cs",
       "src/Infra/MfgOpR.cs",
+      "src/Infra/MigBdR.cs",
       "src/Infra/MstCdR.cs",
       "src/Infra/OpsRp.cs",
       "src/Infra/OrdDcR.cs",
@@ -9566,6 +9792,7 @@
       "src/Infra/DbChk.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/MstCdT.cs",
+      "tests/Kern.Tests/SalePhT.cs",
       "tests/Kern.Tests/SchMgT.cs",
       "tools/SqlMig/Program.cs"
     ],
@@ -10035,6 +10262,7 @@
       ],
       "ShouTech.ERP.csproj": [
         "cfg/appset.json",
+        "dba/mig/checksums.json",
         "docs/QUICK_START.md",
         "docs/USER_GUIDE_EN.md"
       ]
