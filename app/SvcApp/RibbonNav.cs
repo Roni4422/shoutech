@@ -212,9 +212,7 @@ public static class RibbonNav
             case "Tools.ChangePassword": Show(new ChangePasswordWin(), owner); return true;
             case "Tools.ActivityLog": Show(new ActivityLogWin(), owner); return true;
             case "Tools.Addons": Show(new AddonsWin(), owner); return true;
-            // Tools.AI removed with its ribbon button (2026-12-01): it
-            // opened FinancialAnalysisWin under an AI label while the
-            // AI Report Copilot remains design-only.
+            case "Tools.AI": Show(new AiWin(), owner); return true;
 
             // ------------------------------------------------ Other tools
             case "OtherTools.Rotation": Show(new RolloverWin(), owner); return true;
