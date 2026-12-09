@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "0fb36b584563edd5e571acadfcf82f70d0ea5c88",
+  "generated_from_commit": "8ca8ba5501412ea1ec5b51d97f4bd67ae37c2e7e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 78171,
-      "lines": 1958,
-      "sha256": "7056eb5b5e46719cdab97e9373e707c05320ed11995b9fe0cc8e338156b58e26",
-      "git_blob": "bb1359d8509a86111275bcaa8970792a13bd7f84",
+      "bytes": 79098,
+      "lines": 1977,
+      "sha256": "01958e7d9e49b5475520462b2f2175da9f415be5bfb2a9d1040cb6c9d0cecdf6",
+      "git_blob": "bc81ff75692b6a78b2b3772c5680183e6b069f41",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 346182,
-      "lines": 6247,
-      "sha256": "93d65e3552a5c0d0b19b7716e381055554346b666a1c04308fb5919019a47f4f",
-      "git_blob": "1eed7288c3e5b3d53e2f0dfca9e8be941174aa35",
+      "bytes": 346345,
+      "lines": 6252,
+      "sha256": "3643d51b1eefea145b771882014eb3bc6a168957fd80808466b48a85f153c77e",
+      "git_blob": "fa662de2a5549113f488bacceed9dce325ce16a3",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 259070,
-      "lines": 6105,
-      "sha256": "931b8fe1f29076e7884c5c8f8511d752f2797ee4f4121a256444927e20d29696",
-      "git_blob": "b68df08088d033813b96f6a0800be68ba1c6b57b",
+      "bytes": 259221,
+      "lines": 6110,
+      "sha256": "87bd6f30db31f61739f9fa5ccd7df6f9dd8b2cb65ec1a63f37f5936a29c7fa8f",
+      "git_blob": "f8595759eefa898acab0617b692d5222c6a5ca5f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 288244,
-      "lines": 6117,
-      "sha256": "632e572c430bc23a4f7e5540906af7c89094e27d61e3e0ebeb06118689bd1b21",
-      "git_blob": "69ab3c284978c508c5c448147959039b2be7425a",
+      "bytes": 288404,
+      "lines": 6122,
+      "sha256": "18b32a37c8bd3b57aa318dbd3c4988e559da20bab208ccd60ac4989662ec6cb1",
+      "git_blob": "eadc520a6a0b2a5fc9797527ee803f948c466d35",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 271433,
-      "lines": 6117,
-      "sha256": "a44af921d0751fc631dd071be24850871368a87bd930cb1ad0ad113185bd8851",
-      "git_blob": "365dfc513e7274eddb543fdfb444cfd18a721a91",
+      "bytes": 271589,
+      "lines": 6122,
+      "sha256": "42e988b0357028f2fe7d0f9c2a0e593f8c56d6173e5d84103fc51d11b905c401",
+      "git_blob": "16d83c9b66a68a3a395045ee70363dcc12f4a148",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1375,10 +1375,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 55121,
-      "lines": 1418,
-      "sha256": "04c544f524f168a5511a70a34c1376b05ea2843b06763d3f9358c56a137f8857",
-      "git_blob": "12902f5aea592edaad4d191c21f6427466f32808",
+      "bytes": 58834,
+      "lines": 1487,
+      "sha256": "882eade8ce16ea033eb3318d2339cb074300a157674c8a1502ec84dcaa30ef9b",
+      "git_blob": "ee83eca2a610b516747c336661e7d67c107c4623",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1605,10 +1605,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 77316,
-      "lines": 1844,
-      "sha256": "b1074a753c4e1812af95e1f080a999e536998f0fb0f3c27f117dfafc17c3f354",
-      "git_blob": "82f3dd424726ecdcf2c4382ed46035f8be098ccb",
+      "bytes": 83093,
+      "lines": 1963,
+      "sha256": "cd90d592f0150114f987905d2bf6d788a605eb00077e12e811d00638f7ff70ad",
+      "git_blob": "9a5247a021496143229ec29ce79b8d0a1ce94788",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -3965,10 +3965,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 677527,
-      "lines": 15839,
-      "sha256": "777917596ab3657565226354383a38da071d2924185695f4575591d732b6c04f",
-      "git_blob": "11ce7cc5632ebd204eef142c13a537e402f10edb",
+      "bytes": 677678,
+      "lines": 15843,
+      "sha256": "2d6ec7f76d3ba1aa433fa3db34d1fc586c6c3936e63e8c6947902b0c914f2a2c",
+      "git_blob": "07f1f9d7e22f569d94e57deccca522e2cbce95e7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3977,8 +3977,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "3d4ce13e53d6b5c070ba1adb39502741a166285dc87558029bf127b62725d2ab",
-      "git_blob": "8dd81b468e0966d403527268bc57acfbdc034648",
+      "sha256": "429befcd074a545b92076a50ea7d18023f15110d4ed79167aacd5caa1db32282",
+      "git_blob": "19dc543e1722c8d99f8f95514ed3e5d0e81f3acd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -3987,8 +3987,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 233648,
       "lines": 915,
-      "sha256": "2aca2a4b3d2d09cb62d5600f94963a8fbf868d5c6bba158a7d1fec1bd8e0d32f",
-      "git_blob": "9a880454ffed9e63b83303df09725fb20fbc7eda",
+      "sha256": "4fa593f94b198b49d6cad81345a376ff59e5afa224203d296d6ee8083b9f1722",
+      "git_blob": "adb39d07e86c2f8779522b8b62a82f2c66b0c3e3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3997,8 +3997,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 377040,
       "lines": 12267,
-      "sha256": "a2a71b0804185a19b5f539ee5ec560e7b65db728625eb9fc97c016575a0eab4f",
-      "git_blob": "66d1c968d47a8a8a459387f674689a8617d1eb3c",
+      "sha256": "c466435032d27fc1dcba30aaab967aa3d6822ca7fba6221435be764fcba3b443",
+      "git_blob": "ca83d59c52a3a5e1706974e71368c637cb90fb91",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4215,10 +4215,10 @@
     },
     {
       "path": "docs/MICROSOFT_UI_2026-12-09.md",
-      "bytes": 3927,
-      "lines": 73,
-      "sha256": "9d21b8000e7d829324e5aae054d8cf96b9dc82ec36903d456cdc35228bad7de0",
-      "git_blob": "e666c9ebdab8db07898c555446a96235e67406b3",
+      "bytes": 4663,
+      "lines": 86,
+      "sha256": "6926287908c7179656a2d8952e26565d309234508a08f93b16a1a24fa3ebe2fc",
+      "git_blob": "dcd2b365cf2f326927c0b0ae19066057dc2bf95e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft interface phase — 2026-12-09"
@@ -4845,10 +4845,10 @@
     },
     {
       "path": "docs/USER_GUIDE_EN.md",
-      "bytes": 59935,
-      "lines": 957,
-      "sha256": "fd57b2f29efd49c25be52712279eebaeab8e1d05f567c0c93846c626cae2fc75",
-      "git_blob": "c07f8241cde795ec31529c3d832589d8254ce013",
+      "bytes": 60124,
+      "lines": 960,
+      "sha256": "a3d15672c013cc28fd17a04a472a852c1cf12c82045de3377b3f3d846a7cbbe1",
+      "git_blob": "ad6f79c616e75fb94650158c2d9160230a793840",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — User Guide"
