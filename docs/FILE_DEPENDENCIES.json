@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6014f462b91a10975d32c81ee25097d3e3466f36",
+  "generated_from_commit": "8e18a655715d43e0c760a72925fb412ffa72ac81",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1465,10 +1465,10 @@
     },
     {
       "path": "app/Themes/ShRibn.xaml",
-      "bytes": 6098,
+      "bytes": 6078,
       "lines": 104,
-      "sha256": "28b00dc07cf66e0cae9585323b6e3f8094e2c3ca71f648773ccb3218cd819584",
-      "git_blob": "5f94c92d47843ac7e6f9ecea83965f7ce17978d6",
+      "sha256": "6dd2086015f74d11f165079dd39a416d00d9c86d597aaaaf5a8b5042931a3154",
+      "git_blob": "3de852c71f2ec97c86caeac7b2bd1e3379b2b777",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2027,8 +2027,8 @@
       "path": "app/Views/DashVw.xaml",
       "bytes": 6612,
       "lines": 84,
-      "sha256": "deae4363722927123da26e833be7e98e2ac753804cdbac239a4dc31d84e5e365",
-      "git_blob": "dd5cb70916ffa8966e609de470866191ac7a3f83",
+      "sha256": "1cee16f9a766619962f2e92b3a7fbc7104d544748cb3379d8dc250ffd26b82dd",
+      "git_blob": "164aef761b466a03a9fa7562b897d197d7a3a8db",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.DashVw"
@@ -2037,8 +2037,8 @@
       "path": "app/Views/DashVw.xaml.cs",
       "bytes": 20176,
       "lines": 466,
-      "sha256": "a5c5cdb716d59604bb356910f0067fcbc0a5bbfd5716bebcd106f3c43c9a8e98",
-      "git_blob": "6370d05f3e2faba5908a51954ee314c22e799328",
+      "sha256": "91d99a14e982aa08b03e19de55b5fa8def13fb37567f8b28f18cf9810ea995ea",
+      "git_blob": "8bd850bc6d0ec2dc21de80fdf001b1ff74abfc70",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares DashVw"
@@ -2495,20 +2495,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 78882,
-      "lines": 930,
-      "sha256": "3e205a1ff65b0a0e2862c48b2ab27165120f8d6453a90c037f60fe872c7e0717",
-      "git_blob": "5fcfe95fa58a5ad3881d895f7855dab33f543be0",
+      "bytes": 79566,
+      "lines": 941,
+      "sha256": "94f7c59f11cf8ee67d1fbec27bb9f8d51bf21f2ead9a1ed69551d4101bba4b24",
+      "git_blob": "cc012e43020a90287048078225a004c0749454ba",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 83979,
-      "lines": 2319,
-      "sha256": "83630200aa00d23cdfd3a3715a32727fe3e2d8a90438fabf1ad455a0d4136b6b",
-      "git_blob": "2e7dac331f8cf32f145915acb09c218e7a4380fe",
+      "bytes": 85909,
+      "lines": 2358,
+      "sha256": "8db39e6da6996e0b4e20906f8d3b103345d8a155ff11b0256174e7dc2950a33e",
+      "git_blob": "56ba5daa4d771b19f400c8b437d9d7c3c5e1d9fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3965,10 +3965,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 673482,
-      "lines": 15743,
-      "sha256": "1ab5ac4350772c0e9a9c57a709ab2e3e9ee4093eebe80dfa24ed799c92b51638",
-      "git_blob": "1a3930d33b872ca0435581061fdfc577ee74a622",
+      "bytes": 673967,
+      "lines": 15753,
+      "sha256": "8b8dc7351056340d229b8f1e7bf063f2d9f8bae329b70a58e8e9c7f44373e461",
+      "git_blob": "c93942802f31aadae907e90489d45d32adb20aa6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3977,28 +3977,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "eb574768ecaed4d0e703d2e0b299368d4a613e740a48c45c6cbc527582819ea1",
-      "git_blob": "080b7d55efb439fb02dc198a3d38104e2a3eac53",
+      "sha256": "ca47cda421069fb0f143d177066b8ee050dfbc857bb48de928074032852e65cc",
+      "git_blob": "d22d6a31f1ae927b3ca529865da61753b191b72e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 232341,
-      "lines": 910,
-      "sha256": "4d57104430c73cfa1ae1d7c1ffdbbac70e534028d3424c9c0b1f9ac86d627e23",
-      "git_blob": "c23df1c3bfe1fb79e88ad60075bc7593f938874f",
+      "bytes": 232570,
+      "lines": 911,
+      "sha256": "60868761f831ee1525226d47f5447fcd16348e1e249eb4c621a65f5e93e174b6",
+      "git_blob": "78f0286c9ad614d97c268ff025d00c28004c3616",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 375867,
-      "lines": 12231,
-      "sha256": "db4c88adad6e2cfb5385e967f11a14c7d6118281a7135c9262577e736b9f66f8",
-      "git_blob": "0017dbade7c0003b37a8f5ce16467bc3a0f1c6a1",
+      "bytes": 376324,
+      "lines": 12245,
+      "sha256": "fc21488769a5351fb52f4f6d84527b4eaa24b145f679f9bb1d05ff85dba3f798",
+      "git_blob": "bbc838ec19716cb90e4798e8abd3993a89ede892",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7565,10 +7565,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 9180,
-      "lines": 174,
-      "sha256": "c6406f2d9704291f90ed9e90b6243c7da7fb3712063ecd2fb735bb4356b4f478",
-      "git_blob": "1930a9246980286e99577ea4019bb9b0c650ed5e",
+      "bytes": 9353,
+      "lines": 177,
+      "sha256": "f91c27d3a25393d108451338f0002f37a3673ecb0a5f70f4c4f6acfc4b6a0c2c",
+      "git_blob": "37ed0e29ec974ca5792e8327bbe842e9bb3e77b4",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7795,10 +7795,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 36098,
-      "lines": 713,
-      "sha256": "99a9d3fa06f3541d176f044ac72b4f9bf3f004ddff11674289a8832764d7298d",
-      "git_blob": "446c8538e88d34c7275a32b966d4c4a267fbbc82",
+      "bytes": 36780,
+      "lines": 721,
+      "sha256": "74ebcf9fdcb930fa08179d9aee62e937ced1e57a8cd822f2b4dc73c7f810901a",
+      "git_blob": "4743fece0ecd1a6838796c190411624117805c39",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -9016,6 +9016,7 @@
       "docs/PERMISSIONS_STUDY.md",
       "docs/PHENIX_V10_EVIDENCE.md",
       "docs/POS_FAMILY.md",
+      "docs/POS_PRO_2026-12-09.md",
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
@@ -9830,6 +9831,7 @@
       "docs/PERMISSIONS_STUDY.md",
       "docs/PHENIX_V10_EVIDENCE.md",
       "docs/POS_FAMILY.md",
+      "docs/POS_PRO_2026-12-09.md",
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
@@ -13710,6 +13712,10 @@
       "docs/PHENIX_V10_EVIDENCE.md",
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/REDUCE_PLAN.md"
+    ],
+    "docs/POS_PRO_2026-12-09.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/POS_STAGE5_2026-12-08.md": [
       "docs/FILE_DEPENDENCIES.json",
