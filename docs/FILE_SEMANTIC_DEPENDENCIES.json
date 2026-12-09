@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "997430b67f6d285ac7fdf255366c3e4129cc823a",
+  "generated_from_commit": "ccb52704cfc1778ee7874bfb4e54b538b1d9750d",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 477,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 565180,
+    "resolved_symbol_nodes": 566977,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -491,6 +491,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/LookupSearch.cs",
+      "app/SvcApp/WinPref.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/GridSortBehavior.cs": [
@@ -2148,6 +2149,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/Permissions.cs",
       "app/SvcApp/RbRpR.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
@@ -2167,6 +2169,7 @@
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/DatWin.xaml.cs",
+      "app/Views/F2WinUi.cs",
       "app/Views/HelpWin.cs",
       "app/Views/InfoWin.cs",
       "app/Views/MatCard.xaml.cs",
@@ -2189,6 +2192,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/Localization.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/SeqSvc.cs",
@@ -6130,6 +6134,7 @@
       "app/Views/MatCard.xaml.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
+      "app/Views/OptWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosWin.cs",
       "app/Views/SerWin.xaml.cs",
@@ -6261,6 +6266,7 @@
       "app/Views/MfgPlanWin.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
+      "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
@@ -6698,6 +6704,7 @@
     ],
     "app/SvcApp/WinPref.cs": [
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/PrefReset.cs",
       "app/Views/BaseWin.cs",
@@ -7288,6 +7295,7 @@
       "app/Views/MfgOpsWin.cs",
       "app/Views/MfgPlanWin.cs",
       "app/Views/MfgWin.cs",
+      "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
       "app/Views/OrdWin.cs",

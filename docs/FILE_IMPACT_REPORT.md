@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `997430b67f6d285ac7fdf255366c3e4129cc823a`
+Generated from commit: `ccb52704cfc1778ee7874bfb4e54b538b1d9750d`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -13,9 +13,9 @@ This report ranks files by the number of distinct tracked source files that refe
 | `app/SvcApp/ErrorCatalog.cs` | 154 |
 | `src/Dom/AppError.cs` | 151 |
 | `app/Views/BaseWin.cs` | 126 |
-| `app/SvcApp/Permissions.cs` | 120 |
+| `app/SvcApp/Permissions.cs` | 121 |
 | `app/Views/AppState.cs` | 111 |
-| `app/Views/F2WinUi.cs` | 100 |
+| `app/Views/F2WinUi.cs` | 101 |
 | `app/SvcApp/VisuId.cs` | 81 |
 | `app/AppConfig.cs` | 74 |
 | `app/SvcApp/Data.cs` | 62 |
@@ -23,7 +23,7 @@ This report ranks files by the number of distinct tracked source files that refe
 | `app/SvcApp/SchMig.cs` | 50 |
 | `app/InvDoc.cs` | 48 |
 | `app/SvcApp/IServices.cs` | 48 |
-| `app/SvcApp/Localization.cs` | 41 |
+| `app/SvcApp/Localization.cs` | 42 |
 | `App.xaml.cs` | 40 |
 | `src/Infra/JrnRp.cs` | 38 |
 | `src/Dom/Entty/ComDoc.cs` | 36 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 477 C# files, 30 XAML files and 25 native C/C++ files; 3815 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 477 C# files, 30 XAML files and 25 native C/C++ files; 3819 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.
