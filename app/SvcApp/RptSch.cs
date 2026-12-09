@@ -157,14 +157,14 @@ public static class RptSch
         return rows;
     }
 
-    private static async Task ExecuteAsync(
+    private static async Task<int> ExecuteAsync(
         string sql, CancellationToken ct, params (string, object?)[] parameters)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
         foreach (var (name, value) in parameters) Add(command, name, value);
-        await command.ExecuteNonQueryAsync(ct);
+        return await command.ExecuteNonQueryAsync(ct);
     }
 
     private static string S(Dictionary<string, object?> row, string key)
@@ -244,6 +244,10 @@ public static class RptSch
         recurrence = (recurrence ?? "DAILY").ToUpperInvariant();
         if (recurrence is not ("DAILY" or "WEEKLY" or "MONTHLY"))
             throw new AppError(ErrorCodes.WindowOperationFailed, "Recurrence must be daily, weekly, or monthly.");
+        periodMode = (periodMode ?? "MTD").ToUpperInvariant();
+        if (periodMode is not ("TODAY" or "LAST7" or "LAST30" or "MTD" or "YTD" or "LASTMONTH"))
+            throw new AppError(ErrorCodes.WindowOperationFailed,
+                "Period must be TODAY, LAST7, LAST30, MTD, YTD, or LASTMONTH.");
         status = (status ?? "ACTIVE").ToUpperInvariant();
         if (status is not ("ACTIVE" or "PAUSED"))
             throw new AppError(ErrorCodes.WindowOperationFailed, "Status must be ACTIVE or PAUSED.");
@@ -266,13 +270,13 @@ public static class RptSch
 
         await using var connection = Open();
         await using var transaction = await connection.BeginTransactionAsync(ct);
-        async Task Exec(string sql, params (string, object?)[] parameters)
+        async Task<int> Exec(string sql, params (string, object?)[] parameters)
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = sql;
             foreach (var (n, v) in parameters) Add(command, n, v);
-            await command.ExecuteNonQueryAsync(ct);
+            return await command.ExecuteNonQueryAsync(ct);
         }
 
         if (string.IsNullOrWhiteSpace(id))
@@ -286,7 +290,7 @@ public static class RptSch
                         $interval,$mask,$monthDay,$runTime,$status,$next,$owner,$now,$now,$user);
                 """,
                 ("$id", scheduleId), ("$company", Company), ("$name", name.Trim()),
-                ("$source", sourceKey), ("$period", periodMode.ToUpperInvariant()),
+                ("$source", sourceKey), ("$period", periodMode),
                 ("$format", format), ("$recurrence", recurrence),
                 ("$interval", Math.Max(1, intervalCount)), ("$mask", weekdaysMask),
                 ("$monthDay", Math.Clamp(monthDay, 1, 31)), ("$runTime", runTime!.Trim()),
@@ -295,7 +299,7 @@ public static class RptSch
         }
         else
         {
-            await Exec("""
+            var updated = await Exec("""
                 UPDATE report_schedules SET name=$name, source_key=$source,
                     period_mode=$period, format=$format, recurrence=$recurrence,
                     interval_count=$interval, weekdays_mask=$mask, month_day=$monthDay,
@@ -304,11 +308,14 @@ public static class RptSch
                 WHERE id=$id AND company_id=$company;
                 """,
                 ("$id", scheduleId), ("$company", Company), ("$name", name.Trim()),
-                ("$source", sourceKey), ("$period", periodMode.ToUpperInvariant()),
+                ("$source", sourceKey), ("$period", periodMode),
                 ("$format", format), ("$recurrence", recurrence),
                 ("$interval", Math.Max(1, intervalCount)), ("$mask", weekdaysMask),
                 ("$monthDay", Math.Clamp(monthDay, 1, 31)), ("$runTime", runTime!.Trim()),
                 ("$status", status), ("$next", nextUtc), ("$now", now), ("$user", User));
+            if (updated != 1)
+                throw new AppError(ErrorCodes.WindowOperationFailed,
+                    "Schedule not found in the current company; nothing was saved.");
         }
 
         await Exec("DELETE FROM report_schedule_recipients WHERE schedule_id = $id;",
@@ -327,10 +334,13 @@ public static class RptSch
     {
         Require(PermCat.Reporting.ScheduleManage);
         var deleted = DatabaseRuntime.IsPostgreSql() ? (object)true : 1;
-        await ExecuteAsync(
+        var rows = await ExecuteAsync(
             "UPDATE report_schedules SET is_deleted = $deleted, status = 'PAUSED', next_run_at = NULL, updated_at = $now, updated_by = $user WHERE id = $id AND company_id = $company;",
             ct, ("$deleted", deleted), ("$now", NowUtc()), ("$user", User),
             ("$id", id), ("$company", Company));
+        if (rows != 1)
+            throw new AppError(ErrorCodes.WindowOperationFailed,
+                "Schedule not found in the current company.");
     }
 
     public static async Task<IReadOnlyList<Run>> ListRunsAsync(CancellationToken ct = default)
@@ -389,10 +399,13 @@ public static class RptSch
     public static async Task ApproveOutboxAsync(string id, CancellationToken ct = default)
     {
         Require(PermCat.Reporting.OutboxApprove);
-        await ExecuteAsync("""
+        var rows = await ExecuteAsync("""
             UPDATE report_outbox SET status = 'APPROVED', approved_by = $user, approved_at = $now
             WHERE id = $id AND company_id = $company AND status = 'HELD';
             """, ct, ("$user", User), ("$now", NowUtc()), ("$id", id), ("$company", Company));
+        if (rows != 1)
+            throw new AppError(ErrorCodes.WindowOperationFailed,
+                "Only a HELD outbox item in the current company can be approved.");
     }
 
     public static async Task RejectOutboxAsync(string id, string reason, CancellationToken ct = default)
@@ -401,12 +414,15 @@ public static class RptSch
         if (string.IsNullOrWhiteSpace(reason))
             throw new AppError(ErrorCodes.WindowOperationFailed,
                 "A rejection reason is required.");
-        await ExecuteAsync("""
+        var rows = await ExecuteAsync("""
             UPDATE report_outbox SET status = 'REJECTED', rejected_by = $user,
                 rejected_at = $now, reject_reason = $reason
             WHERE id = $id AND company_id = $company AND status = 'HELD';
             """, ct, ("$user", User), ("$now", NowUtc()), ("$reason", reason.Trim()),
             ("$id", id), ("$company", Company));
+        if (rows != 1)
+            throw new AppError(ErrorCodes.WindowOperationFailed,
+                "Only a HELD outbox item in the current company can be rejected.");
     }
 
     public static async Task<int> HeldOutboxCountAsync(CancellationToken ct = default)

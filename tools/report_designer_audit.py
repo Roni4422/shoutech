@@ -25,6 +25,7 @@ win = (ROOT / "app/Views/CusRpW.cs").read_text(encoding="utf-8")
 grid = (ROOT / "app/Views/RptGrV.xaml").read_text(encoding="utf-8-sig")
 vm = (ROOT / "app/Rptng/RptDVM.cs").read_text(encoding="utf-8")
 frm = (ROOT / "app/Rptng/FrmEng.cs").read_text(encoding="utf-8")
+run = (ROOT / "app/SvcApp/RptRun.cs").read_text(encoding="utf-8")
 
 check("designer surface hosted in Custom Reports window",
       "ReportGridVw _designerView" in win and "_designerView.Bind(_vm)" in win)
@@ -35,8 +36,9 @@ check("new/edit open designer over real rows",
       and "BindDesignerAsync(loaded, editMode: true)" in win)
 check("save validates design before transactional write",
       "ValidateDesign()" in win and "ValidateDesign()" in vm)
-check("expanded data sources wired to RptQuery",
-      win.count("RptQuery.") >= 28 and '"BudgetVariance"' in win)
+check("expanded data sources wired to RptQuery via headless runner",
+      run.count("RptQuery.") >= 28 and '"BudgetVariance"' in run
+      and "RptRun.ExecuteAsync" in win)
 check("Excel-style formula functions",
       all(f in frm for f in ('"SUM"', '"AVERAGE"', '"COUNT"', '"ROUND"',
                              '"IF"', '"COALESCE"'))

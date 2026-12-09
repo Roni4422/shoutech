@@ -142,27 +142,28 @@ PayRecWin	BaseWin	app/Views/PayRecWin.cs	BaseWin central pass + VisuId.ApplyWind
 PeriodCloseWin	BaseWin	app/Views/PerClW.cs	BaseWin central pass + VisuId.ApplyWindow
 PermTplWin	BaseWin	app/Views/PermTplWin.cs	BaseWin central pass + VisuId.ApplyWindow
 PickWin	BaseWin	app/Views/PickWin.cs	BaseWin central pass + VisuId.ApplyWindow
-plain Window dialog CatWin.xaml.cs:1024	Window	app/Views/CatWin.xaml.cs	Transparent toast exception (central tokens)
+plain Window dialog CatWin.xaml.cs:1016	Window	app/Views/CatWin.xaml.cs	Transparent toast exception (central tokens)
 plain Window dialog ChqListWin.cs:412	Window	app/Views/ChqListWin.cs	Global VisuId Loaded coverage
-plain Window dialog CoaWin.xaml.cs:1231	Window	app/Views/CoaWin.xaml.cs	Global VisuId Loaded coverage
+plain Window dialog CoaWin.xaml.cs:1230	Window	app/Views/CoaWin.xaml.cs	Global VisuId Loaded coverage
 plain Window dialog CstCard.cs:697	Window	app/Views/CstCard.cs	Global VisuId Loaded coverage
-plain Window dialog DelDsW.cs:629	Window	app/Views/DelDsW.cs	Global VisuId Loaded coverage
-plain Window dialog DelDsW.cs:672	Window	app/Views/DelDsW.cs	Global VisuId Loaded coverage
+plain Window dialog DelDsW.cs:628	Window	app/Views/DelDsW.cs	Global VisuId Loaded coverage
+plain Window dialog DelDsW.cs:671	Window	app/Views/DelDsW.cs	Global VisuId Loaded coverage
+plain Window dialog DlgSvc.cs:99	Window	app/SvcApp/DlgSvc.cs	Global VisuId Loaded coverage
 plain Window dialog DocSearchWin.cs:517	Window	app/Views/DocSearchWin.cs	Global VisuId Loaded coverage
-plain Window dialog InvoiceWin.cs:2364	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
-plain Window dialog InvoiceWin.cs:3713	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
-plain Window dialog MWin.xaml.cs:1094	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
-plain Window dialog MWin.xaml.cs:371	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
-plain Window dialog OrdWin.cs:1319	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
-plain Window dialog OrdWin.cs:1568	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
-plain Window dialog OrdWin.cs:1690	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
-plain Window dialog OrdWin.cs:1791	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:1151	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:1293	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:977	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog InvoiceWin.cs:2359	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
+plain Window dialog InvoiceWin.cs:3707	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
+plain Window dialog MWin.xaml.cs:1095	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
+plain Window dialog MWin.xaml.cs:372	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
+plain Window dialog OrdWin.cs:1316	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
+plain Window dialog OrdWin.cs:1565	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
+plain Window dialog OrdWin.cs:1686	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
+plain Window dialog OrdWin.cs:1787	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:1150	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:1290	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:976	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
 plain Window dialog SalDlW.cs:610	Window	app/Views/SalDlW.cs	Global VisuId Loaded coverage
-plain Window dialog SalDlW.cs:908	Window	app/Views/SalDlW.cs	Global VisuId Loaded coverage
-plain Window dialog WhsWin.xaml.cs:1628	Window	app/Views/WhsWin.xaml.cs	Transparent toast exception (central tokens)
+plain Window dialog SalDlW.cs:907	Window	app/Views/SalDlW.cs	Global VisuId Loaded coverage
+plain Window dialog WhsWin.xaml.cs:1615	Window	app/Views/WhsWin.xaml.cs	Transparent toast exception (central tokens)
 PosCashRptWin	RptBase	app/Views/PriceListWin.cs	BaseWin central pass + VisuId.ApplyWindow
 PosCheckoutWin	BaseWin	app/Views/PosCoW.cs	BaseWin central pass + VisuId.ApplyWindow
 PosPerfRptWin	RptBase	app/Views/PriceListWin.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -196,7 +197,9 @@ RepMovementWin	RptBase	app/Views/SupAgingWin.cs	BaseWin central pass + VisuId.Ap
 RepostWin	BaseWin	app/Views/RepostWin.cs	BaseWin central pass + VisuId.ApplyWindow
 RestoreCoWin	BaseWin	app/Views/RstCoW.xaml.cs	BaseWin central pass + VisuId.ApplyWindow
 RmaWin	BaseWin	app/Views/RmaWin.cs	BaseWin central pass + VisuId.ApplyWindow
+RoleWin	BaseWin	app/Views/RoleWin.cs	BaseWin central pass + VisuId.ApplyWindow
 RolloverWin	BaseWin	app/Views/RolloverWin.cs	BaseWin central pass + VisuId.ApplyWindow
+RptSchWin	BaseWin	app/Views/RptSchWin.cs	BaseWin central pass + VisuId.ApplyWindow
 SalByCustWin	RptBase	app/Views/SalRpt.cs	BaseWin central pass + VisuId.ApplyWindow
 SalByGroupWin	RptBase	app/Views/SalRpt.cs	BaseWin central pass + VisuId.ApplyWindow
 SalByWhWin	RptBase	app/Views/SalRpt.cs	BaseWin central pass + VisuId.ApplyWindow

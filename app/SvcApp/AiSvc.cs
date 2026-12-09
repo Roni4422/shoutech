@@ -239,7 +239,7 @@ public static class AiSvc
         {
             var index = text.IndexOf(word, StringComparison.OrdinalIgnoreCase);
             if (index >= 0)
-                return text[(index + word.Length)..].Trim(' ', ':', '-', '،', ',');
+                return text[(index + word.Length)..].Trim(' ', ':', '-', '\u060C', ',');
         }
         return text;
     }
