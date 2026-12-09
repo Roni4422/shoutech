@@ -18,7 +18,7 @@
          only so "left" stays physical in Arabic; the daily text
          block re-enters the live language direction. -->
     <Grid Margin="18" FlowDirection="LeftToRight">
-        <StackPanel Width="384" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <StackPanel Width="340" HorizontalAlignment="Left" VerticalAlignment="Top">
             <StackPanel x:Name="ClockPanel" Orientation="Horizontal"
                         HorizontalAlignment="Left" FlowDirection="LeftToRight"/>
             <StackPanel Margin="0,20,0,0" FlowDirection="{DynamicResource AppFlowDirection}">

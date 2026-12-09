@@ -71,7 +71,7 @@
         <!-- MWin headings (ribbon tabs/groups) at 13; ribbon button
              labels inherit the 11pt shell base size. -->
         <Style TargetType="{x:Type ribbon:RibbonTab}">
-            <Setter Property="Background" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
             <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
@@ -82,7 +82,7 @@
         </Style>
 
         <Style TargetType="{x:Type ribbon:RibbonGroup}">
-            <Setter Property="Background" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
             <Setter Property="FontSize" Value="{DynamicResource StartupShellTitleFontSize}"/>
@@ -98,6 +98,7 @@
         <Grid Background="{DynamicResource ShellUnifiedLightBrush}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition x:Name="QuickAccessRow" Height="0"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
@@ -106,7 +107,7 @@
 
             
             <ribbon:Ribbon Grid.Row="0" x:Name="RibbonControl"
-                           Background="Transparent"
+                           Background="{DynamicResource ShellUnifiedLightBrush}"
                            Foreground="{DynamicResource ShellRibbonForegroundBrush}"
                            IsMinimized="True"
                            ShowQuickAccessToolBarOnTop="False">
@@ -586,6 +587,16 @@
 
             </ribbon:Ribbon>
 
+            <!-- Fixed engraved divider: outside the ribbon control, so
+                 it stays in place when the ribbon is minimized,
+                 collapsed or hidden. The window remains one color;
+                 this two-pixel groove is decoration only. -->
+            <Border x:Name="RibbonEngravedLine" Grid.Row="1" Height="2"
+                    IsHitTestVisible="False" SnapsToDevicePixels="True"
+                    Background="{DynamicResource EmptyStateBackgroundBrush}"
+                    BorderBrush="{DynamicResource ShellContentBorderBrush}"
+                    BorderThickness="0,1,0,0"/>
+
 
             <!-- Quick Access Bar: optional user-visible strip directly under the ribbon.
                  Text-only buttons (no icons): each button's caption is its
@@ -593,7 +604,7 @@
                  Tag = the same navigation key the ribbon uses; routed by
                  OnQuickAccessClick through RibbonReportRouter / RibbonNav /
                  RptNav. -->
-            <Border x:Name="QuickAccessBar" Grid.Row="1" Visibility="Collapsed" Style="{StaticResource QuickAccessBarStyle}">
+            <Border x:Name="QuickAccessBar" Grid.Row="2" Visibility="Collapsed" Style="{StaticResource QuickAccessBarStyle}">
                 <Border.ContextMenu>
                     <ContextMenu>
                         <MenuItem loc:LocProps.Key="QuickAccess.Customize"
@@ -776,8 +787,8 @@
             </Border>
 
 
-            <Border Grid.Row="2"
-                    Background="{DynamicResource ShellContentBackgroundBrush}"
+            <Border Grid.Row="3"
+                    Background="{DynamicResource ShellUnifiedLightBrush}"
                     BorderBrush="{DynamicResource ShellContentBorderBrush}"
                     BorderThickness="0"
                     CornerRadius="0"
@@ -787,7 +798,7 @@
 
             
             <Border x:Name="InternalWindowDock"
-                    Grid.Row="3"
+                    Grid.Row="4"
                     Margin="8,2,8,4"
                     Height="58"
                     Background="Transparent"
@@ -838,7 +849,7 @@
             </Border>
 
             
-            <StatusBar x:Name="MainStatusBar" Grid.Row="4"
+            <StatusBar x:Name="MainStatusBar" Grid.Row="5"
                        Background="{DynamicResource ShellStatusBarBackgroundBrush}"
                        Foreground="{DynamicResource ShellStatusBarForegroundBrush}"
                        Height="26">
@@ -896,8 +907,8 @@
 
             <!-- Archive bin: LTR Canvas so RTL shell does not mirror screen sides -->
             <Canvas x:Name="RecycleBinLayer"
-                    Grid.Row="2"
-                    Grid.RowSpan="1"
+                    Grid.Row="3"
+                    Grid.RowSpan="2"
                     FlowDirection="LeftToRight"
                     ClipToBounds="True"
                     IsHitTestVisible="True"
@@ -906,17 +917,17 @@
                 <Button x:Name="RecycleBinCornerButton"
                         Style="{StaticResource RecycleBinIconButtonStyle}"
                         ToolTip="Archive bin"
-                        Width="104"
-                        Height="104"
+                        Width="96"
+                        Height="76"
                         Canvas.Left="24"
                         Canvas.Top="24"
                         PreviewMouseLeftButtonDown="RecycleBin_PreviewMouseLeftButtonDown"
                         PreviewMouseMove="RecycleBin_PreviewMouseMove"
                         PreviewMouseLeftButtonUp="RecycleBin_PreviewMouseLeftButtonUp"
                         Click="OnRecycleBinClick">
-                    <Grid Width="104" Height="104">
-                        <Image Width="96"
-                               Height="96"
+                    <Grid Width="96" Height="76">
+                        <Image Width="88"
+                               Height="68"
                                VerticalAlignment="Center"
                                HorizontalAlignment="Center"
                                Stretch="Uniform"

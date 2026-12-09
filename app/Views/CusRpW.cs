@@ -15,32 +15,37 @@ using Microsoft.Win32;
 using Npgsql;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.App.Views.Modules;
 using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
 /// <summary>
 /// Custom Reports window over the existing ReportRepo / ReportDefinition
-/// store (CustomReportDefinitions). Findings from inspection: ReportRepo
-/// (ListReportsAsync / LoadReportAsync / SaveReportAsync) and
-/// ReportDesignerVM exist, and ReportGridVw is a UserControl host for the
-/// VM — but NO window hosts the designer and NO generic data-source runner
-/// exists. This window therefore: lists definitions per base report key
-/// (keys discovered from the store itself), runs a definition by executing
-/// its DataSourceKey against the RptQuery sources that actually exist
-/// (feeding the rows through ReportDesignerVM so formula columns compute),
-/// and provides a minimal real designer (name, key, data source,
-/// visibility, columns seeded from the source) saved via
-/// ReportRepo.SaveReportAsync. A definition whose data source is not an
-/// RptQuery source reports that honestly instead of rendering fake rows.
+/// store (CustomReportDefinitions). Superiority phase 2026-12-09
+/// (Sahli report flexibility + Al-Ameen calculated fields, reviewed
+/// in docs/SUPERIORITY_2026-12-09.md): this window now HOSTS the
+/// ReportGridVw designer surface over ReportDesignerVM — add/remove/
+/// reorder columns, titles, widths, visibility and Excel-style
+/// formula columns evaluated per cell at render — instead of the old
+/// read-only seeded-columns text. Definitions list per base report
+/// key, run against the RptQuery sources below, and save via
+/// ReportRepo.SaveReportAsync (SQLite + PostgreSQL). A definition
+/// whose data source is not an RptQuery source reports that honestly
+/// instead of rendering fake rows.
 /// </summary>
 public sealed class CustomReportsWin : BaseWin
 {
     protected override string? ScheduleTintName => "Violet";
     private static readonly string[] DataSources =
     {
-        "TrialBalance", "BalanceSheet", "IncomeStatement", "CustomerBalances",
-        "SupplierBalances", "SalesInvoices", "PurchaseInvoices", "StockBalances"
+        "TrialBalance", "BalanceSheet", "IncomeStatement", "JournalList",
+        "CashJournal", "CashPosition", "CustomerBalances", "SupplierBalances",
+        "CustomerAging", "SupplierAging", "SalesInvoices", "PurchaseInvoices",
+        "SalesByParty", "SalesByWarehouse", "SalesByGroup", "SalesReturns",
+        "InvoiceProfits", "ItemProfitability", "StockBalances", "Shortages",
+        "NegativeStock", "ExpiredMaterials", "BatchBalances", "PosCash",
+        "CostCenter", "CollectionRates", "CustomerDue", "BudgetVariance"
     };
 
     // CA1863: cache CompositeFormat instances for repeatedly used format strings.
@@ -57,7 +62,6 @@ public sealed class CustomReportsWin : BaseWin
     private readonly TextBox _key = new();
     private readonly ComboBox _dataSource = new();
     private readonly ComboBox _visibility = new();
-    private readonly TextBox _columnsInfo = new();
     private readonly ComboBox _pageSize = new();
     private readonly CheckBox _landscape = new();
     private readonly TextBox _marginMm = new();
@@ -73,7 +77,7 @@ public sealed class CustomReportsWin : BaseWin
     private readonly CheckBox _gridLines = new();
     private readonly CheckBox _companyAddress = new();
     private readonly TextBox _totalsFormulas = new();
-    private readonly DataGrid _runGrid = new();
+    private readonly ReportGridVw _designerView = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _runButton = new();
     private readonly Button _newButton = new();
@@ -88,6 +92,8 @@ public sealed class CustomReportsWin : BaseWin
     private readonly Button _closeButton = new();
 
     private ReportDefinition? _editing;
+    private ReportDesignerVM? _vm;
+    private bool _bindingDesigner;
     private ReportDefinition? _lastRunDef;
     private IReadOnlyList<ReportRow>? _lastRunRows;
     private Dictionary<string, object?>? _lastRunTotals;
@@ -129,6 +135,13 @@ public sealed class CustomReportsWin : BaseWin
             Close();
             return;
         }
+        _dataSource.SelectionChanged += async (_, _) =>
+        {
+            if (_bindingDesigner || _editing is null || _editing.ReportDefID is not null)
+                return;
+            _editing.Columns.Clear();
+            await BindDesignerAsync(_editing, editMode: true);
+        };
         _dataSource.ItemsSource = DataSources;
         _dataSource.SelectedIndex = 0;
         _visibility.ItemsSource = Enum.GetNames<ReportVisibility>();
@@ -157,7 +170,7 @@ public sealed class CustomReportsWin : BaseWin
         F2Ui.StyleButton(_importDesignButton, "CustomReports.ImportDesign");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _runButton.Click += async (_, _) => await RunAsync();
-        _newButton.Click += (_, _) => NewDefinition();
+        _newButton.Click += async (_, _) => await NewDefinitionAsync();
         _editButton.Click += async (_, _) => await EditAsync();
         _saveButton.Click += async (_, _) => await SaveAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
@@ -209,41 +222,35 @@ public sealed class CustomReportsWin : BaseWin
         F2Ui.AddField(_labels, designer, 1, 0, "CustomReports.ReportKey", _key);
         F2Ui.AddField(_labels, designer, 2, 0, "CustomReports.DataSource", _dataSource);
         F2Ui.AddField(_labels, designer, 3, 0, "CustomReports.Visibility", _visibility);
-        _columnsInfo.IsReadOnly = true;
-        _columnsInfo.Height = 90;
-        _columnsInfo.TextWrapping = TextWrapping.Wrap;
-        F2Ui.AddField(_labels, designer, 4, 0, "CustomReports.Columns", _columnsInfo);
+        // Columns are designed in the hosted ReportGridVw surface
+        // below (add/remove/reorder/formula), not seeded text here.
         // B2 styling + page setup (migration 115 columns).
-        F2Ui.AddField(_labels, designer, 5, 0, "CustomReports.PageSize", _pageSize);
-        F2Ui.AddField(_labels, designer, 6, 0, "CustomReports.Landscape", _landscape);
-        F2Ui.AddField(_labels, designer, 7, 0, "CustomReports.MarginMm", _marginMm);
-        F2Ui.AddField(_labels, designer, 8, 0, "PrnDes.PageWidthMm", _pageWidthMm);
-        F2Ui.AddField(_labels, designer, 9, 0, "PrnDes.PageHeightMm", _pageHeightMm);
-        F2Ui.AddField(_labels, designer, 10, 0, "PrnDes.LabelColumns", _labelColumns);
-        F2Ui.AddField(_labels, designer, 11, 0, "PrnDes.LabelGapMm", _labelGapMm);
-        F2Ui.AddField(_labels, designer, 12, 0, "CustomReports.TitleFontSize", _titleSize);
-        F2Ui.AddField(_labels, designer, 13, 0, "CustomReports.HeaderBackColor", _headerBack);
-        F2Ui.AddField(_labels, designer, 14, 0, "CustomReports.HeaderTextColor", _headerText);
-        F2Ui.AddField(_labels, designer, 15, 0, "CustomReports.BandingColor", _banding);
-        F2Ui.AddField(_labels, designer, 16, 0, "CustomReports.BodyFontSize", _bodySize);
-        F2Ui.AddField(_labels, designer, 17, 0, "CustomReports.GridLines", _gridLines);
-        F2Ui.AddField(_labels, designer, 18, 0, "CustomReports.CompanyAddress", _companyAddress);
+        F2Ui.AddField(_labels, designer, 4, 0, "CustomReports.PageSize", _pageSize);
+        F2Ui.AddField(_labels, designer, 5, 0, "CustomReports.Landscape", _landscape);
+        F2Ui.AddField(_labels, designer, 6, 0, "CustomReports.MarginMm", _marginMm);
+        F2Ui.AddField(_labels, designer, 7, 0, "PrnDes.PageWidthMm", _pageWidthMm);
+        F2Ui.AddField(_labels, designer, 8, 0, "PrnDes.PageHeightMm", _pageHeightMm);
+        F2Ui.AddField(_labels, designer, 9, 0, "PrnDes.LabelColumns", _labelColumns);
+        F2Ui.AddField(_labels, designer, 10, 0, "PrnDes.LabelGapMm", _labelGapMm);
+        F2Ui.AddField(_labels, designer, 11, 0, "CustomReports.TitleFontSize", _titleSize);
+        F2Ui.AddField(_labels, designer, 12, 0, "CustomReports.HeaderBackColor", _headerBack);
+        F2Ui.AddField(_labels, designer, 13, 0, "CustomReports.HeaderTextColor", _headerText);
+        F2Ui.AddField(_labels, designer, 14, 0, "CustomReports.BandingColor", _banding);
+        F2Ui.AddField(_labels, designer, 15, 0, "CustomReports.BodyFontSize", _bodySize);
+        F2Ui.AddField(_labels, designer, 16, 0, "CustomReports.GridLines", _gridLines);
+        F2Ui.AddField(_labels, designer, 17, 0, "CustomReports.CompanyAddress", _companyAddress);
         _totalsFormulas.AcceptsReturn = true;
         _totalsFormulas.Height = 64;
         _totalsFormulas.TextWrapping = TextWrapping.Wrap;
-        F2Ui.AddField(_labels, designer, 19, 0, "CustomReports.TotalsFormulas", _totalsFormulas);
+        F2Ui.AddField(_labels, designer, 18, 0, "CustomReports.TotalsFormulas", _totalsFormulas);
         var designerScroll = new ScrollViewer { Content = designer, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(designerScroll, 0);
         Grid.SetColumn(designerScroll, 1);
         content.Children.Add(designerScroll);
 
-        _runGrid.AutoGenerateColumns = true;
-        _runGrid.IsReadOnly = true;
-        _runGrid.CanUserAddRows = false;
-        _runGrid.CanUserDeleteRows = false;
-        Grid.SetRow(_runGrid, 1);
-        Grid.SetColumnSpan(_runGrid, 2);
-        content.Children.Add(_runGrid);
+        Grid.SetRow(_designerView, 1);
+        Grid.SetColumnSpan(_designerView, 2);
+        content.Children.Add(_designerView);
 
         root.Children.Add(content);
         Content = root;
@@ -327,20 +334,83 @@ public sealed class CustomReportsWin : BaseWin
         }
     }
 
-    private void NewDefinition()
+    private async Task NewDefinitionAsync()
     {
-        _editing = new ReportDefinition
+        try
         {
-            ReportKey = string.IsNullOrWhiteSpace(_key.Text) ? SelectedKey : _key.Text.Trim(),
-            OwnerUserID = UserId,
-            LanguageCode = "en"
-        };
-        _name.Text = string.Empty;
-        _key.Text = _editing.ReportKey;
-        _dataSource.SelectedIndex = 0;
-        _visibility.SelectedItem = ReportVisibility.Private.ToString();
-        _columnsInfo.Text = T("CustomReports.ColumnsSeededOnSave");
-        LoadStyleIntoForm(new ReportDefinition());
+            _editing = new ReportDefinition
+            {
+                ReportKey = string.IsNullOrWhiteSpace(_key.Text) ? SelectedKey : _key.Text.Trim(),
+                OwnerUserID = UserId,
+                LanguageCode = "en",
+                DataSourceKey = _dataSource.SelectedItem as string ?? DataSources[0]
+            };
+            _name.Text = string.Empty;
+            _key.Text = _editing.ReportKey;
+            _visibility.SelectedItem = ReportVisibility.Private.ToString();
+            LoadStyleIntoForm(new ReportDefinition());
+            await BindDesignerAsync(_editing, editMode: true);
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Hosts the designer surface for a definition: seeds
+    /// columns from the live source fields when the design has none,
+    /// feeds real rows through the VM so formula columns compute per
+    /// cell, and opens the column designer when editing.</summary>
+    private async Task BindDesignerAsync(ReportDefinition def, bool editMode)
+    {
+        _bindingDesigner = true;
+        try
+        {
+            def.DataSourceKey = _dataSource.SelectedItem as string ?? def.DataSourceKey;
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            var rows = await ExecuteSourceAsync(def.DataSourceKey, cts.Token);
+            if (rows is null)
+            {
+                _statusBar.Text = FormatLocalized(
+                    T("CustomReports.SourceNotRunnable"), def.DataSourceKey);
+                rows = Array.Empty<IReadOnlyDictionary<string, object?>>();
+            }
+            if (def.Columns.Count == 0)
+                SeedColumns(def, rows);
+            var companyGuid = await ResolveCompanyGuidAsync();
+            _vm = new ReportDesignerVM(def, companyGuid, UserId);
+            _vm.SetData(rows.Select(r => new Dictionary<string, object?>(r)));
+            _designerView.Bind(_vm);
+            if (editMode && !_vm.IsEditMode)
+                _vm.ToggleEditModeCommand.Execute(null);
+        }
+        finally
+        {
+            _bindingDesigner = false;
+        }
+    }
+
+    private static void SeedColumns(
+        ReportDefinition def,
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
+    {
+        var fields = rows.Count > 0
+            ? rows[0].Keys.ToList()
+            : new List<string> { "Code", "Name" };
+        var order = 0;
+        foreach (var field in fields)
+        {
+            def.Columns.Add(new ReportColumnDef
+            {
+                FieldKey = field,
+                CaptionEN = field,
+                CaptionAR = field,
+                DisplayOrder = order++,
+                ColumnWidth = 140,
+                IsVisible = true,
+                DataFormat = ReportDataFormat.Text
+            });
+        }
     }
 
     /// <summary>Pushes a definition's B2 styling + page setup into
@@ -445,10 +515,12 @@ public sealed class CustomReportsWin : BaseWin
             _editing = loaded;
             _name.Text = loaded.ReportName;
             _key.Text = loaded.ReportKey;
-            _dataSource.SelectedItem = loaded.DataSourceKey;
+            _bindingDesigner = true;
+            try { _dataSource.SelectedItem = loaded.DataSourceKey; }
+            finally { _bindingDesigner = false; }
             _visibility.SelectedItem = loaded.Visibility.ToString();
-            _columnsInfo.Text = string.Join(", ", loaded.Columns.OrderBy(c => c.DisplayOrder).Select(c => c.FieldKey));
             LoadStyleIntoForm(loaded);
+            await BindDesignerAsync(loaded, editMode: true);
             _statusBar.Text = loaded.ReportName;
         }
         catch (Exception ex)
@@ -475,27 +547,24 @@ public sealed class CustomReportsWin : BaseWin
 
             if (def.Columns.Count == 0)
             {
-                var rows = await ExecuteSourceAsync(def.DataSourceKey, CancellationToken.None);
-                var fields = rows is { Count: > 0 }
-                    ? rows[0].Keys.ToList()
-                    : new List<string> { "Code", "Name" };
-                var order = 0;
-                foreach (var field in fields)
-                {
-                    def.Columns.Add(new ReportColumnDef
-                    {
-                        FieldKey = field,
-                        CaptionEN = field,
-                        CaptionAR = field,
-                        DisplayOrder = order++,
-                        ColumnWidth = 140,
-                        IsVisible = true,
-                        DataFormat = ReportDataFormat.Text
-                    });
-                }
+                var rows = await ExecuteSourceAsync(def.DataSourceKey, CancellationToken.None)
+                    ?? Array.Empty<IReadOnlyDictionary<string, object?>>();
+                SeedColumns(def, rows);
             }
 
             ApplyStyleFromForm(def);
+
+            // Designer validation (duplicate keys, empty/invalid
+            // formulas, unknown/self field references) before the
+            // transactional save; ReportRepo re-validates at write.
+            var order = 0;
+            foreach (var col in def.Columns.OrderBy(c => c.DisplayOrder))
+                col.DisplayOrder = order++;
+            var validator = _vm is not null && ReferenceEquals(_vm.Definition, def)
+                ? _vm
+                : new ReportDesignerVM(def, Guid.Empty, UserId);
+            if (validator.ValidateDesign() is { } designError)
+                throw new InvalidOperationException(designError);
 
             var companyGuid = await ResolveCompanyGuidAsync();
             var id = await ReportRepo.SaveReportAsync(def, companyGuid, UserId);
@@ -526,43 +595,30 @@ public sealed class CustomReportsWin : BaseWin
             {
                 _statusBar.Text = FormatLocalized(
                     T("CustomReports.SourceNotRunnable"), loaded.DataSourceKey);
-                _runGrid.ItemsSource = null;
                 return;
             }
 
             var companyGuid = await ResolveCompanyGuidAsync();
-            var vm = new ReportDesignerVM(loaded, companyGuid, UserId);
-            vm.SetData(rows.Select(r => new Dictionary<string, object?>(r)));
+            _vm = new ReportDesignerVM(loaded, companyGuid, UserId);
+            _vm.SetData(rows.Select(r => new Dictionary<string, object?>(r)));
 
-            // B2: totals = plain aggregates + cell-level totals
-            // formulas, computed over the full result set.
-            var totals = loaded.ShowTotalsRow ? vm.ComputeTotals(vm.Rows) : null;
+            // Totals = plain aggregates + cell-level totals formulas,
+            // computed over the full result set. The export snapshot
+            // excludes the display totals row appended afterwards.
+            var totals = loaded.ShowTotalsRow ? _vm.ComputeTotals(_vm.Rows) : null;
             _lastRunDef = loaded;
-            _lastRunRows = vm.Rows;
+            _lastRunRows = _vm.Rows.ToList();
             _lastRunTotals = totals;
-
-            var table = new DataTable();
-            var fields = loaded.VisibleColumns.Select(c => c.FieldKey).ToList();
-            if (fields.Count == 0 && vm.Rows.Count > 0)
-                fields = vm.Rows[0].Keys.ToList();
-            foreach (var field in fields)
-                table.Columns.Add(field);
-            foreach (var row in vm.Rows)
-            {
-                var dataRow = table.NewRow();
-                foreach (var field in fields)
-                    dataRow[field] = row.TryGetValue(field, out var v) ? v ?? DBNull.Value : DBNull.Value;
-                table.Rows.Add(dataRow);
-            }
+            var rowCount = _vm.Rows.Count;
             if (totals != null)
             {
-                var totalRow = table.NewRow();
-                foreach (var field in fields)
-                    totalRow[field] = totals.TryGetValue(field, out var v) ? v ?? DBNull.Value : DBNull.Value;
-                table.Rows.Add(totalRow);
+                var totalRow = new ReportRow();
+                foreach (var kv in totals)
+                    totalRow[kv.Key] = kv.Value;
+                _vm.Rows.Add(totalRow);
             }
-            _runGrid.ItemsSource = table.DefaultView;
-            _statusBar.Text = $"{loaded.ReportName} · {vm.Rows.Count}";
+            _designerView.Bind(_vm);
+            _statusBar.Text = $"{loaded.ReportName} \u00b7 {rowCount}";
         }
         catch (Exception ex)
         {
@@ -751,11 +807,31 @@ public sealed class CustomReportsWin : BaseWin
             "TrialBalance" => await RptQuery.TrialBalanceAsync(from, to, ct),
             "BalanceSheet" => await RptQuery.BalanceSheetAsync(to, ct),
             "IncomeStatement" => await RptQuery.IncomeStatementAsync(from, to, ct),
+            "JournalList" => await RptQuery.JournalListAsync(from, to, ct),
+            "CashJournal" => await RptQuery.CashJournalAsync(from, to, ct),
+            "CashPosition" => await RptQuery.CashPositionAsync(to, ct),
             "CustomerBalances" => await RptQuery.CustomerBalancesAsync(ct),
             "SupplierBalances" => await RptQuery.SupplierBalancesAsync(ct),
+            "CustomerAging" => await RptQuery.PartyAgingAsync(true, ct),
+            "SupplierAging" => await RptQuery.PartyAgingAsync(false, ct),
             "SalesInvoices" => await RptQuery.SalesInvoiceListAsync(from, to, ct),
             "PurchaseInvoices" => await RptQuery.PurchaseInvoiceListAsync(from, to, ct),
+            "SalesByParty" => await RptQuery.SalesByPartyAsync(from, to, ct),
+            "SalesByWarehouse" => await RptQuery.SalesByWarehouseAsync(from, to, ct),
+            "SalesByGroup" => await RptQuery.SalesByGroupAsync(from, to, ct),
+            "SalesReturns" => await RptQuery.SalesReturnsAsync(from, to, ct),
+            "InvoiceProfits" => await RptQuery.InvoiceProfitsAsync(from, to, ct),
+            "ItemProfitability" => await RptQuery.ItemProfitabilityAsync(from, to, ct),
             "StockBalances" => await RptQuery.StockBalancesAsync(null, null, null, null, ct),
+            "Shortages" => await RptQuery.ShortagesAsync(null, null, null, ct),
+            "NegativeStock" => await RptQuery.NegativeStockAsync(ct),
+            "ExpiredMaterials" => await RptQuery.ExpiredMaterialsAsync(ct),
+            "BatchBalances" => await RptQuery.BatchBalancesAsync(ct),
+            "PosCash" => await RptQuery.PosCashReportAsync(from, to, ct),
+            "CostCenter" => await RptQuery.CostCenterReportAsync(from, to, ct),
+            "CollectionRates" => await RptQuery.CollectionRatesAsync(ct),
+            "CustomerDue" => await RptQuery.CustomerDueAsync(ct),
+            "BudgetVariance" => await RptQuery.BudgetVarianceAsync(ct),
             _ => null
         };
     }

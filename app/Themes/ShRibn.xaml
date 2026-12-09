@@ -3,19 +3,19 @@
                     xmlns:ribbon="clr-namespace:System.Windows.Controls.Ribbon;assembly=System.Windows.Controls.Ribbon">
 
     <Style TargetType="{x:Type ribbon:Ribbon}">
-        <Setter Property="Background" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ShellRibbonBorderBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="MouseOverBackground" Value="{DynamicResource ShellRibbonHoverBrush}"/>
         <Setter Property="PressedBackground" Value="{DynamicResource ShellRibbonHoverBrush}"/>
-        <Setter Property="CheckedBackground" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
-        <Setter Property="FocusedBackground" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
+        <Setter Property="CheckedBackground" Value="{DynamicResource ShellUnifiedLightBrush}"/>
+        <Setter Property="FocusedBackground" Value="{DynamicResource ShellUnifiedLightBrush}"/>
     </Style>
 
     <Style TargetType="{x:Type ribbon:RibbonTab}">
-        <Setter Property="Background" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
@@ -24,7 +24,7 @@
     </Style>
 
     <Style TargetType="{x:Type ribbon:RibbonGroup}">
-        <Setter Property="Background" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
         <Setter Property="FontWeight" Value="Bold"/>

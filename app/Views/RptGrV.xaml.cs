@@ -5,6 +5,7 @@
 
 #nullable enable
 
+using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
@@ -13,6 +14,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows;
 using ShouTech.App.Interaction;
+using ShouTech.App.Localization;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 
@@ -34,12 +36,21 @@ namespace ShouTech.App.Views.Modules
 
         public void Bind(ReportDesignerVM vm)
         {
+            if (_vm is not null)
+            {
+                _vm.GridRebuildRequested -= OnGridRebuildRequested;
+                _vm.PropertyChanged -= Vm_PropertyChanged;
+            }
             _vm = vm;
             DataContext = vm;
-            vm.GridRebuildRequested += (_, _) => RebuildColumns();
+            UiLoczr.ApplyToRoot(this);
+            vm.GridRebuildRequested += OnGridRebuildRequested;
             vm.PropertyChanged += Vm_PropertyChanged;
             RebuildColumns();
         }
+
+        private void OnGridRebuildRequested(object? sender, EventArgs e)
+            => RebuildColumns();
 
         private void Vm_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {

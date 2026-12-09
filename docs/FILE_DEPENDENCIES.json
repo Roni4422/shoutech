@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d579600d52f92be74fb84981418972412339a213",
+  "generated_from_commit": "997430b67f6d285ac7fdf255366c3e4129cc823a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 343253,
-      "lines": 6203,
-      "sha256": "e93f8f42d1a896c258a49d5b08080bdace304cc051ede3fdea02f60a2bec6fb8",
-      "git_blob": "d0ccbf8ea6745c6934ca4482732c3dded0453475",
+      "bytes": 345149,
+      "lines": 6230,
+      "sha256": "e6b3f7faa709f9a552a47bae0817ec6315e0f9bb8948396cb5c05caad76a464d",
+      "git_blob": "2676c8f704a232239f0eaf67cd78d4d3fa139a51",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 256775,
-      "lines": 6061,
-      "sha256": "c3ba5418852bc2dedad514754a12b642c912eb954672d10a5031b82f89906964",
-      "git_blob": "738590213ae1da8f523bdd2370afd824d1aedf0e",
+      "bytes": 258272,
+      "lines": 6088,
+      "sha256": "787f930ed6dccca827b8785f2001f4d1320f115ff47e44d28c8f65c53e5ca3d2",
+      "git_blob": "09d241de38ac82d5a889b05ee59230f3c7ff4932",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 285621,
-      "lines": 6073,
-      "sha256": "a07798e79b27698fb5745840c9eae07d62809ad97e136aaeac486dbdb02d21d6",
-      "git_blob": "509c5510a6190f1f0a64d96d4fbe89d3a2589c9d",
+      "bytes": 287353,
+      "lines": 6100,
+      "sha256": "f95b9a2343e85c8adf15d084dd18e506b966577acfdfde705af2da6f59e9fd60",
+      "git_blob": "ee5565c978f7db4df20f2db6ab5e63f318c4ebe2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 269007,
-      "lines": 6073,
-      "sha256": "1f610e7b0786839d7b1d4b179a0d70536dcfeb1a4bf34d933985508957940b6c",
-      "git_blob": "3330ec5b88d22da19cae1f2ec1f4b6c909341994",
+      "bytes": 270600,
+      "lines": 6100,
+      "sha256": "9018145f210a00483aea04d80e4e977d63246f2f6256a20715a8430c514da4c8",
+      "git_blob": "1b7b02feab15946ea0acaa7f87be8001504d5d99",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -595,13 +595,13 @@
     },
     {
       "path": "app/Rptng/FrmEng.cs",
-      "bytes": 18424,
-      "lines": 478,
-      "sha256": "2214aed4ffef3662efb7b10bf31aa41d023bf213310b18a417e9375dafc05158",
-      "git_blob": "56de693a94057c9326a9b1dbaaaeefd1aed44ee0",
+      "bytes": 20561,
+      "lines": 528,
+      "sha256": "28d1e705119e0542e1ddd10a3aa250de00969b2d45a4443c57b18c2036a7f657",
+      "git_blob": "8f0df66c1dd9bb4e9217f86068f068650262e063",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Declares FormulaException, IRowValueProvider, Node, NumberNode and related implementation members"
+      "description": "Column keys referenced as [Field] in the formula, for unknown-field and self-reference validation at design time (compile alone cannot know the report's fields)."
     },
     {
       "path": "app/Rptng/InvTpl.cs",
@@ -645,10 +645,10 @@
     },
     {
       "path": "app/Rptng/RptDVM.cs",
-      "bytes": 19464,
-      "lines": 515,
-      "sha256": "d306678df0577bb9e2151a74611c7a57d4e1381cbb880e68fa121c7874e7a14e",
-      "git_blob": "e57d494fc0b72757ce5d7d45530f405afc22eea3",
+      "bytes": 22669,
+      "lines": 568,
+      "sha256": "646abdcd52eb7d11d75a3c2de26c55a123daa363d773ca715c09133c50e396be",
+      "git_blob": "9f5e3029af40c71e3371bbcf3bda0b9dd435b707",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Cell-level formula for this column's totals / subtotal cell (B2): an expression over the column aggregates, validated as it is typed."
@@ -1465,10 +1465,10 @@
     },
     {
       "path": "app/Themes/ShRibn.xaml",
-      "bytes": 6098,
+      "bytes": 6078,
       "lines": 104,
-      "sha256": "28b00dc07cf66e0cae9585323b6e3f8094e2c3ca71f648773ccb3218cd819584",
-      "git_blob": "5f94c92d47843ac7e6f9ecea83965f7ce17978d6",
+      "sha256": "6dd2086015f74d11f165079dd39a416d00d9c86d597aaaaf5a8b5042931a3154",
+      "git_blob": "3de852c71f2ec97c86caeac7b2bd1e3379b2b777",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2015,30 +2015,30 @@
     },
     {
       "path": "app/Views/CusRpW.cs",
-      "bytes": 37028,
-      "lines": 780,
-      "sha256": "04d5bfc4916a9aa596247d5170994125398f2823a21e7cd3430f369edd7f1b81",
-      "git_blob": "555b25b1984e7de7498c7f70a35fafdaa9824369",
+      "bytes": 40857,
+      "lines": 856,
+      "sha256": "deb683d24e06ca6fccaa51ffd4bb84a8ccae77fd53407e22901725ade6df5614",
+      "git_blob": "55d963dff3687a48fc3bcdbc1da220b609379aea",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Custom Reports window over the existing ReportRepo / ReportDefinition store (CustomReportDefinitions). Findings from inspection: ReportRepo (ListReportsAsync / LoadReportAsync / SaveReportAsync) and ReportDesignerVM exist, and ReportGridVw "
+      "description": "Custom Reports window over the existing ReportRepo / ReportDefinition store (CustomReportDefinitions). Superiority phase 2026-12-09 (Sahli report flexibility + Al-Ameen calculated fields, reviewed in docs/SUPERIORITY_2026-12-09.md): this wi"
     },
     {
       "path": "app/Views/DashVw.xaml",
       "bytes": 6612,
       "lines": 84,
-      "sha256": "deae4363722927123da26e833be7e98e2ac753804cdbac239a4dc31d84e5e365",
-      "git_blob": "dd5cb70916ffa8966e609de470866191ac7a3f83",
+      "sha256": "1cee16f9a766619962f2e92b3a7fbc7104d544748cb3379d8dc250ffd26b82dd",
+      "git_blob": "164aef761b466a03a9fa7562b897d197d7a3a8db",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.DashVw"
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 20176,
-      "lines": 466,
-      "sha256": "a5c5cdb716d59604bb356910f0067fcbc0a5bbfd5716bebcd106f3c43c9a8e98",
-      "git_blob": "6370d05f3e2faba5908a51954ee314c22e799328",
+      "bytes": 20963,
+      "lines": 484,
+      "sha256": "58015dacf23554126087cd246233f03491ce8e120fc94a28f620547f18641beb",
+      "git_blob": "70faea4be09360fd6ed1a8d132a96ee8b1c96bbe",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares DashVw"
@@ -2495,20 +2495,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 78882,
-      "lines": 930,
-      "sha256": "3e205a1ff65b0a0e2862c48b2ab27165120f8d6453a90c037f60fe872c7e0717",
-      "git_blob": "5fcfe95fa58a5ad3881d895f7855dab33f543be0",
+      "bytes": 79566,
+      "lines": 941,
+      "sha256": "94f7c59f11cf8ee67d1fbec27bb9f8d51bf21f2ead9a1ed69551d4101bba4b24",
+      "git_blob": "cc012e43020a90287048078225a004c0749454ba",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 83979,
-      "lines": 2319,
-      "sha256": "83630200aa00d23cdfd3a3715a32727fe3e2d8a90438fabf1ad455a0d4136b6b",
-      "git_blob": "2e7dac331f8cf32f145915acb09c218e7a4380fe",
+      "bytes": 85909,
+      "lines": 2358,
+      "sha256": "8db39e6da6996e0b4e20906f8d3b103345d8a155ff11b0256174e7dc2950a33e",
+      "git_blob": "56ba5daa4d771b19f400c8b437d9d7c3c5e1d9fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -2875,20 +2875,20 @@
     },
     {
       "path": "app/Views/RptGrV.xaml",
-      "bytes": 12484,
-      "lines": 210,
-      "sha256": "fbf16cb3ac6a55794ff0f9c86d9731d2aaae3015759edf75f9dfe0bbe79f8805",
-      "git_blob": "8a8ccd547d39b4a9a990eaa5eabdc1e48acf032b",
+      "bytes": 13171,
+      "lines": 211,
+      "sha256": "21f5d905e06f1323ffca1d3ad87b46a4923cb42a00b8b252cb79b885aeac9990",
+      "git_blob": "6531ff1553fe53ab60304ad766cbda380aeb7994",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.ReportGridVw"
     },
     {
       "path": "app/Views/RptGrV.xaml.cs",
-      "bytes": 7580,
-      "lines": 182,
-      "sha256": "6ca5c4b86acaa4ae7c3a6cd260c20324f2b9e59e5f110fec414fba2d6db36dbe",
-      "git_blob": "197b80e60278d67b4f32cf90645c65f2359ea417",
+      "bytes": 7968,
+      "lines": 193,
+      "sha256": "60781887753be23dab2b940faee6e5fc419b1ccbee86cb10060da02e3a0fa4d6",
+      "git_blob": "76582b46f2afe216d5f667b587063e39bc507a67",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares ReportGridVw"
@@ -3965,10 +3965,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 673482,
-      "lines": 15743,
-      "sha256": "a32f4d3052c7fcee9a26bd4c5b9ab45728e9c3e7708317f9e2f69b50b9ef61f5",
-      "git_blob": "ecd6623436c09869e702cfe209a5f569b8b96a36",
+      "bytes": 674152,
+      "lines": 15759,
+      "sha256": "62fb1dddfe3529f3c79647e15f7b552d4173c2a9162ff7cff5442eb601520e73",
+      "git_blob": "a6733a9611d0ffef8bb566b4e1f3c274a342c358",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3977,28 +3977,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "aac40e6dea03a2f7e3b98f27b15f24ce3fedbde4456aad3c86b0be2a05aa0aec",
-      "git_blob": "9ec17a0cb419ccead006b7c9094e347103340f98",
+      "sha256": "17124ce91d3dc0ce1abde32ce05f20ac1da1fa3a1edc9cc3e25525034b5165a6",
+      "git_blob": "15bc01a73b6d8a54dacbe1c8476679443564b77c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 232341,
-      "lines": 910,
-      "sha256": "46bc780444937b61eedc30b02686dfa5201cdec793f3ae7024076e2d2e1b75db",
-      "git_blob": "0a2b2b6f536e331950d57e8c07198f7a22d91e56",
+      "bytes": 232570,
+      "lines": 911,
+      "sha256": "dbb9969642c68dbb99cfc86d0ed86f68afdfda669bd5cfbbfd2dcfa8e3d8d14e",
+      "git_blob": "ff317279c52609c31b8f35ae342e2236d5f6cb4d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 375867,
-      "lines": 12231,
-      "sha256": "6f1bc41426cb5f35de80a62f0c693bf94c34200d48a43434d6b1cc822a63e4dd",
-      "git_blob": "5dd503e9f32dafeda394a61f0668365f8da9f400",
+      "bytes": 376324,
+      "lines": 12245,
+      "sha256": "9f5a320681c86c86f8eb7874b08fdf513f763b4f84f7bb88f3f67a0615ce7370",
+      "git_blob": "ad8a06c74ab33dbd6782a35594ab2df8033e16f4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4734,6 +4734,16 @@
       "description": "Documentation: Repository Structure Audit"
     },
     {
+      "path": "docs/SUPERIORITY_2026-12-09.md",
+      "bytes": 6915,
+      "lines": 65,
+      "sha256": "d5b4253a4c2fab8620228307145ca0461e46b54c0429985c56c1cbeb5087ea55",
+      "git_blob": "8f8f0aa37c17dc87e59ad5ae41019dd8d968ab76",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Superiority phase — 2026-12-09 (Al-Ameen 10 / Phenix 10 / Sahli Soft)"
+    },
+    {
       "path": "docs/SVC1_STUDY.md",
       "bytes": 7676,
       "lines": 115,
@@ -4825,10 +4835,10 @@
     },
     {
       "path": "docs/USER_GUIDE_EN.md",
-      "bytes": 58628,
-      "lines": 947,
-      "sha256": "51ac8ba8b4ff7dd4a289193f7be71f5469b75b32d529bd3986ffdf1f56ed8c96",
-      "git_blob": "0a13bb2b5aa8108ecbd01a06a61780ae9330af40",
+      "bytes": 59023,
+      "lines": 953,
+      "sha256": "2bcab0d73d26af5dc8ef0b3853166521959ded80cf17439ed308d8ef01a5e681",
+      "git_blob": "ce8d01c176367640deece883f49e798eba898861",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — User Guide"
@@ -7074,6 +7084,16 @@
       "description": "Fix Phase Step 1 — RBAC regression coverage. Pins the three defects from the acceptance sweep (shell-admin-security.md P-1/P-4/P-5): * PermServ.LoadForUserAsync resolved permissions with a CROSS JOIN that ignored role_permissions — every us"
     },
     {
+      "path": "tests/Kern.Tests/RptFrmT.cs",
+      "bytes": 3350,
+      "lines": 93,
+      "sha256": "1baba84e0d922831cda08951a21203d1b6c3eabce5660bf37822f4b913445047",
+      "git_blob": "833b32d97a34f76e2c8dd082831ad25b25e907fa",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Superiority phase 2026-12-09: Excel-style report formula columns (Sahli flexibility / Al-Ameen calculated fields)."
+    },
+    {
       "path": "tests/Kern.Tests/RtrMfT.cs",
       "bytes": 17188,
       "lines": 322,
@@ -7565,10 +7585,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 9180,
-      "lines": 174,
-      "sha256": "c6406f2d9704291f90ed9e90b6243c7da7fb3712063ecd2fb735bb4356b4f478",
-      "git_blob": "1930a9246980286e99577ea4019bb9b0c650ed5e",
+      "bytes": 9444,
+      "lines": 178,
+      "sha256": "bc15b9d9c9c00adaee369cc30942f92c8012e72feeaa3467fbcd3880c49799df",
+      "git_blob": "5159e1db98331a06afce68b59e0636bd7ac57874",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7764,6 +7784,16 @@
       "description": ".NET build configuration for target net10.0-windows"
     },
     {
+      "path": "tools/report_designer_audit.py",
+      "bytes": 2950,
+      "lines": 66,
+      "sha256": "06cb2148902dc69a6b0778bfe79105370201dbadacdbc57d220a40cd5b48d83f",
+      "git_blob": "ed5ba18ec6105e394ff7d06212b2243c7ea20b4c",
+      "role": "Developer automation or verification script",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "Developer automation or verification script"
+    },
+    {
       "path": "tools/Reset/Program.cs",
       "bytes": 14838,
       "lines": 320,
@@ -7795,10 +7825,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 36098,
-      "lines": 713,
-      "sha256": "99a9d3fa06f3541d176f044ac72b4f9bf3f004ddff11674289a8832764d7298d",
-      "git_blob": "446c8538e88d34c7275a32b966d4c4a267fbbc82",
+      "bytes": 36780,
+      "lines": 721,
+      "sha256": "74ebcf9fdcb930fa08179d9aee62e937ced1e57a8cd822f2b4dc73c7f810901a",
+      "git_blob": "4743fece0ecd1a6838796c190411624117805c39",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -8199,6 +8229,9 @@
     ],
     "app/Views/CstCard.cs": [
       "docs/WINDOW_PROPORTIONS.md"
+    ],
+    "app/Views/CusRpW.cs": [
+      "docs/SUPERIORITY_2026-12-09.md"
     ],
     "app/Views/F2WinUi.cs": [
       "docs/RTL_MIRROR_AUDIT.md",
@@ -9016,6 +9049,7 @@
       "docs/PERMISSIONS_STUDY.md",
       "docs/PHENIX_V10_EVIDENCE.md",
       "docs/POS_FAMILY.md",
+      "docs/POS_PRO_2026-12-09.md",
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
@@ -9830,6 +9864,7 @@
       "docs/PERMISSIONS_STUDY.md",
       "docs/PHENIX_V10_EVIDENCE.md",
       "docs/POS_FAMILY.md",
+      "docs/POS_PRO_2026-12-09.md",
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
@@ -11297,6 +11332,12 @@
     ],
     "tools/migcheck.py": [
       "dba/mig/checksums.json"
+    ],
+    "tools/report_designer_audit.py": [
+      "app/Rptng/FrmEng.cs",
+      "app/Rptng/RptDVM.cs",
+      "app/Views/CusRpW.cs",
+      "app/Views/RptGrV.xaml"
     ]
   },
   "explicit_path_dependents": {
@@ -11528,7 +11569,8 @@
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tools/report_designer_audit.py"
     ],
     "app/Rptng/InvTpl.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -11554,7 +11596,8 @@
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tools/report_designer_audit.py"
     ],
     "app/Rptng/RptRend.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -12333,7 +12376,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "tools/report_designer_audit.py"
     ],
     "app/Views/DashVw.xaml": [
       "docs/FILE_DEPENDENCIES.json",
@@ -12874,7 +12918,8 @@
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tools/report_designer_audit.py"
     ],
     "app/Views/RptGrV.xaml.cs": [
       "docs/FILE_ABBR.md",
@@ -13711,6 +13756,10 @@
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/REDUCE_PLAN.md"
     ],
+    "docs/POS_PRO_2026-12-09.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/POS_STAGE5_2026-12-08.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -13903,6 +13952,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "README.md"
+    ],
+    "docs/SUPERIORITY_2026-12-09.md": [
+      "app/Views/CusRpW.cs"
     ],
     "docs/SVC1_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
