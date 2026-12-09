@@ -169,6 +169,8 @@ duplicate charges or duplicate sales.
 
 A report with no rows may mean that the filters are too restrictive; it does not necessarily mean that no transactions exist. Check the company, period, status, and date range.
 
+Search works the same way in fields and tables. Press Ctrl+K in the main window and type part of a window, report, setting, or help name in any program language; favorites and recent commands appear first, and Ctrl+D adds or removes a favorite. In any window, Ctrl+F opens the schedule search (or focuses the window search field): type part of a code, barcode, or name, optionally choose one column, keep Filter rows on to hide non-matching rows or turn it off to only find, then use Enter or F3 for the next match and Shift+Enter or Shift+F3 for the previous one. Matching cells are highlighted, and your column and filter choices are remembered for that window. The Options window has its own settings search above the section list.
+
 ## 11. Tax settings
 
 Selecting a country does **not** by itself mean the company's tax system is enabled. Tax functionality should only be activated by an authorized user after the company has decided to use it and completed the required country-specific registration and configuration.
@@ -911,7 +913,9 @@ within the company.
   with their arrow buttons and cannot be typed over.
 - F1 opens this guide at the current window's topic. F11 opens a
   journal voucher and Ctrl+F11 the chart of accounts from most
-  windows.
+  windows. Ctrl+K searches commands, Ctrl+F searches the schedule
+  or search field, F3 finds the next match, and F6 moves between
+  the window's major regions (Shift+F6 moves back).
 - Errors carry a catalog number and name. Quote that number when
   asking for support; it identifies the exact situation.
 - Back up before period close, year rollover, bulk import, or any

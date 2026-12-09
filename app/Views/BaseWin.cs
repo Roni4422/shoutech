@@ -203,7 +203,25 @@ public abstract class BaseWin : Window
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         try
         {
-            if (alt && key == Key.X)
+            if (ctrl && key == Key.F && !alt)
+            {
+                // Field/table search priority (Microsoft phase
+                // 2026-12-09): Ctrl+F in any window opens the first
+                // schedule's search, or focuses the window's search
+                // field when it has no schedule.
+                e.Handled = true;
+                OpenWindowSearch();
+            }
+            else if (key == Key.F6 && !ctrl && !alt)
+            {
+                // Outlook/Windows region navigation (Microsoft phase
+                // 2026-12-09): F6 cycles the window's major regions,
+                // Shift+F6 reverses. Tab order inside a region is
+                // unchanged.
+                e.Handled = true;
+                FocusNextRegion(shift);
+            }
+            else if (alt && key == Key.X)
             {
                 e.Handled = true;
                 (WpfApp.Current.MainWindow as Window)?.Close();
@@ -250,8 +268,114 @@ public abstract class BaseWin : Window
         }
     }
 
+    private void OpenWindowSearch()
+    {
+        var grids = new List<DataGrid>();
+        var boxes = new List<TextBox>();
+        void Walk(DependencyObject node)
+        {
+            if (node is DataGrid grid && grid.IsVisible)
+                grids.Add(grid);
+            if (node is TextBox box && box.IsVisible && box.IsEnabled && !box.IsReadOnly)
+                boxes.Add(box);
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                Walk(VisualTreeHelper.GetChild(node, i));
+        }
+        Walk(this);
+        var focusedGrid = grids.FirstOrDefault(g => g.IsKeyboardFocusWithin);
+        if (focusedGrid != null)
+        {
+            GridSearchBehavior.OpenSearch(focusedGrid);
+            return;
+        }
+        var searchBox = boxes.FirstOrDefault(box =>
+            (AutomationProperties.GetName(box)?.Contains(
+                T("Common.Search"), StringComparison.CurrentCultureIgnoreCase) ?? false) ||
+            box.Name.Contains("Search", StringComparison.OrdinalIgnoreCase));
+        if (searchBox != null)
+        {
+            searchBox.Focus();
+            searchBox.SelectAll();
+            return;
+        }
+        if (grids.Count > 0)
+        {
+            grids[0].Focus();
+            GridSearchBehavior.OpenSearch(grids[0]);
+            return;
+        }
+        if (boxes.Count > 0)
+        {
+            boxes[0].Focus();
+            boxes[0].SelectAll();
+        }
+    }
+
+    private void FocusNextRegion(bool reverse)
+    {
+        if (Content is not DependencyObject content)
+            return;
+        var regions = new List<UIElement>();
+        IEnumerable<DependencyObject> roots = content is Panel panel
+            ? panel.Children.OfType<DependencyObject>()
+            : new[] { content };
+        foreach (var root in roots)
+        {
+            var first = FirstFocusable(root);
+            if (first != null && !regions.Contains(first))
+                regions.Add(first);
+        }
+        if (regions.Count == 0)
+            return;
+        var focused = Keyboard.FocusedElement as DependencyObject;
+        var current = -1;
+        for (var i = 0; i < regions.Count; i++)
+        {
+            if (focused != null && IsDescendantOf(focused, regions[i]))
+            {
+                current = i;
+                break;
+            }
+        }
+        var next = current < 0
+            ? 0
+            : (current + (reverse ? -1 : 1) + regions.Count) % regions.Count;
+        regions[next].Focus();
+        Keyboard.Focus(regions[next]);
+    }
+
+    private static UIElement? FirstFocusable(DependencyObject root)
+    {
+        var pending = new Stack<DependencyObject>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            if (current is UIElement element &&
+                element.Focusable && element.IsEnabled && element.IsVisible &&
+                current is not Window)
+                return element;
+            var children = LogicalTreeHelper.GetChildren(current)
+                .OfType<DependencyObject>().ToList();
+            for (var i = children.Count - 1; i >= 0; i--)
+                pending.Push(children[i]);
+        }
+        return null;
+    }
+
+    private static bool IsDescendantOf(DependencyObject node, DependencyObject ancestor)
+    {
+        for (DependencyObject? current = node; current != null;
+             current = LogicalTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, ancestor))
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>
-    /// Publishes this window's current selection to the information
+    /// Publishes this window's current selection's current selection to the information
     /// hub (a visible InfoWin in Follow mode tracks it live). Windows
     /// implementing IInfoContextProvider call this whenever their
     /// selection changes.
@@ -998,7 +1122,12 @@ public abstract class BaseWin : Window
             if (!visited.Add(current))
                 continue;
 
-            if (current is ButtonBase or MenuItem)
+            // Windows/VS/Excel accessibility pattern (Microsoft phase
+            // 2026-12-09): every actionable/input control exposes a
+            // localized UI Automation name, not only buttons/menus.
+            if (current is ButtonBase or MenuItem or TextBoxBase or ComboBox
+                or DatePicker or ListBox or TreeView or DataGrid or TabControl
+                or Slider or PasswordBox)
             {
                 var existing = AutomationProperties.GetName(current);
                 var generated = current.GetValue(GeneratedAutomationNameProperty) as string;
@@ -1013,9 +1142,13 @@ public abstract class BaseWin : Window
                         {
                             ButtonBase button => ReadAutomationText(button.Content),
                             MenuItem item => ReadAutomationText(item.Header),
+                            TabControl tabs => ReadAutomationText(
+                                (tabs.SelectedItem as TabItem)?.Header),
                             _ => null
                         };
 
+                    if (string.IsNullOrWhiteSpace(next))
+                        next = NearbyLabelText(current);
                     if (string.IsNullOrWhiteSpace(next))
                         next = ReadAutomationText(ToolTipService.GetToolTip(current));
 
@@ -1024,6 +1157,11 @@ public abstract class BaseWin : Window
                         AutomationProperties.SetName(current, next.Trim());
                         current.SetValue(GeneratedAutomationNameProperty, next.Trim());
                     }
+                    var help = ReadAutomationText(ToolTipService.GetToolTip(current));
+                    if (!string.IsNullOrWhiteSpace(help) &&
+                        string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(current)) &&
+                        !string.Equals(help.Trim(), AutomationProperties.GetName(current), StringComparison.Ordinal))
+                        AutomationProperties.SetHelpText(current, help.Trim());
                 }
             }
 
@@ -1033,6 +1171,35 @@ public abstract class BaseWin : Window
                     pending.Push(node);
             }
         }
+    }
+
+    private static string? NearbyLabelText(DependencyObject current)
+    {
+        if (current is not FrameworkElement element)
+            return null;
+        var parent = LogicalTreeHelper.GetParent(element);
+        if (parent is Grid grid)
+        {
+            var row = Grid.GetRow(element);
+            var column = Grid.GetColumn(element);
+            foreach (var sibling in grid.Children.OfType<TextBlock>())
+            {
+                if (Grid.GetRow(sibling) == row && Grid.GetColumn(sibling) < column &&
+                    !string.IsNullOrWhiteSpace(sibling.Text))
+                    return sibling.Text;
+            }
+        }
+        if (parent is Panel panel)
+        {
+            var index = panel.Children.IndexOf(element);
+            for (var i = index - 1; i >= 0; i--)
+            {
+                if (panel.Children[i] is TextBlock label &&
+                    !string.IsNullOrWhiteSpace(label.Text))
+                    return label.Text;
+            }
+        }
+        return null;
     }
 
     private static string? ReadAutomationText(object? value) => value switch
@@ -1075,7 +1242,8 @@ public abstract class BaseWin : Window
     {
         if (root is DataGrid grid)
         {
-            GridSearchBehavior.Attach(grid);
+            GridSearchBehavior.Attach(grid,
+                $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{owner.GetType().Name}-Grid{ordinal}");
             GridLayoutBehavior.Attach(grid, owner, ordinal++);
         }
 

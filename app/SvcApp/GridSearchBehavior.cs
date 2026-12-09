@@ -20,8 +20,13 @@ namespace ShouTech.App.Services;
 
 /// <summary>
 /// Adds one consistent Ctrl+F table search to every grid using GridEngine.
-/// The search is applied to visible bound columns and preserves any filter
-/// already owned by the window.
+/// Microsoft-pattern phase (2026-12-09, Excel Find/Filter + Business
+/// Central list search, owner priority field/table search): partial/
+/// contains matching over code/barcode/name and every visible bound
+/// column, optional single-column search, filter-rows or find-only
+/// mode, Enter/F3 next and Shift+Enter/Shift+F3 previous, matching
+/// cell highlight, and per-company/per-user persisted column+mode.
+/// Any filter already owned by the window is preserved.
 /// </summary>
 internal sealed class GridSearchBehavior
 {
@@ -29,16 +34,23 @@ internal sealed class GridSearchBehavior
 
     private readonly DataGrid _grid;
     private readonly TextBox _queryBox;
+    private readonly ComboBox _columnBox;
+    private readonly CheckBox _filterCheck;
     private readonly TextBlock _countText;
+    private readonly string? _scope;
+    private readonly List<object> _matches = new();
+    private readonly List<DataGridCell> _highlighted = new();
+    private int _matchIndex = -1;
     private readonly Popup _popup;
     private readonly DispatcherTimer _debounce;
     private ICollectionView? _view;
     private Predicate<object>? _previousFilter;
     private string _query = string.Empty;
 
-    private GridSearchBehavior(DataGrid grid)
+    private GridSearchBehavior(DataGrid grid, string? scope)
     {
         _grid = grid;
+        _scope = scope;
 
         _queryBox = new TextBox
         {
@@ -61,10 +73,52 @@ internal sealed class GridSearchBehavior
         };
         _countText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
 
-        var panel = new DockPanel { LastChildFill = true, Margin = new Thickness(8, 6, 8, 6) };
+        _columnBox = new ComboBox { MinWidth = 150, Margin = new Thickness(0, 6, 8, 0) };
+        AutomationProperties.SetName(_columnBox, Loc.Get("GridSearch.AllColumns", "All columns"));
+        _columnBox.SelectionChanged += (_, _) =>
+        {
+            SavePreferences();
+            ApplyFilter();
+        };
+        _filterCheck = new CheckBox
+        {
+            Content = Loc.Get("GridSearch.Filter", "Filter rows"),
+            IsChecked = true,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 6, 8, 0)
+        };
+        AutomationProperties.SetName(_filterCheck, Loc.Get("GridSearch.Filter", "Filter rows"));
+        _filterCheck.Checked += (_, _) => { SavePreferences(); ApplyFilter(); };
+        _filterCheck.Unchecked += (_, _) => { SavePreferences(); ApplyFilter(); };
+        var previousButton = new Button
+        {
+            Content = Loc.Get("GridSearch.Previous", "Previous match"),
+            Margin = new Thickness(0, 6, 6, 0),
+            Padding = new Thickness(8, 2, 8, 2)
+        };
+        var nextButton = new Button
+        {
+            Content = Loc.Get("GridSearch.Next", "Next match"),
+            Margin = new Thickness(0, 6, 0, 0),
+            Padding = new Thickness(8, 2, 8, 2)
+        };
+        AutomationProperties.SetName(previousButton, previousButton.Content.ToString());
+        AutomationProperties.SetName(nextButton, nextButton.Content.ToString());
+        previousButton.Click += (_, _) => Navigate(-1);
+        nextButton.Click += (_, _) => Navigate(1);
+
+        var topRow = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(_countText, Dock.Right);
-        panel.Children.Add(_countText);
-        panel.Children.Add(_queryBox);
+        topRow.Children.Add(_countText);
+        topRow.Children.Add(_queryBox);
+        var optionsRow = new WrapPanel { Orientation = Orientation.Horizontal };
+        optionsRow.Children.Add(_columnBox);
+        optionsRow.Children.Add(_filterCheck);
+        optionsRow.Children.Add(previousButton);
+        optionsRow.Children.Add(nextButton);
+        var panel = new StackPanel { Margin = new Thickness(8, 6, 8, 6) };
+        panel.Children.Add(topRow);
+        panel.Children.Add(optionsRow);
 
         var border = new Border
         {
@@ -95,7 +149,9 @@ internal sealed class GridSearchBehavior
         };
         _debounce.Tick += OnDebounceTick;
 
+        LoadPreferences();
         _grid.PreviewKeyDown += OnGridPreviewKeyDown;
+        _grid.LoadingRow += (_, _) => HighlightMatches();
         _grid.Unloaded += OnGridUnloaded;
         DependencyPropertyDescriptor
             .FromProperty(ItemsControl.ItemsSourceProperty, typeof(DataGrid))
@@ -103,24 +159,93 @@ internal sealed class GridSearchBehavior
         BindView();
     }
 
-    public static void Attach(DataGrid grid)
+    public static void Attach(DataGrid grid, string? scope = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        _ = Instances.GetValue(grid, static value => new GridSearchBehavior(value));
+        _ = Instances.GetValue(grid, value => new GridSearchBehavior(value, scope));
     }
 
-    private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
+    public static void OpenSearch(DataGrid grid)
     {
-        if (e.Key != Key.F || (Keyboard.Modifiers & ModifierKeys.Control) != ModifierKeys.Control)
-            return;
+        Attach(grid);
+        if (Instances.TryGetValue(grid, out var behavior))
+            behavior.OpenPopup();
+    }
 
-        e.Handled = true;
-        if (!_popup.IsOpen)
-            BindView();
+    private void OpenPopup()
+    {
+        BindView();
+        RefreshColumns();
         _popup.IsOpen = true;
         _queryBox.Focus();
         _queryBox.SelectAll();
         UpdateCount();
+    }
+
+    private string SelectedColumnPath =>
+        (_columnBox.SelectedItem as ComboBoxItem)?.Tag as string ?? string.Empty;
+
+    private void RefreshColumns()
+    {
+        var selected = SelectedColumnPath;
+        if (string.IsNullOrEmpty(selected) && !string.IsNullOrWhiteSpace(_scope))
+            selected = WinPref.LoadValue(_scope, "GridSearch.Column") ?? string.Empty;
+        _columnBox.Items.Clear();
+        _columnBox.Items.Add(new ComboBoxItem
+        {
+            Content = Loc.Get("GridSearch.AllColumns", "All columns"),
+            Tag = string.Empty
+        });
+        foreach (var column in _grid.Columns.Where(c => c.Visibility == Visibility.Visible))
+        {
+            var path = (column as DataGridBoundColumn)?.Binding is Binding binding
+                ? binding.Path?.Path
+                : null;
+            if (string.IsNullOrWhiteSpace(path))
+                continue;
+            var header = column.Header?.ToString();
+            _columnBox.Items.Add(new ComboBoxItem
+            {
+                Content = string.IsNullOrWhiteSpace(header) ? path : header,
+                Tag = path
+            });
+        }
+        _columnBox.SelectedItem = _columnBox.Items.OfType<ComboBoxItem>()
+            .FirstOrDefault(item => string.Equals(item.Tag as string, selected, StringComparison.Ordinal))
+            ?? _columnBox.Items[0];
+    }
+
+    private void LoadPreferences()
+    {
+        if (string.IsNullOrWhiteSpace(_scope))
+            return;
+        var filter = WinPref.LoadValue(_scope, "GridSearch.Filter");
+        if (bool.TryParse(filter, out var filterRows))
+            _filterCheck.IsChecked = filterRows;
+    }
+
+    private void SavePreferences()
+    {
+        if (string.IsNullOrWhiteSpace(_scope) || !_grid.IsLoaded)
+            return;
+        WinPref.SaveValue(_scope, "GridSearch.Column", SelectedColumnPath);
+        WinPref.SaveValue(_scope, "GridSearch.Filter",
+            (_filterCheck.IsChecked == true).ToString());
+    }
+
+    private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            OpenPopup();
+            return;
+        }
+        if (e.Key == Key.F3 && !string.IsNullOrWhiteSpace(_query))
+        {
+            e.Handled = true;
+            Navigate((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
+        }
     }
 
     private void OnQueryChanged(object sender, TextChangedEventArgs e)
@@ -137,13 +262,12 @@ internal sealed class GridSearchBehavior
             e.Handled = true;
             ClearAndClose();
         }
-        else if (e.Key == Key.Enter)
+        else if (e.Key == Key.Enter || e.Key == Key.F3)
         {
             e.Handled = true;
             _debounce.Stop();
             ApplyFilter();
-            _popup.IsOpen = false;
-            _grid.Focus();
+            Navigate((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
         }
     }
 
@@ -182,7 +306,7 @@ internal sealed class GridSearchBehavior
     {
         if (_previousFilter is not null && !_previousFilter(item))
             return false;
-        if (string.IsNullOrWhiteSpace(_query))
+        if (string.IsNullOrWhiteSpace(_query) || _filterCheck.IsChecked != true)
             return true;
 
         var searchable = GetSearchText(item);
@@ -192,8 +316,12 @@ internal sealed class GridSearchBehavior
     private string GetSearchText(object item)
     {
         var values = new List<string>();
+        var selectedPath = SelectedColumnPath;
         var paths = _grid.Columns
-            .Where(column => column.Visibility == Visibility.Visible)
+            .Where(column => column.Visibility == Visibility.Visible &&
+                (string.IsNullOrEmpty(selectedPath) ||
+                 string.Equals((column as DataGridBoundColumn)?.Binding is Binding b ? b.Path?.Path : null,
+                     selectedPath, StringComparison.Ordinal)))
             .OfType<DataGridBoundColumn>()
             .Select(column => (column.Binding as Binding)?.Path?.Path)
             .Where(path => !string.IsNullOrWhiteSpace(path))
@@ -241,6 +369,19 @@ internal sealed class GridSearchBehavior
         {
             if (current is null)
                 return null;
+            if (current is IDictionary<string, object?> dictionary)
+            {
+                if (!dictionary.TryGetValue(segment, out current))
+                    return null;
+                continue;
+            }
+            if (current is IDictionary generic)
+            {
+                if (!generic.Contains(segment))
+                    return null;
+                current = generic[segment];
+                continue;
+            }
             var descriptor = TypeDescriptor.GetProperties(current).Find(segment, ignoreCase: true);
             if (descriptor is not null)
             {
@@ -278,14 +419,99 @@ internal sealed class GridSearchBehavior
             BindView();
         if (_view?.CanFilter == true)
             _view.Refresh();
+        _matches.Clear();
+        if (!string.IsNullOrWhiteSpace(_query) && _view != null)
+        {
+            foreach (var item in _view)
+            {
+                if (LookupSearch.MatchScore(GetSearchText(item), _query) > 0)
+                    _matches.Add(item);
+            }
+        }
+        if (_matchIndex >= _matches.Count)
+            _matchIndex = _matches.Count - 1;
         UpdateCount();
+        HighlightMatches();
+    }
+
+    private void Navigate(int delta)
+    {
+        if (string.IsNullOrWhiteSpace(_query))
+            return;
+        if (_matches.Count == 0)
+            ApplyFilter();
+        if (_matches.Count == 0)
+            return;
+        _matchIndex = _matchIndex < 0
+            ? (delta < 0 ? _matches.Count - 1 : 0)
+            : (_matchIndex + delta + _matches.Count) % _matches.Count;
+        var item = _matches[_matchIndex];
+        _grid.SelectedItem = item;
+        _grid.ScrollIntoView(item);
+        var column = _grid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
+        if (column != null)
+            _grid.CurrentCell = new DataGridCellInfo(item, column);
+        UpdateCount();
+        HighlightMatches();
+    }
+
+    private void HighlightMatches()
+    {
+        foreach (var cell in _highlighted)
+            cell.ClearValue(Control.BackgroundProperty);
+        _highlighted.Clear();
+        if (string.IsNullOrWhiteSpace(_query))
+            return;
+        _grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            foreach (var item in _grid.Items)
+            {
+                if (_grid.ItemContainerGenerator.ContainerFromItem(item) is not DataGridRow row)
+                    continue;
+                foreach (var cell in FindCells(row))
+                {
+                    var path = (cell.Column as DataGridBoundColumn)?.Binding is Binding binding
+                        ? binding.Path?.Path
+                        : null;
+                    if (string.IsNullOrWhiteSpace(path))
+                        continue;
+                    if (!string.IsNullOrEmpty(SelectedColumnPath) &&
+                        !string.Equals(path, SelectedColumnPath, StringComparison.Ordinal))
+                        continue;
+                    var value = ReadPath(item, path);
+                    var text = Convert.ToString(value,
+                        System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                    if (LookupSearch.MatchScore(text, _query) > 0)
+                    {
+                        cell.SetResourceReference(Control.BackgroundProperty, "SurfaceSelectedBrush");
+                        _highlighted.Add(cell);
+                    }
+                }
+            }
+        }));
+    }
+
+    private static IEnumerable<DataGridCell> FindCells(DependencyObject root)
+    {
+        var pending = new Stack<DependencyObject>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            if (current is DataGridCell cell)
+                yield return cell;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(current); i++)
+                pending.Push(VisualTreeHelper.GetChild(current, i));
+        }
     }
 
     private void UpdateCount()
     {
         var visible = _view?.Cast<object>().Count() ?? 0;
         var total = _grid.ItemsSource is ICollection collection ? collection.Count : _grid.Items.Count;
-        _countText.Text = $"{visible} / {total}";
+        _countText.Text = _matches.Count > 0 && _matchIndex >= 0
+            ? $"{_matchIndex + 1} / {_matches.Count} · {visible} / {total}"
+            : $"{visible} / {total}";
     }
 
     private void ClearAndClose()

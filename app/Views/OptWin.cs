@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ShouTech.App.Configuration;
@@ -32,6 +33,7 @@ namespace ShouTech.App.Views;
 /// </summary>
 public sealed class OptWin : BaseWin
 {
+    private static readonly string[] SearchLanguages = { "en", "ar", "fr", "tr" };
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(TextBlock Label, string Key, string ScopeKey)> _sectionLabels = new();
     private readonly TextBlock _statusBar = new();
@@ -109,6 +111,9 @@ public sealed class OptWin : BaseWin
     // Phenix Options model (rail + body + bottom buttons).
     private readonly ListBox _rail = new();
     private readonly Grid _bodyHost = new();
+    private readonly TextBox _settingsSearch = new();
+    private readonly TextBlock _settingsSearchLabel = new();
+    private readonly List<(string Key, int Section)> _searchEntries = new();
     private readonly List<UIElement> _sectionPanels = new();
     private readonly List<string> _sectionKeys = new();
     private readonly TextBlock _lblLastBackup = new();
@@ -605,6 +610,21 @@ public sealed class OptWin : BaseWin
         AddField(fiscal, "Options.FiscalEnd", _txtFiscalEnd);
         _chkFiscalActivation.Unchecked += async (_, _) => await OnFiscalDeactivatedAsync();
 
+        // Windows Settings / Visual Studio pattern (Microsoft phase
+        // 2026-12-09): search settings by section or field label in
+        // any of the four languages; matching sections stay in the
+        // rail and the first match opens. Original ShouTech layout.
+        var searchPanel = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        _settingsSearchLabel.Margin = new Thickness(0, 0, 8, 0);
+        _settingsSearchLabel.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(_settingsSearchLabel, Dock.Left);
+        searchPanel.Children.Add(_settingsSearchLabel);
+        _settingsSearch.MinWidth = 260;
+        _settingsSearch.TextChanged += (_, _) => FilterSettings();
+        searchPanel.Children.Add(_settingsSearch);
+        DockPanel.SetDock(searchPanel, Dock.Top);
+        root.Children.Add(searchPanel);
+
         // Rail + body host (rail on the start side; mirrors in RTL).
         var middle = new Grid();
         middle.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
@@ -630,6 +650,40 @@ public sealed class OptWin : BaseWin
         Grid.SetRow(block, row);
         Grid.SetColumn(block, 1);
         grid.Children.Add(block);
+    }
+
+    private void FilterSettings()
+    {
+        var query = _settingsSearch.Text.Trim();
+        if (query.Length == 0)
+        {
+            foreach (var item in _rail.Items.OfType<ListBoxItem>())
+                item.Visibility = Visibility.Visible;
+            return;
+        }
+
+        bool Matches(string key) =>
+            key.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            SearchLanguages.Any(lang =>
+                AppHost.Localization.GetString(key, lang, string.Empty)
+                    .Contains(query, StringComparison.CurrentCultureIgnoreCase));
+
+        var firstMatch = -1;
+        for (var i = 0; i < _sectionKeys.Count && i < _rail.Items.Count; i++)
+        {
+            var section = i;
+            var match = Matches(_sectionKeys[i]) ||
+                _searchEntries.Any(entry => entry.Section == section && Matches(entry.Key));
+            if (_rail.Items[i] is ListBoxItem item)
+                item.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+            if (match && firstMatch < 0)
+                firstMatch = i;
+        }
+
+        if (firstMatch >= 0)
+            ShowSection(firstMatch);
+        else
+            _statusBar.Text = T("Options.SearchNoResults");
     }
 
     private void ShowSection(int index)
@@ -1121,6 +1175,7 @@ public sealed class OptWin : BaseWin
             Margin = new Thickness(2, 1, 2, 1)
         };
         _labels.Add((label, key));
+        _searchEntries.Add((key, Math.Max(0, _sectionKeys.Count - 1)));
         Grid.SetRow(label, row);
         Grid.SetColumn(label, 0);
         grid.Children.Add(label);
@@ -1454,6 +1509,7 @@ public sealed class OptWin : BaseWin
         // The check's own content carries the label; ApplyLocalizedText
         // sets it from the key.
         _checkKeys[check] = key;
+        _searchEntries.Add((key, Math.Max(0, _sectionKeys.Count - 1)));
         Grid.SetRow(check, row);
         Grid.SetColumn(check, 1);
         grid.Children.Add(check);
@@ -1817,6 +1873,8 @@ public sealed class OptWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("Options.Title");
+        _settingsSearchLabel.Text = T("Options.SearchSettings");
+        AutomationProperties.SetName(_settingsSearch, T("Options.SearchSettings"));
         F2Ui.ApplyTexts(_labels, new List<(DataGridColumn, string)>(),
             new[] { _saveButton, _posButton, _closeButton, _resetPositionsButton, _resetLayoutsButton, _resetAllButton, _btnBackup, _btnLogoPick, _btnLogoClear, _btnTestPage }, T);
         _printerDefaultItem.Content = T("Options.PrintSystemDefault");
