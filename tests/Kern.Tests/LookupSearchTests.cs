@@ -61,5 +61,16 @@ public sealed class LookupSearchTests
         Assert.Equal(new[] { "A", "B" }, System.Linq.Enumerable.Select(result, x => x.Code));
     }
 
+    [Fact]
+    public void MatchScore_BarcodePartialAndMultiTokenContains()
+    {
+        // Field/table search priority: barcode/code fragments and
+        // multi-token partial names must match centrally.
+        Assert.True(LookupSearch.MatchScore("Rice 5kg", "690123", "690123456789") > 0);
+        Assert.True(LookupSearch.MatchScore("Al Noor Trading Company", "noor trad") > 0);
+        Assert.True(LookupSearch.MatchScore("Al Noor Trading Company", "trad noor") > 0);
+        Assert.Equal(0, LookupSearch.MatchScore("Al Noor Trading Company", "noor xyz"));
+    }
+
     private sealed record Row(string Code, string Name);
 }

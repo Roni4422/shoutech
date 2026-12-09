@@ -24,6 +24,7 @@ namespace ShouTech.App.Views
     public partial class MWin : RibbonWindow
     {
         private string _currentTab = string.Empty;
+        private static readonly string[] SearchLanguages = { "en", "ar", "fr", "tr" };
 
         private CoaWin? _coaWindow;
         private DatWin? _datWindow;
@@ -198,11 +199,67 @@ namespace ShouTech.App.Views
             }
         }
 
+        // Microsoft-pattern phase (2026-12-09): Business Central
+        // Tell Me / Finance Favorites+Recent / Office command search,
+        // reviewed in docs/MICROSOFT_UI_2026-12-09.md before building.
+        // Original ShouTech surface: every enabled ribbon command is
+        // searchable by its title in all four languages plus tab and
+        // group, classified Commands/Reports/Settings/Help, with
+        // per-company/per-user favorites and recent commands persisted
+        // through WinPref. Disabled (permission/license-gated) ribbon
+        // commands never appear.
         private sealed class PaletteCommand
         {
             public required string Key { get; init; }
             public required string Title { get; init; }
-            public required RibbonButton Button { get; init; }
+            public required string Category { get; init; }
+            public required string SearchText { get; init; }
+            public RibbonButton? Button { get; init; }
+            public Action? Action { get; init; }
+            public bool IsFavorite { get; set; }
+            public int RecentRank { get; set; } = int.MaxValue;
+            public string Section { get; set; } = string.Empty;
+            public string Display => string.IsNullOrWhiteSpace(Section)
+                ? Title
+                : $"{Title} — {Section}";
+        }
+
+        private static List<string> LoadCommandKeys(string prefKey)
+        {
+            var raw = WinPref.LoadValue(RecycleBinPreferenceScope(), prefKey);
+            if (string.IsNullOrWhiteSpace(raw))
+                return new List<string>();
+            return raw.Split('|', StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => x.Trim())
+                .Where(x => x.Length is > 0 and <= 128)
+                .Distinct(StringComparer.Ordinal)
+                .Take(32)
+                .ToList();
+        }
+
+        private static void SaveCommandKeys(string prefKey, List<string> keys)
+        {
+            WinPref.SaveValue(
+                RecycleBinPreferenceScope(),
+                prefKey,
+                string.Join("|", keys.Take(32)));
+        }
+
+        private static void RecordRecentCommand(string? key)
+        {
+            if (string.IsNullOrWhiteSpace(key) || key.Length > 128)
+                return;
+            try
+            {
+                var recent = LoadCommandKeys("CommandRecent");
+                recent.RemoveAll(x => string.Equals(x, key, StringComparison.Ordinal));
+                recent.Insert(0, key);
+                SaveCommandKeys("CommandRecent", recent);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.SettingsSaveFailed, ex, "MWin.RecordRecentCommand");
+            }
         }
 
         private void ShowCommandPalette()
@@ -210,54 +267,115 @@ namespace ShouTech.App.Views
             try
             {
                 var commands = new List<PaletteCommand>();
-                var pending = new Stack<DependencyObject>();
-                var visited = new HashSet<DependencyObject>();
-                pending.Push(RibbonControl);
+                var seen = new HashSet<string>(StringComparer.Ordinal);
 
-                while (pending.Count > 0)
+                void Collect(DependencyObject current, string tab, string group)
                 {
-                    var current = pending.Pop();
-                    if (!visited.Add(current))
-                        continue;
+                    if (current is RibbonTab ribbonTab)
+                        tab = ribbonTab.Header?.ToString() ?? tab;
+                    if (current is RibbonGroup ribbonGroup)
+                    {
+                        var groupKey = LocProps.GetKey(ribbonGroup);
+                        group = !string.IsNullOrWhiteSpace(groupKey)
+                            ? Loc.Get(groupKey, ribbonGroup.Header?.ToString() ?? group)
+                            : ribbonGroup.Header?.ToString() ?? group;
+                    }
 
-                    if (current is RibbonButton button)
+                    if (current is RibbonButton button && button.IsEnabled)
                     {
                         var key = LocProps.GetKey(button);
-                        if (!string.IsNullOrWhiteSpace(key) &&
-                            button.IsEnabled &&
-                            !commands.Any(x => string.Equals(x.Key, key, StringComparison.Ordinal)))
+                        if (!string.IsNullOrWhiteSpace(key) && seen.Add(key))
                         {
                             var title = Loc.Get(key);
                             if (string.IsNullOrWhiteSpace(title) || title == key)
                                 title = AutomationProperties.GetName(button);
                             if (!string.IsNullOrWhiteSpace(title))
+                            {
+                                var titles = SearchLanguages
+                                    .Select(lang => AppHost.Localization.GetString(key, lang, string.Empty));
+                                var category =
+                                    key.Contains("Report", StringComparison.OrdinalIgnoreCase) ||
+                                    tab.Contains("Report", StringComparison.OrdinalIgnoreCase)
+                                        ? "Reports"
+                                        : key.StartsWith("Tools.", StringComparison.Ordinal) ||
+                                          key.Contains("Options", StringComparison.OrdinalIgnoreCase)
+                                            ? "Settings"
+                                            : key.Contains("Help", StringComparison.OrdinalIgnoreCase)
+                                                ? "Help"
+                                                : "Commands";
                                 commands.Add(new PaletteCommand
                                 {
                                     Key = key,
                                     Title = title,
+                                    Category = category,
+                                    SearchText = string.Join(" ", titles.Append(key).Append(tab).Append(group)),
                                     Button = button
                                 });
+                            }
                         }
                     }
 
                     foreach (var child in LogicalTreeHelper.GetChildren(current))
                     {
                         if (child is DependencyObject node)
-                            pending.Push(node);
+                            Collect(node, tab, group);
                     }
+                }
+
+                Collect(RibbonControl, string.Empty, string.Empty);
+
+                if (AppHost.Permissions.Has(PermCat.Help.View) && seen.Add("Help.Title"))
+                {
+                    commands.Add(new PaletteCommand
+                    {
+                        Key = "Help.Title",
+                        Title = Loc.Get("Help.Title", "Help"),
+                        Category = "Help",
+                        SearchText = string.Join(" ",
+                            SearchLanguages.Select(lang =>
+                                AppHost.Localization.GetString("Help.Title", lang, string.Empty))),
+                        Action = () =>
+                        {
+                            var help = new HelpWin { Owner = this };
+                            help.ShowDialog();
+                        }
+                    });
+                }
+
+                if (seen.Add("QuickAccess.Customize"))
+                {
+                    commands.Add(new PaletteCommand
+                    {
+                        Key = "QuickAccess.Customize",
+                        Title = Loc.Get("QuickAccess.Customize", "Customize Quick Access"),
+                        Category = "Settings",
+                        SearchText = string.Join(" ",
+                            SearchLanguages.Select(lang =>
+                                AppHost.Localization.GetString("QuickAccess.Customize", lang, string.Empty))),
+                        Action = () => OnCustomizeQuickAccessClick(this, new RoutedEventArgs())
+                    });
                 }
 
                 if (commands.Count == 0)
                     return;
 
+                var favorites = LoadCommandKeys("CommandFavorites");
+                var recent = LoadCommandKeys("CommandRecent");
+                foreach (var command in commands)
+                {
+                    command.IsFavorite = favorites.Contains(command.Key, StringComparer.Ordinal);
+                    var rank = recent.IndexOf(command.Key);
+                    command.RecentRank = rank < 0 ? int.MaxValue : rank;
+                }
+
                 var dialog = new Window
                 {
                     Owner = this,
-                    Title = Loc.Get("Common.Search"),
-                    Width = 560,
-                    Height = 500,
-                    MinWidth = 420,
-                    MinHeight = 320,
+                    Title = Loc.Get("CommandSearch.Title", "Tell me what you want to do"),
+                    Width = 620,
+                    Height = 540,
+                    MinWidth = 440,
+                    MinHeight = 340,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     ShowInTaskbar = false,
                     FlowDirection = FlowDirection,
@@ -272,100 +390,199 @@ namespace ShouTech.App.Views
 
                 var layout = new Grid { Margin = new Thickness(14) };
                 layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
                 var search = new TextBox
                 {
                     Height = 36,
-                    Margin = new Thickness(0, 0, 0, 10),
+                    Margin = new Thickness(0, 0, 0, 6),
                     VerticalContentAlignment = VerticalAlignment.Center,
                     FontFamily = FontFamily,
                     FontSize = FontSize
                 };
-                AutomationProperties.SetName(search, Loc.Get("Common.Search"));
+                AutomationProperties.SetName(search, Loc.Get("CommandSearch.Title", "Tell me what you want to do"));
+                AutomationProperties.SetHelpText(search, Loc.Get("CommandSearch.Hint", "Search windows, reports, settings and help. Ctrl+K"));
                 search.SetResourceReference(Control.BackgroundProperty, "SurfaceSecondaryBrush");
                 search.SetResourceReference(Control.ForegroundProperty, "TextBrush");
+                layout.Children.Add(search);
+
+                var hint = new TextBlock
+                {
+                    Text = Loc.Get("CommandSearch.Hint", "Search windows, reports, settings and help. Ctrl+K"),
+                    Margin = new Thickness(0, 0, 0, 8),
+                    Opacity = 0.78,
+                    TextWrapping = TextWrapping.Wrap
+                };
+                Grid.SetRow(hint, 1);
+                layout.Children.Add(hint);
 
                 var results = new ListBox
                 {
-                    DisplayMemberPath = nameof(PaletteCommand.Title),
+                    DisplayMemberPath = nameof(PaletteCommand.Display),
                     FontFamily = FontFamily,
                     FontSize = FontSize,
                     BorderThickness = new Thickness(1)
                 };
                 results.SetResourceReference(Control.BackgroundProperty, "SurfaceSecondaryBrush");
                 results.SetResourceReference(Control.ForegroundProperty, "TextBrush");
-                Grid.SetRow(results, 1);
-                layout.Children.Add(search);
+                Grid.SetRow(results, 2);
                 layout.Children.Add(results);
+                AutomationProperties.SetName(results, Loc.Get("CommandSearch.Title", "Tell me what you want to do"));
 
-                AutomationProperties.SetName(results, Loc.Get("Common.Search"));
+                var favoriteButton = new Button
+                {
+                    Content = Loc.Get("CommandSearch.AddFavorite", "Add to favorites"),
+                    MinWidth = 150,
+                    Margin = new Thickness(0, 10, 8, 0),
+                    Padding = new Thickness(10, 4, 10, 4)
+                };
+                var closeButton = new Button
+                {
+                    Content = Loc.Get("Common.Close", "Close"),
+                    MinWidth = 90,
+                    Margin = new Thickness(0, 10, 0, 0),
+                    Padding = new Thickness(10, 4, 10, 4)
+                };
+                AutomationProperties.SetName(favoriteButton, favoriteButton.Content.ToString());
+                AutomationProperties.SetName(closeButton, closeButton.Content.ToString());
+                var bottom = new StackPanel { Orientation = Orientation.Horizontal };
+                FlowAlign.End(bottom);
+                bottom.Children.Add(favoriteButton);
+                bottom.Children.Add(closeButton);
+                Grid.SetRow(bottom, 3);
+                layout.Children.Add(bottom);
                 dialog.Content = layout;
+
+                string CategoryLabel(PaletteCommand command) =>
+                    Loc.Get("CommandSearch." + command.Category, command.Category);
+
+                void RefreshFavoriteButton()
+                {
+                    favoriteButton.Content = results.SelectedItem is PaletteCommand selected && selected.IsFavorite
+                        ? Loc.Get("CommandSearch.RemoveFavorite", "Remove from favorites")
+                        : Loc.Get("CommandSearch.AddFavorite", "Add to favorites");
+                    AutomationProperties.SetName(favoriteButton, favoriteButton.Content.ToString());
+                }
 
                 void RefreshResults()
                 {
                     var query = search.Text.Trim();
                     var filtered = commands
                         .Where(x => query.Length == 0 ||
-                            x.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
-                            x.Key.Contains(query, StringComparison.OrdinalIgnoreCase))
-                        .OrderBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+                            x.SearchText.Contains(query, StringComparison.CurrentCultureIgnoreCase))
                         .ToList();
+                    foreach (var command in filtered)
+                    {
+                        command.Section = query.Length == 0 && command.IsFavorite
+                            ? Loc.Get("CommandSearch.Favorites", "Favorites")
+                            : query.Length == 0 && command.RecentRank != int.MaxValue
+                                ? Loc.Get("CommandSearch.Recent", "Recent")
+                                : CategoryLabel(command);
+                    }
+                    filtered = query.Length == 0
+                        ? filtered
+                            .OrderByDescending(x => x.IsFavorite)
+                            .ThenBy(x => x.RecentRank)
+                            .ThenBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+                            .ToList()
+                        : filtered
+                            .OrderByDescending(x => x.Title.StartsWith(query, StringComparison.CurrentCultureIgnoreCase))
+                            .ThenByDescending(x => x.IsFavorite)
+                            .ThenBy(x => x.RecentRank)
+                            .ThenBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+                            .ToList();
                     results.ItemsSource = filtered;
                     if (filtered.Count > 0)
                         results.SelectedIndex = 0;
+                    hint.Text = filtered.Count == 0
+                        ? Loc.Get("CommandSearch.NoResults", "No matching command")
+                        : Loc.Get("CommandSearch.Hint", "Search windows, reports, settings and help. Ctrl+K");
+                    RefreshFavoriteButton();
+                }
+
+                void ToggleFavorite()
+                {
+                    if (results.SelectedItem is not PaletteCommand selected)
+                        return;
+                    selected.IsFavorite = !selected.IsFavorite;
+                    if (selected.IsFavorite)
+                    {
+                        if (!favorites.Contains(selected.Key, StringComparer.Ordinal))
+                            favorites.Insert(0, selected.Key);
+                    }
+                    else
+                    {
+                        favorites.RemoveAll(x => string.Equals(x, selected.Key, StringComparison.Ordinal));
+                    }
+                    SaveCommandKeys("CommandFavorites", favorites);
+                    var key = selected.Key;
+                    RefreshResults();
+                    var restored = results.Items.OfType<PaletteCommand>()
+                        .FirstOrDefault(x => string.Equals(x.Key, key, StringComparison.Ordinal));
+                    if (restored != null)
+                    {
+                        results.SelectedItem = restored;
+                        results.ScrollIntoView(restored);
+                    }
+                    RefreshFavoriteButton();
                 }
 
                 void OpenSelected()
                 {
-                    if (results.SelectedItem is not PaletteCommand selected ||
-                        !selected.Button.IsEnabled)
+                    if (results.SelectedItem is not PaletteCommand selected)
                         return;
-
+                    if (selected.Button != null && !selected.Button.IsEnabled)
+                        return;
+                    RecordRecentCommand(selected.Key);
                     dialog.Close();
-                    OnRibbonButtonClick(selected.Button, new RoutedEventArgs());
+                    if (selected.Action != null)
+                        selected.Action();
+                    else if (selected.Button != null)
+                        OnRibbonButtonClick(selected.Button, new RoutedEventArgs());
                 }
 
-                search.TextChanged += (_, _) => RefreshResults();
-                search.PreviewKeyDown += (_, keyEvent) =>
+                bool HandleKeys(KeyEventArgs keyEvent)
                 {
+                    if (keyEvent.Key == Key.D &&
+                        (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+                    {
+                        ToggleFavorite();
+                        return true;
+                    }
                     if (keyEvent.Key == Key.Down && results.Items.Count > 0)
                     {
                         results.SelectedIndex = Math.Min(results.SelectedIndex + 1, results.Items.Count - 1);
                         results.ScrollIntoView(results.SelectedItem);
-                        keyEvent.Handled = true;
+                        return true;
                     }
-                    else if (keyEvent.Key == Key.Up && results.Items.Count > 0)
+                    if (keyEvent.Key == Key.Up && results.Items.Count > 0)
                     {
                         results.SelectedIndex = Math.Max(results.SelectedIndex - 1, 0);
                         results.ScrollIntoView(results.SelectedItem);
-                        keyEvent.Handled = true;
+                        return true;
                     }
-                    else if (keyEvent.Key == Key.Enter)
-                    {
-                        OpenSelected();
-                        keyEvent.Handled = true;
-                    }
-                    else if (keyEvent.Key == Key.Escape)
-                    {
-                        dialog.Close();
-                        keyEvent.Handled = true;
-                    }
-                };
-                results.MouseDoubleClick += (_, _) => OpenSelected();
-                results.PreviewKeyDown += (_, keyEvent) =>
-                {
                     if (keyEvent.Key == Key.Enter)
                     {
                         OpenSelected();
-                        keyEvent.Handled = true;
+                        return true;
                     }
-                    else if (keyEvent.Key == Key.Escape)
+                    if (keyEvent.Key == Key.Escape)
                     {
                         dialog.Close();
-                        keyEvent.Handled = true;
+                        return true;
                     }
-                };
+                    return false;
+                }
+
+                search.TextChanged += (_, _) => RefreshResults();
+                search.PreviewKeyDown += (_, keyEvent) => keyEvent.Handled = HandleKeys(keyEvent);
+                results.MouseDoubleClick += (_, _) => OpenSelected();
+                results.PreviewKeyDown += (_, keyEvent) => keyEvent.Handled = HandleKeys(keyEvent);
+                results.SelectionChanged += (_, _) => RefreshFavoriteButton();
+                favoriteButton.Click += (_, _) => ToggleFavorite();
+                closeButton.Click += (_, _) => dialog.Close();
 
                 RefreshResults();
                 dialog.Loaded += (_, _) => search.Focus();
@@ -1232,6 +1449,8 @@ namespace ShouTech.App.Views
         {
             if (sender is not RibbonButton button)
                 return;
+
+            RecordRecentCommand(LocProps.GetKey(button));
 
             // License navigation guard (LIC-8002): a module outside
             // the license is announced once per session with its
