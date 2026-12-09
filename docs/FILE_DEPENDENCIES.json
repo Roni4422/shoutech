@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8ca8ba5501412ea1ec5b51d97f4bd67ae37c2e7e",
+  "generated_from_commit": "221a26992547191719dce610d71a338104b21ecb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "app/SvcApp/LookupSearch.cs",
-      "bytes": 4914,
-      "lines": 142,
-      "sha256": "18f54a15cbf15a00686bf48363292d47c1c7c4dd4778e0b686501786c7201d2f",
-      "git_blob": "af60963c82d754f5a8ba7226ce14e4f59d18caa8",
+      "bytes": 6712,
+      "lines": 183,
+      "sha256": "c4ef38665f0ac7f859d0ed324644328c2e4f4c88220f2e14a16742c0115cf3ff",
+      "git_blob": "556decddea74ed90293c098899ce66254e1dbbc3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Shared, culture-aware matching rules for lookup fields and search grids. Search is accent-insensitive for Arabic diacritics and tolerant of common Arabic alef/ya variants without changing the stored display text."
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/ChqWin.cs",
-      "bytes": 36762,
-      "lines": 780,
-      "sha256": "fc60be44724ba23f7e05e54989835aff180a3478413410eb071d013c0656b3b3",
-      "git_blob": "2d7903971d17c31245e90b384b67ebf3b1b6604f",
+      "bytes": 37213,
+      "lines": 788,
+      "sha256": "209498873bea935fb009f90df62f5be2bcef5d169e92291fe770e6cf60fd30ab",
+      "git_blob": "e65ab71d45f05c35477337b788730a1734edb4bf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque batch window (RS-4): each grid row is an individual cheque sharing the header context (date, portfolio/box account, currency). Save inserts the batch and posts ONE receipt/payment journal entry PER CHEQUE through ChequeService (Step "
@@ -1985,10 +1985,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 59478,
-      "lines": 1226,
-      "sha256": "5f78c28c47e9c929938ab5d71dd6a43571b307167297b88962931e29674b8ae1",
-      "git_blob": "791280563482c8ce134d036a2e1895e0bf34bd1e",
+      "bytes": 59981,
+      "lines": 1234,
+      "sha256": "c9efb5942f4fe1e3b300f41f021d8d8907ceaed031d1e4ebc8e3f3e369a7be9d",
+      "git_blob": "91515b7850bc33a806f6e75511c56cda4a864968",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -2255,20 +2255,20 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 208259,
-      "lines": 4424,
-      "sha256": "b1eedf5eeae10a7b775fdbe7899f08860583f9b4462c68be8bda9b0f9ef7966d",
-      "git_blob": "191dbccdc7569db13054a2a1f58ae1c9ac4a847f",
+      "bytes": 210212,
+      "lines": 4459,
+      "sha256": "f34d9d6ee64f1e6c27af7c2b03ab308dfa764e0707887a6e78332cea7ffb7f58",
+      "git_blob": "e8e11f0c5daec8e9ed06ba0a9f19da98096a4f07",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 57507,
-      "lines": 1250,
-      "sha256": "3dc1f7ad88c107d2eb8e7152d1e932415912a73c8f512bc323eeb1316a9380eb",
-      "git_blob": "b522b19a24727553dad30b9d727897391914f92e",
+      "bytes": 57712,
+      "lines": 1255,
+      "sha256": "f6117bc0e208c4b4aec3d0b489602d111c3e6835473ebb008c95848e9f2c388b",
+      "git_blob": "2b5eccfd616a370db3719100f16f95ae0038a645",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -2335,13 +2335,13 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 7090,
-      "lines": 216,
-      "sha256": "7911eb5d699ade3244ae067cb9dab264b99c222b2d340d8ed2842761e12ba6c8",
-      "git_blob": "f1fb99fc28df76a58363a6f72caa0fb69cdec63d",
+      "bytes": 11860,
+      "lines": 358,
+      "sha256": "c44e75ad226b54af742837a61e9baae003657d6428d24a1796cf3c789d220fba",
+      "git_blob": "78a1cd411387bc1fcf0ba4884b1d6bd7e3577188",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Lightweight keyboard-first suggestion popup for a lookup TextBox. The caller owns data scope, permissions, and final selection validation."
+      "description": "Lightweight keyboard-first suggestion popup for a designated lookup field or grid cell. Typing narrows the list; Enter places an exact/unique match in place, while no match or several matches open the field's own contextual search window (t"
     },
     {
       "path": "app/Views/LoyaltyWin.cs",
@@ -2535,10 +2535,10 @@
     },
     {
       "path": "app/Views/OrdWin.cs",
-      "bytes": 99876,
-      "lines": 2131,
-      "sha256": "a53c370a07603b6eb1c0e410706d7110ba311f2e2f35b0e45366b45241ec4fb8",
-      "git_blob": "4e5be4180badc82842d5c065d247e11486d5e20b",
+      "bytes": 101820,
+      "lines": 2177,
+      "sha256": "55f36eaf7572107f54ff11c4192175d31c79eac0f9f6fd67fcc5522b8d4cea88",
+      "git_blob": "62443278f4da085db4d752c10a43ad2f557f843a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Sales / purchase order window (RS-5). Orders are commitment documents on the commercial-document engine (sales_documents / purchase_documents): they post no GL and no stock. Save/Post/Close/Cancel persist through OrderService; Convert creat"
@@ -2595,10 +2595,10 @@
     },
     {
       "path": "app/Views/PosReturnWin.cs",
-      "bytes": 26376,
-      "lines": 493,
-      "sha256": "e8b7c58ef6804b376bbb4a76d2bd3709f4f14ac4e716912faffe9ff514964a15",
-      "git_blob": "3a99e5bd89bf751e2724e651c0215123cc734df3",
+      "bytes": 26477,
+      "lines": 494,
+      "sha256": "080bb6fb9766d20134455567f3eb1addf95dfa0cc974093f39eeaf20debb829e",
+      "git_blob": "ddd39a05f84e787a8c0b41265a0ea57a2d58a018",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS return window (Build POS 066): loads a posted POS bill by number, shows sold / already-returned / returnable per line, takes return quantities (validated against the original — POS-1006), and a refund split (cash / card; the remainder i"
@@ -2645,10 +2645,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 97382,
-      "lines": 1593,
-      "sha256": "975776ebb94aa5ba7b12510d72ccf5702ab463a15811bda063824bfff0c13148",
-      "git_blob": "317109d92580d956ad20c45b8b9a32af9d30dfd3",
+      "bytes": 97740,
+      "lines": 1603,
+      "sha256": "3ad3d70ec7d08bfe91206dd8d31e0234df85fbff72361119bf19872267e8dd8a",
+      "git_blob": "90386ac94484517be68d51bcb17e0f96afbd54eb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -2715,10 +2715,10 @@
     },
     {
       "path": "app/Views/PtySrW.cs",
-      "bytes": 9587,
-      "lines": 256,
-      "sha256": "a45998ef8e3529b53d93b67e93f6b54a32fd976960fa1babc4d5d1790c7e5bd2",
-      "git_blob": "9950880bc7f7f1e387da57193823b623e3efacb4",
+      "bytes": 10492,
+      "lines": 278,
+      "sha256": "9d5baf105f715d0d08186bd333da14d2dfd43656de2ce4868f5a3029d17f80b7",
+      "git_blob": "0422344452e029889d2f65f9f9e289475d9ae3db",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Party picker (ribbon chunk B): searches parties by code, name or phone with an optional kind filter. Double-click (or Select) returns the choice through / with DialogResult = true."
@@ -3794,6 +3794,16 @@
       "description": "Documentation: Startup company selection — comparison and decision (2026-12-01)"
     },
     {
+      "path": "docs/CONTEXT_SEARCH_2026-12-09.md",
+      "bytes": 3275,
+      "lines": 45,
+      "sha256": "3b8ef7f503d6ad13713aaf196f0ee0a95660acb0d4fba69530b8609049769575",
+      "git_blob": "2a2f0fbdf51477a40e9b8ee9e226a55393da76e7",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Contextual search — comparison and chosen pattern (2026-12-09)"
+    },
+    {
       "path": "docs/CRM_STAGE8_2026-12-08.md",
       "bytes": 8637,
       "lines": 123,
@@ -3967,8 +3977,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 677678,
       "lines": 15843,
-      "sha256": "2d6ec7f76d3ba1aa433fa3db34d1fc586c6c3936e63e8c6947902b0c914f2a2c",
-      "git_blob": "07f1f9d7e22f569d94e57deccca522e2cbce95e7",
+      "sha256": "7a18b9e703611443de137db61eda64551a430f13e64e018f12f13e2b54229923",
+      "git_blob": "b4237aae040ec0da67f28e5d5f292e42b114f8b1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3977,8 +3987,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "429befcd074a545b92076a50ea7d18023f15110d4ed79167aacd5caa1db32282",
-      "git_blob": "19dc543e1722c8d99f8f95514ed3e5d0e81f3acd",
+      "sha256": "95cef4c488cec260908a4b558e42ee2f549d3fc3c655c8d7c80bd41fdc551dbd",
+      "git_blob": "3268e08be287461822ac95bfd676de356452060e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -3987,18 +3997,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 233648,
       "lines": 915,
-      "sha256": "4fa593f94b198b49d6cad81345a376ff59e5afa224203d296d6ee8083b9f1722",
-      "git_blob": "adb39d07e86c2f8779522b8b62a82f2c66b0c3e3",
+      "sha256": "b67fba6d5ea9e4a2ef66b8f6509b872a0c203a715bfe2fc4acab3edffc100f81",
+      "git_blob": "8e409bddd78a95d9eebe7fcea1c95c8ffea32e84",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 377040,
-      "lines": 12267,
-      "sha256": "c466435032d27fc1dcba30aaab967aa3d6822ca7fba6221435be764fcba3b443",
-      "git_blob": "ca83d59c52a3a5e1706974e71368c637cb90fb91",
+      "bytes": 377601,
+      "lines": 12285,
+      "sha256": "d4d737db01f2274e6ddf051ce7cccee7f843b4ef7bf32b45b21051eac1b84754",
+      "git_blob": "7692a66f75b8d85552b9b158bbca2e724ebbc23a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4845,10 +4855,10 @@
     },
     {
       "path": "docs/USER_GUIDE_EN.md",
-      "bytes": 60124,
+      "bytes": 60600,
       "lines": 960,
-      "sha256": "a3d15672c013cc28fd17a04a472a852c1cf12c82045de3377b3f3d846a7cbbe1",
-      "git_blob": "ad6f79c616e75fb94650158c2d9160230a793840",
+      "sha256": "9a0cf0a14bcf0111e2fb30e9a56c4c621276e1b8e435227476737147fe3fd501",
+      "git_blob": "79a7924f8b8c3dab120119d52a041158025a47db",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — User Guide"
@@ -6875,10 +6885,10 @@
     },
     {
       "path": "tests/Kern.Tests/LookupSearchTests.cs",
-      "bytes": 2923,
-      "lines": 76,
-      "sha256": "76d445c24f708fa91598aa4fa5f0561b10acbf95949f75e649bac5098cf532b1",
-      "git_blob": "c071d4241c7c28ea339d3c77bd65eb8089aeb69a",
+      "bytes": 4353,
+      "lines": 116,
+      "sha256": "0d35431664af7ede370f2bd6efe7aac12bdbfc0e23f90b083fea9588353bef3f",
+      "git_blob": "29ca04aa533868189d9fd2275e4b71974f62e48d",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LookupSearchTests"
