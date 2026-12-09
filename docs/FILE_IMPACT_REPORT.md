@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `0ed7d0b5db376d940e4a9f137eca003ff760f8d3`
+Generated from commit: `7f6830cd817329f55fbf507aac2f0a12964a6191`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -8,25 +8,26 @@ This report ranks files by the number of distinct tracked source files that refe
 
 | File | Direct dependents |
 |---|---:|
-| `src/Dom/ErrorCodes.cs` | 253 |
-| `app/SvcApp/AppHost.cs` | 210 |
-| `app/SvcApp/ErrorCatalog.cs` | 157 |
-| `src/Dom/AppError.cs` | 153 |
-| `app/Views/BaseWin.cs` | 128 |
-| `app/SvcApp/Permissions.cs` | 125 |
-| `app/Views/AppState.cs` | 113 |
-| `app/Views/F2WinUi.cs` | 102 |
-| `app/SvcApp/VisuId.cs` | 82 |
+| `src/Dom/ErrorCodes.cs` | 256 |
+| `app/SvcApp/AppHost.cs` | 214 |
+| `app/SvcApp/ErrorCatalog.cs` | 159 |
+| `src/Dom/AppError.cs` | 156 |
+| `app/Views/BaseWin.cs` | 130 |
+| `app/SvcApp/Permissions.cs` | 128 |
+| `app/Views/AppState.cs` | 115 |
+| `app/Views/F2WinUi.cs` | 105 |
+| `app/SvcApp/VisuId.cs` | 84 |
 | `app/AppConfig.cs` | 74 |
-| `app/SvcApp/Data.cs` | 64 |
-| `app/SvcApp/Auth.cs` | 62 |
-| `app/SvcApp/SchMig.cs` | 50 |
-| `app/SvcApp/IServices.cs` | 49 |
+| `app/SvcApp/Data.cs` | 65 |
+| `app/SvcApp/Auth.cs` | 64 |
+| `app/SvcApp/DlgSvc.cs` | 54 |
+| `app/SvcApp/SchMig.cs` | 51 |
+| `app/SvcApp/IServices.cs` | 50 |
 | `app/InvDoc.cs` | 48 |
-| `app/SvcApp/Localization.cs` | 43 |
+| `app/SvcApp/Localization.cs` | 45 |
 | `App.xaml.cs` | 40 |
+| `app/UsrPref.cs` | 38 |
 | `src/Infra/JrnRp.cs` | 38 |
-| `app/UsrPref.cs` | 37 |
 | `src/Dom/Entty/ComDoc.cs` | 36 |
 | `src/Dom/Intfc/ICommDocRepo.cs` | 35 |
 | `src/Infra/GlPosting.cs` | 33 |
@@ -37,11 +38,10 @@ This report ranks files by the number of distinct tracked source files that refe
 | `app/SvcApp/Inventory.cs` | 28 |
 | `src/Infra/PartyLedger.cs` | 28 |
 | `tools/SqlMig/Program.cs` | 28 |
-| `tools/StDbConv/Program.cs` | 28 |
 
 ## Project and service wiring
 
-Project files: 39; project-reference edges: 36; explicit source-membership edges: 45; MSBuild import edges: 0.
+Project files: 39; project-reference edges: 36; explicit source-membership edges: 46; MSBuild import edges: 0.
 
 DI registrations: 60; AppHost composition slots: 47; XAML window/view entries: 25.
 
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 483 C# files, 30 XAML files and 25 native C/C++ files; 3876 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 489 C# files, 30 XAML files and 25 native C/C++ files; 3976 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.
