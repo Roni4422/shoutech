@@ -385,7 +385,12 @@ public sealed class MigrationLock : IAsyncDisposable
                 ErrorCodes.UnsupportedDatabaseProvider,
                 $"Unsupported database provider '{provider}'. Use SQLite or PostgreSQL.");
 
-        var builder = new SqliteConnectionStringBuilder(connectionString);
+        // Callers may pass a bare database file path (the migrator's
+        // long-standing contract); only a string containing '=' is a
+        // connection string.
+        var builder = connectionString.Contains('=')
+            ? new SqliteConnectionStringBuilder(connectionString)
+            : new SqliteConnectionStringBuilder { DataSource = connectionString.Trim() };
         var dataSource = builder.DataSource?.Trim() ?? string.Empty;
         if (dataSource.Length == 0 ||
             string.Equals(dataSource, ":memory:", StringComparison.OrdinalIgnoreCase) ||
