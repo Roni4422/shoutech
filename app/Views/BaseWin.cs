@@ -127,6 +127,7 @@ public abstract class BaseWin : Window
         PreviewKeyDown += OnHelpPreviewKeyDown;
         PreviewKeyDown += OnInfoPreviewKeyDown;
         PreviewKeyDown += OnShortcutPreviewKeyDown;
+        ContextMenuOpening += OnCentralContextMenuOpening;
         Loaded += OnBaseLoaded;
         Closed += OnBaseClosed;
     }
@@ -266,6 +267,124 @@ public abstract class BaseWin : Window
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BaseWin.Shortcut");
         }
+    }
+
+    // Phenix-10 right-mouse pattern (2026-12-09): Info Window /
+    // properties on top for the selected item, then actions fitting
+    // the clicked field/list/window. Central menu for ALL BaseWin
+    // windows; own menus preserved, no dead items, RTL/LTR follows
+    // window, ContextMenu key/Shift+F10 same path.
+    private void OnCentralContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        try
+        {
+            FrameworkElement? element = null;
+            for (var node = e.OriginalSource as DependencyObject;
+                 node != null && node != this;
+                 node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+            {
+                if (node is FrameworkElement fe)
+                {
+                    element ??= fe;
+                    if (fe.ContextMenu != null || fe is DataGrid or TreeView)
+                        return;
+                }
+            }
+            element ??= this;
+            var menu = new ContextMenu { FlowDirection = FlowDirection };
+            AutomationProperties.SetName(menu, Title);
+            void Add(string key, Action action, bool enabled = true)
+            {
+                var item = new MenuItem { Header = T(key), IsEnabled = enabled };
+                AutomationProperties.SetName(item, T(key));
+                item.Click += (_, _) =>
+                {
+                    try { action(); }
+                    catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BaseWin.ContextMenu"); }
+                };
+                menu.Items.Add(item);
+            }
+            void AddSeparator()
+            {
+                if (menu.Items.Count > 0 && menu.Items[^1] is not Separator)
+                    menu.Items.Add(new Separator());
+            }
+            var hasInfo = (this is IInfoContextProvider provider && provider.CurrentInfoRef != null)
+                || InfoContextHub.LastRef != null;
+            if (hasInfo)
+            {
+                Add("Context.Information", () =>
+                {
+                    if (this is IInfoContextProvider p && p.CurrentInfoRef is { } reference)
+                        InfoWin.ShowFor(reference, p.CurrentInfoContext, this);
+                    else
+                        InfoWin.ShowLast(this);
+                });
+                AddSeparator();
+            }
+            var textBox = FindAncestor<TextBox>(e.OriginalSource as DependencyObject);
+            var combo = FindAncestor<ComboBox>(e.OriginalSource as DependencyObject);
+            var list = FindAncestor<ListBox>(e.OriginalSource as DependencyObject);
+            if (textBox != null)
+            {
+                var editable = !textBox.IsReadOnly && textBox.IsEnabled;
+                Add("Context.Cut", () => textBox.Cut(), editable && textBox.SelectionLength > 0);
+                Add("Context.Copy", () => textBox.Copy(), textBox.SelectionLength > 0);
+                Add("Context.Paste", () => textBox.Paste(), editable && Clipboard.ContainsText());
+                Add("Common.SelectAll", () => { textBox.Focus(); textBox.SelectAll(); }, textBox.Text.Length > 0);
+                Add("Context.Clear", () => { textBox.Clear(); textBox.Focus(); }, editable && textBox.Text.Length > 0);
+                AddSeparator();
+            }
+            else if (combo != null)
+            {
+                Add("Context.Copy", () => { if (!string.IsNullOrEmpty(combo.Text)) Clipboard.SetText(combo.Text); },
+                    !string.IsNullOrEmpty(combo.Text));
+                Add("Context.Paste", () => { if (Clipboard.ContainsText()) combo.Text = Clipboard.GetText().Trim(); },
+                    combo.IsEditable && combo.IsEnabled && Clipboard.ContainsText());
+                AddSeparator();
+            }
+            else if (list != null)
+            {
+                Add("Context.Copy", () =>
+                {
+                    var text = list.SelectedItem?.ToString();
+                    if (!string.IsNullOrEmpty(text)) Clipboard.SetText(text);
+                }, list.SelectedItem != null);
+                Add("Common.SelectAll", () => list.SelectAll(),
+                    list.Items.Count > 0 && list.SelectionMode != SelectionMode.Single);
+                AddSeparator();
+            }
+            Add("Common.Search", OpenWindowSearch);
+            if (this is not OptWin)
+                Add("Options.Title", () => new OptWin { Owner = this }.ShowDialog());
+            if (this is not HelpWin && AppHost.Permissions.Has(PermCat.Help.View))
+                Add("Menu.Help", () => new HelpWin(HelpTopicKey) { Owner = this }.ShowDialog());
+            if (menu.Items.Count == 0) return;
+            element.ContextMenu = menu;
+            menu.PlacementTarget = element;
+            menu.IsOpen = true;
+            e.Handled = true;
+            menu.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(element.ContextMenu, menu)) element.ContextMenu = null;
+            };
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BaseWin.ContextMenuOpening");
+        }
+    }
+
+    private static TElement? FindAncestor<TElement>(DependencyObject? node)
+        where TElement : DependencyObject
+    {
+        for (var current = node; current != null;
+             current = VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current))
+        {
+            if (current is TElement match) return match;
+            if (current is Window) return null;
+        }
+        return null;
     }
 
     private void OpenWindowSearch()

@@ -6177,6 +6177,11 @@
   "GridSearch.Next": "المطابقة التالية",
   "GridSearch.Previous": "المطابقة السابقة",
   "GridSearch.Filter": "تصفية الصفوف",
+  "Context.Information": "المعلومات",
+  "Context.Cut": "قص",
+  "Context.Copy": "نسخ",
+  "Context.Paste": "لصق",
+  "Context.Clear": "مسح",
   "Splash": {
     "CheckingLanguageAlignment": "جارٍ فحص اللغة واتجاه المحاذاة..."
   },

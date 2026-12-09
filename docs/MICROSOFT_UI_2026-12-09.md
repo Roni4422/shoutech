@@ -53,6 +53,19 @@ preserved and generated names refresh on language change. F6 /
 Shift+F6 cycles the window's major regions (Outlook pattern); Tab
 order inside a region is unchanged.
 
+## Part 5 — Right-mouse context menu, all windows (Phenix 10)
+
+Phenix evidence reviewed first: Info Window floating from toolbar/POS,
+right-click header -> Properties -> Advanced properties checklist
+(inventory 5.2); Al-Ameen grid/field context actions used only as
+secondary evidence where Phenix detail is unverified. Per window type:
+schedule/grid Information on top + Search + standard schedule actions;
+field Information + Cut/Copy/Paste/Select All/Clear; combo/list copy;
+window Information/Search/Options/Help; main/startup/setup/vendor
+Information/field editing/Help centrally. Own menus preserved, no dead
+items, permissions and enabled states real, RTL/LTR follows window,
+ContextMenu key/Shift+F10 same path.
+
 ## Pillars and honest gaps
 
 UI: central Win11/blue-gray/compact tokens, bottom buttons in the

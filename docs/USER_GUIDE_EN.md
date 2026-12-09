@@ -913,7 +913,10 @@ within the company.
   with their arrow buttons and cannot be typed over.
 - F1 opens this guide at the current window's topic. F11 opens a
   journal voucher and Ctrl+F11 the chart of accounts from most
-  windows. Ctrl+K searches commands, Ctrl+F searches the schedule
+  windows. Right-click any field, schedule row, or window for its
+  context menu: Information/properties first when an item is
+  selected, then copy/paste, search, options, and help as they fit.
+  Ctrl+K searches commands, Ctrl+F searches the schedule
   or search field, F3 finds the next match, and F6 moves between
   the window's major regions (Shift+F6 moves back).
 - Errors carry a catalog number and name. Quote that number when
