@@ -2340,3 +2340,27 @@ CREATE TABLE IF NOT EXISTS ai_assistant_audit (
 );
 CREATE INDEX IF NOT EXISTS ix_ai_assistant_audit_company
     ON ai_assistant_audit(company_id, created_at);
+-- @shoutech-migration 157_report_analysis_views.sql D734B209F53E62FB5574B7D6A66E84D71969D7FC2B137B1DB6D3D46F8528C6B6 3AFA3591448B897DD00F97C34A9A42845D1CE130FB36B68AB114010A1BF32A54 3AFA3591448B897DD00F97C34A9A42845D1CE130FB36B68AB114010A1BF32A54 3AFA3591448B897DD00F97C34A9A42845D1CE130FB36B68AB114010A1BF32A54
+-- 157 - Saved report analysis views (SQLite): pivot/chart/slicer
+-- specification per company + report + owner, private or shared,
+-- plus the REPORT.ANALYSIS permission pair gating the Analysis tab.
+CREATE TABLE IF NOT EXISTS report_analysis_views (
+    id TEXT NOT NULL PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    report_key TEXT NOT NULL,
+    view_name TEXT NOT NULL,
+    owner_user TEXT NOT NULL,
+    is_shared INTEGER NOT NULL DEFAULT 0,
+    spec_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    UNIQUE(company_id, report_key, owner_user, view_name)
+);
+CREATE INDEX IF NOT EXISTS ix_report_analysis_views_lookup
+    ON report_analysis_views(company_id, report_key, owner_user);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORT.ANALYSIS.VIEW','Analysis - View','REPORTING','ANALYSIS','VIEW','Analysis - View','Analysis - View','Report analysis pivot and charts',200,0);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORT.ANALYSIS.MANAGE','Analysis - Manage','REPORTING','ANALYSIS','MANAGE','Analysis - Manage','Analysis - Manage','Save and delete report analysis views',201,1);
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('REPORT.ANALYSIS.VIEW','REPORT.ANALYSIS.MANAGE');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('REPORT.ANALYSIS.VIEW','REPORT.ANALYSIS.MANAGE');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code='REPORT.ANALYSIS.VIEW';

@@ -13,6 +13,7 @@ using System.Windows.Controls;
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
 using Npgsql;
+using ShouTech.App.Configuration;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.App.Views.Modules;
@@ -78,6 +79,10 @@ public sealed class CustomReportsWin : BaseWin
     private readonly CheckBox _companyAddress = new();
     private readonly TextBox _totalsFormulas = new();
     private readonly ReportGridVw _designerView = new();
+    private readonly TabControl _tabs = new();
+    private readonly TabItem _designerTab = new();
+    private readonly TabItem _analysisTab = new();
+    private readonly RptAnV _analysis = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _runButton = new();
     private readonly Button _newButton = new();
@@ -248,9 +253,16 @@ public sealed class CustomReportsWin : BaseWin
         Grid.SetColumn(designerScroll, 1);
         content.Children.Add(designerScroll);
 
-        Grid.SetRow(_designerView, 1);
-        Grid.SetColumnSpan(_designerView, 2);
-        content.Children.Add(_designerView);
+        // Designer surface and Analysis tab share the same designer
+        // dataset; analysis is permission-gated like the viewer tab.
+        _designerTab.Content = _designerView;
+        _analysisTab.Content = _analysis;
+        _tabs.Items.Add(_designerTab);
+        _tabs.Items.Add(_analysisTab);
+        _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
+        Grid.SetRow(_tabs, 1);
+        Grid.SetColumnSpan(_tabs, 2);
+        content.Children.Add(_tabs);
 
         root.Children.Add(content);
         Content = root;
@@ -260,6 +272,9 @@ public sealed class CustomReportsWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("CustomReports.Title");
+        _designerTab.Header = T("CustomReports.Designer");
+        _analysisTab.Header = T("Analysis.Title");
+        _analysis.RefreshLocalization();
         F2Ui.ApplyTexts(_labels, _headers, new[]
         {
             _runButton, _newButton, _editButton, _saveButton, _refreshButton,
@@ -381,6 +396,7 @@ public sealed class CustomReportsWin : BaseWin
             _vm = new ReportDesignerVM(def, companyGuid, UserId);
             _vm.SetData(rows.Select(r => new Dictionary<string, object?>(r)));
             _designerView.Bind(_vm);
+            BindAnalysis(def, _vm.Rows);
             if (editMode && !_vm.IsEditMode)
                 _vm.ToggleEditModeCommand.Execute(null);
         }
@@ -388,6 +404,33 @@ public sealed class CustomReportsWin : BaseWin
         {
             _bindingDesigner = false;
         }
+    }
+
+    /// <summary>Feeds the Analysis tab the designer dataset
+    /// (visible designed columns, formula results included).</summary>
+    private void BindAnalysis(
+        ReportDefinition def,
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
+    {
+        _analysisTab.Visibility = AppHost.Permissions.Has(
+            PermCat.Reporting.AnalysisView)
+            ? Visibility.Visible : Visibility.Collapsed;
+        var fields = def.VisibleColumns.Select(c => new RptAnV.Field(
+            c.FieldKey,
+            string.IsNullOrWhiteSpace(c.CaptionAR) ? c.FieldKey : c.CaptionAR,
+            c.DataFormat is ReportDataFormat.Money or ReportDataFormat.Qty
+                or ReportDataFormat.Percent,
+            c.DataFormat is ReportDataFormat.Date or ReportDataFormat.DateTime))
+            .ToList();
+        _analysis.Bind(
+            new RptAnV.Context(
+                string.IsNullOrWhiteSpace(def.ReportKey)
+                    ? def.DataSourceKey : def.ReportKey,
+                string.IsNullOrWhiteSpace(def.ReportName)
+                    ? T("CustomReports.Title") : def.ReportName,
+                CurrentCompanyDisplay, CurrentUserDisplay,
+                UsrPref.Load().CurrencyCode, this),
+            fields, rows);
     }
 
     private static void SeedColumns(
@@ -618,6 +661,7 @@ public sealed class CustomReportsWin : BaseWin
                 _vm.Rows.Add(totalRow);
             }
             _designerView.Bind(_vm);
+            BindAnalysis(loaded, _lastRunRows ?? _vm.Rows);
             _statusBar.Text = $"{loaded.ReportName} \u00b7 {rowCount}";
         }
         catch (Exception ex)

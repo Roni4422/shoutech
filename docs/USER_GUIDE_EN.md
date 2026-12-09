@@ -460,7 +460,26 @@ Keep one header row, one record per row, consistent data types, stable identifie
 - Conditional formatting highlights exceptions but should not replace a documented control.
 - Power Query can repeat import and transformation steps; keep the source and transformation steps reviewable.
 
-### 24.3 Reconciliation with Excel
+### 24.3 Analysis tab inside reports (pivot and charts)
+
+Every built-in report and the custom-report designer carry an
+**Analysis** tab beside the report grid. It works on the same
+filtered rows you already see, so change the report filters first,
+then analyze. Choose a row dimension and, optionally, a column
+dimension; pick a measure and how it aggregates (sum, count,
+average, minimum or maximum). Date dimensions can be grouped by
+day, week, month, quarter or year. Use the slicer to keep only
+selected values of another field, sort by label or by value, and
+flip the axes to swap rows and columns. Conditional formatting
+(data bars, color scale, or negatives in red) and the column, bar
+or line chart update with every choice. Select any pivot cell to
+list its exact source rows underneath. Name the setup and save it
+as a private or shared analysis view for this report; saved views
+live in the company database and can be reapplied or deleted by
+their owner. The pivot matrix exports to Excel or PDF. The tab,
+saving views, and exporting are permission-controlled.
+
+### 24.4 Reconciliation with Excel
 
 Use stable document IDs to compare two exports. Check row counts, duplicate IDs, missing records, date ranges, currency, sign conventions and rounding. Compare totals by meaningful dimensions before investigating individual rows. Never overwrite the system database with an Excel calculation.
 
