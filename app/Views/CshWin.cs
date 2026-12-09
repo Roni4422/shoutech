@@ -235,7 +235,8 @@ public sealed class CshWin : BaseWin, IWindowMode
                     take: 8);
             }),
             AccRepo.FormatAccountDisplay,
-            account => _txtBox.Text = account.Code);
+            account => _txtBox.Text = account.Code,
+            query => ContextSearch.Account(this, query, account => _txtBox.Text = account.Code));
         AddFormField(headerForm, 0, 3, _kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty);
         AddFormField(headerForm, 1, 0, "Invoice.Total", _txtAmount);
         AddFormField(headerForm, 1, 1, "Vouchers.Currency", _txtCur);
@@ -277,8 +278,10 @@ public sealed class CshWin : BaseWin, IWindowMode
         {
             _partyNameSuggest?.Detach();
             _partyCodeSuggest?.Detach();
-            _partyNameSuggest = new LookupSuggest<Party>(_txtParty, SearchVoucherPartiesAsync, PartySuggestionText, ApplyVoucherParty);
-            _partyCodeSuggest = new LookupSuggest<Party>(_txtPartyCode, SearchVoucherPartiesAsync, PartySuggestionText, ApplyVoucherParty);
+            _partyNameSuggest = new LookupSuggest<Party>(_txtParty, SearchVoucherPartiesAsync, PartySuggestionText, ApplyVoucherParty,
+                query => ContextSearch.Party(this, PartyKind, query, ApplyVoucherParty));
+            _partyCodeSuggest = new LookupSuggest<Party>(_txtPartyCode, SearchVoucherPartiesAsync, PartySuggestionText, ApplyVoucherParty,
+                query => ContextSearch.Party(this, PartyKind, query, ApplyVoucherParty));
         }
 
         void ApplyVoucherParty(Party party)
@@ -1029,7 +1032,12 @@ public sealed class CshWin : BaseWin, IWindowMode
                     take: 8);
             }),
             AccRepo.FormatAccountDisplay,
-            account => ApplyAccount(line, account.Code, AccountDisplayName(account)));
+            account => ApplyAccount(line, account.Code, AccountDisplayName(account)),
+            query => ContextSearch.Account(this, query, account =>
+            {
+                ApplyAccount(line, account.Code, AccountDisplayName(account));
+                editor.Text = account.Code;
+            }));
     }
 
     private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)

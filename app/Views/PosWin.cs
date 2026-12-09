@@ -417,7 +417,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 _customerCode.Text = party.Code;
                 ResolveCustomer();
                 PublishInfoSelection();
-            });
+            },
+            query => ContextSearch.Party(
+                this,
+                ShouTech.Domain.Entities.PartyKinds.Customer,
+                query,
+                party =>
+                {
+                    _customerCode.Text = party.Code;
+                    ResolveCustomer();
+                    PublishInfoSelection();
+                }));
         totals.Children.Add(_customerCode);
         totals.Children.Add(_customerName);
         var rule = new Border { Height = 1, Background = PosBorderBrush, Margin = new Thickness(0, 13, 0, 13) }; totals.Children.Add(rule);

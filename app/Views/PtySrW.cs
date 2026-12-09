@@ -43,6 +43,24 @@ public sealed class PartySearchWin : BaseWin
     /// <summary>Optional kind pre-filter: "C", "S", or null for both.</summary>
     public string? KindFilter { get; set; }
 
+    /// <summary>Text typed in the requesting customer/supplier field;
+    /// the search window opens already sensing that field's column
+    /// (party code/name) and query.</summary>
+    public string? InitialQuery { get; set; }
+
+    /// <summary>Contextual party search: opens knowing the requesting
+    /// field's kind and typed text; returns the chosen party.</summary>
+    public static Party? ShowPicker(Window owner, string? kindFilter, string? initialQuery)
+    {
+        var picker = new PartySearchWin
+        {
+            Owner = owner,
+            KindFilter = kindFilter,
+            InitialQuery = initialQuery
+        };
+        return picker.ShowDialog() == true ? picker.SelectedParty : null;
+    }
+
     public PartySearchWin()
     {
         Width = 760;
@@ -77,6 +95,10 @@ public sealed class PartySearchWin : BaseWin
             return;
         }
         _cbKind.SelectedIndex = KindFilter == PartyKinds.Supplier ? 2 : KindFilter == PartyKinds.Customer ? 1 : 0;
+        if (!string.IsNullOrWhiteSpace(InitialQuery))
+            _txtQuery.Text = InitialQuery.Trim();
+        _txtQuery.Focus();
+        _txtQuery.SelectAll();
         await SearchAsync();
     }
 

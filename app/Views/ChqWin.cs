@@ -240,7 +240,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     take: 8);
             }),
             AccRepo.FormatAccountDisplay,
-            account => _txtBox.Text = account.Code);
+            account => _txtBox.Text = account.Code,
+            query => ContextSearch.Account(this, query, account => _txtBox.Text = account.Code));
         AddFormField(headerForm, 0, 3, "Vouchers.Currency", _txtCur);
         AddFormField(headerForm, 1, 0, "Vouchers.Memo", _txtMemo, spanPairs: 2);
         AddFormField(headerForm, 1, 2, "Cheques.DepositBankAccount", _txtDepositBank);
@@ -260,7 +261,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     take: 8);
             }),
             AccRepo.FormatAccountDisplay,
-            account => _txtDepositBank.Text = account.Code);
+            account => _txtDepositBank.Text = account.Code,
+            query => ContextSearch.Account(this, query, account => _txtDepositBank.Text = account.Code));
         _txtDepositBank.LostFocus += (_, _) => ResolveDepositBank();
         AddFormField(headerForm, 1, 3, "Cheques.EndorsedToAccount", _txtEndorseTo);
         AddFormField(headerForm, 2, 0, "Cheques.BounceFee", _txtBounceFee);
@@ -647,7 +649,13 @@ public sealed class ChqWin : BaseWin, IWindowMode
             {
                 row.AccountCode = account.Code;
                 row.LastAccountText = account.Code;
-            });
+            },
+            query => ContextSearch.Account(this, query, account =>
+            {
+                row.AccountCode = account.Code;
+                row.LastAccountText = account.Code;
+                editor.Text = account.Code;
+            }));
     }
 
     private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)

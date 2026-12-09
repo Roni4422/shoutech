@@ -12,8 +12,15 @@ using System.Windows.Threading;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Lightweight keyboard-first suggestion popup for a lookup TextBox.
-/// The caller owns data scope, permissions, and final selection validation.
+/// Lightweight keyboard-first suggestion popup for a designated
+/// lookup field or grid cell. Typing narrows the list; Enter places
+/// an exact/unique match in place, while no match or several
+/// matches open the field's own contextual search window (the
+/// caller supplies it, knowing the entity and database column:
+/// customer name/number, material, account, ...). F9 opens that
+/// search window directly. Arrow navigation plus Enter still picks
+/// the highlighted suggestion. The caller owns data scope,
+/// permissions, and final selection validation.
 /// </summary>
 internal sealed class LookupSuggest<T> where T : class
 {
@@ -23,6 +30,8 @@ internal sealed class LookupSuggest<T> where T : class
     private readonly Func<string, Task<IReadOnlyList<T>>> _search;
     private readonly Func<T, string> _display;
     private readonly Action<T> _select;
+    private readonly Func<string, bool>? _openSearch;
+    private bool _navigated;
     private readonly Popup _popup;
     private readonly ListBox _list;
     private readonly DispatcherTimer _debounce;
@@ -34,12 +43,14 @@ internal sealed class LookupSuggest<T> where T : class
         TextBox target,
         Func<string, Task<IReadOnlyList<T>>> search,
         Func<T, string> display,
-        Action<T> select)
+        Action<T> select,
+        Func<string, bool>? openSearch = null)
     {
         _target = target ?? throw new ArgumentNullException(nameof(target));
         _search = search ?? throw new ArgumentNullException(nameof(search));
         _display = display ?? throw new ArgumentNullException(nameof(display));
         _select = select ?? throw new ArgumentNullException(nameof(select));
+        _openSearch = openSearch;
 
         _list = new ListBox
         {
@@ -102,6 +113,7 @@ internal sealed class LookupSuggest<T> where T : class
             return;
 
         _requestVersion++;
+        _navigated = false;
         _popup.IsOpen = false;
         _debounce.Stop();
         if (string.IsNullOrWhiteSpace(_target.Text))
@@ -147,6 +159,30 @@ internal sealed class LookupSuggest<T> where T : class
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F9 && _openSearch is not null)
+        {
+            e.Handled = true;
+            OpenContextualSearch(_target.Text.Trim());
+            return;
+        }
+
+        if (e.Key == Key.Enter && _openSearch is not null
+            && !string.IsNullOrWhiteSpace(_target.Text))
+        {
+            // Arrow-chosen suggestion wins; otherwise Enter is the
+            // contextual commit: unique match placed in place, none
+            // or several open the field's search window directly.
+            if (_popup.IsOpen && _navigated)
+            {
+                e.Handled = true;
+                AcceptSelected();
+                return;
+            }
+            e.Handled = true;
+            _ = CommitContextualAsync();
+            return;
+        }
+
         if (!_popup.IsOpen)
             return;
 
@@ -154,11 +190,13 @@ internal sealed class LookupSuggest<T> where T : class
         {
             case Key.Down:
                 e.Handled = true;
+                _navigated = true;
                 if (_list.Items.Count > 0)
                     _list.SelectedIndex = Math.Min(_list.Items.Count - 1, Math.Max(0, _list.SelectedIndex + 1));
                 break;
             case Key.Up:
                 e.Handled = true;
+                _navigated = true;
                 if (_list.Items.Count > 0)
                     _list.SelectedIndex = Math.Max(0, _list.SelectedIndex - 1);
                 break;
@@ -170,6 +208,65 @@ internal sealed class LookupSuggest<T> where T : class
                 e.Handled = true;
                 _popup.IsOpen = false;
                 break;
+        }
+    }
+
+    private async Task CommitContextualAsync()
+    {
+        var query = _target.Text.Trim();
+        if (query.Length == 0 || _disposed)
+            return;
+        _debounce.Stop();
+        var version = ++_requestVersion;
+        try
+        {
+            var results = await _search(query);
+            if (_disposed || version != _requestVersion
+                || !string.Equals(query, _target.Text.Trim(), StringComparison.Ordinal))
+                return;
+            var matches = results.Where(x => x is not null).ToList();
+            if (matches.Count == 1)
+            {
+                _selecting = true;
+                _popup.IsOpen = false;
+                try { _select(matches[0]); }
+                finally { _selecting = false; }
+                return;
+            }
+            OpenContextualSearch(query);
+        }
+        catch (Exception ex)
+        {
+            _popup.IsOpen = false;
+            ShouTech.App.Services.AppHost.Errors.Report(
+                ShouTech.Domain.ErrorCodes.NonFatalInternalFailure,
+                ex,
+                "LookupSuggest.Commit");
+        }
+    }
+
+    private void OpenContextualSearch(string query)
+    {
+        if (_openSearch is null || _disposed)
+            return;
+        _debounce.Stop();
+        _requestVersion++;
+        _popup.IsOpen = false;
+        _selecting = true;
+        try
+        {
+            _openSearch(query);
+        }
+        catch (Exception ex)
+        {
+            ShouTech.App.Services.AppHost.Errors.Report(
+                ShouTech.Domain.ErrorCodes.NonFatalInternalFailure,
+                ex,
+                "LookupSuggest.OpenSearch");
+        }
+        finally
+        {
+            _selecting = false;
         }
     }
 
@@ -212,5 +309,50 @@ internal sealed class LookupSuggest<T> where T : class
         _target.PreviewKeyDown -= OnPreviewKeyDown;
         _target.SizeChanged -= OnTargetSizeChanged;
         _target.Unloaded -= OnTargetUnloaded;
+    }
+}
+
+/// <summary>
+/// Opens the contextual search window that belongs to a designated
+/// field/cell: the window senses which entity and database column
+/// the requesting field searches (account code/name, party
+/// code/name by kind, material code/name/barcode), opens with the
+/// typed text, and the selection fills the requesting place.
+/// </summary>
+internal static class ContextSearch
+{
+    public static bool Account(
+        Window owner, string query, Action<ShouTech.App.Services.AccRepo.AccRec> apply)
+    {
+        var pick = CoaWin.ShowPicker(owner, query);
+        if (pick is null)
+            return false;
+        var account = ShouTech.App.Services.AccRepo.MatchAccount(pick.Code).Account;
+        if (account is null)
+            return false;
+        apply(account);
+        return true;
+    }
+
+    public static bool Party(
+        Window owner, string? kind, string query,
+        Action<ShouTech.Domain.Entities.Party> apply)
+    {
+        var party = PartySearchWin.ShowPicker(owner, kind, query);
+        if (party is null)
+            return false;
+        apply(party);
+        return true;
+    }
+
+    public static bool Material(
+        Window owner, string query,
+        Action<IReadOnlyList<ShouTech.App.Services.MatRepo.MatRec>> apply)
+    {
+        var picked = SerWin.PickMaterials(owner, query);
+        if (picked.Count == 0)
+            return false;
+        apply(picked);
+        return true;
     }
 }

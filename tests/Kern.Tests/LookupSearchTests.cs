@@ -72,5 +72,45 @@ public sealed class LookupSearchTests
         Assert.Equal(0, LookupSearch.MatchScore("Al Noor Trading Company", "noor xyz"));
     }
 
+    [Fact]
+    public void Resolve_ExactAndUniquePartialPlaceInPlace()
+    {
+        var rows = new[]
+        {
+            new Row("C-10", "Al Noor"),
+            new Row("C-20", "Al Safa"),
+            new Row("C-30", "Main Trading")
+        };
+
+        var exact = LookupSearch.Resolve(rows, "c-20", x => x.Name, x => x.Code);
+        Assert.Equal(LookupSearch.ResolutionKind.Exact, exact.Kind);
+        Assert.Equal("C-20", exact.Match?.Code);
+
+        var unique = LookupSearch.Resolve(rows, "safa", x => x.Name, x => x.Code);
+        Assert.Equal(LookupSearch.ResolutionKind.UniquePartial, unique.Kind);
+        Assert.Equal("C-20", unique.Match?.Code);
+    }
+
+    [Fact]
+    public void Resolve_NoneAndMultipleOpenSearchWindow()
+    {
+        var rows = new[]
+        {
+            new Row("C-10", "Al Noor"),
+            new Row("C-20", "Al Safa"),
+            new Row("C-30", "Noor Trading")
+        };
+
+        var multiple = LookupSearch.Resolve(rows, "noor", x => x.Name, x => x.Code);
+        Assert.Equal(LookupSearch.ResolutionKind.Ambiguous, multiple.Kind);
+        Assert.Null(multiple.Match);
+        Assert.Equal(2, multiple.Candidates.Count);
+
+        var none = LookupSearch.Resolve(rows, "xyz", x => x.Name, x => x.Code);
+        Assert.Equal(LookupSearch.ResolutionKind.None, none.Kind);
+        Assert.Null(none.Match);
+        Assert.Empty(none.Candidates);
+    }
+
     private sealed record Row(string Code, string Name);
 }

@@ -334,7 +334,19 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     ? party.NameAr
                     : party.NameEn;
                 ApplyParty(party.LedgerId > 0 ? party.LedgerId : null, party.Code, name);
-            });
+            },
+            query => ContextSearch.Party(
+                this,
+                _doc.IsSalesSide ? PartyKinds.Customer : PartyKinds.Supplier,
+                query,
+                party =>
+                {
+                    var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                        && !string.IsNullOrWhiteSpace(party.NameAr)
+                        ? party.NameAr
+                        : party.NameEn;
+                    ApplyParty(party.LedgerId > 0 ? party.LedgerId : null, party.Code, name);
+                }));
 
         _txtParty.LostFocus += (_, _) => ResolveParty();
 
@@ -361,12 +373,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _txtPartyAccount,
             SearchAccountsAsync,
             account => AccRepo.FormatAccountDisplay(account),
-            account => _txtPartyAccount.Text = AccRepo.FormatAccountDisplay(account));
+            account => _txtPartyAccount.Text = AccRepo.FormatAccountDisplay(account),
+            query => ContextSearch.Account(this, query,
+                account => _txtPartyAccount.Text = AccRepo.FormatAccountDisplay(account)));
         _ = new LookupSuggest<AccRepo.AccRec>(
             _txtGoodsAccount,
             SearchAccountsAsync,
             account => AccRepo.FormatAccountDisplay(account),
-            account => _txtGoodsAccount.Text = AccRepo.FormatAccountDisplay(account));
+            account => _txtGoodsAccount.Text = AccRepo.FormatAccountDisplay(account),
+            query => ContextSearch.Account(this, query,
+                account => _txtGoodsAccount.Text = AccRepo.FormatAccountDisplay(account)));
 
         _ = new LookupSuggest<CardStore.LookupRec>(
             _txtSalesRep,
@@ -381,7 +397,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 return LookupSearch.Rank(items, query, item => item.Name, item => item.Code, take: 8);
             }),
             item => $"{item.Name}  |  {item.Code}",
-            item => _txtSalesRep.Text = item.Name);
+            item => _txtSalesRep.Text = item.Name,
+            query => PickWin.ShowPicker(this, Tf("Invoice.SalesRep", "Sales rep"),
+                CardStore.LoadSalesReps(), query) is { } pick
+                && (_txtSalesRep.Text = pick.Name) is not null);
         _ = new LookupSuggest<CardStore.LookupRec>(
             _txtWarehouse,
             query => Task.Run<IReadOnlyList<CardStore.LookupRec>>(() =>
@@ -395,7 +414,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 return LookupSearch.Rank(items, query, item => item.Name, item => item.Code, take: 8);
             }),
             item => $"{item.Name}  |  {item.Code}",
-            item => _txtWarehouse.Text = item.Name);
+            item => _txtWarehouse.Text = item.Name,
+            query => PickWin.ShowPicker(this, Tf("Invoice.Warehouse", "Warehouse"),
+                CardStore.LoadWarehouseLookup(), query) is { } pick
+                && (_txtWarehouse.Text = pick.Name) is not null);
         _ = new LookupSuggest<CardStore.LookupRec>(
             _txtCostCenter,
             query => Task.Run<IReadOnlyList<CardStore.LookupRec>>(() =>
@@ -409,7 +431,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 return LookupSearch.Rank(items, query, item => item.Name, item => item.Code, take: 8);
             }),
             item => $"{item.Code}  |  {item.Name}",
-            item => _txtCostCenter.Text = item.Code);
+            item => _txtCostCenter.Text = item.Code,
+            query => PickWin.ShowPicker(this, Tf("Invoice.CostCenter", "Cost center"),
+                CardStore.LoadCostCenters(), query) is { } pick
+                && (_txtCostCenter.Text = pick.Code) is not null);
 
         _txtCurrency.LostFocus += (_, _) => ResolveCurrencyField(fromSearch: false);
         _txtTax.LostFocus += (_, _) => ResolveTaxField(fromSearch: false);
@@ -581,10 +606,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     x.Code.Contains(text, StringComparison.OrdinalIgnoreCase) ||
                     x.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
                 match = partials.Count == 1 ? partials[0] : null;
-                if (match is null && partials.Count > 1)
+                if (match is null)
                 {
                     var pick = PickWin.ShowPicker(this, Tf("Invoice.TaxSystem", "Tax system"),
-                        partials.Select(x => new CardStore.LookupRec(x.Code, x.Name)).ToList(), text);
+                        (partials.Count > 1 ? partials : _taxCodes)
+                            .Select(x => new CardStore.LookupRec(x.Code, x.Name)).ToList(), text);
                     match = pick is null
                         ? null
                         : _taxCodes.FirstOrDefault(x => string.Equals(x.Code, pick.Code, StringComparison.OrdinalIgnoreCase));
@@ -660,8 +686,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     x.Code.Contains(text, StringComparison.OrdinalIgnoreCase) ||
                     x.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
                 match = partials.Count == 1 ? partials[0] : null;
-                if (match is null && partials.Count > 1)
-                    match = PickWin.ShowPicker(this, Tf("Invoice.Currency", "Currency"), partials, text);
+                if (match is null)
+                    match = PickWin.ShowPicker(this, Tf("Invoice.Currency", "Currency"),
+                        partials.Count > 1 ? partials : currencies, text);
             }
         }
         if (match is not null)
@@ -710,8 +737,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     item => item.Name,
                     item => item.Code);
                 match = partials.Count == 1 ? partials[0] : null;
-                if (match is null && partials.Count > 1)
-                    match = PickWin.ShowPicker(this, Title, partials, text);
+                if (match is null)
+                    match = PickWin.ShowPicker(this, Title,
+                        partials.Count > 1 ? partials : items, text);
             }
         }
         if (match is not null)
@@ -736,8 +764,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 field.Text = AccRepo.FormatAccountDisplay(match.Account);
                 return;
             }
-            if (match is { Kind: AccRepo.AccountMatchKind.None })
-                return;
         }
         var pick = CoaWin.ShowPicker(this, text);
         if (pick is not null)
@@ -2517,7 +2543,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 line.NotifyTotals();
                 WarnDirty = true;
                 RefreshTotals();
-            });
+            },
+            query => ContextSearch.Material(this, query, picked =>
+            {
+                ApplyPickedMaterials(line, picked);
+                editor.Text = ReferenceEquals(e.Column, _descColumn)
+                    ? line.Description
+                    : line.MaterialCode;
+                RefreshTotals();
+            }));
     }
 
     private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
@@ -2683,7 +2717,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var picker = new PartySearchWin
         {
             Owner = this,
-            KindFilter = _doc.IsSalesSide ? PartyKinds.Customer : PartyKinds.Supplier
+            KindFilter = _doc.IsSalesSide ? PartyKinds.Customer : PartyKinds.Supplier,
+            InitialQuery = _txtParty.Text.Trim()
         };
         if (picker.ShowDialog() == true && picker.SelectedPartyCode is { } code)
         {
