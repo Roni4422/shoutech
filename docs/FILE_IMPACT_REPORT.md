@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `972d993470b865e50e14679470dd813becfcf1e2`
+Generated from commit: `d579600d52f92be74fb84981418972412339a213`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -8,10 +8,10 @@ This report ranks files by the number of distinct tracked source files that refe
 
 | File | Direct dependents |
 |---|---:|
-| `src/Dom/ErrorCodes.cs` | 248 |
+| `src/Dom/ErrorCodes.cs` | 249 |
 | `app/SvcApp/AppHost.cs` | 206 |
 | `app/SvcApp/ErrorCatalog.cs` | 154 |
-| `src/Dom/AppError.cs` | 150 |
+| `src/Dom/AppError.cs` | 151 |
 | `app/Views/BaseWin.cs` | 126 |
 | `app/SvcApp/Permissions.cs` | 120 |
 | `app/Views/AppState.cs` | 111 |
@@ -19,7 +19,7 @@ This report ranks files by the number of distinct tracked source files that refe
 | `app/SvcApp/VisuId.cs` | 81 |
 | `app/AppConfig.cs` | 74 |
 | `app/SvcApp/Data.cs` | 62 |
-| `app/SvcApp/Auth.cs` | 58 |
+| `app/SvcApp/Auth.cs` | 60 |
 | `app/SvcApp/SchMig.cs` | 50 |
 | `app/InvDoc.cs` | 48 |
 | `app/SvcApp/IServices.cs` | 48 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 476 C# files, 30 XAML files and 25 native C/C++ files; 3802 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 476 C# files, 30 XAML files and 25 native C/C++ files; 3809 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.
