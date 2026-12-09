@@ -581,7 +581,9 @@
     "ZMethod": "Ödeme yöntemi",
     "ZPoints": "Kullanılan puan",
     "ZPointsRefunded": "İade edilen puan",
-    "ZReportKind": "Rapor türü"
+    "ZReportKind": "Rapor türü",
+    "ClearSaleConfirm": "Bu satıştaki tüm ürünler silinsin mi?",
+    "CustomerCodeTip": "Müşteri kodu (boş = peşin müşteri)"
   },
   "Orders": {
     "RecurringSchedules": "Yinelenen Zamanlamalar",
@@ -1167,7 +1169,9 @@
     "CardHelp": "Yardım",
     "CardHelpDesc": "Program kılavuzu (F1).",
     "CardSupport": "Teknik destek",
-    "CardSupportDesc": "Destek istekleri ve öneriler."
+    "CardSupportDesc": "Destek istekleri ve öneriler.",
+    "CardDefinePos": "POS terminallerini tanımla",
+    "CardDefinePosDesc": "Terminal hesapları, cihazlar, izinli kullanıcılar ve doğrudan giriş parolası"
   },
   "OtherTools": {
     "Title": "Diğer Araçlar",
@@ -1858,7 +1862,9 @@
     "HelpSupport": "Destek",
     "HelpLicense": "Lisans",
     "POSSales": "Satışlar",
-    "AccountsTax": "Vergi"
+    "AccountsTax": "Vergi",
+    "POSSessionsCash": "Oturumlar ve Nakit",
+    "POSMaintenance": "Bakım"
   },
   "MatCard": {
     "ConfirmDiscard": "Kaydedilmemiş değişiklikler var. Kaydetmeden kapatılsın mı?",
@@ -5557,7 +5563,8 @@
       "WindowTitles": "Pencere başlıkları",
       "Ribbon": "Araç çubuğu ve şerit",
       "StatusBar": "Durum çubuğu"
-    }
+    },
+    "PosDefineTerminal": "POS terminallerini tanımla…"
   },
   "Print": {
     "Tel": "Tel",
@@ -5599,7 +5606,14 @@
     "TouchButtonHeight": "Ürün düğmesi yüksekliği",
     "TouchButtonWidth": "Ürün düğmesi genişliği",
     "TouchShowImages": "Ürün resimlerini göster",
-    "TouchShowStock": "Ürün stoğunu göster"
+    "TouchShowStock": "Ürün stoğunu göster",
+    "EntryPassword": "POS giriş parolası (farklı)",
+    "EntryPasswordConfirm": "POS giriş parolasını doğrula",
+    "ClearEntryPassword": "Giriş parolasını temizle",
+    "EntryPasswordSet": "Doğrudan POS giriş parolası tanımlı.",
+    "EntryPasswordNotSet": "Doğrudan POS giriş parolası tanımlı değil.",
+    "EntryPasswordMismatch": "POS giriş parolaları eşleşmiyor.",
+    "EntryPasswordClearConflict": "Yeni giriş parolası girin veya temizleyin, ikisini birden yapmayın."
   },
   "PosSales": {
     "Title": "Oturum Satışları",

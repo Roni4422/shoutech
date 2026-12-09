@@ -53,6 +53,10 @@ public interface IAuthSvc
         /// so the code never leaks whether an account exists or is locked.
         /// </summary>
         public string? ErrorCode { get; set; }
+
+        /// <summary>Defined POS terminal code when the different POS
+        /// entry password was used; login must open only that POS.</summary>
+        public string? PosTerminalCode { get; set; }
     }
 
     public class UserInfo
@@ -609,6 +613,9 @@ public static class SecurityAuditLog
     public const string TrialStarted = "TRIAL_STARTED";
     public const string LicenseDeviceDifference = "LICENSE_DEVICE_DIFFERENCE";
     public const string PrintDesignSaved = "PRINT_DESIGN_SAVED";
+    public const string PosEntryPasswordSet = "POS_ENTRY_PASSWORD_SET";
+    public const string PosEntryPasswordCleared = "POS_ENTRY_PASSWORD_CLEARED";
+    public const string PosDirectLogin = "POS_DIRECT_LOGIN";
 
     /// <summary>
     /// Synchronous best-effort audit entry for synchronous business services.
@@ -782,6 +789,36 @@ public sealed class AuthServ : IAuthSvc
                 return await SucceedAsync(BuildCompanyAdminUser(normalizedUser, localCompany));
             }
 
+            string? posTerminal = null;
+            try { posTerminal = PosTermRepo.FindEntryTerminalCode(normalizedUser, password); }
+            catch (Exception exPos)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exPos, "Auth.LoginAsync.PosDirectLookup");
+            }
+            if (!string.IsNullOrWhiteSpace(posTerminal))
+            {
+                var posAttempt = await TryPosDirectLoginAsync(companyCode, normalizedUser);
+                if (posAttempt.Kind == DbLoginKind.Success)
+                {
+                    var posResult = await SucceedAsync(posAttempt.User!, posTerminal);
+                    await SecurityAuditLog.WriteAsync(companyCode, posAttempt.UserId, normalizedUser,
+                        posResult.Success ? SecurityAuditLog.PosDirectLogin : SecurityAuditLog.LoginFailure,
+                        posResult.Success
+                            ? $"Direct POS entry for defined terminal {posTerminal}."
+                            : $"Direct POS entry denied for defined terminal {posTerminal}: no POS selling permission.");
+                    return posResult;
+                }
+                if (posAttempt.Kind == DbLoginKind.Locked)
+                {
+                    await SecurityAuditLog.WriteAsync(companyCode, posAttempt.UserId, normalizedUser,
+                        SecurityAuditLog.LoginLocked, "Direct POS entry refused: account is locked.");
+                    return Failed(ErrorCodes.AccountLocked);
+                }
+                await SecurityAuditLog.WriteAsync(companyCode, posAttempt.UserId, normalizedUser,
+                    SecurityAuditLog.LoginFailure, "Direct POS entry refused: user not found or inactive.");
+                return Failed();
+            }
+
             var attempt = await TryLoginFromDatabaseAsync(companyCode, normalizedUser, password);
             switch (attempt.Kind)
             {
@@ -874,11 +911,112 @@ public sealed class AuthServ : IAuthSvc
         }
     }
 
-    private static async Task<AuthResult> SucceedAsync(UserInfo user)
+    private static async Task<AuthResult> SucceedAsync(UserInfo user, string? posTerminalCode = null)
     {
         SyncSession(user);
         await LoadPermissionsForSessionAsync(user).ConfigureAwait(false);
-        return new AuthResult { Success = true, Message = "Login succeeded", User = user };
+        if (!string.IsNullOrWhiteSpace(posTerminalCode)
+            && !user.IsAdministrator
+            && !AppHost.Permissions.Has(PermCat.Documents.PosPost)
+            && !AppHost.Permissions.Has(PermCat.Pos.InvoiceCreate))
+        {
+            UsrSession.Clear();
+            AppState.CurrentUser = null;
+            AppHost.Permissions.Clear();
+            return Failed();
+        }
+        return new AuthResult
+        {
+            Success = true,
+            Message = "Login succeeded",
+            User = user,
+            PosTerminalCode = posTerminalCode
+        };
+    }
+
+    /// <summary>Loads the named active user after PosTermRepo has
+    /// verified the defined terminal's different entry password.
+    /// The application password is not evaluated on this route;
+    /// account lockout still applies and success clears failures.</summary>
+    private static async Task<DbLoginAttempt> TryPosDirectLoginAsync(string companyCode, string username)
+    {
+        try
+        {
+            var isPostgres = !DatabaseRuntime.IsSqlite(DatabaseRuntime.GetProvider());
+            var connectionString = DatabaseRuntime.GetConnectionString();
+            if (string.IsNullOrWhiteSpace(connectionString)) return DbLoginAttempt.NotFound;
+            await using DbConnection connection = isPostgres
+                ? new NpgsqlConnection(connectionString)
+                : new SqliteConnection(connectionString);
+            await connection.OpenAsync();
+            var users = isPostgres ? "public.users" : "users";
+            var companies = isPostgres ? "public.companies" : "companies";
+            var userRoles = isPostgres ? "public.user_roles" : "user_roles";
+            var roles = isPostgres ? "public.roles" : "roles";
+            var truth = isPostgres ? "TRUE" : "1";
+            var falsity = isPostgres ? "FALSE" : "0";
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"""
+                SELECT u.user_id, u.full_name_ar, u.email, c.company_name_ar,
+                       u.failed_login_count, u.locked_until,
+                       COALESCE(r.role_code, 'ROLE_USER'), COALESCE(r.role_name, 'User')
+                FROM {users} u
+                INNER JOIN {companies} c ON c.company_id = u.company_id
+                LEFT JOIN {userRoles} ur ON ur.user_id = u.user_id
+                LEFT JOIN {roles} r ON r.role_id = ur.role_id
+                    AND r.is_active = {truth} AND r.is_deleted = {falsity}
+                WHERE c.company_code = @company AND u.username = @username
+                  AND u.is_active = {truth} AND u.is_deleted = {falsity}
+                  AND c.is_active = {truth} AND c.is_deleted = {falsity}
+                ORDER BY CASE r.role_code
+                    WHEN 'ROLE_ADMINISTRATOR' THEN 0
+                    WHEN 'ROLE_USER' THEN 1
+                    WHEN 'ROLE_VIEWER' THEN 2 ELSE 9 END
+                LIMIT 1;
+                """;
+            AddDbParameter(command, "@company", companyCode);
+            AddDbParameter(command, "@username", username);
+            string userId, fullName, email, companyName, roleCode, roleName;
+            int failedCount;
+            DateTime? lockedUntil;
+            await using (var reader = await command.ExecuteReaderAsync())
+            {
+                if (!await reader.ReadAsync()) return DbLoginAttempt.NotFound;
+                userId = reader.GetValue(0)?.ToString() ?? string.Empty;
+                fullName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                email = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
+                companyName = reader.IsDBNull(3) ? string.Empty : reader.GetString(3);
+                failedCount = Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture);
+                lockedUntil = ParseLockedUntil(reader.GetValue(5));
+                roleCode = reader.IsDBNull(6) ? "ROLE_USER" : reader.GetString(6);
+                roleName = reader.IsDBNull(7) ? "User" : reader.GetString(7);
+            }
+            if (LoginLockout.IsLocked(new LoginLockout.State(failedCount, lockedUntil), DateTime.UtcNow))
+                return new DbLoginAttempt(null, DbLoginKind.Locked, userId);
+            if (failedCount > 0 || lockedUntil is not null)
+            {
+                await using var reset = connection.CreateCommand();
+                reset.CommandText = $"UPDATE {users} SET failed_login_count = 0, locked_until = NULL WHERE user_id = @id";
+                AddDbParameter(reset, "@id", isPostgres && Guid.TryParse(userId, out var guid) ? guid : userId);
+                await reset.ExecuteNonQueryAsync();
+            }
+            return new DbLoginAttempt(
+                BuildDatabaseUser(userId, username, fullName, email, companyCode, companyName, roleCode, roleName),
+                DbLoginKind.Success, userId);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "Auth.TryPosDirectLoginAsync");
+            return DbLoginAttempt.NotFound;
+        }
+    }
+
+    private static void AddDbParameter(DbCommand command, string name, object value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
     }
 
     /// <summary>

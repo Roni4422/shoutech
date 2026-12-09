@@ -771,6 +771,12 @@
     "message": "La configuration des tâches du terminal est invalide : {0}",
     "hint": "Corrigez l'opération, le raccourci, la couleur ou l'ordre de tri sur la définition du terminal."
   },
+  "POS-1019": {
+    "code": "POS-1019",
+    "name": "PosEntryPasswordInvalid",
+    "message": "Le mot de passe d'entrée POS est invalide : {0}",
+    "hint": "Utilisez un mot de passe différent du mot de passe d'application de chaque utilisateur autorisé et des autres terminaux POS."
+  },
   "CRM-9007": {
     "code": "CRM-9007",
     "name": "CrmDuplicateLeadOrParty",

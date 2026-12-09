@@ -72,6 +72,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // the bill discount, and the touch product strip.
     private ShouTech.Domain.Entities.PosSession? _session;
     private string _terminal = "T1";
+    private readonly string? _definedTerminalCode;
     private int? _activeWarehouseId;
     private string? _productSearchTerm;
     private long? _partyId;
@@ -95,10 +96,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private readonly Dictionary<DataGridColumn, string> _columnOriginalHeaders = new();
 
 
-    public PosWin(bool standalone = false)
+    public PosWin(bool standalone = false, string? terminalCode = null)
     {
         _standalone = standalone;
-        Title = "ShouTech | Point of Sale";
+        _definedTerminalCode = string.IsNullOrWhiteSpace(terminalCode) ? null : terminalCode.Trim();
+        if (_definedTerminalCode is not null) _terminal = _definedTerminalCode;
+        Title = "ShouTech | " + Local("Subtitle", "Point of Sale");
         Width = 1360; Height = 820; MinWidth = 660; MinHeight = 360;
         Background = Canvas;
         WindowState = WindowState.Maximized;
@@ -226,7 +229,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         { _cart.Remove(selected); UpdateTotals(); e.Handled = true; }
         else if (e.Key == Key.Escape && _cart.Count > 0)
         {
-            if (MessageBox.Show(this, "Clear all items from this sale?", "Clear sale", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            if (MessageBox.Show(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             { _cart.Clear(); UpdateTotals(); }
             e.Handled = true;
         }
@@ -254,7 +257,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         brand.Children.Add(new TextBlock { Text = "POINT OF SALE", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal, Margin = new Thickness(1, 1, 0, 0) });
         Grid.SetColumn(brand, 0); headerGrid.Children.Add(brand);
 
-        _scan.ToolTip = "Scan barcode or enter item code, then press Enter (F2 to focus)";
+        _scan.ToolTip = Local("ScanTip", "Scan barcode or enter item code or name, then press Enter (F2 to focus)");
         _scan.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AddScannedItem(); e.Handled = true; } };
         var scanPanel = new Grid { VerticalAlignment = VerticalAlignment.Center };
         scanPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -380,7 +383,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // step-4 credit guard see.
         var customerTitle = new TextBlock { Text = "CUSTOMER", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal, Margin = new Thickness(0, 4, 0, 6) };
         totals.Children.Add(customerTitle);
-        _customerCode.ToolTip = "Customer code (blank = walk-in)";
+        _customerCode.ToolTip = Local("CustomerCodeTip", "Customer code (blank = walk-in)");
         _customerCode.LostFocus += (_, _) => { ResolveCustomer(); PublishInfoSelection(); };
         _ = new LookupSuggest<ShouTech.Domain.Entities.Party>(
             _customerCode,
@@ -569,7 +572,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             button.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(17);
             button.FontWeight = FontWeights.Bold;
-            button.ToolTip = "F12 — review the selected payment method and complete this POS sale.";
+            button.ToolTip = Local("ReviewCheckout", "F12 — review the selected payment method and complete this POS sale.");
         }
         button.HorizontalAlignment = HorizontalAlignment.Stretch;
         button.Margin = new Thickness(0, 0, 0, isCheckout ? 0 : 7);
@@ -813,7 +816,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var service = AppHost.Pos;
             if (service is null) { _sessionLabel.Text = Local("NoSession", "NO SESSION"); return; }
             var settings = await service.GetSettingsAsync(CurrentCompanyCode);
-            _terminal = settings.DefaultTerminalCode ?? "T1";
+            _terminal = _definedTerminalCode ?? settings.DefaultTerminalCode ?? "T1";
             _session = await service.GetOpenSessionAsync(CurrentCompanyCode, _terminal);
             var terminalWarehouseId = await service.GetTerminalWarehouseIdAsync(CurrentCompanyCode, _terminal);
             _activeWarehouseId = _session?.WarehouseId ?? terminalWarehouseId ?? settings.DefaultWarehouseId;
@@ -1431,7 +1434,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void ClearSale()
     {
         if (_cart.Count == 0) return;
-        if (MessageBox.Show(this, "Clear all items from this sale?", "Clear sale", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        if (MessageBox.Show(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
         { _cart.Clear(); UpdateTotals(); SetStatus("Sale cleared."); }
         _scan.Focus();
     }

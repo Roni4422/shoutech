@@ -37,6 +37,7 @@ public sealed class OptWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly Button _saveButton = new();
     private readonly Button _posButton = new();
+    private readonly Button _posDefineButton = new();
     // POS section (L4/L5): company POS behaviours + loyalty rates.
     private readonly CheckBox _chkPosSessionless = new();
     private readonly TextBox _txtPosTerminal = new();
@@ -458,6 +459,14 @@ public sealed class OptWin : BaseWin
             drawer.ShowDialog();
         };
         pos.Children.Add(_posButton);
+        F2Ui.StyleButton(_posDefineButton, "Options.PosDefineTerminal");
+        FlowAlign.Start(_posDefineButton);
+        _posDefineButton.Click += (_, _) =>
+        {
+            var define = new PosTermWin { Owner = this };
+            define.ShowDialog();
+        };
+        pos.Children.Add(_posDefineButton);
 
         // ---- Window layouts (per-user window state) ------------------
         // Reset clears USER-scoped state only (positions / grid
@@ -798,6 +807,7 @@ public sealed class OptWin : BaseWin
             _txtPosMinPoints.Text = settings.LoyaltyMinPoints.ToString(CultureInfo.InvariantCulture);
             foreach (var control in PosControls())
                 control.IsEnabled = _posCanManage;
+            _posDefineButton.IsEnabled = _posCanManage;
         }
         catch (Exception ex)
         {

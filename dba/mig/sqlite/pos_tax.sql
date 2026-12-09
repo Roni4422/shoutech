@@ -936,3 +936,13 @@ CREATE INDEX IF NOT EXISTS ix_einvoice_submissions_status
 ALTER TABLE pos_session_expenses
     ADD COLUMN movement_kind TEXT NOT NULL DEFAULT 'OUT'
     CHECK (movement_kind IN ('IN', 'OUT'));
+-- @shoutech-migration 155_pos_entry_password.sql 47C4784EAD87C9115AD706FA0C57B155209597AF11B97763EAC738FFA144AC68 7CC17B66DF250C3672E3ED82078464DCDC80D2CB392B6DF5D57C050F28C4D7B8 7CC17B66DF250C3672E3ED82078464DCDC80D2CB392B6DF5D57C050F28C4D7B8 7CC17B66DF250C3672E3ED82078464DCDC80D2CB392B6DF5D57C050F28C4D7B8
+-- 155 - POS direct-entry password (SQLite): a defined terminal may
+-- carry its own entry password, different from every permitted
+-- user's application password. Only the PBKDF2 hash and salt are
+-- stored; entering username + this password at login opens that
+-- terminal's POS directly, without the main window.
+-- @if-column-missing pos_terminals.entry_password_hash
+ALTER TABLE pos_terminals ADD COLUMN entry_password_hash TEXT;
+-- @if-column-missing pos_terminals.entry_password_salt
+ALTER TABLE pos_terminals ADD COLUMN entry_password_salt TEXT;

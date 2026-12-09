@@ -582,7 +582,9 @@
     "ZMethod": "طريقة الدفع",
     "ZPoints": "النقاط المدفوعة",
     "ZPointsRefunded": "النقاط المرجعة",
-    "ZReportKind": "نوع التقرير"
+    "ZReportKind": "نوع التقرير",
+    "ClearSaleConfirm": "مسح كل مواد هذا البيع؟",
+    "CustomerCodeTip": "رمز الزبون (فارغ = زبون نقدي)"
   },
   "Orders": {
     "RecurringSchedules": "الجداول المتكررة",
@@ -1168,7 +1170,9 @@
     "CardHelp": "التعليمات",
     "CardHelpDesc": "دليل البرنامج (F1).",
     "CardSupport": "الدعم الفني",
-    "CardSupportDesc": "طلبات الدعم والاقتراحات."
+    "CardSupportDesc": "طلبات الدعم والاقتراحات.",
+    "CardDefinePos": "تعريف نقاط البيع",
+    "CardDefinePosDesc": "حسابات النقطة وأجهزتها والمستخدمون المسموحون وكلمة مرور الدخول المباشر"
   },
   "OtherTools": {
     "Title": "أدوات أخرى",
@@ -1993,7 +1997,9 @@
     "HelpSupport": "الدعم",
     "HelpLicense": "الترخيص",
     "POSSales": "المبيعات",
-    "AccountsTax": "الضرائب"
+    "AccountsTax": "الضرائب",
+    "POSSessionsCash": "الجلسات والنقدية",
+    "POSMaintenance": "الصيانة"
   },
   "MatCard": {
     "ConfirmDiscard": "هناك تعديلات غير محفوظة. هل تريد الإغلاق بدون حفظ؟",
@@ -5698,7 +5704,8 @@
       "WindowTitles": "عناوين النوافذ",
       "Ribbon": "شريط الأدوات والريبون",
       "StatusBar": "شريط الحالة"
-    }
+    },
+    "PosDefineTerminal": "تعريف نقاط البيع…"
   },
   "Print": {
     "Tel": "هاتف",
@@ -5740,7 +5747,14 @@
     "TouchButtonHeight": "ارتفاع زر المنتج",
     "TouchButtonWidth": "عرض زر المنتج",
     "TouchShowImages": "إظهار صور المنتجات",
-    "TouchShowStock": "إظهار مخزون المنتجات"
+    "TouchShowStock": "إظهار مخزون المنتجات",
+    "EntryPassword": "كلمة مرور دخول POS (مختلفة)",
+    "EntryPasswordConfirm": "تأكيد كلمة مرور دخول POS",
+    "ClearEntryPassword": "مسح كلمة مرور الدخول",
+    "EntryPasswordSet": "كلمة مرور الدخول المباشر إلى POS معرّفة.",
+    "EntryPasswordNotSet": "كلمة مرور الدخول المباشر إلى POS غير معرّفة.",
+    "EntryPasswordMismatch": "كلمتا مرور دخول POS غير متطابقتين.",
+    "EntryPasswordClearConflict": "أدخل كلمة مرور دخول جديدة أو امسحها، لا الاثنين."
   },
   "PosSales": {
     "Title": "مبيعات النافذة",
