@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "efc4f1ea581c51a82ddfd48c2ed3cc1a0c5566b3",
+  "generated_from_commit": "6014f462b91a10975d32c81ee25097d3e3466f36",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 476,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 563480,
+    "resolved_symbol_nodes": 564433,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -252,6 +252,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosTermRepo.cs",
       "app/Views/AppState.cs",
       "app/Views/ComWin.xaml.cs",
       "src/Dom/ErrorCodes.cs"
@@ -645,8 +646,11 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/PosTermRepo.cs": [
+      "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
-      "app/Views/AppState.cs"
+      "app/Views/AppState.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/PrCtR.cs": [
       "app/SvcApp/AppHost.cs",
@@ -2196,6 +2200,7 @@
       "app/Views/BkpWin.xaml.cs",
       "app/Views/CashDrawer.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/PosTermWin.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/App/SvcApp/OrderService.cs",
       "src/App/SvcApp/PosService.cs",
@@ -4522,9 +4527,11 @@
       "app/AppConfig.cs",
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
       "src/App/SvcApp/PosService.cs",
@@ -5484,6 +5491,7 @@
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/RcyBnS.cs",
@@ -5523,7 +5531,8 @@
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/Unt1.cs",
-      "tools/Perm/Program.cs"
+      "tools/Perm/Program.cs",
+      "tools/PosT/Program.cs"
     ],
     "app/SvcApp/Backup.cs": [
       "app/SvcApp/AppHost.cs",
@@ -6300,11 +6309,13 @@
       "tools/PosT/Program.cs"
     ],
     "app/SvcApp/PosTermRepo.cs": [
+      "app/SvcApp/Auth.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSeW.cs",
       "app/Views/PosTermWin.cs",
       "app/Views/PosWin.cs",
-      "tools/NumT/Program.cs"
+      "tools/NumT/Program.cs",
+      "tools/PosT/Program.cs"
     ],
     "app/SvcApp/PrefReset.cs": [
       "App.xaml.cs",
@@ -7525,7 +7536,8 @@
       "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/PosTermWin.cs": [
-      "app/SvcApp/RibbonNav.cs"
+      "app/SvcApp/RibbonNav.cs",
+      "app/Views/OptWin.cs"
     ],
     "app/Views/PosWin.cs": [
       "app/SvcApp/RptNav.cs",
@@ -8177,6 +8189,7 @@
       "app/SvcApp/License.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/Rpt.cs",
@@ -8781,6 +8794,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/PrintSetSvc.cs",
