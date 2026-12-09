@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "212181f30a22a1b0cdc451d05ec8de203e2f52fa",
+  "generated_from_commit": "4bffc5ab92995606ee84c1824f7734cb9602a01b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -705,10 +705,10 @@
     },
     {
       "path": "app/SvcApp/AiSvc.cs",
-      "bytes": 29326,
+      "bytes": 29330,
       "lines": 533,
-      "sha256": "2b3f0c32e7e9e352608acc213ae602b895369f5ec542f998638186ab4f2694e9",
-      "git_blob": "1b45983fe5b2a0077bfa9925c96e3ed15e318626",
+      "sha256": "dc61262555eaa5db5339a00ad0165ab0011139f808aab1fc5db4378cdab3ee76",
+      "git_blob": "54f5648627eb11344062ea8dbf41946344477707",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Free, fast, local AI assistant (docs/AI_ASSISTANT_2026-12-09.md). Deterministic intent parsing (ar/en/fr/tr keywords) + indexed report queries over the CURRENT company only. No paid API, no network, no fake model: answers are computed from "
@@ -1265,10 +1265,10 @@
     },
     {
       "path": "app/SvcApp/RptSch.cs",
-      "bytes": 32959,
-      "lines": 675,
-      "sha256": "59e85a4d6ce537828b77a54e7aa6294568e179e23e972ea166eaaf3d905e7d94",
-      "git_blob": "b61a036eba8649b298bd014e1dac95cc6ae9af3d",
+      "bytes": 33994,
+      "lines": 691,
+      "sha256": "1c6877c74fb843b2c4dd2e28817685c3e34abd18265848aaf0a6acf8be620cf0",
+      "git_blob": "6b31049c81a1d2aee1ccf3d99190d5b51dc49250",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Scheduled reports with a held outbox (migration 158). Boundary for this phase, by design: schedule -> generate -> HELD outbox with preview/approve/reject -> audit. Nothing is sent externally, no SMTP/SMS credentials exist, and no row is eve"
@@ -2975,10 +2975,10 @@
     },
     {
       "path": "app/Views/RptSchWin.cs",
-      "bytes": 18467,
+      "bytes": 18485,
       "lines": 434,
-      "sha256": "922a111f86629d100a7150f28fecceae9a7b8fd743e3b94ae979f571e69a3b39",
-      "git_blob": "53147cd712c5060b31c139642527af6efedc8cd0",
+      "sha256": "50de5b44ed6a8c21753b17daf1b0260385b5697db41efdc41615718301e749e2",
+      "git_blob": "7f48a16f9fb111847df8f4e5876e64856da308ef",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Scheduled reports window: schedules, run log, and the held outbox. Generation only ever creates a HELD outbox item for preview and approval; nothing is sent externally from this window."
@@ -4087,8 +4087,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 692420,
       "lines": 16175,
-      "sha256": "11d6da963ed85ff5c99397969cb23dc6684c60ef4aa14bec46d771d5afd954e9",
-      "git_blob": "240e13b56e766250dc997a16854448ea7099f18e",
+      "sha256": "4df36fdc897650ad0293f643b5519de1a52fe1c3e1fdb880f0a738c5f0023cfc",
+      "git_blob": "f49da681912058e7b3a0a64036906fa37fd79c05",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4097,8 +4097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "0e1cb4ca5e6679500b361550b34752b20f3a8281e53f818e93e8fed8da5ca3a5",
-      "git_blob": "861e36a1515b9aa1557407500251bfd5a2dd3aad",
+      "sha256": "6d21b21a11aa833e50b2a04955a582b49c4e1757fde943c8ac0ff6978d1f83d7",
+      "git_blob": "2fe3478c8ee291a2d240cd29fa6d0788287c5e36",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4107,8 +4107,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 238917,
       "lines": 932,
-      "sha256": "56e532fb570aa7ff0dea9b32c05d667ee747ef3ec0c1a62881e69e90dff42fb7",
-      "git_blob": "c6221ccefd89bc0b47b9d7f8293c7cfe1305de0f",
+      "sha256": "56420b29b8f75b35d2023c919ab08ce5cc85ecb6b11edf17aad75c02975a0d39",
+      "git_blob": "910bf414ddef5781ca13b46278fddd55f8f98663",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4117,8 +4117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 387956,
       "lines": 12629,
-      "sha256": "870081f84ee87305b57a682fd5f8d759d8398413f629dd55e5499234e5787246",
-      "git_blob": "f6306a73e21b6e45727cfd3ecacd1f820e54e86c",
+      "sha256": "fe86ebdad9aca99702a28b4cb08c99296faad39ceba95ca8a599cf7ca77705b4",
+      "git_blob": "ae0d0e2dcff364e688deb55b90f175df176bc7e1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4385,10 +4385,10 @@
     },
     {
       "path": "docs/new_look_coverage.tsv",
-      "bytes": 20453,
-      "lines": 236,
-      "sha256": "3be1337a3904034b2ec14850a43c1369e2bf9ed9ea6ebde52d16261f5ad38fcc",
-      "git_blob": "f0e34d0520975184c50b65f3f14103a665821aa2",
+      "bytes": 20709,
+      "lines": 239,
+      "sha256": "211e3f36680549c65669e07703f34b1336ab09d9c28ddf6c3dd513f4becbe653",
+      "git_blob": "dcf7d366c2bf225bc6c8ffcf09eed5d64c62c623",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -7445,10 +7445,10 @@
     },
     {
       "path": "tools/audit_window_context.py",
-      "bytes": 9652,
+      "bytes": 9631,
       "lines": 203,
-      "sha256": "8c0b051b5a4895bc6c982f65193614b708bc2e65188e443dad5a6141d00150d7",
-      "git_blob": "46b73b68b60abb2ba9a6eba2c66718ab02eb0a26",
+      "sha256": "d30ee96153d432b7628ffe78cb0f5be2d9885760fbbc3abae2c8001ced7dfc64",
+      "git_blob": "6e43845918dcbd1e1d3582ae61724d367594d234",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7585,10 +7585,10 @@
     },
     {
       "path": "tools/engcheck.py",
-      "bytes": 4423,
-      "lines": 107,
-      "sha256": "6296f237f6f1bb8853953540eabb4a1e2df5ee6207ad41fa3aca63659a08f907",
-      "git_blob": "1cfcab87492e29158327554108c9ea05520867dd",
+      "bytes": 4584,
+      "lines": 110,
+      "sha256": "a23037344bae7065f70fb04e7afcaca9934266160310fae33d67b26fbc1172fc",
+      "git_blob": "2d92eb3f43e33b23d07117380a7516505808c75b",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7965,10 +7965,10 @@
     },
     {
       "path": "tools/report_designer_audit.py",
-      "bytes": 2950,
-      "lines": 66,
-      "sha256": "06cb2148902dc69a6b0778bfe79105370201dbadacdbc57d220a40cd5b48d83f",
-      "git_blob": "ed5ba18ec6105e394ff7d06212b2243c7ea20b4c",
+      "bytes": 3077,
+      "lines": 68,
+      "sha256": "b22b691338a8a6162a46a034cbcf34569adf14c2482d053a46a75b06b87ee1f1",
+      "git_blob": "160ee4e20fe95a74fa1c66383cebb899c92771e9",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -11282,6 +11282,7 @@
       "tools/audit_window_context.py"
     ],
     "docs/new_look_coverage.tsv": [
+      "app/SvcApp/DlgSvc.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/ActLgW.cs",
@@ -11393,7 +11394,9 @@
       "app/Views/RepCard.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RmaWin.cs",
+      "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
+      "app/Views/RptSchWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SalExceptWin.cs",
@@ -11579,6 +11582,7 @@
       "cfg/appset.json"
     ],
     "tools/engcheck.py": [
+      "packaging/EULA.txt",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/StiRtT.cs"
     ],
@@ -11595,6 +11599,7 @@
     "tools/report_designer_audit.py": [
       "app/Rptng/FrmEng.cs",
       "app/Rptng/RptDVM.cs",
+      "app/SvcApp/RptRun.cs",
       "app/Views/CusRpW.cs",
       "app/Views/RptGrV.xaml"
     ]
@@ -11957,7 +11962,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv"
     ],
     "app/SvcApp/DocBinSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -12181,7 +12187,8 @@
     "app/SvcApp/RptRun.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tools/report_designer_audit.py"
     ],
     "app/SvcApp/RptSch.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -13199,7 +13206,8 @@
     "app/Views/RoleWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv"
     ],
     "app/Views/RolloverWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -13234,7 +13242,8 @@
     "app/Views/RptSchWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv"
     ],
     "app/Views/RptWinUtil.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14415,7 +14424,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "packaging/build-installer.ps1",
-      "packaging/README.md"
+      "packaging/README.md",
+      "tools/engcheck.py"
     ],
     "packaging/README.md": [
       "docs/FILE_DEPENDENCIES.json",
