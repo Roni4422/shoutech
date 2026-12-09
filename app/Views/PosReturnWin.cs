@@ -170,7 +170,8 @@ public sealed class PosReturnWin : BaseWin
             _newCode,
             query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(() => MatRepo.SearchLookup(query, 8)),
             material => $"{material.Name}  |  {material.Code}  |  {material.Gtin}",
-            material => _newCode.Text = material.Code);
+            material => _newCode.Text = material.Code,
+            query => ContextSearch.Material(this, query, picked => _newCode.Text = picked[0].Code));
         F2Ui.AddField(_labels, addForm, 0, 1, "POS.Col.Qty", _newQty);
         F2Ui.StyleButton(_addLineButton, "POS.AddItem");
         _addLineButton.Click += (_, _) => AddExchangeLine();

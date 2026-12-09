@@ -107,6 +107,47 @@ public static class LookupSearch
         return matched == tokens.Length ? 500 + matched : 0;
     }
 
+    /// <summary>Contextual-search decision for a designated lookup
+    /// field or grid cell (Al-Ameen pattern): an exact or unique
+    /// partial match is placed in place; no match or several matches
+    /// open the field's own search window, which knows the entity
+    /// and database column it searches.</summary>
+    public enum ResolutionKind { None, Exact, UniquePartial, Ambiguous }
+
+    public sealed record Resolution<T>(
+        ResolutionKind Kind, T? Match, IReadOnlyList<T> Candidates);
+
+    public static Resolution<T> Resolve<T>(
+        IEnumerable<T> source,
+        string? query,
+        Func<T, string?> searchableText,
+        Func<T, string?>? code = null)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(searchableText);
+        var items = source.ToList();
+        var needle = Normalize(query);
+        if (needle.Length == 0)
+            return new Resolution<T>(ResolutionKind.None, null, Array.Empty<T>());
+
+        var exact = items.Where(item =>
+            Normalize(code?.Invoke(item)) == needle
+            || Normalize(searchableText(item)) == needle).ToList();
+        if (exact.Count == 1)
+            return new Resolution<T>(ResolutionKind.Exact, exact[0], exact);
+        if (exact.Count > 1)
+            return new Resolution<T>(ResolutionKind.Ambiguous, null, exact);
+
+        var partial = Rank(items, needle, searchableText, code);
+        return partial.Count switch
+        {
+            1 => new Resolution<T>(ResolutionKind.UniquePartial, partial[0], partial),
+            > 1 => new Resolution<T>(ResolutionKind.Ambiguous, null, partial),
+            _ => new Resolution<T>(ResolutionKind.None, null, partial),
+        };
+    }
+
     public static IReadOnlyList<T> Rank<T>(
         IEnumerable<T> source,
         string? query,

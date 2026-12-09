@@ -356,6 +356,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         var headerPanel = headerForm;
 
         _txtPartyCode.LostFocus += (_, _) => ResolveParty();
+        _txtPartyName.LostFocus += (_, _) => ResolveParty();
 
         async Task<IReadOnlyList<Party>> SearchOrderPartiesAsync(string query)
         {
@@ -378,9 +379,15 @@ public sealed class OrdWin : BaseWin, IWindowMode
             _partyCodeSuggest?.Detach();
             _partyNameSuggest?.Detach();
             _partyCodeSuggest = new LookupSuggest<Party>(
-                _txtPartyCode, SearchOrderPartiesAsync, OrderPartySuggestionText, ApplyOrderParty);
+                _txtPartyCode, SearchOrderPartiesAsync, OrderPartySuggestionText, ApplyOrderParty,
+                query => ContextSearch.Party(this,
+                    _kind == OrdKind.Sales ? PartyKinds.Customer : PartyKinds.Supplier,
+                    query, ApplyOrderParty));
             _partyNameSuggest = new LookupSuggest<Party>(
-                _txtPartyName, SearchOrderPartiesAsync, OrderPartySuggestionText, ApplyOrderParty);
+                _txtPartyName, SearchOrderPartiesAsync, OrderPartySuggestionText, ApplyOrderParty,
+                query => ContextSearch.Party(this,
+                    _kind == OrdKind.Sales ? PartyKinds.Customer : PartyKinds.Supplier,
+                    query, ApplyOrderParty));
         }
 
         void ApplyOrderParty(Party party)
@@ -478,7 +485,15 @@ public sealed class OrdWin : BaseWin, IWindowMode
                     line.Description = selected.Name;
                 ResolveMaterial(line);
                 RefreshTotals();
-            });
+            },
+            query => ContextSearch.Material(this, query, picked =>
+            {
+                line.ItemCode = picked[0].Code;
+                line.Description = picked[0].Name;
+                editor.Text = picked[0].Code;
+                ResolveMaterial(line);
+                RefreshTotals();
+            }));
     }
 
     private bool IsEditable => _status == CommercialDocumentStatus.Draft;
@@ -486,10 +501,21 @@ public sealed class OrdWin : BaseWin, IWindowMode
     private void ResolveParty()
     {
         if (_loading) return;
-        (long? Id, string Name)? found;
+        var query = !string.IsNullOrWhiteSpace(_txtPartyCode.Text)
+            ? _txtPartyCode.Text.Trim()
+            : _txtPartyName.Text.Trim();
+        if (query.Length == 0)
+        {
+            _partyId = null;
+            return;
+        }
+        (long? Id, string Code, string Name)? found;
         try
         {
-            found = TaxSvc.ResolveParty(_txtPartyCode.Text.Trim(), _kind == OrdKind.Sales);
+            // Exact or unique partial code/name places the party;
+            // none or several open the party search window sensing
+            // this field's kind and typed text.
+            found = CardStore.MatchParty(query, customer: _kind == OrdKind.Sales);
         }
         catch (InvalidOperationException ex)
         {
@@ -502,11 +528,31 @@ public sealed class OrdWin : BaseWin, IWindowMode
         if (found is { } party)
         {
             _partyId = party.Id;
-            if (string.IsNullOrWhiteSpace(_txtPartyName.Text))
-                _txtPartyName.Text = party.Name;
+            _txtPartyCode.Text = party.Code;
+            _txtPartyName.Text = party.Name;
+            return;
         }
-        else
+        _partyId = null;
+        var picked = PartySearchWin.ShowPicker(
+            this,
+            _kind == OrdKind.Sales ? PartyKinds.Customer : PartyKinds.Supplier,
+            query);
+        if (picked is null)
+            return;
+        try
         {
+            var resolved = TaxSvc.ResolveParty(picked.Code, _kind == OrdKind.Sales);
+            if (resolved is { } chosen)
+            {
+                _partyId = chosen.Id;
+                _txtPartyCode.Text = picked.Code;
+                _txtPartyName.Text = chosen.Name;
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OrdWin");
+            ShowWarningMessage(ex.Message);
             _partyId = null;
         }
     }

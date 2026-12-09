@@ -915,7 +915,12 @@ public sealed class JrnWin : BaseWin
                     take: 8);
             }),
             account => $"{AccountDisplayName(account)}  |  {account.Code}",
-            account => ApplyAccount(line, account.Code, account));
+            account => ApplyAccount(line, account.Code, account),
+            query => ContextSearch.Account(this, query, account =>
+            {
+                ApplyAccount(line, account.Code, account);
+                editor.Text = account.Code;
+            }));
     }
 
     private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
