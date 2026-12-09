@@ -977,3 +977,57 @@ users, backup, and license windows administer the program.
 - Branches and cost centers classify movement for reporting.
   Assign them on documents where they apply and use the branch and
   cost-center reports to review each unit separately.
+
+## 44. Scheduled reports and held outbox
+
+- Open **Reports → Scheduled reports**. A schedule names one of the
+  report sources, a period (today, month to date, last 7 or 30 days,
+  year to date, last month), a format (PDF, Excel, or both), and a
+  daily, weekly, or monthly recurrence with its run time.
+- Recipients are stored with the schedule for a future sending
+  phase. In this version nothing is emailed or sent externally:
+  each run generates the file into the **held outbox**, where it
+  waits for preview and approval or rejection with a reason.
+- **Run now** generates immediately. The run log records every
+  attempt, its row count, and any error. While the program runs,
+  due schedules run once; missed occurrences are caught up once,
+  not replayed.
+- Permissions separate viewing schedules, managing them, running
+  them, viewing the outbox, and approving held items.
+
+## 45. Role Center
+
+- Open **Tools → Role Center**. Choose a job profile
+  (administrator, accountant, sales, purchasing, warehouse, or
+  cashier) and save it; the choice is stored per user and company.
+- The cues shown follow the profile and your permissions: for
+  example pending approvals for accountants and held report items
+  for users allowed to view the outbox. Recent documents are listed
+  below the cues, and the scheduled-reports button drills through
+  to the held outbox.
+- The Role Center is its own window; the main window landing is
+  unchanged.
+
+## 46. AI assistant (free, local)
+
+- Open **Tools → AI Assistant (free, local)** and ask in plain
+  language about cash, receivables, payables, sales, purchases,
+  low stock, overdue balances, top customers, or a dashboard
+  analysis. Periods such as today, yesterday, last week, last
+  month, and last year are understood.
+- Answers are computed locally from posted data of the current
+  company; different currencies are never added together.
+  Categorize, reconcile, and draft requests produce proposals
+  only: approval records the decision, and the document itself is
+  created and posted in its own window.
+
+## 47. Appearance, dialogs, and accessibility
+
+- In **Options → Appearance**, choose Light, Dark, System, or
+  High contrast. System follows the Windows app theme, and an
+  active Windows high-contrast theme always wins. The accent color
+  remains the blue-gray default unless you change it.
+- Confirmations use one central dialog: destructive actions name
+  the verb (Delete, Discard, Purge, and so on) and focus the safe
+  Cancel choice, so Enter or Escape never destroys data by
+  accident.

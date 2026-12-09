@@ -316,12 +316,10 @@ public sealed class LicenseWin : BaseWin
 
             if (activation.ServerConfigured)
             {
-                var send = MessageBox.Show(
-                    this, T("License.ActivationRequestAskOnline"), Title,
-                    MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-                if (send == MessageBoxResult.Cancel)
+                var send = DlgSvc.AskYesNoCancel(this, T("License.ActivationRequestAskOnline"), Title);
+                if (send == DlgSvc.Choice.Cancel)
                     return;
-                if (send == MessageBoxResult.Yes)
+                if (send == DlgSvc.Choice.Yes)
                 {
                     var snapshot = await activation.SendRequestOnlineAsync(AppHost.Entitlements, requestedAddOns);
                     ShowInfo();

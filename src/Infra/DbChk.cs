@@ -145,7 +145,9 @@ public static class DbConv
     private static List<string> ValidateLedger(string provider, IReadOnlyDictionary<string, string> applied)
     {
         var issues = new List<string>();
-        var expected = MigrationBundleReader.Load(ResolveMigrationDirectory(provider));
+        var directory = ResolveMigrationDirectory(provider);
+        var expected = MigrationBundleReader.Load(directory);
+        MigrationBundleReader.ValidateManifest(directory, provider, expected);
         var expectedById = expected.ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
 
         foreach (var migration in expected)

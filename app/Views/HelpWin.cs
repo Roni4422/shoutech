@@ -156,7 +156,11 @@ public sealed class HelpWin : BaseWin
             ["MWin"] = "Understanding the main window",
             ["InfoWin"] = "Window index",
             ["DocSearchWin"] = "Reports and search",
-            ["PartySearchWin"] = "Reports and search"
+            ["PartySearchWin"] = "Reports and search",
+            ["RptSchWin"] = "Scheduled reports and held outbox",
+            ["RoleWin"] = "Role Center",
+            ["AiWin"] = "AI assistant (free, local)",
+            ["OptWinTheme"] = "Appearance, dialogs, and accessibility"
         };
 
     public HelpWin()

@@ -131,8 +131,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void OnStandaloneClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (_cart.Count > 0 &&
-            MessageBox.Show(this, Local("StandaloneCloseConfirm", "There is an unfinished sale. Close the POS and return to login?"),
-                Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            !DlgSvc.Confirm(this, Local("StandaloneCloseConfirm", "There is an unfinished sale. Close the POS and return to login?"), Title))
         {
             e.Cancel = true;
             return;
@@ -229,7 +228,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         { _cart.Remove(selected); UpdateTotals(); e.Handled = true; }
         else if (e.Key == Key.Escape && _cart.Count > 0)
         {
-            if (MessageBox.Show(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
             { _cart.Clear(); UpdateTotals(); }
             e.Handled = true;
         }
@@ -1167,9 +1166,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ok.Click += async (_, _) =>
             {
                 if (grid.SelectedItem is not ShouTech.Domain.Entities.PosHeldBill chosen) return;
-                if (_cart.Count > 0 && MessageBox.Show(this,
-                        Local("RecallReplaceCart", "Recalling this bill replaces the current cart. Continue?"),
-                        Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                if (_cart.Count > 0 && !DlgSvc.ConfirmWarning(this, Local("RecallReplaceCart", "Recalling this bill replaces the current cart. Continue?"), Title))
                     return;
                 try
                 {
@@ -1444,7 +1441,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void ClearSale()
     {
         if (_cart.Count == 0) return;
-        if (MessageBox.Show(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
         { _cart.Clear(); UpdateTotals(); SetStatus("Sale cleared."); }
         _scan.Focus();
     }

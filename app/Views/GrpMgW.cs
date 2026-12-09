@@ -301,8 +301,8 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
             MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var confirm = MessageBox.Show(this, T("MasterCards.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+        if (!DlgSvc.ConfirmDestructive(this, T("MasterCards.ConfirmDelete"), Title)) return;
         try
         {
             if (_kind == GroupKind.Party)

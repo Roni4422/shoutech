@@ -72,20 +72,15 @@ internal partial class AccCardPanel : UserControl
 
     private void ShowMsg(string message, string title, MessageBoxImage image)
     {
-        var owner = OwnerWindow;
-        if (owner != null)
-            MessageBox.Show(owner, message, title, MessageBoxButton.OK, image);
-        else
-            MessageBox.Show(message, title, MessageBoxButton.OK, image);
+        if (image == MessageBoxImage.Warning) DlgSvc.Warning(OwnerWindow, message, title);
+        else if (image == MessageBoxImage.Information) DlgSvc.Info(OwnerWindow, message, title);
+        else DlgSvc.Error(OwnerWindow, message, title);
     }
 
     private MessageBoxResult AskMsg(string message, string title, MessageBoxImage image)
-    {
-        var owner = OwnerWindow;
-        return owner != null
-            ? MessageBox.Show(owner, message, title, MessageBoxButton.YesNo, image, MessageBoxResult.No)
-            : MessageBox.Show(message, title, MessageBoxButton.YesNo, image, MessageBoxResult.No);
-    }
+        => DlgSvc.ConfirmWarning(OwnerWindow, message, title)
+            ? MessageBoxResult.Yes
+            : MessageBoxResult.No;
 
     /// <summary>One combo option: canonical stored value + localized display.</summary>
     private sealed class AccOption

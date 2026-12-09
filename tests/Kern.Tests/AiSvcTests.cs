@@ -1,3 +1,4 @@
+using System;
 using ShouTech.App.Services;
 using Xunit;
 
@@ -23,5 +24,36 @@ public sealed class AiSvcTests
     {
         Assert.Equal(250.5m, AiSvc.ParseAmount("invoice for 250.5"));
         Assert.Null(AiSvc.ParseAmount("invoice please"));
+    }
+
+    [Theory]
+    [InlineData("invoice for 1,250.50", 1250.50)]
+    [InlineData("invoice for 1.250,50", 1250.50)]
+    [InlineData("invoice for 1 250,50", 1250.50)]
+    [InlineData("bill from supplier 90 in 2026", 90)]
+    public void ParseAmount_GroupingAndCues(string question, double expected)
+        => Assert.Equal((decimal)expected, AiSvc.ParseAmount(question));
+
+    [Fact]
+    public void ParseAmount_RejectsPercentAndDate()
+    {
+        Assert.Null(AiSvc.ParseAmount("discount 10% please"));
+        Assert.Null(AiSvc.ParseAmount("invoice dated 2026-12-09"));
+    }
+
+    [Theory]
+    [InlineData("create purchase invoice for 90", AiSvc.Intent.DraftBill)]
+    [InlineData("overdue receivables", AiSvc.Intent.Overdue)]
+    [InlineData("top customers sales", AiSvc.Intent.TopCustomers)]
+    public void Parse_Precedence(string question, AiSvc.Intent expected)
+        => Assert.Equal(expected, AiSvc.Parse(question));
+
+    [Fact]
+    public void ParsePeriod_LastMonthAndSubject()
+    {
+        var period = AiSvc.ParsePeriod("sales last month", new DateTime(2026, 12, 9));
+        Assert.Equal(new DateTime(2026, 11, 1), period.From);
+        Assert.Equal(new DateTime(2026, 11, 30), period.To);
+        Assert.Equal("office rent", AiSvc.ExtractSubject("categorize: office rent"));
     }
 }

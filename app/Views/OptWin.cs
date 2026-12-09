@@ -68,6 +68,7 @@ public sealed class OptWin : BaseWin
     private readonly ComboBox _cmbLang = new();
     private readonly TextBox _txtCurrency = new();
     private readonly ComboBox _cmbAccent = new();
+    private readonly ComboBox _cmbTheme = new();
     private readonly TextBox _txtFontSize = new();
     private readonly ComboBox _cmbDateFormat = new();
     private readonly TextBox _txtAutoSave = new();
@@ -289,6 +290,9 @@ public sealed class OptWin : BaseWin
 
         // ---- Appearance ---------------------------------------------
         var appearance = BeginSection("Options.Appearance", "Options.ScopePersonal");
+        AddField(appearance, "Options.Theme", _cmbTheme);
+        foreach (var theme in VisuId.AvailableThemes)
+            _cmbTheme.Items.Add(new ComboBoxItem { Tag = theme });
         AddField(appearance, "Options.Accent", _cmbAccent);
         foreach (var accent in VisuId.AvailableAccents)
             _cmbAccent.Items.Add(new ComboBoxItem { Content = accent.Display, Tag = accent.Key });
@@ -997,7 +1001,7 @@ public sealed class OptWin : BaseWin
                 ShowWarn("Options.FiscalPermissionDenied");
                 return;
             }
-            if (MessageBox.Show(this, T("Options.FiscalConfirmRoll"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmWarning(this, T("Options.FiscalConfirmRoll"), Title))
                 return;
             if (AppHost.Operations is not { } operations)
                 throw new InvalidOperationException(T("Options.FiscalServiceUnavailable"));
@@ -1522,6 +1526,7 @@ public sealed class OptWin : BaseWin
         _pref = UsrPref.Load();
         SelectByTag(_cmbLang, string.IsNullOrWhiteSpace(_pref.Lang) ? "en" : _pref.Lang);
         _txtCurrency.Text = _pref.CurrencyCode;
+        SelectByTag(_cmbTheme, VisuId.NormalizeTheme(_pref.Theme));
         SelectByTag(_cmbAccent,
             string.IsNullOrWhiteSpace(_pref.AccentColor) ? "slate" : _pref.AccentColor.ToLowerInvariant());
         SelectByTag(_cmbFontFamily, _pref.FontFamily ?? string.Empty);
@@ -1741,12 +1746,14 @@ public sealed class OptWin : BaseWin
 
         var oldLang = _pref.Lang;
         var oldAccent = _pref.AccentColor;
+        var oldTheme = _pref.Theme;
 
         _pref.Lang = SelectedTag(_cmbLang);
         _pref.LangSet = true;
         _pref.CurrencyCode = string.IsNullOrWhiteSpace(_txtCurrency.Text)
             ? _pref.CurrencyCode : _txtCurrency.Text.Trim().ToUpperInvariant();
         _pref.AccentColor = SelectedTag(_cmbAccent);
+        _pref.Theme = VisuId.NormalizeTheme(SelectedTag(_cmbTheme));
         _pref.FontFamily = SelectedTag(_cmbFontFamily);
         _pref.FontSizes ??= new UiFontSizes();
         if (_activeFontScope == UiFontScope.Application)
@@ -1822,6 +1829,8 @@ public sealed class OptWin : BaseWin
         // Live-apply the settings with established shell appliers.
         if (!string.Equals(oldAccent, _pref.AccentColor, StringComparison.OrdinalIgnoreCase))
             AppHost.Visual.SetAccent(_pref.AccentColor);
+        if (!string.Equals(oldTheme, _pref.Theme, StringComparison.OrdinalIgnoreCase))
+            AppHost.Visual.SetTheme(_pref.Theme);
         if (!string.Equals(oldLang, _pref.Lang, StringComparison.OrdinalIgnoreCase))
             // The ONE central language switch: sets the app language
             // code, culture, string catalog, and re-mirrors every open
@@ -1850,8 +1859,7 @@ public sealed class OptWin : BaseWin
 
     private void ResetLayouts(WinPref.ResetKind kind)
     {
-        if (MessageBox.Show(this, T("Options.ResetConfirm"), Title,
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!DlgSvc.ConfirmDestructive(this, T("Options.ResetConfirm"), Title, "Common.Reset", "Reset"))
             return;
         var company = AppState.CurrentCompanyCode ?? "no-company";
         var user = AppState.CurrentUser?.Username ?? "anonymous";
@@ -1884,6 +1892,8 @@ public sealed class OptWin : BaseWin
         foreach (var (label, key, scopeKey) in _sectionLabels)
             label.Text = $"{T(key)}  ·  {T(scopeKey)}";
         _fontDefaultItem.Content = T("Options.FontThemeDefault");
+        foreach (var item in _cmbTheme.Items.OfType<ComboBoxItem>())
+            item.Content = T("Options.Theme." + item.Tag);
         foreach (var item in _cmbFontScope.Items.OfType<ComboBoxItem>())
             item.Content = T("Options.FontScope." + item.Tag);
         _fontPreviewHead.Text = T("Options.FontPreviewText");

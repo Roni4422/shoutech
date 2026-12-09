@@ -187,9 +187,8 @@ public sealed class SupplierQuotationCompareWin : BaseWin
             MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var confirm = MessageBox.Show(this, T("DocSearch.ConfirmLost"), Title,
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+        if (!DlgSvc.ConfirmDestructive(this, T("DocSearch.ConfirmLost"), Title)) return;
 
         try
         {
@@ -216,10 +215,8 @@ public sealed class SupplierQuotationCompareWin : BaseWin
             MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var confirm = MessageBox.Show(this,
-            Tf("Purchasing.SupplierQuotationComparison.ConfirmAward", selected.SupplierName, selected.DocNo),
-            Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+        if (!DlgSvc.Confirm(this, Tf("Purchasing.SupplierQuotationComparison.ConfirmAward", selected.SupplierName, selected.DocNo), Title)) return;
 
         try
         {

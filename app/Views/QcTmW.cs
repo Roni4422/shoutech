@@ -383,7 +383,7 @@ public sealed class QcTemplateWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Quality.ParamEdit))
                 throw new InvalidOperationException(T("Quality.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteParameterAsync(CurrentCompanyCode, id, CurrentUserId);
             _selectedParamId = null;
@@ -502,7 +502,7 @@ public sealed class QcTemplateWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Quality.TemplateEdit))
                 throw new InvalidOperationException(T("Quality.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteTemplateAsync(CurrentCompanyCode, id, CurrentUserId);
             _selectedTemplateId = null;

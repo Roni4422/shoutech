@@ -616,7 +616,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 throw new InvalidOperationException(T("Common.SelectRecord"));
             if (!AppHost.Permissions.Has(PermCat.Customers.Delete))
                 throw new InvalidOperationException(T("MasterCards.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeletePartyAsync(CurrentCompanyCode, _loadedId.Value, PartyKind, _loadedCode, CurrentUserId);
             MessageBox.Show(this, T("CustCard.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);

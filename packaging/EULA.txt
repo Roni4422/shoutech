@@ -1,0 +1,187 @@
+ShouTech ERP — End-User License Agreement
+
+TEMPLATE FOR LAWYER REVIEW: bracketed items must be completed and
+the final text approved by the owner's lawyer before customer sale.
+The installer build refuses a customer package while brackets remain.
+
+This End-User License Agreement ("Agreement") is a legal agreement
+between you (the "Licensee", the customer named in the License
+Certificate) and [VENDOR LEGAL NAME] ("Licensor") for the ShouTech
+ERP software product (the "Software"), including its modules,
+documentation, help content and design files.
+
+By installing, copying, activating or using the Software, the
+Licensee agrees to be bound by this Agreement.
+
+1. License grant
+Subject to payment of the license fees and the terms of this
+Agreement, the Licensor grants the Licensee a non-exclusive,
+non-transferable license to install and use the Software for its
+internal business operations, limited to the modules, seats or
+terminals, companies, and license term stated in the License
+Certificate.
+
+2. License Certificate and activation
+Each license is issued with a License Certificate recording the
+customer name, licensed modules, seats, term and license identifier.
+The license is bound to the Licensee's installation by the
+activation mechanism described in the product documentation. Use
+beyond the certified modules, seats, companies, or term is not
+licensed. A trial, where offered by the Software, is limited to the
+period or journal-voucher count stated by the Software.
+
+3. Ownership
+The Software is licensed, not sold. The Licensor and its licensors
+retain all right, title and interest in and to the Software,
+including intellectual-property rights. The Licensee's data — its
+companies, documents and records created with the Software —
+belongs to the Licensee.
+
+4. Restrictions
+The Licensee shall not: (a) rent, lease, sublicense, redistribute or
+provide the Software to third parties as a service, except as
+expressly permitted in the License Certificate; (b) reverse-engineer,
+decompile or disassemble the Software, except to the extent such a
+restriction is prohibited by applicable law; (c) circumvent or
+disable license-activation, module-entitlement, trial, or integrity
+mechanisms; or (d) remove or alter copyright, trademark or ownership
+notices in the Software, its outputs or its documentation.
+
+5. Copies and backup
+The Licensee may make copies of the Software solely for backup and
+archival purposes and may copy its databases for backup under the
+product's own backup facilities. Backup copies remain subject to
+this Agreement.
+
+6. Updates and support
+Updates, upgrades and support are provided only under a current
+support arrangement, on the terms offered at the time. The Licensor
+may require installation of updates that affect licensing or
+security mechanisms.
+
+7. Online check-in, telemetry and backup copies
+When the Licensee's machine is online and the vendor receiving
+service is available, the Software may send the Licensor general
+program, device, license and company identification information for
+license-compliance comparison, together with a daily backup copy,
+retaining no more than three copies on the vendor server. This is a
+condition of the license. The Software remains usable offline under
+its local signed license; absence of a connection does not by itself
+revoke a valid local license. The Licensor shall handle information
+received under this section as described in [PRIVACY NOTICE /
+DATA-HANDLING TERMS TO BE APPROVED].
+
+8. Limited warranty
+The Licensor warrants that the Software will substantially conform
+to its documentation for [90] days from delivery. Except as stated
+here, and to the maximum extent permitted by law, the Software is
+provided "as is" without other warranties, express or implied,
+including merchantability or fitness for a particular purpose.
+
+9. Limitation of liability
+To the maximum extent permitted by law, the Licensor's total
+liability under this Agreement is limited to the license fees paid
+for the Software in the [12] months preceding the claim. The
+Licensor is not liable for indirect, incidental or consequential
+damages, including lost profits or lost data, except where such an
+exclusion is prohibited by law.
+
+10. Term and termination
+This Agreement is effective from installation until the end of the
+license term in the License Certificate (perpetual licenses: until
+terminated). It terminates automatically if the Licensee breaches
+Sections 1, 2 or 4. On termination the Licensee must stop using and
+uninstall the Software. The Licensee's data remains the Licensee's
+property, and read or export access to that data is governed by the
+licensing policy in force.
+
+11. Governing law
+This Agreement is governed by the laws of [JURISDICTION], and
+disputes are subject to the courts of [JURISDICTION], unless
+applicable law requires otherwise.
+
+12. Entire agreement
+This Agreement, together with the License Certificate, is the entire
+agreement for the Software and supersedes prior understandings
+about it. [GOVERNING LANGUAGE IN CASE OF CONFLICT — LAWYER TO
+CONFIRM.]
+
+----------------------------------------------------------------
+
+اتفاقية ترخيص المستخدم النهائي — ShouTech ERP
+
+قالب لمراجعة المحامي: يجب استكمال البنود بين القوسين واعتماد النص
+النهائي من محامي المالك قبل البيع للعملاء. يرفض بناء المثبّت إنشاء
+حزمة عميل ما دامت الأقواس موجودة.
+
+هذه الاتفاقية اتفاق قانوني بين المرخَّص له، وهو العميل المسمّى في
+شهادة الترخيص، و[الاسم القانوني للبائع] بشأن برنامج ShouTech ERP،
+بما فيه وحداته ووثائقه ومحتوى المساعدة وملفات التصميم. بتثبيت
+البرنامج أو نسخه أو تفعيله أو استخدامه يوافق المرخَّص له على بنود
+هذه الاتفاقية.
+
+1. منح الترخيص: يمنح المرخِّص المرخَّص له، مقابل سداد رسوم الترخيص
+والالتزام بهذه الاتفاقية، ترخيصاً غير حصري وغير قابل للتحويل
+لتثبيت البرنامج واستخدامه في أعماله الداخلية، ضمن الوحدات والمقاعد
+أو الأجهزة والشركات والمدة المحددة في شهادة الترخيص.
+
+2. شهادة الترخيص والتفعيل: تصدر لكل ترخيص شهادة تتضمن اسم العميل
+والوحدات المرخصة والمقاعد والمدة ورقم الترخيص. يرتبط الترخيص
+بتثبيت المرخَّص له بآلية التفعيل الموضحة في وثائق البرنامج، ولا يجوز
+الاستخدام بما يتجاوز الوحدات أو المقاعد أو الشركات أو المدة
+المعتمدة. وتقتصر الفترة التجريبية، حيث يعرضها البرنامج، على المدة
+أو عدد قيود اليومية الذي يبينه البرنامج.
+
+3. الملكية: البرنامج مرخَّص وليس مباعاً، وتبقى جميع حقوقه وحقوق
+الملكية الفكرية للمرخِّص ومرخِّصيه. أما بيانات المرخَّص له وشركاته
+ومستنداته وسجلاته المنشأة بالبرنامج فهي ملك للمرخَّص له.
+
+4. القيود: يحظر على المرخَّص له تأجير البرنامج أو ترخيصه من الباطن
+أو إعادة توزيعه أو تقديمه للغير كخدمة إلا بما تسمح به شهادة
+الترخيص صراحة؛ كما يحظر عكس هندسته أو فك تجميعه إلا بالقدر الذي
+يحظر فيه القانون المعمول به هذا القيد؛ ويحظر تجاوز أو تعطيل آليات
+التفعيل أو استحقاق الوحدات أو الفترة التجريبية أو السلامة؛ ويحظر
+إزالة أو تعديل إشعارات حقوق النشر أو العلامات أو الملكية.
+
+5. النسخ والنسخ الاحتياطي: يجوز عمل نسخ من البرنامج لأغراض النسخ
+الاحتياطي والأرشفة فقط، ونسخ قواعد البيانات احتياطياً بوسائل
+البرنامج نفسه، وتبقى النسخ خاضعة لهذه الاتفاقية.
+
+6. التحديثات والدعم: لا تقدم التحديثات أو الترقيات أو الدعم إلا
+ضمن ترتيب دعم سارٍ وبالشروط المعروضة وقتها. ويجوز للمرخِّص اشتراط
+تثبيت تحديثات تمس آليات الترخيص أو الأمان.
+
+7. الاتصال والقياس والنسخ الاحتياطية: عندما يكون جهاز المرخَّص له
+متصلاً بالإنترنت وتكون خدمة الاستقبال لدى البائع متاحة، يجوز
+للبرنامج إرسال معلومات عامة عن البرنامج والجهاز والترخيص وتعريف
+الشركة إلى المرخِّص لمقارنة الالتزام بالترخيص، مع نسخة احتياطية
+يومية، على ألا يحتفظ خادم البائع بأكثر من ثلاث نسخ. وهذا شرط من
+شروط الترخيص. يبقى البرنامج قابلاً للاستخدام دون اتصال بموجب
+ترخيصه المحلي الموقّع، ولا يؤدي غياب الاتصال وحده إلى إلغاء ترخيص
+محلي صحيح. يعالج المرخِّص المعلومات المستلمة وفق [إشعار الخصوصية /
+شروط معالجة البيانات المطلوب اعتمادها].
+
+8. الضمان المحدود: يضمن المرخِّص مطابقة البرنامج جوهرياً لوثائقه
+لمدة [90] يوماً من التسليم. وفيما عدا ذلك، وبالحد الأقصى الذي
+يسمح به القانون، يقدم البرنامج «كما هو» دون ضمانات أخرى صريحة أو
+ضمنية.
+
+9. حدود المسؤولية: بالحد الأقصى الذي يسمح به القانون، تقتصر
+مسؤولية المرخِّص الإجمالية بموجب هذه الاتفاقية على رسوم الترخيص
+المدفوعة عن البرنامج خلال [12] شهراً السابقة للمطالبة، ولا يكون
+مسؤولاً عن الأضرار غير المباشرة أو العرضية أو التبعية، بما فيها
+فقدان الأرباح أو البيانات، إلا حيث يحظر القانون هذا الاستبعاد.
+
+10. المدة والإنهاء: تسري هذه الاتفاقية من التثبيت حتى نهاية مدة
+الترخيص في شهادة الترخيص، أو حتى الإنهاء في التراخيص الدائمة.
+وتنتهي تلقائياً عند إخلال المرخَّص له بالبنود 1 أو 2 أو 4، وعندها
+يجب إيقاف استخدام البرنامج وإلغاء تثبيته. وتبقى بيانات المرخَّص له
+ملكاً له، ويخضع حق قراءتها أو تصديرها لسياسة الترخيص السارية.
+
+11. القانون الحاكم: تخضع هذه الاتفاقية لقوانين [الاختصاص القضائي]
+وتختص محاكم [الاختصاص القضائي] بالنزاعات، ما لم يقتض القانون
+المعمول به خلاف ذلك.
+
+12. الاتفاق الكامل: تشكل هذه الاتفاقية مع شهادة الترخيص الاتفاق
+الكامل بشأن البرنامج وتحل محل التفاهمات السابقة بشأنه. [اللغة
+الحاكمة عند التعارض — يحددها المحامي.]

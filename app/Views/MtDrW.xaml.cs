@@ -1208,14 +1208,8 @@ private void DeleteCategory_Click(object sender, RoutedEventArgs e)
     if (!RequirePermission(PermCat.Inventory.CategoryDelete))
         return;
 
-    var confirm = MessageBox.Show(
-        this,
-        Tf("CatWin.DeleteConfirm", "Delete item {0} - {1}?", _currentCategory.Code, DisplayGroupName(_currentCategory)),
-        T("CatWin.DeleteConfirmTitle", "Confirm Delete"),
-        MessageBoxButton.YesNo,
-        MessageBoxImage.Question,
-        MessageBoxResult.No);
-    if (confirm != MessageBoxResult.Yes)
+    
+        if (!DlgSvc.ConfirmDestructive(this, Tf("CatWin.DeleteConfirm", "Delete item {0} - {1}?", _currentCategory.Code, DisplayGroupName(_currentCategory)), T("CatWin.DeleteConfirmTitle", "Confirm Delete")))
         return;
 
     try
@@ -1234,13 +1228,7 @@ private void DeleteCategory_Click(object sender, RoutedEventArgs e)
 
 private bool PromptDiscardCategory()
 {
-    return MessageBox.Show(
-        this,
-        T("Inventory.MaterialTreeTexts.DiscardChanges", "Discard unsaved changes?"),
-        Title,
-        MessageBoxButton.YesNo,
-        MessageBoxImage.Warning,
-        MessageBoxResult.No) == MessageBoxResult.Yes;
+    return DlgSvc.ConfirmDestructive(this, T("Inventory.MaterialTreeTexts.DiscardChanges", "Discard unsaved changes?"), Title);
 }
 
 private string? ParentCodeForNewCategory()
@@ -1382,13 +1370,7 @@ private void DeleteMaterial_Click(object sender, RoutedEventArgs e)
     if (!RequirePermission(PermCat.Inventory.ItemDelete))
         return;
 
-    if (MessageBox.Show(
-            this,
-            T("MatCard.ConfirmDelete", "Delete or disable the material?") + "\n" + item.Code + " — " + item.DisplayName,
-            Title,
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question,
-            MessageBoxResult.No) != MessageBoxResult.Yes)
+    if (!DlgSvc.ConfirmDestructive(this, T("MatCard.ConfirmDelete", "Delete or disable the material?") + "\n" + item.Code + " — " + item.DisplayName, Title))
     {
         return;
     }

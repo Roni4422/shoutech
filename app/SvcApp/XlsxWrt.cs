@@ -40,8 +40,19 @@ public static class XlsxWrt
             Directory.CreateDirectory(dir);
 
         var tmp = path + ".tmp";
-        using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
-        using (var zip = new ZipArchive(fs, ZipArchiveMode.Create))
+        File.WriteAllBytes(tmp, WriteBytes(sheetName, cols, rows, rtl, hiddenHeader));
+        File.Move(tmp, path, overwrite: true);
+    }
+
+    public static byte[] WriteBytes(
+        string sheetName,
+        IReadOnlyList<Col> cols,
+        IReadOnlyList<IReadOnlyList<object?>> rows,
+        bool rtl,
+        string? hiddenHeader = null)
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
             AddEntry(zip, "[Content_Types].xml", ContentTypes());
             AddEntry(zip, "_rels/.rels", RootRels());
@@ -51,7 +62,7 @@ public static class XlsxWrt
             AddEntry(zip, "docProps/core.xml", CoreProps());
             AddEntry(zip, "xl/worksheets/sheet1.xml", Sheet(cols, rows, rtl, hiddenHeader));
         }
-        File.Move(tmp, path, overwrite: true);
+        return stream.ToArray();
     }
 
     // ------------------------------------------------------------------

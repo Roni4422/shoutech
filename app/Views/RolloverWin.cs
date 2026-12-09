@@ -149,7 +149,7 @@ public sealed class RolloverWin : BaseWin
                 throw new InvalidOperationException(T("Rollover.SelectYear"));
             if (row.IsClosed)
                 throw new InvalidOperationException(T("Rollover.AlreadyClosed"));
-            if (MessageBox.Show(this, T("Rollover.ConfirmClose"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Rollover.ConfirmClose"), Title))
                 return;
             await _service.CloseFiscalYearAsync(CurrentCompanyCode, row.Id, CurrentUserId);
             MessageBox.Show(this, T("Rollover.ClosedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);

@@ -418,13 +418,9 @@ namespace ShouTech.App.ViewModels
                     return true;
 
                 case "Exit.ExitAndShutdown":
-                    var result = MessageBox.Show(
+                    if (DlgSvc.ConfirmWarning(null,
                         Loc.Get("Messages.ConfirmExit"),
-                        Loc.Get("Buttons.OK"),
-                        MessageBoxButton.YesNo,
-                        MessageBoxImage.Question);
-
-                    if (result == MessageBoxResult.Yes)
+                        Loc.Get("Buttons.OK")))
                     {
                         // Already confirmed by the prompt above —
                         // shut the app down directly, never re-prompt

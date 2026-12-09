@@ -585,15 +585,10 @@ namespace ShouTech.App.Views
 
             if (shell != null)
             {
-                var answer = MessageBox.Show(
+                if (!DlgSvc.ConfirmWarning(this,
                     Loc.Get("CompanySelection.SwitchConfirm",
                         "The current company session will be ended and all open company windows and operations will be closed. A new login will then be required for the selected company. The main window will remain open but disabled until sign-in succeeds. Do you want to continue?"),
-                    Loc.Get("CompanySelection.SwitchTitle", "Switch Company"),
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning,
-                    MessageBoxResult.No);
-
-                if (answer != MessageBoxResult.Yes)
+                    Loc.Get("CompanySelection.SwitchTitle", "Switch Company")))
                     return;
             }
 

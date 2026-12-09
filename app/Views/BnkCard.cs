@@ -225,7 +225,7 @@ public sealed class BnkCard : BaseWin
                 throw new InvalidOperationException(T("Common.SelectRecord"));
             if (!AppHost.Permissions.Has(PermCat.Banking.BankManage))
                 throw new InvalidOperationException(T("MasterCards.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteBankAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
             MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);

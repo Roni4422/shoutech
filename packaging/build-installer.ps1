@@ -21,6 +21,13 @@ param(
     [string]$Version,
     [switch]$FrameworkDependent,
     [switch]$Sign,
+    # Internal test builds only. A customer/sale build must use the
+    # lawyer-approved EULA with every bracketed item completed.
+    [switch]$AllowTemplateEula,
+    # StDevId stays out of customer packages until the receiving
+    # server, enrollment, privacy notice, and key-rotation procedure
+    # are deployed and verified (docs/STDEVID.md release gate).
+    [switch]$IncludeDeviceIdentity,
     # Official PostgreSQL Windows x64 binaries zip (EDB portable build),
     # e.g. postgresql-17.x-windows-x64-binaries.zip. Staged minimally
     # into the publish folder as pgsql\ so the installer bundles the
@@ -46,11 +53,40 @@ dotnet publish 'ShouTech.ERP.csproj' -c Release -r win-x64 `
     --self-contained $selfContained -o $publishDir
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 
-# Publish the small per-user device identity agent beside the ERP.
-dotnet publish 'tools/StDevId/StDevId.csproj' -c Release -r win-x64 `
-    --self-contained $selfContained -o $publishDir
-if ($LASTEXITCODE -ne 0) { throw 'StDevId publish failed.' }
-if (-not (Test-Path (Join-Path $publishDir 'StDevId.exe'))) { throw 'StDevId.exe missing from publish output.' }
+if ($IncludeDeviceIdentity) {
+    Write-Warning 'Including StDevId by explicit request. Do not ship this package to customers until the receiving server release gate in docs/STDEVID.md is closed.'
+    dotnet publish 'tools/StDevId/StDevId.csproj' -c Release -r win-x64 `
+        --self-contained $selfContained -o $publishDir
+    if ($LASTEXITCODE -ne 0) { throw 'StDevId publish failed.' }
+    if (-not (Test-Path (Join-Path $publishDir 'StDevId.exe'))) { throw 'StDevId.exe missing from publish output.' }
+} else {
+    foreach ($agentFile in @('StDevId.exe', 'StDevId.dll', 'StDevId.deps.json', 'StDevId.runtimeconfig.json')) {
+        $agentPath = Join-Path $publishDir $agentFile
+        if (Test-Path $agentPath) { Remove-Item $agentPath -Force }
+    }
+    if (Get-ChildItem $publishDir -Recurse -File -Filter 'StDevId*' -ErrorAction SilentlyContinue) {
+        throw 'StDevId files found in the customer publish output. The device identity agent is disabled until its receiving server exists.'
+    }
+    Write-Host 'StDevId excluded from the customer package (receiving server not deployed).'
+}
+
+# The installer must show the EULA, and a sale build must not ship
+# the bracketed drafting template as if it were final legal text.
+$eulaPath = Join-Path $PSScriptRoot 'EULA.txt'
+if (-not (Test-Path $eulaPath)) { throw 'packaging/EULA.txt is missing; the installer license page cannot be built.' }
+$eulaText = Get-Content $eulaPath -Raw
+if ($eulaText -match '\[[^\]]+\]') {
+    if (-not $AllowTemplateEula) {
+        throw 'packaging/EULA.txt still contains bracketed template items. Complete the lawyer-approved vendor/jurisdiction/commercial text before a customer build, or pass -AllowTemplateEula for an internal test build only.'
+    }
+    Write-Warning 'Building with the template EULA (-AllowTemplateEula). Internal test only; not for sale or customer delivery.'
+}
+Copy-Item $eulaPath (Join-Path $publishDir 'EULA.txt') -Force
+foreach ($required in @('dba\mig\checksums.json', 'dba\mig\sqlite\sys.sql', 'dba\mig\postgresql\sys.sql')) {
+    if (-not (Test-Path (Join-Path $publishDir $required))) {
+        throw "Required migration package file missing from publish output: $required"
+    }
+}
 
 # The dev/ folder (license creator + developer license) is deleted
 # before publishing and must never reach a customer build. Fail
@@ -121,9 +157,11 @@ if ($Sign) {
     & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
         /sha1 $thumbprint (Join-Path $publishDir 'ShouTech.ERP.exe')
     if ($LASTEXITCODE -ne 0) { throw 'Signing the application exe failed.' }
-    & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
-        /sha1 $thumbprint (Join-Path $publishDir 'StDevId.exe')
-    if ($LASTEXITCODE -ne 0) { throw 'Signing StDevId.exe failed.' }
+    if ($IncludeDeviceIdentity) {
+        & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
+            /sha1 $thumbprint (Join-Path $publishDir 'StDevId.exe')
+        if ($LASTEXITCODE -ne 0) { throw 'Signing StDevId.exe failed.' }
+    }
 }
 
 $isccCandidates = @(
@@ -135,6 +173,7 @@ $iscc = $isccCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Objec
 if (-not $iscc) { throw 'Inno Setup 6 (ISCC.exe) not found. Install it from https://jrsoftware.org/isinfo.php' }
 
 $isccArgs = @("/DMyAppVersion=$Version")
+if ($IncludeDeviceIdentity) { $isccArgs += '/DIncludeDeviceIdentity' }
 if ($Sign) {
     $isccArgs += '/DSignSetup'
     $isccArgs += "/Sshoutechsign=$signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /sha1 $env:SHOUTECH_SIGN_CERT_THUMBPRINT `$f"

@@ -405,8 +405,7 @@ public sealed class PermTplWin : BaseWin
     {
         if (_editingId == 0 || _editingSystem)
             return;
-        if (MessageBox.Show(this, L("PermTpl.ConfirmDelete", "Delete this template? Its user assignments are removed and it stops applying immediately."),
-                Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (!DlgSvc.ConfirmDestructive(this, L("PermTpl.ConfirmDelete", "Delete this template? Its user assignments are removed and it stops applying immediately."), Title))
             return;
         try
         {

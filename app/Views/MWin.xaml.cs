@@ -68,6 +68,7 @@ namespace ShouTech.App.Views
                             CollapseRibbonCaptionRow();
                         }));
                 Loaded += (_, _) => ApplyShellBehaviorPreferences();
+                Loaded += (_, _) => RptSch.StartLoop();
                 if (RibbonControl != null)
                 {
                     RibbonControl.Loaded += (_, _) => CollapseRibbonCaptionRow();
@@ -1413,10 +1414,8 @@ namespace ShouTech.App.Views
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
             if (UsrPref.Load().ConfirmOnExit
-                && MessageBox.Show(this,
-                    (WpfApp.Current as App)?.Localization?.GetString("Options.ConfirmExitPrompt")
-                        ?? "Options.ConfirmExitPrompt",
-                    Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                && !DlgSvc.Confirm(this, (WpfApp.Current as App)?.Localization?.GetString("Options.ConfirmExitPrompt")
+                        ?? "Options.ConfirmExitPrompt", Title))
             {
                 e.Cancel = true;
                 return;

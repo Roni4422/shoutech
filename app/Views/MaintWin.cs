@@ -287,10 +287,8 @@ public sealed class MaintenanceWin : BaseWin
     {
         if (_service is null || _preview is null)
             return;
-        var confirm = MessageBox.Show(this,
-            Tf("Maintenance.RecalcPostConfirm", _preview.Adjustments.Count, F2Ui.Fmt(_preview.TotalDelta)),
-            Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes)
+        
+            if (!DlgSvc.Confirm(this, Tf("Maintenance.RecalcPostConfirm", _preview.Adjustments.Count, F2Ui.Fmt(_preview.TotalDelta)), Title))
             return;
         try
         {

@@ -551,10 +551,17 @@ public abstract class BaseWin : Window
             if (!string.IsNullOrWhiteSpace(info.Hint))
                 body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
             body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
-            MessageBox.Show(this, body, T("Common.Error"), MessageBoxButton.OK, image);
+            ShowByImage(body, T("Common.Error"), image);
             return;
         }
-        MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, image);
+        ShowByImage(ex.Message, Title, image);
+    }
+
+    private void ShowByImage(string message, string title, MessageBoxImage image)
+    {
+        if (image == MessageBoxImage.Warning) DlgSvc.Warning(this, message, title);
+        else if (image == MessageBoxImage.Information) DlgSvc.Info(this, message, title);
+        else DlgSvc.Error(this, message, title);
     }
 
     /// <summary>Localized caption of the active company (empty before login).</summary>
@@ -1860,18 +1867,15 @@ public abstract class BaseWin : Window
 
     /// <summary>Shows a localized information message box owned by this window.</summary>
     protected void ShowInfo(string messageKey)
-        => MessageBox.Show(this, T(messageKey), T("Common.Info"),
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        => DlgSvc.Info(this, T(messageKey), T("Common.Info"));
 
     /// <summary>Shows a localized warning message box owned by this window.</summary>
     protected void ShowWarn(string messageKey)
-        => MessageBox.Show(this, T(messageKey), T("Common.Warning"),
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        => DlgSvc.Warning(this, T(messageKey), T("Common.Warning"));
 
     /// <summary>Shows a localized error message box owned by this window.</summary>
     protected void ShowError(string messageKey)
-        => MessageBox.Show(this, T(messageKey), T("Common.Error"),
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        => DlgSvc.Error(this, T(messageKey), T("Common.Error"));
 
     /// <summary>Asks a localized yes/no question; returns true on Yes.</summary>
     protected bool AskConfirm(string messageKey)
@@ -1882,8 +1886,9 @@ public abstract class BaseWin : Window
         if (!UsrPref.Load().ConfirmOnDelete
             && messageKey.Contains("Delete", StringComparison.OrdinalIgnoreCase))
             return true;
-        return MessageBox.Show(this, T(messageKey), T("Common.Confirm"),
-            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        return messageKey.Contains("Delete", StringComparison.OrdinalIgnoreCase)
+            ? DlgSvc.ConfirmDestructive(this, T(messageKey), T("Common.Confirm"))
+            : DlgSvc.Confirm(this, T(messageKey), T("Common.Confirm"));
     }
 
     /// <summary>Unsaved-input flag for the Options -> Warnings
@@ -1894,8 +1899,8 @@ public abstract class BaseWin : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         if (WarnDirty && UsrPref.Load().ToWarnSettings().ConfirmCancel
-            && MessageBox.Show(this, T("Warn.ConfirmCancel"), T("Common.Confirm"),
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            && !DlgSvc.ConfirmDestructive(this, T("Warn.ConfirmCancel"), T("Common.Confirm"),
+                "Common.Discard", "Discard"))
         {
             e.Cancel = true;
             return;
@@ -1911,10 +1916,9 @@ public abstract class BaseWin : Window
         var settings = UsrPref.Load().ToWarnSettings();
         if (!ShouTech.Domain.WarnEval.ShouldConfirmSave(settings, isEdit))
             return true;
-        return MessageBox.Show(this,
+        return DlgSvc.Confirm(this,
             T(isEdit ? "Warn.ConfirmEdit" : "Warn.ConfirmSave"),
-            T("Common.Confirm"),
-            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            T("Common.Confirm"));
     }
 
     /// <summary>Shows evaluated warnings (WarnEval hits) as one
@@ -1926,10 +1930,7 @@ public abstract class BaseWin : Window
         if (hits.Count == 0) return true;
         var body = string.Join(Environment.NewLine,
             hits.Select(h => "• " + Tf(h.Kind, h.Args)));
-        return MessageBox.Show(this,
-            body + Environment.NewLine + Environment.NewLine + T("Warn.ContinueAnyway"),
-            T("Common.Warning"),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        return DlgSvc.ConfirmWarning(this, body + Environment.NewLine + Environment.NewLine + T("Warn.ContinueAnyway"), T("Common.Warning"));
     }
 
     /// <summary>Shows hard requirement hits (company file
@@ -1939,8 +1940,7 @@ public abstract class BaseWin : Window
         if (hits.Count == 0) return;
         var body = string.Join(Environment.NewLine,
             hits.Select(h => "• " + Tf(h.Kind, h.Args)));
-        MessageBox.Show(this, body, T("Common.Warning"),
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, body, T("Common.Warning"));
     }
 
     /// <summary>

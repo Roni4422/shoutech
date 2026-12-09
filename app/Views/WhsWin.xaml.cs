@@ -198,20 +198,15 @@ namespace ShouTech.App.Views
         {
             if (!_dirty) return;
 
-            var result = MessageBox.Show(
-                this,
-                T("WhsWin.UnsavedChanges"),
-                T("Common.Confirm"),
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Question);
+            var result = DlgSvc.AskYesNoCancel(this, T("WhsWin.UnsavedChanges"), T("Common.Confirm"));
 
-            if (result == MessageBoxResult.Cancel)
+            if (result == DlgSvc.Choice.Cancel)
             {
                 e.Cancel = true;
                 return;
             }
 
-            if (result == MessageBoxResult.Yes)
+            if (result == DlgSvc.Choice.Yes)
             {
                 if (!ValidateInput()) { e.Cancel = true; return; }
                 try
@@ -861,11 +856,8 @@ namespace ShouTech.App.Views
                 _current.Code,
                 _current.Name ?? "");
 
-            var result = MessageBox.Show(
-                this, msg, T("WhsWin.DeleteConfirmTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-            if (result != MessageBoxResult.Yes) return;
+            
+                if (!DlgSvc.ConfirmDestructive(this, msg, T("WhsWin.DeleteConfirmTitle"))) return;
 
             _isBusy = true;
             try
@@ -1231,13 +1223,8 @@ namespace ShouTech.App.Views
                             !TryDecimal(x.CountedQtyText, out var counted) || counted != x.CurrentQty ||
                             !TryDecimal(x.UnitCostText, out var cost) || cost != x.StartingCost))
                     {
-                        var answer = MessageBox.Show(
-                            dialog,
-                            T("Inventory.StockCountSwitchPrompt"),
-                            T("Common.Warning"),
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Warning);
-                        if (answer != MessageBoxResult.Yes)
+                        
+                    if (!DlgSvc.ConfirmWarning(dialog, T("Inventory.StockCountSwitchPrompt"), T("Common.Warning")))
                         {
                             changingWarehouse = true;
                             picker.SelectedValue = priorWarehouseId;

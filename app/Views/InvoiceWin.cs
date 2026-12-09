@@ -2005,15 +2005,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_doc.Status != InvDocStatus.Draft || _grid.SelectedItem is not LineVm selected)
             return;
 
-        var scope = MessageBox.Show(
-            this,
-            Tf("Invoice.ApplyPriceScope", "Apply this price to all invoice lines? Choose No to apply it only to the selected line."),
-            priceLabel,
-            MessageBoxButton.YesNoCancel,
-            MessageBoxImage.Question);
-        if (scope == MessageBoxResult.Cancel) return;
+        var scope = DlgSvc.AskYesNoCancel(this, Tf("Invoice.ApplyPriceScope", "Apply this price to all invoice lines? Choose No to apply it only to the selected line."), priceLabel);
+        if (scope == DlgSvc.Choice.Cancel) return;
 
-        var targets = scope == MessageBoxResult.Yes
+        var targets = scope == DlgSvc.Choice.Yes
             ? _lines.ToList()
             : new List<LineVm> { selected };
         var updated = 0;
@@ -3432,9 +3427,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             if (_doc.DocId <= 0 || _doc.Status == InvDocStatus.Draft)
             {
-                var answer = MessageBox.Show(this, T("RecordNavigation.DiscardChanges"),
-                    T("RecordNavigation.Title"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
-                if (answer != MessageBoxResult.Yes) return;
+                
+            if (!DlgSvc.ConfirmDestructive(this, T("RecordNavigation.DiscardChanges"), T("RecordNavigation.Title"), "Common.Discard", "Discard")) return;
             }
 
             var targetId = InvRepo.FindAdjacentDocumentId(_doc.DocId, _doc.Kind, offset);
@@ -3802,8 +3796,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             // user holds SALES.CREDIT.OVERRIDE — offer the audited override
             // instead of a dead-end ACC-5006 block. PartyCreditGuard
             // records actor + amounts in credit_overrides on the retry.
-            if (MessageBox.Show(this, $"{ex.Message}\n\n{T("OrderDoc.CreditOverrideConfirm")}", Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmWarning(this, $"{ex.Message}\n\n{T("OrderDoc.CreditOverrideConfirm")}", Title))
                 return;
             TryPost(new ShouTech.Domain.Entities.CreditOverrideContext(CurrentUserId, null, null));
         }

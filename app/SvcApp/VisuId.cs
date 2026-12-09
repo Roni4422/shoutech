@@ -11,6 +11,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shell;
+using Microsoft.Win32;
 using ShouTech.App.Configuration;
 using ShouTech.App.Views;
 
@@ -254,6 +255,327 @@ namespace ShouTech.App.Services
         // ============================================================
 
         public event EventHandler<string>? AccentChanged;
+        public event EventHandler<string>? ThemeChanged;
+
+        public const string ThemeLight = "Light";
+        public const string ThemeDark = "Dark";
+        public const string ThemeSystem = "System";
+        public const string ThemeHighContrast = "HighContrast";
+
+        public static IReadOnlyList<string> AvailableThemes =>
+            new[] { ThemeLight, ThemeDark, ThemeSystem, ThemeHighContrast };
+
+        private string _themePreference = ThemeLight;
+        private string _resolvedTheme = ThemeLight;
+        private bool _systemThemeListenerRegistered;
+
+        public string ThemePreference => _themePreference;
+        public string ResolvedTheme => _resolvedTheme;
+
+        public static string NormalizeTheme(string? value)
+        {
+            var theme = value?.Trim() ?? string.Empty;
+            if (string.Equals(theme, ThemeDark, StringComparison.OrdinalIgnoreCase)) return ThemeDark;
+            if (string.Equals(theme, ThemeSystem, StringComparison.OrdinalIgnoreCase)) return ThemeSystem;
+            if (string.Equals(theme, ThemeHighContrast, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(theme, "High Contrast", StringComparison.OrdinalIgnoreCase))
+                return ThemeHighContrast;
+            return ThemeLight;
+        }
+
+        /// <summary>Windows accessibility wins: an active system high-contrast
+        /// theme always resolves to high contrast, whatever the stored
+        /// preference says. System follows the Windows app theme.</summary>
+        public static string ResolveTheme(string? preference, bool systemHighContrast, bool systemDark)
+        {
+            if (systemHighContrast) return ThemeHighContrast;
+            return NormalizeTheme(preference) switch
+            {
+                ThemeDark => ThemeDark,
+                ThemeHighContrast => ThemeHighContrast,
+                ThemeSystem => systemDark ? ThemeDark : ThemeLight,
+                _ => ThemeLight
+            };
+        }
+
+        public void SetTheme(string? preference)
+        {
+            _themePreference = NormalizeTheme(preference);
+            ApplyThemeInternal();
+            try
+            {
+                var pref = UsrPref.Load();
+                pref.Theme = _themePreference;
+                pref.Save();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.SetTheme");
+            }
+            ThemeChanged?.Invoke(this, _resolvedTheme);
+        }
+
+        public void ApplySavedTheme()
+        {
+            try
+            {
+                _themePreference = NormalizeTheme(UsrPref.Load().Theme);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.ApplySavedTheme");
+                _themePreference = ThemeLight;
+            }
+            ApplyThemeInternal();
+        }
+
+        private void RegisterSystemThemeListener()
+        {
+            if (_systemThemeListenerRegistered) return;
+            _systemThemeListenerRegistered = true;
+            SystemParameters.StaticPropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SystemParameters.HighContrast))
+                    ApplyThemeInternal();
+            };
+            SystemEvents.UserPreferenceChanged += (_, e) =>
+            {
+                if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle)
+                    ApplyThemeInternal();
+            };
+        }
+
+        private static bool SystemUsesDarkApps()
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+                return key?.GetValue("AppsUseLightTheme") is int value && value == 0;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.SystemUsesDarkApps");
+                return false;
+            }
+        }
+
+        private void ApplyThemeInternal()
+        {
+            var app = System.Windows.Application.Current;
+            if (app == null) return;
+            EnsureVisualIdentityLoaded();
+            _resolvedTheme = ResolveTheme(
+                _themePreference, SystemParameters.HighContrast, SystemUsesDarkApps());
+            app.Resources["ThemeName"] = _resolvedTheme;
+            app.Resources["ThemePreference"] = _themePreference;
+
+            foreach (var key in ThemeOverrideKeys(app))
+                app.Resources.Remove(key);
+
+            ApplyAccentInternal(_accentKey);
+            if (_resolvedTheme == ThemeDark)
+                ApplyDarkTheme(app);
+            else if (_resolvedTheme == ThemeHighContrast)
+                ApplyHighContrastTheme(app);
+
+            Win11Chrome.SetDarkMode(_resolvedTheme == ThemeDark);
+        }
+
+        private static IEnumerable<string> ThemeOverrideKeys(System.Windows.Application app)
+        {
+            foreach (var key in DarkBrushes.Keys) yield return key;
+            foreach (var key in HighContrastBrushes().Keys) yield return key;
+            foreach (var dictionary in app.Resources.MergedDictionaries)
+            {
+                foreach (var key in dictionary.Keys.OfType<string>())
+                {
+                    if (key.StartsWith("ScheduleTint", StringComparison.Ordinal) ||
+                        key.StartsWith("TableHeader", StringComparison.Ordinal) && key.EndsWith("Brush", StringComparison.Ordinal))
+                        yield return key;
+                }
+            }
+        }
+
+        private static readonly IReadOnlyDictionary<string, string> DarkBrushes =
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["NeutralWhiteColor"] = "#1B2833", ["Neutral50Color"] = "#16232E",
+                ["Neutral100Color"] = "#111A22", ["Neutral150Color"] = "#223241",
+                ["Neutral200Color"] = "#2A3D4F", ["Neutral250Color"] = "#344A5E",
+                ["Neutral300Color"] = "#3A5066", ["Neutral400Color"] = "#58738C",
+                ["Neutral500Color"] = "#71879A", ["Neutral600Color"] = "#C3D2DE",
+                ["Neutral900Color"] = "#F2F7FA", ["TextTertiaryColor"] = "#9FB3C4",
+                ["SurfaceCanvasBrush"] = "#111A22", ["SurfaceCardBrush"] = "#1B2833",
+                ["SurfaceRaisedBrush"] = "#223241", ["SurfaceSunkenBrush"] = "#0D151D",
+                ["SurfaceFlyoutBrush"] = "#1E2C39", ["SurfaceHoverBrush"] = "#2A3D4F",
+                ["SurfacePressedBrush"] = "#344A5E", ["TextTertiaryBrush"] = "#9FB3C4",
+                ["TextInverseBrush"] = "#111A22", ["BorderSubtleBrush"] = "#344A5E",
+                ["BorderDefaultBrush"] = "#3A5066", ["FieldBorderBrush"] = "#3A5066",
+                ["FieldBorderHoverBrush"] = "#58738C", ["FieldBackgroundHoverBrush"] = "#1E2C39",
+                ["SuccessBackgroundBrush"] = "#17352A", ["WarningBackgroundBrush"] = "#3A2E12",
+                ["ErrorBackgroundBrush"] = "#3D1E1E", ["InfoBackgroundBrush"] = "#17344A",
+                ["FieldBackground"] = "#16232E", ["SideBackground"] = "#16232E",
+                ["PanelBackground"] = "#1B2833", ["SecondaryBrush"] = "#223241",
+                ["ModuleCardBackgroundBrush"] = "#1B2833", ["ModuleCardBorderBrush"] = "#3A5066",
+                ["ModuleHeaderBackgroundBrush"] = "#223241", ["HeaderBandBrush"] = "#16232E",
+                ["HeaderBandBorderBrush"] = "#344A5E", ["ActionBarBrush"] = "#16232E",
+                ["ActionBarBorderBrush"] = "#344A5E", ["ScheduleFrameBrush"] = "#3A5066",
+                ["ChromeBackgroundBrush"] = "#111A22", ["ChromeForegroundBrush"] = "#F2F7FA",
+                ["ChromeBorderBrush"] = "#3A5066", ["ChromeButtonHoverBrush"] = "#2A3D4F",
+                ["ChromeButtonPressedBrush"] = "#344A5E", ["BackgroundBrush"] = "#111A22",
+                ["SurfaceBrush"] = "#1B2833", ["SurfaceSecondaryBrush"] = "#223241",
+                ["SurfaceDarkBrush"] = "#0D151D", ["FieldBackgroundBrush"] = "#16232E",
+                ["FieldReadOnlyBrush"] = "#223241", ["TextPrimary"] = "#F2F7FA",
+                ["TextSecondary"] = "#C3D2DE", ["TextDisabled"] = "#71879A",
+                ["BorderBrush"] = "#3A5066", ["BorderStrongBrush"] = "#58738C",
+                ["DividerBrush"] = "#344A5E", ["AccentLight"] = "#24384A",
+                ["AccentHover"] = "#2E465C", ["AccentLightBrush"] = "#24384A",
+                ["PrimaryLightBrush"] = "#24384A", ["SuccessBrush"] = "#5BC58A",
+                ["WarningBrush"] = "#F2C14E", ["ErrorBrush"] = "#FF8A80",
+                ["InfoBrush"] = "#6DB3E8", ["SuccessDarkBrush"] = "#5BC58A",
+                ["ErrorDarkBrush"] = "#FF8A80", ["ValidationMessageBrush"] = "#FF8A80",
+                ["ValidationSurfaceBrush"] = "#3D1E1E", ["PosInkBrush"] = "#F2F7FA",
+                ["PosMutedBrush"] = "#9FB3C4", ["PosCanvasBrush"] = "#111A22",
+                ["PosBorderBrush"] = "#3A5066", ["PosRemoveBackgroundBrush"] = "#223241",
+                ["PosClearBackgroundBrush"] = "#3D1E1E", ["PosClearForegroundBrush"] = "#FF8A80",
+                ["PosButtonBackgroundBrush"] = "#223241", ["TableAlternateRowBrush"] = "#1D2D3B",
+                ["TableSurfaceBrush"] = "#16232E", ["TableHeaderBrush"] = "#2E4A63",
+                ["TableHeaderBorderBrush"] = "#3A5066", ["TableHoverBrush"] = "#2A3D4F",
+                ["ShellBackgroundBrush"] = "#111A22", ["ShellUnifiedLightBrush"] = "#111A22",
+                ["ShellContentBackgroundBrush"] = "#111A22", ["SurfaceLightBrush"] = "#223241",
+                ["TextBrush"] = "#F2F7FA", ["TextSecondaryBrush"] = "#C3D2DE",
+                ["TextDisabledBrush"] = "#71879A", ["BorderLightBrush"] = "#344A5E",
+                ["BorderDarkBrush"] = "#58738C", ["ShellContentBorderBrush"] = "#3A5066",
+                ["FieldBorder"] = "#3A5066", ["ShellMenuForegroundBrush"] = "#F2F7FA",
+                ["ShellRibbonBackgroundBrush"] = "#111A22", ["ShellRibbonBorderBrush"] = "#3A5066",
+                ["ShellRibbonForegroundBrush"] = "#F2F7FA", ["ShellRibbonHoverBrush"] = "#2A3D4F",
+                ["ChromeHoverBrush"] = "#2A3D4F", ["ChromePressedBrush"] = "#344A5E",
+                ["ShellStatusBarBackgroundBrush"] = "#16232E",
+                ["ShellStatusBarForegroundBrush"] = "#F2F7FA",
+                ["EmptyStateBackgroundBrush"] = "#16232E", ["EmptyStateBorderBrush"] = "#344A5E",
+                ["SectionBorderBrush"] = "#344A5E", ["DialogSurfaceBrush"] = "#1B2833",
+                ["ScrollThumbBrush"] = "#58738C", ["ScrollThumbHoverBrush"] = "#71879A",
+                ["ScrollThumbPressedBrush"] = "#9FB3C4"
+            };
+
+        private static void ApplyDarkTheme(System.Windows.Application app)
+        {
+            foreach (var (key, hex) in DarkBrushes)
+            {
+                app.Resources[key] = key.EndsWith("Color", StringComparison.Ordinal)
+                    ? (Color)ColorConverter.ConvertFromString(hex)!
+                    : MakeBrush(hex);
+            }
+            foreach (var dictionary in app.Resources.MergedDictionaries)
+            {
+                foreach (var key in dictionary.Keys.OfType<string>().ToArray())
+                {
+                    if (!key.StartsWith("ScheduleTint", StringComparison.Ordinal) &&
+                        !(key.StartsWith("TableHeader", StringComparison.Ordinal) &&
+                          key.EndsWith("Brush", StringComparison.Ordinal) && key != "TableHeaderBrush"))
+                        continue;
+                    if (dictionary[key] is SolidColorBrush original)
+                        app.Resources[key] = MakeBrush(BlendHex(original.Color, "#16232E", 0.78));
+                }
+            }
+        }
+
+        private static string BlendHex(Color color, string targetHex, double targetWeight)
+        {
+            var target = (Color)ColorConverter.ConvertFromString(targetHex)!;
+            byte Mix(byte a, byte b) => (byte)Math.Round(a * (1 - targetWeight) + b * targetWeight);
+            return $"#{Mix(color.R, target.R):X2}{Mix(color.G, target.G):X2}{Mix(color.B, target.B):X2}";
+        }
+
+        private static Dictionary<string, Brush> HighContrastBrushes()
+        {
+            var window = SystemColors.WindowBrush;
+            var text = SystemColors.WindowTextBrush;
+            var control = SystemColors.ControlBrush;
+            var controlText = SystemColors.ControlTextBrush;
+            var highlight = SystemColors.HighlightBrush;
+            var highlightText = SystemColors.HighlightTextBrush;
+            var gray = SystemColors.GrayTextBrush;
+            var border = SystemColors.ActiveBorderBrush;
+            return new Dictionary<string, Brush>(StringComparer.Ordinal)
+            {
+                ["SurfaceCanvasBrush"] = window, ["SurfaceCardBrush"] = window,
+                ["SurfaceRaisedBrush"] = control, ["SurfaceSunkenBrush"] = window,
+                ["SurfaceFlyoutBrush"] = window, ["SurfaceHoverBrush"] = control,
+                ["SurfacePressedBrush"] = highlight, ["SurfaceSelectedBrush"] = highlight,
+                ["AccentSubtleBrush"] = highlight, ["TextTertiaryBrush"] = text,
+                ["TextOnAccentBrush"] = highlightText, ["TextInverseBrush"] = window,
+                ["BorderSubtleBrush"] = border, ["BorderDefaultBrush"] = border,
+                ["FocusRingBrush"] = highlight, ["FieldBorderBrush"] = border,
+                ["FieldBorderHoverBrush"] = text, ["FieldBorderFocusBrush"] = highlight,
+                ["FieldBackgroundHoverBrush"] = window, ["SuccessBackgroundBrush"] = window,
+                ["WarningBackgroundBrush"] = window, ["ErrorBackgroundBrush"] = window,
+                ["InfoBackgroundBrush"] = window, ["FieldBackground"] = window,
+                ["SideBackground"] = control, ["PanelBackground"] = window,
+                ["SecondaryBrush"] = control, ["ModuleCardBackgroundBrush"] = window,
+                ["ModuleCardBorderBrush"] = border, ["ModuleHeaderBackgroundBrush"] = control,
+                ["HeaderBandBrush"] = control, ["HeaderBandBorderBrush"] = border,
+                ["ActionBarBrush"] = control, ["ActionBarBorderBrush"] = border,
+                ["ScheduleFrameBrush"] = border, ["ChromeBackgroundBrush"] = control,
+                ["ChromeForegroundBrush"] = controlText, ["ChromeBorderBrush"] = border,
+                ["ChromeButtonHoverBrush"] = highlight, ["ChromeButtonPressedBrush"] = highlight,
+                ["BackgroundBrush"] = window, ["SurfaceBrush"] = window,
+                ["SurfaceSecondaryBrush"] = control, ["SurfaceDarkBrush"] = text,
+                ["TextOnDarkBrush"] = window, ["FieldBackgroundBrush"] = window,
+                ["FieldReadOnlyBrush"] = control, ["TextPrimary"] = text,
+                ["TextSecondary"] = text, ["TextDisabled"] = gray,
+                ["BorderBrush"] = border, ["BorderStrongBrush"] = text,
+                ["DividerBrush"] = border, ["AccentPrimary"] = highlight,
+                ["AccentDark"] = highlight, ["AccentLight"] = window,
+                ["AccentHover"] = highlight, ["AccentOnPrimaryBrush"] = highlightText,
+                ["SuccessBrush"] = text, ["WarningBrush"] = text, ["ErrorBrush"] = text,
+                ["InfoBrush"] = text, ["SuccessDarkBrush"] = text, ["ErrorDarkBrush"] = text,
+                ["ValidationMessageBrush"] = text, ["ValidationSurfaceBrush"] = window,
+                ["PosInkBrush"] = text, ["PosMutedBrush"] = text, ["PosCanvasBrush"] = window,
+                ["PosBorderBrush"] = border, ["PosRemoveBackgroundBrush"] = control,
+                ["PosClearBackgroundBrush"] = window, ["PosClearForegroundBrush"] = text,
+                ["PosButtonBackgroundBrush"] = control, ["TableAlternateRowBrush"] = control,
+                ["TableSurfaceBrush"] = window, ["TableHeaderBrush"] = control,
+                ["TableHeaderBorderBrush"] = border, ["TableHoverBrush"] = control,
+                ["TableSelectedBrush"] = highlight, ["TableSelectedBorderBrush"] = highlight,
+                ["PrimaryBrush"] = highlight, ["PrimaryDarkBrush"] = highlight,
+                ["PrimaryLightBrush"] = window, ["AccentBrush"] = highlight,
+                ["AccentDarkBrush"] = highlight, ["AccentLightBrush"] = window,
+                ["ShellBackgroundBrush"] = window, ["ShellUnifiedLightBrush"] = window,
+                ["ShellContentBackgroundBrush"] = window, ["SurfaceLightBrush"] = control,
+                ["TextBrush"] = text, ["TextSecondaryBrush"] = text,
+                ["TextDisabledBrush"] = gray, ["BorderLightBrush"] = border,
+                ["BorderDarkBrush"] = text, ["ShellContentBorderBrush"] = border,
+                ["FieldBorder"] = border, ["ShellMenuForegroundBrush"] = controlText,
+                ["ShellRibbonBackgroundBrush"] = control, ["ShellRibbonBorderBrush"] = border,
+                ["ShellRibbonForegroundBrush"] = controlText, ["ShellRibbonHoverBrush"] = highlight,
+                ["ChromeHoverBrush"] = highlight, ["ChromePressedBrush"] = highlight,
+                ["ShellStatusBarBackgroundBrush"] = control,
+                ["ShellStatusBarForegroundBrush"] = controlText,
+                ["EmptyStateBackgroundBrush"] = window, ["EmptyStateBorderBrush"] = border,
+                ["SectionBorderBrush"] = border, ["DialogSurfaceBrush"] = window,
+                ["ScrollThumbBrush"] = control, ["ScrollThumbHoverBrush"] = highlight,
+                ["ScrollThumbPressedBrush"] = highlight
+            };
+        }
+
+        private static void ApplyHighContrastTheme(System.Windows.Application app)
+        {
+            foreach (var (key, brush) in HighContrastBrushes())
+                app.Resources[key] = brush;
+            foreach (var dictionary in app.Resources.MergedDictionaries)
+            {
+                foreach (var key in dictionary.Keys.OfType<string>().ToArray())
+                {
+                    if (key.StartsWith("ScheduleTint", StringComparison.Ordinal))
+                        app.Resources[key] = SystemColors.WindowBrush;
+                    else if (key.StartsWith("TableHeader", StringComparison.Ordinal) &&
+                             key.EndsWith("Brush", StringComparison.Ordinal))
+                        app.Resources[key] = SystemColors.ControlBrush;
+                }
+            }
+        }
 
         // ============================================================
         // PUBLIC ACCENT INFORMATION
@@ -286,6 +608,8 @@ namespace ShouTech.App.Services
         {
             LoadVisuId();
             ApplySavedAccent();
+            ApplySavedTheme();
+            RegisterSystemThemeListener();
             RegisterGlobalWindowCoverage();
         }
 
@@ -1265,7 +1589,7 @@ namespace ShouTech.App.Services
 
             _accentKey = key;
 
-            ApplyAccentInternal(key);
+            ApplyThemeInternal();
 
             try
             {

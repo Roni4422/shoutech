@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -26,10 +27,9 @@ namespace ShouTech.App.Services;
 /// <see cref="SetBackdrop"/> for a live window - and every window
 /// follows.
 ///
-/// The app ships a light theme only (see Themes/VisuId.xaml,
-/// ThemeName = Light) and the theme service exposes no dark-mode
-/// state, so DWMWA_USE_IMMERSIVE_DARK_MODE is deliberately not set;
-/// the caption would otherwise disagree with the light client area.
+/// The central theme service reports its resolved Light/Dark state
+/// through <see cref="SetDarkMode"/> so the native caption follows
+/// the client area. High contrast is left to Windows itself.
 /// </summary>
 public static class Win11Chrome
 {
@@ -42,6 +42,7 @@ public static class Win11Chrome
     }
 
     // DWM window attributes (dwmapi.h).
+    private const int DwmwaUseImmersiveDarkMode = 20;
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwaSystemBackdropType = 38;
 
@@ -54,6 +55,7 @@ public static class Win11Chrome
     private const int DwmsbtTransientWindow = 3; // Mica Alt.
 
     private static readonly HashSet<Window> HookedWindows = new();
+    private static bool _darkMode;
     private static readonly object HookLock = new();
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
@@ -92,6 +94,33 @@ public static class Win11Chrome
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL89, "Win11Chrome.Apply");
             // Chrome effects must never prevent a window from opening.
         }
+    }
+
+    /// <summary>Applies the resolved central theme to every hooked
+    /// native caption and to windows created later.</summary>
+    public static void SetDarkMode(bool dark)
+    {
+        _darkMode = dark;
+        Window[] windows;
+        lock (HookLock) windows = HookedWindows.ToArray();
+        foreach (var window in windows)
+        {
+            try
+            {
+                var hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd != IntPtr.Zero) ApplyDarkMode(hwnd);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "Win11Chrome.SetDarkMode");
+            }
+        }
+    }
+
+    private static void ApplyDarkMode(IntPtr hwnd)
+    {
+        var value = _darkMode ? 1 : 0;
+        _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref value, sizeof(int));
     }
 
     private static void OnSourceInitialized(object? sender, EventArgs e)
@@ -197,6 +226,7 @@ public static class Win11Chrome
             LangDirSv.ApplyNativeCaptionDirection(window,
                 window.FlowDirection == FlowDirection.RightToLeft);
 
+            ApplyDarkMode(hwnd);
             ApplyBackdrop(hwnd, ResolveBackdropKind());
         }
         catch (Exception exL193)

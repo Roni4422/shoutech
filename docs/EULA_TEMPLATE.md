@@ -72,11 +72,16 @@ time. The Licensor may require installation of updates that
 affect licensing or security mechanisms.
 
 ### 7. Data and privacy
-The Software operates on the Licensee's machines and data;
-the Licensor does not receive the Licensee's business data
-except data the Licensee affirmatively sends for support or
-activation, handled as described in the product
-documentation.
+The Software operates on the Licensee's machines and data.
+When the Licensee's machine is online, the Software sends
+general program, device, license, and company identification
+information to the Licensor's server for license-compliance
+comparison, together with a daily backup of the Licensee's
+company data, of which the Licensor keeps at most three
+copies. This is a condition of this Agreement, not an opt-in.
+Offline, the local signed license remains usable and no
+heartbeat or time lock applies. [Lawyer to confirm the final
+privacy wording, retention, and governing law.]
 
 ### 8. Limited warranty
 The Licensor warrants that the Software will substantially

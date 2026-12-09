@@ -193,6 +193,7 @@ public static class RibbonNav
             // ------------------------------------------------ Reports center
             case "Reports.CustomReports":
             case "Reports.CustomizeReports": Show(new CustomReportsWin(), owner); return true;
+            case "Reports.ScheduledReports": Show(new RptSchWin(), owner); return true;
 
             // ------------------------------------------------ Tools
             case "Tools.Home": Show(new ToolsWin(), owner); return true;
@@ -213,6 +214,7 @@ public static class RibbonNav
             case "Tools.ActivityLog": Show(new ActivityLogWin(), owner); return true;
             case "Tools.Addons": Show(new AddonsWin(), owner); return true;
             case "Tools.AI": Show(new AiWin(), owner); return true;
+            case "Tools.RoleCenter": Show(new RoleWin(), owner); return true;
 
             // ------------------------------------------------ Other tools
             case "OtherTools.Rotation": Show(new RolloverWin(), owner); return true;
@@ -360,13 +362,8 @@ public static class RibbonNav
             return;
         }
 
-        var confirm = MessageBox.Show(
-            owner,
-            AppHost.Localization.GetString("Messages.ConfirmExit", "Exit ShouTech ERP?"),
-            "ShouTech ERP",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-        if (confirm == MessageBoxResult.Yes)
+        
+        if (DlgSvc.Confirm(owner, AppHost.Localization.GetString("Messages.ConfirmExit", "Exit ShouTech ERP?"), "ShouTech ERP"))
             System.Windows.Application.Current.Shutdown();
     }
 }

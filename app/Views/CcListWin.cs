@@ -263,7 +263,7 @@ public sealed class CcListWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Accounting.CostCenterManage))
                 throw new InvalidOperationException(T("MasterCards.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteCostCenterAsync(CurrentCompanyCode, row.Id, CurrentUserId);
             await RefreshAsync();
