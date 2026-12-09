@@ -66,10 +66,13 @@ patterns; the strongest pattern for the user was chosen.
    button and the installer on a clean machine), and a live
    PostgreSQL migration run. Headless gates cannot replace this;
    readiness must not be claimed before it passes.
-2. **Licensing landing.** The licensing build (signed license files,
-   module entitlements, demo gate) exists on its own branch and is
-   waiting for the owner's approval to process and merge. Until it
-   lands, shipped builds run without activation.
+2. **Licensing is landed; its commercial side is not.** Signed,
+   encrypted license files, module entitlements and the 15-day /
+   100-journal-voucher trial are in the shipped tree
+   (`app/SvcApp/Entitlements.cs`, `docs/QUICK_START.md` section 6),
+   so builds no longer run without activation. What remains is
+   owner-side: issuing real customer licenses, the vendor signing
+   key custody below, and the receiving server decision.
 3. **Authenticode signing certificate.** The owner must purchase an
    OV or EV code-signing certificate in the vendor's name. Without
    it, Windows SmartScreen warns on every install. The build script

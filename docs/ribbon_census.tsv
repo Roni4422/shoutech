@@ -247,6 +247,7 @@ TabTools	Tools.Turkish	Türkçe	RibbonNav	(action)	b-routed-command-not-window
 TabTools	Tools.ChangePassword	Change password	RibbonNav	ChangePasswordWin	a-window-class-found
 TabTools	Tools.ActivityLog	Activity log	RibbonNav	ActivityLogWin	a-window-class-found
 TabTools	Tools.Addons	Program add-ons	RibbonNav	AddonsWin	a-window-class-found
+TabTools	Tools.AI	AI Assistant	RibbonNav	AiWin	a-window-class-found
 TabTools	OtherTools.Rotation	Rollover	RibbonNav	RolloverWin	a-window-class-found
 TabTools	OtherTools.PeriodClose	Period close	RibbonNav	PeriodCloseWin	a-window-class-found
 TabTools	OtherTools.Permissions	Permissions	RibbonNav	PrmWin	a-window-class-found

@@ -758,6 +758,9 @@ namespace ShouTech.App.Services
             public const string CustomManage = "REPORT.CUSTOM.MANAGE";
 
             public const string DashboardView = "REPORT.DASHBOARD.VIEW";
+
+            public const string AnalysisView = "REPORT.ANALYSIS.VIEW";
+            public const string AnalysisManage = "REPORT.ANALYSIS.MANAGE";
         }
 
         // =====================================================================

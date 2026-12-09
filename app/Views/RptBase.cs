@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
+using ShouTech.App.Configuration;
 using ShouTech.App.Interaction;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
@@ -55,6 +56,10 @@ public abstract class RptBase : BaseWin
     private readonly Button _export = new();
     private readonly Button _print = new();
     private readonly Border _filterHost = new();
+    private readonly TabControl _tabs = new();
+    private readonly TabItem _reportTab = new();
+    private readonly TabItem _analysisTab = new();
+    private readonly RptAnV _analysis = new();
     private readonly Border _totalsBar = new();
 
     private readonly Dictionary<string, Control> _filterControls = new(StringComparer.Ordinal);
@@ -162,8 +167,16 @@ public abstract class RptBase : BaseWin
         _root.Children.Add(_filterHost);
 
         ConfigureGrid();
-        Grid.SetRow(_grid, 2);
-        _root.Children.Add(_grid);
+        // Analysis tab over the same filtered dataset (pivot/chart/
+        // slicers/drillthrough/saved views); permission-gated, the
+        // report tab remains the default surface.
+        _reportTab.Content = _grid;
+        _analysisTab.Content = _analysis;
+        _tabs.Items.Add(_reportTab);
+        _tabs.Items.Add(_analysisTab);
+        _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
+        Grid.SetRow(_tabs, 2);
+        _root.Children.Add(_tabs);
 
         _totalsBar.Padding = new Thickness(6, 3, 6, 3);
         _totalsBar.Margin = new Thickness(0, 4, 0, 0);
@@ -366,6 +379,7 @@ public abstract class RptBase : BaseWin
             ApplyColumnLayout();
             BindGrid();
             RenderTotals();
+            BindAnalysis();
         }
         catch (Exception exL366)
         {
@@ -380,6 +394,28 @@ public abstract class RptBase : BaseWin
         {
             _refresh.IsEnabled = true;
         }
+    }
+
+    /// <summary>Feeds the Analysis tab the same filtered rows the
+    /// grid shows, with the visible columns as its fields.</summary>
+    private void BindAnalysis()
+    {
+        _analysisTab.Visibility = AppHost.Permissions.Has(
+            PermCat.Reporting.AnalysisView)
+            ? Visibility.Visible : Visibility.Collapsed;
+        if (_data is null || _def is null)
+            return;
+        var fields = _orderedAll
+            .Where(c => _visibility.GetValueOrDefault(c.Key))
+            .Select(c => new RptAnV.Field(c.Key, T(c.HeaderTextKey),
+                RptRend.IsNumeric(c.Type),
+                c.Type is RptColType.Date or RptColType.DateTime))
+            .ToList();
+        _analysis.Bind(
+            new RptAnV.Context(_def.ReportKey, T(_def.TitleTextKey),
+                CurrentCompanyDisplay, CurrentUserDisplay,
+                UsrPref.Load().CurrencyCode, this),
+            fields, _data.Rows);
     }
 
     /// <summary>Applies the saved per-user column layout (visibility, order, width).</summary>
@@ -731,6 +767,9 @@ public abstract class RptBase : BaseWin
         _columns.Content = T("Common.Columns");
         _export.Content = T("Common.Export");
         _print.Content = T("Common.Print");
+        _reportTab.Header = T("Analysis.ReportTab");
+        _analysisTab.Header = T("Analysis.Title");
+        _analysis.RefreshLocalization();
 
         if (_filterControls.Count > 0)
         {
@@ -749,6 +788,7 @@ public abstract class RptBase : BaseWin
         {
             BindGrid();
             RenderTotals();
+            BindAnalysis();
         }
         UpdateStatus();
     }
