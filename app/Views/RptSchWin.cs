@@ -60,8 +60,8 @@ public sealed class RptSchWin : BaseWin
     {
         Width = 1080;
         Height = 640;
-        MinWidth = 760;
-        MinHeight = 420;
+        MinWidth = 660;
+        MinHeight = 360;
         BuildUi();
         Loaded += OnLoaded;
     }
