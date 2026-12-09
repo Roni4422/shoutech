@@ -1015,7 +1015,7 @@
     "ChangePassword": "Şifre Değiştir",
     "ActivityLog": "Etkinlik Günlüğü",
     "Addons": "Program Eklentileri",
-    "AI": "Yapay Zeka"
+    "AI": "Yapay Zeka Asistanı (ücretsiz, yerel)"
   },
   "ToolsWin": {
     "CardSelfCheck": "Uygulamayı denetle",
@@ -6118,5 +6118,38 @@
     "Cost1": "Uygun ve tutarlı bir dağıtım temeli seçmeden önce doğrudan ve dolaylı maliyetleri ayırın.",
     "Inventory1": "Fiziksel stok sayımını sistem miktarlarıyla karşılaştırın ve düzeltmeleri kaydetmeden önce farkları inceleyin.",
     "Audit1": "Güvenilir bir denetim izi kullanıcıyı, zaman damgasını, değişen değerleri ve önemli değişikliklerin nedenini kaydeder."
+  },
+  "Ai": {
+    "Title": "Yapay Zeka Asistanı (ücretsiz, yerel)",
+    "Hint": "Bu şirket hakkında doğal dille sorun. Yanıtlar yerel hesaplanır; öneriler onayınızı gerektirir.",
+    "Ask": "Sor",
+    "Approve": "Öneriyi onayla",
+    "Reject": "Reddet",
+    "Working": "Şirket verileri analiz ediliyor...",
+    "Source": "Kaynak",
+    "ApprovalRequired": "Değişiklikten önce onay gerekli",
+    "NoProposal": "Karar verilecek öneri yok.",
+    "Approved": "Onaylandı ve kaydedildi.",
+    "Rejected": "Reddedildi ve kaydedildi.",
+    "ExDashboard": "özet analiz",
+    "ExCash": "nakit durumu",
+    "ExReceivables": "alacaklar",
+    "ExSales": "bu ay satışlar",
+    "ExLowStock": "düşük stok",
+    "Keywords": {
+      "Categorize": "sınıflandır",
+      "Reconcile": "mutabakat",
+      "DraftInvoice": "fatura oluştur",
+      "DraftBill": "alış faturası",
+      "Cash": "nakit|kasa",
+      "Receivables": "alacak",
+      "Payables": "borç",
+      "Overdue": "gecikmiş",
+      "LowStock": "düşük stok",
+      "TopCustomers": "en iyi müşteri",
+      "Sales": "satış",
+      "Purchases": "alış",
+      "Dashboard": "özet|analiz"
+    }
   }
 }

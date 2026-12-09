@@ -519,11 +519,7 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ToolsAdvanced" Header="Advanced">
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Addons" Label="Program add-ons" Click="OnRibbonButtonClick"/>
-                        <!-- Tools.AI removed 2026-12-01: the AI Report Copilot is
-                             design-only (docs/UI_2030_AI_REPORT_ASSISTANT.md);
-                             the button opened FinancialAnalysisWin under an
-                             "Artificial intelligence" label. Restore the entry
-                             when the copilot is built. -->
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.AI" Label="AI Assistant" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.OtherToolsAdministration" Header="Administration">
                         <ribbon:RibbonButton loc:LocProps.Key="OtherTools.Rotation" Label="Rollover" Click="OnRibbonButtonClick"/>

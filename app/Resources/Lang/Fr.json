@@ -1014,7 +1014,7 @@
     "ChangePassword": "Changer le Mot de Passe",
     "ActivityLog": "Journal d'Activités",
     "Addons": "Extensions du Programme",
-    "AI": "Intelligence Artificielle",
+    "AI": "Assistant IA (gratuit, local)",
     "Turkish": "Turc"
   },
   "ToolsWin": {
@@ -6118,5 +6118,38 @@
     "Cost1": "Séparez les coûts directs et indirects avant de choisir une base de répartition juste et cohérente.",
     "Inventory1": "Rapprochez les quantités physiques des quantités enregistrées et analysez chaque écart avant de valider un ajustement.",
     "Audit1": "Une piste d’audit fiable consigne l’utilisateur, l’horodatage, les valeurs modifiées et le motif de chaque changement important."
+  },
+  "Ai": {
+    "Title": "Assistant IA (gratuit, local)",
+    "Hint": "Posez une question en langage naturel sur cette société. Réponses calculées localement; les propositions exigent votre approbation.",
+    "Ask": "Demander",
+    "Approve": "Approuver",
+    "Reject": "Rejeter",
+    "Working": "Analyse des données...",
+    "Source": "Source",
+    "ApprovalRequired": "Approbation requise avant tout changement",
+    "NoProposal": "Aucune proposition.",
+    "Approved": "Approuvé et enregistré.",
+    "Rejected": "Rejeté et enregistré.",
+    "ExDashboard": "tableau de bord analyse",
+    "ExCash": "trésorerie",
+    "ExReceivables": "créances",
+    "ExSales": "ventes du mois",
+    "ExLowStock": "rupture de stock",
+    "Keywords": {
+      "Categorize": "catégoriser",
+      "Reconcile": "rapprochement",
+      "DraftInvoice": "facture pour",
+      "DraftBill": "facture d'achat",
+      "Cash": "trésorerie",
+      "Receivables": "créances",
+      "Payables": "dettes",
+      "Overdue": "en retard",
+      "LowStock": "rupture",
+      "TopCustomers": "meilleurs clients",
+      "Sales": "ventes",
+      "Purchases": "achats",
+      "Dashboard": "tableau de bord|analyse"
+    }
   }
 }

@@ -2323,3 +2323,20 @@ CREATE TABLE IF NOT EXISTS trial_state (
     envelope   TEXT    NOT NULL,
     updated_at TEXT    NULL
 );
+-- @shoutech-migration 156_ai_assistant_audit.sql B212D342A826CAACDF2ABA81815900C732C5542DF8A12A134D0ACF2896AF5F0D 3F256D6C5B7E040988FF92BAD991D614AC1A247F3B3D16333F933252C0406FBC 3F256D6C5B7E040988FF92BAD991D614AC1A247F3B3D16333F933252C0406FBC 3F256D6C5B7E040988FF92BAD991D614AC1A247F3B3D16333F933252C0406FBC
+-- 156 - Free local AI assistant audit trace: proposal, validation,
+-- user decision and source reference per question (hash only).
+CREATE TABLE IF NOT EXISTS ai_assistant_audit (
+    id INTEGER PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    user_name TEXT NOT NULL,
+    question_hash TEXT NOT NULL,
+    intent TEXT NOT NULL,
+    proposal TEXT NOT NULL,
+    validation TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    source_ref TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_ai_assistant_audit_company
+    ON ai_assistant_audit(company_id, created_at);

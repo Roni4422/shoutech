@@ -1737,7 +1737,7 @@
     "Ready": "Ready"
   },
   "Tools": {
-    "AI": "Artificial Intelligence",
+    "AI": "AI Assistant (free, local)",
     "ActivityLog": "Activity Log",
     "Addons": "Program Add-ons",
     "Arabic": "Arabic",
@@ -6106,5 +6106,38 @@
     "Cost1": "Separate direct costs from indirect costs before selecting a fair and consistent allocation basis.",
     "Inventory1": "Reconcile physical stock counts with system quantities and investigate every difference before posting adjustments.",
     "Audit1": "A reliable audit trail records the user, timestamp, changed values and reason for each important change."
+  },
+  "Ai": {
+    "Title": "AI Assistant (free, local)",
+    "Hint": "Ask in plain language about this company. Answers are computed locally from posted data; proposals need your approval and never post automatically.",
+    "Ask": "Ask",
+    "Approve": "Approve proposal",
+    "Reject": "Reject",
+    "Working": "Analyzing company data...",
+    "Source": "Source",
+    "ApprovalRequired": "Approval required before any change",
+    "NoProposal": "No proposal to decide.",
+    "Approved": "Approved and recorded. Create/post the document in its window.",
+    "Rejected": "Rejected and recorded.",
+    "ExDashboard": "dashboard analysis",
+    "ExCash": "cash position",
+    "ExReceivables": "receivables",
+    "ExSales": "sales this month",
+    "ExLowStock": "low stock",
+    "Keywords": {
+      "Categorize": "categorize|classify",
+      "Reconcile": "reconcile",
+      "DraftInvoice": "invoice for|create invoice",
+      "DraftBill": "bill from|create bill",
+      "Cash": "cash",
+      "Receivables": "receivables",
+      "Payables": "payables",
+      "Overdue": "overdue",
+      "LowStock": "low stock|shortage",
+      "TopCustomers": "top customers",
+      "Sales": "sales",
+      "Purchases": "purchases",
+      "Dashboard": "dashboard|analysis"
+    }
   }
 }
