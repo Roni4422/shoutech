@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "8e18a655715d43e0c760a72925fb412ffa72ac81",
+  "generated_from_commit": "997430b67f6d285ac7fdf255366c3e4129cc823a",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 476,
+    "csharp_files": 477,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 564504,
+    "resolved_symbol_nodes": 565180,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -124,6 +124,7 @@
       "app/SvcApp/Data.cs"
     ],
     "app/Rptng/RptDVM.cs": [
+      "app/LocRes/Loc.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/ReportModels.cs",
       "app/Rptng/ReportRepo.cs",
@@ -1639,6 +1640,7 @@
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/RptGrV.xaml.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -2682,6 +2684,7 @@
     ],
     "app/Views/RptGrV.xaml.cs": [
       "app/GrdTbB.cs",
+      "app/LocRes/Loc.cs",
       "app/Rptng/ReportModels.cs",
       "app/Rptng/RptDVM.cs",
       "app/SvcApp/GridSortBehavior.cs",
@@ -4093,6 +4096,11 @@
       "src/Infra/JrnRp.cs",
       "src/Infra/Warranty.cs"
     ],
+    "tests/Kern.Tests/RptFrmT.cs": [
+      "app/Rptng/FrmEng.cs",
+      "app/Rptng/ReportModels.cs",
+      "app/Rptng/RptDVM.cs"
+    ],
     "tests/Kern.Tests/RtrMfT.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/Rpt.cs",
@@ -5157,6 +5165,7 @@
       "app/GrdTbB.cs",
       "app/LocRes/ErrorCatalog.cs",
       "app/RibModMap.cs",
+      "app/Rptng/RptDVM.cs",
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/Views/AccCard.xaml.cs",
@@ -5176,6 +5185,7 @@
       "app/Views/PermTplWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrmWin.xaml.cs",
+      "app/Views/RptGrV.xaml.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/UnlW.cs",
@@ -5190,7 +5200,8 @@
     "app/Rptng/FrmEng.cs": [
       "app/Rptng/ReportModels.cs",
       "app/Rptng/ReportRepo.cs",
-      "app/Rptng/RptDVM.cs"
+      "app/Rptng/RptDVM.cs",
+      "tests/Kern.Tests/RptFrmT.cs"
     ],
     "app/Rptng/LabelDesign.cs": [
       "app/Views/BcdDesWin.cs",
@@ -5216,7 +5227,8 @@
       "app/Views/RptWinUtil.cs",
       "app/Views/SalExceptWin.cs",
       "app/Views/SalRpt.cs",
-      "app/Views/SupAgingWin.cs"
+      "app/Views/SupAgingWin.cs",
+      "tests/Kern.Tests/RptFrmT.cs"
     ],
     "app/Rptng/ReportRepo.cs": [
       "app/Rptng/RptDVM.cs",
@@ -5224,7 +5236,8 @@
     ],
     "app/Rptng/RptDVM.cs": [
       "app/Views/CusRpW.cs",
-      "app/Views/RptGrV.xaml.cs"
+      "app/Views/RptGrV.xaml.cs",
+      "tests/Kern.Tests/RptFrmT.cs"
     ],
     "app/Rptng/RptRend.cs": [
       "app/SvcApp/InvPrn.cs",
@@ -7634,6 +7647,7 @@
       "app/Views/LogWin.xaml"
     ],
     "app/Views/RptGrV.xaml.cs": [
+      "app/Views/CusRpW.cs",
       "app/Views/RptGrV.xaml"
     ],
     "app/Views/RptWinUtil.cs": [
