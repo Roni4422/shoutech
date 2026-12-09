@@ -284,7 +284,7 @@ public sealed class CurCard : BaseWin
                 throw new InvalidOperationException(T("Common.SelectRecord"));
             if (!AppHost.Permissions.Has(PermCat.Accounting.CurrencyManage))
                 throw new InvalidOperationException(T("MasterCards.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteCurrencyAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
             MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);

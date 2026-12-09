@@ -126,7 +126,7 @@ public sealed class UsrPref
  private static readonly string[] SupportedCurrencyCodes =
  { "SYP", "SAR", "USD", "EUR", "TRY", "KWD", "AED", "QAR", "BHD", "OMR", "JOD", "EGP", "IQD", "LBP" };
 
- private static readonly string[] SupportedThemes = { "Light", "Dark" };
+ private static readonly string[] SupportedThemes = { "Light", "Dark", "System", "HighContrast" };
 
  private static readonly string[] SupportedDateFormats =
  {
@@ -618,10 +618,11 @@ public sealed class UsrPref
      LangSet = true;
 
  // Theme
+ Theme = (Theme ?? string.Empty).Trim();
  valid = false;
  foreach (var t in SupportedThemes)
- if (string.Equals(t, Theme, StringComparison.OrdinalIgnoreCase)) { valid = true; break; }
- if (!valid) Theme = "Dark";
+ if (string.Equals(t, Theme, StringComparison.OrdinalIgnoreCase)) { Theme = t; valid = true; break; }
+ if (!valid) Theme = "Light";
 
  // CurrencyCode — must be a known ISO-4217-style code (rejects "sar-random").
  if (!string.IsNullOrWhiteSpace(CurrencyCode))

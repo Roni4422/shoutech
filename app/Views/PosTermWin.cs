@@ -406,7 +406,7 @@ public sealed class PosTermWin : BaseWin
         {
             if (_current is null)
                 return;
-            if (MessageBox.Show(this, T("PosTerm.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("PosTerm.ConfirmDelete"), Title))
                 return;
             PosTermRepo.SoftDelete(_current.Id, CurrentUserDisplay);
             NewRecord();

@@ -1261,6 +1261,14 @@
       ],
       "content": "47DEB0AA1D0CD8CC8F30384215DE0A6BD96AE77A5AB1EEC8A7D69E60653F2B1B",
       "id": "157_report_analysis_views.sql"
+    },
+    "158_scheduled_reports_role_center.sql": {
+      "accepted": [
+        "459864DF59B2AA3B364075859159B84B9DBCF74D1DBBD17ECFF54BD6E623F9CA",
+        "63089BD68BB1C2B4C10ED7E6AEAFD3555326CCC8707E4AAD4911D61AAA3CB531"
+      ],
+      "content": "459864DF59B2AA3B364075859159B84B9DBCF74D1DBBD17ECFF54BD6E623F9CA",
+      "id": "158_scheduled_reports_role_center.sql"
     }
   },
   "sqlite": {
@@ -2491,6 +2499,14 @@
       ],
       "content": "3AFA3591448B897DD00F97C34A9A42845D1CE130FB36B68AB114010A1BF32A54",
       "id": "157_report_analysis_views.sql"
+    },
+    "158_scheduled_reports_role_center.sql": {
+      "accepted": [
+        "73AE21580338751A93C4A4BF9CDCF458E727650C2D7A57242D4058D4C2E7299A",
+        "9B79FDBA18088FABAE583FF129D1B798D3A6CDDE71CB577E26FCA25989CA83D9"
+      ],
+      "content": "73AE21580338751A93C4A4BF9CDCF458E727650C2D7A57242D4058D4C2E7299A",
+      "id": "158_scheduled_reports_role_center.sql"
     }
   }
 }

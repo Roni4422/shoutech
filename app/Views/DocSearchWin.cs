@@ -554,8 +554,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var confirm = MessageBox.Show(this, T("DocSearch.ConfirmLost"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+        if (!DlgSvc.ConfirmDestructive(this, T("DocSearch.ConfirmLost"), Title)) return;
         try
         {
             await AppHost.Orders.MarkQuotationLostAsync(row.DocId, CurrentUserId);

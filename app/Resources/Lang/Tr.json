@@ -997,7 +997,8 @@
     "AgingByDueDate": "Vade tarihi — fatura başına",
     "GroupMoves": "Malzeme grubu hareketi",
     "Ungrouped": "Grupsuz",
-    "CurrentEarnings": "Dönem kârı"
+    "CurrentEarnings": "Dönem kârı",
+    "ScheduledReports": "Zamanlanmış raporlar"
   },
   "Tools": {
     "Title": "Araçlar",
@@ -1015,7 +1016,8 @@
     "ChangePassword": "Şifre Değiştir",
     "ActivityLog": "Etkinlik Günlüğü",
     "Addons": "Program Eklentileri",
-    "AI": "Yapay Zeka Asistanı (ücretsiz, yerel)"
+    "AI": "Yapay Zeka Asistanı (ücretsiz, yerel)",
+    "RoleCenter": "Rol Merkezi"
   },
   "ToolsWin": {
     "CardSelfCheck": "Uygulamayı denetle",
@@ -1272,7 +1274,20 @@
     "NoDataSaved": "Hiçbir veri kaydedilmedi.",
     "InvalidNumberFormat": "Geçersiz sayı biçimi.",
     "Notice": "Bildirim",
-    "Open": "Aç"
+    "Open": "Aç",
+    "Yes": "Evet",
+    "No": "Hayır",
+    "Continue": "Devam et",
+    "Discard": "Vazgeç",
+    "Clear": "Temizle",
+    "Reset": "Sıfırla",
+    "Purge": "Kalıcı sil",
+    "Disable": "Devre dışı bırak",
+    "Replace": "Değiştir",
+    "CancelDraft": "Taslağı iptal et",
+    "ID": "Kimlik",
+    "Select": "Seç",
+    "SelectRecord": "Önce bir kayıt seçin."
   },
   "Shell": {
     "ThemeDark": "Karanlık Mod",
@@ -5641,7 +5656,13 @@
       "Ribbon": "Araç çubuğu ve şerit",
       "StatusBar": "Durum çubuğu"
     },
-    "PosDefineTerminal": "POS terminallerini tanımla…"
+    "PosDefineTerminal": "POS terminallerini tanımla…",
+    "Theme": {
+      "Light": "Açık",
+      "Dark": "Koyu",
+      "System": "Sistem",
+      "HighContrast": "Yüksek karşıtlık"
+    }
   },
   "Print": {
     "Tel": "Tel",
@@ -6200,6 +6221,149 @@
       "Sales": "satış",
       "Purchases": "alış",
       "Dashboard": "özet|analiz"
+    },
+    "Answer": {
+      "CashBalance": "Nakit ve banka bakiyesi: {0}",
+      "TopCustomers": "En iyi müşteriler ({0}, net kaydedilmiş satışlar):",
+      "NoData": "Bu dönemde kaydedilmiş veri yok.",
+      "SalesTotal": "Satışlar ({0}): {1} {2} ({3} kaydedilmiş belge)",
+      "PurchasesTotal": "Alışlar ({0}): {1} {2} ({3} kaydedilmiş belge)",
+      "ShortageLines": "Eksik satırlar: {0}",
+      "OverdueTotal": "30 günden fazla gecikmiş: {0} ({1} müşteri)",
+      "SuggestedAccount": "Önerilen hesap: {0} - {1} ({2})",
+      "NoUniqueAccount": "'{0}' için tek hesap bulunamadı ({1} eşleşme). Seçmek için planı açın.",
+      "CategorizeProposal": "Sınıflandırma önerisi",
+      "ReconcileReceivables": "Alacaklar: yardımcı defter {0}, GL {1}, fark {2}",
+      "ReconcileInventory": "Stok: değerleme {0}, GL {1}, fark {2}",
+      "ReconcileNote": "İstisnaları mutabakat pencerelerinde inceleyin; hiçbir şey otomatik kaydedilmez.",
+      "ReconcileProposal": "Mutabakat incelemesi",
+      "SalesInvoice": "satış faturası",
+      "PurchaseBill": "alış faturası",
+      "DraftNoAmount": "Taslak {0}: istekte tutar bulunamadı. Tutar ve taraf ekleyip onaylayın.",
+      "DraftAmount": "Taslak {0}: tutar {1}. Kaydetmeden önce taraf ve satırlar fatura penceresinde onaylanmalıdır.",
+      "DraftTitle": "Taslak {0}",
+      "Cash": "Nakit",
+      "Receivables": "Alacaklar",
+      "Payables": "Borçlar",
+      "SalesPeriod": "Satışlar ({0})",
+      "PurchasesPeriod": "Alışlar ({0})",
+      "NetDocuments": "Satışlar eksi alışlar: {0}",
+      "Help": "Sorun: nakit, alacaklar, borçlar, satışlar, alışlar, düşük stok, gecikmiş, en iyi müşteriler, özet/analiz, sınıflandır <metin>, mutabakat, fatura <tutar>.",
+      "Today": "bugün",
+      "Yesterday": "dün",
+      "ThisWeek": "bu hafta",
+      "LastWeek": "geçen hafta",
+      "ThisMonth": "bu ay",
+      "LastMonth": "geçen ay",
+      "ThisYear": "bu yıl",
+      "LastYear": "geçen yıl",
+      "ReceivablesTotal": "Toplam alacaklar: {0} ({1} müşteri)",
+      "PayablesTotal": "Toplam borçlar: {0} ({1} tedarikçi)"
+    },
+    "Period": {
+      "Today": "bugün",
+      "Yesterday": "dün",
+      "ThisWeek": "bu hafta",
+      "LastWeek": "geçen hafta",
+      "ThisMonth": "bu ay",
+      "LastMonth": "geçen ay",
+      "ThisYear": "bu yıl",
+      "LastYear": "geçen yıl"
     }
+  },
+  "RptSch": {
+    "Title": "Zamanlanmış raporlar",
+    "PermissionDenied": "Zamanlanmış raporları görüntüleme izniniz yok.",
+    "Schedules": "Zamanlamalar",
+    "Runs": "Çalışma günlüğü",
+    "Outbox": "Bekletilen giden kutusu",
+    "Name": "Ad",
+    "Source": "Rapor kaynağı",
+    "Period": {
+      "MTD": "Ay başından bugüne",
+      "TODAY": "Bugün",
+      "LAST7": "Son 7 gün",
+      "LAST30": "Son 30 gün",
+      "YTD": "Yıl başından bugüne",
+      "LASTMONTH": "Geçen ay"
+    },
+    "Format": {
+      "PDF": "PDF",
+      "XLSX": "Excel",
+      "BOTH": "PDF + Excel"
+    },
+    "Recurrence": {
+      "DAILY": "Günlük",
+      "WEEKLY": "Haftalık",
+      "MONTHLY": "Aylık"
+    },
+    "Interval": "Her (aralık)",
+    "MonthDay": "Ayın günü",
+    "RunTime": "Çalışma saati (HH:mm)",
+    "Status": {
+      "ACTIVE": "Etkin",
+      "PAUSED": "Duraklatıldı"
+    },
+    "Recipients": "Alıcılar (saklanır, gönderilmez)",
+    "Weekdays": "Hafta günleri",
+    "NextRun": "Sonraki çalışma (UTC)",
+    "LastRun": "Son çalışma (UTC)",
+    "Trigger": "Tetikleyici",
+    "ScheduledFor": "Zamanlanan",
+    "Started": "Başladı",
+    "Finished": "Bitti",
+    "Rows": "Satırlar",
+    "Error": "Hata",
+    "Subject": "Konu",
+    "Created": "Oluşturuldu",
+    "Files": "Dosyalar",
+    "ApprovedBy": "Onaylayan",
+    "RejectedBy": "Reddeden",
+    "RejectReason": "Red nedeni",
+    "Saved": "Zamanlama kaydedildi.",
+    "RunNow": "Şimdi çalıştır",
+    "Approve": "Onayla",
+    "Preview": "Önizle / dosyayı kaydet",
+    "Reject": "Reddet",
+    "ConfirmDelete": "Bu zamanlama silinsin mi?",
+    "NoFile": "Bu öğe için üretilmiş dosya yok.",
+    "StatusLine": "Bekletilen öğeler: {0}. Dışarı hiçbir şey gönderilmez.",
+    "RunDone": "Bekletilen kutuya {0} satır üretildi.",
+    "Day": {
+      "0": "Paz",
+      "1": "Pzt",
+      "2": "Sal",
+      "3": "Çar",
+      "4": "Per",
+      "5": "Cum",
+      "6": "Cmt"
+    }
+  },
+  "Role": {
+    "Title": "Rol Merkezi",
+    "PermissionDenied": "Rol Merkezini açma izniniz yok.",
+    "Profile": {
+      "RC_ADMIN": "Yönetici",
+      "RC_ACCOUNTANT": "Muhasebeci",
+      "RC_SALES": "Satış",
+      "RC_PURCHASE": "Satın alma",
+      "RC_WAREHOUSE": "Depo",
+      "RC_CASHIER": "Kasiyer"
+    },
+    "SaveProfile": "Profili kaydet",
+    "Ready": "Rol Merkezi hazır.",
+    "Saved": "Profil kaydedildi.",
+    "Cue": "Gösterge",
+    "Value": "Değer",
+    "Customers": "Müşteriler",
+    "Products": "Ürünler",
+    "PendingApprovals": "Bekleyen onaylar",
+    "HeldReports": "Bekletilen raporlar",
+    "DocNo": "Belge no",
+    "DocType": "Tür",
+    "Date": "Tarih",
+    "Party": "Taraf",
+    "Total": "Toplam",
+    "Status": "Durum"
   }
 }

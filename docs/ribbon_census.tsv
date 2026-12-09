@@ -234,6 +234,7 @@ TabReports	Reports.SerialMovement	Serial movement	RptNav	SerialMoveWin	a-window-
 TabReports	Reports.Statistics	Statistics	RptNav	TrialBalanceWin	a-window-class-found
 TabReports	Reports.CustomReports	Custom reports	RibbonNav	-	b-routed-target-needs-resolution
 TabReports	Reports.CustomizeReports	Customize reports	RibbonNav	CustomReportsWin	a-window-class-found
+TabReports	Reports.ScheduledReports	Scheduled reports	RibbonNav	RptSchWin	a-window-class-found
 TabTools	Tools.Home	Tools Center	RibbonNav	ToolsWin	a-window-class-found
 TabTools	Tools.Calculator	Calculator	RibbonNav	CalculatorWin	a-window-class-found
 TabTools	Tools.Keyboard	Keyboard	RibbonNav	(action)	b-routed-command-not-window
@@ -248,6 +249,7 @@ TabTools	Tools.ChangePassword	Change password	RibbonNav	ChangePasswordWin	a-wind
 TabTools	Tools.ActivityLog	Activity log	RibbonNav	ActivityLogWin	a-window-class-found
 TabTools	Tools.Addons	Program add-ons	RibbonNav	AddonsWin	a-window-class-found
 TabTools	Tools.AI	AI Assistant	RibbonNav	AiWin	a-window-class-found
+TabTools	Tools.RoleCenter	Role Center	RibbonNav	RoleWin	a-window-class-found
 TabTools	OtherTools.Rotation	Rollover	RibbonNav	RolloverWin	a-window-class-found
 TabTools	OtherTools.PeriodClose	Period close	RibbonNav	PeriodCloseWin	a-window-class-found
 TabTools	OtherTools.Permissions	Permissions	RibbonNav	PrmWin	a-window-class-found

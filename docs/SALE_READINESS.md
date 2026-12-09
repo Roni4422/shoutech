@@ -17,6 +17,19 @@ belong to the owner.
   `Demo@1234`). Proven headlessly by `tools/DemoHarness`.
 - **Quick-start guide**: `docs/QUICK_START.md` (install, first
   company, first invoice, backup/restore, licensing, error codes).
+- **Sale-readiness phase (2026-12-09)**: migration manifest/checksum
+  validation, migration concurrency lock, and unknown-applied
+  migration rejection in app and standalone migrator; bilingual
+  installer EULA template with the telemetry/daily-backup condition
+  (lawyer review still required; customer builds fail while
+  bracketed items remain); `StDevId` excluded from the customer
+  package by default until a receiving server exists; central
+  dialogs for every Yes/No confirmation with safe defaults;
+  Light/Dark/System/High Contrast appearance; AI assistant amount,
+  period, intent, and localization fixes; scheduled reports with a
+  held outbox (migration 158, no external sending); a separate
+  Role Center window; and F1 help sections for the new windows.
+  Comparison and evidence: `docs/SALE_PHASE_2026-12-09.md`.
 
 ## Benchmark comparison (power + ease)
 

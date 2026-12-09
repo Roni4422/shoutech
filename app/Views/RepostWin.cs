@@ -163,7 +163,7 @@ public sealed class RepostWin : BaseWin
         {
             if (_service is null || _loaded is null)
                 throw new InvalidOperationException(T("Repost.ServiceUnavailable"));
-            if (MessageBox.Show(this, T("Repost.ConfirmApply"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (!DlgSvc.Confirm(this, T("Repost.ConfirmApply"), Title))
                 return;
             if (_loadedIsMfg)
                 await _service.ApplyMfgRepostAsync(CurrentCompanyCode, _loaded, CurrentUserId);

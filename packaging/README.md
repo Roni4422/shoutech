@@ -120,6 +120,19 @@ On a Windows machine with the .NET 10 SDK and Inno Setup 6 installed:
    and `Backups`, and that the `Settings` and `Database` folder
    ACLs allow only the current user, SYSTEM, and Administrators.
 
+## EULA and device identity
+
+The installer shows `packaging/EULA.txt` (English/Arabic). It is a
+template: `build-installer.ps1` fails a customer build while any
+bracketed item remains, so a lawyer-reviewed text with the vendor
+name, jurisdiction, and commercial terms must replace it before
+sale. `-AllowTemplateEula` exists only for internal test builds.
+The `StDevId` device-identity client is excluded from the customer
+package by default because no receiving server exists yet; the
+build fails if a stray `StDevId*` file reaches the publish output.
+`-IncludeDeviceIdentity` is the explicit opt-in for the future
+server phase.
+
 ## Signing
 
 Unsigned installers trigger Windows SmartScreen warnings. Before the

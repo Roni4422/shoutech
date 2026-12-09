@@ -33,6 +33,7 @@ CloseApplications=yes
 RestartApplications=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
 SetupLogging=yes
+LicenseFile=EULA.txt
 #ifdef SignSetup
 SignTool=shoutechsign
 SignedUninstaller=yes
@@ -48,7 +49,11 @@ Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
+#ifdef IncludeDeviceIdentity
 Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+#else
+Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,StDevId.exe,StDevId.dll,StDevId.deps.json,StDevId.runtimeconfig.json"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -65,6 +70,10 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}
 var
   DeleteDataOnUninstall: Boolean;
 
+{ StDevId is intentionally not installed or registered in customer
+  packages until its receiving server exists. Uninstall still removes
+  the scheduled task left by any older/internal build. }
+#ifdef IncludeDeviceIdentity
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
@@ -78,13 +87,12 @@ begin
         '--install --home "' + ExpandConstant('{app}') + '"',
         ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
       if (not Started) or (ResultCode <> 0) then
-        MsgBox('The device identity background task could not be installed. ' +
-          'ShouTech ERP is installed, but device check-in is not active. ' +
-          'Run StDevId.exe --install --home "' + ExpandConstant('{app}') +
-          '" from the Windows user account to retry.', mbInformation, MB_OK);
+        MsgBox('The device identity background task could not be installed.',
+          mbInformation, MB_OK);
     end;
   end;
 end;
+#endif
 
 function InitializeUninstall(): Boolean;
 var

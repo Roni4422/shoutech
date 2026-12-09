@@ -737,8 +737,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             if (_currentJournalId is null && _lines.Any(line =>
                     !string.IsNullOrWhiteSpace(line.AccountCode) || line.Amount != 0m))
             {
-                if (MessageBox.Show(this, T("RecordNavigation.DiscardChanges"),
-                    T("RecordNavigation.Title"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                if (!DlgSvc.ConfirmDestructive(this, T("RecordNavigation.DiscardChanges"), T("RecordNavigation.Title"), "Common.Discard", "Discard"))
                     return;
             }
 

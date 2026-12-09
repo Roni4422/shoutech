@@ -38,16 +38,7 @@ namespace ShouTech.App.Views;
 public sealed class CustomReportsWin : BaseWin
 {
     protected override string? ScheduleTintName => "Violet";
-    private static readonly string[] DataSources =
-    {
-        "TrialBalance", "BalanceSheet", "IncomeStatement", "JournalList",
-        "CashJournal", "CashPosition", "CustomerBalances", "SupplierBalances",
-        "CustomerAging", "SupplierAging", "SalesInvoices", "PurchaseInvoices",
-        "SalesByParty", "SalesByWarehouse", "SalesByGroup", "SalesReturns",
-        "InvoiceProfits", "ItemProfitability", "StockBalances", "Shortages",
-        "NegativeStock", "ExpiredMaterials", "BatchBalances", "PosCash",
-        "CostCenter", "CollectionRates", "CustomerDue", "BudgetVariance"
-    };
+    private static readonly string[] DataSources = RptRun.SourceKeys;
 
     // CA1863: cache CompositeFormat instances for repeatedly used format strings.
     private static readonly ConcurrentDictionary<string, CompositeFormat> CompositeFormats =
@@ -842,43 +833,10 @@ public sealed class CustomReportsWin : BaseWin
 
     /// <summary>Executes a DataSourceKey against the RptQuery sources that
     /// exist; returns null for any other key (honest not-runnable state).</summary>
-    private static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>?> ExecuteSourceAsync(string dataSourceKey, CancellationToken ct)
-    {
-        var from = new DateTime(DateTime.Today.Year, 1, 1);
-        var to = DateTime.Today;
-        return dataSourceKey switch
-        {
-            "TrialBalance" => await RptQuery.TrialBalanceAsync(from, to, ct),
-            "BalanceSheet" => await RptQuery.BalanceSheetAsync(to, ct),
-            "IncomeStatement" => await RptQuery.IncomeStatementAsync(from, to, ct),
-            "JournalList" => await RptQuery.JournalListAsync(from, to, ct),
-            "CashJournal" => await RptQuery.CashJournalAsync(from, to, ct),
-            "CashPosition" => await RptQuery.CashPositionAsync(to, ct),
-            "CustomerBalances" => await RptQuery.CustomerBalancesAsync(ct),
-            "SupplierBalances" => await RptQuery.SupplierBalancesAsync(ct),
-            "CustomerAging" => await RptQuery.PartyAgingAsync(true, ct),
-            "SupplierAging" => await RptQuery.PartyAgingAsync(false, ct),
-            "SalesInvoices" => await RptQuery.SalesInvoiceListAsync(from, to, ct),
-            "PurchaseInvoices" => await RptQuery.PurchaseInvoiceListAsync(from, to, ct),
-            "SalesByParty" => await RptQuery.SalesByPartyAsync(from, to, ct),
-            "SalesByWarehouse" => await RptQuery.SalesByWarehouseAsync(from, to, ct),
-            "SalesByGroup" => await RptQuery.SalesByGroupAsync(from, to, ct),
-            "SalesReturns" => await RptQuery.SalesReturnsAsync(from, to, ct),
-            "InvoiceProfits" => await RptQuery.InvoiceProfitsAsync(from, to, ct),
-            "ItemProfitability" => await RptQuery.ItemProfitabilityAsync(from, to, ct),
-            "StockBalances" => await RptQuery.StockBalancesAsync(null, null, null, null, ct),
-            "Shortages" => await RptQuery.ShortagesAsync(null, null, null, ct),
-            "NegativeStock" => await RptQuery.NegativeStockAsync(ct),
-            "ExpiredMaterials" => await RptQuery.ExpiredMaterialsAsync(ct),
-            "BatchBalances" => await RptQuery.BatchBalancesAsync(ct),
-            "PosCash" => await RptQuery.PosCashReportAsync(from, to, ct),
-            "CostCenter" => await RptQuery.CostCenterReportAsync(from, to, ct),
-            "CollectionRates" => await RptQuery.CollectionRatesAsync(ct),
-            "CustomerDue" => await RptQuery.CustomerDueAsync(ct),
-            "BudgetVariance" => await RptQuery.BudgetVarianceAsync(ct),
-            _ => null
-        };
-    }
+    private static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>?> ExecuteSourceAsync(
+        string dataSourceKey, CancellationToken ct)
+        => RptRun.ExecuteAsync(dataSourceKey,
+            new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today, ct);
 
     private static async Task<Guid> ResolveCompanyGuidAsync()
     {

@@ -2132,9 +2132,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         if (_currentId == 0) return;
 
-        if (MessageBox.Show(this,
-                L("MatCard.ConfirmDelete", "Delete or disable this material?"),
-                Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDelete", "Delete or disable this material?"), Title))
             return;
 
         try
@@ -2157,9 +2155,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         if (!_isEditing)
             return true;
-        return MessageBox.Show(this,
-            L("MatCard.ConfirmDiscard", "Discard the unsaved changes to this material?"),
-            Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        return DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDiscard", "Discard the unsaved changes to this material?"), Title, "Common.Discard", "Discard");
     }
 
     private void NavFirst_Click(object sender, RoutedEventArgs e)

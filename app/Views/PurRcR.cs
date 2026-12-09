@@ -257,9 +257,8 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
             _status.Text = T("Purchasing.ReceiptReturn.InvalidQuantities");
             return;
         }
-        var confirm = MessageBox.Show(this, T("Purchasing.ReceiptReturn.ConfirmPost"),
-            Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+        if (!DlgSvc.Confirm(this, T("Purchasing.ReceiptReturn.ConfirmPost"), Title)) return;
 
         _busy = true;
         _post.IsEnabled = false;

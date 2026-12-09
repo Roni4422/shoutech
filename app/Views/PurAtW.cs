@@ -108,7 +108,7 @@ public sealed class PurchaseAttachmentsWin : BaseWin
     private async Task DeleteAsync()
     {
         if(_grid.SelectedItem is not AttachmentRow row){MessageBox.Show(this,T("PurchaseAttachments.NoSelection"),Title);return;}
-        if(MessageBox.Show(this,T("PurchaseAttachments.ConfirmDelete"),Title,MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+        if(!DlgSvc.ConfirmDestructive(this, T("PurchaseAttachments.ConfirmDelete"), Title))return;
         var service=AppHost.PurchaseAttachments;if(service is null)return;
         try{await service.DeleteAsync(_companyId,row.Id,_actor);await RefreshAsync();}
         catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}

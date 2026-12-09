@@ -40,6 +40,8 @@ namespace ShouTech.App.Navigation
                 ["Reports.CustomReports"] = ModKey.AdvRpt,
                 ["Reports.CustomizeReports"] = ModKey.AdvRpt,
                 ["Tools.AI"] = ModKey.Ai,
+                ["Reports.ScheduledReports"] = ModKey.AdvRpt,
+                ["Tools.RoleCenter"] = ModKey.AdvRpt,
                 ["Invoices.CloseCash"] = ModKey.Pos,
                 ["View.ManufacturingTree"] = ModKey.Mfg,
                 ["MfgOrder.Title"] = ModKey.Mfg

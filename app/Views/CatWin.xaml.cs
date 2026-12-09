@@ -843,8 +843,7 @@ namespace ShouTech.App.Views
         {
             if (_isBusy || _items.Count == 0) return;
             if ((_isNew || _isEditing) &&
-                MessageBox.Show(this, L("DiscardChanges", "Discard unsaved changes and navigate?"),
-                    L("Title", "Category Card"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                !DlgSvc.ConfirmDestructive(this, L("DiscardChanges", "Discard unsaved changes and navigate?"), L("Title", "Category Card")))
                 return;
 
             var currentIndex = _current is null ? -1 : _items.FindIndex(x => x.Id == _current.Id);
@@ -910,15 +909,8 @@ namespace ShouTech.App.Views
                 return;
             }
 
-            var confirm = MessageBox.Show(
-                this,
-                Lf("DeleteConfirm", "Delete item {0} - {1}?", _current.Code, _current.Name),
-                L("DeleteConfirmTitle", "Confirm Delete"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question,
-                MessageBoxResult.No);
-
-            if (confirm != MessageBoxResult.Yes) return;
+            
+            if (!DlgSvc.ConfirmDestructive(this, Lf("DeleteConfirm", "Delete item {0} - {1}?", _current.Code, _current.Name), L("DeleteConfirmTitle", "Confirm Delete"))) return;
 
             _isBusy = true;
             try

@@ -367,9 +367,8 @@ public sealed class TaxSetupWin : BaseWin
         var settings = TaxSvc.LoadSettings();
         if (settings is { Enabled: true })
         {
-            var confirmDisable = MessageBox.Show(this, T("TaxSetup.DisableConfirm"), Title,
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-            if (confirmDisable != MessageBoxResult.Yes) return;
+            
+        if (!DlgSvc.ConfirmDestructive(this, T("TaxSetup.DisableConfirm"), Title, "Common.Disable", "Disable")) return;
             TaxSvc.SetTaxEnabled(settings.CountryCode, false, settings.Scheme, settings.RegistrationNumber);
             RefreshData();
             return;
@@ -383,9 +382,8 @@ public sealed class TaxSetupWin : BaseWin
 
         var pack = TaxCountryPackCatalog.FindByNameOrCode(countryCode);
         var prompt = Tf("TaxSetup.EnableConfirm", pack?.CountryName ?? countryCode);
-        var confirmEnable = MessageBox.Show(this, prompt, Title,
-            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-        if (confirmEnable != MessageBoxResult.Yes) return;
+        
+        if (!DlgSvc.Confirm(this, prompt, Title)) return;
 
         var selectedPack = TaxCountryPackCatalog.FindByNameOrCode(countryCode);
         TaxSvc.SetTaxEnabled(countryCode, true, selectedPack?.Regime.ToString() ?? string.Empty,

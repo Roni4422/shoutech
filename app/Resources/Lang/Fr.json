@@ -997,7 +997,8 @@
     "AgingByDueDate": "Date d'échéance — par facture",
     "GroupMoves": "Mouvements par groupe d’articles",
     "Ungrouped": "Sans groupe",
-    "CurrentEarnings": "Bénéfice de la période"
+    "CurrentEarnings": "Bénéfice de la période",
+    "ScheduledReports": "Rapports planifiés"
   },
   "Tools": {
     "Title": "Outils",
@@ -1015,7 +1016,8 @@
     "ActivityLog": "Journal d'Activités",
     "Addons": "Extensions du Programme",
     "AI": "Assistant IA (gratuit, local)",
-    "Turkish": "Turc"
+    "Turkish": "Turc",
+    "RoleCenter": "Centre de rôle"
   },
   "ToolsWin": {
     "CardSelfCheck": "Vérifier l'application",
@@ -1272,7 +1274,20 @@
     "NoDataSaved": "Aucune donnée n'a été enregistrée.",
     "InvalidNumberFormat": "Format de nombre non valide.",
     "Notice": "Avis",
-    "Open": "Ouvrir"
+    "Open": "Ouvrir",
+    "Yes": "Oui",
+    "No": "Non",
+    "Continue": "Continuer",
+    "Discard": "Abandonner",
+    "Clear": "Effacer",
+    "Reset": "Réinitialiser",
+    "Purge": "Purger",
+    "Disable": "Désactiver",
+    "Replace": "Remplacer",
+    "CancelDraft": "Annuler le brouillon",
+    "ID": "ID",
+    "Select": "Sélectionner",
+    "SelectRecord": "Sélectionnez d’abord un enregistrement."
   },
   "Shell": {
     "ThemeDark": "Mode Sombre",
@@ -5641,7 +5656,13 @@
       "Ribbon": "Barre d’outils et ruban",
       "StatusBar": "Barre d’état"
     },
-    "PosDefineTerminal": "Définir les terminaux POS…"
+    "PosDefineTerminal": "Définir les terminaux POS…",
+    "Theme": {
+      "Light": "Clair",
+      "Dark": "Sombre",
+      "System": "Système",
+      "HighContrast": "Contraste élevé"
+    }
   },
   "Print": {
     "Tel": "Tél",
@@ -6200,6 +6221,149 @@
       "Sales": "ventes",
       "Purchases": "achats",
       "Dashboard": "tableau de bord|analyse"
+    },
+    "Answer": {
+      "CashBalance": "Solde caisse et banque : {0}",
+      "TopCustomers": "Meilleurs clients ({0}, ventes nettes comptabilisées) :",
+      "NoData": "Aucune donnée comptabilisée sur cette période.",
+      "SalesTotal": "Ventes ({0}) : {1} {2} ({3} documents comptabilisés)",
+      "PurchasesTotal": "Achats ({0}) : {1} {2} ({3} documents comptabilisés)",
+      "ShortageLines": "Lignes en rupture : {0}",
+      "OverdueTotal": "En retard de plus de 30 jours : {0} ({1} clients)",
+      "SuggestedAccount": "Compte suggéré : {0} - {1} ({2})",
+      "NoUniqueAccount": "Aucun compte unique pour « {0} » ({1} correspondances). Ouvrez le plan pour choisir.",
+      "CategorizeProposal": "Proposition de catégorisation",
+      "ReconcileReceivables": "Créances : auxiliaire {0}, GL {1}, différence {2}",
+      "ReconcileInventory": "Stock : valorisation {0}, GL {1}, différence {2}",
+      "ReconcileNote": "Examinez les exceptions dans les fenêtres de rapprochement ; rien n’est comptabilisé automatiquement.",
+      "ReconcileProposal": "Revue de rapprochement",
+      "SalesInvoice": "facture de vente",
+      "PurchaseBill": "facture d'achat",
+      "DraftNoAmount": "Brouillon {0} : aucun montant dans la demande. Ajoutez un montant et un tiers, puis approuvez.",
+      "DraftAmount": "Brouillon {0} : montant {1}. Le tiers et les lignes doivent être confirmés avant comptabilisation.",
+      "DraftTitle": "Brouillon {0}",
+      "Cash": "Caisse",
+      "Receivables": "Créances",
+      "Payables": "Dettes",
+      "SalesPeriod": "Ventes ({0})",
+      "PurchasesPeriod": "Achats ({0})",
+      "NetDocuments": "Ventes moins achats : {0}",
+      "Help": "Demandez : caisse, créances, dettes, ventes, achats, rupture, retards, meilleurs clients, tableau/analyse, catégoriser <texte>, rapprochement, facture pour <montant>.",
+      "Today": "aujourd'hui",
+      "Yesterday": "hier",
+      "ThisWeek": "cette semaine",
+      "LastWeek": "semaine dernière",
+      "ThisMonth": "ce mois",
+      "LastMonth": "mois dernier",
+      "ThisYear": "cette année",
+      "LastYear": "année dernière",
+      "ReceivablesTotal": "Total des créances : {0} ({1} clients)",
+      "PayablesTotal": "Total des dettes : {0} ({1} fournisseurs)"
+    },
+    "Period": {
+      "Today": "aujourd'hui",
+      "Yesterday": "hier",
+      "ThisWeek": "cette semaine",
+      "LastWeek": "semaine dernière",
+      "ThisMonth": "ce mois",
+      "LastMonth": "mois dernier",
+      "ThisYear": "cette année",
+      "LastYear": "année dernière"
     }
+  },
+  "RptSch": {
+    "Title": "Rapports planifiés",
+    "PermissionDenied": "Vous n’avez pas la permission d’afficher les rapports planifiés.",
+    "Schedules": "Planifications",
+    "Runs": "Journal d’exécution",
+    "Outbox": "Boîte d’envoi retenue",
+    "Name": "Nom",
+    "Source": "Source du rapport",
+    "Period": {
+      "MTD": "Mois en cours",
+      "TODAY": "Aujourd’hui",
+      "LAST7": "7 derniers jours",
+      "LAST30": "30 derniers jours",
+      "YTD": "Année en cours",
+      "LASTMONTH": "Mois dernier"
+    },
+    "Format": {
+      "PDF": "PDF",
+      "XLSX": "Excel",
+      "BOTH": "PDF + Excel"
+    },
+    "Recurrence": {
+      "DAILY": "Quotidien",
+      "WEEKLY": "Hebdomadaire",
+      "MONTHLY": "Mensuel"
+    },
+    "Interval": "Tous les (intervalle)",
+    "MonthDay": "Jour du mois",
+    "RunTime": "Heure (HH:mm)",
+    "Status": {
+      "ACTIVE": "Actif",
+      "PAUSED": "En pause"
+    },
+    "Recipients": "Destinataires (enregistrés, non envoyés)",
+    "Weekdays": "Jours de semaine",
+    "NextRun": "Prochaine exécution (UTC)",
+    "LastRun": "Dernière exécution (UTC)",
+    "Trigger": "Déclencheur",
+    "ScheduledFor": "Planifié pour",
+    "Started": "Début",
+    "Finished": "Fin",
+    "Rows": "Lignes",
+    "Error": "Erreur",
+    "Subject": "Objet",
+    "Created": "Créé",
+    "Files": "Fichiers",
+    "ApprovedBy": "Approuvé par",
+    "RejectedBy": "Rejeté par",
+    "RejectReason": "Motif de rejet",
+    "Saved": "Planification enregistrée.",
+    "RunNow": "Exécuter",
+    "Approve": "Approuver",
+    "Preview": "Aperçu / enregistrer",
+    "Reject": "Rejeter",
+    "ConfirmDelete": "Supprimer cette planification ?",
+    "NoFile": "Aucun fichier généré pour cet élément.",
+    "StatusLine": "Éléments retenus : {0}. Rien n’est envoyé à l’extérieur.",
+    "RunDone": "{0} lignes générées dans la boîte retenue.",
+    "Day": {
+      "0": "dim.",
+      "1": "lun.",
+      "2": "mar.",
+      "3": "mer.",
+      "4": "jeu.",
+      "5": "ven.",
+      "6": "sam."
+    }
+  },
+  "Role": {
+    "Title": "Centre de rôle",
+    "PermissionDenied": "Vous n’avez pas la permission d’ouvrir le centre de rôle.",
+    "Profile": {
+      "RC_ADMIN": "Administrateur",
+      "RC_ACCOUNTANT": "Comptable",
+      "RC_SALES": "Ventes",
+      "RC_PURCHASE": "Achats",
+      "RC_WAREHOUSE": "Entrepôt",
+      "RC_CASHIER": "Caissier"
+    },
+    "SaveProfile": "Enregistrer le profil",
+    "Ready": "Centre de rôle prêt.",
+    "Saved": "Profil enregistré.",
+    "Cue": "Indicateur",
+    "Value": "Valeur",
+    "Customers": "Clients",
+    "Products": "Produits",
+    "PendingApprovals": "Approbations en attente",
+    "HeldReports": "Rapports retenus",
+    "DocNo": "N° document",
+    "DocType": "Type",
+    "Date": "Date",
+    "Party": "Tiers",
+    "Total": "Total",
+    "Status": "Statut"
   }
 }

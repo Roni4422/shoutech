@@ -722,9 +722,8 @@ public sealed class SalesDeliveryWin : BaseWin
         if (_busy || _deliveryId is null || _deliveryStatus != CommercialDocumentStatus.Draft || AppHost.Orders is null)
             return;
 
-        var confirm = MessageBox.Show(this, T("SalesDelivery.ConfirmCancelDraft"), Title,
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+            if (!DlgSvc.ConfirmDestructive(this, T("SalesDelivery.ConfirmCancelDraft"), Title, "Common.CancelDraft", "Cancel draft")) return;
 
         try
         {

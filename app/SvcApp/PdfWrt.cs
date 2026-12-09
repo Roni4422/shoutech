@@ -34,6 +34,15 @@ public static class PdfWrt
         File.Move(tmp, path, overwrite: true);
     }
 
+    public static byte[] WriteBytes(IReadOnlyList<byte[]> jpegPages, double pageWidthPt, double pageHeightPt)
+    {
+        if (jpegPages.Count == 0)
+            throw new ArgumentException("At least one page is required.", nameof(jpegPages));
+        using var stream = new MemoryStream();
+        WriteDocument(stream, jpegPages, pageWidthPt, pageHeightPt);
+        return stream.ToArray();
+    }
+
     private static void WriteDocument(Stream output, IReadOnlyList<byte[]> pages, double w, double h)
     {
         var offsets = new List<long>();

@@ -495,6 +495,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.Statistics" Label="Statistics" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.CustomReports" Label="Custom reports" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.CustomizeReports" Label="Customize reports" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.ScheduledReports" Label="Scheduled reports" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                 </ribbon:RibbonTab>
 
@@ -520,6 +521,7 @@
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ToolsAdvanced" Header="Advanced">
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Addons" Label="Program add-ons" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.AI" Label="AI Assistant" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.RoleCenter" Label="Role Center" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.OtherToolsAdministration" Header="Administration">
                         <ribbon:RibbonButton loc:LocProps.Key="OtherTools.Rotation" Label="Rollover" Click="OnRibbonButtonClick"/>

@@ -100,6 +100,7 @@ public static class SchemaMigrator
         {
             var directory = ResolveMigrationDirectory(normalized);
             var migrations = MigrationBundleReader.Load(directory);
+            MigrationBundleReader.ValidateManifest(directory, normalized, migrations);
 
             // Keep desktop startup behavior aligned with SqlMigrator. Reject
             // case-insensitive path collisions before opening the company DB.
@@ -132,9 +133,26 @@ public static class SchemaMigrator
 
             await using var connection = CreateConnection(normalized, connectionString);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using var migrationLock = await MigrationLock.AcquireAsync(
+                normalized, connectionString, connection, cancellationToken).ConfigureAwait(false);
             await EnsureHistoryTableAsync(connection, migrations, cancellationToken).ConfigureAwait(false);
 
             var applied = await ReadAppliedAsync(connection, cancellationToken).ConfigureAwait(false);
+            var unknownApplied = MigrationBundleReader.UnknownAppliedIds(migrations, applied.Keys);
+            if (unknownApplied.Count > 0)
+            {
+                return new MigrationResult
+                {
+                    Success = false,
+                    Provider = normalized,
+                    FailedMigrationId = unknownApplied[0],
+                    Message =
+                        "The company database records migrations this ShouTech build does not ship: " +
+                        string.Join(", ", unknownApplied) +
+                        ". It may come from a newer or different build. " +
+                        "Refusing to open or downgrade it automatically."
+                };
+            }
             if (applied.Count == 0 &&
                 await HasExistingApplicationSchemaAsync(connection, normalized, cancellationToken).ConfigureAwait(false))
             {
@@ -290,7 +308,16 @@ public static class SchemaMigrator
         command.CommandText = "SELECT migration_id, checksum FROM schema_migrations";
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            result[reader.GetString(0)] = reader.GetString(1).Trim();
+        {
+            var id = reader.IsDBNull(0) ? string.Empty : reader.GetString(0).Trim();
+            var checksum = reader.IsDBNull(1) ? string.Empty : reader.GetString(1).Trim();
+            if (id.Length == 0 || checksum.Length == 0)
+                throw new InvalidDataException(
+                    "Migration history contains an empty migration ID or checksum.");
+            if (!result.TryAdd(id, checksum))
+                throw new InvalidDataException(
+                    $"Migration history contains duplicate ID '{id}'.");
+        }
         return result;
     }
 

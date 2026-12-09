@@ -761,6 +761,14 @@ namespace ShouTech.App.Services
 
             public const string AnalysisView = "REPORT.ANALYSIS.VIEW";
             public const string AnalysisManage = "REPORT.ANALYSIS.MANAGE";
+
+            public const string ScheduleView = "REPORT.SCHEDULE.VIEW";
+            public const string ScheduleManage = "REPORT.SCHEDULE.MANAGE";
+            public const string ScheduleRun = "REPORT.SCHEDULE.RUN";
+            public const string OutboxView = "REPORT.OUTBOX.VIEW";
+            public const string OutboxApprove = "REPORT.OUTBOX.APPROVE";
+            public const string RoleCenterView = "REPORT.ROLECENTER.VIEW";
+            public const string RoleCenterManage = "REPORT.ROLECENTER.MANAGE";
         }
 
         // =====================================================================

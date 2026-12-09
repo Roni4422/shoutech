@@ -309,12 +309,7 @@ public partial class MatGroupWin : BaseWin
     }
 
     private bool ConfirmDiscard()
-        => MessageBox.Show(
-            this,
-            L("ConfirmDiscard", "Discard unsaved material group membership changes?"),
-            Title,
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question) == MessageBoxResult.Yes;
+        => DlgSvc.ConfirmDestructive(this, L("ConfirmDiscard", "Discard unsaved material group membership changes?"), Title);
 
     protected override void OnClosing(CancelEventArgs e)
     {

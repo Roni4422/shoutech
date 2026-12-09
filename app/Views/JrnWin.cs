@@ -134,10 +134,8 @@ public sealed class JrnWin : BaseWin
                 !decimal.TryParse(_txtRate.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out current))
                 return;
             if (ShouTech.Domain.WarnEval.EquivRateChanged(current, stored.Value)
-                && MessageBox.Show(this,
-                    Tf("Warn.EquivRateChanged", current.ToString("0.####", CultureInfo.CurrentCulture),
-                        stored.Value.ToString("0.####", CultureInfo.CurrentCulture)),
-                    T("Common.Warning"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                && DlgSvc.ConfirmWarning(this, Tf("Warn.EquivRateChanged", current.ToString("0.####", CultureInfo.CurrentCulture),
+                        stored.Value.ToString("0.####", CultureInfo.CurrentCulture)), T("Common.Warning")))
                 _txtRate.Text = stored.Value.ToString("0.########", CultureInfo.CurrentCulture);
         };
         _btnNew.Click += (_, _) => ResetVoucher();
@@ -413,8 +411,7 @@ public sealed class JrnWin : BaseWin
     {
         try
         {
-            if (_loadedDraft && MessageBox.Show(this, T("RecordNavigation.DiscardChanges"),
-                T("RecordNavigation.Title"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (_loadedDraft && !DlgSvc.ConfirmDestructive(this, T("RecordNavigation.DiscardChanges"), T("RecordNavigation.Title"), "Common.Discard", "Discard"))
                 return;
 
             var companyCode = AppState.CurrentCompanyCode ?? string.Empty;

@@ -2117,3 +2117,107 @@ INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,
 INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('REPORT.ANALYSIS.VIEW','REPORT.ANALYSIS.MANAGE') ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('REPORT.ANALYSIS.VIEW','REPORT.ANALYSIS.MANAGE') ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code='REPORT.ANALYSIS.VIEW' ON CONFLICT DO NOTHING;
+-- @shoutech-migration 158_scheduled_reports_role_center.sql 63089BD68BB1C2B4C10ED7E6AEAFD3555326CCC8707E4AAD4911D61AAA3CB531 459864DF59B2AA3B364075859159B84B9DBCF74D1DBBD17ECFF54BD6E623F9CA 459864DF59B2AA3B364075859159B84B9DBCF74D1DBBD17ECFF54BD6E623F9CA 459864DF59B2AA3B364075859159B84B9DBCF74D1DBBD17ECFF54BD6E623F9CA
+-- 158 - Scheduled reports with a held outbox and Role Center
+-- profiles (PostgreSQL). Generated reports are
+-- held for preview/approval; this schema has no external
+-- transport and creates no outbound_messages rows.
+CREATE TABLE IF NOT EXISTS report_schedules (
+    id TEXT NOT NULL PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    source_key TEXT NOT NULL,
+    period_mode TEXT NOT NULL DEFAULT 'MTD',
+    format TEXT NOT NULL DEFAULT 'PDF',
+    recurrence TEXT NOT NULL DEFAULT 'DAILY',
+    interval_count INTEGER NOT NULL DEFAULT 1,
+    weekdays_mask INTEGER NOT NULL DEFAULT 0,
+    month_day INTEGER NOT NULL DEFAULT 1,
+    run_time TEXT NOT NULL DEFAULT '08:00',
+    status TEXT NOT NULL DEFAULT 'ACTIVE',
+    next_run_at TEXT,
+    last_run_at TEXT,
+    owner_user TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE INDEX IF NOT EXISTS ix_report_schedules_due ON report_schedules(company_id, status, next_run_at);
+CREATE TABLE IF NOT EXISTS report_schedule_recipients (
+    id TEXT NOT NULL PRIMARY KEY,
+    schedule_id TEXT NOT NULL,
+    address TEXT NOT NULL,
+    display_name TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_report_schedule_recipients_schedule ON report_schedule_recipients(schedule_id);
+CREATE TABLE IF NOT EXISTS report_runs (
+    id TEXT NOT NULL PRIMARY KEY,
+    schedule_id TEXT NOT NULL,
+    company_id TEXT NOT NULL,
+    trigger_kind TEXT NOT NULL,
+    scheduled_for TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    status TEXT NOT NULL,
+    row_count INTEGER NOT NULL DEFAULT 0,
+    error_text TEXT NOT NULL DEFAULT '',
+    idempotency_key TEXT NOT NULL UNIQUE
+);
+CREATE INDEX IF NOT EXISTS ix_report_runs_schedule ON report_runs(schedule_id, started_at);
+CREATE TABLE IF NOT EXISTS report_outbox (
+    id TEXT NOT NULL PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    schedule_id TEXT NOT NULL,
+    company_id TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body_text TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'HELD',
+    created_at TEXT NOT NULL,
+    approved_by TEXT NOT NULL DEFAULT '',
+    approved_at TEXT,
+    rejected_by TEXT NOT NULL DEFAULT '',
+    rejected_at TEXT,
+    reject_reason TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_report_outbox_company_status ON report_outbox(company_id, status, created_at);
+CREATE TABLE IF NOT EXISTS report_outbox_files (
+    id TEXT NOT NULL PRIMARY KEY,
+    outbox_id TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    format TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    content BYTEA NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_report_outbox_files_outbox ON report_outbox_files(outbox_id);
+CREATE TABLE IF NOT EXISTS role_center_profiles (
+    profile_code TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE IF NOT EXISTS user_role_center (
+    user_name TEXT NOT NULL,
+    company_id TEXT NOT NULL,
+    profile_code TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    PRIMARY KEY(user_name, company_id)
+);
+INSERT INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_ADMIN','Administrator',1,TRUE) ON CONFLICT(profile_code) DO NOTHING;
+INSERT INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_ACCOUNTANT','Accountant',2,TRUE) ON CONFLICT(profile_code) DO NOTHING;
+INSERT INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_SALES','Sales',3,TRUE) ON CONFLICT(profile_code) DO NOTHING;
+INSERT INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_PURCHASE','Purchasing',4,TRUE) ON CONFLICT(profile_code) DO NOTHING;
+INSERT INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_WAREHOUSE','Warehouse',5,TRUE) ON CONFLICT(profile_code) DO NOTHING;
+INSERT INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_CASHIER','Cashier',6,TRUE) ON CONFLICT(profile_code) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORT.SCHEDULE.VIEW','Scheduled Reports - View','REPORTING','AUTOMATION','VIEW','Scheduled Reports - View','Scheduled Reports - View','View report schedules and runs',210,false) ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORT.SCHEDULE.MANAGE','Scheduled Reports - Manage','REPORTING','AUTOMATION','MANAGE','Scheduled Reports - Manage','Scheduled Reports - Manage','Create and change report schedules',211,true) ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORT.SCHEDULE.RUN','Scheduled Reports - Run','REPORTING','AUTOMATION','RUN','Scheduled Reports - Run','Scheduled Reports - Run','Run a report schedule now',212,true) ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORT.OUTBOX.VIEW','Report Outbox - View','REPORTING','AUTOMATION','VIEW','Report Outbox - View','Report Outbox - View','View held generated reports',213,false) ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORT.OUTBOX.APPROVE','Report Outbox - Approve','REPORTING','AUTOMATION','APPROVE','Report Outbox - Approve','Report Outbox - Approve','Approve or reject held generated reports',214,true) ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORT.ROLECENTER.VIEW','Role Center - View','REPORTING','AUTOMATION','VIEW','Role Center - View','Role Center - View','Open the role center',215,false) ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORT.ROLECENTER.MANAGE','Role Center - Manage','REPORTING','AUTOMATION','MANAGE','Role Center - Manage','Role Center - Manage','Assign role center profiles',216,true) ON CONFLICT(permission_code) DO NOTHING;
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('REPORT.SCHEDULE.VIEW','REPORT.SCHEDULE.MANAGE','REPORT.SCHEDULE.RUN','REPORT.OUTBOX.VIEW','REPORT.OUTBOX.APPROVE','REPORT.ROLECENTER.VIEW','REPORT.ROLECENTER.MANAGE') ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('REPORT.SCHEDULE.VIEW','REPORT.SCHEDULE.MANAGE','REPORT.SCHEDULE.RUN','REPORT.OUTBOX.VIEW','REPORT.OUTBOX.APPROVE','REPORT.ROLECENTER.VIEW') ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code IN ('REPORT.SCHEDULE.VIEW','REPORT.OUTBOX.VIEW','REPORT.ROLECENTER.VIEW') ON CONFLICT DO NOTHING;

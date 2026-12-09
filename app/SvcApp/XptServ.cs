@@ -95,6 +95,56 @@ public static class XptServ
         }
     }
 
+    /// <summary>Headless Excel rendering for scheduled reports: same
+    /// writer as the save-dialog export, bytes instead of a file.</summary>
+    public static byte[] RenderExcelBytes(ExportModel model)
+    {
+        var cols = model.Columns.Select(c => new XlsxWrt.Col
+        {
+            Header = model.Translate(c.HeaderTextKey),
+            Width = Math.Max(10, c.Width / 7.0),
+            Numeric = RptRend.IsNumeric(c.Type)
+        }).ToList();
+        var rows = model.Rows
+            .Select(r => (IReadOnlyList<object?>)model.Columns
+                .Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList())
+            .ToList();
+        if (model.Totals != null)
+            rows.Add(model.Columns
+                .Select(c => model.Totals.TryGetValue(c.Key, out var v) ? v : null).ToList());
+        return XlsxWrt.WriteBytes(model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+    }
+
+    /// <summary>Headless PDF rendering for scheduled reports.</summary>
+    public static byte[] RenderPdfBytes(ExportModel model)
+    {
+        model = WithEffectiveStyle(model);
+        const int pdfColumnsPerPage = 8;
+        var columnGroups = model.Columns.Chunk(pdfColumnsPerPage).ToArray();
+        var pages = new List<byte[]>();
+        for (var i = 0; i < columnGroups.Length; i++)
+        {
+            var pageModel = new ExportModel
+            {
+                ReportKey = model.ReportKey,
+                Title = columnGroups.Length == 1 ? model.Title : $"{model.Title} ({i + 1}/{columnGroups.Length})",
+                CompanyName = model.CompanyName,
+                GeneratedBy = model.GeneratedBy,
+                FilterSummary = model.FilterSummary,
+                Columns = columnGroups[i],
+                Rows = model.Rows,
+                Totals = model.Totals,
+                Rtl = model.Rtl,
+                Translate = model.Translate,
+                Style = model.Style,
+                CompanyAddress = model.CompanyAddress
+            };
+            pages.AddRange(RenderPages(pageModel));
+        }
+        var pdfSize = RptRend.PageSizeFor(model.Style);
+        return PdfWrt.WriteBytes(pages, pdfSize.Width * 72.0 / 96.0, pdfSize.Height * 72.0 / 96.0);
+    }
+
     // ------------------------------------------------------------------
     // PDF
     // ------------------------------------------------------------------

@@ -384,9 +384,8 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         var node = e.NewValue as AccountNode;
         if (!_suppressSelection && CardPanel.IsDirty && node != null && !ReferenceEquals(node, _selected))
         {
-            var answer = MessageBox.Show(this, T("RecordNavigation.DiscardChanges"), T("CoaWin.Title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-            if (answer != MessageBoxResult.Yes)
+            
+        if (!DlgSvc.ConfirmDestructive(this, T("RecordNavigation.DiscardChanges"), T("CoaWin.Title"), "Common.Discard", "Discard"))
             {
                 ReselectNode(_selected);
                 return;

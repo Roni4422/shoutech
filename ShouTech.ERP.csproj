@@ -99,5 +99,6 @@
   <ItemGroup>
     <None Include="dba\mig\sqlite\*.sql" Link="dba/mig/sqlite/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('dba\mig\sqlite')" />
     <None Include="dba\mig\postgresql\*.sql" Link="dba/mig/postgresql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('dba\mig\postgresql')" />
+    <None Include="dba\mig\checksums.json" Link="dba/mig/checksums.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('dba\mig\checksums.json')" />
   </ItemGroup>
 </Project>

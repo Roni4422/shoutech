@@ -353,7 +353,7 @@ public sealed class ProjWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Projects.Delete))
                 throw new InvalidOperationException(T("Projects.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteAsync(CurrentCompanyCode, _selectedId.Value, CurrentUserId);
             _selectedId = null;
@@ -405,7 +405,7 @@ public sealed class ProjWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Projects.TaskManage))
                 throw new InvalidOperationException(T("Projects.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteTaskAsync(CurrentCompanyCode, _selectedTaskId.Value, CurrentUserId);
             ClearTaskEditor();

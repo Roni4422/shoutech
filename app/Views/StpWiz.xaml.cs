@@ -1301,13 +1301,9 @@ namespace ShouTech.App.Views
             if (!CompletedSuccessfully &&
                 _mode == StpWizMode.FirstRun)
             {
-                var response = MessageBox.Show(
+                if (!DlgSvc.Confirm(this,
                     W("Messages.ExitConfirmBody", "The wizard is not complete yet. Do you want to exit?"),
-                    W("Messages.ExitConfirmTitle", "Confirm exit"),
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question);
-
-                if (response == MessageBoxResult.No)
+                    W("Messages.ExitConfirmTitle", "Confirm exit")))
                 {
                     e.Cancel = true;
                     return;

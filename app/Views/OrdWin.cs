@@ -792,9 +792,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
             ShowWarningMessage(T("OrderDoc.PermissionDenied"));
             return;
         }
-        var confirm = MessageBox.Show(this, T("RecycleBin.ConfirmDeleteDocument"), Title,
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+        if (!DlgSvc.ConfirmDestructive(this, T("RecycleBin.ConfirmDeleteDocument"), Title)) return;
         try
         {
             DocBinSvc.SoftDeleteChainDocument(
@@ -971,8 +970,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             // W7a: the posting user holds SALES.PRICE.OVERRIDE — offer
             // the audited override; the guard records actor + values in
             // spr_price_overrides on the retry.
-            if (MessageBox.Show(this, $"{ex.Message}\n\n{T("Pricing.OverrideConfirm")}", Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, $"{ex.Message}\n\n{T("Pricing.OverrideConfirm")}", Title))
                 return;
             try
             {
@@ -998,8 +996,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             // W1: the posting user holds SALES.CREDIT.OVERRIDE — offer the
             // audited override instead of a dead-end block. The guard
             // records actor + amounts in credit_overrides on the retry.
-            if (MessageBox.Show(this, $"{ex.Message}\n\n{T("OrderDoc.CreditOverrideConfirm")}", Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, $"{ex.Message}\n\n{T("OrderDoc.CreditOverrideConfirm")}", Title))
                 return;
             try
             {
@@ -1646,9 +1643,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
             ShowWarningMessage(T("OrderDoc.SaveFirst"));
             return;
         }
-        var confirm = MessageBox.Show(this, T("OrderDoc.ConfirmStatusChange"), Title,
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+        if (!DlgSvc.Confirm(this, T("OrderDoc.ConfirmStatusChange"), Title)) return;
         try
         {
             if (newStatus == CommercialDocumentStatus.Closed)

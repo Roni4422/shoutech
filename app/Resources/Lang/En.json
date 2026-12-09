@@ -269,7 +269,20 @@
     "NoDataSaved": "No data was saved.",
     "InvalidNumberFormat": "Invalid number format.",
     "Notice": "Notice",
-    "Open": "Open"
+    "Open": "Open",
+    "Yes": "Yes",
+    "No": "No",
+    "Continue": "Continue",
+    "Discard": "Discard",
+    "Clear": "Clear",
+    "Reset": "Reset",
+    "Purge": "Purge",
+    "Disable": "Disable",
+    "Replace": "Replace",
+    "CancelDraft": "Cancel draft",
+    "ID": "ID",
+    "Select": "Select",
+    "SelectRecord": "Select a record first."
   },
   "CompanySelection": {
     "Hint": "Select a company to continue to sign in",
@@ -1557,7 +1570,8 @@
     "AgingByEntryDate": "Entry date — supplier summary",
     "AgingByDueDate": "Due date — per invoice",
     "GroupMoves": "Material group movement",
-    "Ungrouped": "Ungrouped"
+    "Ungrouped": "Ungrouped",
+    "ScheduledReports": "Scheduled reports"
   },
   "RestoreCompany": {
     "Close": "Close",
@@ -1752,7 +1766,8 @@
     "MaintenanceWizard": "Maintenance Wizard",
     "Options": "Options",
     "Title": "Tools",
-    "Turkish": "Turkish"
+    "Turkish": "Turkish",
+    "RoleCenter": "Role Center"
   },
   "ToolsWin": {
     "CardSelfCheck": "Check the app",
@@ -5640,7 +5655,13 @@
       "Ribbon": "Toolbar and ribbon",
       "StatusBar": "Status bar"
     },
-    "PosDefineTerminal": "Define POS terminals…"
+    "PosDefineTerminal": "Define POS terminals…",
+    "Theme": {
+      "Light": "Light",
+      "Dark": "Dark",
+      "System": "System",
+      "HighContrast": "High contrast"
+    }
   },
   "Print": {
     "Tel": "Tel",
@@ -6188,6 +6209,149 @@
       "Sales": "sales",
       "Purchases": "purchases",
       "Dashboard": "dashboard|analysis"
+    },
+    "Answer": {
+      "CashBalance": "Cash & bank balance: {0}",
+      "TopCustomers": "Top customers ({0}, net posted sales):",
+      "NoData": "No posted data in this period.",
+      "SalesTotal": "Sales ({0}): {1} {2} ({3} posted documents)",
+      "PurchasesTotal": "Purchases ({0}): {1} {2} ({3} posted documents)",
+      "ShortageLines": "Shortage lines: {0}",
+      "OverdueTotal": "Overdue over 30 days: {0} ({1} customers)",
+      "SuggestedAccount": "Suggested account: {0} - {1} ({2})",
+      "NoUniqueAccount": "No unique account found for '{0}' ({1} matches). Open the chart to choose.",
+      "CategorizeProposal": "Categorize proposal",
+      "ReconcileReceivables": "Receivables: subledger {0}, GL {1}, difference {2}",
+      "ReconcileInventory": "Inventory: valuation {0}, GL {1}, difference {2}",
+      "ReconcileNote": "Review exceptions in the reconciliation windows; nothing is posted automatically.",
+      "ReconcileProposal": "Reconciliation review",
+      "SalesInvoice": "sales invoice",
+      "PurchaseBill": "purchase bill",
+      "DraftNoAmount": "Draft {0}: amount not found in the request. Add an amount and party, then approve.",
+      "DraftAmount": "Draft {0}: amount {1}. Party and lines must be confirmed in the invoice window before posting.",
+      "DraftTitle": "Draft {0}",
+      "Cash": "Cash",
+      "Receivables": "Receivables",
+      "Payables": "Payables",
+      "SalesPeriod": "Sales ({0})",
+      "PurchasesPeriod": "Purchases ({0})",
+      "NetDocuments": "Sales minus purchases: {0}",
+      "Help": "Ask about: cash, receivables, payables, sales, purchases, low stock, overdue, top customers, dashboard/analysis, categorize <text>, reconcile, invoice for <amount>, bill from <amount>.",
+      "Today": "today",
+      "Yesterday": "yesterday",
+      "ThisWeek": "this week",
+      "LastWeek": "last week",
+      "ThisMonth": "this month",
+      "LastMonth": "last month",
+      "ThisYear": "this year",
+      "LastYear": "last year",
+      "ReceivablesTotal": "Total receivables: {0} ({1} customers)",
+      "PayablesTotal": "Total payables: {0} ({1} suppliers)"
+    },
+    "Period": {
+      "Today": "today",
+      "Yesterday": "yesterday",
+      "ThisWeek": "this week",
+      "LastWeek": "last week",
+      "ThisMonth": "this month",
+      "LastMonth": "last month",
+      "ThisYear": "this year",
+      "LastYear": "last year"
     }
+  },
+  "RptSch": {
+    "Title": "Scheduled reports",
+    "PermissionDenied": "You do not have permission to view scheduled reports.",
+    "Schedules": "Schedules",
+    "Runs": "Run log",
+    "Outbox": "Held outbox",
+    "Name": "Name",
+    "Source": "Report source",
+    "Period": {
+      "MTD": "Month to date",
+      "TODAY": "Today",
+      "LAST7": "Last 7 days",
+      "LAST30": "Last 30 days",
+      "YTD": "Year to date",
+      "LASTMONTH": "Last month"
+    },
+    "Format": {
+      "PDF": "PDF",
+      "XLSX": "Excel",
+      "BOTH": "PDF + Excel"
+    },
+    "Recurrence": {
+      "DAILY": "Daily",
+      "WEEKLY": "Weekly",
+      "MONTHLY": "Monthly"
+    },
+    "Interval": "Every (interval)",
+    "MonthDay": "Day of month",
+    "RunTime": "Run time (HH:mm)",
+    "Status": {
+      "ACTIVE": "Active",
+      "PAUSED": "Paused"
+    },
+    "Recipients": "Recipients (stored, not sent)",
+    "Weekdays": "Weekdays",
+    "NextRun": "Next run (UTC)",
+    "LastRun": "Last run (UTC)",
+    "Trigger": "Trigger",
+    "ScheduledFor": "Scheduled for",
+    "Started": "Started",
+    "Finished": "Finished",
+    "Rows": "Rows",
+    "Error": "Error",
+    "Subject": "Subject",
+    "Created": "Created",
+    "Files": "Files",
+    "ApprovedBy": "Approved by",
+    "RejectedBy": "Rejected by",
+    "RejectReason": "Reject reason",
+    "Saved": "Schedule saved.",
+    "RunNow": "Run now",
+    "Approve": "Approve",
+    "Preview": "Preview / save file",
+    "Reject": "Reject",
+    "ConfirmDelete": "Delete this schedule?",
+    "NoFile": "No generated file is stored for this item.",
+    "StatusLine": "Held outbox items: {0}. Nothing is sent externally.",
+    "RunDone": "Generated {0} rows into the held outbox.",
+    "Day": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    }
+  },
+  "Role": {
+    "Title": "Role Center",
+    "PermissionDenied": "You do not have permission to open the Role Center.",
+    "Profile": {
+      "RC_ADMIN": "Administrator",
+      "RC_ACCOUNTANT": "Accountant",
+      "RC_SALES": "Sales",
+      "RC_PURCHASE": "Purchasing",
+      "RC_WAREHOUSE": "Warehouse",
+      "RC_CASHIER": "Cashier"
+    },
+    "SaveProfile": "Save profile",
+    "Ready": "Role Center ready.",
+    "Saved": "Profile saved.",
+    "Cue": "Cue",
+    "Value": "Value",
+    "Customers": "Customers",
+    "Products": "Products",
+    "PendingApprovals": "Pending approvals",
+    "HeldReports": "Held report outbox",
+    "DocNo": "Document no.",
+    "DocType": "Type",
+    "Date": "Date",
+    "Party": "Party",
+    "Total": "Total",
+    "Status": "Status"
   }
 }

@@ -604,13 +604,10 @@ public partial class DatWin : BaseWin, IWindowMode
                     var replaceMode = ImportReplaceRadio?.IsChecked == true;
                     if (replaceMode)
                     {
-                        var confirm = MessageBox.Show(
+                        if (!DlgSvc.ConfirmDestructive(this,
                             L("ReplaceConfirm",
                                 "This will update/insert every row in the file and move existing company rows that are not in the workbook to the recycle bin (soft-delete).\n\nYou can restore them from the Archive Bin on the main window. Continue?"),
-                            Title,
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Warning);
-                        if (confirm != MessageBoxResult.Yes)
+                            Title, "Common.Replace", "Replace"))
                             return;
                     }
 
