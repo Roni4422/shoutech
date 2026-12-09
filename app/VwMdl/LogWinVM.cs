@@ -78,6 +78,8 @@ namespace ShouTech.App.ViewModels
                 ? Visibility.Collapsed
                 : Visibility.Visible;
 
+        public string? PosTerminalCode { get; private set; }
+
         public event Action? LoginSucceeded;
         public event Action? RequestClose;
         public event Action? RequestFocusUsername;
@@ -186,6 +188,7 @@ namespace ShouTech.App.ViewModels
 
                 if (result.Success && result.User != null)
                 {
+                    PosTerminalCode = result.PosTerminalCode;
                     StatusMessage = Loc.Get("Login.Success");
                     IsStatusError = false;
 

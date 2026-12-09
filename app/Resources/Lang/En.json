@@ -1202,7 +1202,9 @@
     "ZMethod": "Payment method",
     "ZPoints": "Points tendered",
     "ZPointsRefunded": "Points refunded",
-    "ZReportKind": "Report kind"
+    "ZReportKind": "Report kind",
+    "ClearSaleConfirm": "Clear all items from this sale?",
+    "CustomerCodeTip": "Customer code (blank = walk-in)"
   },
   "Permissions": {
     "Cancel": "Cancel",
@@ -1687,7 +1689,9 @@
     "ViewTheme": "Theme",
     "ViewTrees": "Trees",
     "POSSales": "Sales",
-    "AccountsTax": "Tax"
+    "AccountsTax": "Tax",
+    "POSSessionsCash": "Sessions & Cash",
+    "POSMaintenance": "Maintenance"
   },
   "SalesRep": {
     "AssignSalesRepTargets": "Assign Sales Rep Targets",
@@ -1902,7 +1906,9 @@
     "CardHelp": "Help",
     "CardHelpDesc": "The program manual (F1).",
     "CardSupport": "Technical support",
-    "CardSupportDesc": "Support requests and suggestions."
+    "CardSupportDesc": "Support requests and suggestions.",
+    "CardDefinePos": "Define POS terminals",
+    "CardDefinePosDesc": "Terminal accounts, devices, permitted users and direct-entry password"
   },
   "View": {
     "ChartOfAccounts": "Chart of Accounts",
@@ -5556,7 +5562,8 @@
       "WindowTitles": "Window titles",
       "Ribbon": "Toolbar and ribbon",
       "StatusBar": "Status bar"
-    }
+    },
+    "PosDefineTerminal": "Define POS terminals…"
   },
   "Print": {
     "Tel": "Tel",
@@ -5598,7 +5605,14 @@
     "TouchButtonHeight": "Product button height",
     "TouchButtonWidth": "Product button width",
     "TouchShowImages": "Show product images",
-    "TouchShowStock": "Show product stock"
+    "TouchShowStock": "Show product stock",
+    "EntryPassword": "POS entry password (different)",
+    "EntryPasswordConfirm": "Confirm POS entry password",
+    "ClearEntryPassword": "Clear entry password",
+    "EntryPasswordSet": "Direct POS entry password is set.",
+    "EntryPasswordNotSet": "Direct POS entry password is not set.",
+    "EntryPasswordMismatch": "The POS entry passwords do not match.",
+    "EntryPasswordClearConflict": "Enter a new entry password or clear it, not both."
   },
   "PosSales": {
     "Title": "Session Sales",

@@ -581,7 +581,9 @@
     "ZMethod": "Moyen de paiement",
     "ZPoints": "Points utilisés",
     "ZPointsRefunded": "Points remboursés",
-    "ZReportKind": "Type de rapport"
+    "ZReportKind": "Type de rapport",
+    "ClearSaleConfirm": "Effacer tous les articles de cette vente ?",
+    "CustomerCodeTip": "Code client (vide = client de passage)"
   },
   "Orders": {
     "RecurringSchedules": "Planifications récurrentes",
@@ -1167,7 +1169,9 @@
     "CardHelp": "Aide",
     "CardHelpDesc": "Le manuel du programme (F1).",
     "CardSupport": "Support technique",
-    "CardSupportDesc": "Demandes de support et suggestions."
+    "CardSupportDesc": "Demandes de support et suggestions.",
+    "CardDefinePos": "Définir les terminaux POS",
+    "CardDefinePosDesc": "Comptes du terminal, appareils, utilisateurs autorisés et mot de passe d'entrée directe"
   },
   "OtherTools": {
     "Title": "Autres Outils",
@@ -1858,7 +1862,9 @@
     "HelpSupport": "Assistance",
     "HelpLicense": "Licence",
     "POSSales": "Ventes",
-    "AccountsTax": "Fiscalité"
+    "AccountsTax": "Fiscalité",
+    "POSSessionsCash": "Sessions et espèces",
+    "POSMaintenance": "Maintenance"
   },
   "MatCard": {
     "ConfirmDiscard": "Modifications non enregistrées. Fermer sans enregistrer ?",
@@ -5557,7 +5563,8 @@
       "WindowTitles": "Titres des fenêtres",
       "Ribbon": "Barre d’outils et ruban",
       "StatusBar": "Barre d’état"
-    }
+    },
+    "PosDefineTerminal": "Définir les terminaux POS…"
   },
   "Print": {
     "Tel": "Tél",
@@ -5599,7 +5606,14 @@
     "TouchButtonHeight": "Hauteur du bouton produit",
     "TouchButtonWidth": "Largeur du bouton produit",
     "TouchShowImages": "Afficher les images des produits",
-    "TouchShowStock": "Afficher le stock des produits"
+    "TouchShowStock": "Afficher le stock des produits",
+    "EntryPassword": "Mot de passe d'entrée POS (différent)",
+    "EntryPasswordConfirm": "Confirmer le mot de passe d'entrée POS",
+    "ClearEntryPassword": "Effacer le mot de passe d'entrée",
+    "EntryPasswordSet": "Le mot de passe d'entrée directe POS est défini.",
+    "EntryPasswordNotSet": "Le mot de passe d'entrée directe POS n'est pas défini.",
+    "EntryPasswordMismatch": "Les mots de passe d'entrée POS ne correspondent pas.",
+    "EntryPasswordClearConflict": "Saisissez un nouveau mot de passe d'entrée ou effacez-le, pas les deux."
   },
   "PosSales": {
     "Title": "Ventes de la session",

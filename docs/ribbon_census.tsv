@@ -119,15 +119,15 @@ TabInvoices	Invoices.InvoiceDesigner	Invoice designer	RibbonNav	PrnDesWin	a-wind
 TabInvoices	Invoices.CompressInvoices	Compress invoices	RibbonNav	CompressInvoicesWin	a-window-class-found
 TabInvoices	Invoices.RepostInvoices	Repost invoices	RibbonNav	RepostWin	a-window-class-found
 TabPOS	POS.OpenCashier	Open POS Cashier	RptNav	PosWin	a-window-class-found
-TabPOS	POS.Sessions	POS sessions	RibbonNav	PosSessionWin	a-window-class-found
 TabPOS	POS.SessionSales	Session sales	RibbonNav	PosSalesWin	a-window-class-found
+TabPOS	POS.Sessions	POS sessions	RibbonNav	PosSessionWin	a-window-class-found
 TabPOS	POS.ZReport	Session Z report	RibbonNav	PosZReportWin	a-window-class-found
-TabPOS	POS.Points	Points	RibbonNav	LoyaltyWin	a-window-class-found
-TabPOS	POS.DefinePOS	Define POS	RibbonNav	PosTermWin	a-window-class-found
 TabPOS	POS.POSCashReport	POS cash report	RibbonNav	PosCashRptWin	a-window-class-found
-TabPOS	POS.Performance	POS performance	RibbonNav	PosPerfRptWin	a-window-class-found
+TabPOS	POS.DefinePOS	Define POS	RibbonNav	PosTermWin	a-window-class-found
+TabPOS	POS.Points	Points	RibbonNav	LoyaltyWin	a-window-class-found
 TabPOS	POS.POSDiscounts	POS discounts	RibbonNav	DefManagerWin:PosDiscounts	a-definition-window-class-found
 TabPOS	POS.SyncPOS	POS sync	RibbonNav	PosSyncWin	a-window-class-found
+TabPOS	POS.Performance	POS performance	RibbonNav	PosPerfRptWin	a-window-class-found
 TabPOS	POS.AdjustPrice	Edit material price	RibbonNav	PriceListWin	a-window-class-found
 TabPOS	POS.AdjustQuantity	Edit material quantity	RibbonNav	(action)	b-routed-command-not-window
 TabPOS	POS.DeleteMaterial	Delete material	RibbonNav	MatDirWin	a-window-class-found

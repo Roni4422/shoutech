@@ -304,19 +304,23 @@
                 <ribbon:RibbonTab x:Name="TabPOS" Header="Point of Sale">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.POSSales" Header="Sales">
                         <ribbon:RibbonButton loc:LocProps.Key="POS.OpenCashier" Label="Open POS Cashier" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="POS.Sessions" Label="POS sessions" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="POS.SessionSales" Label="Session sales" Click="OnRibbonButtonClick"/>
+                    </ribbon:RibbonGroup>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.POSSessionsCash" Header="Sessions &amp; Cash">
+                        <ribbon:RibbonButton loc:LocProps.Key="POS.Sessions" Label="POS sessions" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="POS.ZReport" Label="Session Z report" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="POS.POSCashReport" Label="POS cash report" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.POSAdministration" Header="Administration">
-                        <ribbon:RibbonButton loc:LocProps.Key="POS.Points" Label="Points" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="POS.DefinePOS" Label="Define POS" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="POS.POSCashReport" Label="POS cash report" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="POS.Performance" Label="POS performance" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="POS.Points" Label="Points" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="POS.POSDiscounts" Label="POS discounts" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="POS.SyncPOS" Label="POS sync" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.POSReports" Header="Reports">
+                        <ribbon:RibbonButton loc:LocProps.Key="POS.Performance" Label="POS performance" Click="OnRibbonButtonClick"/>
+                    </ribbon:RibbonGroup>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.POSMaintenance" Header="Maintenance">
                         <ribbon:RibbonButton loc:LocProps.Key="POS.AdjustPrice" Label="Edit material price" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="POS.AdjustQuantity" Label="Edit material quantity" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="POS.DeleteMaterial" Label="Delete material" Click="OnRibbonButtonClick"/>

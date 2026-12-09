@@ -771,6 +771,12 @@
     "message": "Terminal görev yapılandırması geçersiz: {0}",
     "hint": "Terminal tanımında görev işlemini, kısayolu, rengi veya sıralamayı düzeltin."
   },
+  "POS-1019": {
+    "code": "POS-1019",
+    "name": "PosEntryPasswordInvalid",
+    "message": "POS giriş parolası geçersiz: {0}",
+    "hint": "İzinli her kullanıcının uygulama parolasından ve diğer POS terminallerinden farklı bir parola kullanın."
+  },
   "CRM-9007": {
     "code": "CRM-9007",
     "name": "CrmDuplicateLeadOrParty",

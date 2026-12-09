@@ -41,7 +41,8 @@ public static class PosTermRepo
         string? CustomerGroupCode = null,
         string? SaleDesignName = null,
         string? ReturnDesignName = null,
-        string? GiftDesignName = null);
+        string? GiftDesignName = null,
+        bool HasEntryPassword = false);
 
     public static List<PosTermRec> LoadAll()
     {
@@ -54,7 +55,8 @@ public static class PosTermRepo
                    default_customer_code, price_level, permitted_users,
                    COALESCE(is_active, 1),
                    sales_doc_kind, closing_account_code, currency_code,
-                   customer_group_code, sale_design_name, return_design_name, gift_design_name
+                   customer_group_code, sale_design_name, return_design_name, gift_design_name,
+                   CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END
             FROM pos_terminals
             WHERE company_id = @company
               AND COALESCE(is_deleted, 0) = 0
@@ -80,7 +82,8 @@ public static class PosTermRepo
                    default_customer_code, price_level, permitted_users,
                    COALESCE(is_active, 1),
                    sales_doc_kind, closing_account_code, currency_code,
-                   customer_group_code, sale_design_name, return_design_name, gift_design_name
+                   customer_group_code, sale_design_name, return_design_name, gift_design_name,
+                   CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END
             FROM pos_terminals
             WHERE company_id = @company
               AND code = @code
@@ -145,6 +148,154 @@ public static class PosTermRepo
         command.ExecuteNonQuery();
         return value.Id;
     }
+
+    /// <summary>Sets the terminal's direct-entry password (Man,
+    /// 2026-12-09). The password is defined here, in Tools/POS
+    /// Options terminal definition, and must differ from every
+    /// permitted user's application password and from every other
+    /// terminal's entry password, so login can identify exactly one
+    /// defined POS. Only the PBKDF2 hash/salt persist.</summary>
+    public static void ValidateEntryPassword(string id, string password, string? permittedUsers)
+    {
+        var policyErrors = PwdPolicy.ValidateConfigured(password);
+        if (policyErrors.Count > 0)
+            throw new AppError(ErrorCodes.PosEntryPasswordInvalid, string.Join(" ", policyErrors));
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT code, entry_password_hash, entry_password_salt
+                FROM pos_terminals
+                WHERE company_id = @company AND id <> @id
+                  AND COALESCE(is_deleted, 0) = 0
+                  AND entry_password_hash IS NOT NULL AND entry_password_hash <> '';
+                """;
+            Add(command, "@company", company);
+            Add(command, "@id", id);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (PwdHash.Verify(password, reader.GetString(1), reader.IsDBNull(2) ? string.Empty : reader.GetString(2)))
+                    throw new AppError(ErrorCodes.PosEntryPasswordInvalid,
+                        "This entry password is already used by another POS terminal.", reader.GetString(0));
+            }
+        }
+
+        var permitted = ParseUsers(permittedUsers);
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = DatabaseRuntime.IsPostgreSql()
+                ? """
+                  SELECT u.username, u.password_hash, u.password_salt
+                  FROM public.users u
+                  INNER JOIN public.companies c ON c.company_id = u.company_id
+                  WHERE c.company_code = @company
+                    AND u.is_active = TRUE AND u.is_deleted = FALSE;
+                  """
+                : """
+                  SELECT u.username, u.password_hash, u.password_salt
+                  FROM users u
+                  INNER JOIN companies c ON c.company_id = u.company_id
+                  WHERE c.company_code = @company
+                    AND u.is_active = 1 AND u.is_deleted = 0;
+                  """;
+            Add(command, "@company", company);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var username = reader.GetString(0);
+                if (permitted.Count > 0 && !permitted.Contains(username)) continue;
+                if (PwdHash.Verify(password,
+                        reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
+                        reader.IsDBNull(2) ? string.Empty : reader.GetString(2)))
+                    throw new AppError(ErrorCodes.PosEntryPasswordInvalid,
+                        "The POS entry password must be different from the application password.", username);
+            }
+        }
+
+    }
+
+    public static void SetEntryPassword(string id, string password, string? permittedUsers, string user)
+    {
+        ValidateEntryPassword(id, password, permittedUsers);
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        var created = PwdHash.Create(password);
+        using var update = connection.CreateCommand();
+        update.CommandText = """
+            UPDATE pos_terminals
+            SET entry_password_hash = @hash, entry_password_salt = @salt,
+                updated_by = @user, updated_at = CURRENT_TIMESTAMP
+            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, 0) = 0;
+            """;
+        Add(update, "@hash", created.Hash);
+        Add(update, "@salt", created.Salt);
+        Add(update, "@user", user);
+        Add(update, "@company", company);
+        Add(update, "@id", id);
+        if (update.ExecuteNonQuery() != 1)
+            throw new AppError(ErrorCodes.PosEntryPasswordInvalid, "The POS terminal was not found.");
+        SecurityAuditLog.Write(company, null, user, SecurityAuditLog.PosEntryPasswordSet,
+            "POS direct-entry password set for a defined terminal.");
+    }
+
+    public static void ClearEntryPassword(string id, string user)
+    {
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE pos_terminals
+            SET entry_password_hash = NULL, entry_password_salt = NULL,
+                updated_by = @user, updated_at = CURRENT_TIMESTAMP
+            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, 0) = 0;
+            """;
+        Add(command, "@user", user);
+        Add(command, "@company", company);
+        Add(command, "@id", id);
+        command.ExecuteNonQuery();
+        SecurityAuditLog.Write(company, null, user, SecurityAuditLog.PosEntryPasswordCleared,
+            "POS direct-entry password cleared for a defined terminal.");
+    }
+
+    /// <summary>Returns the one active defined terminal whose entry
+    /// password matches and whose permitted-users list admits the
+    /// named user; null otherwise (including ambiguous legacy data).</summary>
+    public static string? FindEntryTerminalCode(string username, string password)
+    {
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password)) return null;
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT code, permitted_users, entry_password_hash, entry_password_salt
+            FROM pos_terminals
+            WHERE company_id = @company
+              AND COALESCE(is_deleted, 0) = 0
+              AND COALESCE(is_active, 1) <> 0
+              AND entry_password_hash IS NOT NULL AND entry_password_hash <> ''
+            ORDER BY code;
+            """;
+        Add(command, "@company", company);
+        string? match = null;
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var permitted = ParseUsers(reader.IsDBNull(1) ? null : reader.GetString(1));
+            if (permitted.Count > 0 && !permitted.Contains(username.Trim())) continue;
+            if (!PwdHash.Verify(password, reader.GetString(2),
+                    reader.IsDBNull(3) ? string.Empty : reader.GetString(3))) continue;
+            if (match is not null) return null;
+            match = reader.GetString(0);
+        }
+        return match;
+    }
+
+    private static HashSet<string> ParseUsers(string? users)
+        => new((users ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            StringComparer.OrdinalIgnoreCase);
 
     public static void SoftDelete(string id, string user)
     {
@@ -292,7 +443,8 @@ public static class PosTermRepo
             reader.IsDBNull(16) ? null : reader.GetString(16),
             reader.IsDBNull(17) ? null : reader.GetString(17),
             reader.IsDBNull(18) ? null : reader.GetString(18),
-            reader.IsDBNull(19) ? null : reader.GetString(19));
+            reader.IsDBNull(19) ? null : reader.GetString(19),
+            Convert.ToBoolean(reader.GetValue(20), System.Globalization.CultureInfo.InvariantCulture));
 
     private static void Bind(DbCommand command, PosTermRec value, string company, string user)
     {

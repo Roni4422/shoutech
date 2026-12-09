@@ -771,6 +771,12 @@
     "message": "The terminal task configuration is invalid: {0}",
     "hint": "Correct the task operation, shortcut, colour or sort order on the terminal definition."
   },
+  "POS-1019": {
+    "code": "POS-1019",
+    "name": "PosEntryPasswordInvalid",
+    "message": "The POS entry password is invalid: {0}",
+    "hint": "Use a password different from every permitted user's application password and from other POS terminals."
+  },
   "CRM-9007": {
     "code": "CRM-9007",
     "name": "CrmDuplicateLeadOrParty",

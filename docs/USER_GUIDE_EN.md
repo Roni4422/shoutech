@@ -113,11 +113,51 @@ A warehouse transfer is not the same as a purchase or sale. Use the correct tran
 
 ## 9. Point of Sale
 
-Use the POS module only after the company administrator has configured the required terminal, cash drawer/payment methods, price rules, and user permissions.
+### Define the terminal first
 
-At the start of a shift, verify the active company, terminal, cashier, and opening cash procedure. For each sale, scan or select the correct items, verify quantities and prices, select the payment method, and confirm the receipt. At shift end, follow the approved cash-up and reconciliation procedure.
+An administrator defines each till in **Tools → Define POS terminals**, in
+**Options → POS → Define POS terminals**, or from **POS → Administration →
+Define POS**. A definition binds the warehouse, cash and bank/card accounts,
+closing account, drawer, receipt printer, default customer and customer
+group, price level, currency, sales document kind, touch-product layout,
+per-terminal task rail, print designs, and the users permitted on that till.
 
-If a payment is declined or the terminal loses connectivity, verify the transaction status before attempting the payment again. This helps prevent duplicate charges or duplicate sales.
+In the same definition, set the **POS entry password**. It must be different
+from every permitted user's application password and from every other
+terminal's entry password. Only a protected hash is stored. Clear the entry
+password in the definition when direct entry must be disabled.
+
+### Enter POS directly
+
+After definition, the cashier signs in with the **user name plus that
+terminal's POS entry password**. ShouTech opens only the defined POS window;
+the main window is not opened or reachable from that route, and closing POS
+returns to sign-in. The user must still be active, permitted on the terminal,
+not locked out, and hold POS selling permission. Direct entry, password
+changes, and refusals are audited without recording the password.
+
+The application password keeps its normal route: a POS-only user opens POS,
+while a full-application user opens the main window.
+
+### Sell, hold, return, and close
+
+Open a session on the defined terminal and declare the opening float. Scan a
+barcode or search by code/name, verify quantity, unit, price, tax, customer,
+and discount, then take cash, card, credit, points, or a permitted split
+tender. Hold and recall bills within the configured limit. Session sales can
+be reviewed, reprinted, returned, or exchanged through the linked return
+document. Service and non-stock materials sell normally but never move stock.
+
+Use **X** for a non-closing snapshot. At shift end use **Z** with the
+denomination count; ShouTech compares counted cash with expected cash from
+real tenders, paid-ins, paid-outs, and expenses, and records the variance.
+POS cash, performance, session, discount, and sync functions are grouped on
+the POS tab under Sales, Sessions & Cash, Administration, Reports, and
+Maintenance.
+
+If a payment is declined or the terminal loses connectivity, verify the
+transaction status before attempting the payment again. This helps prevent
+duplicate charges or duplicate sales.
 
 ## 10. Reports and search
 
