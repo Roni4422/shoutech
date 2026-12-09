@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "221a26992547191719dce610d71a338104b21ecb",
+  "generated_from_commit": "13992a8e906b01bc5ebf13c7e49522d3a7e6fdae",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 346345,
-      "lines": 6252,
-      "sha256": "3643d51b1eefea145b771882014eb3bc6a168957fd80808466b48a85f153c77e",
-      "git_blob": "fa662de2a5549113f488bacceed9dce325ce16a3",
+      "bytes": 348236,
+      "lines": 6285,
+      "sha256": "7a7577eb751343b892f5e3e1b243070251890034e857652bb800ce74aa572ab1",
+      "git_blob": "55ffd5917f782240cf469e77de4c8d895d5b7f83",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 259221,
-      "lines": 6110,
-      "sha256": "87bd6f30db31f61739f9fa5ccd7df6f9dd8b2cb65ec1a63f37f5936a29c7fa8f",
-      "git_blob": "f8595759eefa898acab0617b692d5222c6a5ca5f",
+      "bytes": 260514,
+      "lines": 6143,
+      "sha256": "5e7da93bf09dc62125036377d8a07e99cc43a5a2467897b570bad393c61fa13b",
+      "git_blob": "108326c54e978199b4a84cb42859ec5777974a82",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 288404,
-      "lines": 6122,
-      "sha256": "18b32a37c8bd3b57aa318dbd3c4988e559da20bab208ccd60ac4989662ec6cb1",
-      "git_blob": "eadc520a6a0b2a5fc9797527ee803f948c466d35",
+      "bytes": 289637,
+      "lines": 6155,
+      "sha256": "e7dce5902ff6b3cb4ab148b3dfe42da0aaa6f70a86f25c39870367d2ec2fef0b",
+      "git_blob": "a7a8c393d62ebd7fdc634f1f55c7691fa10b8b97",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 271589,
-      "lines": 6122,
-      "sha256": "42e988b0357028f2fe7d0f9c2a0e593f8c56d6173e5d84103fc51d11b905c401",
-      "git_blob": "16d83c9b66a68a3a395045ee70363dcc12f4a148",
+      "bytes": 272822,
+      "lines": 6155,
+      "sha256": "a2bf8da83883dfac316aeac23a6e8d53184fb264945fe6bb8349e278eab93240",
+      "git_blob": "e083f1aea5646a06ea848fb2707e7518f9fbfce6",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -692,6 +692,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Builds the signed request envelope from the live installation. Requested scope defaults to the full module set (the trial's scope); the vendor's issued file decides the granted scope."
+    },
+    {
+      "path": "app/SvcApp/AiSvc.cs",
+      "bytes": 16236,
+      "lines": 308,
+      "sha256": "9245520d8a34f636cb6ec45029992192614f04c724db847a624af34ee9dbfdc9",
+      "git_blob": "88a5d6159c409fde372845836b667cede6ea6df7",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Free, fast, local AI assistant (docs/AI_ASSISTANT_2026-12-09.md). Deterministic intent parsing (ar/en/fr/tr keywords) + indexed report queries over the CURRENT company only. No paid API, no network, no fake model: answers are computed from "
     },
     {
       "path": "app/SvcApp/AppHost.cs",
@@ -1195,10 +1205,10 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 23802,
-      "lines": 374,
-      "sha256": "3f02b25beb54de93107dbe0f35de7bd65ed062d9f7eae2b34574a2ba0784c7a1",
-      "git_blob": "815b06a591ac90d87409ff70563da8d62f551f2d",
+      "bytes": 23671,
+      "lines": 372,
+      "sha256": "60f34fd98e1854312862c0b7ba7f8c7f0c7feca43ff1714f174c2471a08d5121",
+      "git_blob": "92eedec932e6d4f5e0fa6881a75c290d256a902b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
@@ -1562,6 +1572,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Program add-ons window: the module catalogue from the application configuration (Modules.AllModules + Modules.Enabled) with each module's version and enabled state, under the current license status. Inspection found NO API to enable/disable"
+    },
+    {
+      "path": "app/Views/AiWin.cs",
+      "bytes": 6255,
+      "lines": 151,
+      "sha256": "42a20b2b792420c8fe10951287e6b0bf664406b9273589dbf274f90447497203",
+      "git_blob": "d905d4f08271267efdc6f40b1cf8fa3619e4bb22",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Free local AI assistant window: natural-language question, computed answer from current-company data, interactive bar dashboard with drill-down values, and Approve/Reject for proposals. Approval only stamps the audit trace; posting stays in"
     },
     {
       "path": "app/Views/AppState.cs",
@@ -2495,10 +2515,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 79566,
-      "lines": 941,
-      "sha256": "94f7c59f11cf8ee67d1fbec27bb9f8d51bf21f2ead9a1ed69551d4101bba4b24",
-      "git_blob": "cc012e43020a90287048078225a004c0749454ba",
+      "bytes": 79306,
+      "lines": 937,
+      "sha256": "4b56020d27f48e76412b22bb2ec744d5cf98b175c4687e652d280737fc61b2f0",
+      "git_blob": "d38257a35f893ec8a81d850c8364052c26e08b8e",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3365,10 +3385,10 @@
     },
     {
       "path": "dba/mig/postgresql/sys.sql",
-      "bytes": 340540,
-      "lines": 2078,
-      "sha256": "55a10162c2ba859298512d172982d4e5a581fcee9706ac980d84df26648d0489",
-      "git_blob": "03b0e10206de4b391649dff21744f05902c776d4",
+      "bytes": 341434,
+      "lines": 2095,
+      "sha256": "b6319621003b7bf0f5a1d9fbbbf1dba7aef64451c99be0bcf1724f065cf26e2f",
+      "git_blob": "bf681b9d33fc80c7f82aa12aa2388070c46f817c",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3465,10 +3485,10 @@
     },
     {
       "path": "dba/mig/sqlite/sys.sql",
-      "bytes": 311752,
-      "lines": 2325,
-      "sha256": "98231f618fe543c714f1ef0c558f4bfcaaaa1aedc3887470bc8c491b2a96da58",
-      "git_blob": "ad969d48e0f4197082b2ddd7709c04a4a16774b3",
+      "bytes": 312644,
+      "lines": 2342,
+      "sha256": "b4301b0b45a085cbbba366ce33a13ee5e176c81c07fa6f88dc8d7f7f3febb98a",
+      "git_blob": "c7ee219c8ab53c51f22366bf882f2f5cbd25dc45",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3622,6 +3642,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Chart of Accounts, Fiscal Periods, and Year-End Controls"
+    },
+    {
+      "path": "docs/AI_ASSISTANT_2026-12-09.md",
+      "bytes": 3232,
+      "lines": 46,
+      "sha256": "c24c073fd9091c9282e73f2662c4096fc1cbfe7965bea83956a797b915b2e9bd",
+      "git_blob": "87821a2505532db3c60cf9131b383f917ef012fa",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Free local AI assistant — 2026-12-09"
     },
     {
       "path": "docs/ALAMEEN10_BENCHMARK_2026-12-08.md",
@@ -3975,10 +4005,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 677678,
-      "lines": 15843,
-      "sha256": "7a18b9e703611443de137db61eda64551a430f13e64e018f12f13e2b54229923",
-      "git_blob": "b4237aae040ec0da67f28e5d5f292e42b114f8b1",
+      "bytes": 678276,
+      "lines": 15853,
+      "sha256": "3ce325d8e4f2a51d52430dd1ccfc0d5594d8cd9205342bb018a5fe31875dd1d2",
+      "git_blob": "002dfe0c58bad9fa8ceb448343074f6f75a5443b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3987,28 +4017,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "95cef4c488cec260908a4b558e42ee2f549d3fc3c655c8d7c80bd41fdc551dbd",
-      "git_blob": "3268e08be287461822ac95bfd676de356452060e",
+      "sha256": "f715346bc0d026382fe2512655533a0ca3b1c5fc070e91db5568c0715dd8a1a6",
+      "git_blob": "714444d071081e2c160d97265a5056afa02fd4ca",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 233648,
-      "lines": 915,
-      "sha256": "b67fba6d5ea9e4a2ef66b8f6509b872a0c203a715bfe2fc4acab3edffc100f81",
-      "git_blob": "8e409bddd78a95d9eebe7fcea1c95c8ffea32e84",
+      "bytes": 233990,
+      "lines": 916,
+      "sha256": "6d912ef3df2c2315bd66c6642de10899119efcfa70a43e50d0cade3f7f84e1fc",
+      "git_blob": "ace5ab4c02a63b170bddbd2731e03e7da4ff65c3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 377601,
-      "lines": 12285,
-      "sha256": "d4d737db01f2274e6ddf051ce7cccee7f843b4ef7bf32b45b21051eac1b84754",
-      "git_blob": "7692a66f75b8d85552b9b158bbca2e724ebbc23a",
+      "bytes": 378091,
+      "lines": 12299,
+      "sha256": "46511fef31911b599baa166380e409c50882c4931df00a0b035dda8c7d6189ae",
+      "git_blob": "3ad0d15d1d1dbd7899a7d1347a7bee3b59fd85cc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6624,6 +6654,16 @@
       "description": "Webhook payload signing (Phase 4 enterprise hardening). When the operator configures SHOUTECH_WEBHOOK_SECRET, every outbound webhook carries the header: X-ShouTech-Signature: sha256=&lt;hex HMAC-SHA256 of the raw body&gt; Receivers can veri"
     },
     {
+      "path": "tests/Kern.Tests/AiSvcTests.cs",
+      "bytes": 1017,
+      "lines": 27,
+      "sha256": "0c592c5a03ffef0bacd7ba87b58b3846870fc5a49d652ac6ec4668623742e25c",
+      "git_blob": "c943fdef55fae1d2dbe6a30b767354375c0a393d",
+      "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares AiSvcTests"
+    },
+    {
       "path": "tests/Kern.Tests/BdGdT.cs",
       "bytes": 19126,
       "lines": 399,
@@ -8161,6 +8201,9 @@
     "app/SvcApp/ActCor.cs": [
       "docs/DEMO_TRIAL_STUDY.md"
     ],
+    "app/SvcApp/AiSvc.cs": [
+      "docs/AI_ASSISTANT_2026-12-09.md"
+    ],
     "app/SvcApp/AppHost.cs": [
       "cfg/appset.json",
       "docs/ERROR_CATALOG.md",
@@ -8261,9 +8304,6 @@
       "docs/REDUCE_PLAN.md",
       "docs/SHOUTECH_ERP_EN.md",
       "docs/USER_GUIDE_EN.md"
-    ],
-    "app/Views/MWin.xaml": [
-      "docs/UI_2030_AI_REPORT_ASSISTANT.md"
     ],
     "app/Views/MWin.xaml.cs": [
       "docs/MICROSOFT_UI_2026-12-09.md"
@@ -9018,6 +9058,7 @@
       "docs/COA_ONE_WINDOW_STUDY.md",
       "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
       "docs/COMWIN_STARTUP_STUDY.md",
+      "docs/CONTEXT_SEARCH_2026-12-09.md",
       "docs/CRM_STAGE8_2026-12-08.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
@@ -9837,6 +9878,7 @@
       "docs/COA_ONE_WINDOW_STUDY.md",
       "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
       "docs/COMWIN_STARTUP_STUDY.md",
+      "docs/CONTEXT_SEARCH_2026-12-09.md",
       "docs/CRM_STAGE8_2026-12-08.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
@@ -13347,6 +13389,9 @@
       "docs/FILE_INDEX.md",
       "docs/SECURITY_ENTERPRISE.md"
     ],
+    "docs/AI_ASSISTANT_2026-12-09.md": [
+      "app/SvcApp/AiSvc.cs"
+    ],
     "docs/ALAMEEN10_BENCHMARK_2026-12-08.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -13452,6 +13497,10 @@
       "docs/UI_2030_AI_REPORT_ASSISTANT.md"
     ],
     "docs/COMWIN_STARTUP_STUDY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/CONTEXT_SEARCH_2026-12-09.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -14020,7 +14069,6 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/UI_2030_AI_REPORT_ASSISTANT.md": [
-      "app/Views/MWin.xaml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/RIBBON_COMPLETION_INVENTORY.md",

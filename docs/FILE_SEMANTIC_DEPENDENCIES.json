@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "221a26992547191719dce610d71a338104b21ecb",
+  "generated_from_commit": "13992a8e906b01bc5ebf13c7e49522d3a7e6fdae",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 477,
+    "csharp_files": 480,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 568399,
+    "resolved_symbol_nodes": 569977,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -163,6 +163,18 @@
       "app/SvcApp/IServices.cs",
       "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/Online.cs",
+      "app/Views/AppState.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
+    "app/SvcApp/AiSvc.cs": [
+      "app/SvcApp/Accounting.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Localization.cs",
+      "app/SvcApp/LookupSearch.cs",
+      "app/SvcApp/Rpt.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -726,6 +738,7 @@
       "app/Views/AbtWin.cs",
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
+      "app/Views/AiWin.cs",
       "app/Views/AppState.cs",
       "app/Views/BankRecWin.cs",
       "app/Views/BudgetWin.cs",
@@ -1130,6 +1143,13 @@
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs"
+    ],
+    "app/Views/AiWin.cs": [
+      "app/SvcApp/AiSvc.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/Views/BaseWin.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/AppState.cs": [
       "App.xaml.cs",
@@ -3619,6 +3639,9 @@
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
     ],
+    "tests/Kern.Tests/AiSvcTests.cs": [
+      "app/SvcApp/AiSvc.cs"
+    ],
     "tests/Kern.Tests/BdGdT.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/Accounting.cs",
@@ -5266,6 +5289,7 @@
     ],
     "app/SvcApp/Accounting.cs": [
       "app/InvDoc.cs",
+      "app/SvcApp/AiSvc.cs",
       "app/SvcApp/Company.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
@@ -5298,6 +5322,10 @@
       "app/Views/LicenseWin.cs",
       "tools/LicT/Program.cs"
     ],
+    "app/SvcApp/AiSvc.cs": [
+      "app/Views/AiWin.cs",
+      "tests/Kern.Tests/AiSvcTests.cs"
+    ],
     "app/SvcApp/AppHost.cs": [
       "App.xaml.cs",
       "app/AppConfig.cs",
@@ -5312,6 +5340,7 @@
       "app/Rptng/RptDVM.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/Activation.cs",
+      "app/SvcApp/AiSvc.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/BatSrC.cs",
@@ -5375,6 +5404,7 @@
       "app/Views/AccCdP.xaml.cs",
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
+      "app/Views/AiWin.cs",
       "app/Views/AssetWin.cs",
       "app/Views/BankRecWin.cs",
       "app/Views/BarWin.cs",
@@ -5509,6 +5539,7 @@
     "app/SvcApp/Auth.cs": [
       "app/Common.cs",
       "app/SvcApp/Accounting.cs",
+      "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Company.cs",
@@ -5664,6 +5695,7 @@
       "app/Rptng/LabelDesign.cs",
       "app/Rptng/ReportRepo.cs",
       "app/SvcApp/Accounting.cs",
+      "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
@@ -5795,6 +5827,7 @@
       "app/Rptng/RptDVM.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/Activation.cs",
+      "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
@@ -5850,6 +5883,7 @@
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
       "app/Views/ActLgW.cs",
+      "app/Views/AiWin.cs",
       "app/Views/AssetWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BatSrW.cs",
@@ -6130,6 +6164,7 @@
       "App.xaml.cs",
       "app/LocRes/Loc.cs",
       "app/RibModMap.cs",
+      "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/BatSrC.cs",
       "app/SvcApp/DtExS.cs",
@@ -6172,6 +6207,7 @@
     ],
     "app/SvcApp/LookupSearch.cs": [
       "app/SvcApp/Accounting.cs",
+      "app/SvcApp/AiSvc.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/Inventory.cs",
       "app/Views/ChqWin.cs",
@@ -6417,6 +6453,7 @@
       "app/VwMdl/MainShVM.cs"
     ],
     "app/SvcApp/Rpt.cs": [
+      "app/SvcApp/AiSvc.cs",
       "app/Views/CloAcW.cs",
       "app/Views/CrmFunnelWin.cs",
       "app/Views/CusRpW.cs",
@@ -6847,9 +6884,13 @@
     "app/Views/AddonsWin.cs": [
       "app/SvcApp/RibbonNav.cs"
     ],
+    "app/Views/AiWin.cs": [
+      "app/SvcApp/RibbonNav.cs"
+    ],
     "app/Views/AppState.cs": [
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/Activation.cs",
+      "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
@@ -6975,6 +7016,7 @@
       "app/Views/AccCard.xaml.cs",
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
+      "app/Views/AiWin.cs",
       "app/Views/AssetWin.cs",
       "app/Views/BankRecWin.cs",
       "app/Views/BarWin.cs",
@@ -8814,6 +8856,7 @@
       "app/Rptng/RptDVM.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/Activation.cs",
+      "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
@@ -8878,6 +8921,7 @@
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
       "app/Views/ActLgW.cs",
+      "app/Views/AiWin.cs",
       "app/Views/AssetWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BatSrW.cs",
