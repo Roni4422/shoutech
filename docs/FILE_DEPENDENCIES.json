@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6524c31fb5911cca4ae6fee17d39411bbd4ac053",
+  "generated_from_commit": "212181f30a22a1b0cdc451d05ec8de203e2f52fa",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -735,10 +735,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 88193,
-      "lines": 1810,
-      "sha256": "1ebfc7b7f08a5712c79c07699681fd8f6d7dcbe343fb4519bcc78d64b0e38596",
-      "git_blob": "f54466a655044ac3e38ba9dd5048fd56c1368621",
+      "bytes": 88316,
+      "lines": 1812,
+      "sha256": "269b745928f4edd2c7302a57997fb3ae7bfe5480c6b2fc3a84a381215c191aca",
+      "git_blob": "a178145a95679aaa4b6325472ca9a3f9b5874a14",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -4085,10 +4085,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 690567,
-      "lines": 16117,
-      "sha256": "b013f7f69b6c5d59f245e4306b1c550aa4e0daa4bee57e17e4f553ad4e931b89",
-      "git_blob": "fb502527a4bd83d4dc4d9b1bf5ade11ccf8fc789",
+      "bytes": 692420,
+      "lines": 16175,
+      "sha256": "11d6da963ed85ff5c99397969cb23dc6684c60ef4aa14bec46d771d5afd954e9",
+      "git_blob": "240e13b56e766250dc997a16854448ea7099f18e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4097,8 +4097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "23d67419023d060a0686790aac17986ba352de5cba330404ebf5b15ca5a60589",
-      "git_blob": "cadadb0a0fd1c4ed113eca631fd3eb9c7770411d",
+      "sha256": "0e1cb4ca5e6679500b361550b34752b20f3a8281e53f818e93e8fed8da5ca3a5",
+      "git_blob": "861e36a1515b9aa1557407500251bfd5a2dd3aad",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4107,8 +4107,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 238917,
       "lines": 932,
-      "sha256": "16e63739006ff2e29d6fba54d0506f2cce6c865899ab7d1339cb199be23eed72",
-      "git_blob": "8d6d8263fda6a24986778b2cffe4823786f1c82a",
+      "sha256": "56e532fb570aa7ff0dea9b32c05d667ee747ef3ec0c1a62881e69e90dff42fb7",
+      "git_blob": "c6221ccefd89bc0b47b9d7f8293c7cfe1305de0f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4117,8 +4117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 387956,
       "lines": 12629,
-      "sha256": "e09f800ee94ee4d2c94f3aa36b5292c75dc953b0c0e924850d93064dda3a9490",
-      "git_blob": "0a60d28b46436efaf93bfea1dec1c03b353c8caa",
+      "sha256": "870081f84ee87305b57a682fd5f8d759d8398413f629dd55e5499234e5787246",
+      "git_blob": "f6306a73e21b6e45727cfd3ecacd1f820e54e86c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
