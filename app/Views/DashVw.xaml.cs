@@ -177,9 +177,9 @@ namespace ShouTech.App.Views.Modules
         // ShouTech's own WPF construction; nothing copied.
         // ------------------------------------------------------------
 
-        private const double DigitWidth = 48;
-        private const double DigitHeight = 76;
-        private const double DigitFontSize = 58;
+        private const double DigitWidth = 42;
+        private const double DigitHeight = 66;
+        private const double DigitFontSize = 50;
 
         private sealed class FlipDigit
         {
@@ -205,10 +205,10 @@ namespace ShouTech.App.Views.Modules
                     {
                         Text = ":",
                         FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"),
-                        FontSize = 40,
+                        FontSize = 34,
                         FontWeight = FontWeights.SemiBold,
                         VerticalAlignment = VerticalAlignment.Center,
-                        Margin = new Thickness(2, 0, 2, 6)
+                        Margin = new Thickness(2, 0, 2, 5)
                     };
                     colon.SetResourceReference(
                         TextBlock.ForegroundProperty, "ShellRibbonForegroundBrush");

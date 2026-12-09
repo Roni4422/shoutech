@@ -250,7 +250,7 @@ def central_style_failures():
     for needle, label in (
         ('WindowStyle="SingleBorderWindow"', "main native window style"),
         ('x:Name="QuickAccessRow" Height="0"', "zero-height default quick-access row"),
-        ('x:Name="QuickAccessBar" Grid.Row="1" Visibility="Collapsed"', "hidden quick-access strip"),
+        ('x:Name="QuickAccessBar" Grid.Row="2" Visibility="Collapsed"', "hidden quick-access strip"),
         ('IsMinimized="True"', "collapsed ribbon default"),
         ('RibbonQuickAccessToolBar Visibility="Collapsed"', "hidden Ribbon QAT"),
     ):
@@ -639,8 +639,14 @@ def recycle_bin_layout_failures():
     failures = []
     layer = xaml.split('<Canvas x:Name="RecycleBinLayer"', 1)
     layer_xaml = layer[1].split("</Canvas>", 1)[0] if len(layer) == 2 else ""
-    if 'Grid.Row="2"' not in layer_xaml or 'Grid.RowSpan="1"' not in layer_xaml:
-        failures.append("recycle bin layer must stay inside the content workspace")
+    if 'Grid.Row="3"' not in layer_xaml or 'Grid.RowSpan="2"' not in layer_xaml:
+        failures.append("recycle bin layer must overlay content+dock, ending above the status bar")
+    if 'x:Name="RibbonEngravedLine"' not in xaml or 'Grid.Row="1"' not in xaml:
+        failures.append("fixed engraved line under the ribbon is missing")
+    if 'Background="Transparent"' in xaml.split('x:Name="RibbonControl"',1)[1].split('>',1)[0]:
+        failures.append("ribbon must use the one unified window color")
+    if "FlattenRibbonChrome" not in code or "LinearGradientBrush" not in code:
+        failures.append("hard-coded ribbon gloss gradient must be flattened to the window color")
     if 'Canvas.Bottom=' in layer_xaml:
         failures.append("recycle bin must not be anchored beyond the workspace bottom")
     handlers = (
@@ -658,8 +664,10 @@ def recycle_bin_layout_failures():
         failures.append("recycle bin position must be clamped to the visible workspace")
     if "WindowState == WindowState.Minimized" not in code:
         failures.append("minimizing the main window must not change the recycle-bin position")
-    if "PositionRecycleBinForViewport" in code or "height - buttonHeight - 6" in code:
-        failures.append("obsolete fixed status-bar anchoring must be removed")
+    if "_recycleBinPreferredLeft" not in code or "_recycleBinPreferredTop" not in code:
+        failures.append("recycle bin preferred position must survive window resize/minimize")
+    if "height - buttonHeight - 8" not in code:
+        failures.append("recycle bin default must sit above the status bar with a small gap")
     return failures
 
 

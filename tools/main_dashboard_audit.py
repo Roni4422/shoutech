@@ -74,8 +74,11 @@ if root is not None:
           all(f'Fact{name}Check' in xaml for name in
               ("Finance", "Markets", "Standards", "Excel", "Reports", "Analysis", "Cost", "Inventory", "Audit", "Program"))
           and xaml.count('Checked="FactFilterChanged"') == 10)
+    check("flip clock is a little smaller (42x66 digits)",
+          "DigitWidth = 42" in code and "DigitHeight = 66" in code
+          and "DigitFontSize = 50" in code)
     check("left dashboard column, no fixed canvas or empty side panel",
-          'Width="384"' in xaml and 'HorizontalAlignment="Left"' in xaml
+          'Width="340"' in xaml and 'HorizontalAlignment="Left"' in xaml
           and "DashboardCanvas" not in xaml and "FutureLogoArea" not in xaml
           and "_fixedCanvasInitialized" not in code)
     check("flip clock uses shared theme tokens",
