@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7127ea2e3aa81f9c0ba932fa2d54215efdb371a4",
+  "generated_from_commit": "f6fb017742bcc537abfd304a019db676e8e24b72",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 345149,
-      "lines": 6230,
-      "sha256": "e6b3f7faa709f9a552a47bae0817ec6315e0f9bb8948396cb5c05caad76a464d",
-      "git_blob": "2676c8f704a232239f0eaf67cd78d4d3fa139a51",
+      "bytes": 346182,
+      "lines": 6247,
+      "sha256": "93d65e3552a5c0d0b19b7716e381055554346b666a1c04308fb5919019a47f4f",
+      "git_blob": "1eed7288c3e5b3d53e2f0dfca9e8be941174aa35",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 258272,
-      "lines": 6088,
-      "sha256": "787f930ed6dccca827b8785f2001f4d1320f115ff47e44d28c8f65c53e5ca3d2",
-      "git_blob": "09d241de38ac82d5a889b05ee59230f3c7ff4932",
+      "bytes": 259070,
+      "lines": 6105,
+      "sha256": "931b8fe1f29076e7884c5c8f8511d752f2797ee4f4121a256444927e20d29696",
+      "git_blob": "b68df08088d033813b96f6a0800be68ba1c6b57b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 287353,
-      "lines": 6100,
-      "sha256": "f95b9a2343e85c8adf15d084dd18e506b966577acfdfde705af2da6f59e9fd60",
-      "git_blob": "ee5565c978f7db4df20f2db6ab5e63f318c4ebe2",
+      "bytes": 288244,
+      "lines": 6117,
+      "sha256": "632e572c430bc23a4f7e5540906af7c89094e27d61e3e0ebeb06118689bd1b21",
+      "git_blob": "69ab3c284978c508c5c448147959039b2be7425a",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 270600,
-      "lines": 6100,
-      "sha256": "9018145f210a00483aea04d80e4e977d63246f2f6256a20715a8430c514da4c8",
-      "git_blob": "1b7b02feab15946ea0acaa7f87be8001504d5d99",
+      "bytes": 271433,
+      "lines": 6117,
+      "sha256": "a44af921d0751fc631dd071be24850871368a87bd930cb1ad0ad113185bd8851",
+      "git_blob": "365dfc513e7274eddb543fdfb444cfd18a721a91",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -935,13 +935,13 @@
     },
     {
       "path": "app/SvcApp/GridSearchBehavior.cs",
-      "bytes": 10005,
-      "lines": 307,
-      "sha256": "134e489391a2740af3055ec70a1d178a1539676963a72acf1c6b8c75541bf9b7",
-      "git_blob": "250ecb2dc9ef48ccab6c891f09a7bf24c48c0a3e",
+      "bytes": 19535,
+      "lines": 533,
+      "sha256": "618eee105f4e96d7f2d5d97c79f6805c74c7ac17a7b286ba53e8fba625de776f",
+      "git_blob": "27e6e0deddec5e6fc2619619d1f692ad7d006632",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. The search is applied to visible bound columns and preserves any filter already owned by the window."
+      "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. Microsoft-pattern phase (2026-12-09, Excel Find/Filter + Business Central list search, owner priority field/table search): partial/ contains matching over code/barcode/"
     },
     {
       "path": "app/SvcApp/GridSortBehavior.cs",
@@ -1605,10 +1605,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 70544,
-      "lines": 1676,
-      "sha256": "0b141ad16edf209a5c5d37ca19df572a0b611cc1837f5283943e1a5ac3a944a9",
-      "git_blob": "b530d909dca6961a230e0f2d5125ca29b3046f42",
+      "bytes": 77316,
+      "lines": 1844,
+      "sha256": "b1074a753c4e1812af95e1f080a999e536998f0fb0f3c27f117dfafc17c3f354",
+      "git_blob": "82f3dd424726ecdcf2c4382ed46035f8be098ccb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2505,20 +2505,20 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 85909,
-      "lines": 2358,
-      "sha256": "8db39e6da6996e0b4e20906f8d3b103345d8a155ff11b0256174e7dc2950a33e",
-      "git_blob": "56ba5daa4d771b19f400c8b437d9d7c3c5e1d9fa",
+      "bytes": 97775,
+      "lines": 2577,
+      "sha256": "849d1733605cb425d094c3a3d7ce552ba4bb6ed194ec1a92dc23289e21c5a236",
+      "git_blob": "2e156bcc5eba5ef643dc565cc2de5e9979497d20",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
     },
     {
       "path": "app/Views/OptWin.cs",
-      "bytes": 90909,
-      "lines": 1841,
-      "sha256": "ebaebb822a736dfd22a55f8945d62b5eb99b8c242db16a8cf1cf2a484abb1657",
-      "git_blob": "d556e03173937a97696727488320006f526f908e",
+      "bytes": 93671,
+      "lines": 1899,
+      "sha256": "516dd9b2ac37be331266d6eb33e7388f8bc70d803a7ca11719aa8e9af2811609",
+      "git_blob": "9eb8bdb58c5b0b4b8ff47e895a4cf24060ab3eb8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Options window (services phase B1): the Al-Ameen-style single options surface over the per-user preferences (UsrPref) that were previously scattered across the shell menus and startup dialogs. Every field edits the stored preference and per"
@@ -3965,10 +3965,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 676210,
-      "lines": 15805,
-      "sha256": "2f942cd6edc66c0a0afdc0de53f971c2f417b5de692d480b8bfb57dab76f4b0a",
-      "git_blob": "546cdb841efc4399adc6c0e63f695b9814a520a6",
+      "bytes": 676829,
+      "lines": 15823,
+      "sha256": "6a3d404a004372ba77b8fed14592375ca2165375b97a930cc7852c9dcdae8b8b",
+      "git_blob": "a87996d8dbbf7eeaad355a2018b76cd365a5a000",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -3977,8 +3977,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "70ca7001df4d80cac3fa171df674012481959c5bb6f054b2fbe19b25a2470cc1",
-      "git_blob": "42ab2bd58ba3efdb3e5058c11a9e4d6a374a1bcf",
+      "sha256": "6a953cbe908919e491f2a8e69921be099945c52b1b8a1c1be2786f63758c65f0",
+      "git_blob": "c1c28399a6daf623467081fe51a5b17d1fb77879",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -3987,8 +3987,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 233370,
       "lines": 914,
-      "sha256": "f7f862c39c5830779836d5f4f7ef125ea7e1fc41a03c3aef37f46e8fa338dff7",
-      "git_blob": "e8dbf58663cfff6dc6b60987feac1a7b3af9e531",
+      "sha256": "ac3d4fb445077ce8faf1d5a53f96c1e5b82439b9d5a73f97ad532be05044663c",
+      "git_blob": "43dfd4b65dea220749f09b2ec5eef941239ac635",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -3997,8 +3997,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 376765,
       "lines": 12259,
-      "sha256": "604cb82eaebc8999c648be91831ef8fd8ef6a9757204e1bd3fa860a94f7a04fa",
-      "git_blob": "4fe56d2e39c2c407b188d03067bf0a18a359dc7d",
+      "sha256": "74da96201714ee575ca81aa6731b887ba68bc25eba66f7d8e20a2976da57afb4",
+      "git_blob": "2103461c26ce3a234a3613dfd88dfe9ed4442b5c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4212,6 +4212,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Stage 6 — Manufacturing cycle review + develop (2026-12-08)"
+    },
+    {
+      "path": "docs/MICROSOFT_UI_2026-12-09.md",
+      "bytes": 3927,
+      "lines": 73,
+      "sha256": "9d21b8000e7d829324e5aae054d8cf96b9dc82ec36903d456cdc35228bad7de0",
+      "git_blob": "e666c9ebdab8db07898c555446a96235e67406b3",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Microsoft interface phase — 2026-12-09"
     },
     {
       "path": "docs/MODULE_CATALOG.md",
@@ -4835,10 +4845,10 @@
     },
     {
       "path": "docs/USER_GUIDE_EN.md",
-      "bytes": 59023,
-      "lines": 953,
-      "sha256": "2bcab0d73d26af5dc8ef0b3853166521959ded80cf17439ed308d8ef01a5e681",
-      "git_blob": "ce8d01c176367640deece883f49e798eba898861",
+      "bytes": 59935,
+      "lines": 957,
+      "sha256": "fd57b2f29efd49c25be52712279eebaeab8e1d05f567c0c93846c626cae2fc75",
+      "git_blob": "c07f8241cde795ec31529c3d832589d8254ce013",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — User Guide"
@@ -6865,10 +6875,10 @@
     },
     {
       "path": "tests/Kern.Tests/LookupSearchTests.cs",
-      "bytes": 2340,
-      "lines": 65,
-      "sha256": "62938747fc13d46b9642107a049541316b407dc8cf95a4ec83855655732dfe39",
-      "git_blob": "6283ad3643e8753ba7b704975386e3c686deb330",
+      "bytes": 2923,
+      "lines": 76,
+      "sha256": "76d445c24f708fa91598aa4fa5f0561b10acbf95949f75e649bac5098cf532b1",
+      "git_blob": "c071d4241c7c28ea339d3c77bd65eb8089aeb69a",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LookupSearchTests"
@@ -8244,6 +8254,9 @@
     ],
     "app/Views/MWin.xaml": [
       "docs/UI_2030_AI_REPORT_ASSISTANT.md"
+    ],
+    "app/Views/MWin.xaml.cs": [
+      "docs/MICROSOFT_UI_2026-12-09.md"
     ],
     "app/Views/OptWin.cs": [
       "docs/PERIOD_CLOSE_STUDY.md"
@@ -13680,6 +13693,9 @@
     "docs/MFG_STAGE6_2026-12-08.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
+    ],
+    "docs/MICROSOFT_UI_2026-12-09.md": [
+      "app/Views/MWin.xaml.cs"
     ],
     "docs/MODULE_CATALOG.md": [
       "DEV.md",
