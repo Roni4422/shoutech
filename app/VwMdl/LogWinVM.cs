@@ -182,9 +182,14 @@ namespace ShouTech.App.ViewModels
 
             try
             {
-                await Task.Delay(600);
-
-                var result = await AppHost.Auth.LoginAsync(user, pass);
+                // No artificial delay: the password work factor is
+                // the deliberate cost, and it runs off the UI thread
+                // so the login window stays responsive while the
+                // credential, POS-terminal and permission checks run.
+                StartupTiming.Mark("LoginSubmitted");
+                var result = await Task.Run(
+                    () => AppHost.Auth.LoginAsync(user, pass));
+                StartupTiming.Mark("LoginAuthenticated");
 
                 if (result.Success && result.User != null)
                 {
@@ -199,8 +204,6 @@ namespace ShouTech.App.ViewModels
                         HideUsernameOnNextLaunch;
 
                     prefs.Save();
-
-                    await Task.Delay(300);
 
                     LoginSucceeded?.Invoke();
                 }

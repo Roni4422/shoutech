@@ -11,6 +11,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -172,8 +173,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private List<MatRepo.MatRec> _cache = new();
     private List<MatCategoryOption> _categoryOptions = new();
     private List<string> _unitSuggestions = new();
-    private bool _filteringUnitCombo;
-    private bool _unitComboNavigated;
     private int _index = -1;
     private bool _isNew;
     private bool _isEditing;
@@ -577,7 +576,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     // ----------------------------------------------------------------
     //  Units grid autocomplete (owner directive 2026-11-17): the unit
-    //  cell's editor is an editable ComboBox fed from the saved units
+    //  cell is a contextual-search text cell fed from the saved units
     //  (units master + names already saved on materials). Typing filters
     //  by CONTAINS and opens the suggestion list.
     //
@@ -623,174 +622,37 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         try
         {
-            if (e.EditingElement is not ComboBox combo) return;
-            // A new edit session starts un-navigated: until the user
-            // arrows into the list or points at an item, Enter means
-            // "take what I typed" (see UnitCombo_PreviewKeyDown).
-            _unitComboNavigated = false;
-            combo.ItemsSource = _unitSuggestions;
-            combo.ApplyTemplate();
-            if (combo.Template?.FindName("PART_TextBox", combo) is TextBox textBox
-                && textBox.Tag is not ComboBox)
-            {
-                textBox.Tag = combo;
-                textBox.TextChanged += UnitComboTextChanged;
-                combo.PreviewKeyDown += UnitCombo_PreviewKeyDown;
-                combo.PreviewTextInput += UnitCombo_PreviewTextInput;
-            }
+            // Owner 2026-12-10: the unit column is NOT a combo. It is a
+            // contextual-search text cell: type a new unit as-is, or type
+            // part of an existing unit and matching units appear to
+            // select. Enter commits the typed text unless a suggestion
+            // was deliberately highlighted with the arrows.
+            if (e.Column.DisplayIndex != 1 || e.EditingElement is not TextBox textBox)
+                return;
+            if (textBox.Tag is LookupSuggest<string>)
+                return;
+            InitUnitSuggestions();
+            textBox.Tag = new LookupSuggest<string>(
+                textBox,
+                query => Task.FromResult<IReadOnlyList<string>>(
+                    _unitSuggestions
+                        .Where(x => x.Contains(query, StringComparison.OrdinalIgnoreCase))
+                        .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase)
+                        .ToList()),
+                name => name,
+                name =>
+                {
+                    textBox.Text = name;
+                    textBox.CaretIndex = name.Length;
+                    if (e.Row.Item is MatUnitRow row)
+                        row.UnitName = name;
+                },
+                typedWinsOnEnter: true);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.DgUnits_PreparingCellForEdit");
         }
-    }
-
-    private void UnitComboTextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (_filteringUnitCombo) return;
-        if (sender is not TextBox textBox || textBox.Tag is not ComboBox combo) return;
-        try
-        {
-            _filteringUnitCombo = true;
-            var text = textBox.Text ?? string.Empty;
-            if (text.Length == 0)
-            {
-                combo.ItemsSource = _unitSuggestions;
-                combo.IsDropDownOpen = false;
-                return;
-            }
-
-            var filtered = _unitSuggestions
-                .Where(x => x.Contains(text, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            combo.ItemsSource = filtered;
-            if (!string.Equals(combo.Text, text, StringComparison.Ordinal))
-                combo.Text = text;
-            textBox.CaretIndex = text.Length;
-            combo.IsDropDownOpen = filtered.Count > 0;
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.UnitComboTextChanged");
-        }
-        finally
-        {
-            _filteringUnitCombo = false;
-        }
-    }
-
-    private void UnitCombo_PreviewTextInput(object sender, TextCompositionEventArgs e)
-    {
-        // Fresh typing re-filters the list; whatever is highlighted after
-        // that is the automatic first match, not a choice — Enter must
-        // take the typed text again.
-        _unitComboNavigated = false;
-    }
-
-    // Runs in the tunnel AFTER the central grid behavior (attached at the
-    // DataGrid) and BEFORE the ComboBox's own key handling: exactly the
-    // slot where the "accept the highlighted suggestion" decision can
-    // still be pre-empted without disturbing the behavior's deferred
-    // commit + horizontal move, which it schedules for every Enter it
-    // leaves to the ComboBox.
-    private void UnitCombo_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (sender is not ComboBox combo) return;
-
-        // Mirror the central behavior's key resolution (Arabic IME layouts
-        // deliver the real key as ImeProcessed).
-        var key = e.Key switch
-        {
-            Key.ImeProcessed => e.ImeProcessedKey,
-            Key.System => e.SystemKey,
-            _ => e.Key
-        };
-
-        try
-        {
-            switch (key)
-            {
-                case Key.Up:
-                case Key.Down:
-                    // Deliberate navigation into the suggestion list:
-                    // Enter must now accept the highlighted suggestion.
-                    _unitComboNavigated = true;
-                    break;
-
-                case Key.Back:
-                case Key.Delete:
-                    // Editing the text re-arms the "typed text wins" rule.
-                    _unitComboNavigated = false;
-                    break;
-
-                case Key.Enter:
-                    // Plain Enter only — Ctrl/Alt+Enter is not grid
-                    // navigation (the central behavior's own definition;
-                    // Shift+Enter stays plain and reverses its move).
-                    if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
-                        return;
-                    if (!combo.IsDropDownOpen || _unitComboNavigated || IsPointerOverUnitSuggestion())
-                        return;
-
-                    // The list is open only because typing produced
-                    // matches; its highlight is the automatic first match,
-                    // which the user never chose. Close the list WITHOUT
-                    // accepting it, so the typed text — possibly a
-                    // brand-new unit name — is what the central behavior's
-                    // deferred commit writes to the cell. Marking the key
-                    // handled also keeps the DataGrid's own Enter (commit
-                    // + one row down) from racing that horizontal move.
-                    CloseUnitDropDownPreservingText(combo);
-                    e.Handled = true;
-                    break;
-
-                case Key.Escape:
-                    if (!combo.IsDropDownOpen) return;
-
-                    // Dismiss the suggestions only; the typed text stays
-                    // in the editor. (With the list already closed, Escape
-                    // keeps its standard grid meaning — cancel the edit.)
-                    CloseUnitDropDownPreservingText(combo);
-                    e.Handled = true;
-                    break;
-            }
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.UnitCombo_PreviewKeyDown");
-        }
-    }
-
-    private void CloseUnitDropDownPreservingText(ComboBox combo)
-    {
-        var typed = combo.Text ?? string.Empty;
-        combo.IsDropDownOpen = false;
-        if (string.Equals(combo.Text, typed, StringComparison.Ordinal)) return;
-
-        // Insurance: if closing the list snapped the text back to a
-        // previously committed value, restore what the user actually
-        // typed. The filtering guard keeps the resulting TextChanged
-        // from re-filtering and re-opening the list.
-        _filteringUnitCombo = true;
-        try
-        {
-            combo.Text = typed;
-        }
-        finally
-        {
-            _filteringUnitCombo = false;
-        }
-    }
-
-    private static bool IsPointerOverUnitSuggestion()
-    {
-        // The pointer resting on a suggestion counts as highlighting it:
-        // Enter then accepts the pointed item through the ComboBox's own
-        // handling. Only this cell's drop-down can be open while the cell
-        // is being edited, so a ComboBoxItem under the pointer is
-        // necessarily one of its suggestions.
-        return Mouse.DirectlyOver is DependencyObject over
-            && FindAncestor<ComboBoxItem>(over) != null;
     }
 
     private void InitCategories(string? preferredValue = null)
@@ -1193,6 +1055,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         TxtCode.Clear();
         TxtItemNo.Clear();
+        TxtGoto.Clear();
+        TxtStockHint.Text = "";
         TxtName.Clear();
         CmbCategory.SelectedIndex = -1;
         TxtBrand.Clear();
@@ -1895,10 +1759,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             return;
         }
         TxtCode.IsReadOnly = false;
-        // Options -> Display: card barcode increment after add.
-        if (ShouTech.App.Configuration.UsrPref.Load().CardBarcodeIncrement && _units.Count > 0
-            && string.IsNullOrWhiteSpace(_units[0].Barcode))
-            _units[0].Barcode = MatRepo.NextNumericBarcode();
+        // Owner 2026-12-10: New clears ALL fields and grid cells,
+        // including the barcode cells - nothing is pre-filled.
         SetEditMode(true);
         ShowSection(0);
         TxtName.Focus();
@@ -1994,6 +1856,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
             var record = Collect();
             var saved = MatRepo.Save(record, _isNew);
+            MatRepo.EnsureUnitNames(new[] { record.Unit1, record.Unit2, record.Unit3, record.Unit4, record.Unit5 });
 
             _isNew = false;
             _currentId = saved.Id;

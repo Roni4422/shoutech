@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography;
+using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 
 // PerfHarness — segment timings for docs/STARTUP_PERF_STUDY.md.
@@ -96,8 +97,25 @@ var cs = $"Data Source={dbPath}";
 await SchemaMigrator.ApplyAllAsync("SQLite", dbPath); // provisioning pass (untimed)
 Report("migrator-all-applied", await TimeAsync(() => SchemaMigrator.ApplyAllAsync("SQLite", dbPath)),
     "second pass: every migration already applied (checksum compare path)");
-Report("ensuredb-reseed", Time(() => SqliteSchemaBootstrapper.EnsureDatabase(cs)),
-    "SqliteSchemaBootstrapper.EnsureDatabase on a migrated DB (permission re-seed)");
+Report("ensuredb-first", Time(() => SqliteSchemaBootstrapper.EnsureDatabase(cs)),
+    "SqliteSchemaBootstrapper.EnsureDatabase first pass on a migrated DB");
+Report("ensuredb-current", Time(() => SqliteSchemaBootstrapper.EnsureDatabase(cs)),
+    "second pass: catalog current, must write nothing");
+
+var settings = AppCfgSvc.Current;
+settings.ConnectionStrings["Default"] = new ConnectionStringSettings
+{
+    Provider = "SQLite",
+    ConnectionString = dbPath
+};
+settings.Database ??= new DatabaseSettings();
+settings.Database.DefaultProvider = "SQLite";
+Report("bin-count", await TimeAsync(() => RecycleBinSvc.CountAsync("C1")),
+    "direct COUNT badge query, no list, no trigger install");
+await RecycleBinSvc.InitializeAuditInfrastructureAsync();
+Report("audit-triggers-current",
+    await TimeAsync(() => RecycleBinSvc.InitializeAuditInfrastructureAsync()),
+    "second pass: triggers current, must write nothing");
 
 Console.WriteLine("PERF-HARNESS DONE");
 return 0;

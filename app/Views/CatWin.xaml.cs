@@ -39,6 +39,9 @@ namespace ShouTech.App.Views
         private const string ErrRepoUnavailable = "CAT-006";
 
         private readonly List<MatRepo.MatGroupRec> _items = new();
+        private readonly List<MatRepo.CatMatRec> _materials = new();
+        private Dictionary<string, List<MatRepo.CatMatRec>> _materialsByCategory =
+            new(StringComparer.OrdinalIgnoreCase);
         private readonly List<MatRepo.WarehouseRec> _warehouses = new();
         private MatRepo.MatGroupRec? _current;
         private string? _pendingImagePath;
@@ -260,9 +263,8 @@ namespace ShouTech.App.Views
 
                 foreach (var item in records
                              .Where(x => x != null && !x.IsDeleted)
-                             .OrderBy(x => IsNumericCode(x.Code) ? 0 : 1)
-                             .ThenBy(x => NumericCodeValue(x.Code))
-                             .ThenBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+                             .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
+                             .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
                              .ThenBy(x => x.CardNo))
                 {
                     _items.Add(item);
@@ -273,6 +275,33 @@ namespace ShouTech.App.Views
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL264, "CatWin.xaml.LoadCards");
                 _repoAvailable = false;
                 _items.Clear();
+            }
+
+            // Materials added to a category on the material card
+            // appear in this tree under their category.
+            _materials.Clear();
+            try
+            {
+                _materials.AddRange(MatRepo.LoadCategoryMaterials()
+                    .OrderBy(m => m.Code, TreeHierarchy.CodeComparer)
+                    .ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .ThenBy(m => m.Id));
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.LoadCategoryMaterials");
+            }
+
+            _materialsByCategory = new Dictionary<string, List<MatRepo.CatMatRec>>(
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var material in _materials)
+            {
+                var parent = ResolveMaterialCategory(material);
+                if (parent == null)
+                    continue;
+                if (!_materialsByCategory.TryGetValue(parent, out var list))
+                    _materialsByCategory[parent] = list = new List<MatRepo.CatMatRec>();
+                list.Add(material);
             }
         }
 
@@ -293,9 +322,8 @@ namespace ShouTech.App.Views
                 var roots = _items
                     .Where(x => string.IsNullOrWhiteSpace(x.ParentCode) ||
                                 !byCode.ContainsKey(x.ParentCode.Trim()))
-                    .OrderBy(x => IsNumericCode(x.Code) ? 0 : 1)
-                    .ThenBy(x => NumericCodeValue(x.Code))
-                    .ThenBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
+                    .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
                     .ThenBy(x => x.CardNo)
                     .ToList();
 
@@ -324,16 +352,34 @@ namespace ShouTech.App.Views
 
         private static TreeViewItem CreateTreeNode(MatRepo.MatGroupRec rec)
         {
-            var label = string.IsNullOrWhiteSpace(rec.Code)
-                ? (rec.Name ?? "")
-                : $"{rec.Code} - {rec.Name}";
-
-            return new TreeViewItem
+            // Yellow folder before the code: this node is a parent
+            // category. First child of the header stack, so in
+            // Arabic it sits at the reading-start side, before
+            // "1 - name"; digits are always Western.
+            var glyph = new TextBlock
             {
-                Header = label,
+                Text = "\U0001F4C2",
+                FontSize = 14,
+                Margin = new Thickness(2, 0, 2, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var header = new StackPanel { Orientation = Orientation.Horizontal };
+            header.Children.Add(glyph);
+            header.Children.Add(new TextBlock
+            {
+                Text = LangDirSv.WesternDigits(rec.Display),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+
+            var node = new TreeViewItem
+            {
+                Header = header,
                 Tag = rec,
                 IsExpanded = true
             };
+            node.Expanded += (_, _) => glyph.Text = "\U0001F4C2";
+            node.Collapsed += (_, _) => glyph.Text = "\U0001F4C1";
+            return node;
         }
 
         private void AttachChildren(
@@ -345,13 +391,16 @@ namespace ShouTech.App.Views
         {
             if (string.IsNullOrWhiteSpace(parentCode)) return;
 
+            // Sub-categories first, ascending; then the materials
+            // of this category, ascending. Each material sits under
+            // exactly one category: the category chosen on its
+            // material card, with the group as legacy fallback.
             var children = _items
                 .Where(x => !string.IsNullOrWhiteSpace(x.ParentCode) &&
                             string.Equals(x.ParentCode.Trim(), parentCode.Trim(),
                                 StringComparison.OrdinalIgnoreCase))
-                .OrderBy(x => IsNumericCode(x.Code) ? 0 : 1)
-                .ThenBy(x => NumericCodeValue(x.Code))
-                .ThenBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
+                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(x => x.CardNo);
 
             foreach (var child in children)
@@ -362,6 +411,56 @@ namespace ShouTech.App.Views
                     toSelect = node;
                 AttachChildren(node, child.Code, byCode, selectId, ref toSelect);
             }
+
+            foreach (var material in MaterialsOf(parentCode))
+                parentNode.Items.Add(CreateMaterialNode(material));
+        }
+
+        private IEnumerable<MatRepo.CatMatRec> MaterialsOf(string categoryCode)
+            => _materialsByCategory.TryGetValue(categoryCode.Trim(), out var list)
+                ? list
+                : Enumerable.Empty<MatRepo.CatMatRec>();
+
+        private string? ResolveMaterialCategory(MatRepo.CatMatRec material)
+        {
+            // Category chosen on the material card wins; the group
+            // field is only a fallback for older records. Values may
+            // hold the category code or a legacy category name.
+            foreach (var value in new[] { material.Category, material.GroupCode })
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    continue;
+                var needle = value.Trim();
+                var match = _items.FirstOrDefault(x =>
+                    string.Equals(x.Code?.Trim(), needle, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(x.Name?.Trim(), needle, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(x.NameEn?.Trim(), needle, StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                    return match.Code?.Trim();
+            }
+            return null;
+        }
+
+        private static TreeViewItem CreateMaterialNode(MatRepo.CatMatRec material)
+        {
+            var label = string.IsNullOrWhiteSpace(material.Code)
+                ? material.Name
+                : $"{material.Code.Trim()} - {material.Name}";
+            var header = new StackPanel { Orientation = Orientation.Horizontal };
+            header.Children.Add(new TextBlock
+            {
+                Text = "\uE8A5",
+                FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                FontSize = 12,
+                Margin = new Thickness(2, 0, 2, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            header.Children.Add(new TextBlock
+            {
+                Text = LangDirSv.WesternDigits(label),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            return new TreeViewItem { Header = header, Tag = material };
         }
 
         private void TreeGroups_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)

@@ -72,4 +72,14 @@ public sealed class TreeHierarchyTests
 
         Assert.Equal(forward.OrderBy(x => x), reverse.OrderBy(x => x));
     }
+
+    [Fact]
+    public void CodeComparerSortsCategoriesAndMaterialsAscending()
+    {
+        var codes = new[] { "10", "2", "1", "A10", "A2", "01-10", "01-2" };
+        var sorted = codes.OrderBy(c => c, TreeHierarchy.CodeComparer).ToArray();
+        Assert.Equal(
+            new[] { "1", "2", "10", "01-2", "01-10", "A2", "A10" },
+            sorted);
+    }
 }

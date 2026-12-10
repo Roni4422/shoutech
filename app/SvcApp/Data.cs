@@ -1450,6 +1450,10 @@ internal static class SqliteSchemaBootstrapper
     // ═══════════════════════════════════════════════════════════════════
     // Enterprise Permission Schema Extension
     // ═══════════════════════════════════════════════════════════════════
+    private sealed record PermissionSeed(
+        string Code, string Name, string Group, string Feature,
+        string Operation, int Order, bool Sensitive);
+
     private static void EnsureEnterprisePermissionSchema(SqliteConnection connection)
     {
         using (var schemaCheck = connection.CreateCommand())
@@ -1460,12 +1464,11 @@ internal static class SqliteSchemaBootstrapper
                 WHERE type = 'table'
                   AND name IN ('permission_groups', 'user_permissions')
                 """;
-            if (Convert.ToInt32(schemaCheck.ExecuteScalar() ?? 0, System.Globalization.CultureInfo.InvariantCulture) != 2)
+            if (Convert.ToInt32(schemaCheck.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 2)
                 throw new InvalidOperationException(
                     "Permission schema is incomplete. Apply the SQLite migrations under dba/mig.");
         }
 
-        // Permission groups
         var groups = new (string Code, string Ar, string En, int Order)[]
         {
             ("SYSTEM", "System", "System", 1),
@@ -1496,12 +1499,6 @@ internal static class SqliteSchemaBootstrapper
             ("DOCUMENTS", "Documents", "Documents", 26)
         };
 
-        foreach (var g in groups)
-            Execute(connection,
-                "INSERT OR IGNORE INTO permission_groups(group_code,name_ar,name_en,display_order) VALUES($c,$a,$e,$o);",
-                ("$c", g.Code), ("$a", g.Ar), ("$e", g.En), ("$o", g.Order));
-
-        // Protected permission codes
         var protectedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             PermCat.Company.Create, PermCat.Company.Update, PermCat.Company.Delete,
@@ -1510,10 +1507,13 @@ internal static class SqliteSchemaBootstrapper
             PermCat.System.RolesView, PermCat.System.RolesCreate, PermCat.System.RolesUpdate, PermCat.System.RolesDelete,
             PermCat.System.PermissionsView, PermCat.System.PermissionsManage, PermCat.System.PermissionTemplatesManage,
             PermCat.System.Admin, PermCat.System.FiscalRollForward,
-            PermCat.System.PeriodClose, PermCat.System.PeriodReopen
+            PermCat.System.PeriodClose, PermCat.System.PeriodReopen,
+            // Legacy spellings of the same protected capabilities.
+            "COMPANY_CREATE", "COMPANY_EDIT", "COMPANY_DELETE",
+            "USER_VIEW", "USER_CREATE", "USER_EDIT", "USER_DELETE",
+            "ROLE_VIEW", "ROLE_EDIT", "PERMISSION_VIEW", "SYS.ADMIN"
         };
 
-        // Prefix → group mapping
         var groupByPrefix = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["SYS"] = "SYSTEM", ["ORG"] = "COMPANY", ["INV"] = "INVENTORY", ["ACC"] = "ACCOUNTING",
@@ -1526,30 +1526,52 @@ internal static class SqliteSchemaBootstrapper
             ["DOC"] = "DOCUMENTS"
         };
 
-        // Seed all PermCat codes
+        var desired = new List<PermissionSeed>();
         var order = 0;
         foreach (var code in PermCat.All)
         {
             var parts = code.Split('.', StringSplitOptions.RemoveEmptyEntries);
             var prefix = parts.ElementAtOrDefault(0) ?? "SYS";
             var feature = parts.ElementAtOrDefault(1) ?? prefix;
-            var operation = parts.ElementAtOrDefault(2) ?? (feature is "ADMIN" or "MAINTENANCE" ? "MANAGE" : "VIEW");
+            var operation = parts.ElementAtOrDefault(2)
+                ?? (feature is "ADMIN" or "MAINTENANCE" ? "MANAGE" : "VIEW");
             var group = groupByPrefix.TryGetValue(prefix, out var gc) ? gc : "SYSTEM";
-            var featureName = feature.Replace('_', ' ');
-            var operationName = operation.Replace('_', ' ');
-            var ar = $"{featureName} - {operationName}";
-            var en = $"{featureName} - {operationName}";
+            var name = $"{feature.Replace('_', ' ')} - {operation.Replace('_', ' ')}";
             var sensitive = protectedCodes.Contains(code)
                 || operation is "DELETE" or "REVERSE" or "POST" or "MANAGE" or "RESTORE" or "REOPEN" or "OVERRIDE"
                 or "FIELDS" or "ACCOUNT";
-            order++;
+            desired.Add(new PermissionSeed(
+                code, name, group, feature, operation, ++order, sensitive));
+        }
 
-            Execute(connection, """
+        // Login calls this on every sign-in. When the catalog and the
+        // baseline role grants already match, return without a single
+        // write: re-seeding hundreds of rows in autocommit was the
+        // login-slowness regression (one fsync per row).
+        if (PermissionSeedIsCurrent(connection, groups, desired, protectedCodes))
+            return;
+
+        using var transaction = connection.BeginTransaction();
+        foreach (var g in groups)
+            Execute(connection, transaction,
+                """
+                INSERT INTO permission_groups(group_code,name_ar,name_en,display_order)
+                VALUES($c,$a,$e,$o)
+                ON CONFLICT(group_code) DO UPDATE SET
+                    name_ar = excluded.name_ar,
+                    name_en = excluded.name_en,
+                    display_order = excluded.display_order;
+                """,
+                ("$c", g.Code), ("$a", g.Ar), ("$e", g.En), ("$o", g.Order));
+
+        foreach (var seed in desired)
+            Execute(connection, transaction, """
                 INSERT INTO permissions(
                     permission_code, permission_name, group_code, feature_code, operation_code,
                     name_ar, name_en, description, display_order, is_sensitive)
                 VALUES($c, $n, $g, $f, $o, $ar, $en, $d, $ord, $sens)
                 ON CONFLICT(permission_code) DO UPDATE SET
+                    permission_name = excluded.permission_name,
                     group_code = excluded.group_code,
                     feature_code = excluded.feature_code,
                     operation_code = excluded.operation_code,
@@ -1560,56 +1582,191 @@ internal static class SqliteSchemaBootstrapper
                     is_sensitive = excluded.is_sensitive,
                     is_active = 1;
                 """,
-                ("$c", code), ("$n", en), ("$g", group), ("$f", feature), ("$o", operation),
-                ("$ar", ar), ("$en", en), ("$d", "Enterprise application permission"),
-                ("$ord", order), ("$sens", sensitive ? 1 : 0));
-        }
+                ("$c", seed.Code), ("$n", seed.Name), ("$g", seed.Group),
+                ("$f", seed.Feature), ("$o", seed.Operation),
+                ("$ar", seed.Name), ("$en", seed.Name),
+                ("$d", "Enterprise application permission"),
+                ("$ord", seed.Order), ("$sens", seed.Sensitive ? 1 : 0));
 
-        // ROLE_USER — everything except protected system permissions
-        Execute(connection, """
+        var protectedList = protectedCodes.OrderBy(c => c, StringComparer.Ordinal).ToArray();
+        var protectedSql = string.Join(", ", protectedList.Select(c => "'" + c.Replace("'", "''") + "'"));
+        var catalogSql = string.Join(", ",
+            desired.Select(s => "'" + s.Code.Replace("'", "''") + "'"));
+
+        // Baseline grants are enforced with targeted deletes only:
+        // custom grants an administrator added to these roles survive,
+        // while protected grants never reach ROLE_USER and non-view
+        // catalog grants never reach ROLE_VIEWER.
+        Execute(connection, transaction, $"""
             DELETE FROM role_permissions
-            WHERE role_id IN (SELECT role_id FROM roles WHERE role_code='ROLE_USER');
+            WHERE role_id IN (SELECT role_id FROM roles WHERE role_code='ROLE_USER')
+              AND permission_id IN (
+                  SELECT permission_id FROM permissions
+                  WHERE permission_code IN ({protectedSql}));
 
             INSERT OR IGNORE INTO role_permissions(role_id, permission_id)
             SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
-            WHERE r.role_code='ROLE_USER' AND p.is_active=1 AND p.permission_code NOT IN
-            (
-                'ORG.COMPANY.CREATE','ORG.COMPANY.UPDATE','ORG.COMPANY.DELETE',
-                'COMPANY_CREATE','COMPANY_EDIT','COMPANY_DELETE',
-                'USER_VIEW','USER_CREATE','USER_EDIT','USER_DELETE',
-                'ROLE_VIEW','ROLE_EDIT','PERMISSION_VIEW','SYS.ADMIN',
-                'SYS.USERS.VIEW','SYS.USERS.CREATE','SYS.USERS.UPDATE','SYS.USERS.DISABLE','SYS.USERS.DELETE',
-                'SYS.ROLES.VIEW','SYS.ROLES.CREATE','SYS.ROLES.UPDATE','SYS.ROLES.DELETE',
-                'SYS.PERMISSIONS.VIEW','SYS.PERMISSIONS.MANAGE','SYS.PERMISSION_TEMPLATES.MANAGE',
-                'ACC.FISCAL.ROLL_FORWARD'
-            );
-            """);
+            WHERE r.role_code='ROLE_USER' AND p.is_active=1
+              AND p.permission_code IN ({catalogSql})
+              AND p.permission_code NOT IN ({protectedSql});
 
-        // ROLE_VIEWER — read-only permissions
-        Execute(connection, """
             DELETE FROM role_permissions
-            WHERE role_id IN (SELECT role_id FROM roles WHERE role_code='ROLE_VIEWER');
+            WHERE role_id IN (SELECT role_id FROM roles WHERE role_code='ROLE_VIEWER')
+              AND permission_id IN (
+                  SELECT permission_id FROM permissions
+                  WHERE permission_code IN ({catalogSql})
+                    AND NOT (operation_code='VIEW'
+                             OR permission_code IN ('REPORT.VIEW','AUDIT.VIEW')));
 
             INSERT OR IGNORE INTO role_permissions(role_id, permission_id)
             SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
             WHERE r.role_code='ROLE_VIEWER' AND p.is_active=1
-              AND (p.operation_code='VIEW' OR p.permission_code IN ('REPORT.VIEW','AUDIT.VIEW'));
-            """);
+              AND p.permission_code IN ({catalogSql})
+              AND (p.operation_code='VIEW'
+                   OR p.permission_code IN ('REPORT.VIEW','AUDIT.VIEW'));
 
-        // ROLE_ADMINISTRATOR — all permissions
-        Execute(connection, """
             INSERT OR IGNORE INTO role_permissions(role_id, permission_id)
             SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
-            WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.is_active=1;
+            WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.is_active=1
+              AND p.permission_code IN ({catalogSql});
             """);
+
+        transaction.Commit();
+    }
+
+    private static bool PermissionSeedIsCurrent(
+        SqliteConnection connection,
+        (string Code, string Ar, string En, int Order)[] groups,
+        List<PermissionSeed> desired,
+        HashSet<string> protectedCodes)
+    {
+        var existingGroups = new Dictionary<string, (string Ar, string En, long Order)>(
+            StringComparer.OrdinalIgnoreCase);
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText =
+                "SELECT group_code, name_ar, name_en, display_order FROM permission_groups";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                existingGroups[reader.GetString(0)] = (
+                    reader.IsDBNull(1) ? "" : reader.GetString(1),
+                    reader.IsDBNull(2) ? "" : reader.GetString(2),
+                    reader.IsDBNull(3) ? -1 : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture));
+        }
+        foreach (var g in groups)
+            if (!existingGroups.TryGetValue(g.Code, out var found)
+                || found.Ar != g.Ar || found.En != g.En || found.Order != g.Order)
+                return false;
+
+        var existing = new Dictionary<string, PermissionSeed>(StringComparer.OrdinalIgnoreCase);
+        var active = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT permission_code, permission_name, group_code, feature_code,
+                       operation_code, name_ar, name_en, description,
+                       display_order, is_sensitive, is_active
+                FROM permissions
+                """;
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                string Text(int i) => reader.IsDBNull(i) ? "" : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture) ?? "";
+                var code = Text(0);
+                if (Text(5) != Text(1) || Text(6) != Text(1)
+                    || Text(7) != "Enterprise application permission")
+                    continue;
+                existing[code] = new PermissionSeed(
+                    code, Text(1), Text(2), Text(3), Text(4),
+                    reader.IsDBNull(8) ? -1 : Convert.ToInt32(reader.GetValue(8), CultureInfo.InvariantCulture),
+                    !reader.IsDBNull(9) && Convert.ToInt32(reader.GetValue(9), CultureInfo.InvariantCulture) != 0);
+                active[code] = !reader.IsDBNull(10)
+                    && Convert.ToInt32(reader.GetValue(10), CultureInfo.InvariantCulture) != 0;
+            }
+        }
+        foreach (var seed in desired)
+            if (!existing.TryGetValue(seed.Code, out var found)
+                || found != seed
+                || !active.TryGetValue(seed.Code, out var isActive) || !isActive)
+                return false;
+
+        var roles = new List<(string Id, string Code)>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText =
+                "SELECT role_id, role_code FROM roles " +
+                "WHERE role_code IN ('ROLE_USER','ROLE_VIEWER','ROLE_ADMINISTRATOR')";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                roles.Add((
+                    Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? "",
+                    reader.GetString(1)));
+        }
+        if (roles.Count == 0)
+            return true;
+
+        var grants = roles.ToDictionary(
+            r => r.Id, _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT rp.role_id, p.permission_code
+                FROM role_permissions rp
+                JOIN permissions p ON p.permission_id = rp.permission_id
+                WHERE rp.role_id IN (
+                    SELECT role_id FROM roles
+                    WHERE role_code IN ('ROLE_USER','ROLE_VIEWER','ROLE_ADMINISTRATOR'))
+                """;
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var roleId = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? "";
+                if (grants.TryGetValue(roleId, out var set))
+                    set.Add(reader.GetString(1));
+            }
+        }
+
+        var catalog = new HashSet<string>(
+            desired.Select(s => s.Code), StringComparer.OrdinalIgnoreCase);
+        foreach (var (roleId, roleCode) in roles)
+        {
+            var granted = grants[roleId];
+            foreach (var seed in desired)
+            {
+                var viewerBaseline = seed.Operation == "VIEW"
+                    || seed.Code is "REPORT.VIEW" or "AUDIT.VIEW";
+                var required = roleCode switch
+                {
+                    "ROLE_USER" => !protectedCodes.Contains(seed.Code),
+                    "ROLE_VIEWER" => viewerBaseline,
+                    _ => true
+                };
+                if (required && !granted.Contains(seed.Code))
+                    return false;
+                if (!required && granted.Contains(seed.Code))
+                    return false;
+            }
+            if (roleCode == "ROLE_USER"
+                && granted.Any(code => protectedCodes.Contains(code)))
+                return false;
+            if (roleCode == "ROLE_VIEWER"
+                && granted.Any(code => catalog.Contains(code)
+                    && !(desired.First(s => s.Code.Equals(code, StringComparison.OrdinalIgnoreCase)).Operation == "VIEW"
+                         || code is "REPORT.VIEW" or "AUDIT.VIEW")))
+                return false;
+        }
+        return true;
     }
 
     // ═══════════════════════════════════════════════════════════════════
     // Helper: add column if not exists (migration-safe)
     // ═══════════════════════════════════════════════════════════════════
-    private static void Execute(SqliteConnection connection, string sql, params (string Name, object Value)[] values)
+    private static void Execute(
+        SqliteConnection connection, SqliteTransaction? transaction, string sql,
+        params (string Name, object Value)[] values)
     {
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = sql;
         foreach (var (name, value) in values)
             command.Parameters.AddWithValue(name, value ?? DBNull.Value);

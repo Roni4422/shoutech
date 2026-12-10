@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Automation;
+using System.Windows.Controls.Primitives;
 using System.Windows.Controls.Ribbon;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -17,6 +19,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
 using ShouTech.App.ViewModels;
+using ShouTech.App.Views.Modules;
 using WpfApp = System.Windows.Application;
 
 using ShouTech.Domain;
@@ -51,6 +54,10 @@ namespace ShouTech.App.Views
         // position is restored). A default-placed bin re-mirrors
         // to the opposite-language side on language change.
         private bool _recycleBinUserMoved;
+        private bool _recycleBinRefreshRunning;
+        private bool _recycleBinRefreshQueued;
+        private DependencyPropertyDescriptor? _ribbonDropDownDescriptor;
+        private DashVw? _ribbonOffsetDashboard;
 
         public MWin()
         {
@@ -83,6 +90,14 @@ namespace ShouTech.App.Views
                         Dispatcher.BeginInvoke(
                             System.Windows.Threading.DispatcherPriority.Loaded,
                             new Action(FlattenRibbonChrome));
+                    // Owner rule: an opened ribbon menu must not
+                    // cover the clock; the clock stays under the
+                    // ribbon bar, below the opened menu.
+                    _ribbonDropDownDescriptor =
+                        DependencyPropertyDescriptor.FromProperty(
+                            Ribbon.IsDropDownOpenProperty, typeof(Ribbon));
+                    _ribbonDropDownDescriptor?.AddValueChanged(
+                        RibbonControl, OnRibbonDropDownChanged);
                 }
                 _ = RefreshRecycleBinBadgeAsync();
 
@@ -141,6 +156,10 @@ namespace ShouTech.App.Views
 
                 Closed += (_, _) =>
                 {
+                    if (RibbonControl != null)
+                        _ribbonDropDownDescriptor?.RemoveValueChanged(
+                            RibbonControl, OnRibbonDropDownChanged);
+                    ApplyRibbonClockOffset(0);
                     AppServiceHost.Localization.LanguageChanged -=
                         OnLanguageChanged;
 
@@ -1400,7 +1419,76 @@ namespace ShouTech.App.Views
             }
         }
 
+        private void OnRibbonDropDownChanged(object? sender, EventArgs e)
+        {
+            if (RibbonControl == null)
+                return;
+            if (!RibbonControl.IsDropDownOpen)
+            {
+                ApplyRibbonClockOffset(0);
+                return;
+            }
+
+            Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Loaded,
+                new Action(() =>
+                {
+                    if (RibbonControl == null || !RibbonControl.IsDropDownOpen)
+                        return;
+                    var popup = GetVisualDescendants<Popup>(RibbonControl)
+                        .FirstOrDefault(p => p.IsOpen);
+                    var height = (popup?.Child as FrameworkElement)?.ActualHeight ?? 0;
+                    if (height <= 0)
+                        height = RibbonControl.Items.OfType<RibbonTab>()
+                            .FirstOrDefault(tab => tab.IsSelected)?.ActualHeight ?? 0;
+                    if (height <= 0)
+                        height = 100;
+                    // The clock top already sits below the ribbon
+                    // bar (engraved line + dashboard padding); shift
+                    // only the remainder so it clears the opened
+                    // menu. Daily information does not move.
+                    ApplyRibbonClockOffset(Math.Max(0, height - 12));
+                }));
+        }
+
+        private void ApplyRibbonClockOffset(double offset)
+        {
+            var dashboard = (DataContext as MainShVM)?.CurrentContent as DashVw;
+            if (_ribbonOffsetDashboard != null
+                && !ReferenceEquals(_ribbonOffsetDashboard, dashboard))
+                _ribbonOffsetDashboard.SetRibbonDropDownOffset(0);
+            _ribbonOffsetDashboard = offset > 0.5 ? dashboard : null;
+            dashboard?.SetRibbonDropDownOffset(offset);
+        }
+
         private async Task RefreshRecycleBinBadgeAsync()
+        {
+            // Constructor, activation and delete/restore/company
+            // switch can all ask at once: run one refresh, queue
+            // at most one rerun, never a pile of badge queries.
+            if (_recycleBinRefreshRunning)
+            {
+                _recycleBinRefreshQueued = true;
+                return;
+            }
+
+            _recycleBinRefreshRunning = true;
+            try
+            {
+                do
+                {
+                    _recycleBinRefreshQueued = false;
+                    await RefreshRecycleBinBadgeOnceAsync().ConfigureAwait(true);
+                }
+                while (_recycleBinRefreshQueued);
+            }
+            finally
+            {
+                _recycleBinRefreshRunning = false;
+            }
+        }
+
+        private async Task RefreshRecycleBinBadgeOnceAsync()
         {
             try
             {
@@ -1412,7 +1500,7 @@ namespace ShouTech.App.Views
                     ? Loc.Get("RecycleBin.FullTooltip", "{title} — {count} deleted item(s)")
                     : Loc.Get("RecycleBin.EmptyTooltip", "{title} — empty"))
                     .Replace("{title}", title, StringComparison.Ordinal)
-                    .Replace("{count}", count.ToString(System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal);
+                    .Replace("{count}", count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
                 var image = new BitmapImage(new Uri(
                     count > 0
                         ? "pack://application:,,,/Resources/Ico/ArchiveBinFull.png"

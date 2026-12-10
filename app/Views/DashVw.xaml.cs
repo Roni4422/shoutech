@@ -108,6 +108,22 @@ namespace ShouTech.App.Views.Modules
             ClockPanel.FlowDirection = FlowDirection.LeftToRight;
         }
 
+        /// <summary>
+        /// Owner rule 2026-12-10: an opened ribbon menu must not
+        /// cover the clock. While the minimized ribbon drop-down is
+        /// open, MWin shifts only the clock below that drop-down
+        /// (a render transform, so layout, the clock's side and
+        /// the daily-information panel do not move); closing the
+        /// menu restores the clock to its designed place directly
+        /// under the ribbon bar.
+        /// </summary>
+        public void SetRibbonDropDownOffset(double offset)
+        {
+            ClockPanel.RenderTransform = offset > 0.5
+                ? new TranslateTransform(0, offset)
+                : null;
+        }
+
         private void RefreshLocalizedContent()
         {
             FactsHeader.Text = Loc.Get("MainDashboard.FactsHeader", "DAILY INSIGHTS");

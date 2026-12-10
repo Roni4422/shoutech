@@ -507,7 +507,7 @@
 
     <!-- Tree folder glyphs (chart/material directories): the
          familiar yellow folder presentation, one central token. -->
-    <SolidColorBrush x:Key="FolderGlyphBrush" Color="#E8A33D"/>
+    <SolidColorBrush x:Key="FolderGlyphBrush" Color="#F2C94C"/>
 
     <SolidColorBrush
         x:Key="SuccessDarkBrush"

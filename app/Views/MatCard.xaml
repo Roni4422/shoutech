@@ -1375,11 +1375,11 @@
 
 
                                     <!-- Unit name with autocomplete (owner directive
-                                         2026-11-17): the editing cell is an editable
-                                         ComboBox fed from the saved units; typing
-                                         filters by CONTAINS, selecting fills the
-                                         cell, and a genuinely new name still types
-                                         and saves exactly like the old text cell. -->
+                                         2026-11-17): the editing cell is a plain text cell with
+                                         contextual search (owner 2026-12-10: not a
+                                         combo): typing a partial existing unit shows
+                                         matches to select, and a genuinely new unit
+                                         types and saves as typed. -->
 
                                     <DataGridTemplateColumn
                                         Width="130">
@@ -1398,10 +1398,7 @@
 
                                         <DataGridTemplateColumn.CellEditingTemplate>
                                             <DataTemplate>
-                                                <ComboBox IsEditable="True"
-                                                          IsTextSearchEnabled="False"
-                                                          StaysOpenOnEdit="True"
-                                                          Text="{Binding UnitName, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBox Text="{Binding UnitName, UpdateSourceTrigger=PropertyChanged}"/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellEditingTemplate>
 

@@ -106,10 +106,52 @@ public static class LangDirSv
             return ResolveLanguageCode(live, App.CurrentLanguageCode, preference);
         }
 
-        public static void ApplyCulture(string languageCode)
+        /// <summary>
+        /// Owner rule: every number in the program uses Western
+        /// digits 1234567890, never Arabic-Indic digits. The UI
+        /// language, month/day names and RTL/LTR direction stay
+        /// localized; only digit shaping is pinned, so code that
+        /// formats through CurrentCulture (fields, grids, reports,
+        /// exports, clock) can never embed Arabic-Indic digits.
+        /// </summary>
+        public static CultureInfo CreateCulture(string? languageCode)
         {
             var normalized = NormalizeLanguageCode(languageCode);
-            var culture = CultureInfo.GetCultureInfo(normalized);
+            var culture = (CultureInfo)CultureInfo.GetCultureInfo(normalized).Clone();
+            culture.NumberFormat.NativeDigits =
+                new[] { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+            culture.NumberFormat.DigitSubstitution = DigitShapes.None;
+            return culture;
+        }
+
+        /// <summary>Converts any Arabic-Indic digits already stored
+        /// in a code/label to Western digits for display. Stored
+        /// values are never rewritten by this display helper.</summary>
+        public static string WesternDigits(string? value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return value ?? string.Empty;
+            var chars = value.ToCharArray();
+            var changed = false;
+            for (var i = 0; i < chars.Length; i++)
+            {
+                if (chars[i] >= '\u0660' && chars[i] <= '\u0669')
+                {
+                    chars[i] = (char)('0' + chars[i] - '\u0660');
+                    changed = true;
+                }
+                else if (chars[i] >= '\u06F0' && chars[i] <= '\u06F9')
+                {
+                    chars[i] = (char)('0' + chars[i] - '\u06F0');
+                    changed = true;
+                }
+            }
+            return changed ? new string(chars) : value;
+        }
+
+        public static void ApplyCulture(string languageCode)
+        {
+            var culture = CreateCulture(languageCode);
 
             Thread.CurrentThread.CurrentCulture = culture;
             Thread.CurrentThread.CurrentUICulture = culture;
@@ -817,7 +859,7 @@ public static class LangDirSv
             
             try
             {
-                var culture = new System.Globalization.CultureInfo(languageCode);
+                var culture = LangDirSv.CreateCulture(normalized);
                 Thread.CurrentThread.CurrentCulture = culture;
                 Thread.CurrentThread.CurrentUICulture = culture;
                 System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;

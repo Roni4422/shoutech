@@ -182,12 +182,138 @@ public static class RecycleBinSvc
         await EnsureDeletionAuditTableAsync(connection, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Badge count for the main-window bin. Direct COUNT queries
+    /// only: it must never materialize the bin list or reinstall
+    /// delete-audit triggers, because the shell refreshes it on
+    /// open and on every activation (login-slowness regression).
+    /// Semantics match ListAsync: reviewed catalog only, existing
+    /// tables only, always company-scoped (fail closed), soft
+    /// deletes only, draft-only where the catalog says so. The
+    /// count is exact, not capped per table.
+    /// </summary>
     public static async Task<int> CountAsync(
         string companyCode,
         CancellationToken cancellationToken = default)
     {
-        var items = await ListAsync(companyCode, cancellationToken).ConfigureAwait(false);
-        return items.Count;
+        if (string.IsNullOrWhiteSpace(companyCode))
+            return 0;
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        var columnsByTable = await GetColumnsByTableAsync(
+            connection, Catalog.Select(d => d.TableName), cancellationToken)
+            .ConfigureAwait(false);
+        var companyId = await FindCompanyIdAsync(connection, companyCode, cancellationToken)
+            .ConfigureAwait(false);
+
+        var segments = new List<string>();
+        foreach (var definition in Catalog)
+        {
+            if (!columnsByTable.TryGetValue(definition.TableName, out var columns))
+                continue;
+            var names = columns.Select(c => c.Name).ToList();
+            var softDeleteColumn = FindColumn(names, "is_deleted");
+            var companyColumn = FindColumn(names, "company_id") ?? FindColumn(names, "companyid");
+            var primaryKeyColumn = definition.PrimaryKeyCandidates
+                .Select(candidate => FindColumn(names, candidate))
+                .FirstOrDefault(column => column is not null);
+            if (softDeleteColumn is null || companyColumn is null || primaryKeyColumn is null)
+                continue;
+
+            var companyParameter = definition.CompanyIdIsCode ? "@companyCode" : "@companyId";
+            if (!definition.CompanyIdIsCode && companyId is null)
+                continue;
+
+            var softDeleteIsBoolean = columns.Any(c =>
+                c.Name.Equals(softDeleteColumn, StringComparison.OrdinalIgnoreCase)
+                && c.Type.Equals("boolean", StringComparison.OrdinalIgnoreCase));
+            var predicates = new List<string>
+            {
+                $"{Quote(softDeleteColumn)} = {(softDeleteIsBoolean ? "TRUE" : "1")}",
+                $"{Quote(companyColumn)} = {companyParameter}"
+            };
+            if (definition.DraftOnly)
+            {
+                var statusColumn = FindColumn(names, "status");
+                if (statusColumn is null)
+                    continue;
+                predicates.Add($"{Quote(statusColumn)} = @draftStatus");
+            }
+
+            segments.Add(
+                $"SELECT COUNT(*) AS c FROM {Quote(definition.TableName)} " +
+                $"WHERE {string.Join(" AND ", predicates)}");
+        }
+
+        if (segments.Count == 0)
+            return 0;
+
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT COALESCE(SUM(c), 0) FROM (" +
+            string.Join(" UNION ALL ", segments) + ") counts";
+        if (command.CommandText.Contains("@companyCode", StringComparison.Ordinal))
+            AddParameter(command, "@companyCode", companyCode);
+        if (command.CommandText.Contains("@companyId", StringComparison.Ordinal))
+            AddParameter(command, "@companyId", companyId ?? DBNull.Value);
+        if (command.CommandText.Contains("@draftStatus", StringComparison.Ordinal))
+            AddParameter(command, "@draftStatus", "Draft");
+        var scalar = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return Convert.ToInt32(scalar ?? 0, CultureInfo.InvariantCulture);
+    }
+
+    private sealed record ColumnMeta(string Name, string Type);
+
+    /// <summary>One metadata query for many tables (never one
+    /// PRAGMA / information_schema round-trip per table).</summary>
+    private static async Task<Dictionary<string, List<ColumnMeta>>> GetColumnsByTableAsync(
+        DbConnection connection,
+        IEnumerable<string>? onlyTables,
+        CancellationToken cancellationToken)
+    {
+        var filter = onlyTables?
+            .Where(SqlIdentifier.IsSafe)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var result = new Dictionary<string, List<ColumnMeta>>(StringComparer.OrdinalIgnoreCase);
+
+        await using var command = connection.CreateCommand();
+        if (connection is NpgsqlConnection)
+        {
+            command.CommandText =
+                "SELECT table_name, column_name, data_type " +
+                "FROM information_schema.columns WHERE table_schema = 'public'" +
+                (filter is { Length: > 0 }
+                    ? " AND table_name IN (" + string.Join(", ", filter.Select(t => "'" + t + "'")) + ")"
+                    : string.Empty) +
+                " ORDER BY table_name, ordinal_position";
+        }
+        else
+        {
+            command.CommandText =
+                "SELECT m.name, p.name, COALESCE(p.type, '') " +
+                "FROM sqlite_master m JOIN pragma_table_info(m.name) p " +
+                "WHERE m.type = 'table'" +
+                (filter is { Length: > 0 }
+                    ? " AND m.name IN (" + string.Join(", ", filter.Select(t => "'" + t + "'")) + ")"
+                    : string.Empty) +
+                " ORDER BY m.name, p.cid";
+        }
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken)
+            .ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var table = reader.GetString(0);
+            if (!result.TryGetValue(table, out var list))
+                result[table] = list = new List<ColumnMeta>();
+            list.Add(new ColumnMeta(
+                reader.GetString(1),
+                reader.IsDBNull(2) ? string.Empty : reader.GetString(2)));
+        }
+        return result;
     }
 
     public static async Task<RecycleBinMutationResult> RestoreAsync(
@@ -564,141 +690,283 @@ public static class RecycleBinSvc
         }
     }
 
+    private sealed record ExpectedTrigger(string Name, string Table, string CreateSql);
+
+    private static string NormalizeDdl(string? sql)
+        => Regex.Replace(sql ?? string.Empty, @"\s+", " ").Trim().TrimEnd(';').Trim();
+
+    /// <summary>
+    /// Applies only missing/changed audit triggers, drops stale
+    /// owned triggers, and does nothing at all when the installed
+    /// set already matches. Startup/login must not pay hundreds
+    /// of DROP/CREATE writes on every run. Needed DDL runs in one
+    /// transaction with a savepoint per trigger, so one bad table
+    /// cannot roll back the rest.
+    /// </summary>
+    private static async Task ApplyTriggerChangesAsync(
+        DbConnection connection,
+        Dictionary<string, ExpectedTrigger> expected,
+        Dictionary<string, (string Table, string Definition)> existing,
+        Func<ExpectedTrigger, string, bool> definitionMatches,
+        Func<string, string, string> dropSql,
+        string? preludeSql,
+        CancellationToken cancellationToken)
+    {
+        var stale = existing
+            .Where(entry => !expected.ContainsKey(entry.Key))
+            .ToList();
+        var changed = expected.Values
+            .Where(trigger => !existing.TryGetValue(trigger.Name, out var found)
+                || !found.Table.Equals(trigger.Table, StringComparison.OrdinalIgnoreCase)
+                || !definitionMatches(trigger, found.Definition))
+            .ToList();
+
+        if (stale.Count == 0 && changed.Count == 0 && preludeSql is null)
+            return;
+
+        await using var transaction = await connection
+            .BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (preludeSql is not null)
+                await ExecuteAuditDdlAsync(connection, transaction, preludeSql, cancellationToken)
+                    .ConfigureAwait(false);
+
+            foreach (var (name, (table, _)) in stale)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await ExecuteWithSavepointAsync(
+                    connection, transaction, dropSql(name, table), name, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            foreach (var trigger in changed)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var sql = existing.TryGetValue(trigger.Name, out var installed)
+                    ? dropSql(trigger.Name, installed.Table) + ";\n" + trigger.CreateSql
+                    : trigger.CreateSql;
+                await ExecuteWithSavepointAsync(
+                    connection, transaction, sql, trigger.Name, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            try { await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false); }
+            catch (Exception rollbackEx) when (rollbackEx is not OperationCanceledException)
+            {
+                LogWarning($"Audit trigger transaction rollback failed: {rollbackEx.Message}");
+            }
+            throw;
+        }
+    }
+
+    private static async Task ExecuteWithSavepointAsync(
+        DbConnection connection, DbTransaction transaction, string sql,
+        string triggerName, CancellationToken cancellationToken)
+    {
+        await ExecuteAuditDdlAsync(connection, transaction, "SAVEPOINT shoutech_audit_ddl", cancellationToken)
+            .ConfigureAwait(false);
+        try
+        {
+            await ExecuteAuditDdlAsync(connection, transaction, sql, cancellationToken)
+                .ConfigureAwait(false);
+            await ExecuteAuditDdlAsync(connection, transaction, "RELEASE shoutech_audit_ddl", cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogWarning($"Audit trigger '{triggerName}' skipped: {ex.Message}");
+            await ExecuteAuditDdlAsync(
+                connection, transaction, "ROLLBACK TO shoutech_audit_ddl", cancellationToken)
+                .ConfigureAwait(false);
+            await ExecuteAuditDdlAsync(connection, transaction, "RELEASE shoutech_audit_ddl", cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
     private static async Task EnsurePostgresDeletionTriggersAsync(
         DbConnection connection, CancellationToken cancellationToken)
     {
-        await ExecuteSqliteAuditDdlAsync(connection, """
-            CREATE OR REPLACE FUNCTION public.shoutech_audit_delete_row()
-            RETURNS trigger
-            LANGUAGE plpgsql
-            AS $audit$
-            DECLARE
-                row_data jsonb;
-                company_value text;
-                key_value text;
-                actor_value text;
-                action_value text;
-                method_value text;
-            BEGIN
-                IF TG_OP = 'UPDATE' THEN
-                    row_data := to_jsonb(NEW);
-                    action_value := 'DELETE';
-                    method_value := 'SOFT_DELETE_TRIGGER';
-                    actor_value := COALESCE(row_data ->> 'deleted_by', 'database-trigger');
-                    INSERT INTO public.deletion_audit_log
-                        (event_id, company_code, table_name, record_key, action_type, actor,
-                         occurred_at, method, reason, record_snapshot)
-                    VALUES
-                        (md5(random()::text || clock_timestamp()::text || txid_current()::text),
-                         COALESCE(row_data ->> TG_ARGV[1], ''), TG_TABLE_NAME,
-                         COALESCE(row_data ->> TG_ARGV[0], ''), action_value, actor_value,
-                         clock_timestamp()::text, method_value,
-                         'Captured by database trigger; caller did not provide a reason',
-                         row_data::text);
-                    RETURN NEW;
-                ELSE
-                    row_data := to_jsonb(OLD);
-                    INSERT INTO public.deletion_audit_log
-                        (event_id, company_code, table_name, record_key, action_type, actor,
-                         occurred_at, method, reason, record_snapshot)
-                    VALUES
-                        (md5(random()::text || clock_timestamp()::text || txid_current()::text),
-                         COALESCE(row_data ->> TG_ARGV[1], ''), TG_TABLE_NAME,
-                         COALESCE(row_data ->> TG_ARGV[0], ''), 'DELETE', 'database-trigger',
-                         clock_timestamp()::text, 'HARD_DELETE_TRIGGER',
-                         'Captured by database trigger; caller did not provide a reason',
-                         row_data::text);
-                    RETURN OLD;
-                END IF;
-            END;
-            $audit$;
-            """, cancellationToken).ConfigureAwait(false);
+        var columnsByTable = await GetColumnsByTableAsync(connection, null, cancellationToken)
+            .ConfigureAwait(false);
 
-        var tables = await GetTableNamesAsync(connection, cancellationToken).ConfigureAwait(false);
-        foreach (var table in tables)
+        var expected = new Dictionary<string, ExpectedTrigger>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (table, columns) in columnsByTable)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (table.Equals("deletion_audit_log", StringComparison.OrdinalIgnoreCase) ||
-                !SqlIdentifier.IsSafe(table))
+            if (table.Equals("deletion_audit_log", StringComparison.OrdinalIgnoreCase)
+                || !SqlIdentifier.IsSafe(table))
+                continue;
+            var names = columns.Select(c => c.Name).ToList();
+            var companyColumn = FindColumn(names, "company_id") ?? FindColumn(names, "companyid");
+            var primaryKey = InferPrimaryKey(table, names);
+            if (companyColumn is null || primaryKey is null)
                 continue;
 
-            try
+            var safeSuffix = table.Length > 36 ? table[..36] : table;
+            if (FindColumn(names, "is_deleted") is { } softDeleteColumn)
             {
-                var columns = await GetColumnNamesAsync(connection, table, cancellationToken).ConfigureAwait(false);
-                var companyColumn = FindColumn(columns, "company_id") ?? FindColumn(columns, "companyid");
-                var primaryKey = InferPrimaryKey(table, columns);
-                if (companyColumn is null || primaryKey is null)
-                    continue;
-
-                var safeSuffix = table.Length > 36 ? table[..36] : table;
-                if (FindColumn(columns, "is_deleted") is { } softDeleteColumn)
-                {
-                    var triggerName = "trg_audit_sd_" + safeSuffix;
-                    var booleanFlag = await IsBooleanColumnAsync(connection, table, softDeleteColumn, cancellationToken)
-                        .ConfigureAwait(false);
-                    var deletedCondition = booleanFlag
-                        ? $"NEW.{Quote(softDeleteColumn)} IS TRUE"
-                        : $"COALESCE(NEW.{Quote(softDeleteColumn)}, 0) <> 0";
-                    var sql = $"""
-                        DROP TRIGGER IF EXISTS {Quote(triggerName)} ON public.{Quote(table)};
-                        CREATE TRIGGER {Quote(triggerName)}
-                        AFTER UPDATE OF {Quote(softDeleteColumn)} ON public.{Quote(table)}
-                        FOR EACH ROW
-                        WHEN (OLD.{Quote(softDeleteColumn)} IS DISTINCT FROM NEW.{Quote(softDeleteColumn)}
-                              AND {deletedCondition})
-                        EXECUTE FUNCTION public.shoutech_audit_delete_row('{primaryKey}', '{companyColumn}');
-                        """;
-                    await ExecuteSqliteAuditDdlAsync(connection, sql, cancellationToken).ConfigureAwait(false);
-                }
-
-                var hardDeleteName = "trg_audit_hd_" + safeSuffix;
-                var hardSql = $"""
-                    DROP TRIGGER IF EXISTS {Quote(hardDeleteName)} ON public.{Quote(table)};
-                    CREATE TRIGGER {Quote(hardDeleteName)}
-                    AFTER DELETE ON public.{Quote(table)}
+                var triggerName = "trg_audit_sd_" + safeSuffix;
+                var booleanFlag = columns.Any(c =>
+                    c.Name.Equals(softDeleteColumn, StringComparison.OrdinalIgnoreCase)
+                    && c.Type.Equals("boolean", StringComparison.OrdinalIgnoreCase));
+                var deletedCondition = booleanFlag
+                    ? $"NEW.{Quote(softDeleteColumn)} IS TRUE"
+                    : $"COALESCE(NEW.{Quote(softDeleteColumn)}, 0) <> 0";
+                expected[triggerName] = new ExpectedTrigger(triggerName, table, $"""
+                    CREATE TRIGGER {Quote(triggerName)}
+                    AFTER UPDATE OF {Quote(softDeleteColumn)} ON public.{Quote(table)}
                     FOR EACH ROW
-                    EXECUTE FUNCTION public.shoutech_audit_delete_row('{primaryKey}', '{companyColumn}');
-                    """;
-                await ExecuteSqliteAuditDdlAsync(connection, hardSql, cancellationToken).ConfigureAwait(false);
+                    WHEN (OLD.{Quote(softDeleteColumn)} IS DISTINCT FROM NEW.{Quote(softDeleteColumn)}
+                          AND {deletedCondition})
+                    EXECUTE FUNCTION public.shoutech_audit_delete_row('{primaryKey}', '{companyColumn}')
+                    """);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                LogWarning($"PostgreSQL audit trigger skipped for '{table}': {ex.Message}");
-            }
+
+            var hardDeleteName = "trg_audit_hd_" + safeSuffix;
+            expected[hardDeleteName] = new ExpectedTrigger(hardDeleteName, table, $"""
+                CREATE TRIGGER {Quote(hardDeleteName)}
+                AFTER DELETE ON public.{Quote(table)}
+                FOR EACH ROW
+                EXECUTE FUNCTION public.shoutech_audit_delete_row('{primaryKey}', '{companyColumn}')
+                """);
         }
+
+        var existing = new Dictionary<string, (string Table, string Definition)>(
+            StringComparer.OrdinalIgnoreCase);
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT t.tgname, c.relname, pg_get_triggerdef(t.oid)
+                FROM pg_trigger t
+                JOIN pg_class c ON c.oid = t.tgrelid
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND NOT t.tgisinternal
+                  AND (t.tgname LIKE 'trg_audit_sd_%' OR t.tgname LIKE 'trg_audit_hd_%')
+                """;
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken)
+                .ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                existing[reader.GetString(0)] = (reader.GetString(1), reader.GetString(2));
+        }
+
+        string? functionDefinition = null;
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT pg_get_functiondef(p.oid)
+                FROM pg_proc p
+                JOIN pg_namespace n ON n.oid = p.pronamespace
+                WHERE n.nspname = 'public' AND p.proname = 'shoutech_audit_delete_row'
+                LIMIT 1
+                """;
+            functionDefinition = await command.ExecuteScalarAsync(cancellationToken)
+                .ConfigureAwait(false) as string;
+        }
+        var functionCurrent = functionDefinition is not null
+            && functionDefinition.Contains("SOFT_DELETE_TRIGGER", StringComparison.Ordinal)
+            && functionDefinition.Contains("HARD_DELETE_TRIGGER", StringComparison.Ordinal)
+            && functionDefinition.Contains("deletion_audit_log", StringComparison.Ordinal);
+
+        await ApplyTriggerChangesAsync(
+            connection, expected, existing,
+            definitionMatches: (trigger, definition) =>
+            {
+                var normalized = NormalizeDdl(definition).Replace("\"", string.Empty);
+                var expectedNormalized = NormalizeDdl(trigger.CreateSql).Replace("\"", string.Empty);
+                // pg_get_triggerdef renders the same trigger with
+                // its own spacing/quoting; the load-bearing parts
+                // are event, table and function arguments.
+                return normalized.Contains(trigger.Name, StringComparison.OrdinalIgnoreCase)
+                    && normalized.Contains(trigger.Table, StringComparison.OrdinalIgnoreCase)
+                    && (trigger.Name.StartsWith("trg_audit_sd_", StringComparison.OrdinalIgnoreCase)
+                        ? normalized.Contains("AFTER UPDATE", StringComparison.OrdinalIgnoreCase)
+                        : normalized.Contains("AFTER DELETE", StringComparison.OrdinalIgnoreCase))
+                    && normalized.Contains("shoutech_audit_delete_row", StringComparison.OrdinalIgnoreCase)
+                    && expectedNormalized.Split('\'')
+                        .Where((_, index) => index % 2 == 1)
+                        .All(argument => normalized.Contains(
+                            "'" + argument + "'", StringComparison.Ordinal));
+            },
+            dropSql: (name, table) =>
+                $"DROP TRIGGER IF EXISTS {Quote(name)} ON public.{Quote(table)}",
+            preludeSql: functionCurrent ? null : PostgresAuditFunctionSql,
+            cancellationToken).ConfigureAwait(false);
     }
+
+    private const string PostgresAuditFunctionSql = """
+        CREATE OR REPLACE FUNCTION public.shoutech_audit_delete_row()
+        RETURNS trigger
+        LANGUAGE plpgsql
+        AS $audit$
+        DECLARE
+            row_data jsonb;
+            company_value text;
+            key_value text;
+            actor_value text;
+            action_value text;
+            method_value text;
+        BEGIN
+            IF TG_OP = 'UPDATE' THEN
+                row_data := to_jsonb(NEW);
+                action_value := 'DELETE';
+                method_value := 'SOFT_DELETE_TRIGGER';
+                actor_value := COALESCE(row_data ->> 'deleted_by', 'database-trigger');
+                INSERT INTO public.deletion_audit_log
+                    (event_id, company_code, table_name, record_key, action_type, actor,
+                     occurred_at, method, reason, record_snapshot)
+                VALUES
+                    (md5(random()::text || clock_timestamp()::text || txid_current()::text),
+                     COALESCE(row_data ->> TG_ARGV[1], ''), TG_TABLE_NAME,
+                     COALESCE(row_data ->> TG_ARGV[0], ''), action_value, actor_value,
+                     clock_timestamp()::text, method_value,
+                     'Captured by database trigger; caller did not provide a reason',
+                     row_data::text);
+                RETURN NEW;
+            ELSE
+                row_data := to_jsonb(OLD);
+                INSERT INTO public.deletion_audit_log
+                    (event_id, company_code, table_name, record_key, action_type, actor,
+                     occurred_at, method, reason, record_snapshot)
+                VALUES
+                    (md5(random()::text || clock_timestamp()::text || txid_current()::text),
+                     COALESCE(row_data ->> TG_ARGV[1], ''), TG_TABLE_NAME,
+                     COALESCE(row_data ->> TG_ARGV[0], ''), 'DELETE', 'database-trigger',
+                     clock_timestamp()::text, 'HARD_DELETE_TRIGGER',
+                     'Captured by database trigger; caller did not provide a reason',
+                     row_data::text);
+                RETURN OLD;
+            END IF;
+        END;
+        $audit$;
+        """;
 
     private static async Task EnsureSqliteDeletionTriggersAsync(
         DbConnection connection, CancellationToken cancellationToken)
     {
-        var tables = await GetTableNamesAsync(connection, cancellationToken).ConfigureAwait(false);
-        foreach (var table in tables)
+        var columnsByTable = await GetColumnsByTableAsync(connection, null, cancellationToken)
+            .ConfigureAwait(false);
+
+        var expected = new Dictionary<string, ExpectedTrigger>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (table, columns) in columnsByTable)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (table.Equals("deletion_audit_log", StringComparison.OrdinalIgnoreCase) ||
-                table.StartsWith("sqlite_", StringComparison.OrdinalIgnoreCase) ||
-                !SqlIdentifier.IsSafe(table))
+            if (table.Equals("deletion_audit_log", StringComparison.OrdinalIgnoreCase)
+                || table.StartsWith("sqlite_", StringComparison.OrdinalIgnoreCase)
+                || !SqlIdentifier.IsSafe(table))
                 continue;
 
-            IReadOnlyList<string> columns;
-            try
-            {
-                columns = await GetColumnNamesAsync(connection, table, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                LogWarning($"Audit trigger skipped for '{table}': {ex.Message}");
-                continue;
-            }
-
-            var companyColumn = FindColumn(columns, "company_id") ?? FindColumn(columns, "companyid");
-            var primaryKey = InferPrimaryKey(table, columns);
+            var names = columns.Select(c => c.Name).ToList();
+            var companyColumn = FindColumn(names, "company_id") ?? FindColumn(names, "companyid");
+            var primaryKey = InferPrimaryKey(table, names);
             if (companyColumn is null || primaryKey is null)
                 continue;
 
-            var deletedByColumn = FindColumn(columns, "deleted_by");
-            var snapshotNew = BuildSqliteSnapshot(columns, "NEW");
-            var snapshotOld = BuildSqliteSnapshot(columns, "OLD");
+            var deletedByColumn = FindColumn(names, "deleted_by");
+            var snapshotNew = BuildSqliteSnapshot(names, "NEW");
+            var snapshotOld = BuildSqliteSnapshot(names, "OLD");
             var companyNew = $"CAST(NEW.{Quote(companyColumn)} AS TEXT)";
             var companyOld = $"CAST(OLD.{Quote(companyColumn)} AS TEXT)";
             var keyNew = $"CAST(NEW.{Quote(primaryKey)} AS TEXT)";
@@ -708,16 +976,11 @@ public static class RecycleBinSvc
                 : $"COALESCE(CAST(NEW.{Quote(deletedByColumn)} AS TEXT), 'database-trigger')";
             var tableLiteral = table.Replace("'", "''", StringComparison.Ordinal);
 
-            if (FindColumn(columns, "is_deleted") is { } softDeleteColumn)
+            if (FindColumn(names, "is_deleted") is { } softDeleteColumn)
             {
-                var triggerName = Quote("trg_audit_soft_delete_" + table);
-                // Recreate (not IF NOT EXISTS): the snapshot references every
-                // column, so a definition left over from an older schema can
-                // reference dropped columns. Dropping first self-heals it,
-                // matching the PostgreSQL path.
-                await ExecuteSqliteAuditDdlAsync(connection, $"""
-                    DROP TRIGGER IF EXISTS {triggerName};
-                    CREATE TRIGGER {triggerName}
+                var triggerName = "trg_audit_soft_delete_" + table;
+                expected[triggerName] = new ExpectedTrigger(triggerName, table, $"""
+                    CREATE TRIGGER {Quote(triggerName)}
                     AFTER UPDATE OF {Quote(softDeleteColumn)} ON {Quote(table)}
                     WHEN COALESCE(OLD.{Quote(softDeleteColumn)}, 0) = 0
                          AND COALESCE(NEW.{Quote(softDeleteColumn)}, 0) <> 0
@@ -731,14 +994,13 @@ public static class RecycleBinSvc
                              'SOFT_DELETE_TRIGGER',
                              'Captured by database trigger; caller did not provide a reason',
                              {snapshotNew});
-                    END;
-                    """, cancellationToken).ConfigureAwait(false);
+                    END
+                    """);
             }
 
-            var hardDeleteTrigger = Quote("trg_audit_hard_delete_" + table);
-            await ExecuteSqliteAuditDdlAsync(connection, $"""
-                DROP TRIGGER IF EXISTS {hardDeleteTrigger};
-                CREATE TRIGGER {hardDeleteTrigger}
+            var hardDeleteName = "trg_audit_hard_delete_" + table;
+            expected[hardDeleteName] = new ExpectedTrigger(hardDeleteName, table, $"""
+                CREATE TRIGGER {Quote(hardDeleteName)}
                 AFTER DELETE ON {Quote(table)}
                 BEGIN
                     INSERT INTO deletion_audit_log
@@ -750,9 +1012,37 @@ public static class RecycleBinSvc
                          'HARD_DELETE_TRIGGER',
                          'Captured by database trigger; caller did not provide a reason',
                          {snapshotOld});
-                END;
-                """, cancellationToken).ConfigureAwait(false);
+                END
+                """);
         }
+
+        var existing = new Dictionary<string, (string Table, string Definition)>(
+            StringComparer.OrdinalIgnoreCase);
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT name, tbl_name, COALESCE(sql, '')
+                FROM sqlite_master
+                WHERE type = 'trigger'
+                  AND (name LIKE 'trg_audit_soft_delete_%'
+                       OR name LIKE 'trg_audit_hard_delete_%')
+                """;
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken)
+                .ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                existing[reader.GetString(0)] = (reader.GetString(1), reader.GetString(2));
+        }
+
+        await ApplyTriggerChangesAsync(
+            connection, expected, existing,
+            definitionMatches: (trigger, definition) =>
+                string.Equals(
+                    NormalizeDdl(definition),
+                    NormalizeDdl(trigger.CreateSql),
+                    StringComparison.OrdinalIgnoreCase),
+            dropSql: (name, _) => $"DROP TRIGGER IF EXISTS {Quote(name)}",
+            preludeSql: null,
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static string BuildSqliteSnapshot(IReadOnlyList<string> columns, string rowAlias)
@@ -772,10 +1062,12 @@ public static class RecycleBinSvc
         return objects.Aggregate((left, right) => $"json_patch({left}, {right})");
     }
 
-    private static async Task ExecuteSqliteAuditDdlAsync(
-        DbConnection connection, string sql, CancellationToken cancellationToken)
+    private static async Task ExecuteAuditDdlAsync(
+        DbConnection connection, DbTransaction transaction, string sql,
+        CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }

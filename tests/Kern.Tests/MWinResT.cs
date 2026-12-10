@@ -3,6 +3,8 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Ribbon;
+using System.Windows.Media;
+using ShouTech.App.Views.Modules;
 using Xunit;
 
 namespace Kern.Tests;
@@ -53,6 +55,23 @@ public sealed class MWinResT
                 // menu text-to-text gap at 8px (maximum 9px).
                 Assert.Equal(4d, border.Padding.Left);
                 Assert.Equal(4d, border.Padding.Right);
+
+                // Opened ribbon menu must not cover the clock:
+                // only the clock shifts below it; daily
+                // information and the clock side do not move.
+                var dashboard = new DashVw();
+                var clock = Assert.IsType<StackPanel>(dashboard.FindName("ClockPanel"));
+                var facts = Assert.IsType<StackPanel>(dashboard.FindName("FactsPanel"));
+                var clockSide = clock.HorizontalAlignment;
+                var factsSide = facts.HorizontalAlignment;
+                dashboard.SetRibbonDropDownOffset(80);
+                var transform = Assert.IsType<TranslateTransform>(clock.RenderTransform);
+                Assert.Equal(80d, transform.Y);
+                Assert.Null(facts.RenderTransform);
+                Assert.Equal(clockSide, clock.HorizontalAlignment);
+                Assert.Equal(factsSide, facts.HorizontalAlignment);
+                dashboard.SetRibbonDropDownOffset(0);
+                Assert.Null(clock.RenderTransform);
             }
             catch (Exception ex)
             {

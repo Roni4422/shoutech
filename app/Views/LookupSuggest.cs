@@ -31,6 +31,7 @@ internal sealed class LookupSuggest<T> where T : class
     private readonly Func<T, string> _display;
     private readonly Action<T> _select;
     private readonly Func<string, bool>? _openSearch;
+    private readonly bool _typedWinsOnEnter;
     private bool _navigated;
     private readonly Popup _popup;
     private readonly ListBox _list;
@@ -44,13 +45,15 @@ internal sealed class LookupSuggest<T> where T : class
         Func<string, Task<IReadOnlyList<T>>> search,
         Func<T, string> display,
         Action<T> select,
-        Func<string, bool>? openSearch = null)
+        Func<string, bool>? openSearch = null,
+        bool typedWinsOnEnter = false)
     {
         _target = target ?? throw new ArgumentNullException(nameof(target));
         _search = search ?? throw new ArgumentNullException(nameof(search));
         _display = display ?? throw new ArgumentNullException(nameof(display));
         _select = select ?? throw new ArgumentNullException(nameof(select));
         _openSearch = openSearch;
+        _typedWinsOnEnter = typedWinsOnEnter;
 
         _list = new ListBox
         {
@@ -201,6 +204,14 @@ internal sealed class LookupSuggest<T> where T : class
                     _list.SelectedIndex = Math.Max(0, _list.SelectedIndex - 1);
                 break;
             case Key.Enter:
+                if (_typedWinsOnEnter && !_navigated)
+                {
+                    // The typed text is a valid new value (e.g. a new
+                    // unit): close suggestions and let the grid commit
+                    // exactly what was typed and move horizontally.
+                    _popup.IsOpen = false;
+                    return;
+                }
                 e.Handled = true;
                 AcceptSelected();
                 break;
