@@ -844,8 +844,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     var name = lang == "ar"
                         ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
                         : (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn);
-                    var display = string.IsNullOrWhiteSpace(name) ? code : name.Trim();
-                    groups.Add(new MatComboOption(code, display));
+                    // This selector is name-only. Do not expose a group
+                    // code when neither localized name is available.
+                    if (string.IsNullOrWhiteSpace(name)) continue;
+                    groups.Add(new MatComboOption(code, name.Trim()));
                 }
             }
         }
