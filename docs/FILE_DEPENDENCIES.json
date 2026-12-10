@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7949fbca9fd7cf2a775bc695b63f592a8071e07a",
+  "generated_from_commit": "fd0358a107d1d07781d203abb72fb200910a66a1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2585,10 +2585,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 98169,
+      "bytes": 98173,
       "lines": 2584,
-      "sha256": "b4285c1fa242f345ad8acf87c825738ad29ff4193a52cb04d610da556929764c",
-      "git_blob": "c1764518e7398282708608212ab472a631ebdba8",
+      "sha256": "d6cae255bd8bcfc3b1cc6f13aef8f702f7301ecb87c5be5ffa4cac1129520660",
+      "git_blob": "4df1e2d566b9b64e5347a1c9ceb4c8ca5854f168",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -4105,10 +4105,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 702125,
-      "lines": 16403,
-      "sha256": "e7929a4e7f83d4e30c6fd28634083b40177704813706555af3f01e786819a5a1",
-      "git_blob": "3e706c4b524a09ddc4a3e9636b6477a1445511b1",
+      "bytes": 704542,
+      "lines": 16471,
+      "sha256": "5ab9d375e38e3d20664606d17c7998157dfafd0adefb7fc6d9ce834088c9d6ce",
+      "git_blob": "1e51d6a8643249ba8ac10293fc06b2f1c72120a9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4117,8 +4117,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "556f706b53836beea8ba9d9b59c0e7762dace4fd81850b16a9634c8a76f12485",
-      "git_blob": "8ce9206d6648451ed4372a428144039bb3e3db44",
+      "sha256": "10bdde00f733b817c6136c817164809f8685d6e83c0edef42b9f6d17b4f28d12",
+      "git_blob": "5c21e4612bc89370861c5b1df5b50e3b8eda83cc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4127,8 +4127,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 242243,
       "lines": 943,
-      "sha256": "1673bc3efb0f35ddee77889d5420fbb44e98cfd792ce5a9b31705125cc66ebd2",
-      "git_blob": "3b963fa55855ac69e33ed7b3646f9bc3041520ad",
+      "sha256": "4f6228a73abd7888bbd5a3d8083cc738951adfffdc0331741501d764949a6789",
+      "git_blob": "b7085c0f1181407505fef57eec3d0e2df2b19e27",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4137,8 +4137,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 390877,
       "lines": 12728,
-      "sha256": "385f193878e83fc817f25d266198b9341d26c8870ca403615a1bcf20db9febef",
-      "git_blob": "6d6208b7aae133ed11e0554861199bbda71ce66f",
+      "sha256": "1f217dcf7ae49e54c0958db8d9393009ba2a407c47559bb5eb53b5b91605d4c2",
+      "git_blob": "1302f247b8410c7cc496b3c415a6a24ec9e0204c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6955,10 +6955,10 @@
     },
     {
       "path": "tests/Kern.Tests/EulaT.cs",
-      "bytes": 14647,
-      "lines": 295,
-      "sha256": "9a25402156fbf7d90b682008697dbf59124e50ff7b93c21235a8ee7746a2a828",
-      "git_blob": "647d2b1826eddd5adfac8c4f2021d3c55be17fb3",
+      "bytes": 14809,
+      "lines": 297,
+      "sha256": "38edbd42510f5862eefd718a2621227d575a7d2763e3b4b83d12f59e84960863",
+      "git_blob": "7b7825fd280d24d3ef74673f508019691b8d56ac",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "EULA phase (2026-12-10): scroll-to-bottom acceptance gate, bilingual draft parity, installer contract, and the compared-program name audit of shipped/user-visible text."
