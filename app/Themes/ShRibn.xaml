@@ -52,15 +52,15 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="PART_OuterBorder" Property="Background"
-                                    Value="{TemplateBinding MouseOverBackground}"/>
+                                    Value="{Binding MouseOverBackground, RelativeSource={RelativeSource TemplatedParent}}"/>
                         </Trigger>
                         <Trigger Property="IsRibbonTabSelected" Value="True">
                             <Setter TargetName="PART_OuterBorder" Property="Background"
-                                    Value="{TemplateBinding CheckedBackground}"/>
+                                    Value="{Binding CheckedBackground, RelativeSource={RelativeSource TemplatedParent}}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="PART_OuterBorder" Property="Background"
-                                    Value="{TemplateBinding FocusedBackground}"/>
+                                    Value="{Binding FocusedBackground, RelativeSource={RelativeSource TemplatedParent}}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.55"/>
