@@ -1998,15 +1998,26 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceSecondaryBrush}"/>
         <Setter Property="Effect" Value="{x:Null}"/>
         <Style.Triggers>
-            <!-- In RTL, the previous group is physically on the right
-                 and the next group is physically on the left. Keep every
-                 arrow pointing outward from the record number. -->
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="LeftToRight"/>
+                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Common.First"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Content" Value="|◀"/>
+            </MultiDataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
                     <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="RightToLeft"/>
                     <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Common.First"/>
                 </MultiDataTrigger.Conditions>
                 <Setter Property="Content" Value="▶|"/>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="LeftToRight"/>
+                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.PreviousTen"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Content" Value="≪"/>
             </MultiDataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
@@ -2017,8 +2028,22 @@
             </MultiDataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="LeftToRight"/>
+                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.PreviousOne"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Content" Value="◀"/>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
                     <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="RightToLeft"/>
                     <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.PreviousOne"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Content" Value="▶"/>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="LeftToRight"/>
+                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.NextOne"/>
                 </MultiDataTrigger.Conditions>
                 <Setter Property="Content" Value="▶"/>
             </MultiDataTrigger>
@@ -2031,10 +2056,24 @@
             </MultiDataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="LeftToRight"/>
+                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.NextTen"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Content" Value="≫"/>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
                     <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="RightToLeft"/>
                     <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.NextTen"/>
                 </MultiDataTrigger.Conditions>
                 <Setter Property="Content" Value="≪"/>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="LeftToRight"/>
+                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Common.Last"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Content" Value="▶|"/>
             </MultiDataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
