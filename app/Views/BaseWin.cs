@@ -985,10 +985,10 @@ public abstract class BaseWin : Window
                 button.Content = (button.Tag as string) switch
                 {
                     "Common.First" => rtl ? "▶|" : "|◀",
-                    "RecordNavigation.PreviousTen" => rtl ? "▶▶" : "◀◀",
+                    "RecordNavigation.PreviousTen" => rtl ? "≫" : "≪",
                     "RecordNavigation.PreviousOne" => rtl ? "▶" : "◀",
                     "RecordNavigation.NextOne" => rtl ? "◀" : "▶",
-                    "RecordNavigation.NextTen" => rtl ? "◀◀" : "▶▶",
+                    "RecordNavigation.NextTen" => rtl ? "≪" : "≫",
                     "Common.Last" => rtl ? "|◀" : "▶|",
                     _ => button.Content
                 };
