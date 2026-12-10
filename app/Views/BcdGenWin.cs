@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -27,11 +28,24 @@ namespace ShouTech.App.Views;
 public sealed class BcdGenWin : BaseWin
 {
     protected override string? ScheduleTintName => "Lagoon";
+
+    // The workflow actions stay visible in the bottom bar; the
+    // remaining actions move to More by the central rule.
+    protected override string[]? EssentialActionKeys => new[]
+    {
+        "BarcodeGen.GenerateMissing", "Common.Save", "BarcodeGen.Preview",
+        "Common.Print", "Common.Refresh"
+    };
+
     private readonly TextBox _txtPrefix = new() { Width = VisuId.FieldWidthTiny, Text = "628" };
+    private readonly TextBox _txtCopies = new() { Width = VisuId.FieldWidthTiny, Text = "1" };
     private readonly Button _btnGenerateMissing = new();
     private readonly Button _btnGenerateAll = new();
     private readonly Button _btnSave = new();
+    private readonly Button _btnPreview = new();
     private readonly Button _btnPrint = new();
+    private readonly Button _btnRefresh = new();
+    private readonly Button _btnClose = new();
     private readonly TextBox _txtSearch = new();
     private readonly TextBlock _status = new();
     private readonly Button _btnSelectAll = new();
@@ -45,6 +59,7 @@ public sealed class BcdGenWin : BaseWin
     };
 
     private readonly List<MatRow> _rows = new();
+    private List<MatRow> _visible = new();
     private static readonly ConcurrentDictionary<string, CompositeFormat> CompositeFormats =
         new(StringComparer.Ordinal);
 
@@ -77,29 +92,47 @@ public sealed class BcdGenWin : BaseWin
         _txtPrefix.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         toolbar.Children.Add(_txtPrefix);
 
-        StyleButton(_btnGenerateMissing, L("BarcodeGen.GenerateMissing", "Generate for materials without barcode"));
+        toolbar.Children.Add(MakeLabel(L("BarcodeGen.Copies", "Copies:")));
+        _txtCopies.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+        toolbar.Children.Add(_txtCopies);
+
+        StyleButton(_btnGenerateMissing, L("BarcodeGen.GenerateMissing", "Generate for materials without barcode"),
+            "BarcodeGen.GenerateMissing");
         _btnGenerateMissing.Click += (_, _) => Generate(overwrite: false);
         toolbar.Children.Add(_btnGenerateMissing);
 
-        StyleButton(_btnGenerateAll, L("BarcodeGen.RegenerateAll", "Regenerate all"));
+        StyleButton(_btnGenerateAll, L("BarcodeGen.RegenerateAll", "Regenerate all"),
+            "BarcodeGen.RegenerateAll");
         _btnGenerateAll.Click += (_, _) => Generate(overwrite: true);
         toolbar.Children.Add(_btnGenerateAll);
 
-        StyleButton(_btnSave, T("Common.Save"));
+        StyleButton(_btnSave, T("Common.Save"), "Common.Save");
         _btnSave.Click += (_, _) => SaveGenerated();
         toolbar.Children.Add(_btnSave);
 
-        StyleButton(_btnPrint, T("Common.Print"));
+        StyleButton(_btnPreview, L("BarcodeGen.Preview", "Preview"), "BarcodeGen.Preview");
+        _btnPreview.Click += async (_, _) => await PreviewGeneratedAsync();
+        toolbar.Children.Add(_btnPreview);
+
+        StyleButton(_btnPrint, T("Common.Print"), "Common.Print");
         _btnPrint.Click += async (_, _) => await PrintGeneratedAsync();
         toolbar.Children.Add(_btnPrint);
 
-        StyleButton(_btnSelectAll, T("Common.SelectAll"));
+        StyleButton(_btnRefresh, T("Common.Refresh"), "Common.Refresh");
+        _btnRefresh.Click += (_, _) => LoadMaterials();
+        toolbar.Children.Add(_btnRefresh);
+
+        StyleButton(_btnSelectAll, T("Common.SelectAll"), "Common.SelectAll");
         _btnSelectAll.Click += (_, _) => SetInclude(true);
         toolbar.Children.Add(_btnSelectAll);
 
-        StyleButton(_btnSelectNone, T("Common.ClearAll"));
+        StyleButton(_btnSelectNone, T("Common.ClearAll"), "Common.ClearAll");
         _btnSelectNone.Click += (_, _) => SetInclude(false);
         toolbar.Children.Add(_btnSelectNone);
+
+        StyleButton(_btnClose, T("Common.Close"), "Common.Close");
+        _btnClose.Click += (_, _) => Close();
+        toolbar.Children.Add(_btnClose);
 
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
@@ -129,19 +162,23 @@ public sealed class BcdGenWin : BaseWin
         DockPanel.SetDock(searchPanel, Dock.Top);
         root.Children.Add(searchPanel);
 
-        // Grid.
-        BuildColumns();
-        _grid.SetResourceReference(BackgroundProperty, "SurfaceSecondaryBrush");
-        _grid.SetResourceReference(ForegroundProperty, "TextPrimary");
-        root.Children.Add(_grid);
-
-        // Status.
+        // Status and the bottom action bar are docked BEFORE the
+        // grid. DockPanel fills its LAST child, so adding the action
+        // bar last made it swallow the remaining space instead of
+        // sitting at the bottom — the window looked like a bare
+        // materials table with no buttons.
         _status.Margin = new Thickness(0, 8, 0, 0);
         _status.FontWeight = FontWeights.SemiBold;
         _status.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
         DockPanel.SetDock(_status, Dock.Bottom);
         root.Children.Add(_status);
         root.Children.Add(actionBar);
+
+        // Grid fills what remains.
+        BuildColumns();
+        _grid.SetResourceReference(BackgroundProperty, "SurfaceSecondaryBrush");
+        _grid.SetResourceReference(ForegroundProperty, "TextPrimary");
+        root.Children.Add(_grid);
 
         Content = root;
     }
@@ -199,6 +236,11 @@ public sealed class BcdGenWin : BaseWin
                     Name = DisplayName(material),
                     Barcode = material.Unit1Barcode ?? string.Empty
                 });
+                _rows[^1].PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(MatRow.Include))
+                        ApplyFilter();
+                };
             }
         }
         catch (Exception ex)
@@ -215,9 +257,11 @@ public sealed class BcdGenWin : BaseWin
 
     private void SetInclude(bool include)
     {
-        foreach (var row in _rows)
+        // Selection acts on the filtered rows the user can see.
+        foreach (var row in _visible)
             row.Include = include;
         _grid.Items.Refresh();
+        ApplyFilter();
     }
 
     private void SetBusy(bool busy)
@@ -226,7 +270,11 @@ public sealed class BcdGenWin : BaseWin
         _btnGenerateMissing.IsEnabled = !busy;
         _btnGenerateAll.IsEnabled = !busy;
         _btnSave.IsEnabled = !busy;
+        _btnPreview.IsEnabled = !busy;
         _btnPrint.IsEnabled = !busy;
+        _btnRefresh.IsEnabled = !busy;
+        _btnSelectAll.IsEnabled = !busy;
+        _btnSelectNone.IsEnabled = !busy;
         _grid.IsEnabled = !busy;
     }
 
@@ -246,13 +294,17 @@ public sealed class BcdGenWin : BaseWin
                  || (r.Barcode ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
+        _visible = source;
         _grid.ItemsSource = source;
 
         var missing = source.Count(r => string.IsNullOrWhiteSpace(r.Barcode));
         _status.Text = FormatLocalized(
-            "BarcodeGen.Summary",
-            "{0} of {1} material(s) shown. Missing barcode: {2}.",
-            source.Count, _rows.Count, missing);
+                "BarcodeGen.Summary",
+                "{0} of {1} material(s) shown. Missing barcode: {2}.",
+                source.Count, _rows.Count, missing)
+            + " " + FormatLocalized(
+                "BarcodeGen.SelectedSummary", "Selected: {0}.",
+                _rows.Count(r => r.Include));
     }
 
     // ------------------------------------------------------------------
@@ -261,13 +313,15 @@ public sealed class BcdGenWin : BaseWin
 
     private void Generate(bool overwrite)
     {
-        var prefix = (_txtPrefix.Text ?? string.Empty).Trim();
+        var prefix = LangDirSv.WesternDigits(_txtPrefix.Text ?? string.Empty).Trim();
+        _txtPrefix.Text = prefix;
         if (prefix.Length == 0)
             prefix = "628";
 
         // A GS1 company prefix must be numeric with room for the item
         // sequence and the EAN-13 checksum digit.
-        if (prefix.Length < 2 || prefix.Length > 11 || !prefix.All(char.IsDigit))
+        if (prefix.Length < 2 || prefix.Length > 11
+            || !prefix.All(c => c is >= '0' and <= '9'))
         {
             _status.Text = T("Messages.InvalidInput") + ": " + prefix;
             return;
@@ -283,7 +337,8 @@ public sealed class BcdGenWin : BaseWin
         var generated = 0;
         var skipped = 0;
 
-        foreach (var row in _rows)
+        var selected = _rows.Where(r => r.Include).ToList();
+        foreach (var row in selected)
         {
             if (!string.IsNullOrWhiteSpace(row.Barcode) && !overwrite)
             {
@@ -307,7 +362,7 @@ public sealed class BcdGenWin : BaseWin
         _status.Text = FormatLocalized(
             "BarcodeGen.Result",
             "Barcodes generated: {0}. Skipped (already coded): {1}. Total materials: {2}. Use Save to write them to the material cards.",
-            generated, skipped, _rows.Count);
+            generated, skipped, selected.Count);
 
         _grid.Items.Refresh();
     }
@@ -374,6 +429,12 @@ public sealed class BcdGenWin : BaseWin
             SetBusy(false);
         }
 
+        if (saved > 0)
+        {
+            foreach (var row in changed)
+                row.Status = L("BarcodeGen.Saved", "Saved");
+            _grid.Items.Refresh();
+        }
         _status.Text = FormatLocalized(
             "BarcodeGen.SavedSummary",
             "Saved to material cards: {0}. Failed: {1}.",
@@ -397,23 +458,59 @@ public sealed class BcdGenWin : BaseWin
     // Printing
     // ------------------------------------------------------------------
 
+    private List<MatRow> PrintableRows()
+        => _rows.Where(r => r.Include && !string.IsNullOrWhiteSpace(r.Barcode)).ToList();
+
+    private int CopiesPerMaterial()
+    {
+        var text = LangDirSv.WesternDigits(_txtCopies.Text ?? string.Empty).Trim();
+        _txtCopies.Text = text;
+        return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var copies)
+            ? Math.Clamp(copies, 1, 999)
+            : 1;
+    }
+
+    private List<MatRow> ExpandedLabels()
+    {
+        var copies = CopiesPerMaterial();
+        return PrintableRows().SelectMany(row => Enumerable.Repeat(row, copies)).ToList();
+    }
+
+    private async Task PreviewGeneratedAsync()
+    {
+        var labels = ExpandedLabels();
+        if (labels.Count == 0)
+        {
+            MessageBox.Show(this, T("Messages.NoData"), Title,
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var labelDesign = await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode);
+        var columns = Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12);
+        var previewCount = labelDesign is { CutAfterLabel: true }
+            ? 1
+            : Math.Min(labels.Count, columns * 4);
+        var page = BuildLabelPage(labels.Take(previewCount).ToList(), labelDesign,
+            printableWidth: 760, printableHeight: 1000);
+        var preview = new BcdPreviewWin(page, PrintGeneratedAsync) { Owner = this };
+        preview.ShowDialog();
+    }
+
     private async Task PrintGeneratedAsync()
     {
-        var printable = _rows
-            .Where(r => r.Include && !string.IsNullOrWhiteSpace(r.Barcode))
-            .ToList();
-
+        var printable = ExpandedLabels();
         if (printable.Count == 0)
         {
             MessageBox.Show(this, T("Messages.NoData"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        // B4: the current company's default label design (Barcode
-        // Designer) styles the sheet; no design keeps the historic
-        // layout. Resolution failures degrade to the historic layout.
+        // The current company's default label design (Barcode
+        // Designer) styles the roll, including its millimetre size;
+        // no design keeps the historic layout. Resolution failures
+        // degrade to the historic layout.
         var labelDesign = await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode);
-        var labelStyle = labelDesign?.ToStyle();
 
         var dialog = new PrintDialog();
         if (dialog.ShowDialog() != true)
@@ -421,43 +518,20 @@ public sealed class BcdGenWin : BaseWin
 
         try
         {
-            // Print a proper label sheet/roll: the design's roll
-            // columns and gap govern the layout (historic default
-            // three columns, no gap); cut-after-label sends one
-            // label per page so roll printers can cut between jobs.
-            const double margin = 12;
             var columns = Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12);
             var gap = Services.PageSetup.MmToDip(labelDesign?.GapMm ?? 0);
-            const double cellHeight = 116;
-
-            var cellWidth = (dialog.PrintableAreaWidth - margin * 2 - gap * (columns - 1)) / columns;
+            var cellHeight = labelDesign is null
+                ? 116
+                : Services.PageSetup.MmToDip(labelDesign.Normalized().HeightMm);
             var rowsPerPage = Math.Max(1,
-                (int)((dialog.PrintableAreaHeight - margin * 2 + gap) / (cellHeight + gap)));
+                (int)((dialog.PrintableAreaHeight + gap) / (cellHeight + gap)));
             var perPage = labelDesign is { CutAfterLabel: true } ? 1 : columns * rowsPerPage;
 
             for (var first = 0; first < printable.Count; first += perPage)
             {
-                var page = new Grid { Margin = new Thickness(margin) };
-                for (var c = 0; c < columns; c++)
-                    page.ColumnDefinitions.Add(new ColumnDefinition());
-                for (var r = 0; r < rowsPerPage; r++)
-                    page.RowDefinitions.Add(new RowDefinition());
-
-                var slice = printable.Skip(first).Take(perPage).ToList();
-                for (var i = 0; i < slice.Count; i++)
-                {
-                    var cell = new Viewbox
-                    {
-                        Width = cellWidth,
-                        Height = cellHeight - 4,
-                        Stretch = Stretch.Uniform,
-                        Child = BarcodeLabelPrinter.BuildLabel(slice[i].Name, slice[i].Barcode, null, labelStyle)
-                    };
-                    Grid.SetColumn(cell, i % columns);
-                    Grid.SetRow(cell, i / columns);
-                    page.Children.Add(cell);
-                }
-
+                var page = BuildLabelPage(
+                    printable.Skip(first).Take(perPage).ToList(), labelDesign,
+                    dialog.PrintableAreaWidth, dialog.PrintableAreaHeight);
                 dialog.PrintVisual(page, Title);
             }
         }
@@ -465,6 +539,118 @@ public sealed class BcdGenWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdGenWin.PrintGeneratedAsync");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Builds one roll/sheet page. With a saved design each
+    /// cell is exactly the design's millimetre size; without one the
+    /// historic three-column sheet layout applies.</summary>
+    private static Grid BuildLabelPage(
+        List<MatRow> slice, LabelDesign? labelDesign,
+        double printableWidth, double printableHeight)
+    {
+        var labelStyle = labelDesign?.ToStyle();
+        var columns = Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12);
+        var gap = Services.PageSetup.MmToDip(labelDesign?.GapMm ?? 0);
+        const double margin = 12;
+        var cellWidth = labelDesign is null
+            ? (printableWidth - margin * 2 - gap * (columns - 1)) / columns
+            : Services.PageSetup.MmToDip(labelDesign.Normalized().WidthMm);
+        var cellHeight = labelDesign is null
+            ? 116
+            : Services.PageSetup.MmToDip(labelDesign.HeightMm);
+        var rows = Math.Max(1, (int)Math.Ceiling(slice.Count / (double)columns));
+
+        var page = new Grid
+        {
+            Margin = new Thickness(labelDesign is null ? margin : 0),
+            VerticalAlignment = VerticalAlignment.Top
+        };
+        for (var c = 0; c < columns; c++)
+            page.ColumnDefinitions.Add(new ColumnDefinition
+            {
+                Width = new GridLength(cellWidth + (c < columns - 1 ? gap : 0))
+            });
+        for (var r = 0; r < rows; r++)
+            page.RowDefinitions.Add(new RowDefinition
+            {
+                Height = new GridLength(cellHeight + (r < rows - 1 ? gap : 0))
+            });
+
+        for (var i = 0; i < slice.Count; i++)
+        {
+            var cell = new Viewbox
+            {
+                Width = cellWidth,
+                Height = cellHeight,
+                Stretch = Stretch.Uniform,
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = BarcodeLabelPrinter.BuildLabel(
+                    slice[i].Name, slice[i].Barcode, null, labelStyle)
+            };
+            Grid.SetColumn(cell, i % columns);
+            Grid.SetRow(cell, i / columns);
+            page.Children.Add(cell);
+        }
+        return page;
+    }
+
+    /// <summary>Modal label preview: the same page the printer
+    /// receives, with Print and Close in the bottom bar.</summary>
+    private sealed class BcdPreviewWin : BaseWin
+    {
+        protected override bool PersistGeometry => false;
+        public override string HelpTopicKey => "BcdGenWin";
+
+        private readonly Button _printButton = new();
+        private readonly Button _closeButton = new();
+
+        public BcdPreviewWin(FrameworkElement page, Func<Task> print)
+        {
+            Width = 820;
+            Height = 620;
+            MinWidth = 480;
+            MinHeight = 360;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+
+            var root = new DockPanel { Margin = new Thickness(12) };
+            var toolbar = new WrapPanel();
+            FlowAlign.End(toolbar);
+            StyleButton(_printButton, T("Common.Print"), "Common.Print");
+            _printButton.Click += async (_, _) =>
+            {
+                Close();
+                await print();
+            };
+            toolbar.Children.Add(_printButton);
+            StyleButton(_closeButton, T("Common.Close"), "Common.Close");
+            _closeButton.Click += (_, _) => Close();
+            toolbar.Children.Add(_closeButton);
+
+            var actionBar = new Border
+            {
+                Child = toolbar,
+                BorderThickness = new Thickness(0, 1, 0, 0),
+                Padding = new Thickness(0, 8, 0, 0),
+                Margin = new Thickness(0, 8, 0, 0)
+            };
+            actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            DockPanel.SetDock(actionBar, Dock.Bottom);
+            root.Children.Add(actionBar);
+            root.Children.Add(new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = page
+            });
+            Content = root;
+        }
+
+        protected override void ApplyLocalizedText()
+        {
+            Title = L("BarcodeGen.Preview", "Preview");
+            _printButton.Content = T("Common.Print");
+            _closeButton.Content = T("Common.Close");
         }
     }
 
@@ -478,9 +664,12 @@ public sealed class BcdGenWin : BaseWin
         _btnGenerateMissing.Content = L("BarcodeGen.GenerateMissing", "Generate for materials without barcode");
         _btnGenerateAll.Content = L("BarcodeGen.RegenerateAll", "Regenerate all");
         _btnSave.Content = T("Common.Save");
+        _btnPreview.Content = L("BarcodeGen.Preview", "Preview");
         _btnPrint.Content = T("Common.Print");
+        _btnRefresh.Content = T("Common.Refresh");
         _btnSelectAll.Content = T("Common.SelectAll");
         _btnSelectNone.Content = T("Common.ClearAll");
+        _btnClose.Content = T("Common.Close");
     }
 
     private static string L(string key, string fallback)
@@ -518,22 +707,60 @@ public sealed class BcdGenWin : BaseWin
         return block;
     }
 
-    private static void StyleButton(Button btn, string text)
+    private static void StyleButton(Button btn, string text, string? key = null)
     {
         btn.Content = text;
+        if (key is not null)
+            btn.Tag = key;
         btn.Margin = new Thickness(8, 0, 0, 0);
         btn.MinWidth = VisuId.ButtonMinWidth;
         btn.SetResourceReference(StyleProperty, "VisuButtonStyle");
     }
 
     /// <summary>Row model. Barcode and status are mutated by the generator.</summary>
-    public sealed class MatRow
+    public sealed class MatRow : INotifyPropertyChanged
     {
-        public bool Include { get; set; } = true;
+        private bool _include = true;
+        private string _barcode = string.Empty;
+        private string _status = string.Empty;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public bool Include
+        {
+            get => _include;
+            set
+            {
+                if (_include == value) return;
+                _include = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Include)));
+            }
+        }
+
         public long Id { get; set; }
         public string Code { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
-        public string Barcode { get; set; } = string.Empty;
-        public string Status { get; set; } = string.Empty;
+
+        public string Barcode
+        {
+            get => _barcode;
+            set
+            {
+                if (_barcode == value) return;
+                _barcode = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Barcode)));
+            }
+        }
+
+        public string Status
+        {
+            get => _status;
+            set
+            {
+                if (_status == value) return;
+                _status = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Status)));
+            }
+        }
     }
 }

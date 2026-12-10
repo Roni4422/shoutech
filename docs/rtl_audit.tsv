@@ -21,6 +21,7 @@ BatchBalWin	RptBase	central
 BatchSerialPickerWin	BaseWin	central
 BcdDesWin	BaseWin	central
 BcdGenWin	BaseWin	central
+BcdPreviewWin	BaseWin	central
 BinWin	BaseWin	central
 BkpWin	BaseWin	central
 BnkCard	BaseWin	central

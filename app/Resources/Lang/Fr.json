@@ -2694,7 +2694,10 @@
   },
   "BarcodeDesign": {
     "SaveDesign": "Enregistrer la conception",
-    "LoadDesign": "Charger la conception",
+    "RollSize": "Taille du rouleau (mm) :",
+    "CustomSize": "Taille personnalisée (mm) :",
+    "Custom": "Personnalisée",
+    "InvalidRollSize": "Saisissez une taille de rouleau valide en millimètres : largeur de 10 à 200 et hauteur de 10 à 300.",
     "LabelSize": "Taille de l'étiquette :",
     "BarSize": "Taille du code-barres :",
     "BarWidth": "largeur",
@@ -2729,7 +2732,11 @@
     "Generated": "Généré",
     "Summary": "{0} sur {1} article(s) affiché(s). Sans code-barres : {2}.",
     "Result": "Codes-barres générés : {0}. Ignorés (déjà codés) : {1}. Total des articles : {2}. Utilisez Enregistrer pour les écrire dans les fiches articles.",
-    "SavedSummary": "Enregistrés dans les fiches articles : {0}. Échecs : {1}."
+    "SavedSummary": "Enregistrés dans les fiches articles : {0}. Échecs : {1}.",
+    "Copies": "Copies :",
+    "Preview": "Aperçu",
+    "Saved": "Enregistré",
+    "SelectedSummary": "Sélectionnés : {0}."
   },
   "Vouchers": {
     "PermissionDenied": "Vous n’avez pas la permission pour cette action.",
@@ -3056,7 +3063,7 @@
     "Material": "Article",
     "EnglishName": "Nom anglais",
     "Status": "Statut",
-    "NoGroups": "Aucun groupe d'articles actif n'existe. Créez d'abord une fiche de groupe.",
+    "NoGroups": "Aucun groupe d’articles. Choisissez Nouveau, saisissez un nom, sélectionnez les articles, puis enregistrez.",
     "LoadFailed": "Impossible de charger les groupes d'articles.",
     "Loaded": "Liste des articles chargée. Les modifications ne sont enregistrées que lorsque vous sélectionnez Enregistrer les appartenances.",
     "SelectGroup": "Sélectionnez d'abord un groupe d'articles.",
@@ -3064,7 +3071,12 @@
     "SaveFailed": "Impossible d'enregistrer l'appartenance au groupe d'articles.",
     "Count": "{0} attribué(s) / {1} articles",
     "ConfirmDiscard": "Ignorer les modifications d'appartenance non enregistrées ?",
-    "Unsaved": "Vous avez des modifications d'appartenance non enregistrées."
+    "Unsaved": "Vous avez des modifications d'appartenance non enregistrées.",
+    "New": "Nouveau",
+    "GroupName": "Nom du groupe",
+    "Materials": "Articles",
+    "EnterName": "Saisissez d’abord le nom du groupe.",
+    "NewHint": "Saisissez le nom du groupe, sélectionnez ses articles, puis enregistrez."
   },
   "PaymentReconciliation": {
     "Currency": "Devise",
