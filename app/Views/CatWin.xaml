@@ -150,9 +150,9 @@
                                Style="{StaticResource FieldLabel}"
                                VerticalAlignment="Center"
                                Margin="0,0,8,0"/>
-                    <Button x:Name="BtnNavFirst" Tag="Common.First" Content="|◀" Style="{StaticResource RecordNavButtonStyle}" Click="NavFirst_Click" loc:LocProps.ToolTipKey="Common.First"/>
-                    <Button x:Name="BtnNavPrevTen" Tag="RecordNavigation.PreviousTen" Content="≪" Style="{StaticResource RecordNavButtonStyle}" Click="NavPrevTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
-                    <Button x:Name="BtnNavPrev" Tag="RecordNavigation.PreviousOne" Content="◀" Style="{StaticResource RecordNavButtonStyle}" Click="NavPrev_Click" loc:LocProps.ToolTipKey="Common.Prev"/>
+                    <Button x:Name="BtnNavFirst" Tag="Common.First" Style="{StaticResource RecordNavButtonStyle}" Click="NavFirst_Click" loc:LocProps.ToolTipKey="Common.First"/>
+                    <Button x:Name="BtnNavPrevTen" Tag="RecordNavigation.PreviousTen" Style="{StaticResource RecordNavButtonStyle}" Click="NavPrevTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
+                    <Button x:Name="BtnNavPrev" Tag="RecordNavigation.PreviousOne" Style="{StaticResource RecordNavButtonStyle}" Click="NavPrev_Click" loc:LocProps.ToolTipKey="Common.Prev"/>
                     <TextBox x:Name="TxtCardNo"
                              FontWeight="SemiBold"
                              FontSize="{DynamicResource FontSize11}"
@@ -165,9 +165,9 @@
                              MinWidth="70"
                              TextAlignment="Center"
                              VerticalContentAlignment="Center"/>
-                    <Button x:Name="BtnNavNext" Tag="RecordNavigation.NextOne" Content="▶" Style="{StaticResource RecordNavButtonStyle}" Click="NavNext_Click" loc:LocProps.ToolTipKey="Common.Next"/>
-                    <Button x:Name="BtnNavNextTen" Tag="RecordNavigation.NextTen" Content="≫" Style="{StaticResource RecordNavButtonStyle}" Click="NavNextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
-                    <Button x:Name="BtnNavLast" Tag="Common.Last" Content="▶|" Style="{StaticResource RecordNavButtonStyle}" Click="NavLast_Click" loc:LocProps.ToolTipKey="Common.Last"/>
+                    <Button x:Name="BtnNavNext" Tag="RecordNavigation.NextOne" Style="{StaticResource RecordNavButtonStyle}" Click="NavNext_Click" loc:LocProps.ToolTipKey="Common.Next"/>
+                    <Button x:Name="BtnNavNextTen" Tag="RecordNavigation.NextTen" Style="{StaticResource RecordNavButtonStyle}" Click="NavNextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
+                    <Button x:Name="BtnNavLast" Tag="Common.Last" Style="{StaticResource RecordNavButtonStyle}" Click="NavLast_Click" loc:LocProps.ToolTipKey="Common.Last"/>
                 </StackPanel>
 
                 <!-- Search box -->
