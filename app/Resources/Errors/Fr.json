@@ -777,6 +777,12 @@
     "message": "Le mot de passe d'entrée POS est invalide : {0}",
     "hint": "Utilisez un mot de passe différent du mot de passe d'application de chaque utilisateur autorisé et des autres terminaux POS."
   },
+  "POS-1020": {
+    "code": "POS-1020",
+    "name": "PosIdempotencyConflict",
+    "message": "La tentative d'encaissement POS entre en conflit avec une tentative antérieure : {0}",
+    "hint": "Réessayez la même vente pour obtenir le document d'origine, ou videz le panier pour commencer une nouvelle vente."
+  },
   "CRM-9007": {
     "code": "CRM-9007",
     "name": "CrmDuplicateLeadOrParty",

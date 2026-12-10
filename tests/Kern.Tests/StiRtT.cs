@@ -246,6 +246,188 @@ public class SteiRoundTripTests
         }
     }
 
+    /// <summary>
+    /// Review item 8: a backup is only proven by restoring it. The drill
+    /// must restore the package into a throwaway migrated database,
+    /// pass integrity/foreign-key checks there, and match journal and
+    /// document control totals against both the package and the live
+    /// source — then delete the temporary database. After the live
+    /// company moves on, the same drill still passes against the
+    /// package and honestly reports that it no longer matches source.
+    /// </summary>
+    [Fact]
+    public async Task RestoreDrill_RestoresToTempDatabase_AndMatchesControlTotals()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "drill-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var dbPath = Path.Combine(root, "company.db");
+        var companyCode = "DRL" + Guid.NewGuid().ToString("N")[..8];
+        var backupDirectory = AppPaths.CompanyBackup(companyCode);
+
+        var previousUser = AppState.CurrentUser;
+        var previousCompany = AppState.CurrentCompanyCode;
+        var previousName = AppState.CurrentCompanyName;
+        var previousNameEn = AppState.CurrentCompanyNameEn;
+        var settings = AppCfgSvc.Current;
+        var previousProvider = settings.Database?.DefaultProvider;
+        var hadConnection = settings.ConnectionStrings.TryGetValue("Default", out var previousConnection);
+        try
+        {
+            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+            SeedSource(dbPath);
+
+            AppState.CurrentUser = new UserInfo
+            {
+                Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1"
+            };
+            AppState.SetCompany(companyCode, "Drill Test", "Drill Test");
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            PointAppAt(dbPath);
+
+            var backup = new BkpServ(AppHost.Logging, null!, null!, AppHost.Permissions);
+            // Creation itself runs the drill before retaining the file.
+            var createdPath = await backup.CreateBackupAsync(companyCode, "drill");
+            Assert.True(File.Exists(createdPath));
+
+            var drill = await backup.RunRestoreDrillAsync(createdPath);
+            Assert.True(drill.Success, drill.Message + " | " + string.Join(" ; ", drill.Errors));
+            Assert.True(drill.IntegrityOk);
+            Assert.True(drill.ForeignKeysOk);
+            Assert.True(drill.RestoredMatchesPackage);
+            Assert.True(drill.RestoredMatchesSource);
+            Assert.True(drill.TempCleanedUp);
+            Assert.Equal(1, drill.Restored.JournalEntries);
+            Assert.Equal(2, drill.Restored.JournalLines);
+            Assert.Equal(500.25m, drill.Restored.JournalDebit);
+            Assert.Equal(500.25m, drill.Restored.JournalCredit);
+            Assert.Equal(1, drill.Restored.SalesDocuments);
+            Assert.Equal(109.25m, drill.Restored.SalesTotal);
+            Assert.Equal(0, drill.Restored.PurchaseDocuments);
+            Assert.Equal(drill.Package.JournalDebit, drill.Source.JournalDebit);
+
+            // The drill is audited as a drill — not as a data import —
+            // and live data is untouched by it.
+            using (var db = Open(dbPath))
+            {
+                Assert.Equal("1", Scalar(db,
+                    "SELECT CAST(COUNT(*) AS TEXT) FROM security_audit_log WHERE event_type='BACKUP_RESTORE_DRILL'"));
+                Assert.Equal("0", Scalar(db,
+                    "SELECT CAST(COUNT(*) AS TEXT) FROM security_audit_log WHERE event_type='DATA_IMPORT'"));
+                Assert.Equal("1", Scalar(db, "SELECT CAST(COUNT(*) AS TEXT) FROM journal_entries"));
+            }
+
+            // Live company moves on after the backup: the drill still
+            // proves the package, and reports the source drift instead
+            // of failing an older, valid backup.
+            using (var db = Open(dbPath))
+                Exec(db, "INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, currency_code, exchange_rate, subtotal, discount_amount, tax_amount, grand_total, paid_amount, status, created_at, is_deleted, payment_method) " +
+                         "VALUES (99,'C1','INV','INV-002','2026-01-20','SAR',1.0,10.00,0.00,1.50,11.50,0.00,'Posted','2026-01-20T10:30:00',0,'Cash')");
+
+            var laterDrill = await backup.RunRestoreDrillAsync(createdPath);
+            Assert.True(laterDrill.Success, laterDrill.Message);
+            Assert.True(laterDrill.RestoredMatchesPackage);
+            Assert.False(laterDrill.RestoredMatchesSource);
+            Assert.Equal(1, laterDrill.Restored.SalesDocuments);
+            Assert.Equal(2, laterDrill.Source.SalesDocuments);
+            Assert.True(laterDrill.TempCleanedUp);
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+            AppState.CurrentUser = previousUser;
+            AppState.SetCompany(previousCompany, previousName, previousNameEn);
+            if (settings.Database is not null)
+                settings.Database.DefaultProvider = previousProvider ?? "SQLite";
+            if (hadConnection && previousConnection is not null)
+                settings.ConnectionStrings["Default"] = previousConnection;
+            else
+                settings.ConnectionStrings.Remove("Default");
+            SqliteConnection.ClearAllPools();
+            try { Directory.Delete(backupDirectory, recursive: true); }
+            catch (Exception cleanupEx) { Console.WriteLine($"Backup cleanup failed: {cleanupEx.Message}"); }
+            try { Directory.Delete(root, recursive: true); }
+            catch (Exception cleanupEx) { Console.WriteLine($"Temp cleanup failed: {cleanupEx.Message}"); }
+        }
+    }
+
+    /// <summary>
+    /// A corrupt package fails the drill with a reason (no throw, no
+    /// live-data change, temporary database still cleaned up), and the
+    /// drill is governed by BACKUP.VERIFY at the service layer.
+    /// </summary>
+    [Fact]
+    public async Task RestoreDrill_CorruptPackage_FailsCleanly_AndRequiresVerifyPermission()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "drill-corrupt-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var dbPath = Path.Combine(root, "company.db");
+        var companyCode = "DRL" + Guid.NewGuid().ToString("N")[..8];
+        var backupDirectory = AppPaths.CompanyBackup(companyCode);
+
+        var previousUser = AppState.CurrentUser;
+        var previousCompany = AppState.CurrentCompanyCode;
+        var previousName = AppState.CurrentCompanyName;
+        var previousNameEn = AppState.CurrentCompanyNameEn;
+        var settings = AppCfgSvc.Current;
+        var previousProvider = settings.Database?.DefaultProvider;
+        var hadConnection = settings.ConnectionStrings.TryGetValue("Default", out var previousConnection);
+        try
+        {
+            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+            SeedSource(dbPath);
+
+            AppState.CurrentUser = new UserInfo
+            {
+                Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1"
+            };
+            AppState.SetCompany(companyCode, "Drill Test", "Drill Test");
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            PointAppAt(dbPath);
+
+            var backup = new BkpServ(AppHost.Logging, null!, null!, AppHost.Permissions);
+            var createdPath = await backup.CreateBackupAsync(companyCode, "drill");
+
+            var corruptPath = Path.Combine(root, "corrupt.stb");
+            var bytes = await File.ReadAllBytesAsync(createdPath);
+            // Flip bytes inside the encrypted payload region.
+            for (var i = bytes.Length / 2; i < Math.Min(bytes.Length, bytes.Length / 2 + 64); i++)
+                bytes[i] ^= 0xFF;
+            await File.WriteAllBytesAsync(corruptPath, bytes);
+
+            var drill = await backup.RunRestoreDrillAsync(corruptPath);
+            Assert.False(drill.Success);
+            Assert.NotEmpty(drill.Errors);
+            Assert.True(drill.TempCleanedUp);
+
+            using (var db = Open(dbPath))
+            {
+                Assert.Equal("1", Scalar(db, "SELECT CAST(COUNT(*) AS TEXT) FROM journal_entries"));
+                Assert.Equal("1", Scalar(db, "SELECT CAST(COUNT(*) AS TEXT) FROM sales_documents"));
+            }
+
+            AppHost.Permissions.Clear();
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => backup.RunRestoreDrillAsync(createdPath));
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+            AppState.CurrentUser = previousUser;
+            AppState.SetCompany(previousCompany, previousName, previousNameEn);
+            if (settings.Database is not null)
+                settings.Database.DefaultProvider = previousProvider ?? "SQLite";
+            if (hadConnection && previousConnection is not null)
+                settings.ConnectionStrings["Default"] = previousConnection;
+            else
+                settings.ConnectionStrings.Remove("Default");
+            SqliteConnection.ClearAllPools();
+            try { Directory.Delete(backupDirectory, recursive: true); }
+            catch (Exception cleanupEx) { Console.WriteLine($"Backup cleanup failed: {cleanupEx.Message}"); }
+            try { Directory.Delete(root, recursive: true); }
+            catch (Exception cleanupEx) { Console.WriteLine($"Temp cleanup failed: {cleanupEx.Message}"); }
+        }
+    }
+
     // ------------------------------------------------------------------
 
     private static void PointAppAt(string sqlitePath)

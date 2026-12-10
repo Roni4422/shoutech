@@ -57,6 +57,81 @@ public class BackupResult
         public string? FailureReason { get; set; }
     }
 
+    /// <summary>
+    /// Accounting control totals compared by the restore drill: journal
+    /// entry/line counts and debit/credit sums, plus sales/purchase
+    /// document counts and grand-total sums. The same shape is measured
+    /// on the decrypted package, on the temporary database the package
+    /// was actually restored into, and on the live source database, so
+    /// the three can be compared exactly.
+    /// </summary>
+    public sealed class BackupDrillMetrics
+    {
+        public long JournalEntries { get; init; }
+        public long JournalLines { get; init; }
+        public decimal JournalDebit { get; init; }
+        public decimal JournalCredit { get; init; }
+        public long SalesDocuments { get; init; }
+        public decimal SalesTotal { get; init; }
+        public long PurchaseDocuments { get; init; }
+        public decimal PurchaseTotal { get; init; }
+
+        // Counts must match exactly. Money sums allow half a cent:
+        // SQLite stores NUMERIC amounts as REAL, so a restored SUM can
+        // carry binary floating-point noise the exact decimal package
+        // sum does not — that noise must not fail a sound backup, while
+        // a real cent-level loss still does.
+        public bool Matches(BackupDrillMetrics other) =>
+            JournalEntries == other.JournalEntries
+            && JournalLines == other.JournalLines
+            && Math.Abs(JournalDebit - other.JournalDebit) <= 0.005m
+            && Math.Abs(JournalCredit - other.JournalCredit) <= 0.005m
+            && SalesDocuments == other.SalesDocuments
+            && Math.Abs(SalesTotal - other.SalesTotal) <= 0.005m
+            && PurchaseDocuments == other.PurchaseDocuments
+            && Math.Abs(PurchaseTotal - other.PurchaseTotal) <= 0.005m;
+
+        public override string ToString() =>
+            $"journalEntries={JournalEntries} journalLines={JournalLines} " +
+            $"debit={JournalDebit.ToString(CultureInfo.InvariantCulture)} " +
+            $"credit={JournalCredit.ToString(CultureInfo.InvariantCulture)} " +
+            $"salesDocs={SalesDocuments} salesTotal={SalesTotal.ToString(CultureInfo.InvariantCulture)} " +
+            $"purchaseDocs={PurchaseDocuments} purchaseTotal={PurchaseTotal.ToString(CultureInfo.InvariantCulture)}";
+    }
+
+    /// <summary>
+    /// Outcome of a real restore drill (Microsoft-friend review item 8):
+    /// the package was decrypted, restored into a throwaway migrated
+    /// database, integrity- and foreign-key-checked there, and its
+    /// control totals compared with the package contents and with the
+    /// live source database. The temporary database is always deleted;
+    /// <see cref="TempCleanedUp"/> proves it. Success requires the
+    /// restored totals to match the PACKAGE — an older backup
+    /// legitimately differs from today's live source, so
+    /// <see cref="RestoredMatchesSource"/> is reported, not required,
+    /// except implicitly at creation time where the two are expected
+    /// to agree and a mismatch is logged as a warning.
+    /// </summary>
+    public sealed class BackupRestoreDrillResult
+    {
+        public bool Success { get; init; }
+        public string Message { get; init; } = string.Empty;
+        public bool IntegrityOk { get; init; }
+        public bool ForeignKeysOk { get; init; }
+        public BackupDrillMetrics Package { get; init; } = new();
+        public BackupDrillMetrics Restored { get; init; } = new();
+        public BackupDrillMetrics Source { get; init; } = new();
+        public bool RestoredMatchesPackage { get; init; }
+        public bool RestoredMatchesSource { get; init; }
+        public long RowsRestored { get; init; }
+        public int TablesRestored { get; init; }
+        // Set by the drill after its finally-cleanup runs, so it is
+        // deliberately not init-only.
+        public bool TempCleanedUp { get; set; }
+        public long ElapsedMs { get; init; }
+        public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
+    }
+
     public interface IBkpServ
     {
         Task<string> CreateBackupAsync(string companyCode, CancellationToken ct = default);
@@ -71,6 +146,17 @@ public class BackupResult
 
         List<BkpFileInfo> ListBackups(string companyCode);
         Task<BackupValidationDetail> ValidateBackupDetailedAsync(string backupFilePath, CancellationToken ct = default);
+
+        /// <summary>
+        /// Real restore drill: restores the package into a temporary
+        /// migrated database (never the live one), runs integrity and
+        /// foreign-key checks, compares journal/document control totals
+        /// against the package and the live source, then deletes the
+        /// temporary database. Governed by BACKUP.VERIFY. A corrupt or
+        /// unrestorable package returns Success=false with the reason;
+        /// it does not throw and never touches live data.
+        /// </summary>
+        Task<BackupRestoreDrillResult> RunRestoreDrillAsync(string backupFilePath, CancellationToken ct = default);
         string GetBackupDirectory(string companyCode);
     }
 
@@ -413,7 +499,7 @@ internal static class SteiSvc
         => ImportCoreAsync(inputPath, password, simulation: true, null, null, enforceImportGate: false, progress: null, replaceExisting: true, ct: ct);
 
     /// <summary>
-    /// Creation-time restore drill for the package BkpServ has just
+    /// Creation-time simulation check for the package BkpServ has just
     /// written to its temporary path. That file is deliberately named
     /// *.stb.tmp so an interrupted creation never appears in the backup
     /// table, so this internal entry point must not apply the external
@@ -436,6 +522,277 @@ internal static class SteiSvc
         IProgress<(long done, long total)>? progress = null,
         CancellationToken ct = default)
         => ImportCoreAsync(inputPath, password, simulation: false, null, null, enforceImportGate: false, progress, replaceExisting: true, ct: ct);
+
+    /// <summary>Measured outcome of <see cref="DrillRestoreAsync"/>.</summary>
+    internal sealed record SteiDrillOutcome(
+        SteiResult Restore,
+        BackupDrillMetrics Package,
+        BackupDrillMetrics Restored,
+        bool IntegrityOk,
+        bool ForeignKeysOk,
+        IReadOnlyList<string> IntegrityProblems);
+
+    /// <summary>
+    /// Real restore drill (review item 8): restores the package into the
+    /// caller-provided throwaway SQLite database — which the caller has
+    /// already migrated to the current schema — using the exact restore
+    /// engine and replace semantics of a live restore, then proves the
+    /// result: PRAGMA integrity_check, PRAGMA foreign_key_check, and
+    /// journal/document control totals of the restored database against
+    /// the decrypted package itself. The live database is never opened
+    /// for writing here; the DATA_IMPORT audit row is suppressed (the
+    /// caller records BACKUP_RESTORE_DRILL instead). Identity tables
+    /// (companies/users/roles) are excluded from packages by design, so
+    /// the drill seeds the one company row the package's foreign keys
+    /// need — exactly the row a live restore already has.
+    /// </summary>
+    internal static async Task<SteiDrillOutcome> DrillRestoreAsync(
+        string inputPath,
+        string password,
+        string tempDbPath,
+        bool allowTemporaryExtension = false,
+        CancellationToken ct = default)
+    {
+        BackupDrillMetrics? package = null;
+        var restore = await ImportCoreAsync(
+            inputPath, password, simulation: false, null, null,
+            enforceImportGate: false, progress: null, replaceExisting: true,
+            allowTemporaryExtension: allowTemporaryExtension,
+            targetProviderOverride: "SQLite",
+            targetConnectionStringOverride: tempDbPath,
+            seedDrillCompany: true,
+            writeImportAudit: false,
+            onPackageDecoded: (_, tables) => package = MeasurePackage(tables),
+            ct: ct);
+
+        var problems = new List<string>();
+        var integrityOk = false;
+        var foreignKeysOk = false;
+        var restored = new BackupDrillMetrics();
+        if (restore.Success)
+        {
+            await using var db = CreateConnection("SQLite", tempDbPath);
+            await db.OpenAsync(ct);
+
+            await using (var cmd = db.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA integrity_check;";
+                await using var reader = await cmd.ExecuteReaderAsync(ct);
+                var lines = new List<string>();
+                while (await reader.ReadAsync(ct))
+                    lines.Add(reader.IsDBNull(0) ? string.Empty : reader.GetString(0));
+                integrityOk = lines.Count == 1
+                    && string.Equals(lines[0], "ok", StringComparison.OrdinalIgnoreCase);
+                if (!integrityOk)
+                    problems.AddRange(lines.Take(20).Select(line => $"integrity_check: {line}"));
+            }
+
+            await using (var cmd = db.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA foreign_key_check;";
+                await using var reader = await cmd.ExecuteReaderAsync(ct);
+                var violations = 0;
+                while (await reader.ReadAsync(ct))
+                {
+                    violations++;
+                    if (violations <= 20)
+                        problems.Add(
+                            $"foreign_key_check: table={reader.GetString(0)} rowid={reader.GetValue(1)} parent={reader.GetString(2)}");
+                }
+                foreignKeysOk = violations == 0;
+            }
+
+            restored = await MeasureDatabaseAsync(db, scopedToActiveCompany: false, ct);
+        }
+
+        return new SteiDrillOutcome(
+            restore,
+            package ?? new BackupDrillMetrics(),
+            restored,
+            integrityOk,
+            foreignKeysOk,
+            problems);
+    }
+
+    /// <summary>
+    /// Seeds the single companies row a drill database needs. Packages
+    /// deliberately exclude identity tables; without this row every
+    /// company-scoped foreign key would fail in the throwaway database
+    /// even though the same restore succeeds live, where the company
+    /// row already exists. The id is the active company's id (package
+    /// rows are remapped to it during import), falling back to the
+    /// package's source id/code.
+    /// </summary>
+    private static async Task SeedDrillCompanyAsync(
+        DbConnection db, string provider, SteiManifest manifest, CancellationToken ct)
+    {
+        var companyId = AppState.CurrentUser?.CompanyId?.Trim();
+        if (string.IsNullOrWhiteSpace(companyId))
+            companyId = manifest.SourceCompanyId?.Trim();
+        if (string.IsNullOrWhiteSpace(companyId))
+            companyId = manifest.SourceCompanyCode?.Trim();
+        var companyCode = manifest.SourceCompanyCode?.Trim();
+        if (string.IsNullOrWhiteSpace(companyId) || string.IsNullOrWhiteSpace(companyCode))
+            throw new InvalidDataException(
+                "The backup does not identify its company, so a restore drill cannot seed the temporary database.");
+        var name = string.IsNullOrWhiteSpace(manifest.SourceCompanyName)
+            ? companyCode
+            : manifest.SourceCompanyName.Trim();
+
+        var columns = await GetColumnsAsync(db, provider, "companies", ct);
+        var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["company_id"] = companyId,
+            ["company_code"] = companyCode,
+            ["company_name_ar"] = name,
+            ["company_name_en"] = name,
+            ["currency_code"] = "USD",
+            ["language_code"] = "en",
+            ["is_active"] = 1,
+            ["is_deleted"] = 0,
+            ["created_at"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)
+        };
+        var selected = columns.Where(values.ContainsKey).ToList();
+        var prefix = DatabaseRuntime.IsSqlite(provider) ? "INSERT OR IGNORE" : "INSERT";
+        var suffix = DatabaseRuntime.IsPostgreSql(provider) ? " ON CONFLICT DO NOTHING" : string.Empty;
+        await using var cmd = db.CreateCommand();
+        cmd.CommandText =
+            $"{prefix} INTO {Quote("companies")} ({string.Join(",", selected.Select(Quote))}) " +
+            $"VALUES ({string.Join(",", selected.Select((_, i) => "@p" + i))}){suffix};";
+        for (var i = 0; i < selected.Count; i++)
+            AddParameter(cmd, "@p" + i, values[selected[i]]);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>Control totals of the decrypted package tables.</summary>
+    internal static BackupDrillMetrics MeasurePackage(
+        IReadOnlyDictionary<string, List<Dictionary<string, JsonElement>>> tables)
+    {
+        List<Dictionary<string, JsonElement>> Rows(string table) =>
+            tables.TryGetValue(table, out var rows)
+                ? rows
+                : new List<Dictionary<string, JsonElement>>();
+
+        decimal Sum(List<Dictionary<string, JsonElement>> rows, string column)
+        {
+            var total = 0m;
+            foreach (var row in rows)
+            {
+                foreach (var pair in row)
+                {
+                    if (!string.Equals(pair.Key, column, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    total += pair.Value.ValueKind switch
+                    {
+                        JsonValueKind.Number when pair.Value.TryGetDecimal(out var n) => n,
+                        JsonValueKind.String when decimal.TryParse(
+                            pair.Value.GetString(), NumberStyles.Number,
+                            CultureInfo.InvariantCulture, out var t) => t,
+                        _ => 0m
+                    };
+                }
+            }
+            return total;
+        }
+
+        var journalLines = Rows("journal_entry_lines");
+        var sales = Rows("sales_documents");
+        var purchases = Rows("purchase_documents");
+        return new BackupDrillMetrics
+        {
+            JournalEntries = Rows("journal_entries").Count,
+            JournalLines = journalLines.Count,
+            JournalDebit = Sum(journalLines, "debit"),
+            JournalCredit = Sum(journalLines, "credit"),
+            SalesDocuments = sales.Count,
+            SalesTotal = Sum(sales, "grand_total"),
+            PurchaseDocuments = purchases.Count,
+            PurchaseTotal = Sum(purchases, "grand_total")
+        };
+    }
+
+    /// <summary>
+    /// Control totals of a database. When
+    /// <paramref name="scopedToActiveCompany"/> is set (the live source),
+    /// rows are scoped exactly as the export scopes them — company code
+    /// or company id — so the source totals are comparable with the
+    /// package. The drill database holds only the restored company, so
+    /// it is measured unscoped.
+    /// </summary>
+    internal static async Task<BackupDrillMetrics> MeasureDatabaseAsync(
+        DbConnection db, bool scopedToActiveCompany, CancellationToken ct)
+    {
+        var code = AppState.CurrentCompanyCode?.Trim();
+        var guid = AppState.CurrentUser?.CompanyId?.Trim();
+        string Scope(string alias)
+        {
+            if (!scopedToActiveCompany)
+                return string.Empty;
+            var column = $"CAST({alias}.\"company_id\" AS TEXT)";
+            if (!string.IsNullOrWhiteSpace(code) && !string.IsNullOrWhiteSpace(guid)
+                && !string.Equals(code, guid, StringComparison.OrdinalIgnoreCase))
+                return $" WHERE ({column} = @companyCode OR {column} = @companyGuid)";
+            if (!string.IsNullOrWhiteSpace(code))
+                return $" WHERE {column} = @companyCode";
+            if (!string.IsNullOrWhiteSpace(guid))
+                return $" WHERE {column} = @companyGuid";
+            return string.Empty;
+        }
+
+        async Task<(long Count, decimal Total)> MeasureAsync(string sql)
+        {
+            await using var cmd = db.CreateCommand();
+            cmd.CommandText = sql;
+            if (sql.Contains("@companyCode", StringComparison.Ordinal))
+                AddParameter(cmd, "@companyCode", code);
+            if (sql.Contains("@companyGuid", StringComparison.Ordinal))
+                AddParameter(cmd, "@companyGuid", guid);
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            if (!await reader.ReadAsync(ct))
+                return (0, 0m);
+            var count = reader.IsDBNull(0) ? 0 : Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+            var total = reader.FieldCount > 1 && !reader.IsDBNull(1)
+                ? Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture)
+                : 0m;
+            return (count, total);
+        }
+
+        var entries = await MeasureAsync(
+            $"SELECT COUNT(*) FROM \"journal_entries\" je{Scope("je")};");
+        var lines = await MeasureAsync(
+            "SELECT COUNT(*), COALESCE(SUM(jel.\"debit\"), 0) FROM \"journal_entry_lines\" jel " +
+            $"JOIN \"journal_entries\" je ON je.\"journal_entry_id\" = jel.\"journal_entry_id\"{Scope("je")};");
+        var credits = await MeasureAsync(
+            "SELECT COUNT(*), COALESCE(SUM(jel.\"credit\"), 0) FROM \"journal_entry_lines\" jel " +
+            $"JOIN \"journal_entries\" je ON je.\"journal_entry_id\" = jel.\"journal_entry_id\"{Scope("je")};");
+        var sales = await MeasureAsync(
+            $"SELECT COUNT(*), COALESCE(SUM(sd.\"grand_total\"), 0) FROM \"sales_documents\" sd{Scope("sd")};");
+        var purchases = await MeasureAsync(
+            $"SELECT COUNT(*), COALESCE(SUM(pd.\"grand_total\"), 0) FROM \"purchase_documents\" pd{Scope("pd")};");
+
+        return new BackupDrillMetrics
+        {
+            JournalEntries = entries.Count,
+            JournalLines = lines.Count,
+            JournalDebit = lines.Total,
+            JournalCredit = credits.Total,
+            SalesDocuments = sales.Count,
+            SalesTotal = sales.Total,
+            PurchaseDocuments = purchases.Count,
+            PurchaseTotal = purchases.Total
+        };
+    }
+
+    /// <summary>Control totals of the live source database.</summary>
+    internal static async Task<BackupDrillMetrics> MeasureSourceAsync(CancellationToken ct = default)
+    {
+        var provider = DatabaseRuntime.GetProvider();
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("The current database connection is not configured.");
+        await using var db = CreateConnection(provider, cs);
+        await db.OpenAsync(ct);
+        return await MeasureDatabaseAsync(db, scopedToActiveCompany: true, ct);
+    }
 
     internal static void ValidateRestoreTarget(
         SteiManifest manifest,
@@ -477,6 +834,11 @@ internal static class SteiSvc
         IProgress<(long done, long total)>? progress = null,
         bool replaceExisting = false,
         bool allowTemporaryExtension = false,
+        string? targetProviderOverride = null,
+        string? targetConnectionStringOverride = null,
+        bool seedDrillCompany = false,
+        bool writeImportAudit = true,
+        Action<SteiManifest, IReadOnlyDictionary<string, List<Dictionary<string, JsonElement>>>>? onPackageDecoded = null,
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(password))
@@ -491,7 +853,7 @@ internal static class SteiSvc
         var manifest = container.Manifest;
         ValidateManifest(manifest);
         if (replaceExisting)
-            ValidateRestoreTarget(manifest, DatabaseRuntime.GetProvider(), AppState.CurrentCompanyCode ?? string.Empty);
+            ValidateRestoreTarget(manifest, targetProviderOverride ?? DatabaseRuntime.GetProvider(), AppState.CurrentCompanyCode ?? string.Empty);
 
         var publicKey = container.PublicKey;
         var fingerprint = SteiCrypto.Fingerprint(publicKey);
@@ -535,10 +897,21 @@ internal static class SteiSvc
             tables.Remove(legacyName);
         }
 
-        var provider = DatabaseRuntime.GetProvider();
-        var cs = DatabaseRuntime.GetConnectionString() ?? throw new InvalidOperationException("The target database connection is not configured.");
+        // Restore-drill hook: the caller measures the decrypted package
+        // itself (control totals) before a single row is written, so the
+        // restored database can be compared against the package, not
+        // merely against today's live data.
+        onPackageDecoded?.Invoke(manifest, tables);
+
+        var provider = targetProviderOverride ?? DatabaseRuntime.GetProvider();
+        var cs = targetConnectionStringOverride
+            ?? DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("The target database connection is not configured.");
         await using var db = CreateConnection(provider, cs);
         await db.OpenAsync(ct);
+
+        if (seedDrillCompany)
+            await SeedDrillCompanyAsync(db, provider, manifest, ct);
 
         var targetTables = new HashSet<string>(await GetTablesAsync(db, provider, ct), StringComparer.OrdinalIgnoreCase);
         var errors = new List<string>();
@@ -813,6 +1186,7 @@ internal static class SteiSvc
             message += $" Legacy tables skipped (dropped by the current schema): {string.Join(", ", skippedLegacyTables)}.";
         // Step 10 (DX-06): durable security-audit row for every import —
         // who, which package scope, honest counts, legacy skips.
+        if (writeImportAudit)
         await DataExchangeGuard.WriteImportAuditAsync(
             $"operation={(expectedDatasetKey == null ? "STEI full package" : $"STEI dataset package '{expectedDatasetKey}'")} | sourceCompany={manifest.SourceCompanyCode} | tables={tables.Count} | inserted={(partial ? 0 : insertedRows)} | skippedDuplicates={skippedDuplicates} | failedRows={failedRows} | failedTables={failedTables} | legacySkipped={(skippedLegacyTables.Count == 0 ? "-" : string.Join(", ", skippedLegacyTables))} | partial={partial}");
         // Rows reports rows actually inserted by THIS import (0 when the
@@ -1554,17 +1928,46 @@ internal static class SteiSvc
                 }
 
                
-                // Restore drill at creation time, in the service so
+                // Real restore drill at creation time, in the service so
                 // manual, scheduled, and online backups all prove the
-                // package decrypts, verifies, and matches this company
-                // before it becomes the newest retained backup and
-                // rotation can prune an older known-good package.
-                var validation = await SteiSvc.ValidateCreatedBackupAsync(tmpPath, password, ct);
-                if (!validation.Success)
+                // package actually restores — into a throwaway migrated
+                // database, integrity-checked, control totals compared
+                // with the package and the live source — before it
+                // becomes the newest retained backup and rotation can
+                // prune an older known-good package. A package that
+                // cannot be restored is not retained as a backup.
+                // PostgreSQL companies keep the simulation check for
+                // now: a throwaway PostgreSQL database needs CREATEDB
+                // rights the bundled employee-managed server does not
+                // grant the app, so the drill reports that gap instead
+                // of pretending (see RunRestoreDrillCoreAsync).
+                if (DatabaseRuntime.IsSqlite(DatabaseRuntime.GetProvider()))
                 {
-                    _log.LogError("Backup", $"Created backup failed validation: {validation.Message}");
-                    throw new InvalidOperationException(
-                        $"Backup validation failed: {validation.Message}");
+                    var drill = await RunRestoreDrillCoreAsync(
+                        tmpPath, allowTemporaryExtension: true, ct);
+                    if (!drill.Success)
+                    {
+                        _log.LogError("Backup",
+                            $"Created backup failed the restore drill: {drill.Message} " +
+                            string.Join(" ; ", drill.Errors));
+                        throw new InvalidOperationException(
+                            $"Backup restore drill failed: {drill.Message}");
+                    }
+                    if (!drill.RestoredMatchesSource)
+                        _log.LogWarning("Backup",
+                            "Created backup restored cleanly but its control totals differ " +
+                            $"from the live source (concurrent writes during backup?). " +
+                            $"Restored: {drill.Restored} | Source: {drill.Source}");
+                }
+                else
+                {
+                    var validation = await SteiSvc.ValidateCreatedBackupAsync(tmpPath, password, ct);
+                    if (!validation.Success)
+                    {
+                        _log.LogError("Backup", $"Created backup failed validation: {validation.Message}");
+                        throw new InvalidOperationException(
+                            $"Backup validation failed: {validation.Message}");
+                    }
                 }
 
                 File.Move(tmpPath, fullPath, overwrite: false);
@@ -1689,6 +2092,219 @@ internal static class SteiSvc
                 _log.LogError("Backup", $"Backup validation failed: {backupFilePath}", ex);
                 return false;
             }
+        }
+
+
+        public async Task<BackupRestoreDrillResult> RunRestoreDrillAsync(
+            string backupFilePath, CancellationToken ct = default)
+        {
+            if (_perm != null && !_perm.Has(PermCat.Backup.Verify))
+                throw new UnauthorizedAccessException(
+                    "You do not have permission to verify backups (BACKUP.VERIFY).");
+            if (!File.Exists(backupFilePath))
+                throw new FileNotFoundException("Backup file not found.", backupFilePath);
+
+            var result = await RunRestoreDrillCoreAsync(
+                backupFilePath, allowTemporaryExtension: false, ct);
+
+            // Durable audit trail: who proved (or failed to prove) this
+            // backup restorable, with the control totals. Best-effort by
+            // design inside SecurityAuditLog; the drill verdict stands
+            // even if the audit write cannot.
+            await SecurityAuditLog.WriteAsync(
+                AppState.CurrentCompanyCode ?? string.Empty,
+                AppState.CurrentUser?.Id,
+                DataExchangeGuard.CurrentUserName(),
+                SecurityAuditLog.BackupRestoreDrill,
+                $"file={Path.GetFileName(backupFilePath)} | success={result.Success} | " +
+                $"integrity={result.IntegrityOk} | foreignKeys={result.ForeignKeysOk} | " +
+                $"matchesPackage={result.RestoredMatchesPackage} | matchesSource={result.RestoredMatchesSource} | " +
+                $"restored[{result.Restored}] | source[{result.Source}] | {result.Message}");
+            return result;
+        }
+
+        /// <summary>
+        /// Drill core shared by the BACKUP.VERIFY entry point and by
+        /// backup creation (which is already governed by BACKUP.CREATE).
+        /// Never throws for a bad package: corruption, a wrong-company
+        /// package, an unrestorable row, or a totals mismatch all return
+        /// Success=false with the reason, and the temporary database is
+        /// deleted on every path. Live data is only read (source control
+        /// totals); nothing is written to it.
+        /// </summary>
+        private async Task<BackupRestoreDrillResult> RunRestoreDrillCoreAsync(
+            string backupFilePath, bool allowTemporaryExtension, CancellationToken ct)
+        {
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            var errors = new List<string>();
+            var tempDirectory = Path.Combine(
+                Path.GetTempPath(), "shoutech-drill-" + Guid.NewGuid().ToString("N"));
+            var tempCleanedUp = false;
+            BackupRestoreDrillResult? pendingResult = null;
+
+            BackupRestoreDrillResult Finish(
+                bool success, string message,
+                BackupDrillMetrics? package = null,
+                BackupDrillMetrics? restored = null,
+                BackupDrillMetrics? source = null,
+                bool integrityOk = false, bool foreignKeysOk = false,
+                long rowsRestored = 0, int tablesRestored = 0)
+            {
+                pendingResult = new BackupRestoreDrillResult
+                {
+                    Success = success,
+                    Message = message,
+                    IntegrityOk = integrityOk,
+                    ForeignKeysOk = foreignKeysOk,
+                    Package = package ?? new BackupDrillMetrics(),
+                    Restored = restored ?? new BackupDrillMetrics(),
+                    Source = source ?? new BackupDrillMetrics(),
+                    RestoredMatchesPackage = restored is not null && package is not null
+                        && restored.Matches(package),
+                    RestoredMatchesSource = restored is not null && source is not null
+                        && restored.Matches(source),
+                    RowsRestored = rowsRestored,
+                    TablesRestored = tablesRestored,
+                    TempCleanedUp = tempCleanedUp,
+                    ElapsedMs = stopwatch.ElapsedMilliseconds,
+                    Errors = errors.ToList()
+                };
+                return pendingResult;
+            }
+
+            try
+            {
+                if (!DatabaseRuntime.IsSqlite(DatabaseRuntime.GetProvider()))
+                {
+                    // Honest gap, not a fake pass: a throwaway PostgreSQL
+                    // database requires CREATEDB, which the bundled
+                    // employee-managed server does not grant the app
+                    // role. Simulation validation remains available.
+                    var message =
+                        "Restore drill is not available for PostgreSQL companies yet: " +
+                        "creating a throwaway database needs CREATEDB rights the app " +
+                        "does not hold. The package was not drill-restored.";
+                    _log.LogWarning("Backup", message);
+                    return Finish(false, message);
+                }
+
+                Directory.CreateDirectory(tempDirectory);
+                var tempDbPath = Path.Combine(tempDirectory, "drill.db");
+
+                var migration = await SchemaMigrator.ApplyAllAsync("SQLite", tempDbPath, ct);
+                if (!migration.Success)
+                {
+                    errors.Add(migration.Message);
+                    return Finish(false,
+                        $"Restore drill could not prepare a temporary database: {migration.Message}");
+                }
+
+                var source = await SteiSvc.MeasureSourceAsync(ct);
+                var password = BackupKeyProvider.GetPackagePassword();
+                var outcome = await SteiSvc.DrillRestoreAsync(
+                    backupFilePath, password, tempDbPath, allowTemporaryExtension, ct);
+
+                errors.AddRange(outcome.Restore.Errors);
+                errors.AddRange(outcome.IntegrityProblems);
+
+                if (!outcome.Restore.Success)
+                    return Finish(false,
+                        $"Restore drill failed: the package did not restore into a clean database. {outcome.Restore.Message}",
+                        outcome.Package, outcome.Restored, source,
+                        rowsRestored: outcome.Restore.Rows,
+                        tablesRestored: outcome.Restore.Tables);
+                if (!outcome.IntegrityOk || !outcome.ForeignKeysOk)
+                    return Finish(false,
+                        "Restore drill failed: the restored database did not pass " +
+                        "integrity/foreign-key checks.",
+                        outcome.Package, outcome.Restored, source,
+                        outcome.IntegrityOk, outcome.ForeignKeysOk,
+                        outcome.Restore.Rows, outcome.Restore.Tables);
+                if (!outcome.Restored.Matches(outcome.Package))
+                {
+                    errors.Add(
+                        $"Control totals differ. Package: {outcome.Package} | Restored: {outcome.Restored}");
+                    return Finish(false,
+                        "Restore drill failed: restored journal/document control totals " +
+                        "do not match the backup package.",
+                        outcome.Package, outcome.Restored, source,
+                        outcome.IntegrityOk, outcome.ForeignKeysOk,
+                        outcome.Restore.Rows, outcome.Restore.Tables);
+                }
+
+                _log.LogInfo("Backup",
+                    $"Restore drill passed: {Path.GetFileName(backupFilePath)} restored " +
+                    $"({outcome.Restore.Tables} tables, {outcome.Restore.Rows} rows), " +
+                    $"integrity ok, totals match package; matches live source: " +
+                    $"{outcome.Restored.Matches(source)}. Restored: {outcome.Restored} | Source: {source}");
+                return Finish(true,
+                    "Restore drill passed: the backup restored into a temporary database, " +
+                    "passed integrity and foreign-key checks, and its journal/document " +
+                    "control totals match the package.",
+                    outcome.Package, outcome.Restored, source,
+                    outcome.IntegrityOk, outcome.ForeignKeysOk,
+                    outcome.Restore.Rows, outcome.Restore.Tables);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _log.LogError("Backup", $"Restore drill failed: {backupFilePath}", ex);
+                errors.Add(ex.Message);
+                return Finish(false, $"Restore drill failed: {ex.Message}");
+            }
+            finally
+            {
+                tempCleanedUp = TryDeleteDrillDirectory(tempDirectory);
+                if (pendingResult is not null)
+                    pendingResult.TempCleanedUp = tempCleanedUp;
+                if (!tempCleanedUp)
+                    _log.LogError("Backup",
+                        $"Restore drill temporary directory could not be deleted: {tempDirectory}");
+            }
+        }
+
+        private static bool TryDeleteDrillDirectory(string directory)
+        {
+            // Release pooled SQLite handles to the throwaway file first;
+            // on Windows an open pool would keep the file locked.
+            try
+            {
+                using var probe = new SqliteConnection(
+                    new SqliteConnectionStringBuilder
+                    {
+                        DataSource = Path.Combine(directory, "drill.db")
+                    }.ToString());
+                SqliteConnection.ClearPool(probe);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                    "Backup.TryDeleteDrillDirectory");
+            }
+
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                try
+                {
+                    if (Directory.Exists(directory))
+                        Directory.Delete(directory, recursive: true);
+                    return !Directory.Exists(directory);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    if (attempt == 4)
+                    {
+                        AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                            "Backup.TryDeleteDrillDirectory");
+                        return false;
+                    }
+                    Thread.Sleep(100 * (attempt + 1));
+                }
+            }
+            return !Directory.Exists(directory);
         }
 
         internal static string? ResolveActiveCompanyCode()

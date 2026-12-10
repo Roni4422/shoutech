@@ -17,6 +17,9 @@
 //   K: invalid payment method / commission config refused
 //   L: drawer paid-in/out (150): expected cash, Z split, perf split.
 //      (POS-1015 / POS-1016).
+//   N: sale idempotency + cart draft recovery (159): retry returns
+//      the original sale, capture-cancel retry adopts the draft,
+//      unique index refuses a twin, cart draft round-trips.
 //   M: defined-terminal different entry password (155): set,
 //      app-password and duplicate refusals, direct lookup, clear.
 using System.Globalization;
@@ -392,6 +395,59 @@ PosTermRepo.ClearEntryPassword(terminalId, Actor);
 Check("M6 cleared entry password no longer enters",
     PosTermRepo.FindEntryTerminalCode("cashier1", "TillEntry!987") is null
     && PosTermRepo.FindByCode("T1")?.HasEntryPassword == false);
+
+
+// ---------------------------------------------------------------- N: idempotency + cart draft (159)
+Check("N1 migration 159 objects exist",
+    Scalar("SELECT COUNT(*) FROM pragma_table_info('sales_documents') WHERE name='pos_idempotency_key'") == 1
+    && Scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('pos_cart_drafts','pos_cart_draft_lines')") == 2
+    && Scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='ux_sales_documents_pos_idempotency'") == 1);
+InvDoc SaleKey(decimal price, string key)
+{
+    var doc = Sale(price);
+    doc.PosIdempotencyKey = key;
+    return doc;
+}
+var idemKey = PosPosting.NewIdempotencyKey();
+var cash100 = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m, PaymentMethodCode = "CASH" } };
+var stockBefore = Scalar("SELECT available_qty FROM material_stock_balances WHERE company_id='POSH' AND material_id=42 AND warehouse_id=1");
+var idemSale = PosPosting.CompleteSale(SaleKey(100m, idemKey), session2.Id, cash100, Actor,
+    _ => new Dictionary<int, LineBatchSerialCapture>());
+var idemRetry = PosPosting.CompleteSale(SaleKey(100m, idemKey), session2.Id, cash100, Actor,
+    _ => new Dictionary<int, LineBatchSerialCapture>());
+Check("N2 retry with same key returns original sale, stock/tenders/GL once",
+    idemSale.Status == InvDocStatus.Posted && idemRetry.DocId == idemSale.DocId && idemRetry.DocNo == idemSale.DocNo
+    && Scalar("SELECT available_qty FROM material_stock_balances WHERE company_id='POSH' AND material_id=42 AND warehouse_id=1") == stockBefore - 1
+    && Scalar($"SELECT COUNT(*) FROM pos_sale_tenders WHERE doc_id={idemSale.DocId}") == 1
+    && Scalar($"SELECT COUNT(*) FROM sales_documents WHERE pos_idempotency_key='{idemKey}' AND is_deleted=0") == 1,
+    $"sale={idemSale.DocNo} retry={idemRetry.DocNo}");
+var draftKey = PosPosting.NewIdempotencyKey();
+var cancelledCapture = PosPosting.CompleteSale(SaleKey(100m, draftKey), session2.Id, cash100, Actor, _ => null);
+var adopted = PosPosting.CompleteSale(SaleKey(100m, draftKey), session2.Id, cash100, Actor,
+    _ => new Dictionary<int, LineBatchSerialCapture>());
+Check("N3 capture-cancel retry adopts the same draft document",
+    cancelledCapture.Status == InvDocStatus.Draft && adopted.Status == InvDocStatus.Posted
+    && adopted.DocId == cancelledCapture.DocId && adopted.DocNo == cancelledCapture.DocNo
+    && Scalar($"SELECT COUNT(*) FROM sales_documents WHERE pos_idempotency_key='{draftKey}' AND is_deleted=0") == 1);
+var twin = Sale(100m);
+InvRepo.SaveDraft(twin);
+Check("N4 unique index refuses stamping the key on a second document",
+    CatchCodeSync(() => Exec($"UPDATE sales_documents SET pos_idempotency_key='{idemKey}' WHERE doc_id={twin.DocId}"))
+        .StartsWith("OTHER:SqliteException", StringComparison.Ordinal));
+var cartKey = PosPosting.NewIdempotencyKey();
+PosCartDraftStore.Save("T1", Actor, new PosCartDraft(cartKey, customer.LedgerId, customer.Code,
+    "Harness Customer", "SAR", 5m, "VISA",
+    new List<PosCartDraftLine> { new(42, "MAT-42", "Item 42", "pcs", 2m, 50m, 10m, 0m, "", "Exclusive") }));
+var restoredCart = PosCartDraftStore.Load("T1", Actor);
+Check("N5 cart draft round-trips with its idempotency key; other cashier none",
+    restoredCart is not null && restoredCart.IdempotencyKey == cartKey
+    && restoredCart.BillDiscount == 5m && restoredCart.PaymentMethodCode == "VISA"
+    && restoredCart.Lines.Count == 1 && restoredCart.Lines[0].Qty == 2m
+    && PosCartDraftStore.Load("T1", "someone-else") is null);
+PosCartDraftStore.Clear("T1", Actor);
+Check("N6 cleared cart draft is gone",
+    PosCartDraftStore.Load("T1", Actor) is null
+    && Scalar("SELECT COUNT(*) FROM pos_cart_draft_lines") == 0);
 
 Console.WriteLine($"PosHarness: {pass} passed, {fail} failed");
 return fail == 0 ? 0 : 1;

@@ -777,6 +777,12 @@
     "message": "POS giriş parolası geçersiz: {0}",
     "hint": "İzinli her kullanıcının uygulama parolasından ve diğer POS terminallerinden farklı bir parola kullanın."
   },
+  "POS-1020": {
+    "code": "POS-1020",
+    "name": "PosIdempotencyConflict",
+    "message": "POS ödeme girişimi önceki bir girişimle çakışıyor: {0}",
+    "hint": "Özgün belgeyi almak için aynı satışı yeniden deneyin veya yeni bir satış başlatmak için sepeti temizleyin."
+  },
   "CRM-9007": {
     "code": "CRM-9007",
     "name": "CrmDuplicateLeadOrParty",

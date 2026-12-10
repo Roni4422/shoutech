@@ -1744,6 +1744,268 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(0m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
     }
 
+    // ------------------------------------------------------------ SRT reversal
+    // docs/REVERSAL_MATRIX.md: a posted invoice-sourced sales return
+    // reverses into a re-invoice; credit-note allocations transfer to
+    // it, targets reopen, cumulative-return accounting is restored.
+
+    [Fact]
+    public async Task SalesReturnReversal_Reinvoices_TransfersAllocation_RestoresReturnable()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-SRT-REV-1", 100000m);
+        var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 5m, price: 30m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(original);
+        InvRepo.Post(original.DocId, original.Kind, Actor);
+
+        var creditNote = BuildReturn(original, party, qty: 2m, refund: 0m, InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(creditNote);
+        InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
+        Assert.Equal(997m, StockQty(db));
+        Assert.Equal(60m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
+        var creditLedgerId = Scalar(db,
+            $"SELECT ledger_id FROM party_ledger WHERE doc_kind = 'SRT' AND doc_id = {creditNote.DocId} AND credit > 0;");
+
+        var reversalId = InvRepo.ReversePostedInvoice(
+            creditNote.DocId, InvDocKind.SalesReturn, "Return was entered in error", Actor);
+
+        // Re-invoice posted for the return total, settled by the
+        // transferred credit-note allocation; the origin reopened.
+        var reinvoice = InvRepo.Load(reversalId, InvDocKind.SalesInvoice);
+        Assert.NotNull(reinvoice);
+        Assert.Equal(InvDocStatus.Posted, reinvoice!.Status);
+        Assert.Equal(60m, reinvoice.StoredGrandTotal);
+        Assert.Equal(60m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {reversalId};"));
+        Assert.Equal(0m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
+        Assert.Equal(60m, Scalar(db,
+            $"SELECT amount FROM payment_allocations WHERE payment_ledger_id = {creditLedgerId} AND doc_table = 'SALES' AND doc_id = {reversalId};"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM payment_allocations WHERE payment_ledger_id = {creditLedgerId} AND doc_id = {original.DocId};"));
+
+        // Stock, party balance and GL are back to the pre-return state;
+        // the SRT stays Posted (report netting) with a Completed
+        // reversal record as its marker.
+        Assert.Equal(995m, StockQty(db));
+        var repo = new MasterCardRepository("SQLite", db.ConnectionString);
+        Assert.Equal(150m, (await repo.GetPartyBalanceAsync(CompanyCode, "C", party.Code)).Balance);
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(creditNote.DocId, InvDocKind.SalesReturn)!.Status);
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'SalesReturn' AND original_doc_id = {creditNote.DocId} AND reversal_doc_kind = 'SalesInvoice' AND reversal_doc_id = {reversalId} AND status = 'Completed';"));
+        decimal GlNet(string code) => Scalar(db, $"""
+            SELECT COALESCE(SUM(l.debit),0) - COALESCE(SUM(l.credit),0)
+            FROM journal_entry_lines l
+            JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+            JOIN chart_of_accounts a ON a.account_id = l.account_id
+            WHERE e.status = 1 AND a.account_code = '{code}';
+            """);
+        Assert.Equal(150m, GlNet("1201"));
+        Assert.Equal(-150m, GlNet("301") + GlNet("302"));
+
+        // The reversed credit note is no longer an allocation source,
+        // a second reversal is refused, and the goods can be returned
+        // again (cumulative accounting excludes the reversed SRT).
+        var reconciliation = new ReconciliationRepository("SQLite", db.ConnectionString);
+        var payments = await reconciliation.GetPaymentsAsync(CompanyCode, "C");
+        Assert.DoesNotContain(payments, row => row.DocKind == "SRT");
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            reconciliation.AllocateAsync(CompanyCode, "C", (long)creditLedgerId,
+                "SALES", original.DocId, 1m, Actor));
+        Assert.Throws<InvalidOperationException>(() =>
+            InvRepo.ReversePostedInvoice(creditNote.DocId, InvDocKind.SalesReturn, "again", Actor));
+        Assert.Equal(0m, InvRepo.GetAlreadyReturnedQuantities(
+            original.DocId, InvDocKind.SalesInvoice).GetValueOrDefault(1));
+
+        var secondReturn = BuildReturn(original, party, qty: 2m, refund: 0m, InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(secondReturn);
+        InvRepo.Post(secondReturn.DocId, InvDocKind.SalesReturn, Actor);
+        Assert.Equal(997m, StockQty(db));
+        Assert.Equal(60m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
+    }
+
+    [Fact]
+    public async Task SalesReturnReversal_WithCashRefund_NetsCashAndReopensOrigin()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-SRT-REV-2", 100000m);
+        var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 5m, price: 40m, taxRate: 0m, discount: 0m, extra: 0m, paid: 120m,
+            method: InvPaymentMethod.Cash);
+        original.PartyAccountName = "131 - Cash";
+        InvRepo.SaveDraft(original);
+        InvRepo.Post(original.DocId, original.Kind, Actor);
+
+        var creditNote = BuildReturn(original, party, qty: 2m, refund: 30m, InvPaymentMethod.Cash);
+        creditNote.PartyAccountName = "131 - Cash";
+        InvRepo.SaveDraft(creditNote);
+        InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
+        Assert.Equal(170m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
+
+        var reversalId = InvRepo.ReversePostedInvoice(
+            creditNote.DocId, InvDocKind.SalesReturn, "Customer kept the goods", Actor);
+
+        // Re-invoice 80 = refund 30 collected back + 50 transferred
+        // credit allocation; origin back to 120 paid / 80 open.
+        Assert.Equal(80m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {reversalId};"));
+        Assert.Equal(120m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
+        // The SRT's own paid_amount (the refund) is history, not zeroed.
+        Assert.Equal(30m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {creditNote.DocId};"));
+        Assert.Equal(995m, StockQty(db));
+        var repo = new MasterCardRepository("SQLite", db.ConnectionString);
+        Assert.Equal(80m, (await repo.GetPartyBalanceAsync(CompanyCode, "C", party.Code)).Balance);
+        decimal GlNet(string code) => Scalar(db, $"""
+            SELECT COALESCE(SUM(l.debit),0) - COALESCE(SUM(l.credit),0)
+            FROM journal_entry_lines l
+            JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+            JOIN chart_of_accounts a ON a.account_id = l.account_id
+            WHERE e.status = 1 AND a.account_code = '{code}';
+            """);
+        Assert.Equal(120m, GlNet("131"));  // collected, refunded, collected back
+        Assert.Equal(80m, GlNet("1201"));  // receivable back to the open amount
+        Assert.Equal(-200m, GlNet("301") + GlNet("302"));
+    }
+
+    [Fact]
+    public async Task SalesReturnReversal_UnallocatedCreditRemainder_SettlesReinvoices()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-SRT-REV-5", 100000m);
+        // Origin fully paid at posting: the return's credit cannot
+        // auto-allocate and stays fully unallocated.
+        var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 2m, price: 50m, taxRate: 0m, discount: 0m, extra: 0m, paid: 100m,
+            method: InvPaymentMethod.Cash);
+        original.PartyAccountName = "131 - Cash";
+        InvRepo.SaveDraft(original);
+        InvRepo.Post(original.DocId, original.Kind, Actor);
+        var creditNote = BuildReturn(original, party, qty: 1m, refund: 0m, InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(creditNote);
+        InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
+        var reconciliation = new ReconciliationRepository("SQLite", db.ConnectionString);
+        var creditRow = Assert.Single(
+            await reconciliation.GetPaymentsAsync(CompanyCode, "C"), row => row.DocKind == "SRT");
+        Assert.Equal(50m, creditRow.Available);
+
+        var reversalId = InvRepo.ReversePostedInvoice(
+            creditNote.DocId, InvDocKind.SalesReturn, "Return was entered in error", Actor);
+
+        // The remainder settles the re-invoice: aggregate open amount
+        // is back to zero and the credit is consumed exactly once.
+        Assert.Equal(50m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {reversalId};"));
+        Assert.Equal(50m, Scalar(db,
+            $"SELECT amount FROM payment_allocations WHERE payment_ledger_id = {creditRow.LedgerId} AND doc_table = 'SALES' AND doc_id = {reversalId};"));
+        var repo = new MasterCardRepository("SQLite", db.ConnectionString);
+        Assert.Equal(0m, (await repo.GetPartyBalanceAsync(CompanyCode, "C", party.Code)).Balance);
+        Assert.DoesNotContain(
+            await reconciliation.GetPaymentsAsync(CompanyCode, "C"), row => row.DocKind == "SRT");
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            reconciliation.AllocateAsync(CompanyCode, "C", creditRow.LedgerId,
+                "SALES", original.DocId, 1m, Actor));
+    }
+
+    [Fact]
+    public async Task SalesReturnReversal_GuardsRefuseBeforeReservation()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-SRT-REV-3", 100000m);
+        var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 5m, price: 30m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(original);
+        InvRepo.Post(original.DocId, original.Kind, Actor);
+
+        // Damaged-condition return: goods never re-entered sellable
+        // stock, so a re-issue reversal is refused.
+        var damaged = BuildW6Return(original, 2m, "Damaged", "DAMAGEDTRANSIT");
+        InvRepo.SaveDraft(damaged);
+        InvRepo.RestoreSalesReturnLineNumbers(damaged.DocId, new[] { 1 });
+        SrtRepo.RecordInspection(damaged.DocId, new Dictionary<int, string> { [1] = "Damaged" }, Actor);
+        InvRepo.Post(damaged.DocId, InvDocKind.SalesReturn, Actor);
+        var damagedError = Assert.Throws<InvalidOperationException>(() =>
+            InvRepo.ReversePostedInvoice(damaged.DocId, InvDocKind.SalesReturn, "undo", Actor));
+        Assert.Contains("Damaged", damagedError.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {damaged.DocId};"));
+
+        // Batch/serial-tracked material: refused while tracked, and
+        // the refusal leaves no reservation, so reversing succeeds
+        // once the guard no longer applies.
+        var creditNote = BuildReturn(original, party, qty: 1m, refund: 0m, InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(creditNote);
+        InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE materials SET has_serial = 1 WHERE material_id = 42;";
+            cmd.ExecuteNonQuery();
+        }
+        var trackedError = Assert.Throws<InvalidOperationException>(() =>
+            InvRepo.ReversePostedInvoice(creditNote.DocId, InvDocKind.SalesReturn, "undo", Actor));
+        Assert.Contains("tracked", trackedError.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {creditNote.DocId};"));
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE materials SET has_serial = 0 WHERE material_id = 42;";
+            cmd.ExecuteNonQuery();
+        }
+        var reversalId = InvRepo.ReversePostedInvoice(
+            creditNote.DocId, InvDocKind.SalesReturn, "undo", Actor);
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(reversalId, InvDocKind.SalesInvoice)!.Status);
+
+        // A return generated by reversing an invoice cannot itself be
+        // reversed (its origin was unsettled, not credit-allocated).
+        var generatedReturnId = InvRepo.ReversePostedInvoice(
+            reversalId, InvDocKind.SalesInvoice, "undo the re-invoice", Actor);
+        var generatedError = Assert.Throws<InvalidOperationException>(() =>
+            InvRepo.ReversePostedInvoice(generatedReturnId, InvDocKind.SalesReturn, "undo again", Actor));
+        Assert.Contains("generated by reversing", generatedError.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'SalesReturn' AND original_doc_id = {generatedReturnId};"));
+    }
+
+    [Fact]
+    public async Task SalesReturnReversal_PostFailure_LeavesFailedReservationAndUntouchedSettlement()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-SRT-REV-4", 100000m);
+        var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 5m, price: 30m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(original);
+        InvRepo.Post(original.DocId, original.Kind, Actor);
+        var creditNote = BuildReturn(original, party, qty: 2m, refund: 0m, InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(creditNote);
+        InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
+        Assert.Equal(997m, StockQty(db));
+
+        // The returned goods are gone: the re-invoice cannot issue.
+        var stockOut = BuildDoc(InvDocKind.StockOut, null, string.Empty,
+            qty: 997m, price: 0m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(stockOut);
+        InvRepo.Post(stockOut.DocId, InvDocKind.StockOut, Actor);
+        Assert.Equal(0m, StockQty(db));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            InvRepo.ReversePostedInvoice(creditNote.DocId, InvDocKind.SalesReturn, "undo", Actor));
+
+        // Multi-transaction failure state (REVERSAL_MATRIX atomicity):
+        // reservation Failed with the draft linked, settlement and
+        // balances untouched, no posted re-invoice, retry refused
+        // pending manual reconciliation.
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'SalesReturn' AND original_doc_id = {creditNote.DocId} AND status = 'Failed' AND reversal_doc_id IS NOT NULL;"));
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(creditNote.DocId, InvDocKind.SalesReturn)!.Status);
+        Assert.Equal(60m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM sales_documents WHERE doc_kind = 'SAL' AND status = 'Posted' AND original_doc_id = {creditNote.DocId};"));
+        var repo = new MasterCardRepository("SQLite", db.ConnectionString);
+        Assert.Equal(90m, (await repo.GetPartyBalanceAsync(CompanyCode, "C", party.Code)).Balance);
+        Assert.Throws<InvalidOperationException>(() =>
+            InvRepo.ReversePostedInvoice(creditNote.DocId, InvDocKind.SalesReturn, "retry", Actor));
+    }
+
     [Fact]
     public async Task Quotation_ValidTill_RoundTripsThroughInvRepo()
     {

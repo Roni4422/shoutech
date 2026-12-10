@@ -1269,6 +1269,14 @@
       ],
       "content": "459864DF59B2AA3B364075859159B84B9DBCF74D1DBBD17ECFF54BD6E623F9CA",
       "id": "158_scheduled_reports_role_center.sql"
+    },
+    "159_pos_idempotency_cart_draft.sql": {
+      "accepted": [
+        "7FCB4136B7AB2042FBB12E8FEBD671E8CDF8F4DD613171AF3FD9E87433F252C3",
+        "E8659F2617E0979B4B6D29A4D03667BAAA73A60BA870F049CAC48EB2A5557CF1"
+      ],
+      "content": "E8659F2617E0979B4B6D29A4D03667BAAA73A60BA870F049CAC48EB2A5557CF1",
+      "id": "159_pos_idempotency_cart_draft.sql"
     }
   },
   "sqlite": {
@@ -2507,6 +2515,14 @@
       ],
       "content": "73AE21580338751A93C4A4BF9CDCF458E727650C2D7A57242D4058D4C2E7299A",
       "id": "158_scheduled_reports_role_center.sql"
+    },
+    "159_pos_idempotency_cart_draft.sql": {
+      "accepted": [
+        "3480BC8A5F44EF5B4946EB60CE62F050ADD0E9CEA9794B258A61E954EE153F0E",
+        "35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678"
+      ],
+      "content": "35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678",
+      "id": "159_pos_idempotency_cart_draft.sql"
     }
   }
 }

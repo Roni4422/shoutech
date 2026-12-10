@@ -640,6 +640,25 @@ public sealed class CommRepository : ICommRepository
                 return 0;
             }
             var company = await PartyLedger.ResolveCompanyCodeAsync(connection, transaction, _provider, ret.CompanyKey, cancellationToken).ConfigureAwait(false);
+            // A sales return that was itself reversed (re-invoiced)
+            // earns no clawback: generating the negative adjustment
+            // now would double-count against the re-invoice's entries.
+            if (PartyLedger.TableExists(connection, transaction, _provider, "document_reversals"))
+            {
+                await using var reversed = CreateCommand(connection, transaction,
+                    """
+                    SELECT COUNT(*) FROM document_reversals
+                    WHERE company_id = @c AND original_doc_kind = 'SalesReturn'
+                      AND original_doc_id = @doc AND status = 'Completed'
+                    """);
+                Add(reversed, "@c", company);
+                Add(reversed, "@doc", returnDocId);
+                if (Convert.ToInt64(await reversed.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                {
+                    await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                    return 0;
+                }
+            }
             var share = Math.Abs(ret.GrandTotal) / original.GrandTotal;
             if (share > 1m) share = 1m;
 

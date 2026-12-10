@@ -777,6 +777,12 @@
     "message": "The POS entry password is invalid: {0}",
     "hint": "Use a password different from every permitted user's application password and from other POS terminals."
   },
+  "POS-1020": {
+    "code": "POS-1020",
+    "name": "PosIdempotencyConflict",
+    "message": "The POS checkout attempt conflicts with an earlier attempt: {0}",
+    "hint": "Retry the same sale to get the original document, or clear the cart to start a new sale with a new attempt."
+  },
   "CRM-9007": {
     "code": "CRM-9007",
     "name": "CrmDuplicateLeadOrParty",
