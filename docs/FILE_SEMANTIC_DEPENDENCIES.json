@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "f9d6c0d1e96ea7782df4397fbdf63ac4ab9b0dc1",
+  "generated_from_commit": "3061de59da5a68829c84f68c679dfa6eba9fe263",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 500,
+    "csharp_files": 501,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 590070,
+    "resolved_symbol_nodes": 595456,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -297,6 +297,7 @@
       "app/SvcApp/License.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/InvTotG.cs"
@@ -682,6 +683,11 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/DocEvents.cs"
     ],
+    "app/SvcApp/PosDraft.cs": [
+      "app/SvcApp/Data.cs",
+      "app/Views/AppState.cs",
+      "src/Infra/PartyLedger.cs"
+    ],
     "app/SvcApp/PosPosting.cs": [
       "app/InvDoc.cs",
       "app/SvcApp/Auth.cs",
@@ -690,7 +696,8 @@
       "app/Views/AppState.cs",
       "src/Dom/AppError.cs",
       "src/Dom/Entty/Pos.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/PartyLedger.cs"
     ],
     "app/SvcApp/PosTermRepo.cs": [
       "app/SvcApp/Auth.cs",
@@ -1833,6 +1840,7 @@
       "app/Views/F2WinUi.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/OrdWin.cs",
+      "src/App/SvcApp/CommService.cs",
       "src/App/SvcApp/OrderService.cs",
       "src/Dom/AppError.cs",
       "src/Dom/Entty/ComDoc.cs",
@@ -2586,6 +2594,7 @@
       "app/SvcApp/Localization.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/TaxSvc.cs",
@@ -4243,6 +4252,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
@@ -4829,6 +4839,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/SchMig.cs",
@@ -5996,6 +6007,7 @@
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
@@ -6763,6 +6775,11 @@
       "tools/PosT/Program.cs",
       "tools/TaxPrg/Program.cs"
     ],
+    "app/SvcApp/PosDraft.cs": [
+      "app/Views/PosWin.cs",
+      "tests/Kern.Tests/PosBdT.cs",
+      "tools/PosT/Program.cs"
+    ],
     "app/SvcApp/PosPosting.cs": [
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
@@ -6886,6 +6903,7 @@
     ],
     "app/SvcApp/SchMig.cs": [
       "App.xaml.cs",
+      "app/SvcApp/Backup.cs",
       "app/SvcApp/Company.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -7326,6 +7344,7 @@
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
@@ -8498,6 +8517,7 @@
     "src/App/SvcApp/CommService.cs": [
       "app/SvcApp/AppHost.cs",
       "app/Views/CommWin.cs",
+      "app/Views/DocSearchWin.cs",
       "app/Views/InvoiceWin.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/SalPsT.cs"
@@ -10051,6 +10071,8 @@
     ],
     "src/Infra/PartyLedger.cs": [
       "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/PosDraft.cs",
+      "app/SvcApp/PosPosting.cs",
       "app/SvcApp/SrtRepo.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/BudRp.cs",
@@ -10312,7 +10334,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1176,
+    "resource_key_links": 1178,
     "source_path_links": 0
   },
   "native_metrics": {
