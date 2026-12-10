@@ -895,11 +895,29 @@ and barcode labels each keep their own design.
   changing the design itself.
 
 ### Barcode and label design
-The barcode designer arranges material name, price, barcode, and
-other fields on the label, with size and position per element.
-Labels print across the roll columns set in the page setup.
-Generating barcodes for materials without one keeps codes unique
-within the company.
+The barcode designer's first field is the roll paper size in
+millimetres: pick a common roll size such as 25 x 38 or 38 x 50,
+or type a custom width and height in millimetres. Use New to
+start a fresh design without overwriting the saved one, choose a
+saved design from the list to load it, and use Import design to
+bring in a design file. The designer arranges material name,
+price, barcode, and other fields on the label, and labels print
+across the roll columns set in the design.
+
+In Generate barcode, search and select the materials first, then
+generate for the selected materials without a barcode (or
+regenerate all selected), save the codes to the material cards,
+preview the labels at the default design's roll size, and print
+the number of copies you set. Generating barcodes keeps codes
+unique within the company.
+
+### Material groups
+Material Groups has two sections one above the other: group names
+above and the selected group's materials below, both tight to the
+window edges. Choose New, type a group name such as Today offer,
+tick the different materials that belong to it (for an offer, gifts,
+or a similar purpose), then Save. Selecting a group above shows its
+materials below; a material may belong to more than one group.
 
 ## 40. Options, tools, and security in detail
 

@@ -2694,7 +2694,10 @@
   },
   "BarcodeDesign": {
     "SaveDesign": "Tasarımı kaydet",
-    "LoadDesign": "Tasarımı yükle",
+    "RollSize": "Rulo boyutu (mm):",
+    "CustomSize": "Özel boyut (mm):",
+    "Custom": "Özel",
+    "InvalidRollSize": "Milimetre cinsinden geçerli bir rulo boyutu girin: genişlik 10-200, yükseklik 10-300.",
     "LabelSize": "Etiket boyutu:",
     "BarSize": "Barkod boyutu:",
     "BarWidth": "genişlik",
@@ -2729,7 +2732,11 @@
     "Generated": "Üretildi",
     "Summary": "{1} üründen {0} tanesi gösteriliyor. Barkodsuz: {2}.",
     "Result": "Üretilen barkodlar: {0}. Atlanan (zaten kodlu): {1}. Toplam ürün: {2}. Kartlara yazmak için Kaydet'i kullanın.",
-    "SavedSummary": "Ürün kartlarına kaydedildi: {0}. Hatalı: {1}."
+    "SavedSummary": "Ürün kartlarına kaydedildi: {0}. Hatalı: {1}.",
+    "Copies": "Kopya:",
+    "Preview": "Önizleme",
+    "Saved": "Kaydedildi",
+    "SelectedSummary": "Seçilen: {0}."
   },
   "Vouchers": {
     "PermissionDenied": "Bu işlem için yetkiniz yok.",
@@ -3056,7 +3063,7 @@
     "Material": "Malzeme",
     "EnglishName": "İngilizce ad",
     "Status": "Durum",
-    "NoGroups": "Aktif malzeme grubu yok. Önce bir grup kartı oluşturun.",
+    "NoGroups": "Henüz malzeme grubu yok. Yeni’yi seçin, ad girin, malzemeleri seçin, sonra kaydedin.",
     "LoadFailed": "Malzeme grupları yüklenemedi.",
     "Loaded": "Malzeme listesi yüklendi. Değişiklikler, Üyeliği Kaydet seçilene kadar kaydedilmez.",
     "SelectGroup": "Önce bir malzeme grubu seçin.",
@@ -3064,7 +3071,12 @@
     "SaveFailed": "Malzeme grubu üyeliği kaydedilemedi.",
     "Count": "{0} atandı / {1} malzeme",
     "ConfirmDiscard": "Kaydedilmemiş malzeme grubu üyelik değişiklikleri atılsın mı?",
-    "Unsaved": "Kaydedilmemiş üyelik değişiklikleriniz var."
+    "Unsaved": "Kaydedilmemiş üyelik değişiklikleriniz var.",
+    "New": "Yeni",
+    "GroupName": "Grup adı",
+    "Materials": "Malzemeler",
+    "EnterName": "Önce grup adını girin.",
+    "NewHint": "Grup adını girin, malzemelerini seçin, sonra kaydedin."
   },
   "PaymentReconciliation": {
     "Currency": "Para Birimi",

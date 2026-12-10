@@ -42,8 +42,23 @@ public sealed class LabelDesign
     /// <summary>CODE128 or CODE39.</summary>
     public string Symbology { get; set; } = SymbologyCode128;
 
-    public double Width { get; set; } = 240;
-    public double Height { get; set; } = 150;
+    /// <summary>Legacy label width in WPF device-independent units.
+    /// Kept in sync with WidthMm so older readers still open a
+    /// design written by the millimetre-first designer.</summary>
+    public double Width { get; set; } = 144;
+
+    /// <summary>Legacy label height in WPF device-independent units.</summary>
+    public double Height { get; set; } = 189;
+
+    /// <summary>Roll-label width in millimetres. This is the
+    /// user-facing size: roll paper is bought and loaded by its
+    /// millimetre size (for example 25 x 38 or 38 x 50), never by
+    /// screen pixels. Zero means an older payload that only carried
+    /// the legacy size; Normalized() recovers it.</summary>
+    public double WidthMm { get; set; }
+
+    /// <summary>Roll-label height in millimetres.</summary>
+    public double HeightMm { get; set; }
     public double ModuleWidth { get; set; } = 2;
     public double BarHeight { get; set; } = 44;
     public string Font { get; set; } = "Segoe UI";
@@ -63,10 +78,44 @@ public sealed class LabelDesign
     public double GapMm { get; set; }
     public bool CutAfterLabel { get; set; }
 
-    /// <summary>Projects the design onto the sheet printer's style.</summary>
-    public LabelStyle ToStyle() => new()
+    /// <summary>Common adhesive-roll label sizes in millimetres,
+    /// offered first in the designer. Custom sizes remain editable
+    /// in the width/height millimetre fields beside the preset.</summary>
+    public static IReadOnlyList<(double WidthMm, double HeightMm)> RollPresets { get; } =
+        new[]
+        {
+            (25d, 38d), (38d, 25d), (38d, 50d), (50d, 30d),
+            (50d, 50d), (58d, 40d), (80d, 50d), (100d, 50d),
+            (100d, 100d)
+        };
+
+    /// <summary>Normalizes the millimetre size and keeps the legacy
+    /// device-independent size in sync. Designs saved before the
+    /// millimetre fields existed carry only Width/Height, so their
+    /// physical size is recovered from those values instead of
+    /// silently resizing the label.</summary>
+    public LabelDesign Normalized()
     {
+        if (!double.IsFinite(WidthMm) || WidthMm <= 0)
+            WidthMm = PageSetup.DipToMm(Width);
+        if (!double.IsFinite(HeightMm) || HeightMm <= 0)
+            HeightMm = PageSetup.DipToMm(Height);
+        WidthMm = Math.Clamp(WidthMm, 10, 200);
+        HeightMm = Math.Clamp(HeightMm, 10, 300);
+        Width = PageSetup.MmToDip(WidthMm);
+        Height = PageSetup.MmToDip(HeightMm);
+        return this;
+    }
+
+    /// <summary>Projects the design onto the sheet printer's style.</summary>
+    public LabelStyle ToStyle()
+    {
+        Normalized();
+        return new()
+        {
         Symbology = Symbology,
+        WidthMm = WidthMm,
+        HeightMm = HeightMm,
         ModuleWidth = ModuleWidth,
         BarHeight = BarHeight,
         BarColorName = BarColor,
@@ -77,11 +126,12 @@ public sealed class LabelDesign
         ShowName = ShowName,
         ShowPrice = ShowPrice,
         ShowCode = ShowCode
-    };
+        };
+    }
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
 
-    public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
+    public string ToJson() => JsonSerializer.Serialize(Normalized(), JsonOptions);
 
     /// <summary>Parses a design payload; null when unsupported
     /// (callers surface DSG-8103).</summary>
@@ -102,6 +152,7 @@ public sealed class LabelDesign
         design.Symbology = string.Equals(design.Symbology, SymbologyCode39, StringComparison.OrdinalIgnoreCase)
             ? SymbologyCode39
             : SymbologyCode128;
+        design.Normalized();
         design.RollColumns = Math.Clamp(design.RollColumns, 1, 12);
         design.GapMm = double.IsFinite(design.GapMm) ? Math.Clamp(design.GapMm, 0, 50) : 0;
         return design;

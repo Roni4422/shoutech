@@ -2708,7 +2708,10 @@
   },
   "BarcodeDesign": {
     "SaveDesign": "Save design",
-    "LoadDesign": "Load design",
+    "RollSize": "Roll size (mm):",
+    "CustomSize": "Custom size (mm):",
+    "Custom": "Custom",
+    "InvalidRollSize": "Enter a valid roll size in millimetres: width 10 to 200 and height 10 to 300.",
     "LabelSize": "Label size:",
     "BarSize": "Barcode size:",
     "BarWidth": "width",
@@ -2743,7 +2746,11 @@
     "Generated": "Generated",
     "Summary": "{0} of {1} material(s) shown. Missing barcode: {2}.",
     "Result": "Barcodes generated: {0}. Skipped (already coded): {1}. Total materials: {2}. Use Save to write them to the material cards.",
-    "SavedSummary": "Saved to material cards: {0}. Failed: {1}."
+    "SavedSummary": "Saved to material cards: {0}. Failed: {1}.",
+    "Copies": "Copies:",
+    "Preview": "Preview",
+    "Saved": "Saved",
+    "SelectedSummary": "Selected: {0}."
   },
   "BarcodeTool": {
     "Title": "Barcode Generator & Designer",
@@ -3128,7 +3135,7 @@
     "Material": "Material",
     "EnglishName": "English name",
     "Status": "Status",
-    "NoGroups": "No active material groups exist. Create a group card first.",
+    "NoGroups": "No material groups yet. Choose New, enter a name such as Today offer, select materials, then Save.",
     "LoadFailed": "Material groups could not be loaded.",
     "Loaded": "Material list loaded. Changes are not saved until you select Save membership.",
     "SelectGroup": "Select a material group first.",
@@ -3136,7 +3143,12 @@
     "SaveFailed": "Material group membership could not be saved.",
     "Count": "{0} assigned / {1} materials",
     "ConfirmDiscard": "Discard unsaved material group membership changes?",
-    "Unsaved": "You have unsaved membership changes."
+    "Unsaved": "You have unsaved membership changes.",
+    "New": "New",
+    "GroupName": "Group name",
+    "Materials": "Materials",
+    "EnterName": "Enter the group name first.",
+    "NewHint": "Enter the group name, select its materials, then Save."
   },
   "PaymentReconciliation": {
     "Currency": "Currency",

@@ -250,6 +250,9 @@ namespace ShouTech.App.Common
     public sealed class LabelStyle
     {
         public string Symbology { get; init; } = "CODE128";
+        /// <summary>Physical roll-label size in millimetres.</summary>
+        public double WidthMm { get; init; } = 38;
+        public double HeightMm { get; init; } = 50;
         public double ModuleWidth { get; init; } = 2;
         public double BarHeight { get; init; } = 56;
         public string BarColorName { get; init; } = "Black";
@@ -313,10 +316,15 @@ namespace ShouTech.App.Common
                 return BuildHistoricLabel(materialName, code, priceText);
 
             var textColor = ResolveBrush(style.TextColorName, Brushes.Black);
+            var widthDip = Services.PageSetup.MmToDip(Math.Clamp(style.WidthMm, 10, 200));
+            var heightDip = Services.PageSetup.MmToDip(Math.Clamp(style.HeightMm, 10, 300));
             var layout = new StackPanel
             {
                 Background = ResolveBrush(style.BackgroundName, Brushes.White),
-                Margin = new Thickness(12)
+                Width = widthDip,
+                Height = heightDip,
+                Margin = new Thickness(0),
+                ClipToBounds = true
             };
 
             if (style.ShowName && !string.IsNullOrWhiteSpace(materialName))
@@ -329,17 +337,28 @@ namespace ShouTech.App.Common
                     Foreground = textColor,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis,
-                    MaxWidth = 320,
-                    Margin = new Thickness(0, 0, 0, 4)
+                    MaxWidth = Math.Max(20, widthDip - 8),
+                    Margin = new Thickness(4, 4, 4, 4)
                 });
             }
 
-            layout.Children.Add(BuildBarcode(
-                style.Symbology, code,
-                Math.Min(style.ModuleWidth, 4), style.BarHeight,
-                quietZone: 8,
-                barBrush: ResolveBrush(style.BarColorName, Brushes.Black),
-                backgroundBrush: Brushes.Transparent));
+            // Fit the symbol inside the physical roll width. A
+            // 25 mm label cannot carry an unscaled EAN-width symbol,
+            // so the bars scale down instead of spilling onto the
+            // neighbouring label.
+            layout.Children.Add(new Viewbox
+            {
+                Width = Math.Max(20, widthDip - 8),
+                MaxHeight = Math.Max(20, heightDip - 42),
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Child = BuildBarcode(
+                    style.Symbology, code,
+                    Math.Min(style.ModuleWidth, 4), style.BarHeight,
+                    quietZone: 8,
+                    barBrush: ResolveBrush(style.BarColorName, Brushes.Black),
+                    backgroundBrush: Brushes.Transparent)
+            });
 
             if (style.ShowCode)
             {
