@@ -1200,6 +1200,69 @@ internal static class MatRepo
         return prefix + allocated.ToString("D" + width.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 
+    private static void SyncMaterialGroupMembership(
+        DbConnection connection, DbTransaction transaction, MatRec value)
+    {
+        var company = AppState.CurrentCompanyCode ?? string.Empty;
+        var groupCode = value.GroupCode?.Trim();
+        long? groupId = null;
+
+        if (!string.IsNullOrWhiteSpace(groupCode))
+        {
+            var activePredicate = DatabaseRuntime.IsPostgreSql()
+                ? "is_deleted = FALSE"
+                : "COALESCE(is_deleted, 0) = 0";
+            using var lookup = connection.CreateCommand();
+            lookup.Transaction = transaction;
+            lookup.CommandText = $"""
+                SELECT group_id
+                FROM material_groups
+                WHERE company_id = $company
+                  AND group_code = $groupCode
+                  AND {activePredicate}
+                ORDER BY group_id;
+                """;
+            Add(lookup, "$company", company);
+            Add(lookup, "$groupCode", groupCode);
+            using var reader = lookup.ExecuteReader();
+            if (reader.Read())
+                groupId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+            if (reader.Read())
+                throw new InvalidOperationException(
+                    $"More than one active material group uses code '{groupCode}'. Resolve the duplicate group codes before assigning this material.");
+        }
+
+        using (var remove = connection.CreateCommand())
+        {
+            remove.Transaction = transaction;
+            remove.CommandText = """
+                DELETE FROM material_group_items
+                WHERE company_id = $company AND material_id = $material;
+                """;
+            Add(remove, "$company", company);
+            Add(remove, "$material", value.Id);
+            remove.ExecuteNonQuery();
+        }
+
+        if (groupId.HasValue)
+        {
+            using var insert = connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText = """
+                INSERT INTO material_group_items
+                    (company_id, group_id, material_id, created_at, created_by)
+                VALUES ($company, $group, $material, CURRENT_TIMESTAMP, $actor);
+                """;
+            Add(insert, "$company", company);
+            Add(insert, "$group", groupId.Value);
+            Add(insert, "$material", value.Id);
+            Add(insert, "$actor", string.IsNullOrWhiteSpace(value.UpdatedBy)
+                ? AppState.CurrentUser?.Username ?? "system"
+                : value.UpdatedBy);
+            insert.ExecuteNonQuery();
+        }
+    }
+
     public static MatRec Save(MatRec value, bool isNew)
     {
         var cs = DatabaseRuntime.GetConnectionString();
@@ -1279,6 +1342,7 @@ internal static class MatRepo
             idCmd.Transaction = transaction;
             idCmd.CommandText = DatabaseRuntime.IsPostgreSql() ? "SELECT currval(pg_get_serial_sequence('materials','material_id'))" : "SELECT last_insert_rowid()";
             value.Id = Convert.ToInt64(idCmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            SyncMaterialGroupMembership(connection, transaction, value);
             SaveChildren(connection, transaction, value);
             transaction.Commit();
             return value;
@@ -1330,6 +1394,7 @@ internal static class MatRepo
             using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_extra_barcodes WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
             using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_price_list WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
             using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_suppliers WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
+            SyncMaterialGroupMembership(connection, transaction, value);
             SaveChildren(connection, transaction, value);
             // W7a: record the price changes captured above.
             {
