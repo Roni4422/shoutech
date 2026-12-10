@@ -1978,19 +1978,7 @@
                 </Grid.ColumnDefinitions>
 
 
-                <!-- Primary material action -->
-
-                <StackPanel Grid.Column="0"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center">
-
-                    <Button x:Name="BtnEdit"
-                            Content="Edit Material"
-                            loc:LocProps.Key="MatCard.EditMaterial"
-                            Style="{StaticResource FootBtn}"
-                            Click="Edit_Click"/>
-
-                </StackPanel>
+                <!-- The material actions are kept together on the right. -->
 
 
                 <!-- Status -->
@@ -2043,6 +2031,12 @@
                             Style="{StaticResource FootBtn}"
                             Click="New_Click"/>
 
+                    <Button x:Name="BtnEdit"
+                            Content="Edit Material"
+                            loc:LocProps.Key="MatCard.EditMaterial"
+                            Style="{StaticResource FootBtn}"
+                            Click="Edit_Click"/>
+
                     <Button x:Name="BtnSave"
                             Content="Save"
                             loc:LocProps.Key="Buttons.Save"
@@ -2061,16 +2055,6 @@
                             loc:LocProps.Key="Buttons.Delete"
                             Style="{StaticResource FootBtn}"
                             Click="Delete_Click"/>
-
-                    <Button x:Name="BtnExcelExport"
-                            Content="Excel Export"
-                            Style="{StaticResource FootBtn}"
-                            Click="ExcelExport_Click"/>
-
-                    <Button x:Name="BtnExcelImport"
-                            Content="Excel Import"
-                            Style="{StaticResource FootBtn}"
-                            Click="ExcelImport_Click"/>
 
                     <Button x:Name="BtnClose"
                             Content="Close"
