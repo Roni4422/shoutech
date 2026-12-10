@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7b0f162d0f6da68cf37beca26ac00a585332bc15",
+  "generated_from_commit": "814c4839c48b160595449d4539497f27ec1e1e68",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -957,8 +957,8 @@
       "path": "app/SvcApp/EulaGate.cs",
       "bytes": 3546,
       "lines": 84,
-      "sha256": "eb0a48f0ea8405de3e1c1d57d0fcf28550eaf916f38cd1cd073dcc7f6460679f",
-      "git_blob": "72f4e82a3652005a4ef26e4211bc7e6c7c7b5fb6",
+      "sha256": "9f7219c4083c639586e3bdb247f6118c9a0a62e2b20a7ac92506438a80a183b1",
+      "git_blob": "c464160331f676fcf47d4ec0b361c4667ff33919",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Scroll-to-bottom acceptance gate for the shipped license agreement (owner directive 2026-12-10). Pure logic shared by the in-program EULA viewer and its tests; the installer implements the same rule against the license memo's scroll positio"
@@ -4125,10 +4125,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 705518,
-      "lines": 16491,
-      "sha256": "d3b626ecf7029b5a2568403696b4230911ebea42fd3f0959818c16ef66f7299f",
-      "git_blob": "eae6b196fb7235df1c187e3ddd0bd63460c75887",
+      "bytes": 705951,
+      "lines": 16503,
+      "sha256": "a77e8e42b34e6c4bc3a200e85e06e6f603905153131e81684281e28c87706c57",
+      "git_blob": "73f094485cbffb85e51bd5d6e6865c562faba23b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4137,8 +4137,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "e279ac6a1d4c5ee6da894da6001ebb524c5d5c826a0733fc1c5cf5a3fbf692bc",
-      "git_blob": "f8bcf989d7a99cc13d3cd14f753aaa9f0ed248c4",
+      "sha256": "7f584a3efcf6a9d499c8c28108666b5d6fa7bd08ddddd3d7762889c521c3ad9c",
+      "git_blob": "a18013bb5ddba1137ad3bf19a3a480a687fe03c2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4147,8 +4147,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 242711,
       "lines": 945,
-      "sha256": "861655ee04ee2363348815b852f1b283d72996d2a503754339be824f6d0f2b7b",
-      "git_blob": "5d3632fb8d72a3396f3c84a04739e02ab3b6b64f",
+      "sha256": "ddf30520a2877e65f96b7461ea497e80168ae17ca5537778e21e90504d8df5cd",
+      "git_blob": "c32d08ab3b6485e0715b74c07f9440350f9eb6e6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4157,8 +4157,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 390877,
       "lines": 12728,
-      "sha256": "9d1c4316aaabb872ac3dd0c5c6406f69df50dbf3fc3a3be9dd53e9a682f802a8",
-      "git_blob": "9bfb6c7d7bee5f4adcc0eaad3a5c2bf1b689b40c",
+      "sha256": "e122e8aabce773cd8339a583d6d8873963f00f6ecf3d0cb8d607db9e130d0408",
+      "git_blob": "9ed7f0957cec94ad0b6d38856d328b2d5f270e59",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6865,10 +6865,10 @@
     },
     {
       "path": "tests/Kern.Tests/CfgNotT.cs",
-      "bytes": 7683,
-      "lines": 165,
-      "sha256": "a2941bcb7800cba1f27a547f3bbe0ca497095c76e03cde9c4ee964d6aef46b29",
-      "git_blob": "3b1a86f3f95a949f31ef2f7ec81d7db211851070",
+      "bytes": 7751,
+      "lines": 166,
+      "sha256": "436263441e3a44dae9222e1a597d7a283dd933fe46e8de214b03ae14e909e7fd",
+      "git_blob": "399c303fecd5280bf6d712a9369d24dd997067bd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Shipped-configuration truthfulness + third-party notices (2026-12-10): version/identity unified, dead requirement / telemetry / auto-update / local-LLM settings removed with no consumers, no unverified external contact promised, notices inv"
@@ -11683,9 +11683,6 @@
     "tests/Kern.Tests/BtSerT.cs": [
       "docs/BUILD_PHASEB_054.md"
     ],
-    "tests/Kern.Tests/CfgNotT.cs": [
-      "cfg/appset.json"
-    ],
     "tests/Kern.Tests/ChBkT.cs": [
       "docs/FIX_PHASE_STEP1.md"
     ],
@@ -13700,7 +13697,6 @@
       "packaging/build-installer.ps1",
       "packaging/README.md",
       "ShouTech.ERP.csproj",
-      "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ProtPackT.cs",
       "tools/devfence.py",
       "tools/LicT/Program.cs",
