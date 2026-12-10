@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "eac86a6f67116ff47ab23a775d638fd1d0a7c8ad",
+  "generated_from_commit": "4de5dc5c8e0c2a0f9df64694a90226695610364f",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 501,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 595456,
+    "resolved_symbol_nodes": 595525,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -3641,6 +3641,7 @@
       "src/Infra/BatchSerial.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/MfgOpR.cs",
+      "src/Infra/PartyLedger.cs",
       "src/Infra/QualityGate.cs",
       "src/Infra/StkVlE.cs",
       "src/Infra/UntEq.cs"
@@ -10085,6 +10086,7 @@
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
+      "src/Infra/MfgOdR.cs",
       "src/Infra/MstCdR.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PtyCrG.cs",

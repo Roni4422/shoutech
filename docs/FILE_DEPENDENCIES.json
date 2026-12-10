@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "eac86a6f67116ff47ab23a775d638fd1d0a7c8ad",
+  "generated_from_commit": "4de5dc5c8e0c2a0f9df64694a90226695610364f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1235,10 +1235,10 @@
     },
     {
       "path": "app/SvcApp/PtyLgS.cs",
-      "bytes": 14773,
+      "bytes": 14793,
       "lines": 295,
-      "sha256": "48db16a7f6927abe462da2bf45b876301e2684acc9784234556ec886d7263c38",
-      "git_blob": "8b96ccde6da2f55c0dd01613b8b94c9e09e70177",
+      "sha256": "cd781254a445f1ab3f9f689cf153cf8ce888845577472d004e3f7b343e3e3e5b",
+      "git_blob": "ab4cf42e2acea54db32655cf05d98c82e061706a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "App-layer party settlement surface for cash vouchers (Fix Phase Step 4, sweep B-03). A cash voucher (CshWin) may name a party by CODE + KIND; the code resolves against the ONE canonical party master ( parties , migration 061) in the current"
@@ -4135,10 +4135,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 712470,
-      "lines": 16639,
-      "sha256": "bed2a2d67ab4862adc8198aca8e46545fefc0326ece995238d07595d21615737",
-      "git_blob": "3a64113174d6854dd9e5a5a010e084ca5883485e",
+      "bytes": 712549,
+      "lines": 16641,
+      "sha256": "f671c525684629c2c54eb273f8b95e34d19038c6dc184ee9f6898f4ad692b4e9",
+      "git_blob": "92612465b40787c9642764755423340786dc0df1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4147,8 +4147,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "7d7e12797e2c058cd8090584dc2434b7be7ee59354e227a99c720b3f404f92d6",
-      "git_blob": "ff9ed236cbb692f40cb6c306379bb172f3c58761",
+      "sha256": "543c88eaf4ef5fb6c3599f0a0af33b2eb6515fef2596dda96565195f3c590262",
+      "git_blob": "f5767e9eb573a89d58674f2292911c1c99c36966",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4157,8 +4157,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 245280,
       "lines": 952,
-      "sha256": "49f637195ec3ffa830b474a68796dc80a707c77a0ce4b9b9777c686daa68dae0",
-      "git_blob": "073f8859399ac78c5fc87f64a8439d57275865f4",
+      "sha256": "6b357c12ffbd318c16d361473f06cfe42a9b7523347a5c3a4349ba023589997e",
+      "git_blob": "e5be3f9b7f85334490b290121edd82d7892b033d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4167,8 +4167,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 395253,
       "lines": 12866,
-      "sha256": "3b4b7b77ed6bc114d874124e1a912ad355ad13e9faefc88a5476c70921347833",
-      "git_blob": "63ec51cb5abf50d4fe702ed78d6dc8af50817848",
+      "sha256": "9acb1d3def0943aa28667bc5ef55880838f5319e62224a1dc458875e8acaea64",
+      "git_blob": "42baffc1f06e4ef854fcafed0a042df1d93f2b1b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4405,10 +4405,10 @@
     },
     {
       "path": "docs/MS_REVIEW_2026-12-10.md",
-      "bytes": 5550,
-      "lines": 107,
-      "sha256": "4e2598679c3dbbeb4152dd665e376ecd52e547291fbc909a6d7fa15a368f2280",
-      "git_blob": "25b6b747ae8fa8fa8ca40ffc219eb3cce6ec88ed",
+      "bytes": 7503,
+      "lines": 138,
+      "sha256": "9cf039b466564e3f506884aa1184f13f2efb6e36950ff697a8359181f240d19e",
+      "git_blob": "3cccda7768035b89dd99ff8d2f2fa5617dc3bd11",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft friend review checklist — 2026-12-10"
@@ -5985,10 +5985,10 @@
     },
     {
       "path": "src/Dom/Entty/JournalEntry.cs",
-      "bytes": 5457,
-      "lines": 141,
-      "sha256": "479f0e00565af87f43aed2d9cd26052e037719f0a5009492a3cae1d266ee55b2",
-      "git_blob": "26ccbbd44f309e4aad347510bd4cf822aac5713d",
+      "bytes": 5647,
+      "lines": 145,
+      "sha256": "10ffac666cde0d5c32648f17ecdc45bf9934c07f3d31d8b11e1e676d6319af50",
+      "git_blob": "edf2042dc38b0d8870dee7b3c3a7df2f0b114b0a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "One source voucher on the cash day-book or a filtered list. SourceDocNo is the RCV/PAY/JV number; CentralDocNo is the posted JRN when present."
@@ -6525,10 +6525,10 @@
     },
     {
       "path": "src/Infra/JrnRp.cs",
-      "bytes": 82716,
-      "lines": 1271,
-      "sha256": "717c9ead96236f3962d92be6ed20e84d5ed8ef10b59483e593c4254337e5fbb2",
-      "git_blob": "bc60be471bf7cc4dc34de03d07b3bec74d2ac141",
+      "bytes": 84148,
+      "lines": 1289,
+      "sha256": "dc65502b6d0a314ce095d7fa24e8df0197680aa564281c6aa6290af7abdae0e5",
+      "git_blob": "a3925dbf6f1f8a32c74e96354a2a9dd93f91af44",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral journal persistence for the supported SQLite and PostgreSQL engines."
@@ -6545,10 +6545,10 @@
     },
     {
       "path": "src/Infra/MfgOdR.cs",
-      "bytes": 117369,
-      "lines": 1769,
-      "sha256": "4dc8070c06a179c963fa85493c0040eccc9aefab16ec283355f0fcf7fd3cb00d",
-      "git_blob": "9401d5c7a38b14de977bbe98703d1095c28ed1a7",
+      "bytes": 118628,
+      "lines": 1787,
+      "sha256": "810778db44ffe2e052dbecc121feb5d40cf24a76ab765a7b79390035ff3d9fb7",
+      "git_blob": "d27d5a19ebb308bffde5508a092000889be726cf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Manufacturing persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Posting follows the StkPost / CommercialDocumentRepository stock convention: on-hand is"
@@ -7385,10 +7385,10 @@
     },
     {
       "path": "tests/Kern.Tests/PtyUnT.cs",
-      "bytes": 51961,
-      "lines": 870,
-      "sha256": "bc74ddf629f1dcaf71bc46d1952fe6fee3b1762231aa70d6678a149a84eadf5c",
-      "git_blob": "0076c62c2b9b74be701a24940b6f7e3b1c1918ff",
+      "bytes": 51896,
+      "lines": 872,
+      "sha256": "2b09ff1c33675433eb8e6e30c30b6a9be5fb5d2df2b93ccec1475545456e53fb",
+      "git_blob": "29d6df5eae293abfc6cef4eff876f382ad2d356e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 4 (party unification + settlement chain, migration 061): - a customer created in the card's store (parties) resolves in the operational invoice lookup (TaxSvc) — the scenario that failed while two party masters existed (sweep"
@@ -7955,10 +7955,10 @@
     },
     {
       "path": "tools/MfgOp/Program.cs",
-      "bytes": 19205,
-      "lines": 298,
-      "sha256": "9ebab7e471750a690859ec03aca3546ad6e0fcdbaa6d0867c60abcece1c90e97",
-      "git_blob": "9560065880a568f99fd56a91823b8fb0c7cb33c1",
+      "bytes": 19555,
+      "lines": 302,
+      "sha256": "bf6064ba2f57ab606a9763f351be3f61d584e8a98f968037a31ace0cdddd4a0f",
+      "git_blob": "ef508d559c03fe0319eb9d32f69edc51a8c32a21",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
