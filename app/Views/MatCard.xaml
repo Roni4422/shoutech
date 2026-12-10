@@ -761,7 +761,7 @@
 
                             <Button x:Name="BtnNavFirst"
                                     Tag="Common.First"
-                                    Content="|◀"
+                                    Content="▶|"
                                     Width="{StaticResource ControlHeight}"
                                     Height="{StaticResource ControlHeight}"
                                     Margin="1"
@@ -840,7 +840,7 @@
 
                             <Button x:Name="BtnNavLast"
                                     Tag="Common.Last"
-                                    Content="▶|"
+                                    Content="|◀"
                                     Width="{StaticResource ControlHeight}"
                                     Height="{StaticResource ControlHeight}"
                                     Margin="1"
