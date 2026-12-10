@@ -15,6 +15,7 @@ using System.Windows.Media;
 using ShouTech.App.Configuration;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 
 namespace ShouTech.App.Views;
@@ -87,6 +88,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private IReadOnlyList<AccRepo.AccRec>? _accountLookupCache;
     private readonly ObservableCollection<ChqVm> _cheques = new();
     private bool _saved;
+    private string _storedDocNo = string.Empty;
+    private string _editSnapshot = string.Empty;
 
     public ChqWin() : this(ChqKind.Incoming) { }
 
@@ -99,6 +102,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
+        AttachSerialSearch(_txtDocNo, FetchTypedBatchNumberAsync, CurrentSerialNumber);
         // CHQ-08: lifecycle buttons are kind-gated — Deposit/Endorse/
         // Bounce exist only for incoming cheques, Cancel only for
         // outgoing ones; an illegal click can no longer be offered.
@@ -150,7 +154,10 @@ public sealed class ChqWin : BaseWin, IWindowMode
         StyleButton(_btnCancelChq, "Cheques.CancelCheque");
         StyleButton(_btnPrint, "Invoice.Print");
 
-        _btnNew.Click += (_, _) => ResetBatch();
+        _btnNew.Click += (_, _) =>
+        {
+            if (ConfirmDiscardEdits()) ResetBatch();
+        };
         _btnSave.Click += async (_, _) => await SaveBatchAsync();
         _btnPrint.Click += (_, _) => PrintRegister();
         _btnDeposit.Click += async (_, _) => await LifecycleAsync("Deposit");
@@ -328,10 +335,97 @@ public sealed class ChqWin : BaseWin, IWindowMode
             _cheques[i].LineNo = i + 1;
     }
 
+    private string CurrentSerialNumber() => LangDirSv.WesternDigits(_storedDocNo);
+
+    private string CaptureEditState()
+        => string.Join("\u001f",
+            _txtBox.Text, _txtMemo.Text, _txtDepositBank.Text,
+            _txtEndorseTo.Text, _txtBounceFee.Text,
+            string.Join("\u001e", _cheques.Select(row =>
+                $"{row.ChequeNo}|{row.BankName}|{row.Branch}|{row.Drawer}|{row.AccountCode}|{row.Amount}|{row.DueDate:yyyy-MM-dd}|{row.Memo}")));
+
+    private bool ConfirmDiscardEdits()
+        => _saved
+           || string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
+           || DlgSvc.ConfirmDestructive(
+               this, T("RecordNavigation.DiscardChanges"),
+               T("RecordNavigation.Title"), "Common.Discard", "Discard");
+
+    private async Task<bool> FetchTypedBatchNumberAsync(string typed)
+    {
+        try
+        {
+            if (AppHost.Cheques is not { } service)
+                throw new InvalidOperationException(T("Cheques.ServiceUnavailable"));
+            var direction = _kind == ChqKind.Incoming ? ChequeDirections.In : ChequeDirections.Out;
+            var batch = (await service.GetAllAsync(CurrentCompanyCode, direction: direction))
+                .Where(x => string.Equals(
+                    LangDirSv.WesternDigits(x.BatchDocNo), typed,
+                    StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (batch.Count == 0)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                    new InvalidOperationException($"No cheque batch carries number {typed}."),
+                    "ChqWin.FetchTypedBatchNumber");
+                MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+            if (_saved && string.Equals(_storedDocNo, typed, StringComparison.OrdinalIgnoreCase))
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return true;
+            }
+            if (!ConfirmDiscardEdits()) return false;
+
+            var first = batch[0];
+            _storedDocNo = LangDirSv.WesternDigits(first.BatchDocNo ?? typed);
+            _txtDocNo.Text = _storedDocNo;
+            _dtDate.SelectedDate = first.IssueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today;
+            _txtBox.Text = first.PortfolioAccountCode ?? string.Empty;
+            _txtCur.Text = first.CurrencyCode;
+            _txtMemo.Text = first.Notes ?? string.Empty;
+            _cheques.Clear();
+            var lineNo = 0;
+            foreach (var cheque in batch)
+            {
+                _cheques.Add(new ChqVm
+                {
+                    EntityId = cheque.Id,
+                    LineNo = ++lineNo,
+                    ChequeNo = cheque.ChequeNo,
+                    BankName = cheque.BankName,
+                    Branch = cheque.BranchName ?? string.Empty,
+                    Drawer = cheque.DrawerName ?? cheque.PartyName ?? string.Empty,
+                    AccountCode = cheque.PartyAccountCode ?? string.Empty,
+                    Amount = cheque.Amount,
+                    DueDate = cheque.DueDate.ToDateTime(TimeOnly.MinValue),
+                    Status = cheque.Status,
+                    Memo = cheque.Notes ?? string.Empty
+                });
+            }
+            _saved = true;
+            _btnSave.IsEnabled = false;
+            _grid.IsReadOnly = true;
+            RefreshSummary();
+            WarnDirty = false;
+            _editSnapshot = CaptureEditState();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "ChqWin.FetchTypedBatchNumber");
+            ReportFailure("FetchTypedBatchNumber", ex);
+            return false;
+        }
+    }
+
     private void ResetBatch()
     {
         _saved = false;
-        _txtDocNo.Text = "CHQ-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+        _storedDocNo = "CHQ-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+        _txtDocNo.Text = _storedDocNo;
         _dtDate.SelectedDate = DateTime.Today;
         _txtBox.Text = string.Empty;
         _txtMemo.Text = string.Empty;
@@ -343,6 +437,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _btnSave.IsEnabled = true;
         _grid.IsReadOnly = false;
         RefreshSummary();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
     }
 
     private void RefreshSummary()
@@ -419,7 +515,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     IssueDate = DateOnly.FromDateTime(issueDate),
                     DueDate = DateOnly.FromDateTime(row.DueDate),
                     PortfolioAccountCode = _txtBox.Text.Trim(),
-                    BatchDocNo = string.IsNullOrWhiteSpace(_txtDocNo.Text) ? null : _txtDocNo.Text.Trim(),
+                    BatchDocNo = string.IsNullOrWhiteSpace(_storedDocNo) ? null : _storedDocNo,
                     Notes = string.IsNullOrWhiteSpace(row.Memo) ? (string.IsNullOrWhiteSpace(_txtMemo.Text) ? null : _txtMemo.Text.Trim()) : row.Memo.Trim()
                 };
                 row.EntityId = entity.Id;
@@ -436,6 +532,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
                 if (row.EntityId.HasValue && ids.Contains(row.EntityId.Value))
                     row.Status = _kind == ChqKind.Incoming ? ChequeStatuses.InPortfolio : ChequeStatuses.Issued;
             RefreshSummary();
+            WarnDirty = false;
+            _editSnapshot = CaptureEditState();
             MessageBox.Show(this, T("Cheques.BatchSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)

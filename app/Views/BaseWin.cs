@@ -4,6 +4,7 @@ using System.Linq;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -761,11 +762,105 @@ public abstract class BaseWin : Window
     }
 
     /// <summary>
+    /// The serial/auto-number field in every entry window is a search
+    /// field only: typing another number fetches the matching saved
+    /// record, while the stored number itself can never be edited
+    /// through this box. Enter and leaving the field both fetch. A
+    /// failed or cancelled fetch restores the current record number,
+    /// or the last-number-plus-one preview on a new record. Digits are
+    /// normalized to Western 0-9 before searching and display.
+    /// </summary>
+    protected void AttachSerialSearch(
+        TextBox numberBox,
+        Func<string, Task<bool>> fetchByNumber,
+        Func<string> currentNumber)
+    {
+        ArgumentNullException.ThrowIfNull(numberBox);
+        ArgumentNullException.ThrowIfNull(fetchByNumber);
+        ArgumentNullException.ThrowIfNull(currentNumber);
+        if (string.Equals(numberBox.Tag as string, "SerialSearch", StringComparison.Ordinal))
+            return;
+
+        numberBox.Tag = "SerialSearch";
+        numberBox.IsReadOnly = false;
+        numberBox.Focusable = true;
+        numberBox.IsTabStop = true;
+        numberBox.TextAlignment = TextAlignment.Center;
+
+        async Task FetchTypedAsync()
+        {
+            var typed = LangDirSv.WesternDigits(numberBox.Text?.Trim());
+            var current = LangDirSv.WesternDigits(currentNumber()?.Trim());
+            if (typed.Length == 0 ||
+                string.Equals(typed, current, StringComparison.OrdinalIgnoreCase))
+            {
+                numberBox.Text = current;
+                return;
+            }
+
+            numberBox.Text = typed;
+            var fetched = false;
+            try
+            {
+                fetched = await fetchByNumber(typed);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.NavigationFailed, ex,
+                    $"{GetType().Name}.SerialSearch");
+            }
+
+            if (!fetched)
+                numberBox.Text = LangDirSv.WesternDigits(currentNumber()?.Trim());
+        }
+
+        numberBox.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Return))
+                return;
+            e.Handled = true;
+            _ = FetchTypedAsync();
+        };
+        numberBox.LostFocus += (_, _) => _ = FetchTypedAsync();
+    }
+
+    /// <summary>Next serial preview: last saved number plus one.</summary>
+    internal static long ResolveNextSerialNumber(IEnumerable<long> savedNumbers)
+    {
+        ArgumentNullException.ThrowIfNull(savedNumbers);
+        var last = 0L;
+        foreach (var number in savedNumbers)
+            if (number > last)
+                last = number;
+        return last == long.MaxValue ? last : last + 1;
+    }
+
+    /// <summary>
+    /// Shared arrow target. A new record sits one position past the
+    /// last saved record, so Previous reaches the last record and
+    /// Next has nowhere further to go.
+    /// </summary>
+    internal static int ResolveSerialNavigationTarget(
+        int currentIndex, int recordCount, int offset)
+    {
+        if (recordCount <= 0) return -1;
+        if (offset == int.MinValue) return 0;
+        if (offset == int.MaxValue) return recordCount - 1;
+        return Math.Clamp(currentIndex + offset, 0, recordCount - 1);
+    }
+
+    /// <summary>
     /// Builds the shared compact record-number strip for data-entry windows.
     /// Order is fixed physically: next 10, next 1, number, previous 1, previous 10.
-    /// Navigation is delegated to the owning window; this class owns the UI contract.
+    /// Navigation and typed-number fetch are delegated to the owning
+    /// window; this class owns the UI contract.
     /// </summary>
-    protected StackPanel CreateRecordNumberBar(TextBox numberBox, Action<int> navigate)
+    protected StackPanel CreateRecordNumberBar(
+        TextBox numberBox,
+        Action<int> navigate,
+        Func<string, Task<bool>> fetchByNumber,
+        Func<string> currentNumber)
     {
         ArgumentNullException.ThrowIfNull(numberBox);
         ArgumentNullException.ThrowIfNull(navigate);
@@ -774,10 +869,9 @@ public abstract class BaseWin : Window
         numberBox.MinWidth = 80;
         numberBox.SetResourceReference(HeightProperty, "FieldHeight");
         numberBox.Margin = new Thickness(0);
-        numberBox.IsReadOnly = true;
-        numberBox.Focusable = false;
         numberBox.TextAlignment = TextAlignment.Center;
         ApplyFieldStyle(numberBox);
+        AttachSerialSearch(numberBox, fetchByNumber, currentNumber);
 
         var bar = new StackPanel
         {

@@ -103,7 +103,7 @@
 
                 <TextBox x:Name="TxtSerial" Width="{StaticResource FieldWidthShort}"
                          FontSize="{DynamicResource FontSize16}" FontWeight="SemiBold" TextAlignment="Center"
-                         VerticalContentAlignment="Center" IsReadOnly="True"
+                         VerticalContentAlignment="Center"
                          Background="{DynamicResource BackgroundBrush}" loc:LocProps.ToolTipKey="AccCard.SerialToolTip"/>
 
                 <Button x:Name="BtnNextTen" Tag="RecordNavigation.NextTen" Content="≫" Click="NextTen_Click"

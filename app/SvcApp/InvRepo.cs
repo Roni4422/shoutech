@@ -2817,6 +2817,57 @@ public static class InvRepo
         return value is null or DBNull ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Serial-search lookup for the invoice window: exact document
+    /// number first, then the numeric suffix (typing 5 finds SAL-5),
+    /// then the internal document id. Draft and posted documents of
+    /// the same kind are fetchable; deleted documents are not.
+    /// </summary>
+    public static long? FindDocumentIdByNumber(string typed, InvDocKind kind)
+    {
+        if (string.IsNullOrWhiteSpace(typed)) return null;
+        DocSchema.Ensure();
+        var table = kind.IsSales() ? "sales_documents" : "purchase_documents";
+        var connectionString = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(connectionString)) return null;
+        var needle = typed.Trim();
+        var suffixPattern = "%-" + needle
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+        long.TryParse(needle, NumberStyles.Integer,
+            CultureInfo.InvariantCulture, out var numericId);
+
+        using var connection = Open(connectionString);
+        var guidKey = ResolveCompanyGuidOrNull(connection, null)?.ToString("D") ?? Company;
+        using var command = connection.CreateCommand();
+        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+        command.CommandText = $"""
+            SELECT doc_id
+            FROM {table}
+            WHERE (company_id = $company OR company_id = $guid)
+              AND doc_kind = $kind AND {notDeleted}
+              AND (doc_no = $docNo OR doc_no LIKE $suffix ESCAPE '\'
+                   OR ($numericId > 0 AND doc_id = $numericId))
+            ORDER BY CASE
+                WHEN doc_no = $docNo THEN 0
+                WHEN doc_no LIKE $suffix ESCAPE '\' THEN 1
+                ELSE 2
+            END, doc_id DESC
+            LIMIT 1
+            """;
+        Add(command, "$company", Company);
+        Add(command, "$guid", guidKey);
+        Add(command, "$kind", new InvDoc { Kind = kind }.KindCode);
+        Add(command, "$docNo", needle);
+        Add(command, "$suffix", suffixPattern);
+        Add(command, "$numericId", numericId);
+        var value = command.ExecuteScalar();
+        return value is null or DBNull
+            ? null
+            : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+    }
+
     public static InvDoc? LoadByNumber(string docNo, InvDocKind kind)
     {
         if (string.IsNullOrWhiteSpace(docNo)) return null;

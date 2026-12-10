@@ -109,6 +109,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
     private string? _cancelReason;
     private Guid _companyId;
     private bool _loading;
+    private string _storedDocNo = string.Empty;
+    private string _editSnapshot = string.Empty;
 
     public OrdWin(OrdKind kind = OrdKind.Sales)
     {
@@ -121,6 +123,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
+        AttachSerialSearch(_txtDocNo, FetchTypedOrderNumberAsync, CurrentSerialNumber);
         ApplyLocalizedText();
         Loaded += OnLoaded;
     }
@@ -257,8 +260,12 @@ public sealed class OrdWin : BaseWin, IWindowMode
             window.ShowDialog();
         };
 
-        _btnNew.Click += async (_, _) => await ResetOrderAsync();
-        _btnLoad.Click += async (_, _) => await LoadByNumberAsync();
+        _btnNew.Click += async (_, _) =>
+        {
+            if (ConfirmDiscardEdits()) await ResetOrderAsync();
+        };
+        _btnLoad.Click += async (_, _) => await FetchTypedOrderNumberAsync(
+            LangDirSv.WesternDigits(_txtDocNo.Text.Trim()));
         _btnSave.Click += async (_, _) => await SaveAsync();
         _btnPost.Click += async (_, _) => await PostAsync();
         _btnConvert.Click += async (_, _) => await ConvertAsync();
@@ -609,6 +616,71 @@ public sealed class OrdWin : BaseWin, IWindowMode
         }
     }
 
+    private string CurrentSerialNumber() => LangDirSv.WesternDigits(_storedDocNo);
+
+    private string CaptureEditState()
+        => string.Join("\u001f",
+            _txtPartyCode.Text, _txtPartyName.Text, _txtWhs.Text, _txtNotes.Text,
+            _txtCurrency.Text, _txtRate.Text, _txtPaymentTerms.Text, _txtIncoterm.Text,
+            string.Join("\u001e", _lines.Select(line =>
+                $"{line.ItemCode}|{line.Description}|{line.Unit}|{line.Qty}|{line.UnitPrice}|{line.DiscountPct}|{line.TaxRate}")));
+
+    private bool ConfirmDiscardEdits()
+        => string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
+           || DlgSvc.ConfirmDestructive(
+               this, T("RecordNavigation.DiscardChanges"),
+               T("RecordNavigation.Title"), "Common.Discard", "Discard");
+
+    private IEnumerable<string> TypedNumberCandidates(string typed)
+    {
+        yield return typed;
+        if (long.TryParse(typed, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out var number))
+        {
+            var prefix = IsRfq ? "RFQ" : _kind == OrdKind.Sales ? "SO" : "PO";
+            yield return $"{prefix}-{number.ToString(CultureInfo.InvariantCulture)}";
+            yield return $"{prefix}-{number.ToString("D4", CultureInfo.InvariantCulture)}";
+        }
+    }
+
+    private async Task<bool> FetchTypedOrderNumberAsync(string typed)
+    {
+        if (AppHost.Orders is null || _companyId == Guid.Empty)
+        {
+            ShowWarningMessage(T("OrderDoc.ServiceUnavailable"));
+            return false;
+        }
+        try
+        {
+            foreach (var candidate in TypedNumberCandidates(typed).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var doc = await AppHost.Orders.FindByNumberAsync(Side, _companyId, DocKindCode, candidate);
+                if (doc is null) continue;
+                if (_docId == doc.DocId)
+                {
+                    _txtDocNo.Text = CurrentSerialNumber();
+                    return true;
+                }
+                if (!ConfirmDiscardEdits()) return false;
+                ApplySnapshot(doc);
+                if (doc.Status == CommercialDocumentStatus.Posted)
+                    await RefreshProgressAsync(doc.DocId);
+                return _docId == doc.DocId;
+            }
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                new InvalidOperationException($"No order record carries number {typed}."),
+                "OrdWin.FetchTypedOrderNumber");
+            ShowWarningMessage(T("RecordNavigation.NotFound"));
+            return false;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "OrdWin.FetchTypedOrderNumber");
+            ShowWarningMessage(ex.Message);
+            return false;
+        }
+    }
+
     private async Task ResetOrderAsync()
     {
         _loading = true;
@@ -618,9 +690,11 @@ public sealed class OrdWin : BaseWin, IWindowMode
             _partyId = null;
             _taxProgramCode = TaxSvc.GetDefaultProgramCode();
             _status = CommercialDocumentStatus.Draft;
-            _txtDocNo.Text = AppHost.Orders is not null && _companyId != Guid.Empty
-                ? await AppHost.Orders.NextDocNoAsync(Side, _companyId, DocKindCode)
-                : (IsRfq ? "RFQ-" : _kind == OrdKind.Sales ? "SO-" : "PO-") + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
+            _storedDocNo = LangDirSv.WesternDigits(
+                AppHost.Orders is not null && _companyId != Guid.Empty
+                    ? await AppHost.Orders.NextDocNoAsync(Side, _companyId, DocKindCode)
+                    : (IsRfq ? "RFQ-" : _kind == OrdKind.Sales ? "SO-" : "PO-") + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
+            _txtDocNo.Text = _storedDocNo;
             _dtDate.SelectedDate = DateTime.Today;
             _dtDeliveryDate.SelectedDate = DateTime.Today.AddDays(7);
             _txtPartyCode.Text = string.Empty;
@@ -640,35 +714,12 @@ public sealed class OrdWin : BaseWin, IWindowMode
         }
         UpdateEditState();
         RefreshTotals();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
     }
 
     private async Task LoadByNumberAsync()
-    {
-        if (AppHost.Orders is null || _companyId == Guid.Empty)
-        {
-            ShowWarningMessage(T("OrderDoc.ServiceUnavailable"));
-            return;
-        }
-        var docNo = _txtDocNo.Text.Trim();
-        if (string.IsNullOrWhiteSpace(docNo)) return;
-        try
-        {
-            var doc = await AppHost.Orders.FindByNumberAsync(Side, _companyId, DocKindCode, docNo);
-            if (doc is null)
-            {
-                ShowWarningMessage(T("OrderDoc.NotFound"));
-                return;
-            }
-            ApplySnapshot(doc);
-            if (doc.Status == CommercialDocumentStatus.Posted)
-                await RefreshProgressAsync(doc.DocId);
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OrdWin");
-            ShowWarningMessage(ex.Message);
-        }
-    }
+        => await FetchTypedOrderNumberAsync(LangDirSv.WesternDigits(_txtDocNo.Text.Trim()));
 
     /// <summary>Loads an order by database id (used by search/tracking windows).</summary>
     public async Task LoadOrderAsync(long docId)
@@ -694,7 +745,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
             _status = doc.Status;
             _approvalState = doc.ApprovalState;
             _cancelReason = doc.CancelReason;
-            _txtDocNo.Text = doc.DocNo;
+            _storedDocNo = LangDirSv.WesternDigits(doc.DocNo);
+            _txtDocNo.Text = _storedDocNo;
             _dtDate.SelectedDate = doc.DocDate.ToDateTime(TimeOnly.MinValue);
             _dtDeliveryDate.SelectedDate = (IsRfq ? doc.ValidTill : doc.DeliveryDate)?.ToDateTime(TimeOnly.MinValue);
             _txtPartyCode.Text = doc.PartyCode ?? string.Empty;
@@ -731,6 +783,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
         }
         UpdateEditState();
         RefreshTotals();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
     }
 
     private async Task RefreshProgressAsync(long docId)
@@ -912,7 +966,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         return new CommercialDocumentDraft(
             _companyId,
             DocKindCode,
-            _txtDocNo.Text.Trim(),
+            _storedDocNo,
             DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today),
             _partyId,
             string.IsNullOrWhiteSpace(_txtPartyName.Text) ? null : _txtPartyName.Text.Trim(),
@@ -1950,7 +2004,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         var paginator = new SimplePaginator(page, new Size(793, 1122));
         var dlg = new PrintDialog();
         if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_txtDocNo.Text) ? Title : _txtDocNo.Text.Trim());
+            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_storedDocNo) ? Title : _storedDocNo);
     }
 
     private Border BuildPrintPage()
@@ -1968,7 +2022,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             FontSize = 20,
             FontWeight = FontWeights.Bold
         });
-        panel.Children.Add(new TextBlock { Text = $"{T("OrderDoc.OrderNo")}: {_txtDocNo.Text}    {T("OrderDoc.Date")}: {_dtDate.SelectedDate:yyyy-MM-dd}    {T(IsRfq ? "OrderDoc.ValidTill" : "OrderDoc.DeliveryDate")}: {_dtDeliveryDate.SelectedDate:yyyy-MM-dd}", Margin = new Thickness(0, 8, 0, 2) });
+        panel.Children.Add(new TextBlock { Text = $"{T("OrderDoc.OrderNo")}: {_storedDocNo}    {T("OrderDoc.Date")}: {_dtDate.SelectedDate:yyyy-MM-dd}    {T(IsRfq ? "OrderDoc.ValidTill" : "OrderDoc.DeliveryDate")}: {_dtDeliveryDate.SelectedDate:yyyy-MM-dd}", Margin = new Thickness(0, 8, 0, 2) });
         panel.Children.Add(new TextBlock { Text = $"{T("OrderDoc.Partner")}: {_txtPartyCode.Text} - {_txtPartyName.Text}", Margin = new Thickness(0, 2, 0, 12) });
 
         var table = new Grid();

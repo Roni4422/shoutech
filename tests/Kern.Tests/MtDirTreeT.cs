@@ -105,4 +105,132 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("_attrs.Clear();", code);
         Assert.Contains("TxtGtin.Clear();", code);
     }
+
+    [Theory]
+    [InlineData(25, 25, int.MinValue, 0)]
+    [InlineData(25, 25, -1, 24)]
+    [InlineData(25, 25, -10, 15)]
+    [InlineData(25, 25, int.MaxValue, 24)]
+    [InlineData(0, 25, 1, 1)]
+    [InlineData(0, 25, 10, 10)]
+    [InlineData(24, 25, 1, 24)]
+    [InlineData(24, 25, 10, 24)]
+    [InlineData(0, 0, 1, -1)]
+    public void MaterialCardNavigationTarget_ClampsAndLeavesNewCard(
+        int current, int count, int offset, int expected)
+    {
+        Assert.Equal(expected, MatCard.ResolveNavigationTarget(current, count, offset));
+    }
+
+    [Fact]
+    public void MaterialCardArrowsRefreshAfterCacheLoadAndNumberStaysInSync()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
+
+        Assert.Contains("_index = _cache.Count;", code);
+        Assert.Contains("SetEditMode(true);\n            UpdateNav();", code);
+        Assert.Contains("BtnNavPrev.IsEnabled = canPrevious;", code);
+        Assert.Contains("BtnNavNext.IsEnabled = canNext;", code);
+        Assert.Contains("AttachSerialSearch(", code);
+        Assert.Contains("TxtItemNo.Text = CurrentSerialNumber();", code);
+        Assert.Contains("MatRepo.GetNextMaterialIdPreview()", code);
+        Assert.Contains("NavigateToIndex(idx)", code);
+        Assert.Contains("FetchTypedMaterialNumber(string typed)", code);
+        Assert.Contains("m.Id = _currentId;", code);
+        Assert.Contains("RefreshNavigationCache();", code);
+        Assert.Contains("x.Id == number", code);
+        Assert.Contains("_editSnapshot", code);
+    }
+
+    [Fact]
+    public void SerialNextNumber_IsLastSavedPlusOne()
+    {
+        Assert.Equal(1, BaseWin.ResolveNextSerialNumber(Array.Empty<long>()));
+        Assert.Equal(26, BaseWin.ResolveNextSerialNumber(new long[] { 3, 25, 9 }));
+        Assert.Equal(long.MaxValue, BaseWin.ResolveNextSerialNumber(new[] { long.MaxValue }));
+    }
+
+    [Theory]
+    [InlineData(25, 25, int.MinValue, 0)]
+    [InlineData(25, 25, -1, 24)]
+    [InlineData(25, 25, -10, 15)]
+    [InlineData(25, 25, 1, 25)]
+    [InlineData(25, 25, int.MaxValue, 24)]
+    [InlineData(0, 0, -1, -1)]
+    public void SerialNavigation_FromNewLastPlusOneFetchesExisting(
+        int current, int count, int offset, int expected)
+    {
+        Assert.Equal(expected, BaseWin.ResolveSerialNavigationTarget(current, count, offset));
+    }
+
+    [Fact]
+    public void SerialFieldsEverywhereAreSearchOnlyAndOpeningIsNew()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("LangDirSv.WesternDigits(numberBox.Text", baseWin);
+        Assert.Contains("numberBox.IsReadOnly = false;", baseWin);
+        Assert.Contains("numberBox.Text = LangDirSv.WesternDigits(currentNumber());", baseWin);
+        Assert.Contains("AttachSerialSearch(numberBox, fetchByNumber, currentNumber);", baseWin);
+
+        var serialWindows = new[]
+        {
+            "MatCard.xaml.cs", "AccCard.xaml.cs", "CatWin.xaml.cs",
+            "WhsWin.xaml.cs", "InvoiceWin.cs", "OrdWin.cs",
+            "MfgWin.cs", "PurRqW.cs", "ChqWin.cs"
+        };
+        foreach (var file in serialWindows)
+            Assert.Contains("AttachSerialSearch(", Read("app", "Views", file));
+        foreach (var file in new[] { "CshWin.cs", "JrnWin.cs" })
+            Assert.Contains("CreateRecordNumberBar(", Read("app", "Views", file));
+
+        // Typed search text is never the stored identity.
+        Assert.DoesNotContain("DocNo = _txtDocNo.Text", Read("app", "Views", "InvoiceWin.cs"));
+        Assert.DoesNotContain("DocNo = _txtDocNo.Text", Read("app", "Views", "OrdWin.cs"));
+        Assert.DoesNotContain("BatchDocNo = string.IsNullOrWhiteSpace(_txtDocNo.Text)", Read("app", "Views", "ChqWin.cs"));
+        Assert.DoesNotContain("PurchaseRequisition,_number.Text", Read("app", "Views", "PurRqW.cs"));
+        Assert.Contains("_doc.DocNo = _doc.DocId > 0 ? _doc.DocNo : string.Empty;", Read("app", "Views", "InvoiceWin.cs"));
+        Assert.Contains("BatchDocNo = string.IsNullOrWhiteSpace(_storedDocNo)", Read("app", "Views", "ChqWin.cs"));
+
+        foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+        {
+            var json = Read("app", "Resources", "Lang", lang + ".json");
+            var section = json.Substring(json.IndexOf("\"RecordNavigation\"", StringComparison.Ordinal));
+            Assert.Contains("\"NotFound\"", section[..Math.Min(500, section.Length)]);
+        }
+    }
+
+    [Fact]
+    public void MaterialsDirectoryIsTreeOnlyAndCategoryCardIsSeparate()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+
+        var xaml = Read("app", "Views", "MtDrW.xaml");
+        var code = Read("app", "Views", "MtDrW.xaml.cs");
+        Assert.Contains("TvItems", xaml);
+        Assert.Contains("TxtSearch", xaml);
+        Assert.DoesNotContain("CategoryPanel", xaml);
+        Assert.DoesNotContain("TxtCatCardNo", xaml);
+        Assert.DoesNotContain("MaterialPanel", xaml);
+        Assert.DoesNotContain("OneWindow", code);
+        Assert.Contains("new CatWin", code);
+        Assert.Contains("window.OpenCategory(item.Id, beginEdit);", code);
+        Assert.Contains("window.SetNewParentCode(ParentCodeForNewCategory());", code);
+        Assert.Contains("OpenMaterialCard(item);", code);
+        Assert.Contains("MatDirWin.CreateDirectory()", Read("app", "Views", "MWin.xaml.cs"));
+        Assert.Contains("public bool OpenCategory(long categoryId", Read("app", "Views", "CatWin.xaml.cs"));
+    }
 }

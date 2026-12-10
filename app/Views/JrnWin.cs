@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -78,6 +79,8 @@ public sealed class JrnWin : BaseWin
     private readonly Button _btnColumns = new();
     private readonly ObservableCollection<JrnLineVm> _lines = new();
     private Guid? _currentJournalId;
+    private string _storedDocNo = string.Empty;
+    private string _editSnapshot = string.Empty;
     private bool _journalPosted;
     private bool _journalReversed;
 
@@ -138,8 +141,12 @@ public sealed class JrnWin : BaseWin
                         stored.Value.ToString("0.####", CultureInfo.CurrentCulture)), T("Common.Warning")))
                 _txtRate.Text = stored.Value.ToString("0.########", CultureInfo.CurrentCulture);
         };
-        _btnNew.Click += (_, _) => ResetVoucher();
-        _btnLoad.Click += async (_, _) => await LoadVoucherAsync();
+        _btnNew.Click += (_, _) =>
+        {
+            if (ConfirmDiscardEdits()) ResetVoucher();
+        };
+        _btnLoad.Click += async (_, _) => await FetchTypedJournalNumberAsync(
+            LangDirSv.WesternDigits(_txtDocNo.Text.Trim()));
         _btnSave.Click += async (_, _) => await SaveVoucherAsync();
         _btnPost.Click += async (_, _) => await PostVoucherAsync();
         _btnReverse.Click += async (_, _) => await ReverseVoucherAsync();
@@ -232,7 +239,11 @@ public sealed class JrnWin : BaseWin
         AddFormField(headerForm, 1, 1, "Vouchers.CostCenter", _txtCc);
         AddFormField(headerForm, 1, 2, "Vouchers.Memo", _txtMemo, spanPairs: 2);
 
-        var recordBar = CreateRecordNumberBar(_txtDocNo, offset => { _ = NavigateJournalsAsync(offset); });
+        var recordBar = CreateRecordNumberBar(
+            _txtDocNo,
+            offset => { _ = NavigateJournalsAsync(offset); },
+            FetchTypedJournalNumberAsync,
+            CurrentSerialNumber);
         Grid.SetRow(recordBar, 0);
         body.Children.Add(recordBar);
         Grid.SetRow(headerForm, 1);
@@ -314,6 +325,47 @@ public sealed class JrnWin : BaseWin
             _lines[i].LineNo = i + 1;
     }
 
+    private string CurrentSerialNumber() => LangDirSv.WesternDigits(_storedDocNo);
+
+    private string CaptureEditState()
+        => string.Join("\u001f",
+            _txtRefNo.Text, _txtCc.Text, _txtMemo.Text,
+            string.Join("\u001e", _lines.Select(line =>
+                $"{line.AccountCode}|{line.Debit}|{line.Credit}|{line.CostCenter}|{line.Memo}")));
+
+    private bool ConfirmDiscardEdits()
+        => string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
+           || DlgSvc.ConfirmDestructive(
+               this, T("RecordNavigation.DiscardChanges"),
+               T("RecordNavigation.Title"), "Common.Discard", "Discard");
+
+    private static IEnumerable<string> TypedNumberCandidates(string typed)
+    {
+        yield return typed;
+        if (long.TryParse(typed, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out var number))
+        {
+            yield return $"JV-{number.ToString(CultureInfo.InvariantCulture)}";
+            yield return $"JV-{number.ToString("D4", CultureInfo.InvariantCulture)}";
+        }
+    }
+
+    private async Task<bool> FetchTypedJournalNumberAsync(string typed)
+    {
+        foreach (var candidate in TypedNumberCandidates(typed).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (await LoadVoucherAsync(candidate, showSuccess: false,
+                    suppressNotFound: true, confirmDiscard: true))
+                return true;
+        }
+        AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+            new InvalidOperationException($"No journal record carries number {typed}."),
+            "JrnWin.FetchTypedJournalNumber");
+        MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
+            MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
     /// <summary>The next sequential manual journal voucher number (JV),
     /// independent of the central GL journal sequence. A failure is reported through the
     /// error catalog and leaves the field empty rather than falling
@@ -336,7 +388,8 @@ public sealed class JrnWin : BaseWin
 
     private void ResetVoucher()
     {
-        _txtDocNo.Text = AllocateVoucherNumber();
+        _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
+        _txtDocNo.Text = _storedDocNo;
         _currentJournalId = null;
         _btnDelete.IsEnabled = false;
         _loadedDraft = false;
@@ -355,6 +408,8 @@ public sealed class JrnWin : BaseWin
         _btnReverse.IsEnabled = false;
         SetVoucherReadOnly(false);
         RefreshBalances();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
     }
 
     private void RefreshBalances()
@@ -411,9 +466,6 @@ public sealed class JrnWin : BaseWin
     {
         try
         {
-            if (_loadedDraft && !DlgSvc.ConfirmDestructive(this, T("RecordNavigation.DiscardChanges"), T("RecordNavigation.Title"), "Common.Discard", "Discard"))
-                return;
-
             var companyCode = AppState.CurrentCompanyCode ?? string.Empty;
             if (string.IsNullOrWhiteSpace(companyCode) ||
                 _store is not { } store ||
@@ -422,25 +474,36 @@ public sealed class JrnWin : BaseWin
 
             var companyId = await store.ResolveCompanyIdAsync(companyCode);
             var target = await journal.FindAdjacentDocumentNumberAsync(
-                companyId, _txtDocNo.Text, "JV", offset);
-            if (string.IsNullOrWhiteSpace(target)) return;
-            _txtDocNo.Text = target;
-            await LoadVoucherAsync(showSuccess: false);
+                companyId, _storedDocNo, "JV", offset);
+            if (string.IsNullOrWhiteSpace(target)
+                || string.Equals(target, _storedDocNo, StringComparison.OrdinalIgnoreCase))
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return;
+            }
+            await LoadVoucherAsync(target, showSuccess: false,
+                suppressNotFound: false, confirmDiscard: true);
         }
         catch (Exception ex)
         {
+            _txtDocNo.Text = CurrentSerialNumber();
             ReportPersistenceFailure("Navigate", ex);
         }
     }
 
-    private async Task LoadVoucherAsync(bool showSuccess = true)
+    private async Task<bool> LoadVoucherAsync(
+        string documentNumber,
+        bool showSuccess = true,
+        bool suppressNotFound = false,
+        bool confirmDiscard = false)
     {
-        var documentNumber = _txtDocNo.Text.Trim();
+        documentNumber = LangDirSv.WesternDigits(documentNumber.Trim());
         if (string.IsNullOrWhiteSpace(documentNumber))
         {
-            MessageBox.Show(this, T("Vouchers.EntryNumberRequired"), T("Common.Warning"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            if (!suppressNotFound)
+                MessageBox.Show(this, T("Vouchers.EntryNumberRequired"), T("Common.Warning"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
         }
 
         try
@@ -456,12 +519,23 @@ public sealed class JrnWin : BaseWin
             var companyId = await store.ResolveCompanyIdAsync(companyCode);
             var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today));
             if (snapshot is null)
+            {
+                if (suppressNotFound) return false;
                 throw new InvalidOperationException($"Journal entry '{documentNumber}' was not found in the active company.");
+            }
+            if (_currentJournalId == snapshot.Id)
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return true;
+            }
+            if (confirmDiscard && !ConfirmDiscardEdits())
+                return false;
 
             _currentJournalId = snapshot.Id;
+            _storedDocNo = LangDirSv.WesternDigits(snapshot.DocumentNumber ?? documentNumber);
             _journalPosted = snapshot.Status != ShouTech.Domain.Entities.JournalEntryStatus.Draft;
             _journalReversed = snapshot.Status == ShouTech.Domain.Entities.JournalEntryStatus.Reversed;
-            _txtDocNo.Text = snapshot.DocumentNumber ?? string.Empty;
+            _txtDocNo.Text = _storedDocNo;
             _dtDate.SelectedDate = snapshot.EntryDate.ToDateTime(TimeOnly.MinValue);
             _txtRefNo.Text = snapshot.ReferenceNumber ?? string.Empty;
             _txtCur.Text = snapshot.CurrencyCode;
@@ -505,6 +579,8 @@ public sealed class JrnWin : BaseWin
             SetVoucherReadOnly(!isDraft);
             RefreshBalances();
 
+            WarnDirty = false;
+            _editSnapshot = CaptureEditState();
             if (showSuccess)
             {
                 MessageBox.Show(
@@ -514,12 +590,14 @@ public sealed class JrnWin : BaseWin
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
             }
+            return true;
         }
         catch (Exception ex)
         {
             if (ex is not ShouTech.Domain.AppError)
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "JrnWin.LoadVoucherAsync");
             ReportPersistenceFailure("LoadByDocumentNumber", ex);
+            return false;
         }
     }
 
@@ -527,9 +605,9 @@ public sealed class JrnWin : BaseWin
     {
         _grid.IsReadOnly = readOnly;
         _dtDate.IsEnabled = !readOnly;
-        // Journal numbers are centrally allocated: editable only as
-        // a Load target on a fresh window, never on a saved entry.
-        _txtDocNo.IsReadOnly = _currentJournalId.HasValue;
+        // Journal number is search only in every state: typing
+        // fetches another entry and can never modify the stored one.
+        _txtDocNo.IsReadOnly = false;
         _txtRefNo.IsReadOnly = readOnly;
         _txtCur.IsReadOnly = readOnly;
         _txtRate.IsReadOnly = readOnly;
@@ -591,7 +669,7 @@ public sealed class JrnWin : BaseWin
 
             if (_dtDate.SelectedDate is not DateTime selectedDate)
                 throw new InvalidOperationException("The entry date is required.");
-            if (string.IsNullOrWhiteSpace(_txtDocNo.Text))
+            if (string.IsNullOrWhiteSpace(_storedDocNo))
                 throw new InvalidOperationException("Entry Number Required.");
             if (string.IsNullOrWhiteSpace(_txtMemo.Text))
                 throw new InvalidOperationException("The entry description is required.");
@@ -656,6 +734,7 @@ public sealed class JrnWin : BaseWin
                     currencyCode: currency,
                     exchangeRate: rate);
                 WarnDirty = false;
+                _editSnapshot = CaptureEditState();
                 _loadedDraft = false;
                 _btnSave.IsEnabled = false;
                 _btnPost.IsEnabled = true;
@@ -680,7 +759,11 @@ public sealed class JrnWin : BaseWin
             // Show the number the allocator actually assigned.
             var saved = await journal.FindByIdAsync(companyId, id);
             if (saved is not null && !string.IsNullOrWhiteSpace(saved.DocumentNumber))
-                _txtDocNo.Text = saved.DocumentNumber;
+            {
+                _storedDocNo = LangDirSv.WesternDigits(saved.DocumentNumber);
+                _txtDocNo.Text = _storedDocNo;
+            }
+            _editSnapshot = CaptureEditState();
             _btnSave.IsEnabled = false;
             _btnPost.IsEnabled = true;
             _btnReverse.IsEnabled = false;
@@ -1101,7 +1184,7 @@ public sealed class JrnWin : BaseWin
         PrintSetSvc.ApplyDialogSettings(dlg, UsrPref.Load().PrintVoucherCopies);
         PrintSetSvc.ApplyTargetPageSetup(dlg, PrnTgts.JournalVoucher.Key);
         if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_txtDocNo.Text) ? T("Vouchers.JournalTitle") : _txtDocNo.Text.Trim());
+            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_storedDocNo) ? T("Vouchers.JournalTitle") : _storedDocNo);
     }
 
     private Border BuildPrintPage()
@@ -1139,7 +1222,7 @@ public sealed class JrnWin : BaseWin
             stack.Children.Add(row);
         }
 
-        Meta("Vouchers.VoucherNo", _txtDocNo.Text.Trim());
+        Meta("Vouchers.VoucherNo", _storedDocNo);
         Meta("Vouchers.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Meta("Vouchers.RefNo", _txtRefNo.Text.Trim());
         Meta("Vouchers.Currency", _txtCur.Text.Trim());

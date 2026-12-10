@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -18,6 +20,8 @@ public sealed class PurchaseRequisitionWin : BaseWin
     protected override string? ScheduleTintName => "Pollen";
     private Guid _companyId;
     private long? _documentId;
+    private string _storedNumber = string.Empty;
+    private string _editSnapshot = string.Empty;
     private readonly TextBox _number=new(),_department=new(),_notes=new(),_approvers=new(),_reason=new(),_supplierId=new(),_supplierName=new(),_currency=new(){Text="USD"},_rate=new(){Text="1"},_warehouse=new();
     private readonly DatePicker _date=new(){SelectedDate=DateTime.Today};
     private readonly DatePicker _requiredBy=new();
@@ -34,7 +38,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         // BaseWin clamps the opening size to the work area and the body
         // scrolls at the minimum instead of clipping.
         Title=T("PurchaseRequisition.Title");Width=1024;Height=680;MinWidth=660;MinHeight=372;
-        _lines.ItemsSource=_lineRows;_approvals.ItemsSource=_approvalRows;BuildUi();Loaded+=async(_,_)=>await InitializeAsync();
+        _lines.ItemsSource=_lineRows;_approvals.ItemsSource=_approvalRows;BuildUi();AttachSerialSearch(_number,FetchTypedNumberAsync,CurrentSerialNumber);Loaded+=async(_,_)=>await InitializeAsync();
     }
     private async Task InitializeAsync()
     {
@@ -53,7 +57,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         var toolbar=new WrapPanel{Margin=new Thickness(0,4,0,0)};
         FlowAlign.End(toolbar);
         StyleButton(_new,"PurchaseRequisition.New");StyleButton(_load,"PurchaseRequisition.Load");StyleButton(_save,"PurchaseRequisition.Save");StyleButton(_submit,"PurchaseRequisition.Submit");StyleButton(_approve,"PurchaseRequisition.Approve");StyleButton(_reject,"PurchaseRequisition.Reject");StyleButton(_convert,"PurchaseRequisition.Convert");StyleButton(_convertRfq,"PurchaseRequisition.ConvertToRfq");StyleButton(_cancelReq,"PurchaseRequisition.CancelRequisition");StyleButton(_closeReq,"PurchaseRequisition.CloseRequisition");StyleButton(_attachments,"PurchaseAttachments.Open");StyleButton(_close,"PurchaseRequisition.Close");
-        _new.Click+=async(_,_)=>await NewAsync();_load.Click+=async(_,_)=>await LoadAsync();_save.Click+=async(_,_)=>await SaveAsync();_submit.Click+=async(_,_)=>await SubmitAsync();_approve.Click+=async(_,_)=>await DecideAsync(true);_reject.Click+=async(_,_)=>await DecideAsync(false);_convert.Click+=async(_,_)=>await ConvertAsync();_convertRfq.Click+=async(_,_)=>await ConvertToRfqAsync();_cancelReq.Click+=async(_,_)=>await CancelRequisitionAsync();_closeReq.Click+=async(_,_)=>await CloseRequisitionAsync();_attachments.Click+=(_,_)=>OpenAttachments();_close.Click+=(_,_)=>Close();
+        _new.Click+=async(_,_)=>{if(ConfirmDiscardEdits())await NewAsync();};_load.Click+=async(_,_)=>await FetchTypedNumberAsync(LangDirSv.WesternDigits(_number.Text.Trim()));_save.Click+=async(_,_)=>await SaveAsync();_submit.Click+=async(_,_)=>await SubmitAsync();_approve.Click+=async(_,_)=>await DecideAsync(true);_reject.Click+=async(_,_)=>await DecideAsync(false);_convert.Click+=async(_,_)=>await ConvertAsync();_convertRfq.Click+=async(_,_)=>await ConvertToRfqAsync();_cancelReq.Click+=async(_,_)=>await CancelRequisitionAsync();_closeReq.Click+=async(_,_)=>await CloseRequisitionAsync();_attachments.Click+=(_,_)=>OpenAttachments();_close.Click+=(_,_)=>Close();
         foreach(var b in new[]{_new,_load,_save,_submit,_approve,_reject,_convert,_convertRfq,_cancelReq,_closeReq,_attachments,_close})toolbar.Children.Add(b);
         bottomBar.Children.Add(statusBar);bottomBar.Children.Add(toolbar);DockPanel.SetDock(bottomBar,Dock.Bottom);root.Children.Add(bottomBar);
         var body=new Grid();body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(2,GridUnitType.Star)});body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
@@ -134,10 +138,33 @@ public sealed class PurchaseRequisitionWin : BaseWin
         _requestType.SelectedIndex = 0;
     }
 
-    private async Task NewAsync(){_documentId=null;_attachments.IsEnabled=false;_number.Text=await AppHost.Orders!.NextDocNoAsync(CommercialDocSide.Purchase,_companyId,CommercialDocKinds.PurchaseRequisition);_date.SelectedDate=DateTime.Today;_requiredBy.SelectedDate=null;SelectRequestType(PurchaseRequisitionRequestTypes.Purchase);_department.Clear();_warehouse.Clear();_notes.Clear();_approvers.Clear();_reason.Clear();_supplierId.Clear();_supplierName.Clear();_lineRows.Clear();_lineRows.Add(new(){LineNo=1,Quantity="1",EstimatedPrice="0"});_approvalRows.Clear();_status.Text="Draft";}
-    private CommercialDocumentDraft BuildDraft(){var currency=_currency.Text.Trim().ToUpperInvariant();if(!decimal.TryParse(_rate.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var rate)||rate<=0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));var lines=_lineRows.Where(x=>!string.IsNullOrWhiteSpace(x.Description)).Select((x,i)=>new CommercialLineDraft(ParseLong(x.MaterialId),x.MaterialCode,x.Description,x.Unit,ParseDecimal(x.Quantity),ParseDecimal(x.EstimatedPrice),0,0,ParseLong(_warehouse.Text),i+1)).ToArray();if(lines.Length==0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));DateOnly? requiredBy=_requiredBy.SelectedDate is { } day?DateOnly.FromDateTime(day):null;var department=string.IsNullOrWhiteSpace(_department.Text)?null:_department.Text.Trim();return new(_companyId,CommercialDocKinds.PurchaseRequisition,_number.Text.Trim(),DateOnly.FromDateTime(_date.SelectedDate??DateTime.Today),null,null,ParseLong(_warehouse.Text),currency,rate,_notes.Text,lines,DeliveryDate:requiredBy,RequiredByDate:requiredBy,RequestType:SelectedRequestType(),Department:department);}
-    private async Task SaveAsync(){if(!AppHost.Permissions.Has("PUR.REQ.EDIT")){MessageBox.Show(this,T("PurchaseRequisition.PermissionDenied"),Title);return;}try{var draft=BuildDraft();if(_documentId is null){_documentId=await AppHost.PurchaseRequisitions!.CreateDraftAsync(draft,CurrentUserId);var saved=await AppHost.Orders!.FindByIdAsync(CommercialDocSide.Purchase,_documentId.Value);if(saved is not null)_number.Text=saved.DocNo;}else await AppHost.PurchaseRequisitions!.UpdateDraftAsync(_companyId,_documentId.Value,draft,CurrentUserId);_status.Text=T("PurchaseRequisition.Saved");_attachments.IsEnabled=_documentId is not null;}catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}}
-    private async Task LoadAsync(){try{var doc=await AppHost.Orders!.FindByNumberAsync(CommercialDocSide.Purchase,_companyId,CommercialDocKinds.PurchaseRequisition,_number.Text.Trim());if(doc is null)throw new InvalidOperationException(T("PurchaseRequisition.NoDocument"));_documentId=doc.DocId;_attachments.IsEnabled=true;_number.Text=doc.DocNo;_date.SelectedDate=doc.DocDate.ToDateTime(TimeOnly.MinValue);_notes.Text=doc.Notes??"";_department.Text=doc.Department??"";_warehouse.Text=doc.WarehouseId?.ToString(CultureInfo.InvariantCulture)??"";_requiredBy.SelectedDate=doc.RequiredByDate?.ToDateTime(TimeOnly.MinValue);SelectRequestType(doc.RequestType);_currency.Text=doc.CurrencyCode;_rate.Text=doc.ExchangeRate.ToString(CultureInfo.InvariantCulture);_lineRows.Clear();foreach(var x in doc.Lines)_lineRows.Add(new(){LineNo=x.LineNo,MaterialId=x.MaterialId?.ToString(CultureInfo.InvariantCulture)??"",MaterialCode=x.MaterialCode??"",Description=x.Description,Unit=x.Unit??"",Quantity=x.Qty.ToString(CultureInfo.InvariantCulture),EstimatedPrice=x.UnitPrice.ToString(CultureInfo.InvariantCulture)});await RefreshWorkflowAsync();}catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}}
+
+    private string CurrentSerialNumber()=>LangDirSv.WesternDigits(_storedNumber);
+    private string CaptureEditState()=>string.Join("\u001f",_department.Text,_warehouse.Text,_notes.Text,_approvers.Text,_reason.Text,_supplierId.Text,_supplierName.Text,_currency.Text,_rate.Text,string.Join("\u001e",_lineRows.Select(x=>$"{x.MaterialId}|{x.MaterialCode}|{x.Description}|{x.Unit}|{x.Quantity}|{x.EstimatedPrice}")));
+    private bool ConfirmDiscardEdits()=>string.Equals(_editSnapshot,CaptureEditState(),StringComparison.Ordinal)||DlgSvc.ConfirmDestructive(this,T("RecordNavigation.DiscardChanges"),T("RecordNavigation.Title"),"Common.Discard","Discard");
+    private static IEnumerable<string> TypedNumberCandidates(string typed){yield return typed;if(long.TryParse(typed,NumberStyles.Integer,CultureInfo.InvariantCulture,out var number)){yield return $"PRQ-{number.ToString(CultureInfo.InvariantCulture)}";yield return $"PRQ-{number.ToString("D4",CultureInfo.InvariantCulture)}";}}
+    private async Task<bool> FetchTypedNumberAsync(string typed)
+    {
+        try
+        {
+            foreach(var candidate in TypedNumberCandidates(typed).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var doc=await AppHost.Orders!.FindByNumberAsync(CommercialDocSide.Purchase,_companyId,CommercialDocKinds.PurchaseRequisition,candidate);
+                if(doc is null)continue;
+                if(_documentId==doc.DocId){_number.Text=CurrentSerialNumber();return true;}
+                if(!ConfirmDiscardEdits())return false;
+                ApplyLoadedDocument(doc);await RefreshWorkflowAsync();return _documentId==doc.DocId;
+            }
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed,new InvalidOperationException($"No purchase requisition carries number {typed}."),"PurchaseRequisitionWin.FetchTypedNumber");
+            MessageBox.Show(this,T("RecordNavigation.NotFound"),T("RecordNavigation.Title"),MessageBoxButton.OK,MessageBoxImage.Warning);return false;
+        }
+        catch(Exception ex){AppHost.Errors.Report(ErrorCodes.NavigationFailed,ex,"PurchaseRequisitionWin.FetchTypedNumber");ReportWindowError(ex,MessageBoxImage.Warning);return false;}
+    }
+    private void ApplyLoadedDocument(CommercialDocumentSnapshot doc){_documentId=doc.DocId;_attachments.IsEnabled=true;_storedNumber=LangDirSv.WesternDigits(doc.DocNo);_number.Text=_storedNumber;_date.SelectedDate=doc.DocDate.ToDateTime(TimeOnly.MinValue);_notes.Text=doc.Notes??"";_department.Text=doc.Department??"";_warehouse.Text=doc.WarehouseId?.ToString(CultureInfo.InvariantCulture)??"";_requiredBy.SelectedDate=doc.RequiredByDate?.ToDateTime(TimeOnly.MinValue);SelectRequestType(doc.RequestType);_currency.Text=doc.CurrencyCode;_rate.Text=doc.ExchangeRate.ToString(CultureInfo.InvariantCulture);_lineRows.Clear();foreach(var x in doc.Lines)_lineRows.Add(new(){LineNo=x.LineNo,MaterialId=x.MaterialId?.ToString(CultureInfo.InvariantCulture)??"",MaterialCode=x.MaterialCode??"",Description=x.Description,Unit=x.Unit??"",Quantity=x.Qty.ToString(CultureInfo.InvariantCulture),EstimatedPrice=x.UnitPrice.ToString(CultureInfo.InvariantCulture)});WarnDirty=false;_editSnapshot=CaptureEditState();}
+    private async Task NewAsync(){_documentId=null;_attachments.IsEnabled=false;_storedNumber=LangDirSv.WesternDigits(await AppHost.Orders!.NextDocNoAsync(CommercialDocSide.Purchase,_companyId,CommercialDocKinds.PurchaseRequisition));_number.Text=_storedNumber;_date.SelectedDate=DateTime.Today;_requiredBy.SelectedDate=null;SelectRequestType(PurchaseRequisitionRequestTypes.Purchase);_department.Clear();_warehouse.Clear();_notes.Clear();_approvers.Clear();_reason.Clear();_supplierId.Clear();_supplierName.Clear();_lineRows.Clear();_lineRows.Add(new(){LineNo=1,Quantity="1",EstimatedPrice="0"});_approvalRows.Clear();_status.Text="Draft";WarnDirty=false;_editSnapshot=CaptureEditState();}
+    private CommercialDocumentDraft BuildDraft(){var currency=_currency.Text.Trim().ToUpperInvariant();if(!decimal.TryParse(_rate.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var rate)||rate<=0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));var lines=_lineRows.Where(x=>!string.IsNullOrWhiteSpace(x.Description)).Select((x,i)=>new CommercialLineDraft(ParseLong(x.MaterialId),x.MaterialCode,x.Description,x.Unit,ParseDecimal(x.Quantity),ParseDecimal(x.EstimatedPrice),0,0,ParseLong(_warehouse.Text),i+1)).ToArray();if(lines.Length==0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));DateOnly? requiredBy=_requiredBy.SelectedDate is { } day?DateOnly.FromDateTime(day):null;var department=string.IsNullOrWhiteSpace(_department.Text)?null:_department.Text.Trim();return new(_companyId,CommercialDocKinds.PurchaseRequisition,_storedNumber,DateOnly.FromDateTime(_date.SelectedDate??DateTime.Today),null,null,ParseLong(_warehouse.Text),currency,rate,_notes.Text,lines,DeliveryDate:requiredBy,RequiredByDate:requiredBy,RequestType:SelectedRequestType(),Department:department);}
+    private async Task SaveAsync(){if(!AppHost.Permissions.Has("PUR.REQ.EDIT")){MessageBox.Show(this,T("PurchaseRequisition.PermissionDenied"),Title);return;}try{var draft=BuildDraft();if(_documentId is null){_documentId=await AppHost.PurchaseRequisitions!.CreateDraftAsync(draft,CurrentUserId);var saved=await AppHost.Orders!.FindByIdAsync(CommercialDocSide.Purchase,_documentId.Value);if(saved is not null){_storedNumber=LangDirSv.WesternDigits(saved.DocNo);_number.Text=_storedNumber;}}else await AppHost.PurchaseRequisitions!.UpdateDraftAsync(_companyId,_documentId.Value,draft,CurrentUserId);_status.Text=T("PurchaseRequisition.Saved");_attachments.IsEnabled=_documentId is not null;WarnDirty=false;_editSnapshot=CaptureEditState();}catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}}
+    private async Task LoadAsync()=>await FetchTypedNumberAsync(LangDirSv.WesternDigits(_number.Text.Trim()));
     private void OpenAttachments()
     {
         if (_documentId is not long documentId || _companyId == Guid.Empty)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -51,6 +52,7 @@ namespace ShouTech.App.Views
         private bool _editing;
         private bool _dirty;
         private bool _suppressDirty;
+        private string _nextAutoCode = string.Empty;
 
         // -----------------------------------------------------------------
         // BaseWin overrides
@@ -137,6 +139,10 @@ namespace ShouTech.App.Views
             {
                 InitializeComponent();
                 VisuId.ApplyWindow(this);
+                AttachSerialSearch(
+                    TxtAutoCode,
+                    typed => Task.FromResult(FetchTypedWarehouseNumber(typed)),
+                    CurrentSerialNumber);
 
                 Loaded += (_, _) =>
                 {
@@ -556,7 +562,8 @@ namespace ShouTech.App.Views
                 _current = null;
                 _index = -1;
 
-                SafeSet(TxtAutoCode, FormatWestern(MatRepo.NextWarehouseCode()));
+                _nextAutoCode = FormatWestern(MatRepo.NextWarehouseCode());
+                SafeSet(TxtAutoCode, _nextAutoCode);
                 SafeSet(TxtCardNo, SuggestNextCardNo());
                 SafeSet(TxtName, "");
                 SafeSet(TxtNameEn, "");
@@ -590,6 +597,55 @@ namespace ShouTech.App.Views
             finally
             {
                 _suppressDirty = false;
+            }
+        }
+
+        private string CurrentSerialNumber()
+            => _current is not null && !_isNew
+                ? FormatWestern(_current.Code)
+                : string.IsNullOrWhiteSpace(_nextAutoCode)
+                    ? FormatWestern(MatRepo.NextWarehouseCode())
+                    : _nextAutoCode;
+
+        private bool FetchTypedWarehouseNumber(string typed)
+        {
+            try
+            {
+                var currentId = _current?.Id;
+                LoadItems();
+                BuildTree(currentId);
+                FillParentCombo(_current?.Code);
+                var index = -1;
+                if (long.TryParse(typed, NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out var number))
+                {
+                    index = _items.FindIndex(x => x.Code == number);
+                    if (index < 0) index = _items.FindIndex(x => x.CardNo == number);
+                    if (index < 0) index = _items.FindIndex(x => x.Id == number);
+                }
+                if (index < 0)
+                {
+                    AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                        new InvalidOperationException($"No warehouse record carries number {typed}."),
+                        "WhsWin.FetchTypedWarehouseNumber");
+                    ShowToast(false, T("RecordNavigation.NotFound"), ErrLoadFailed);
+                    return false;
+                }
+                if (!_isNew && _current?.Id == _items[index].Id)
+                {
+                    SafeSet(TxtAutoCode, CurrentSerialNumber());
+                    return true;
+                }
+                if (_dirty && !AskConfirm("WhsWin.DiscardChanges"))
+                    return false;
+                ClearDirty();
+                ShowAt(index);
+                return _current?.Id == _items[index].Id;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "WhsWin.FetchTypedWarehouseNumber");
+                return false;
             }
         }
 
@@ -891,57 +947,27 @@ namespace ShouTech.App.Views
         // -----------------------------------------------------------------
 
 
-        private void First_Click(object sender, RoutedEventArgs e)
+        private void NavigateWarehouses(int offset)
         {
             if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
+            var currentIndex = _isNew ? _items.Count : _index;
+            var target = ResolveSerialNavigationTarget(currentIndex, _items.Count, offset);
+            if (!_isNew && target == _index) return;
+            if (_dirty && !AskConfirm("WhsWin.DiscardChanges"))
+            {
+                SafeSet(TxtAutoCode, CurrentSerialNumber());
+                return;
+            }
             ClearDirty();
-            ShowAt(0);
+            ShowAt(target);
         }
 
-        private void Last_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-            ShowAt(_items.Count - 1);
-        }
-
-        private void Prev_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-
-            if (_isNew) { ShowAt(_items.Count - 1); return; }
-            ShowAt(Math.Max(0, _index - 1));
-        }
-
-        private void PrevTen_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-            ShowAt(_isNew ? _items.Count - 1 : Math.Max(0, _index - 10));
-        }
-
-        private void Next_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-
-            if (_isNew) { ShowAt(0); return; }
-            ShowAt(Math.Min(_items.Count - 1, _index + 1));
-        }
-
-        private void NextTen_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-            ShowAt(_isNew ? 0 : Math.Min(_items.Count - 1, _index + 10));
-        }
+        private void First_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(int.MinValue);
+        private void Last_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(int.MaxValue);
+        private void Prev_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(-1);
+        private void PrevTen_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(-10);
+        private void Next_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(1);
+        private void NextTen_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(10);
 
 
         // -----------------------------------------------------------------
@@ -1570,6 +1596,16 @@ namespace ShouTech.App.Views
 
         private void RefreshPositionLabel()
         {
+            var currentIndex = _isNew ? _items.Count : _index;
+            var hasRecords = _items.Count > 0;
+            var canPrevious = hasRecords && currentIndex > 0;
+            var canNext = hasRecords && currentIndex < _items.Count - 1;
+            SafeEnable(BtnFirst, hasRecords && (_isNew || currentIndex > 0));
+            SafeEnable(BtnPrevTen, canPrevious);
+            SafeEnable(BtnPrev, canPrevious);
+            SafeEnable(BtnNextTen, canNext);
+            SafeEnable(BtnNext, canNext);
+            SafeEnable(BtnLast, hasRecords && (_isNew || currentIndex < _items.Count - 1));
             if (TxtPosition == null) return;
 
             if (_isNew || _items.Count == 0)

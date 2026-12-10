@@ -133,7 +133,7 @@ public static class RibbonNav
             case "POS.AdjustQuantity":
                 WhsWin.OpenStockCount(owner, isAdjustment: true);
                 return true;
-            case "POS.DeleteMaterial": Show(new MatDirWin(), owner); return true;
+            case "POS.DeleteMaterial": Show(MatDirWin.CreateDirectory(), owner); return true;
 
             // ------------------------------------------------ Orders
             case "Orders.PurchaseRequisitions": Show(new PurchaseRequisitionWin(), owner); return true;

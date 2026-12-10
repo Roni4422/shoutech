@@ -2969,6 +2969,32 @@ internal static class MatRepo
 	}
 
 	/// <summary>
+	/// Display preview for a new material card: the current company's
+	/// last saved material serial (including soft-deleted rows, whose
+	/// numbers are never reused) + 1. Search/display only; the database
+	/// assigns the stored serial transactionally on save.
+	/// </summary>
+	public static long GetNextMaterialIdPreview()
+	{
+		var company = AppState.CurrentCompanyCode ?? string.Empty;
+		if (string.IsNullOrWhiteSpace(company))
+			throw new InvalidOperationException("Current company is not defined.");
+
+		var cs = DatabaseRuntime.GetConnectionString();
+		if (string.IsNullOrWhiteSpace(cs))
+			throw new InvalidOperationException("Database connection is not configured.");
+
+		using var conn = Open(cs);
+		using var cmd = conn.CreateCommand();
+		cmd.CommandText = @"
+			SELECT COALESCE(MAX(material_id), 0) + 1
+			FROM materials
+			WHERE company_id = $co;";
+		Add(cmd, "$co", company);
+		return Convert.ToInt64(cmd.ExecuteScalar() ?? 1L, CultureInfo.InvariantCulture);
+	}
+
+	/// <summary>
 	/// Returns a display preview of the next permanent category-card number.
 	/// The actual number is assigned again transactionally when the record is saved.
 	/// </summary>

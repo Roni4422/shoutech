@@ -1,4 +1,7 @@
 using System;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
@@ -33,6 +36,10 @@ public partial class AccCard : BaseWin, IInfoContextProvider
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
+        AttachSerialSearch(
+            TxtSerial,
+            typed => Task.FromResult(FetchTypedAccountNumber(typed)),
+            CurrentSerialNumber);
         CardPanel.Saved += (_, _) => Saved?.Invoke(this, EventArgs.Empty);
         CardPanel.RecordChanged += (_, _) =>
         {
@@ -43,18 +50,90 @@ public partial class AccCard : BaseWin, IInfoContextProvider
         CardPanel.LoadAccount(record, parentCode);
     }
 
-    // The account identity is a Guid in the unified chart (migration 059);
-    // the serial field shows its short fragment instead of the legacy
-    // sequential integer. Identity itself is the account code.
-    private static string SerialText(string id)
-        => string.IsNullOrWhiteSpace(id) ? "000000" : (id.Length >= 8 ? id[..8].ToUpperInvariant() : id.ToUpperInvariant());
+    // Accounts have no stored numeric serial (identity is a Guid and
+    // the account code), so the navigator serial is the record's
+    // one-based position in account-code order. A new account shows
+    // last position + 1. Typing a position or exact account code
+    // fetches that account; this search box is never read on save.
+    private string CurrentSerialNumber()
+    {
+        var rows = AccRepo.LoadAll();
+        if (CardPanel.Current is { } current)
+        {
+            var index = rows.FindIndex(x => x.Id == current.Id);
+            if (index >= 0)
+                return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return ResolveNextSerialNumber(
+                Enumerable.Range(1, rows.Count).Select(x => (long)x))
+            .ToString(CultureInfo.InvariantCulture);
+    }
 
-    private void UpdateSerial()
-        => TxtSerial.Text = CardPanel.Current is { } current ? SerialText(current.Id) : "000000";
+    private void UpdateSerial() => TxtSerial.Text = CurrentSerialNumber();
 
-    private void New_Click(object sender, RoutedEventArgs e) => CardPanel.NewAccount(null);
+    private bool ConfirmDiscard()
+        => !CardPanel.IsDirty
+           || DlgSvc.ConfirmDestructive(
+               this, T("RecordNavigation.DiscardChanges"),
+               T("RecordNavigation.Title"), "Common.Discard", "Discard");
 
-    private void First_Click(object sender, RoutedEventArgs e) => NavigateTo(0);
+    private bool LoadAccountAt(int index)
+    {
+        var rows = AccRepo.LoadAll();
+        if (index < 0 || index >= rows.Count) return false;
+        if (CardPanel.Current?.Id == rows[index].Id)
+        {
+            UpdateSerial();
+            UpdateNavigationState();
+            return true;
+        }
+        if (!ConfirmDiscard())
+        {
+            UpdateSerial();
+            return false;
+        }
+        CardPanel.LoadAccount(rows[index]);
+        return CardPanel.Current?.Id == rows[index].Id;
+    }
+
+    private bool FetchTypedAccountNumber(string typed)
+    {
+        try
+        {
+            var rows = AccRepo.LoadAll();
+            var index = -1;
+            if (int.TryParse(typed, NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out var number)
+                && number >= 1 && number <= rows.Count)
+                index = number - 1;
+            if (index < 0)
+                index = rows.FindIndex(x => string.Equals(
+                    LangDirSv.WesternDigits(x.Code), typed,
+                    StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                    new InvalidOperationException($"No account record carries number {typed}."),
+                    "AccCard.FetchTypedAccountNumber");
+                DlgSvc.Warning(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"));
+                return false;
+            }
+            return LoadAccountAt(index);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "AccCard.FetchTypedAccountNumber");
+            return false;
+        }
+    }
+
+    private void New_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmDiscard()) return;
+        CardPanel.NewAccount(null);
+    }
+
+    private void First_Click(object sender, RoutedEventArgs e) => NavigateTo(int.MinValue);
     private void Previous_Click(object sender, RoutedEventArgs e) => NavigateTo(-1);
     private void PreviousTen_Click(object sender, RoutedEventArgs e) => NavigateTo(-10);
     private void Next_Click(object sender, RoutedEventArgs e) => NavigateTo(1);
@@ -65,44 +144,29 @@ public partial class AccCard : BaseWin, IInfoContextProvider
     {
         var rows = AccRepo.LoadAll();
         if (rows.Count == 0) return;
-        var index = CardPanel.Current is null ? 0 : rows.FindIndex(x => x.Id == CardPanel.Current.Id);
-        if (index < 0) index = 0;
-        index = offset switch
-        {
-            0 => 0,
-            int.MaxValue => rows.Count - 1,
-            -10 => Math.Max(0, index - 10),
-            -1 => Math.Max(0, index - 1),
-            1 => Math.Min(rows.Count - 1, index + 1),
-            10 => Math.Min(rows.Count - 1, index + 10),
-            _ => index
-        };
-        CardPanel.LoadAccount(rows[index]);
+        var index = CardPanel.Current is null
+            ? rows.Count
+            : rows.FindIndex(x => x.Id == CardPanel.Current.Id);
+        if (index < 0) index = rows.Count;
+        LoadAccountAt(ResolveSerialNavigationTarget(index, rows.Count, offset));
     }
 
     private void UpdateNavigationState()
     {
         var rows = AccRepo.LoadAll();
-        if (rows.Count == 0)
-        {
-            BtnFirst.IsEnabled = false;
-            BtnPrevious.IsEnabled = false;
-            BtnPreviousTen.IsEnabled = false;
-            BtnNext.IsEnabled = false;
-            BtnNextTen.IsEnabled = false;
-            BtnLast.IsEnabled = false;
-            return;
-        }
-
-        var index = CardPanel.Current is null ? 0 : rows.FindIndex(x => x.Id == CardPanel.Current.Id);
-        if (index < 0) index = 0;
-
-        BtnFirst.IsEnabled = index > 0;
-        BtnPrevious.IsEnabled = index > 0;
-        BtnPreviousTen.IsEnabled = index > 0;
-        BtnNext.IsEnabled = index < rows.Count - 1;
-        BtnNextTen.IsEnabled = index < rows.Count - 1;
-        BtnLast.IsEnabled = index < rows.Count - 1;
+        var index = CardPanel.Current is null
+            ? rows.Count
+            : rows.FindIndex(x => x.Id == CardPanel.Current.Id);
+        if (index < 0) index = rows.Count;
+        var hasRecords = rows.Count > 0;
+        var canPrevious = hasRecords && index > 0;
+        var canNext = hasRecords && index < rows.Count - 1;
+        BtnFirst.IsEnabled = hasRecords && (CardPanel.Current is null || index > 0);
+        BtnPrevious.IsEnabled = canPrevious;
+        BtnPreviousTen.IsEnabled = canPrevious;
+        BtnNext.IsEnabled = canNext;
+        BtnNextTen.IsEnabled = canNext;
+        BtnLast.IsEnabled = hasRecords && (CardPanel.Current is null || index < rows.Count - 1);
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)

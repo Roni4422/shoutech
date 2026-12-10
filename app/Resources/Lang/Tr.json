@@ -5928,6 +5928,7 @@
     "DiscardChanges": "Bu belgeden ayrılınsın mı? Kaydedilmemiş değişiklikler kaybolabilir.",
     "Title": "Kayıt gezintisi",
     "First": "İlk kayıt",
+    "NotFound": "Bu numarayı taşıyan kayıt yok.",
     "Last": "Son kayıt"
   },
   "PeriodClose": {
