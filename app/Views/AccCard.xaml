@@ -85,20 +85,12 @@
             <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"
                         local:FlowAlign.AlignStart="True" VerticalAlignment="Center" Margin="0,5,0,0"
                         Tag="RecordNavigationBar">
-                <Button x:Name="BtnFirst" Tag="Common.First" Click="First_Click" Style="{StaticResource NavArrowStyle}" loc:LocProps.ToolTipKey="Common.First" Margin="0,0,10,0">
-                    <Path Width="30" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                          StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                          Data="M 18,3 L 10,14 L 18,25 M 11,3 L 3,14 L 11,25"/>
+                <Button x:Name="BtnFirst" Tag="Common.First" Content="|◀" Style="{StaticResource RecordNavButtonStyle}" Click="First_Click" loc:LocProps.ToolTipKey="Common.First"/>
                 </Button>
 
-                <Button x:Name="BtnPreviousTen" Tag="RecordNavigation.PreviousTen" Content="≪" Click="PreviousTen_Click"
-                        Style="{StaticResource NavArrowStyle}" loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"
-                        Margin="0,0,6,0"/>
+                <Button x:Name="BtnPreviousTen" Tag="RecordNavigation.PreviousTen" Content="≪" Style="{StaticResource RecordNavButtonStyle}" Click="PreviousTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
 
-                <Button x:Name="BtnPrevious" Tag="RecordNavigation.PreviousOne" Click="Previous_Click" Style="{StaticResource NavArrowStyle}" loc:LocProps.ToolTipKey="Common.Prev" Margin="0,0,10,0">
-                    <Path Width="25" Height="25" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                          StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                          Data="M 21,3 L 11,13 L 21,23"/>
+                <Button x:Name="BtnPrevious" Tag="RecordNavigation.PreviousOne" Content="◀" Style="{StaticResource RecordNavButtonStyle}" Click="Previous_Click" loc:LocProps.ToolTipKey="Common.Prev"/>
                 </Button>
 
                 <TextBox x:Name="TxtSerial" Width="{StaticResource FieldWidthShort}"
@@ -106,20 +98,12 @@
                          VerticalContentAlignment="Center"
                          Background="{DynamicResource BackgroundBrush}" loc:LocProps.ToolTipKey="AccCard.SerialToolTip"/>
 
-                <Button x:Name="BtnNextTen" Tag="RecordNavigation.NextTen" Content="≫" Click="NextTen_Click"
-                        Style="{StaticResource NavArrowStyle}" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"
-                        Margin="6,0,0,0"/>
+                <Button x:Name="BtnNextTen" Tag="RecordNavigation.NextTen" Content="≫" Style="{StaticResource RecordNavButtonStyle}" Click="NextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
 
-                <Button x:Name="BtnNext" Tag="RecordNavigation.NextOne" Click="Next_Click" Style="{StaticResource NavArrowStyle}" loc:LocProps.ToolTipKey="Common.Next" Margin="10,0,0,0">
-                    <Path Width="25" Height="25" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                          StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                          Data="M 11,3 L 21,13 L 11,23"/>
+                <Button x:Name="BtnNext" Tag="RecordNavigation.NextOne" Content="▶" Style="{StaticResource RecordNavButtonStyle}" Click="Next_Click" loc:LocProps.ToolTipKey="Common.Next"/>
                 </Button>
 
-                <Button x:Name="BtnLast" Tag="Common.Last" Click="Last_Click" Style="{StaticResource NavArrowStyle}" loc:LocProps.ToolTipKey="Common.Last" Margin="10,0,0,0">
-                    <Path Width="30" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                          StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                          Data="M 12,3 L 20,14 L 12,25 M 19,3 L 27,14 L 19,25"/>
+                <Button x:Name="BtnLast" Tag="Common.Last" Content="▶|" Style="{StaticResource RecordNavButtonStyle}" Click="Last_Click" loc:LocProps.ToolTipKey="Common.Last"/>
                 </Button>
             </StackPanel>
         </Grid>
