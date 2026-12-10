@@ -9,23 +9,29 @@
           d:DesignWidth="1100"
           FlowDirection="{DynamicResource AppFlowDirection}">
 
-    <!-- Owner correction 2026-12-10 (Windows photo): the flip
-         clock sits opposite the language direction (physical
+    <!-- Owner correction 2026-12-10 (Windows photo): only the
+         flip clock sits opposite the language direction (physical
          left in Arabic, physical right in LTR languages), with
          correct HH:MM digit order, no caption above it, no date
          below it and no bordered section around it. Daily
-         information is plain text on the window background
-         directly under the clock: no fields, cards or boxes.
-         DashVw.ApplyClockSide sets the physical side on load and
+         information keeps its original language-direction side
+         (physical right in Arabic, physical left in LTR) as plain
+         text on the window background: no fields, cards or boxes.
+         DashVw.ApplyClockSide sets both physical sides on load and
          on every language change; the clock panel itself stays
          LTR (PreserveLtr) so digits never mirror. -->
     <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                   FlowDirection="LeftToRight" Padding="18,16,18,12">
-        <Grid>
-        <StackPanel x:Name="DashboardColumn" MaxWidth="430" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <Grid VerticalAlignment="Top">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
             <StackPanel x:Name="ClockPanel" Orientation="Horizontal"
                         HorizontalAlignment="Left" FlowDirection="LeftToRight"/>
-            <StackPanel x:Name="FactsPanel" Margin="0,20,0,0" FlowDirection="{DynamicResource AppFlowDirection}">
+            <StackPanel x:Name="FactsPanel" Grid.Row="1" MaxWidth="430"
+                        HorizontalAlignment="Right" Margin="0,20,0,0"
+                        FlowDirection="{DynamicResource AppFlowDirection}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -83,7 +89,6 @@
                     </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-        </StackPanel>
         </Grid>
     </ScrollViewer>
 </UserControl>

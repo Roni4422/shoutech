@@ -89,19 +89,22 @@ namespace ShouTech.App.Views.Modules
             }));
         }
 
-        // Owner rule 2026-12-10: clock opposite the language
-        // direction — physical left in Arabic (RTL), physical
-        // right in English/French/Turkish (LTR). The daily-info
-        // column follows under the clock; its text keeps the
-        // live language direction. The outer scroll area is
-        // pinned LTR (PreserveLtr), so Left/Right here are true
-        // physical screen sides even inside the RTL window.
+        // Owner rule 2026-12-10: only the clock is opposite the
+        // language direction — physical left in Arabic (RTL),
+        // physical right in English/French/Turkish (LTR). Daily
+        // information does not move with the clock: it keeps its
+        // original language-direction side (physical right in
+        // Arabic, physical left in LTR) and live text direction.
+        // The outer scroll area is pinned LTR (PreserveLtr), so
+        // Left/Right here are true physical screen sides even
+        // inside the RTL window.
         private void ApplyClockSide()
         {
             var isRtl = LangDirSv.IsRtl(LangDirSv.GetEffectiveLanguageCode());
-            var side = isRtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-            DashboardColumn.HorizontalAlignment = side;
-            ClockPanel.HorizontalAlignment = side;
+            ClockPanel.HorizontalAlignment =
+                isRtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            FactsPanel.HorizontalAlignment =
+                isRtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             ClockPanel.FlowDirection = FlowDirection.LeftToRight;
         }
 

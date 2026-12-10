@@ -55,11 +55,16 @@ if root is not None:
     check("favorite-report fields with Open buttons deleted entirely",
           "ReportSlot" not in xaml and "OpenReportClick" not in xaml
           and "ReportsHeader" not in xaml and "ReportOption" not in code)
-    check("flip clock opposite language direction, no caption/date/bordered section",
+    check("only flip clock opposite language direction, no caption/date/bordered section",
           'x:Name="ClockPanel"' in xaml
-          and 'x:Name="DashboardColumn"' in xaml
+          and 'x:Name="FactsPanel"' in xaml
+          and "DashboardColumn" not in xaml
           and "ApplyClockSide" in code
-          and "HorizontalAlignment.Left : HorizontalAlignment.Right" in code
+          and "ClockPanel.HorizontalAlignment =" in code
+          and "isRtl ? HorizontalAlignment.Left : HorizontalAlignment.Right" in code
+          and "FactsPanel.HorizontalAlignment =" in code
+          and "isRtl ? HorizontalAlignment.Right : HorizontalAlignment.Left" in code
+          and "DashboardColumn.HorizontalAlignment" not in code
           and "SetPreserveLtr(ClockPanel, true)" in code
           and "SetPreserveLtr(DashboardScroll, true)" in code
           and 'FlowDirection="LeftToRight"' in xaml
@@ -73,12 +78,50 @@ if root is not None:
     mwin = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
     mwin_code = (ROOT / "app" / "Views" / "MWin.xaml.cs").read_text(encoding="utf-8")
     ribbon_theme = (ROOT / "app" / "Themes" / "ShRibn.xaml").read_text(encoding="utf-8")
-    check("menu-bar tab spacing is small centrally and in MWin",
-          mwin.count('<Setter Property="Padding" Value="3,2"/>') >= 1
-          and ribbon_theme.count('<Setter Property="Padding" Value="3,2"/>') >= 1
+    def thickness_horizontal(text, style_key, prop):
+        style = re.search(
+            rf'x:Key="{style_key}".*?</Style>', text, re.S)
+        if not style:
+            return None
+        match = re.search(
+            rf'<Setter Property="{prop}" Value="([0-9.]+)(?:,([0-9.]+))?(?:,([0-9.]+),([0-9.]+))?"/>',
+            style.group(0))
+        if not match:
+            return None
+        values = [float(value) for value in match.groups() if value is not None]
+        if len(values) == 1:
+            return values[0] * 2
+        if len(values) == 2:
+            return values[0] * 2
+        return values[0] + values[2]
+
+    def menu_gap(text, style_key):
+        parts = [thickness_horizontal(text, style_key, prop)
+                 for prop in ("Padding", "Margin", "BorderThickness")]
+        if any(part is None for part in parts):
+            return None
+        # Adjacent headers each contribute half of their total
+        # horizontal padding/margin/border to the text-to-text gap,
+        # so the computed gap is one header's full horizontal sum.
+        # MinWidth is 0 and the template presenter margin is 0.
+        return sum(parts)
+
+    central_gap = menu_gap(ribbon_theme, "RibbonTabHeaderStyle")
+    mwin_gap = menu_gap(mwin, "MWinTabHeaderStyle")
+    check("menu text gap <= 9px with restored 13px menu font",
+          central_gap is not None and central_gap <= 9
+          and mwin_gap is not None and mwin_gap <= 9
+          and 'x:Name="PART_OuterBorder"' in ribbon_theme
+          and 'Padding="{TemplateBinding Padding}"' in ribbon_theme
+          and '<ContentPresenter Margin="0"' in ribbon_theme
+          and 'BasedOn="{StaticResource RibbonTabHeaderStyle}"' in mwin
+          and mwin.count('StartupShellTitleFontSize') >= 3
+          and 'FontSize="{DynamicResource StartupShellFontSize}"' not in mwin.split(
+              'x:Key="RibbonTabTextTemplate"')[1].split('</DataTemplate>')[0]
           and '<Setter Property="MinWidth" Value="0"/>' in mwin
-          and 'RibbonTabHeader' in mwin and 'HeaderStyle' in mwin
-          and 'RibbonTabHeaderStyle' in ribbon_theme)
+          and '<Setter Property="MinWidth" Value="0"/>' in ribbon_theme
+          and mwin.count('<Setter Property="Padding" Value="0,2"/>') >= 1
+          and ribbon_theme.count('<Setter Property="Padding" Value="0,2"/>') >= 1)
     check("main window edges clean: only engraved line below ribbon",
           'x:Name="RibbonEngravedLine"' in mwin
           and 'BorderThickness="0" Margin="0" Padding="0"' in mwin
@@ -95,7 +138,7 @@ if root is not None:
           "CreateFlipDigit" in code and "CreateHalfText" in code
           and "DigitHeight / 2" in code and "ClipToBounds = true" in code
           and "new FlipDigit[4]" in code)
-    check("daily information is plain text under the clock, no cards/boxes",
+    check("daily information is plain text on language side, no cards/boxes",
           '<ItemsControl.ItemTemplate>' in xaml and
           '<StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>' in xaml
           and "ModuleCardBackgroundBrush" not in xaml
@@ -108,8 +151,9 @@ if root is not None:
           "DigitWidth = 42" in code and "DigitHeight = 66" in code
           and "DigitFontSize = 50" in code and '"hhmm"' in code
           and '"tt"' in code and "HHmmss" not in code)
-    check("dashboard column follows clock side, no fixed canvas or empty side panel",
-          'MaxWidth="430"' in xaml and 'x:Name="DashboardColumn"' in xaml
+    check("daily information does not follow clock side, no fixed canvas or empty side panel",
+          'MaxWidth="430"' in xaml and 'x:Name="FactsPanel"' in xaml
+          and "DashboardColumn" not in xaml
           and "DashboardCanvas" not in xaml and "FutureLogoArea" not in xaml
           and "_fixedCanvasInitialized" not in code)
     check("flip clock uses shared theme tokens",
