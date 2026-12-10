@@ -138,6 +138,7 @@ public sealed class InvPostCorrectnessTests
         var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
             qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m,
             paid: 10m, method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = "131 - Cash";
 
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
