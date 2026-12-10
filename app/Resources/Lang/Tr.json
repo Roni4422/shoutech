@@ -508,6 +508,7 @@
     "HeldTotal": "Toplam",
     "Recall": "Çağır",
     "StatusBillRecalled": "Fatura çağrıldı",
+    "StatusCartRestored": "Yarım kalan satış geri yüklendi.",
     "StatusPriceDenied": "Fiyat değişiklikleri POS fiyat yetkisi gerektirir.",
     "StockOnHand": "Eldeki",
     "StockReserved": "Rezerve",

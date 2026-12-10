@@ -311,6 +311,16 @@ public sealed class InvDoc
     /// positive magnitudes on both sales and returns.</summary>
     public List<PosGlLeg>? PosTenderLegs { get; set; }
 
+    /// <summary>POS checkout idempotency key (migration 159): one
+    /// client-generated key per checkout attempt, carried from the
+    /// persisted cart draft through the draft document to the posted
+    /// sale (sales_documents.pos_idempotency_key, partial unique
+    /// index). A retry of the same attempt — double submit, crash
+    /// after posting, restored cart — resolves to the SAME document
+    /// instead of posting a second sale. Null on non-POS documents;
+    /// PosPosting.CompleteSale mints one when absent.</summary>
+    public string? PosIdempotencyKey { get; set; }
+
     public string KindCode => Kind switch
     {
         InvDocKind.SalesInvoice => "SAL",

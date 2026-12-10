@@ -762,13 +762,156 @@ public class PosBuildTests
         Assert.Single(await repo.GetPerformanceAsync(CompanyCode, new DateTime(2026, 1, 1), new DateTime(2027, 1, 1), null, "Cashier"));
     }
 
+
+    // ------------------------------------------------------------------
+    // Migration 159: sale idempotency + cart draft recovery
+    // ------------------------------------------------------------------
+
+    [Fact]
+    public async Task IdempotentRetry_ReturnsExistingSale_NoSecondPosting()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 0m, Actor);
+        var key = PosPosting.NewIdempotencyKey();
+        var tenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m } };
+
+        var posted = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture);
+        Assert.Equal(InvDocStatus.Posted, posted.Status);
+        Assert.Equal(key, posted.PosIdempotencyKey);
+        Assert.Equal(999m, StockQty(db));
+
+        // Retry of the same checkout attempt (double submit / crash
+        // after posting / restored cart): a brand-new document object
+        // carrying the same key returns the ORIGINAL sale.
+        var retry = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture);
+        Assert.Equal(posted.DocId, retry.DocId);
+        Assert.Equal(posted.DocNo, retry.DocNo);
+        Assert.Equal(InvDocStatus.Posted, retry.Status);
+        Assert.Equal(999m, StockQty(db)); // stock moved exactly once
+        Assert.Equal(1m, ScalarDecimal(db,
+            "SELECT COUNT(*) FROM sales_documents WHERE doc_kind='POS' AND status='Posted' AND is_deleted=0"));
+        Assert.Equal(1m, ScalarDecimal(db,
+            "SELECT COUNT(*) FROM pos_sale_tenders WHERE doc_kind='POS'"));
+        Assert.Equal(1m, ScalarDecimal(db,
+            "SELECT COUNT(*) FROM journal_entries WHERE source_doc_type='POS' AND status=1 AND reversal_of_entry_id IS NULL"));
+    }
+
+    [Fact]
+    public async Task IdempotentRetryAfterCaptureCancel_AdoptsSameDraftDocument()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 0m, Actor);
+        var key = PosPosting.NewIdempotencyKey();
+        var tenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m } };
+
+        // First attempt stops at batch/serial capture: the draft and
+        // its key stand.
+        var draft = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor,
+            _ => null);
+        Assert.Equal(InvDocStatus.Draft, draft.Status);
+        Assert.True(draft.DocId > 0);
+
+        // The retry (fresh document object, same key) posts THAT
+        // draft — same id and number, no twin document.
+        var posted = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture);
+        Assert.Equal(draft.DocId, posted.DocId);
+        Assert.Equal(draft.DocNo, posted.DocNo);
+        Assert.Equal(InvDocStatus.Posted, posted.Status);
+        Assert.Equal(1m, ScalarDecimal(db,
+            "SELECT COUNT(*) FROM sales_documents WHERE doc_kind='POS' AND is_deleted=0"));
+    }
+
+    [Fact]
+    public async Task IdempotencyKey_UniqueIndexRefusesSecondDocument_AndCancelledKeyIsPos1020()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 0m, Actor);
+        var key = PosPosting.NewIdempotencyKey();
+        var tenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m } };
+        var posted = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture);
+
+        // The partial unique index itself refuses a second live
+        // document carrying the same key, whoever writes it.
+        var other = BuildSale(1m, 100m, null);
+        InvRepo.SaveDraft(other);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE sales_documents SET pos_idempotency_key=$key WHERE doc_id=$id;";
+            cmd.Parameters.AddWithValue("$key", key);
+            cmd.Parameters.AddWithValue("$id", other.DocId);
+            Assert.Throws<SqliteException>(() => cmd.ExecuteNonQuery());
+
+            // A key naming a cancelled document is refused POS-1020,
+            // never silently reposted.
+            using var cancel = connection.CreateCommand();
+            cancel.CommandText = $"UPDATE sales_documents SET status='Cancelled' WHERE doc_id={posted.DocId};";
+            cancel.ExecuteNonQuery();
+        }
+        var error = Assert.Throws<AppError>(() =>
+            PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture));
+        Assert.Equal(ErrorCodes.PosIdempotencyConflict, error.Code);
+    }
+
+    [Fact]
+    public async Task CartDraft_SaveLoadOverwriteClear_RoundTripsPerTillAndCashier()
+    {
+        using var db = await SeededAsync();
+        var key = PosPosting.NewIdempotencyKey();
+        var draft = new PosCartDraft(key, 7, "CUST-1", "Customer One", "SAR", 5m, "VISA",
+            new List<PosCartDraftLine>
+            {
+                new(42, "MAT-42", "Item", "pcs", 2m, 50m, 10m, 15m, "VAT15", "Exclusive"),
+                new(null, "SVC", "Service", "hr", 1m, 20m, 0m, 0m, "", "Inclusive")
+            });
+        PosCartDraftStore.Save("T1", Actor, draft);
+
+        var loaded = PosCartDraftStore.Load("T1", Actor);
+        Assert.NotNull(loaded);
+        Assert.Equal(key, loaded!.IdempotencyKey);
+        Assert.Equal(7, loaded.PartyId);
+        Assert.Equal("CUST-1", loaded.PartyCode);
+        Assert.Equal(5m, loaded.BillDiscount);
+        Assert.Equal("VISA", loaded.PaymentMethodCode);
+        Assert.Equal(2, loaded.Lines.Count);
+        Assert.Equal(42, loaded.Lines[0].MaterialId);
+        Assert.Equal(2m, loaded.Lines[0].Qty);
+        Assert.Equal(10m, loaded.Lines[0].DiscountPct);
+        Assert.Equal("VAT15", loaded.Lines[0].TaxCode);
+        Assert.Equal("Inclusive", loaded.Lines[1].TaxCalculationMode);
+
+        // Another cashier on the same till has no draft; overwriting
+        // this cashier's draft replaces it (one live draft per till).
+        Assert.Null(PosCartDraftStore.Load("T1", "someone-else"));
+        var key2 = PosPosting.NewIdempotencyKey();
+        PosCartDraftStore.Save("T1", Actor, draft with
+        {
+            IdempotencyKey = key2,
+            Lines = new List<PosCartDraftLine> { draft.Lines[0] with { Qty = 3m } }
+        });
+        var overwritten = PosCartDraftStore.Load("T1", Actor);
+        Assert.Equal(key2, overwritten!.IdempotencyKey);
+        Assert.Single(overwritten.Lines);
+        Assert.Equal(3m, overwritten.Lines[0].Qty);
+        Assert.Equal(1m, ScalarDecimal(db, "SELECT COUNT(*) FROM pos_cart_drafts WHERE is_deleted=0"));
+
+        PosCartDraftStore.Clear("T1", Actor);
+        Assert.Null(PosCartDraftStore.Load("T1", Actor));
+        Assert.Equal(0m, ScalarDecimal(db, "SELECT COUNT(*) FROM pos_cart_draft_lines"));
+    }
+
     // ------------------------------------------------------------------
     // Helpers (GlPostingTests shape)
     // ------------------------------------------------------------------
 
-    private static InvDoc BuildSale(decimal qty, decimal price, long? partyId) => new()
+    private static InvDoc BuildSale(decimal qty, decimal price, long? partyId, string? idempotencyKey = null) => new()
     {
         Kind = InvDocKind.PosSale,
+        PosIdempotencyKey = idempotencyKey,
         DocNo = InvRepo.NextDocNo(InvDocKind.PosSale),
         DocDate = new DateTime(2026, 3, 10),
         PartyId = partyId,

@@ -1142,6 +1142,7 @@
     "HeldTotal": "Total",
     "Recall": "Recall",
     "StatusBillRecalled": "Bill recalled",
+    "StatusCartRestored": "Unfinished sale restored.",
     "StatusPriceDenied": "Price changes need the POS price override permission.",
     "StockOnHand": "On hand",
     "StockReserved": "Reserved",

@@ -509,6 +509,7 @@
     "HeldTotal": "الإجمالي",
     "Recall": "استرجاع",
     "StatusBillRecalled": "تم استرجاع الفاتورة",
+    "StatusCartRestored": "تمت استعادة البيع غير المكتمل.",
     "StatusPriceDenied": "تغيير الأسعار يحتاج صلاحية تجاوز أسعار نقاط البيع.",
     "StockOnHand": "الرصيد الفعلي",
     "StockReserved": "الكمية المحجوزة",

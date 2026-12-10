@@ -508,6 +508,7 @@
     "HeldTotal": "Total",
     "Recall": "Rappeler",
     "StatusBillRecalled": "Facture rappelée",
+    "StatusCartRestored": "Vente inachevée restaurée.",
     "StatusPriceDenied": "Les prix exigent le droit de dérogation PDV.",
     "StockOnHand": "En stock",
     "StockReserved": "Réservé",
