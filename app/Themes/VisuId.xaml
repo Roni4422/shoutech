@@ -1206,11 +1206,15 @@
             Property="HorizontalAlignment"
             Value="Stretch"/>
 
-        <!-- A long label ellipsizes inside its fixed column instead of
-             bleeding over the field beside it. -->
+        <!-- A long label wraps inside its fixed column instead of
+             clipping or bleeding over the field beside it
+             (owner photo correction 2026-12-10). -->
         <Setter
             Property="TextTrimming"
-            Value="CharacterEllipsis"/>
+            Value="None"/>
+        <Setter
+            Property="TextWrapping"
+            Value="Wrap"/>
 
         <!-- Field-adjacent alignment (see the contract above): the
              central alignment resource re-resolves it from the live

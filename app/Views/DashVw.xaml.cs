@@ -30,7 +30,11 @@ namespace ShouTech.App.Views.Modules
         public DashVw()
         {
             InitializeComponent();
+            // Digits keep HH:MM order in every language: the clock
+            // panel is exempt from the central RTL flip pass.
+            LangDirSv.SetPreserveLtr(ClockPanel, true);
             BuildFlipClock();
+            ApplyClockSide();
             _factFilters =
             [
                 ("Finance", FactFinanceCheck), ("Markets", FactMarketsCheck),
@@ -57,6 +61,7 @@ namespace ShouTech.App.Views.Modules
             }
 
             UiLoczr.ApplyToRoot(this);
+            ApplyClockSide();
             LoadFactFilters();
             RefreshLocalizedContent();
             RefreshClock();
@@ -78,8 +83,24 @@ namespace ShouTech.App.Views.Modules
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 UiLoczr.ApplyToRoot(this);
+                ApplyClockSide();
                 RefreshLocalizedContent();
             }));
+        }
+
+        // Owner rule 2026-12-10: clock opposite the language
+        // direction — physical left in Arabic (RTL), physical
+        // right in English/French/Turkish (LTR). The daily-info
+        // column follows under the clock; its text keeps the
+        // live language direction. Alignment values are physical
+        // in WPF, so Left/Right mean screen sides here.
+        private void ApplyClockSide()
+        {
+            var isRtl = LangDirSv.IsRtl(LangDirSv.GetEffectiveLanguageCode());
+            var side = isRtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            DashboardColumn.HorizontalAlignment = side;
+            ClockPanel.HorizontalAlignment = side;
+            ClockPanel.FlowDirection = FlowDirection.LeftToRight;
         }
 
         private void RefreshLocalizedContent()
@@ -170,7 +191,7 @@ namespace ShouTech.App.Views.Modules
         // hinged at the middle; upper flap folds down, lower flap
         // drops in; only changed digits flip), small localized
         // AM/PM beside the tiles, no caption above/below, no
-        // bordered section, physical left in every language.
+        // bordered section, opposite the language direction.
         // Nothing copied from any reference.
         // ------------------------------------------------------------
 
@@ -249,10 +270,10 @@ namespace ShouTech.App.Views.Modules
                 ClipToBounds = false,
                 Effect = new DropShadowEffect
                 {
-                    BlurRadius = 8,
+                    BlurRadius = 5,
                     ShadowDepth = 2,
                     Direction = 270,
-                    Opacity = 0.28,
+                    Opacity = 0.18,
                     Color = Colors.Black
                 }
             };

@@ -55,12 +55,39 @@ if root is not None:
     check("favorite-report fields with Open buttons deleted entirely",
           "ReportSlot" not in xaml and "OpenReportClick" not in xaml
           and "ReportsHeader" not in xaml and "ReportOption" not in code)
-    check("flip clock on physical left, no caption/date/bordered section",
+    check("flip clock opposite language direction, no caption/date/bordered section",
           'x:Name="ClockPanel"' in xaml
-          and 'HorizontalAlignment="Left"' in xaml
+          and 'x:Name="DashboardColumn"' in xaml
+          and "ApplyClockSide" in code
+          and "HorizontalAlignment.Left : HorizontalAlignment.Right" in code
+          and "SetPreserveLtr(ClockPanel, true)" in code
+          and 'FlowDirection="LeftToRight"' in xaml
           and "ClockCaption" not in xaml and "ClockDate" not in xaml
           and "ClockCaption" not in code and "ClockDate" not in code
           and 'MaxWidth="680"' not in xaml)
+    check("daily information font is large and readable",
+          'Text="DAILY INSIGHTS" FontSize="16"' in xaml
+          and 'FontSize="14"' in xaml and 'LineHeight="21"' in xaml
+          and 'FontSize="13"' in xaml)
+    mwin = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
+    mwin_code = (ROOT / "app" / "Views" / "MWin.xaml.cs").read_text(encoding="utf-8")
+    ribbon_theme = (ROOT / "app" / "Themes" / "ShRibn.xaml").read_text(encoding="utf-8")
+    check("menu-bar tab spacing is small centrally and in MWin",
+          mwin.count('<Setter Property="Padding" Value="3,2"/>') >= 1
+          and ribbon_theme.count('<Setter Property="Padding" Value="3,2"/>') >= 1
+          and '<Setter Property="MinWidth" Value="0"/>' in mwin)
+    check("main window edges clean: only engraved line below ribbon",
+          'x:Name="RibbonEngravedLine"' in mwin
+          and 'BorderThickness="0" Margin="0" Padding="0"' in mwin
+          and 'Width="1" Height="22"' not in mwin
+          and ribbon_theme.count('<Setter Property="BorderThickness" Value="0"/>') >= 4)
+    check("recycle bin defaults opposite language direction above status bar",
+          "FloatingLeftV3" in mwin_code
+          and "opposite the language direction like the" in mwin_code
+          and "height - buttonHeight - 8" in mwin_code
+          and "_recycleBinUserMoved" in mwin_code
+          and "ArchiveBinFull.png" in mwin_code
+          and "ArchiveBinEmpty.png" in mwin_code)
     check("each digit is two clipped halves of one full-height glyph",
           "CreateFlipDigit" in code and "CreateHalfText" in code
           and "DigitHeight / 2" in code and "ClipToBounds = true" in code
@@ -78,8 +105,8 @@ if root is not None:
           "DigitWidth = 42" in code and "DigitHeight = 66" in code
           and "DigitFontSize = 50" in code and '"hhmm"' in code
           and '"tt"' in code and "HHmmss" not in code)
-    check("left dashboard column, no fixed canvas or empty side panel",
-          'Width="340"' in xaml and 'HorizontalAlignment="Left"' in xaml
+    check("dashboard column follows clock side, no fixed canvas or empty side panel",
+          'MaxWidth="430"' in xaml and 'x:Name="DashboardColumn"' in xaml
           and "DashboardCanvas" not in xaml and "FutureLogoArea" not in xaml
           and "_fixedCanvasInitialized" not in code)
     check("flip clock uses shared theme tokens",
@@ -171,6 +198,15 @@ check("F1 help maps common windows to matching knowledge chapters",
       "Purchasing and supplier settlement" in
           (ROOT / "app" / "Views" / "HelpWin.cs").read_text(encoding="utf-8"))
 
+wizard = (ROOT / "app" / "Views" / "StpWiz.xaml").read_text(encoding="utf-8")
+wizard_code = (ROOT / "app" / "Views" / "StpWiz.xaml.cs").read_text(encoding="utf-8")
+check("company wizard display members, concise labels, compact fit",
+      "public sealed record CurrencyOption" in wizard_code
+      and "public sealed class CoaTemplateItem" in wizard_code
+      and wizard_code.count("public override string ToString() => Display;") == 2
+      and "FitWindowToPage" in wizard_code
+      and 'IsReadOnly="False" MaxLength="120"' in wizard
+      and "DefaultWarehouseName =" in wizard_code)
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
 

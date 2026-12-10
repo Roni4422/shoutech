@@ -64,7 +64,7 @@
             <TextBlock Text="{Binding}"
                        FontFamily="{StaticResource ShellChromeFontFamily}"
                        FontSize="{DynamicResource StartupShellFontSize}"
-                       FontWeight="SemiBold"
+                       FontWeight="SemiBold" Margin="0" Padding="0"
                        Foreground="{DynamicResource ShellRibbonForegroundBrush}"/>
         </DataTemplate>
 
@@ -76,8 +76,9 @@
             <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
             <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="7,2"/>
+            <Setter Property="Padding" Value="3,2"/>
             <Setter Property="Margin" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
             <Setter Property="HeaderTemplate" Value="{StaticResource RibbonTabTextTemplate}"/>
         </Style>
 
@@ -91,6 +92,7 @@
     </ribbon:RibbonWindow.Resources>
 
     <Border x:Name="RootBorder"
+            BorderThickness="0"
             CornerRadius="0"
             ClipToBounds="True"
             Background="{DynamicResource ShellUnifiedLightBrush}"
@@ -107,6 +109,7 @@
 
             
             <ribbon:Ribbon Grid.Row="0" x:Name="RibbonControl"
+                           BorderThickness="0" Margin="0" Padding="0"
                            Background="{DynamicResource ShellUnifiedLightBrush}"
                            Foreground="{DynamicResource ShellRibbonForegroundBrush}"
                            IsMinimized="True"
@@ -639,8 +642,8 @@
                             ToolTip="Sales Order"
                             Tag="Orders.SalesOrder"
                             Click="OnQuickAccessClick"/>
-                    <Border Width="1" Height="22" Margin="6,4" VerticalAlignment="Center"
-                            Background="{DynamicResource ShellContentBorderBrush}"/>
+                    <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
+                            Background="Transparent"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="Inventory.MaterialCard"
                             Content="Material Card"
@@ -655,8 +658,8 @@
                             ToolTip="Material Tree"
                             Tag="View.MaterialTree"
                             Click="OnQuickAccessClick"/>
-                    <Border Width="1" Height="22" Margin="6,4" VerticalAlignment="Center"
-                            Background="{DynamicResource ShellContentBorderBrush}"/>
+                    <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
+                            Background="Transparent"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="Accounts.ChartOfAccounts"
                             Content="Chart of Accounts"
@@ -692,8 +695,8 @@
                             ToolTip="Receipt Voucher"
                             Tag="Bonds.ReceiptVoucher"
                             Click="OnQuickAccessClick"/>
-                    <Border Width="1" Height="22" Margin="6,4" VerticalAlignment="Center"
-                            Background="{DynamicResource ShellContentBorderBrush}"/>
+                    <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
+                            Background="Transparent"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="Customers.CustomerCard"
                             Content="Customer Card"
@@ -715,8 +718,8 @@
                             ToolTip="Customer Balance"
                             Tag="Customers.CustomerBalance"
                             Click="OnQuickAccessClick"/>
-                    <Border Width="1" Height="22" Margin="6,4" VerticalAlignment="Center"
-                            Background="{DynamicResource ShellContentBorderBrush}"/>
+                    <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
+                            Background="Transparent"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="Bonds.ReceiptCheque"
                             Content="Receipt Cheque"
@@ -731,8 +734,8 @@
                             ToolTip="Define Banks"
                             Tag="Banks.DefineBanks"
                             Click="OnQuickAccessClick"/>
-                    <Border Width="1" Height="22" Margin="6,4" VerticalAlignment="Center"
-                            Background="{DynamicResource ShellContentBorderBrush}"/>
+                    <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
+                            Background="Transparent"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="Tools.Backup"
                             Content="Backup"
@@ -768,8 +771,8 @@
                             loc:LocProps.ToolTipKey="RecycleBin.Title"
                             ToolTip="Recycle Bin"
                             Click="OnRecycleBinClick"/>
-                    <Border Width="1" Height="22" Margin="6,4" VerticalAlignment="Center"
-                            Background="{DynamicResource ShellContentBorderBrush}"/>
+                    <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
+                            Background="Transparent"/>
                     <Button x:Name="AccentPickerButton"
                             Style="{StaticResource QuickAccessButtonStyle}"
                             ToolTip="Accent color"
@@ -800,8 +803,8 @@
                     Margin="8,2,8,4"
                     Height="58"
                     Background="Transparent"
-                    BorderBrush="{DynamicResource ShellContentBorderBrush}"
-                    BorderThickness="1"
+                    BorderBrush="Transparent"
+                    BorderThickness="0"
                     CornerRadius="5"
                     Visibility="Collapsed"
                     ClipToBounds="True">
@@ -831,8 +834,8 @@
                                     VerticalContentAlignment="Center"
                                     Background="{DynamicResource ShellBackgroundBrush}"
                                     Foreground="{DynamicResource TextBrush}"
-                                    BorderBrush="{DynamicResource ShellContentBorderBrush}"
-                                    BorderThickness="1"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="0"
                                     ToolTip="Restore window">
                                 <TextBlock Text="{Binding Title}"
                                            FontSize="{DynamicResource StartupShellTitleFontSize}"
@@ -847,7 +850,7 @@
             </Border>
 
             
-            <StatusBar x:Name="MainStatusBar" Grid.Row="5"
+            <StatusBar x:Name="MainStatusBar" Grid.Row="5" BorderThickness="0"
                        Background="{DynamicResource ShellStatusBarBackgroundBrush}"
                        Foreground="{DynamicResource ShellStatusBarForegroundBrush}"
                        Height="26">

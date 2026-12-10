@@ -1337,6 +1337,12 @@
     "message": "Posting is not allowed: operations are locked before {0}.",
     "hint": "Post with a date on or after the lock date, or ask the file manager to move the lock."
   },
+  "ACC-5032": {
+    "code": "ACC-5032",
+    "name": "InvoiceTotalNotPositive",
+    "message": "Invoice '{0}' total {1} must be greater than zero. A cash or credit invoice cannot be saved or posted with a zero or negative account total.",
+    "hint": "Increase the invoice lines or reduce the header discount so the invoice total is greater than zero. Stock entry and exit documents are exempt."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateMaterialName",

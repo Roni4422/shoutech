@@ -1337,6 +1337,12 @@
     "message": "Kayıt yapılamıyor: işlemler {0} tarihinden önce kilitli.",
     "hint": "Kilit tarihine eşit veya sonraki bir tarihle kayıt yapın ya da dosya yöneticisinden kilidi taşımasını isteyin."
   },
+  "ACC-5032": {
+    "code": "ACC-5032",
+    "name": "Fatura toplamı pozitif değil",
+    "message": "'{0}' faturasının {1} olan toplamı sıfırdan büyük olmalıdır. Nakit veya vadeli fatura sıfır ya da negatif hesap toplamıyla kaydedilemez veya işlenemez.",
+    "hint": "Fatura toplamı sıfırdan büyük olacak şekilde satırları artırın veya başlık indirimini azaltın. Stok giriş ve çıkış belgeleri muaftır."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateMaterialName",

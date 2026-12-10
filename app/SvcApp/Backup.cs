@@ -549,6 +549,15 @@ internal static class SteiSvc
                         failedRows++;
                         errors.Add($"Column mismatch in table {pair.Key}.");
                     }
+                    try
+                    {
+                        ValidateImportedInvoiceTotal(pair.Key, row);
+                    }
+                    catch (Exception ex)
+                    {
+                        failedRows++;
+                        errors.Add($"{pair.Key}: {ex.Message}");
+                    }
                     done++;
                     progress?.Report((done, total));
                 }
@@ -673,6 +682,7 @@ internal static class SteiSvc
                         {
                             var valid = row.Keys.All(k => columns.Contains(k, StringComparer.OrdinalIgnoreCase));
                             if (!valid) throw new InvalidDataException($"Column mismatch in {tableName}.");
+                            ValidateImportedInvoiceTotal(tableName, row);
                             RemapCompanyId(row, manifest.SourceCompanyId, AppState.CurrentUser?.CompanyId);
                             var affected = await InsertIgnoreAsync(db, tx, provider, tableName, row, columns, ct);
                             if (affected > 0) insertedRows++; else skippedDuplicates++;
@@ -787,6 +797,51 @@ internal static class SteiSvc
 
     /// <summary>A row whose insert is deferred because a foreign-key parent has not landed yet.</summary>
     private sealed record PendingRow(string Table, Dictionary<string, JsonElement> Row, List<string> Columns, string LastError);
+
+    private static void ValidateImportedInvoiceTotal(
+        string tableName,
+        IReadOnlyDictionary<string, JsonElement> row)
+    {
+        if (!tableName.Equals("sales_documents", StringComparison.OrdinalIgnoreCase)
+            && !tableName.Equals("purchase_documents", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        JsonElement? Value(string column)
+        {
+            foreach (var pair in row)
+                if (pair.Key.Equals(column, StringComparison.OrdinalIgnoreCase))
+                    return pair.Value;
+            return null;
+        }
+
+        var kindElement = Value("doc_kind");
+        var kind = kindElement is { ValueKind: JsonValueKind.String }
+            ? kindElement.Value.GetString()
+            : null;
+        if (!InvoiceTotalGuard.RequiresPositiveTotal(kind))
+            return;
+
+        var totalElement = Value("grand_total")
+            ?? throw new InvalidDataException(
+                $"Imported financial invoice in {tableName} has no grand_total.");
+        decimal total;
+        if (totalElement.ValueKind == JsonValueKind.Number
+            && totalElement.TryGetDecimal(out var numericTotal))
+            total = numericTotal;
+        else if (totalElement.ValueKind == JsonValueKind.String
+            && decimal.TryParse(totalElement.GetString(), NumberStyles.Number,
+                CultureInfo.InvariantCulture, out var textTotal))
+            total = textTotal;
+        else
+            throw new InvalidDataException(
+                $"Imported financial invoice in {tableName} has an invalid grand_total.");
+
+        var docNoElement = Value("doc_no");
+        var docNo = docNoElement is { ValueKind: JsonValueKind.String }
+            ? docNoElement.Value.GetString()
+            : null;
+        InvoiceTotalGuard.RequirePositiveTotal(kind, total, docNo);
+    }
 
     private static bool IsForeignKeyViolation(Exception ex) =>
         ex is PostgresException pg && pg.SqlState == "23503"

@@ -4,7 +4,8 @@
 
     <Style TargetType="{x:Type ribbon:Ribbon}">
         <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ShellRibbonBorderBrush}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
         <Setter Property="FontWeight" Value="Bold"/>
@@ -15,15 +16,20 @@
     </Style>
 
     <Style TargetType="{x:Type ribbon:RibbonTab}">
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Padding" Value="7,2"/>
+        <Setter Property="Padding" Value="3,2"/>
         <Setter Property="Margin" Value="0"/>
+        <Setter Property="MinWidth" Value="0"/>
     </Style>
 
     <Style TargetType="{x:Type ribbon:RibbonGroup}">
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
@@ -38,7 +44,7 @@
     <Style x:Key="QuickAccessBarStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ShellContentBorderBrush}"/>
-        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="4,3"/>
         <Setter Property="MinHeight" Value="38"/>
     </Style>

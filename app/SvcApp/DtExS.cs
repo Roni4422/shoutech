@@ -1126,6 +1126,23 @@ public static class DataExportSvc
                 throw new InvalidDataException("This row's document kind does not match the selected dataset.");
         }
 
+        if (option.TableName.Equals("sales_documents", StringComparison.OrdinalIgnoreCase)
+            || option.TableName.Equals("purchase_documents", StringComparison.OrdinalIgnoreCase))
+        {
+            var invoiceKind = GetRowValue(row, "doc_kind")?.ToString();
+            if (InvoiceTotalGuard.RequiresPositiveTotal(invoiceKind))
+            {
+                var totalValue = GetRowValue(row, "grand_total");
+                if (totalValue is null
+                    || !decimal.TryParse(Convert.ToString(totalValue, CultureInfo.InvariantCulture),
+                        NumberStyles.Number, CultureInfo.InvariantCulture, out var invoiceTotal))
+                    throw new InvalidDataException(
+                        "An imported financial invoice must carry a numeric grand_total.");
+                InvoiceTotalGuard.RequirePositiveTotal(
+                    invoiceKind, invoiceTotal, GetRowValue(row, "doc_no")?.ToString());
+            }
+        }
+
         var partyKind = PartyKindFor(option.Filter);
         if (partyKind != null)
         {

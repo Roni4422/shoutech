@@ -516,6 +516,13 @@ public static class InvRepo
         NormalizeTaxProgram(connection, tx, doc, hasTaxProgram,
             alignExplicitRates: true, persistLineCodes: false);
 
+        // Financial invoices must carry a positive account total.
+        // Stock entry/exit documents are exempt: inventory only, with
+        // no journal voucher. The check runs after bonus-line expansion
+        // and tax normalization so it judges the exact total that would
+        // be persisted.
+        InvoiceTotalGuard.RequirePositiveTotal(doc.KindCode, doc.InvoiceValue, doc.DocNo);
+
         long docId = doc.DocId;
         if (docId <= 0)
         {
@@ -1051,6 +1058,10 @@ public static class InvRepo
                 ErrorCodes.DocumentKindNotPostable,
                 $"Document kind '{kind}' cannot be posted through the invoice posting path.",
                 kind.ToString());
+
+        // Legacy/imported drafts cannot bypass the positive-total rule
+        // at posting. Stock entry/exit remains exempt (no journal).
+        InvoiceTotalGuard.RequirePositiveTotal(doc.KindCode, doc.PostingTotal, doc.DocNo);
 
         // POS session / tender gate (Build POS 066): when the caller
         // supplies a POS context (the PosWin / PosCheckoutWin /
