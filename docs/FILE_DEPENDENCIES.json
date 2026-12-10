@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fcc1dfb9e7584bccdfe352ab99367498d3000e9c",
+  "generated_from_commit": "85c83d3af9b7aa274c828bb34a9a67c0b353e8a3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4135,10 +4135,30 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 694080,
-      "lines": 16595,
-      "sha256": "df3f744fdba16193a58a72771b3999714479eb611846d9c2823fab2937a32271",
-      "git_blob": "2e55e8ed02322ba87193db64a9480a42705b8742",
+      "bytes": 702913,
+      "lines": 16836,
+      "sha256": "46e4210f56c8da028a4bbef6a5319838d3eb9efcd25f1437edba7a394991ab60",
+      "git_blob": "9037621439a1bffa8dc6ebef797027ffbed0a06e",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 702913,
+      "lines": 16836,
+      "sha256": "46e4210f56c8da028a4bbef6a5319838d3eb9efcd25f1437edba7a394991ab60",
+      "git_blob": "9037621439a1bffa8dc6ebef797027ffbed0a06e",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 702913,
+      "lines": 16836,
+      "sha256": "46e4210f56c8da028a4bbef6a5319838d3eb9efcd25f1437edba7a394991ab60",
+      "git_blob": "9037621439a1bffa8dc6ebef797027ffbed0a06e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4147,18 +4167,38 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2601,
       "lines": 59,
-      "sha256": "a2e9711b4a93f3dc36b64fb670ee931aa6400fa64bd6032569d9545eef0c2b41",
-      "git_blob": "f18979cf99187b907bccfdbd3fe1caaa63ec5051",
+      "sha256": "358a84a14803a45eb68b7fe6b9b0dca5daec8b92d398dc0da65f5da564a47e99",
+      "git_blob": "ba10880c405449be9108bf7f18b2f4240bfc6b95",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 243796,
-      "lines": 950,
-      "sha256": "8879b9e9c01e2c76248139c64f30a89adac8686e4ea7f9f9efd28bd65314e1d7",
-      "git_blob": "335b399f9ee5d5c04abf2c4e46de61d7e7e4f1b5",
+      "bytes": 476696,
+      "lines": 1782,
+      "sha256": "3ea9bc3ae9381a8a5077297b03d09e7054d05aa990ef8f15a1a1b9914f13ecfc",
+      "git_blob": "da4bbacc7a3d7679559294500a57a7d3d2f76b19",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 476696,
+      "lines": 1782,
+      "sha256": "3ea9bc3ae9381a8a5077297b03d09e7054d05aa990ef8f15a1a1b9914f13ecfc",
+      "git_blob": "da4bbacc7a3d7679559294500a57a7d3d2f76b19",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 476696,
+      "lines": 1782,
+      "sha256": "3ea9bc3ae9381a8a5077297b03d09e7054d05aa990ef8f15a1a1b9914f13ecfc",
+      "git_blob": "da4bbacc7a3d7679559294500a57a7d3d2f76b19",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4167,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 381728,
       "lines": 12844,
-      "sha256": "a30c4756ce61acfb83486952a9f497a29a665a337ac8a06c03cbabddb7ec2f16",
-      "git_blob": "61a70a2ec06e8b78c192f7cf17bdbac5324300f2",
+      "sha256": "5bb82693b0d9135fce9e331ff4a6824d8cfe68ed0ead31a4b3a35ecc64cacaee",
+      "git_blob": "054c08fca8ce2864ac100e79004db8d6f7837f37",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4408,7 +4448,7 @@
       "bytes": 5443,
       "lines": 107,
       "sha256": "45aab1c1bf2ccd5607e41fa3b4e4892ecffbb42f8777debad717040c0dd76606",
-      "git_blob": "f7dc04713acaa2abd6179f9e9e818538aa7bab83",
+      "git_blob": "25b6b747ae8fa8fa8ca40ffc219eb3cce6ec88ed",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft friend review checklist — 2026-12-10"
@@ -9133,6 +9173,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
@@ -9484,6 +9525,7 @@
       "docs/RELEASE_STAGE12_2026-12-08.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
+      "docs/REVERSAL_MATRIX.md",
       "docs/RIBBON_AUDIT.md",
       "docs/ribbon_census.tsv",
       "docs/RIBBON_COMPLETION_INVENTORY.md",
@@ -9986,6 +10028,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
@@ -10337,6 +10380,7 @@
       "docs/RELEASE_STAGE12_2026-12-08.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
+      "docs/REVERSAL_MATRIX.md",
       "docs/RIBBON_AUDIT.md",
       "docs/ribbon_census.tsv",
       "docs/RIBBON_COMPLETION_INVENTORY.md",
@@ -12449,6 +12493,10 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/SvcApp/PosDraft.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "app/SvcApp/PosPosting.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -14552,6 +14600,8 @@
     ],
     "docs/REVERSAL_MATRIX.md": [
       "app/SvcApp/InvRepo.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/MS_REVIEW_2026-12-10.md",
       "tests/Kern.Tests/InvPcT.cs"
     ],
