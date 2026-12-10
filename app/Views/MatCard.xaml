@@ -790,6 +790,11 @@
                                     Click="NavPrev_Click"
                                     Cursor="Hand"
                                     Style="{StaticResource FootBtn}"
+                                    FontSize="20"
+                                    FontWeight="Bold"
+                                    Padding="0"
+                                    HorizontalContentAlignment="Center"
+                                    VerticalContentAlignment="Center"
                                     MinWidth="28"/>
 
                             <!-- Item number (moved from the header form, owner
@@ -815,6 +820,11 @@
                                     Click="NavNext_Click"
                                     Cursor="Hand"
                                     Style="{StaticResource FootBtn}"
+                                    FontSize="20"
+                                    FontWeight="Bold"
+                                    Padding="0"
+                                    HorizontalContentAlignment="Center"
+                                    VerticalContentAlignment="Center"
                                     MinWidth="28"/>
 
                             <Button x:Name="BtnNavNextTen"
