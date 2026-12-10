@@ -854,14 +854,17 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitGroups");
         }
 
-        if (!string.IsNullOrWhiteSpace(preferredValue)
-            && !groups.Any(g => string.Equals(g.Key, preferredValue, StringComparison.OrdinalIgnoreCase)))
-        {
-            groups.Add(new MatComboOption(preferredValue, preferredValue));
-        }
-
         CmbGroup.ItemsSource = groups;
-        SetCombo(CmbGroup, preferredValue);
+
+        // The field is a group-name selector. Never expose a stored group
+        // code as fallback text when the referenced group is unavailable.
+        CmbGroup.SelectedItem = groups.FirstOrDefault(g =>
+            string.Equals(g.Key, preferredValue, StringComparison.OrdinalIgnoreCase));
+        if (CmbGroup.SelectedItem == null)
+        {
+            CmbGroup.SelectedIndex = -1;
+            CmbGroup.Text = string.Empty;
+        }
     }
 
     private void RefreshComboDisplays()
