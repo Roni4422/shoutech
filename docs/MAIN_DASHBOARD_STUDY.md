@@ -2,16 +2,18 @@
 
 ## Layout contract
 
-Owner correction 2026-12-08 (Windows photo) supersedes the earlier
+Owner corrections 2026-12-08/10 (Windows photos) supersede the earlier
 centered/three-zone layout: the main shell landing content is a quiet
-workspace with one left column. The split-flap flip clock sits on the
-physical left in every language, with no caption above it, no date
-below it and no bordered section around it. Daily information sits
-directly under the clock as plain text on the window background — no
+workspace. Only the split-flap flip clock sits opposite the language
+direction (physical left in Arabic, physical right in LTR languages),
+with no caption above it, no date below it and no bordered section
+around it. Daily information does not move with the clock; it keeps
+its original language-direction side (physical right in Arabic,
+physical left in LTR) as plain text on the window background — no
 fields, cards or boxes. The former report rail was deleted entirely
 by the owner; there is no fixed canvas, so the layout follows window
 size. Text inside the daily-information block follows the active
-RTL/LTR direction; only the clock column anchor is physical-left.
+RTL/LTR direction.
 
 Each of the six digits is built from two clipped halves of one
 full-height glyph, hinged at the middle (the modern split-flap
@@ -39,11 +41,11 @@ Report slot selections are stored with the existing preference store under the a
 
 ## Validation targets
 
-- Daily text shows up to three facts from the user's enabled categories, under the clock, without cards or boxes.
+- Daily text shows up to three facts from the user's enabled categories on the language-direction side, without cards or boxes.
 - Report selections persist per company and user.
 - All four supported language catalogs provide the dashboard labels and all seven fact rotations.
 - Arabic RTL and English/French/Turkish LTR inherit the shell direction.
-- The clock column stays on the physical left in RTL and LTR; daily text direction follows the language.
+- Only the clock is opposite the language direction; daily information stays on the language-direction side and its text follows the language.
 - No caption above the clock, no date below it, no bordered clock section.
 - Each digit is two clipped halves; the flip is a clear two-stage fold/drop using shared theme resources.
 - The existing ribbon routes and report navigation remain unchanged.

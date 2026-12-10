@@ -63,14 +63,18 @@
         <DataTemplate x:Key="RibbonTabTextTemplate">
             <TextBlock Text="{Binding}"
                        FontFamily="{StaticResource ShellChromeFontFamily}"
-                       FontSize="{DynamicResource StartupShellFontSize}"
+                       FontSize="{DynamicResource StartupShellTitleFontSize}"
                        FontWeight="SemiBold" Margin="0" Padding="0"
                        Foreground="{DynamicResource ShellRibbonForegroundBrush}"/>
         </DataTemplate>
 
-        <!-- MWin headings (ribbon tabs/groups) at 13; ribbon button
-             labels inherit the 11pt shell base size. -->
-        <Style x:Key="MWinTabHeaderStyle" TargetType="{x:Type ribbon:RibbonTabHeader}">
+        <!-- Menu titles restored to 13px. Gap metric (owner
+             2026-12-10): 4px header padding each side + 0 margin
+             + 0 border + 0 min-width + 0 presenter margin = 8px
+             between menu texts, within the 9px maximum. The
+             central template in ShRibn.xaml enforces the metric. -->
+        <Style x:Key="MWinTabHeaderStyle" TargetType="{x:Type ribbon:RibbonTabHeader}"
+               BasedOn="{StaticResource RibbonTabHeaderStyle}">
             <Setter Property="Padding" Value="4,2"/>
             <Setter Property="Margin" Value="0"/>
             <Setter Property="MinWidth" Value="0"/>
@@ -78,7 +82,7 @@
             <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
-            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellTitleFontSize}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
@@ -87,9 +91,9 @@
             <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
-            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellTitleFontSize}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="3,2"/>
+            <Setter Property="Padding" Value="0,2"/>
             <Setter Property="Margin" Value="0"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="HeaderTemplate" Value="{StaticResource RibbonTabTextTemplate}"/>
