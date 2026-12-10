@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "4bffc5ab92995606ee84c1824f7734cb9602a01b",
+  "generated_from_commit": "8a4bb0a2fb0f67fcb24df9f3df7ec87300226cae",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 489,
+    "csharp_files": 496,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 580378,
+    "resolved_symbol_nodes": 584221,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -46,7 +46,8 @@
       "app/Common.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/ProtPack.cs"
     ],
     "app/Code128.cs": [
       "app/SvcApp/AppHost.cs",
@@ -90,7 +91,8 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/ProtPack.cs"
     ],
     "app/LocRes/Loc.cs": [
       "App.xaml.cs",
@@ -496,7 +498,8 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/IServices.cs",
       "src/Dom/AppError.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/ProtPack.cs"
     ],
     "app/SvcApp/Fingerprint.cs": [
       "app/SvcApp/AppHost.cs",
@@ -618,7 +621,9 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/LicenseGate.cs": [
+      "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Company.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Trial.cs",
@@ -633,7 +638,8 @@
       "app/SvcApp/IServices.cs",
       "app/UsrPref.cs",
       "app/Views/F2WinUi.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/ProtPack.cs"
     ],
     "app/SvcApp/MatGroupRepo.cs": [
       "app/SvcApp/AppHost.cs",
@@ -652,6 +658,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
       "app/Views/AppState.cs",
@@ -921,6 +928,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Security.cs",
       "src/Dom/ErrorCodes.cs",
+      "src/Dom/ProtPack.cs",
       "src/Infra/MigBdR.cs"
     ],
     "app/SvcApp/Security.cs": [
@@ -940,7 +948,8 @@
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/Entty/Operations.cs",
       "src/Dom/ErrorCodes.cs",
-      "src/Dom/Intfc/IMstR.cs"
+      "src/Dom/Intfc/IMstR.cs",
+      "src/Dom/ProtPack.cs"
     ],
     "app/SvcApp/SeqSvc.cs": [
       "app/SvcApp/Data.cs",
@@ -952,7 +961,8 @@
     "app/SvcApp/ShcTemp.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/ProtPack.cs"
     ],
     "app/SvcApp/Shell.cs": [
       "app/RibModMap.cs",
@@ -1132,12 +1142,14 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/Trial.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -1807,6 +1819,18 @@
       "src/Infra/DocEvents.cs",
       "src/Infra/JrnRp.cs"
     ],
+    "app/Views/EulaWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/EulaGate.cs",
+      "app/SvcApp/Localization.cs",
+      "app/UsrPref.cs",
+      "app/Views/AppState.cs",
+      "app/Views/BaseWin.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/Views/F2WinUi.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -1847,7 +1871,8 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
-      "app/Views/F2WinUi.cs"
+      "app/Views/F2WinUi.cs",
+      "src/Dom/ProtPack.cs"
     ],
     "app/Views/HrAtW.cs": [
       "app/SvcApp/AppHost.cs",
@@ -3079,6 +3104,7 @@
       "app/AppConfig.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/Entitlements.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
@@ -3173,6 +3199,9 @@
     "dev/LicCr/Program.cs": [
       "dev/LicCr/Cli.cs",
       "dev/LicCr/MainW.xaml.cs"
+    ],
+    "src/App/Loc.cs": [
+      "src/Dom/ProtPack.cs"
     ],
     "src/App/SvcApp/AssetService.cs": [
       "src/Dom/Entty/FixedAsset.cs",
@@ -3487,6 +3516,7 @@
       "src/Infra/SalesPricing.cs"
     ],
     "src/Infra/DbChk.cs": [
+      "src/Dom/ProtPack.cs",
       "src/Infra/MigBdR.cs"
     ],
     "src/Infra/DbHlth.cs": [
@@ -3577,7 +3607,8 @@
     ],
     "src/Infra/MigBdR.cs": [
       "src/Dom/AppError.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/ProtPack.cs"
     ],
     "src/Infra/MstCdR.cs": [
       "src/Dom/AppError.cs",
@@ -3816,6 +3847,9 @@
       "src/Infra/StkVlE.cs",
       "src/Infra/Warranty.cs"
     ],
+    "tests/Kern.Tests/CfgNotT.cs": [
+      "app/AppConfig.cs"
+    ],
     "tests/Kern.Tests/ChBkT.cs": [
       "app/SvcApp/SchMig.cs",
       "src/App/SvcApp/ChqSv.cs",
@@ -3899,6 +3933,9 @@
       "app/SvcApp/ErrorCatalog.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
+    ],
+    "tests/Kern.Tests/EulaT.cs": [
+      "app/SvcApp/EulaGate.cs"
     ],
     "tests/Kern.Tests/GlPstT.cs": [
       "app/AppConfig.cs",
@@ -3993,11 +4030,13 @@
     "tests/Kern.Tests/LicT.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/ActCor.cs",
+      "app/SvcApp/Activation.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/ModuleMap.cs",
+      "app/SvcApp/Online.cs",
       "app/SvcApp/Trial.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
@@ -4163,6 +4202,9 @@
     "tests/Kern.Tests/PrnDesT.cs": [
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/PrnPg.cs"
+    ],
+    "tests/Kern.Tests/ProtPackT.cs": [
+      "src/Dom/ProtPack.cs"
     ],
     "tests/Kern.Tests/PstCmT.cs": [
       "src/App/SvcApp/JrnSv.cs",
@@ -4740,6 +4782,11 @@
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
     ],
+    "tools/ProtPack/Program.cs": [
+      "src/Dom/ProtPack.cs",
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/Program.cs"
+    ],
     "tools/Recalc/Program.cs": [
       "app/SvcApp/SchMig.cs",
       "src/Dom/AppError.cs",
@@ -5194,6 +5241,7 @@
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
+      "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/GlPstT.cs",
@@ -5355,6 +5403,7 @@
       "app/Rptng/RptDVM.cs",
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/GridSearchBehavior.cs",
+      "app/SvcApp/LicenseGate.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
       "app/Views/BaseWin.cs",
@@ -5471,6 +5520,7 @@
     ],
     "app/SvcApp/Activation.cs": [
       "app/Views/LicenseWin.cs",
+      "tests/Kern.Tests/LicT.cs",
       "tools/LicT/Program.cs"
     ],
     "app/SvcApp/AiSvc.cs": [
@@ -5597,6 +5647,7 @@
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrpMgW.cs",
@@ -5734,6 +5785,7 @@
       "app/Views/CusRpW.cs",
       "app/Views/DashVw.xaml.cs",
       "app/Views/DatWin.xaml.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
@@ -5820,6 +5872,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/Views/BcdDesWin.cs",
       "app/Views/ChgPwW.cs",
@@ -5921,6 +5974,7 @@
     ],
     "app/SvcApp/DlgSvc.cs": [
       "app/SvcApp/RibbonNav.cs",
+      "app/Views/AbtWin.cs",
       "app/Views/AccCdP.xaml.cs",
       "app/Views/AssetWin.cs",
       "app/Views/BaseWin.cs",
@@ -5942,6 +5996,7 @@
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/InsW.cs",
       "app/Views/InvoiceWin.cs",
@@ -6025,10 +6080,12 @@
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/License.cs",
       "app/SvcApp/LicenseGate.cs",
+      "app/SvcApp/Online.cs",
       "app/SvcApp/Trial.cs",
       "app/Views/AbtWin.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/MWin.xaml.cs",
+      "app/Views/UpdatesWin.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tools/LicT/Program.cs"
@@ -6130,6 +6187,7 @@
       "app/Views/CusRpW.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HrEmW.cs",
@@ -6193,6 +6251,10 @@
       "tools/Reset/Program.cs",
       "tools/ShFix/Program.cs",
       "tools/Tools/Program.cs"
+    ],
+    "app/SvcApp/EulaGate.cs": [
+      "app/Views/EulaWin.cs",
+      "tests/Kern.Tests/EulaT.cs"
     ],
     "app/SvcApp/Fingerprint.cs": [
       "app/SvcApp/Activation.cs",
@@ -6409,6 +6471,7 @@
       "app/Views/ComWin.xaml.cs",
       "app/Views/DashVw.xaml.cs",
       "app/Views/DatWin.xaml.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/Lang.xaml.cs",
       "app/Views/LogWin.xaml.cs",
@@ -6471,6 +6534,7 @@
       "app/Views/LicenseWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/UpdatesWin.cs",
+      "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tools/LicT/Program.cs",
       "tools/Tools/Program.cs"
@@ -7101,6 +7165,7 @@
       "app/Views/CrmOppWin.cs",
       "app/Views/CshWin.cs",
       "app/Views/CusRpW.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/MaintWin.cs",
@@ -7195,6 +7260,7 @@
       "app/Views/CusRpW.cs",
       "app/Views/DashVw.xaml.cs",
       "app/Views/DatWin.xaml.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
@@ -7312,6 +7378,7 @@
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GrpMgW.cs",
@@ -7561,6 +7628,9 @@
     ],
     "app/Views/DocSearchWin.cs": [
       "app/SvcApp/RibbonNav.cs"
+    ],
+    "app/Views/EulaWin.cs": [
+      "app/Views/AbtWin.cs"
     ],
     "app/Views/F2WinUi.cs": [
       "app/SvcApp/DlgSvc.cs",
@@ -8136,6 +8206,12 @@
       "ShouTech.ERP.csproj"
     ],
     "docs/USER_GUIDE_EN.md": [
+      "ShouTech.ERP.csproj"
+    ],
+    "packaging/EULA.txt": [
+      "ShouTech.ERP.csproj"
+    ],
+    "packaging/THIRD-PARTY-NOTICES.txt": [
       "ShouTech.ERP.csproj"
     ],
     "sec/inc/sec.h": [
@@ -9230,6 +9306,7 @@
       "app/Views/CusRpW.cs",
       "app/Views/DatWin.xaml.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HrEmW.cs",
@@ -9486,6 +9563,21 @@
       "tools/FmtT/Program.cs",
       "tools/FmtT/PrtCsT.cs",
       "tools/FmtT/WarnChecks.cs"
+    ],
+    "src/Dom/ProtPack.cs": [
+      "app/AppConfig.cs",
+      "app/LocRes/ErrorCatalog.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Localization.cs",
+      "app/SvcApp/SchMig.cs",
+      "app/SvcApp/SelfChk.cs",
+      "app/SvcApp/ShcTemp.cs",
+      "app/Views/HelpWin.cs",
+      "src/App/Loc.cs",
+      "src/Infra/DbChk.cs",
+      "src/Infra/MigBdR.cs",
+      "tests/Kern.Tests/ProtPackT.cs",
+      "tools/ProtPack/Program.cs"
     ],
     "src/Dom/WarnRules.cs": [
       "App.xaml.cs",
@@ -10058,6 +10150,7 @@
       "tools/Period/Program.cs",
       "tools/Perm/Program.cs",
       "tools/PosT/Program.cs",
+      "tools/ProtPack/Program.cs",
       "tools/Recalc/Program.cs",
       "tools/RepoG/Program.cs",
       "tools/Reset/Program.cs",
@@ -10088,6 +10181,7 @@
       "tools/Period/Program.cs",
       "tools/Perm/Program.cs",
       "tools/PosT/Program.cs",
+      "tools/ProtPack/Program.cs",
       "tools/Recalc/Program.cs",
       "tools/RepoG/Program.cs",
       "tools/Reset/Program.cs",
@@ -10110,7 +10204,7 @@
     "include_edges": 52
   },
   "project_graph": {
-    "project_files": 39,
+    "project_files": 40,
     "project_reference_count": 36,
     "import_count": 0,
     "project_references": {
@@ -10264,7 +10358,9 @@
         "cfg/appset.json",
         "dba/mig/checksums.json",
         "docs/QUICK_START.md",
-        "docs/USER_GUIDE_EN.md"
+        "docs/USER_GUIDE_EN.md",
+        "packaging/EULA.txt",
+        "packaging/THIRD-PARTY-NOTICES.txt"
       ]
     },
     "reverse_project_dependents": {
@@ -10386,6 +10482,9 @@
         "Directory.Build.props"
       ],
       "tools/PosT/PosHarness.csproj": [
+        "Directory.Build.props"
+      ],
+      "tools/ProtPack/ProtPack.csproj": [
         "Directory.Build.props"
       ],
       "tools/Recalc/RecalcHarness.csproj": [
