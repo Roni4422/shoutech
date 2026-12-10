@@ -4199,7 +4199,9 @@
     "ConfirmDeleteDocument": "Bu belge silinsin mi? Geri dönüşüm kutusuna taşınacak ve oradayken muhasebe etkileri tersine çevrilecek.",
     "ConfirmDeleteJournal": "Bu yevmiye kaydı silinsin mi? Geri dönüşüm kutusuna taşınacak ve oradayken muhasebe etkileri tersine çevrilecek.",
     "MovedToBin": "Geri dönüşüm kutusuna taşındı.",
-    "DeleteFailed": "Silme işlemi tamamlanamadı."
+    "DeleteFailed": "Silme işlemi tamamlanamadı.",
+    "EmptyTooltip": "{0} — boş",
+    "FullTooltip": "{0} — {1} silinen öğe"
   },
   "Cards": {
     "NotFound": "Kayıt veritabanında bulunamadı.",

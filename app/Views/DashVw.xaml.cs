@@ -165,13 +165,7 @@ namespace ShouTech.App.Views.Modules
 
         // ------------------------------------------------------------
         // Split-flap flip clock (owner corrections 2026-12-08/09).
-        // Comparison reviewed before this part (docs/
-        // SUPERIORITY_2026-12-09.md): Phenix main window shows a
-        // large tile-per-digit HH:MM clock, small plain AM/PM beside
-        // it, no seconds, no border around the clock; the owner's
-        // FlipClock reference shows the same twelve-hour tile form.
-        // Microsoft/Windows clock surfaces use large Segoe numerals
-        // with no surrounding panel. ShouTech's own WPF form: four
+        // ShouTech's own WPF form: four
         // two-half tiles (one full-height glyph clipped per half,
         // hinged at the middle; upper flap folds down, lower flap
         // drops in; only changed digits flip), small localized

@@ -17,8 +17,14 @@
          fields, cards or boxes. The outer grid is pinned LTR
          only so "left" stays physical in Arabic; the daily text
          block re-enters the live language direction. -->
-    <Grid Margin="18" FlowDirection="LeftToRight">
-        <StackPanel Width="340" HorizontalAlignment="Left" VerticalAlignment="Top">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  FlowDirection="LeftToRight" Padding="18,16,18,12">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="360"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0" Width="340" HorizontalAlignment="Left" VerticalAlignment="Top">
             <StackPanel x:Name="ClockPanel" Orientation="Horizontal"
                         HorizontalAlignment="Left" FlowDirection="LeftToRight"/>
             <StackPanel Margin="0,20,0,0" FlowDirection="{DynamicResource AppFlowDirection}">
@@ -80,5 +86,6 @@
                 </ItemsControl>
             </StackPanel>
         </StackPanel>
-    </Grid>
+        </Grid>
+    </ScrollViewer>
 </UserControl>
