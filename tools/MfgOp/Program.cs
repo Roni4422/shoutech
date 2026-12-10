@@ -198,12 +198,16 @@ Check("order WIP carries operation cost 120 before issue",
 var loadedOrder = await orders.GetByDocNoAsync(CompanyCode, order.DocNo);
 await orders.IssueAsync(CompanyCode, order.Id,
     new[] { new MfgIssueLine(loadedOrder!.Lines[0].Id, 25m) }, Actor);
-var finish = await orders.FinishAsync(CompanyCode, order.Id, 10m, Array.Empty<MfgReceiptLine>(), Actor);
-// Pool: materials 50 + operations 120 + overhead 10 = 180 -> 18/unit.
+var scrapFinishEx = await Capture(() => orders.FinishAsync(CompanyCode, order.Id, 10m, Array.Empty<MfgReceiptLine>(), Actor));
+Check("Finish beyond good qty (planned - job scrap) refused",
+    scrapFinishEx is not null, scrapFinishEx?.Message ?? "no exception");
+var finish = await orders.FinishAsync(CompanyCode, order.Id, 9m, Array.Empty<MfgReceiptLine>(), Actor);
+// Pool: materials 50 + operations 120 + overhead 10 = 180 absorbed by
+// the 9 good units (1 scrapped on job card) -> 20/unit, WIP zero.
 Check("Finish values FG incl. operation cost (180)",
     finish.Amount == 180m && finish.WipBalance == 0m, $"amount={finish.Amount} wip={finish.WipBalance}");
-Check("FG stock received at 18/unit",
-    Scalar("SELECT COALESCE(unit_cost,0) FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2") == 18m);
+Check("FG stock received at 20/unit (scrap absorbed)",
+    Scalar("SELECT COALESCE(unit_cost,0) FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2") == 20m);
 var close = await orders.CloseAsync(CompanyCode, order.Id, Actor);
 Check("Close settles zero variance", close.Status == MfgOrderStatuses.Closed && close.WipBalance == 0m,
     $"status={close.Status} wip={close.WipBalance}");

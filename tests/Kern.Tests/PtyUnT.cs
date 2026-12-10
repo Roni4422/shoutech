@@ -270,9 +270,11 @@ public sealed class PartyUnificationTests
                 new JournalLineRequest(debitId, amount, 0m),
                 new JournalLineRequest(cashId, 0m, amount)
             },
-            documentNumber: docNo);
-        Exec(db,
-            $"INSERT INTO voucher_party_links (journal_entry_id, company_id, party_kind, party_id, party_code, doc_kind, doc_no, amount, currency_code, created_by, po_doc_id, is_advance) VALUES ('{id:D}', '{CompanyCode}', 'S', {supplier.LedgerId}, '{supplier.Code}', 'PAY', '{docNo}', {amount.ToString(CultureInfo.InvariantCulture)}, 'SAR', '{Actor}', {poId}, 1);");
+            documentNumber: docNo,
+            // Real draft path (no raw-SQL link): regression proof that
+            // IsAdvance/PoDocId survive SaveDraftAsync (friend review).
+            partyLink: new VoucherPartyLinkRequest(CompanyCode, "S", supplier.LedgerId,
+                supplier.Code, "PAY", docNo, amount, "SAR", poId, IsAdvance: true));
         await journal.PostAsync(id, Actor);
         return id;
     }

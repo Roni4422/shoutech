@@ -33,7 +33,7 @@ public static class PartyLedgerSvc
         /// inside the draft-creation transaction. <paramref name="companyCode"/>
         /// is the current company code — the key voucher_party_links carries.</summary>
         public ShouTech.Domain.Entities.VoucherPartyLinkRequest ToRequest(string companyCode)
-            => new(companyCode, PartyKind, PartyId, PartyCode, DocKind, DocNo, Amount, CurrencyCode);
+            => new(companyCode, PartyKind, PartyId, PartyCode, DocKind, DocNo, Amount, CurrencyCode, PoDocId, IsAdvance);
     }
 
     /// <summary>Resolves a purchase order by number in the current

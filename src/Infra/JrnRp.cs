@@ -360,6 +360,10 @@ public sealed partial class JournalRepository : IJournalRepository
                   || (partyLink.DocKind == "PAY" && partyLink.PartyKind == "S")))
                 throw new ArgumentException(
                     "Cash receipt vouchers must be linked to customers and payment vouchers must be linked to suppliers.", nameof(partyLink));
+            if (partyLink.IsAdvance
+                && (partyLink.DocKind != "PAY" || partyLink.PartyKind != "S" || partyLink.PoDocId is not > 0))
+                throw new ArgumentException(
+                    "A supplier advance link must be a payment voucher to a supplier naming its purchase order.", nameof(partyLink));
         }
         if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
@@ -489,7 +493,16 @@ public sealed partial class JournalRepository : IJournalRepository
                 if (!PartyLedger.TableExists(connection, transaction, _provider, "voucher_party_links"))
                     throw new InvalidOperationException(
                         "Voucher party-link schema is missing. Apply database migration 061 before saving a party-linked voucher.");
-                await using var link = CreateCommand(connection, transaction, """
+                var hasAdvanceCols = PartyLedger.ColumnExists(connection, transaction, _provider, "voucher_party_links", "po_doc_id");
+                if (partyLink.IsAdvance && !hasAdvanceCols)
+                    throw new InvalidOperationException(
+                        "Supplier advance schema is missing. Apply database migration 110 before saving an advance voucher.");
+                await using var link = CreateCommand(connection, transaction, hasAdvanceCols ? """
+                    INSERT INTO voucher_party_links
+                        (journal_entry_id, company_id, party_kind, party_id, party_code, doc_kind, doc_no, amount, currency_code, created_by, po_doc_id, is_advance)
+                    VALUES
+                        (@id, @company, @kind, @party, @code, @docKind, @docNo, @amount, @currency, @user, @poDoc, @isAdvance)
+                    """ : """
                     INSERT INTO voucher_party_links
                         (journal_entry_id, company_id, party_kind, party_id, party_code, doc_kind, doc_no, amount, currency_code, created_by)
                     VALUES
@@ -505,6 +518,11 @@ public sealed partial class JournalRepository : IJournalRepository
                 Add(link, "@amount", partyLink.Amount);
                 Add(link, "@currency", string.IsNullOrWhiteSpace(partyLink.CurrencyCode) ? "SAR" : partyLink.CurrencyCode.Trim());
                 Add(link, "@user", userId.Trim());
+                if (hasAdvanceCols)
+                {
+                    Add(link, "@poDoc", (object?)partyLink.PoDocId ?? DBNull.Value);
+                    Add(link, "@isAdvance", _provider == "PostgreSQL" ? (object)partyLink.IsAdvance : (partyLink.IsAdvance ? 1 : 0));
+                }
                 await link.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 

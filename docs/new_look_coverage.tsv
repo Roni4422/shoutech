@@ -151,7 +151,7 @@ plain Window dialog CstCard.cs:697	Window	app/Views/CstCard.cs	Global VisuId Loa
 plain Window dialog DelDsW.cs:628	Window	app/Views/DelDsW.cs	Global VisuId Loaded coverage
 plain Window dialog DelDsW.cs:671	Window	app/Views/DelDsW.cs	Global VisuId Loaded coverage
 plain Window dialog DlgSvc.cs:99	Window	app/SvcApp/DlgSvc.cs	Global VisuId Loaded coverage
-plain Window dialog DocSearchWin.cs:517	Window	app/Views/DocSearchWin.cs	Global VisuId Loaded coverage
+plain Window dialog DocSearchWin.cs:539	Window	app/Views/DocSearchWin.cs	Global VisuId Loaded coverage
 plain Window dialog InvoiceWin.cs:2429	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
 plain Window dialog InvoiceWin.cs:3786	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
 plain Window dialog MWin.xaml.cs:1136	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
@@ -160,9 +160,9 @@ plain Window dialog OrdWin.cs:1370	Window	app/Views/OrdWin.cs	Global VisuId Load
 plain Window dialog OrdWin.cs:1619	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
 plain Window dialog OrdWin.cs:1740	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
 plain Window dialog OrdWin.cs:1841	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:1150	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:1290	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:976	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:1071	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:1246	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:1387	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
 plain Window dialog SalDlW.cs:610	Window	app/Views/SalDlW.cs	Global VisuId Loaded coverage
 plain Window dialog SalDlW.cs:907	Window	app/Views/SalDlW.cs	Global VisuId Loaded coverage
 plain Window dialog WhsWin.xaml.cs:1651	Window	app/Views/WhsWin.xaml.cs	Transparent toast exception (central tokens)
