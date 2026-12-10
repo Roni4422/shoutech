@@ -278,4 +278,18 @@ public sealed class EulaTests
                 $"{Path.GetRelativePath(root, file)} contains '{match.Value}'.");
         }
     }
+
+    [Fact]
+    public void RecycleBin_FixedBoundsSurviveCompactButtonPass()
+    {
+        var xaml = ReadRepo("app", "Views", "MWin.xaml");
+        Assert.Contains("RecycleBinCornerButton\" Tag=\"FixedSizeButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("MinWidth=\"96\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("MinHeight=\"76\"", xaml, StringComparison.Ordinal);
+        var scale = ReadRepo("app", "SvcApp", "UiScaleSvc.cs");
+        Assert.Contains("\"FixedSizeButton\"", scale, StringComparison.Ordinal);
+        var code = ReadRepo("app", "Views", "MWin.xaml.cs");
+        Assert.Contains("RecycleBinCornerButton.Height = 76", code, StringComparison.Ordinal);
+        Assert.Contains("Math.Clamp(oldTop, 0, Math.Max(0, height - buttonHeight))", code, StringComparison.Ordinal);
+    }
 }

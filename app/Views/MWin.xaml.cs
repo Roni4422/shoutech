@@ -889,6 +889,14 @@ namespace ShouTech.App.Views
                 WindowState == WindowState.Minimized)
                 return;
 
+            // Defend the declared bounds against any central
+            // compact-button pass: the whole bin image must show.
+            RecycleBinCornerButton.Width = 96;
+            RecycleBinCornerButton.Height = 76;
+            RecycleBinCornerButton.MinWidth = 96;
+            RecycleBinCornerButton.MinHeight = 76;
+            RecycleBinCornerButton.Padding = new Thickness(0);
+            Panel.SetZIndex(RecycleBinCornerButton, 51);
             EnsureRecycleBinPreferredPosition();
             if (_recycleBinPreferredLeft is null ||
                 _recycleBinPreferredTop is null)
