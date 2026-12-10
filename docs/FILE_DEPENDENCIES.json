@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8e42417a93b0414ebaaacae6ad91ef6dd7c0528f",
+  "generated_from_commit": "b07b0690dff0b960af511375518fd0439a07d257",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 56904,
-      "lines": 1380,
-      "sha256": "a6e417ec45284ae6cb7c99e11ed7a481958d4c6e4c8d2b8fbe7e5a13d285e1f1",
-      "git_blob": "abc9294918496b755980686ea5b1d03f04394a47",
+      "bytes": 58164,
+      "lines": 1409,
+      "sha256": "b8cb640a3aeb767039991ff5951bbbfb92d61cefbbe38632ce9b5b2ad7c04062",
+      "git_blob": "dd77cd3ab0ad1f65e0f3cc50f663903250c241a3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 79098,
+      "bytes": 79123,
       "lines": 1977,
-      "sha256": "01958e7d9e49b5475520462b2f2175da9f415be5bfb2a9d1040cb6c9d0cecdf6",
-      "git_blob": "bc81ff75692b6a78b2b3772c5680183e6b069f41",
+      "sha256": "571742567da18661c0d1f581a103f53bb482b863b2e26cfc7b1cb0f07d4286d2",
+      "git_blob": "caf36b79362dc6a85679e713c590c7f44206efb2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -565,10 +565,10 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 358155,
+      "bytes": 358151,
       "lines": 6509,
-      "sha256": "18e2722964a8c4ba8240dbbf7cd68a390bb3d3b70188c81044a9327c8a283611",
-      "git_blob": "0f95d85b7dbfe0ee48c83178d2cebf1fe522a792",
+      "sha256": "b0dd9cfedca3ea5e74e46220f55bec8ac3e18c2e1f35b0609811f7d51f2f6dd0",
+      "git_blob": "eae3c7d9e9914587aa6e7818c790e3e412666ed4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -645,10 +645,10 @@
     },
     {
       "path": "app/Rptng/Pivot.cs",
-      "bytes": 20002,
+      "bytes": 20052,
       "lines": 434,
-      "sha256": "9d68315647d4e9ab1ff9896515225eba20487a8e95d66f9ffb684e0a88c68db7",
-      "git_blob": "e9abc49c039f4a2398d0f00edd9f2a55cb36c237",
+      "sha256": "ce49dad2d305e0eb5e5c7fd4afd8e78088a142bd3995e7529fb490938a7f58e2",
+      "git_blob": "7851c77b89b72b93df534308cbe225c3da6192d5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Serializable analysis specification; persisted verbatim (JSON) in a saved analysis view."
@@ -685,10 +685,10 @@
     },
     {
       "path": "app/Rptng/RptRend.cs",
-      "bytes": 19676,
-      "lines": 468,
-      "sha256": "2d0936ba62a8a25be1212289425b1207671b08b2a5587e3e057c328b9974f84b",
-      "git_blob": "179e265a56d4a3196b3a650caf456a6405939be0",
+      "bytes": 19731,
+      "lines": 469,
+      "sha256": "c719b4a556c2de3e05df0fc42efa956faaafb8aa7a3d9304eb9d5add6765fbd8",
+      "git_blob": "6d150052c2cbafeb88732cfd9e4ca3f9abb768f4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Renders report pages as WPF visuals and rasterizes them to JPEG. Shared by the PDF export and by the print paginator so that the printed page, the PDF page, and the on-screen report are pixel-consistent."
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Data.cs",
-      "bytes": 68853,
-      "lines": 1620,
-      "sha256": "cee610ae8d75e59557dbd7c238fddc3babaf216ce206ea49c499904fb6c0f6e7",
-      "git_blob": "16e8c2f3cf19e20dd34197f448ac47d8fadbcab9",
+      "bytes": 76496,
+      "lines": 1777,
+      "sha256": "32a41a8e887b927db48c4eb5abced47b678226a1cd4066969f5e066335d42cc4",
+      "git_blob": "c3c1f03069382790359203b70f419528b61393a9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dashboard data service. Every figure is queried live from the active company database (the connection string resolved by already targets the selected company). Semantics: customers = customer rows in the canonical `parties` master (migratio"
@@ -1025,10 +1025,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 162398,
-      "lines": 3342,
-      "sha256": "f0e772882a3660ee74bf81afd2bb2337e8aa7e04790655afa629bbe861caafd6",
-      "git_blob": "e8fb97ab9ffc8f5fd4b3fd5f4c3795a13e221f48",
+      "bytes": 166495,
+      "lines": 3443,
+      "sha256": "ca0f981177470adc0a8d3927587bca30dca656d35065a6a262f35a0f01647481",
+      "git_blob": "3d4fd87ca68d1c4ab1d974a8536adb678a7d1d15",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1085,10 +1085,10 @@
     },
     {
       "path": "app/SvcApp/Localization.cs",
-      "bytes": 41158,
-      "lines": 1058,
-      "sha256": "82eb8db4c38925767c424d191d38ed0043bdc9246c76f627975e59580d7891c0",
-      "git_blob": "8335cd4597c72cde0f777e069365d332e3811d28",
+      "bytes": 43018,
+      "lines": 1100,
+      "sha256": "d5b0882a30323470ad7ac8ce3f9c9cd3c9c938b748d74dddf02580d1f0440328",
+      "git_blob": "76c27f525436805b98f556405e847e684cd4ed30",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves the one active language used by localization, window direction, and alignment. Live catalog state wins; the application command and persisted preference are bootstrap fallbacks only."
@@ -1245,10 +1245,10 @@
     },
     {
       "path": "app/SvcApp/RcyBnS.cs",
-      "bytes": 55600,
-      "lines": 1127,
-      "sha256": "5d13784d640528179c17933f64dd9e07d48e65057a38d6f00276286747b583c9",
-      "git_blob": "5a626f1a60f7213e4cd693603d3992ab480c6337",
+      "bytes": 69561,
+      "lines": 1419,
+      "sha256": "9ce887295ba643e0e2626d6cf75623a16d591646087e11094eb0b1bf3a886356",
+      "git_blob": "b0bcdf76e4de2db3b79b3099e909ceaf74fedaea",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Soft-deleted master-data row exposed by the company recycle bin. Table and column names are always resolved from a static whitelist — never from user input."
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/TreeHierarchy.cs",
-      "bytes": 2376,
-      "lines": 67,
-      "sha256": "5fad573e6c2cfdda5f58f3f5739288aef734034cfed9a1c2dde85e65d807dab0",
-      "git_blob": "4aff02397cbc9e6474cee51695d526c314a73daf",
+      "bytes": 4250,
+      "lines": 115,
+      "sha256": "4aa39d2cb67b4bff52c5d57c382f3b702b497f57f593e6380d90500f816b5910",
+      "git_blob": "8c24305f1b8c111eb8e1b554fadd94b4c438d53c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Builds a safe parent-link forest for directory trees. Invalid parent references and cycle-closing edges are left unattached so every group remains reachable from a root node."
@@ -1557,8 +1557,8 @@
       "path": "app/Themes/VisuId.xaml",
       "bytes": 232921,
       "lines": 4579,
-      "sha256": "fd4965f35d253b1116a70c800f5d2640b9604d2fd30cdaa82f0ca384b28bfa10",
-      "git_blob": "a39dd5eb57555dbe80c180a69150d0ffeed574f1",
+      "sha256": "426b51e1b5d7adf2f898081fee674c7c5fde7cd5b6a2a71f4d74ab59f2102f39",
+      "git_blob": "8fed6212215d0769a11994916366187fc6e50333",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1835,10 +1835,10 @@
     },
     {
       "path": "app/Views/CatWin.xaml.cs",
-      "bytes": 47728,
-      "lines": 1175,
-      "sha256": "de3c9cf196dc31e5d854089b31f1d579a91290a23356ff08bb89e63138ad28a3",
-      "git_blob": "2e5b1b2196fe772c3115137c1b00737779b065fe",
+      "bytes": 52467,
+      "lines": 1274,
+      "sha256": "972f71d13a20fd5e72a15352fe7280ffb56c0c42217b1b26fbed8168d21332a9",
+      "git_blob": "1f2a243bd5ba1de3238b084c5cabe7e612c9f005",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Category card window. Persists to the current company database (AppState.CurrentCompanyCode). Status bar shows user and database name. User-visible strings come from Resources/Lang via Loc (CatWin.* keys). Notifications use a Windows-style "
@@ -2125,13 +2125,13 @@
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 21904,
-      "lines": 504,
-      "sha256": "e0c430e7778c19e4e7c06d69e82d375f654495345a74c8913c247a7906c4d5d4",
-      "git_blob": "41119b45e4f8f95aff23cf1575eb7a2e03654919",
+      "bytes": 22608,
+      "lines": 520,
+      "sha256": "f03efabead13c36ef57eec44d8ffe921c185e8803629f7ab5b8f9d3fccada26b",
+      "git_blob": "1b4a33a5330062d036a1947537e437ac36c287a8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Declares DashVw"
+      "description": "Owner rule 2026-12-10: an opened ribbon menu must not cover the clock. While the minimized ribbon drop-down is open, MWin shifts only the clock below that drop-down (a render transform, so layout, the clock's side and the daily-information "
     },
     {
       "path": "app/Views/DatWin.xaml",
@@ -2435,10 +2435,10 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 11860,
-      "lines": 358,
-      "sha256": "c44e75ad226b54af742837a61e9baae003657d6428d24a1796cf3c789d220fba",
-      "git_blob": "78a1cd411387bc1fcf0ba4884b1d6bd7e3577188",
+      "bytes": 12374,
+      "lines": 369,
+      "sha256": "6903594b1c787f8cc52ac0f016352b55c3f919392fe5f3cfc7b34c842db942aa",
+      "git_blob": "ce53027da5d1d39a5dd93906328865aedf2056ca",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Lightweight keyboard-first suggestion popup for a designated lookup field or grid cell. Typing narrows the list; Enter places an exact/unique match in place, while no match or several matches open the field's own contextual search window (t"
@@ -2465,20 +2465,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 97864,
-      "lines": 2093,
-      "sha256": "1013347d44da27aae1dcdc5e622a3d5863fd649d786075cc4cd849a6172e04cd",
-      "git_blob": "4a6f3cc1b7f8f56066fd48fd5312aea343be40f6",
+      "bytes": 97624,
+      "lines": 2090,
+      "sha256": "bae04a3883f3a0248b74ae74aaeb2f9dc581d105371d70337ffd1523fe1c45f5",
+      "git_blob": "ef2298fc7aa0dfe0aa788805d216335abcffd9d7",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 106699,
-      "lines": 2597,
-      "sha256": "3312cd450421cc850e74c73d449c21ca2540675978559e2de35fbfee7b3065ec",
-      "git_blob": "90850dacebc53887b727eaa119cf6e18bc97bec1",
+      "bytes": 101101,
+      "lines": 2460,
+      "sha256": "52f293b6d8d6f2f0bb7d736e26201279e2938cb0246285fddd14ea21dd13b416",
+      "git_blob": "1f3441d76060432e8e2818d01e5f8acf7ffdc79b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -2555,20 +2555,20 @@
     },
     {
       "path": "app/Views/MtDrW.xaml",
-      "bytes": 28003,
+      "bytes": 28010,
       "lines": 413,
-      "sha256": "267d213ca8fdb8984bb3dd432d183b369dbe57ed38fb6ac914fd776bd88eb2b1",
-      "git_blob": "408db091d9c8fa26e26bbd4eea3a35103f713287",
+      "sha256": "3baae3abdbd0f47e09d32afa3a8e10e9f4098785c9d4fa527854837244e15d11",
+      "git_blob": "c68604f80264c3cb164b19aa344c0ba96ac18fe1",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatDirWin"
     },
     {
       "path": "app/Views/MtDrW.xaml.cs",
-      "bytes": 54227,
-      "lines": 1660,
-      "sha256": "79660e4b2499043478cc4c89b2a684a78317c82199ec221392279a055e8e4197",
-      "git_blob": "181519f39fb8f33eef47695187c834ffb4dee0e3",
+      "bytes": 54982,
+      "lines": 1666,
+      "sha256": "b5579b0dcfe9097c81d8f1d5c63f75c80f46b48b8c438b420a3e42041d3dd024",
+      "git_blob": "80861743315c7c04aa5b7393d78c9e98c9641e09",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "One node of the material directory tree (owner grid spec item 6): a group (category) node carries child groups and materials; a material node is a leaf. IsExpanded binds two-way to the TreeViewItem so the template can swap the folder glyph "
@@ -2605,10 +2605,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 99730,
-      "lines": 2610,
-      "sha256": "9e44d5052580fbfa924820e7b9a8608c8c43a1ee1970caf5dda361cf032fbfb3",
-      "git_blob": "c854e90209cb11e665df9c7eb350a843ad8b478f",
+      "bytes": 103627,
+      "lines": 2698,
+      "sha256": "930358818b2d96f435a8de411323d24fd156429b3ee2e2e411001534f12e915d",
+      "git_blob": "0e8cc1490c470bc4b7a38d781075d9d4798cb258",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3295,10 +3295,10 @@
     },
     {
       "path": "app/VwMdl/LogWinVM.cs",
-      "bytes": 9620,
-      "lines": 317,
-      "sha256": "56be823fedaa877ad4a6d140d4a7b28531624d2ac84a81bb30d28ea3b48717a3",
-      "git_blob": "83afa8624484c3f6e511eeee01d580d540d25794",
+      "bytes": 9963,
+      "lines": 320,
+      "sha256": "5deac936aebe25a7aba134ae2f1ce44afd76a5fb0837ebd9c3a20e13499b9ec9",
+      "git_blob": "03c34763bd364960971efb68f66858dcdf08e71c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares LogWinVM"
@@ -4125,10 +4125,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 706749,
-      "lines": 16517,
-      "sha256": "b64ad734ed9a181c130b852455f3b6d817a9acc279f3b880b8e74a13aed2d235",
-      "git_blob": "ffb575fee7e3cc6ab3dd305deb03256609c83aaa",
+      "bytes": 707421,
+      "lines": 16527,
+      "sha256": "464e9c06d62f5dfad4671d0a5cdc2136aa1b503a9f0779224b6948f8fe2572c7",
+      "git_blob": "20dbde6dfafebfdd689440b4369ecf8adc34ecc2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4137,18 +4137,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "597d3252ee29d558c409d645b923f2d8b702f88aa6c31404bbe6c1911278f62b",
-      "git_blob": "7f35fa798aaf4b83ba9889a1f0ad937b15470967",
+      "sha256": "aeaf2071c384d3271dd18a61b4dba886d80b1a9aee225a258fc748557f642ca0",
+      "git_blob": "387af50a2f66ed51a9e35324abb761f41d867d44",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 243125,
-      "lines": 946,
-      "sha256": "11082ac197718abbf1acfc9364658092ce741ca2179a7970d94a675104543bc8",
-      "git_blob": "8f7ca62e10c4090fdf5a3a56068d0a3df1ebf825",
+      "bytes": 243539,
+      "lines": 947,
+      "sha256": "070782ac8c9c7d0cee1e8d020e4a8015b14904efda1f0ccd5ff177083c2cd6ff",
+      "git_blob": "42f04e7fb86bac67652d70e9347ac665c60a95fa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4157,8 +4157,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 391495,
       "lines": 12750,
-      "sha256": "f9029cef79d7aacf688bf1c81f0745add7935f48bd4446b4a7127a70efe74764",
-      "git_blob": "1c61b0f4cd5cfcb20ba783722913edb93e4d5ce6",
+      "sha256": "dc175ba73bb34d70206eab830f72ada0eed144337e170a2173f164d5fbe8c29d",
+      "git_blob": "edf3ff558fb3c334c43029cfd09ecf9f74f57c74",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7085,10 +7085,10 @@
     },
     {
       "path": "tests/Kern.Tests/LangDirT.cs",
-      "bytes": 2656,
-      "lines": 87,
-      "sha256": "4e4580075cbe68df7ae6b6a368523a583dbf85db4e006ac00cb72c44fc8661fb",
-      "git_blob": "c6585e5dae929d31cfd8c6edc3cd4227d1e819d0",
+      "bytes": 3935,
+      "lines": 119,
+      "sha256": "a230fe661c688d6e1704f3e48dbb9d6960642ca8369814d4362f469dc8085572",
+      "git_blob": "d1b21e7a80a6cb1ab0580aaa23f2e5ac8ba717e5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LanguageDirectionTests"
@@ -7112,6 +7112,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LandedCostAllocatorTests, LandedCostConsumptionAllocatorTests"
+    },
+    {
+      "path": "tests/Kern.Tests/LogPerfT.cs",
+      "bytes": 10756,
+      "lines": 221,
+      "sha256": "e3152c8a82df89fc8c8e31c7bb46baad1d6c7afd418e0ecdd5238ff2bd22ba09",
+      "git_blob": "3534de0eba6b03919696267b99a4da418d91277a",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Login-slowness regression (2026-12-10): permission re-seeding and recycle-bin badge refresh must be read-only when the database is already current, and must self-heal when it is not."
     },
     {
       "path": "tests/Kern.Tests/LogSvT.cs",
@@ -7185,10 +7195,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 1500,
-      "lines": 59,
-      "sha256": "1a4bbd4d1f56151ca560492ea39d89f4b9f16c91fd03d156fa6ba19a9255a859",
-      "git_blob": "f7b57cac14433b2d21d9359699791734ae41db44",
+      "bytes": 3659,
+      "lines": 108,
+      "sha256": "8ab88031f1fbfb64acf7c36d1bbb58a0588ac5ad5445ca8d70975ce2df41197e",
+      "git_blob": "bfe4285319933f0afd9e534d6204e1959e62691b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
@@ -7205,10 +7215,10 @@
     },
     {
       "path": "tests/Kern.Tests/MWinResT.cs",
-      "bytes": 3044,
-      "lines": 81,
-      "sha256": "a97f583a4593441f5848d0ba0be0a17a6721d78cad1874b8c6f7825f73128f53",
-      "git_blob": "3055d486422acd1798dafac1c17c31307ef11027",
+      "bytes": 4139,
+      "lines": 100,
+      "sha256": "268a789de65def74e2778456a6ff20c62066f37bd1b1422682e1f28bbeaf9a28",
+      "git_blob": "bf649f52cd7679e48fab0878939533de08ea72a0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Regression for the 2026-12-10 Windows crash after a successful login: opening the main window threw \"Set property 'System.Windows.Setter.Value' threw an exception. Line number '54' and line position '37'\" because the ribbon tab-header templ"
@@ -7465,10 +7475,10 @@
     },
     {
       "path": "tests/Kern.Tests/TreeHierarchyTests.cs",
-      "bytes": 2176,
-      "lines": 75,
-      "sha256": "262fd2c4df77b2c8aa28632065d59ac68494e1f146bb5e519a599f1aeae3b4e7",
-      "git_blob": "03becaba36f4a1505e9bfaffca64daa5309c3ad9",
+      "bytes": 2546,
+      "lines": 85,
+      "sha256": "1e2d84b7e78fcc6d0f220edcef6491885a2f7d18ac3c6f5c8e11c708e5e945b4",
+      "git_blob": "809aebb7de780d7ed566cce75ead906bf46de057",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares TreeHierarchyTests"
@@ -7885,10 +7895,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 14670,
-      "lines": 268,
-      "sha256": "262f008eb06d886a64d41feed94f59d752f1e06b51585088cb277215f2a7927e",
-      "git_blob": "a0603373227c326ff9816be4b94803d7e4f8c2b8",
+      "bytes": 16139,
+      "lines": 294,
+      "sha256": "2f63e3fcd488ba59bd710fd2ee09fbe1b1367a06dadcdcc74676f69a6ddf7d9e",
+      "git_blob": "bea5cf10230f061e6cdcf5e95b81df6cd76ec711",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -7975,10 +7985,10 @@
     },
     {
       "path": "tools/PerfT/Program.cs",
-      "bytes": 4301,
-      "lines": 103,
-      "sha256": "67984f391ee764a3942f2ac86e67abac64a1e2ef2fc5a48b41c4d616bbacb125",
-      "git_blob": "32f78bc714f682fff3c6e2292d0b164aa67d3f40",
+      "bytes": 5104,
+      "lines": 121,
+      "sha256": "a5106cd1a017cc07976c675c01aa812f93d4a703da5d90003b9f3416e074c91b",
+      "git_blob": "0fa200a680ca918fb9745b1ef59c0448ecde51f5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -9677,6 +9687,7 @@
       "tests/Kern.Tests/MtCdTt.cs",
       "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/MtPstT.cs",
+      "tests/Kern.Tests/MWinResT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
@@ -10526,6 +10537,7 @@
       "tests/Kern.Tests/MtCdTt.cs",
       "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/MtPstT.cs",
+      "tests/Kern.Tests/MWinResT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
@@ -15823,6 +15835,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/MWinResT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/MfgBdT.cs": [
       "docs/FILE_ABBR.md",
