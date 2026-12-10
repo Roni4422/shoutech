@@ -98,7 +98,11 @@ public sealed record VoucherPartyLinkRequest(
     string DocKind,
     string DocNo,
     decimal Amount,
-    string CurrencyCode);
+    string CurrencyCode,
+    // Supplier advance (migration 110): PAY link naming the PO it
+    // advances; posting debits Supplier Advances instead of AP.
+    long? PoDocId = null,
+    bool IsAdvance = false);
 
 /// <summary>One source voucher on the cash day-book or a filtered list.
 /// SourceDocNo is the RCV/PAY/JV number; CentralDocNo is the posted JRN when present.</summary>
