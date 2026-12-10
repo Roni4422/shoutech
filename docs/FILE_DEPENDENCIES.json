@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c7f78b29c0e8ee53db78d10aa752722f27fd9393",
+  "generated_from_commit": "da56603f46be3dbf7d88a5ab1f8396d06cfcd4e4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -108,7 +108,7 @@
       "bytes": 27311,
       "lines": 671,
       "sha256": "c7b9170188835d4fba0eb8c4b29d8c7f624b17db6a82ab94a9cc5b4c5153abd3",
-      "git_blob": "80f266614942e412712d3af7a2a65d427278ae4f",
+      "git_blob": "15d26e66ba360ffcf873b6aa07ba8370a63b19b3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Development-mode license grant fence. Honored ONLY by Debug builds; Release ignores it entirely."
@@ -3348,7 +3348,7 @@
       "bytes": 35154,
       "lines": 1396,
       "sha256": "739d9e83b2aca1a07bc4f956b599f4604e43ca2f616f2959899a18dd0a5bb958",
-      "git_blob": "c942202516d87b017c2482406ba7a7e1aef96851",
+      "git_blob": "e1be47840dc1e098a7e05a0884218fe0d6d3fce1",
       "role": "Structured configuration, localization, or data",
       "area": "Non-secret deployment and application defaults",
       "description": "Structured configuration, localization, or data"
@@ -3928,7 +3928,7 @@
       "bytes": 143926,
       "lines": 1600,
       "sha256": "a2140eb1ccd40bb8f2990898a8230deae82fe3ca2bf80df40b8a4573f5442cde",
-      "git_blob": "bb1625752c65ebdce2068298ad62af12780c993c",
+      "git_blob": "bf60adb257da05f506e96d06e1e521c6ef80e116",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Full Competitive Gap Assessment and Product Roadmap"
@@ -4028,7 +4028,7 @@
       "bytes": 14225,
       "lines": 190,
       "sha256": "1a3a11ff66f01a80b5e796a0b8390fdf3f5229615ea8a2c99f19d2d561d3d5db",
-      "git_blob": "a3d1f109cb7177be77a8ded72c697ec88c19da23",
+      "git_blob": "9c928965d65836f4d529fda5b73d7a9c87c4999a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Developer Roadmap"
@@ -4125,10 +4125,30 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 693174,
-      "lines": 16571,
-      "sha256": "0a624513ae8f238bd28595fde5c1669a733264445ccd923eaf98ef5e2d6741f5",
-      "git_blob": "622ca8a16bfea4e9e05b2e6ec8d7b9621cfb5004",
+      "bytes": 693938,
+      "lines": 16591,
+      "sha256": "de5302a370169d9490716dbc9cf6d1db798e6b3db2d4e1000a93c4ca2ab684f8",
+      "git_blob": "d98e459aa10008a1b24206cfe2b7bb5db2022347",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 693938,
+      "lines": 16591,
+      "sha256": "de5302a370169d9490716dbc9cf6d1db798e6b3db2d4e1000a93c4ca2ab684f8",
+      "git_blob": "d98e459aa10008a1b24206cfe2b7bb5db2022347",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 693938,
+      "lines": 16591,
+      "sha256": "de5302a370169d9490716dbc9cf6d1db798e6b3db2d4e1000a93c4ca2ab684f8",
+      "git_blob": "d98e459aa10008a1b24206cfe2b7bb5db2022347",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4137,28 +4157,48 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2601,
       "lines": 59,
-      "sha256": "34ded0f05e789f0e0b33287af71adadf47a978210e15a9369ab3c37c74e66109",
-      "git_blob": "c211d0d5c011aa3a9cfc15d5eff26b78914c8a8e",
+      "sha256": "a2e9711b4a93f3dc36b64fb670ee931aa6400fa64bd6032569d9545eef0c2b41",
+      "git_blob": "f18979cf99187b907bccfdbd3fe1caaa63ec5051",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 243587,
-      "lines": 949,
-      "sha256": "082577967d33cbf0a05b7c2750bab4299332fab48af0e7a163a03b328086890e",
-      "git_blob": "f143373f4965effe70de12f36d22d689ad6d89bb",
+      "bytes": 243795,
+      "lines": 950,
+      "sha256": "7fbfdf365d55865372f02b3463dcec2eadab42144e22c20383545fb2e35a34bd",
+      "git_blob": "3457eb3ff51250089592fa5768788de43e36c682",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 243795,
+      "lines": 950,
+      "sha256": "7fbfdf365d55865372f02b3463dcec2eadab42144e22c20383545fb2e35a34bd",
+      "git_blob": "3457eb3ff51250089592fa5768788de43e36c682",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 243795,
+      "lines": 950,
+      "sha256": "7fbfdf365d55865372f02b3463dcec2eadab42144e22c20383545fb2e35a34bd",
+      "git_blob": "3457eb3ff51250089592fa5768788de43e36c682",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 380562,
-      "lines": 12808,
-      "sha256": "ddb574825f6d33ebd7a0532f4b0dca4cf9b427d25c1a504b25354b731163a9f9",
-      "git_blob": "5d86031a7ebbac59c7cd368d2162f5d72ce66002",
+      "bytes": 381728,
+      "lines": 12844,
+      "sha256": "a30c4756ce61acfb83486952a9f497a29a665a337ac8a06c03cbabddb7ec2f16",
+      "git_blob": "61a70a2ec06e8b78c192f7cf17bdbac5324300f2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4398,7 +4438,7 @@
       "bytes": 2407,
       "lines": 58,
       "sha256": "b1026c3b2a3258581e10431b5595d6d402866c5a964b37de1dde320187bb801b",
-      "git_blob": "2ed4c87370698e08b87df52e348fb036c0083e7a",
+      "git_blob": "376f26e939e2b2764aa5fc2753936d9c65897314",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft friend review checklist — 2026-12-10"
@@ -4848,7 +4888,7 @@
       "bytes": 3521,
       "lines": 72,
       "sha256": "d9eed207cb25dd661bde3cf99365306b0c7a947ce97a5be2a74e3f1d7b1cd40c",
-      "git_blob": "e330bc13b218b8960322adc5bf47f545a8c8e136",
+      "git_blob": "f75b230c597232fc8bec530abe5f3620621c799a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Enterprise Security Controls (Phase 4)"
@@ -6898,7 +6938,7 @@
       "bytes": 7870,
       "lines": 171,
       "sha256": "a8fede4a3f0d026680557c30ac5fce36060b0b12953095e10350f87cd5cdb1ce",
-      "git_blob": "399c303fecd5280bf6d712a9369d24dd997067bd",
+      "git_blob": "96d0bcf2936ecfcdf300b166581aed887f9823e1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Shipped-configuration truthfulness + third-party notices (2026-12-10): version/identity unified, dead requirement / telemetry / auto-update / local-LLM settings removed with no consumers, no unverified external contact promised, notices inv"
@@ -9431,6 +9471,7 @@
       "docs/MFG_STAGE6_2026-12-08.md",
       "docs/MICROSOFT_UI_2026-12-09.md",
       "docs/MODULE_CATALOG.md",
+      "docs/MS_REVIEW_2026-12-10.md",
       "docs/MSBench.md",
       "docs/MULTI_TAX_STUDY.md",
       "docs/MWIN_PHENIX_STUDY.md",
@@ -10283,6 +10324,7 @@
       "docs/MFG_STAGE6_2026-12-08.md",
       "docs/MICROSOFT_UI_2026-12-09.md",
       "docs/MODULE_CATALOG.md",
+      "docs/MS_REVIEW_2026-12-10.md",
       "docs/MSBench.md",
       "docs/MULTI_TAX_STUDY.md",
       "docs/MWIN_PHENIX_STUDY.md",
@@ -14344,7 +14386,9 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/MS_REVIEW_2026-12-10.md": [
-      "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md"
+      "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/MULTI_TAX_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
