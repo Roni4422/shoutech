@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3061de59da5a68829c84f68c679dfa6eba9fe263",
+  "generated_from_commit": "eac86a6f67116ff47ab23a775d638fd1d0a7c8ad",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1765,10 +1765,10 @@
     },
     {
       "path": "app/Views/BkpWin.xaml",
-      "bytes": 7541,
-      "lines": 137,
-      "sha256": "f89980725f3474a8be9f979d0502f726715ac107acfb60d2b95be39c956c825f",
-      "git_blob": "f207e6c0141ef08b0816e7fc6019527600efa820",
+      "bytes": 7183,
+      "lines": 125,
+      "sha256": "8767c283a9943931c824974cdf677de7f5802f5b43dc7eb25d8744ef2f92ee41",
+      "git_blob": "5d9b12ec942f744e2789c90a30f260b409d33997",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.BkpWin"
@@ -4135,40 +4135,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 714317,
-      "lines": 16679,
-      "sha256": "ceee7fb78c8f3fcc272fb8a40aa1ea1d379215332cad73712bc74515f5a97c4c",
-      "git_blob": "97a21c211a68ae364737cc7feb851ffefb7eace3",
+      "bytes": 712470,
+      "lines": 16639,
+      "sha256": "bed2a2d67ab4862adc8198aca8e46545fefc0326ece995238d07595d21615737",
+      "git_blob": "3a64113174d6854dd9e5a5a010e084ca5883485e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2660,
+      "bytes": 2659,
       "lines": 59,
-      "sha256": "df722f3637867c7a97ae46732b3a2cf26a7e61f3a5fca30083c8a1c295f2c3f4",
-      "git_blob": "ba10880c405449be9108bf7f18b2f4240bfc6b95",
+      "sha256": "7d7e12797e2c058cd8090584dc2434b7be7ee59354e227a99c720b3f404f92d6",
+      "git_blob": "ff9ed236cbb692f40cb6c306379bb172f3c58761",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 246105,
-      "lines": 956,
-      "sha256": "f81e4b800b6bc74b333e4b83180443847fcac32ecc9018e60758fa790c704c78",
-      "git_blob": "3bd1d93a9c79896b05188a8d5b0adbac1460549c",
+      "bytes": 245280,
+      "lines": 952,
+      "sha256": "49f637195ec3ffa830b474a68796dc80a707c77a0ce4b9b9777c686daa68dae0",
+      "git_blob": "073f8859399ac78c5fc87f64a8439d57275865f4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 394572,
-      "lines": 12844,
-      "sha256": "647c06d046dc721c99ce0b998ae88daff26bd8730c9557976ca324160418cb64",
-      "git_blob": "054c08fca8ce2864ac100e79004db8d6f7837f37",
+      "bytes": 395253,
+      "lines": 12866,
+      "sha256": "3b4b7b77ed6bc114d874124e1a912ad355ad13e9faefc88a5476c70921347833",
+      "git_blob": "63ec51cb5abf50d4fe702ed78d6dc8af50817848",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4445,10 +4445,10 @@
     },
     {
       "path": "docs/new_look_coverage.tsv",
-      "bytes": 20877,
+      "bytes": 20878,
       "lines": 241,
-      "sha256": "d2f0440fb28c3d26c092d0843fbba5a1450633c8ce1c15c43cc89185996a0718",
-      "git_blob": "7916db86adc564c4ec6bc42bd0cd23753e8827f6",
+      "sha256": "e5a601809bb2771acf464333da21ca21978b96a8668ae86d791ccf7238c80a9d",
+      "git_blob": "13822c6562389fa3a7352632d35c38e3f018841c",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -9878,8 +9878,8 @@
       "src/Infra/AccStR.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
-      "tools/SqlMig/Program.cs",
-      "tools/StDbConv/Program.cs"
+      "src/Infra/PartyLedger.cs",
+      "tools/SqlMig/Program.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -10773,6 +10773,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
@@ -12455,7 +12456,8 @@
     ],
     "app/SvcApp/PosDraft.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PosPosting.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15590,6 +15592,7 @@
     ],
     "src/Infra/PartyLedger.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/PURCHASE_TO_PAY_CYCLE.md"
@@ -16443,7 +16446,6 @@
     ],
     "tools/StDbConv/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
