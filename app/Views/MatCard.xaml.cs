@@ -1662,9 +1662,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (CmbGroup?.SelectedItem is not MatComboOption option)
             return null;
 
-        return string.Equals(CmbGroup.Text?.Trim(), option.Display.Trim(), StringComparison.CurrentCultureIgnoreCase)
-            ? option.Key
-            : null;
+        var searchText = CmbGroup.Text?.Trim();
+        return !string.IsNullOrWhiteSpace(searchText)
+            && option.Display.StartsWith(searchText, StringComparison.CurrentCultureIgnoreCase)
+                ? option.Key
+                : null;
     }
 
     private static string? GetComboKey(ComboBox? combo)
