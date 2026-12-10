@@ -82,7 +82,7 @@
                  First/Previous/Next/Last order mirrors under RTL like the
                  rest of the window. The serial box inside is centered
                  numeric text and needs no direction pin. -->
-            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"
+            <StackPanel Grid.Row="1" Orientation="Horizontal"
                         VerticalAlignment="Center" Margin="0,5,0,0"
                         Tag="RecordNavigationBar">
                 <StackPanel.Style>
