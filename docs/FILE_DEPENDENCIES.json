@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f6b967a880d2da72f0b8c7fd4ee5e5214793b9c5",
+  "generated_from_commit": "39dce62706ea48e681928b527ffd273487ad97e8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2577,8 +2577,8 @@
       "path": "app/Views/MtGrW.xaml",
       "bytes": 5510,
       "lines": 61,
-      "sha256": "e5548d264acb6540c750c9468eb9f64390892172454131721be306f0b2295f44",
-      "git_blob": "a171e1174698b10bf4e848980a28a7bbeb79a386",
+      "sha256": "32cc631606361272577d019c43f2c18dc8bec30661751c377c64a355eb997a8c",
+      "git_blob": "ff818d16f7fe2b216caff626b8bbe4f187a46180",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatGroupWin"
@@ -4125,10 +4125,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 708819,
-      "lines": 16553,
-      "sha256": "949a74b8f5c0d323a572e4dd82b3f0dcbdf4d8b756f626817df72f42f6169814",
-      "git_blob": "a64dae3269d1f838dd27d447b6954191ac113585",
+      "bytes": 709484,
+      "lines": 16563,
+      "sha256": "ce4cf5318f4ad747e94fa1081d6163e6ce2c1437a2dd7caaac1d086659fa90a6",
+      "git_blob": "d872526b30a203fd54cf7dac643e01d908927c08",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4137,28 +4137,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "1197d9af82dfadcd7f857bbd3a56d93bffba3551aeea5f190322502144333b41",
-      "git_blob": "e8088003b21d94610bddf4c2179d0ab05fd47c9c",
+      "sha256": "705611eda42a90bcc393c4ea84164c11c663bea646d01802c87d8c845a6764de",
+      "git_blob": "d7538052ec151cc2136236af7781bda022a257bc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 244127,
-      "lines": 948,
-      "sha256": "b788b3cce9bd7e72da84016ebfdd8965acf768e266f538fca7d92f7f8420650f",
-      "git_blob": "a02b089af00efe2a1bf079aa3330297e4bd092da",
+      "bytes": 244536,
+      "lines": 949,
+      "sha256": "b6a3785e861ae768cfff8a1febc0fe8022dcc2d1223638da06ab3cd68dd08cc1",
+      "git_blob": "59de4175e40e1135d2d1406cef60136d545d0a0c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 392802,
-      "lines": 12790,
-      "sha256": "5dd1a6c1fc09d9c017bf5942053ffb890df13bc971dea553d6cb4e3691022ec9",
-      "git_blob": "e6921843752c60ba95cad2cbd6f1ce3a95f7437f",
+      "bytes": 393370,
+      "lines": 12808,
+      "sha256": "8f012d5799718fd17e4061cf1c355e8a4edf5d8b3040191e3b9a5fc955df7a66",
+      "git_blob": "6e79c6a38b13981d878f84c0c645942a26679169",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9661,6 +9661,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
@@ -10512,6 +10513,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
@@ -11124,6 +11126,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
@@ -15667,6 +15670,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/AiSvcTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/BcdT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
