@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b07b0690dff0b960af511375518fd0439a07d257",
+  "generated_from_commit": "f7c0681a800b361c3752e034dc9c47c96195935f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 90631,
-      "lines": 1867,
-      "sha256": "8061a3a1ac80676925c1bae44d0747bc222b815570c8fde63d0adc016536e023",
-      "git_blob": "ba648fb95520a9b8dba28b5b10812515d8ee3edd",
+      "bytes": 92701,
+      "lines": 1903,
+      "sha256": "d435cc12d9abf9e268b9f9230bf62f809f606738b9f2fc07cc641b96ca979f34",
+      "git_blob": "49ccb71a29bb24aeaa63328413cb407adf5c1a1a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -4125,10 +4125,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 707421,
-      "lines": 16527,
-      "sha256": "464e9c06d62f5dfad4671d0a5cdc2136aa1b503a9f0779224b6948f8fe2572c7",
-      "git_blob": "20dbde6dfafebfdd689440b4369ecf8adc34ecc2",
+      "bytes": 708456,
+      "lines": 16543,
+      "sha256": "7054a6037224d7e8edfa99a46e0532500dc9c066b25d6cb1b2bf8dc5341a0227",
+      "git_blob": "40a593b6389647ef930a043778ca62a5135c4195",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4137,28 +4137,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "aeaf2071c384d3271dd18a61b4dba886d80b1a9aee225a258fc748557f642ca0",
-      "git_blob": "387af50a2f66ed51a9e35324abb761f41d867d44",
+      "sha256": "69a2bdcccad81cb4275ce21f15ba4189f862c08832218e7aa1ccfd403a85bbf5",
+      "git_blob": "542403f64fbb938db7302751cd9b68443e795c64",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 243539,
-      "lines": 947,
-      "sha256": "070782ac8c9c7d0cee1e8d020e4a8015b14904efda1f0ccd5ff177083c2cd6ff",
-      "git_blob": "42f04e7fb86bac67652d70e9347ac665c60a95fa",
+      "bytes": 244127,
+      "lines": 948,
+      "sha256": "f109175077498e3bdd609e7751090fbd72d052a54273fedbbbd24ad2b2c016c2",
+      "git_blob": "66120bee4fbadd4dae0eab5e7e37b24bfa1f5c92",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 391495,
-      "lines": 12750,
-      "sha256": "dc175ba73bb34d70206eab830f72ada0eed144337e170a2173f164d5fbe8c29d",
-      "git_blob": "edf3ff558fb3c334c43029cfd09ecf9f74f57c74",
+      "bytes": 392802,
+      "lines": 12790,
+      "sha256": "44210669af778a98a4d284dca44b6789aedbbe97ef2be14fbab1ea1279328b19",
+      "git_blob": "d89fd77fac661291dc70aa3b40048544b21c1d02",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7455,10 +7455,10 @@
     },
     {
       "path": "tests/Kern.Tests/StiRtT.cs",
-      "bytes": 14620,
-      "lines": 249,
-      "sha256": "a54b184c4a7872c41672e6b58d9c3ee237b19aec88eb6040e5ec385e19ff917e",
-      "git_blob": "b2fa036295a89744a62004eac7b370aa45d2b6c6",
+      "bytes": 18551,
+      "lines": 325,
+      "sha256": "0f90bcbc18e5cbb870add71f5988102cb9ca37290195a136436b7648d38c38ec",
+      "git_blob": "86426fefa9ae08ffbfd91c5513926d5743f162f3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Defect B regression coverage: the STEI package engine behind DatWin export/import (Services/Backup.cs SteiSvc) must round-trip a real company database losslessly. These tests run the REAL services against real migrated SQLite databases and "
@@ -9678,6 +9678,7 @@
       "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
+      "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/LookupSearchTests.cs",
       "tests/Kern.Tests/MfgBdT.cs",
@@ -10528,6 +10529,7 @@
       "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
+      "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/LookupSearchTests.cs",
       "tests/Kern.Tests/MfgBdT.cs",
@@ -11139,6 +11141,7 @@
       "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
+      "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/LookupSearchTests.cs",
       "tests/Kern.Tests/MfgBdT.cs",
@@ -11148,6 +11151,7 @@
       "tests/Kern.Tests/MtCdTt.cs",
       "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/MtPstT.cs",
+      "tests/Kern.Tests/MWinResT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
@@ -15825,6 +15829,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/LogPerfT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/LogSvT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -15838,7 +15847,8 @@
     ],
     "tests/Kern.Tests/MWinResT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/MfgBdT.cs": [
       "docs/FILE_ABBR.md",
