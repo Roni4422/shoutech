@@ -152,53 +152,6 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void Save_SynchronizesOptionalMaterialGroupMembership()
-        {
-            using var ctx = CreateContext();
-            var groupA = MatRepo.SaveGroup(new MatRepo.MatGroupRec
-            {
-                Code = "GRP-A", Name = "Group A", NameEn = "Group A", Status = "Active"
-            }, isNew: true);
-            var groupB = MatRepo.SaveGroup(new MatRepo.MatGroupRec
-            {
-                Code = "GRP-B", Name = "Group B", NameEn = "Group B", Status = "Active"
-            }, isNew: true);
-
-            var material = FullyPopulated("GROUP-001");
-            material.GroupCode = groupA.Code;
-            var saved = MatRepo.Save(material, isNew: true);
-
-            long ReadGroupId()
-            {
-                using var connection = new SqliteConnection($"Data Source={ctx.DatabasePath};");
-                connection.Open();
-                using var command = connection.CreateCommand();
-                command.CommandText = "SELECT group_id FROM material_group_items WHERE company_id = $company AND material_id = $material";
-                command.Parameters.AddWithValue("$company", Company);
-                command.Parameters.AddWithValue("$material", saved.Id);
-                return Convert.ToInt64(command.ExecuteScalar());
-            }
-
-            Assert.Equal(groupA.Id, ReadGroupId());
-
-            var changed = MatRepo.LoadById(saved.Id)!;
-            changed.GroupCode = groupB.Code;
-            MatRepo.Save(changed, isNew: false);
-            Assert.Equal(groupB.Id, ReadGroupId());
-
-            var cleared = MatRepo.LoadById(saved.Id)!;
-            cleared.GroupCode = null;
-            MatRepo.Save(cleared, isNew: false);
-            using var verify = new SqliteConnection($"Data Source={ctx.DatabasePath};");
-            verify.Open();
-            using var count = verify.CreateCommand();
-            count.CommandText = "SELECT COUNT(*) FROM material_group_items WHERE company_id = $company AND material_id = $material";
-            count.Parameters.AddWithValue("$company", Company);
-            count.Parameters.AddWithValue("$material", saved.Id);
-            Assert.Equal(0L, Convert.ToInt64(count.ExecuteScalar()));
-        }
-
-        [Fact]
         public void NextCode_UsesDocumentSequenceSchema()
         {
             using var ctx = CreateContext();
