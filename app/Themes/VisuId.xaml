@@ -1980,6 +1980,26 @@
     </Style>
 
 
+    <!-- Shared record navigator used by all record-card windows. -->
+    <Style
+        x:Key="RecordNavButtonStyle"
+        TargetType="{x:Type Button}"
+        BasedOn="{StaticResource VisuButtonStyle}">
+        <Setter Property="Width" Value="30"/>
+        <Setter Property="MinWidth" Value="30"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="1"/>
+        <Setter Property="FontFamily" Value="Segoe UI Symbol"/>
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceSecondaryBrush}"/>
+        <Setter Property="Effect" Value="{x:Null}"/>
+    </Style>
+
+
     <Style
         x:Key="VisuSecondaryButtonStyle"
         TargetType="{x:Type Button}"
