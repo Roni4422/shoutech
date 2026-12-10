@@ -635,10 +635,13 @@ namespace ShouTech.App.Views
                     // company (the trial's database copy joins
                     // here): an expired trial stops at the
                     // license message, never at a dead shell.
-                    if (!await LicenseGate.EnsureAccessAsync(this))
-                        throw new AppError(ErrorCodes.TrialExpired, Loc.Get(
-                            "License.TrialExpiredMessage",
-                            "The trial period has ended. Your data is preserved. Choose License to activate the program."));
+                    // Existing company: the gate may return true
+                    // for read-only access (expired trial/license);
+                    // false means the user declined every path.
+                    if (!await LicenseGate.EnsureAccessAsync(this, hasExistingCompany: true))
+                        throw new AppError(ErrorCodes.LicenseReadOnly, Loc.Get(
+                            "License.ViewOnly",
+                            "View-only mode: existing data can be viewed, printed and exported; creating, editing and posting are disabled."));
 
                     await ShowCompanyLoginAsync(shell);
                 }
@@ -666,7 +669,7 @@ namespace ShouTech.App.Views
                 if (app != null)
                     app.Properties["SelectedCompany"] = BuildCompanyItem(record);
 
-                if (!await LicenseGate.EnsureAccessAsync(this))
+                if (!await LicenseGate.EnsureAccessAsync(this, hasExistingCompany: true))
                     return;
 
                 await ContinueToLoginAsync();

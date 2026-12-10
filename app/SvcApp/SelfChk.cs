@@ -26,6 +26,14 @@ namespace ShouTech.App.Services;
 public static class SelfChk
 {
     private static readonly string[] LogFolderArg = { "log" };
+    private static readonly string[] LooseResourceFiles =
+    {
+        "cfg/appset.json", "Resources/Lang/En.json", "Resources/Lang/Ar.json",
+        "Resources/Lang/Fr.json", "Resources/Lang/Tr.json",
+        "Resources/Errors/En.json", "Resources/Errors/Ar.json",
+        "Resources/Errors/Fr.json", "Resources/Errors/Tr.json",
+        "dba/mig/sqlite/sys.sql", "dba/mig/postgresql/sys.sql"
+    };
     private static readonly char[] IntegritySeparators = { ';', ' ', '\t', '\r', '\n' };
 
     public enum Status
@@ -145,19 +153,20 @@ public static class SelfChk
             "App.dll",
             "Infra.dll",
             name + ".runtimeconfig.json",
-            name + ".deps.json",
-            "cfg/appset.json",
-            "Resources/Lang/En.json",
-            "Resources/Lang/Ar.json",
-            "Resources/Lang/Fr.json",
-            "Resources/Lang/Tr.json",
-            "Resources/Errors/En.json",
-            "Resources/Errors/Ar.json",
-            "Resources/Errors/Fr.json",
-            "Resources/Errors/Tr.json",
-            "dba/mig/sqlite/sys.sql",
-            "dba/mig/postgresql/sys.sql"
+            name + ".deps.json"
         };
+
+        // Customer installations carry these resources encrypted in
+        // the pack; the pack itself is the required file and its
+        // entries are authenticated by AppFileIsReadable.
+        if (ProtPack.IsPresent)
+        {
+            files.Add(ProtPack.PackFileName);
+        }
+        else
+        {
+            files.AddRange(LooseResourceFiles);
+        }
 
         var exe = Path.GetFileName(Environment.ProcessPath);
         if (!string.IsNullOrWhiteSpace(exe)
@@ -215,6 +224,22 @@ public static class SelfChk
                 return false;
 
             var extension = Path.GetExtension(path);
+            if (string.Equals(Path.GetFileName(path), ProtPack.PackFileName, StringComparison.OrdinalIgnoreCase))
+            {
+                // Every required resource must be present and
+                // authenticate (AES-GCM) inside the pack.
+                foreach (var required in new[]
+                         {
+                             "cfg/appset.json", "Resources/Lang/En.json",
+                             "Resources/Errors/En.json", "dba/mig/checksums.json",
+                             "dba/mig/sqlite/sys.sql", "dba/mig/postgresql/sys.sql"
+                         })
+                {
+                    if (!ProtPack.TryRead(required, out var bytes) || bytes.Length == 0)
+                        return false;
+                }
+                return true;
+            }
             if (string.Equals(extension, ".json", StringComparison.OrdinalIgnoreCase))
             {
                 using var document = JsonDocument.Parse(File.ReadAllText(path));

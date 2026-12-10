@@ -47,6 +47,7 @@ namespace ShouTech.App.Services
         public List<string> RequestedModules { get; set; } = new();
         public int? RequestedMaxUsers { get; set; }
         public int? RequestedMaxCompanies { get; set; }
+        public int? RequestedMaxDevices { get; set; }
         public string AppVersion { get; set; } = string.Empty;
         public string? TrialId { get; set; }
         public DateTime RequestedAtUtc { get; set; }
@@ -120,6 +121,42 @@ namespace ShouTech.App.Services
             }
         }
 
+        /// <summary>Dongle-bound licenses are NOT issuable yet: the
+        /// dongle provider never grants an entitlement and no serial
+        /// evidence is ever read from hardware, so a dongle-bound
+        /// file could never validate. Issuance refuses instead of
+        /// selling a license that cannot work; issue Hardware
+        /// binding until the native dongle provider ships.</summary>
+        public static void EnsureDongleIssuanceSupported(string? dongleSerial, string? bindingMode = null)
+        {
+            if (!string.IsNullOrWhiteSpace(dongleSerial) ||
+                string.Equals(bindingMode?.Trim(), "Dongle", StringComparison.OrdinalIgnoreCase))
+                throw new NotSupportedException(
+                    "Dongle-bound licenses cannot be issued yet: the dongle provider does not grant entitlements in this build. Issue a Hardware-bound license instead.");
+        }
+
+        private static void ValidateLimits(int? maxUsers, int? maxCompanies, int? maxDevices)
+        {
+            if (maxUsers is <= 0 || maxCompanies is <= 0 || maxDevices is <= 0)
+                throw new ArgumentException("License limits (users/companies/devices) must be positive when set.");
+        }
+
+        private static List<string> ValidateModules(IEnumerable<string>? modules)
+        {
+            var result = new List<string>();
+            foreach (var module in modules ?? Enumerable.Empty<string>())
+            {
+                var key = module?.Trim() ?? string.Empty;
+                var known = KnownModules.FirstOrDefault(
+                    k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase));
+                if (known is null)
+                    throw new ArgumentException($"Unknown license module '{key}'. Nothing issued.");
+                if (!result.Contains(known))
+                    result.Add(known);
+            }
+            return result;
+        }
+
         /// <summary>Builds the license payload JSON for a verified
         /// request — bound to the request's fingerprint, scoped to
         /// its requested modules/limits. Field names match the
@@ -134,17 +171,19 @@ namespace ShouTech.App.Services
             string? dongleSerial,
             bool isDeveloper = false)
         {
+            EnsureDongleIssuanceSupported(dongleSerial);
+            ValidateLimits(request.RequestedMaxUsers, request.RequestedMaxCompanies, request.RequestedMaxDevices);
             var payload = new
             {
                 licenseId,
                 customer = string.IsNullOrWhiteSpace(request.CompanyName) ? request.CompanyCode : request.CompanyName,
                 edition,
-                modules = request.RequestedModules ?? new List<string>(),
+                modules = ValidateModules(request.RequestedModules),
                 maxUsers = request.RequestedMaxUsers,
                 maxCompanies = request.RequestedMaxCompanies,
-                maxDevices = (int?)null,
-                dongleSerial,
-                bindingMode = string.IsNullOrWhiteSpace(dongleSerial) ? "Hardware" : "Dongle",
+                maxDevices = request.RequestedMaxDevices,
+                dongleSerial = (string?)null,
+                bindingMode = "Hardware",
                 fingerprint = request.Fingerprint,
                 issuedAtUtc,
                 expiresAtUtc,
@@ -314,22 +353,22 @@ namespace ShouTech.App.Services
             int graceDays,
             Dictionary<string, string> fingerprint,
             bool isDeveloper = false,
-            string bindingMode = "Dongle",
-            string? dongleSerial = null)
+            string bindingMode = "Hardware",
+            string? dongleSerial = null,
+            int? maxDevices = null)
         {
-            if (bindingMode.Equals("Dongle", StringComparison.OrdinalIgnoreCase) &&
-                string.IsNullOrWhiteSpace(dongleSerial))
-                throw new ArgumentException("Dongle binding requires a dongle serial.", nameof(dongleSerial));
+            EnsureDongleIssuanceSupported(dongleSerial, bindingMode);
+            ValidateLimits(maxUsers, maxCompanies, maxDevices);
 
             var payload = new
             {
                 licenseId,
                 customer = company,
                 edition,
-                modules,
+                modules = ValidateModules(modules),
                 maxUsers,
                 maxCompanies,
-                maxDevices = (int?)null,
+                maxDevices,
                 dongleSerial,
                 bindingMode,
                 fingerprint,

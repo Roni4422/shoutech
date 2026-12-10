@@ -265,9 +265,12 @@ public sealed class ConnServ : IConnSvc
             if (string.IsNullOrWhiteSpace(target))
                 return ConnectivityState.Online;
 
+            if (!SecureEndpoint.TryCreate(target, null, out var probeUri))
+                return ConnectivityState.Online;
+
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Head, NormalizeUrl(target));
+                using var request = new HttpRequestMessage(HttpMethod.Head, probeUri.GetLeftPart(UriPartial.Authority));
                 using var response = await Http.SendAsync(request).ConfigureAwait(false);
                 return response.IsSuccessStatusCode || (int)response.StatusCode < 500
                     ? ConnectivityState.ServerReachable
@@ -287,13 +290,6 @@ public sealed class ConnServ : IConnSvc
             }
         }
 
-        private static string NormalizeUrl(string url)
-        {
-            if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
-                return uri.GetLeftPart(UriPartial.Authority);
-
-            return url.TrimEnd('/');
-        }
 
         public void Dispose() => _timer.Dispose();
     }
@@ -349,7 +345,12 @@ public sealed class DevInfoSv : IDevInfoSv, IDevInfoSvoSv
             if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(baseUrl))
                 return;
 
-            var url = CombineUrl(baseUrl, endpoint);
+            if (!SecureEndpoint.TryCreate(baseUrl, endpoint, out var url))
+            {
+                _logging.LogWarning("DeviceInfo",
+                    "Activation server is not an allowed HTTPS endpoint — device registration skipped.");
+                return;
+            }
             var payload = JsonSerializer.Serialize(Current, JsonDefs.Indented);
             using var content = new StringContent(payload, Encoding.UTF8, "application/json");
 
@@ -446,12 +447,6 @@ public sealed class DevInfoSv : IDevInfoSv, IDevInfoSvoSv
             return Convert.ToHexString(hash);
         }
 
-        private static string CombineUrl(string baseUrl, string path)
-        {
-            baseUrl = baseUrl.TrimEnd('/');
-            path = path.TrimStart('/');
-            return $"{baseUrl}/{path}";
-        }
     }
 
     // ========== LicenSvc.cs ==========
@@ -491,7 +486,7 @@ public sealed class LicenSvc : ILicenSvc
 
             if (string.IsNullOrWhiteSpace(Current.LicenseKey))
             {
-                Current.Status = AllowsOfflineOperation ? LicenseStatus.OfflineGrace : LicenseStatus.NotActivated;
+                Current.Status = LicenseStatus.NotActivated;
                 Current.IsOfflineMode = true;
                 return Current.Status;
             }
@@ -512,7 +507,12 @@ public sealed class LicenSvc : ILicenSvc
                 return Current.Status;
             }
 
-            Current.Status = AllowsOfflineOperation ? LicenseStatus.OfflineGrace : LicenseStatus.Valid;
+            // A key/expiry in editable local config or JSON is not
+            // proof of a license: this legacy service never grants
+            // Valid/OfflineGrace on its own. The signed entitlement
+            // chain (EntitlementService) is the only grant; here the
+            // honest state is "not activated (unverified)".
+            Current.Status = LicenseStatus.NotActivated;
             Current.IsOfflineMode = true;
             return Current.Status;
         }
@@ -530,7 +530,14 @@ public sealed class LicenSvc : ILicenSvc
                 return false;
             }
 
+#if DEBUG
             var publicKey = Environment.GetEnvironmentVariable("SHOUTECH_SUPPORT_PUBLIC_KEY");
+#else
+            // Release: no environment-supplied trust root. Until a
+            // support public key is embedded, support grants fail
+            // closed instead of trusting a field-set variable.
+            string? publicKey = null;
+#endif
             if (string.IsNullOrWhiteSpace(publicKey) || string.IsNullOrWhiteSpace(grant.Signature))
                 return false;
 
@@ -564,7 +571,12 @@ public sealed class LicenSvc : ILicenSvc
                 return Current.Status;
             }
 
-            var url = $"{baseUrl.TrimEnd('/')}/{endpoint.TrimStart('/')}";
+            if (!SecureEndpoint.TryCreate(baseUrl, endpoint, out var url))
+            {
+                _logging.LogWarning("License",
+                    "Activation server is not an allowed HTTPS endpoint — online validation refused.");
+                return ValidateOffline();
+            }
             var payload = JsonSerializer.Serialize(new
             {
                 licenseKey = Current.LicenseKey,
@@ -583,11 +595,17 @@ public sealed class LicenSvc : ILicenSvc
                 {
                     var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     ApplyServerResponse(body);
-                    Current.Status = LicenseStatus.Valid;
+                    // An unsigned 200 response grants nothing: only
+                    // a vendor-signed entitlements envelope (the
+                    // OnlineProvider path) can grant. Keep the
+                    // honest offline state.
+                    Current.IsOfflineMode = false;
+                    var status = ValidateOffline();
                     Current.IsOfflineMode = false;
                     SaveLocal(Current);
-                    _logging.LogInfo("License", "Online validation succeeded");
-                    return Current.Status;
+                    _logging.LogInfo("License",
+                        "Online validation answered; unsigned response does not grant a license (signed entitlements only).");
+                    return status;
                 }
 
                 _logging.LogInfo("License", $"Online validation returned {(int)response.StatusCode}");
@@ -607,14 +625,11 @@ public sealed class LicenSvc : ILicenSvc
             {
                 using var doc = JsonDocument.Parse(json);
                 var root = doc.RootElement;
-                if (root.TryGetProperty("expiryDate", out var expiry)
-                    && DateTime.TryParse(expiry.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt))
-                {
-                    Current.ExpiryDate = dt;
-                }
-
-                if (root.TryGetProperty("licenseKey", out var key))
-                    Current.LicenseKey = key.GetString() ?? Current.LicenseKey;
+                // Unsigned expiryDate/licenseKey claims are ignored:
+                // accepting them would let any endpoint extend or
+                // replace the local license. The support grant is
+                // stored only because it is signature-verified at
+                // every use (ValidateSupportAccess).
 
                 if (root.TryGetProperty("supportGrant", out var grant)
                     && grant.ValueKind == JsonValueKind.Object)
@@ -662,7 +677,7 @@ public sealed class LicenSvc : ILicenSvc
 
             return new LicenseInfo
             {
-                LicenseKey = licensing?.DongleInfo?.SerialNumber ?? "LOCAL-DEV",
+                LicenseKey = licensing?.DongleInfo?.SerialNumber ?? string.Empty,
                 HardwareId = _deviceInfo.Current.HardwareId,
                 ExpiryDate = expiry,
                 ActivatedAt = DateTime.UtcNow,

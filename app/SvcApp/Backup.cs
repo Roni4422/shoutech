@@ -1442,7 +1442,7 @@ internal static class SteiSvc
             CancellationToken ct)
         {
             if (_lic != null)
-                await _lic.EnsureCanWriteAsync(ct);
+                await _lic.EnsureCanExportExistingDataAsync(ct);
 
             if (_perm != null && !_perm.Has(PermCat.Backup.Create))
                 throw new UnauthorizedAccessException("You do not have permission to create backups (BACKUP.CREATE).");

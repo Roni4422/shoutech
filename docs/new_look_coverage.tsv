@@ -72,6 +72,7 @@ DeliveryDeskWin	BaseWin	app/Views/DelDsW.cs	BaseWin central pass + VisuId.ApplyW
 DocSearchWin	BaseWin	app/Views/DocSearchWin.cs	BaseWin central pass + VisuId.ApplyWindow
 DormantWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
 EndOfPeriodWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
+EulaWin	BaseWin	app/Views/EulaWin.cs	BaseWin central pass + VisuId.ApplyWindow
 ExchangeDiffWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 ExpiredWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
 FinancialAnalysisWin	BaseWin	app/Views/FinAnW.cs	BaseWin central pass + VisuId.ApplyWindow

@@ -84,6 +84,11 @@ namespace ShouTech.App.Configuration
                         Path.Combine(Directory.GetCurrentDirectory(), "appset.json"),
                     };
                     path = candidates.FirstOrDefault(File.Exists);
+                    // Customer installations ship the configuration
+                    // encrypted in the resource pack (ProtPack); the
+                    // loose file exists only in developer builds.
+                    if (path == null && ProtPack.Contains("cfg/appset.json"))
+                        path = candidates[0];
                 }
                 if (path == null || !File.Exists(path))
                 {
@@ -93,7 +98,8 @@ namespace ShouTech.App.Configuration
                 }
                 try
                 {
-                    var json = File.ReadAllText(path);
+                    var json = ProtPack.ReadText("cfg/appset.json", path)
+                               ?? File.ReadAllText(path);
                     _settings = JsonSerializer.Deserialize<AppSetng>(json, JsonDefs.AppSetngRead)
                                 ?? CreateDefaultSettings();
                     NormalizePasswordPolicy(_settings);
@@ -137,15 +143,14 @@ namespace ShouTech.App.Configuration
         {
             if (!string.Equals(settings.Application.EnvironmentType, "Development", StringComparison.OrdinalIgnoreCase))
                 return;
-            settings.Application.RequireDongle = false;
-            settings.Application.RequireLicense = false;
-            settings.Security.RequireDongle = false;
-            settings.Security.RequireLicense = false;
+            // No dongle/license/internet requirement flags exist:
+            // entitlement is decided by the provider chain
+            // (dongle / license file / online / trial), and the
+            // online paths stay inert while no activation server
+            // is configured. Development clears the server so a
+            // dev run never contacts a vendor endpoint.
             if (settings.Licensing?.Activation != null)
-            {
-                settings.Licensing.Activation.RequireOnlineActivation = false;
                 settings.Licensing.Activation.ActivationServer = string.Empty;
-            }
         }
 
         public static void Reload()
@@ -170,10 +175,8 @@ namespace ShouTech.App.Configuration
                     ShortNameEn = "ShouTech ERP",
                     Version = "10.6.0",
                     Build = "20260801",
-                    Copyright = "© 2026 ShouTech. All rights reserved.",
+                    Copyright = "© 2026 ShouTech Software. All rights reserved.",
                     Environment = "Development",
-                    RequireDongle = true,
-                    RequireLicense = true,
                     CheckFileIntegrity = true,
                     MinSplashSeconds = 4.5
                 },
@@ -181,8 +184,6 @@ namespace ShouTech.App.Configuration
                 Currency = new CurrencySettings { DefaultCode = "SYP", DefaultSymbol = "SYP" },
                 Security = new SecuritySettings
                 {
-                    RequireDongle = true,
-                    RequireLicense = true,
                     SessionTimeoutMinutes = 30,
                     MaxLoginAttempts = 5,
                     PasswordPolicy = new PasswordPolicySettings { MinLength = 4, MaxLength = 128 }
@@ -228,7 +229,6 @@ namespace ShouTech.App.Configuration
         public ModulesSettings Modules { get; set; } = new();
         public BrandingSettings Branding { get; set; } = new();
         public SecuritySettings Security { get; set; } = new();
-        public AiSettings AI { get; set; } = new();
         public LoggingSettings Logging { get; set; } = new();
         public LicensingSettings Licensing { get; set; } = new();
         public MultiCompanySettings MultiCompany { get; set; } = new();
@@ -254,23 +254,24 @@ namespace ShouTech.App.Configuration
         public DateTime BuildDate { get; set; } = new DateTime(2026, 8, 1);
         public string Company { get; set; } = "ShouTech Software";
         public string CompanyEn { get; set; } = "ShouTech Software";
-        public string Copyright { get; set; } = "© 2026 ShouTech. All rights reserved.";
-        public string Website { get; set; } = "https://www.shoutech.com";
-        public string SupportEmail { get; set; } = "support@shoutech.com";
+        public string Copyright { get; set; } = "© 2026 ShouTech Software. All rights reserved.";
+        // Blank until the owner supplies verified contacts:
+        // About shows support rows only when these are set, so
+        // the shipped program promises no external channel.
+        public string Website { get; set; } = "";
+        public string SupportEmail { get; set; } = "";
         public string Environment { get; set; } = "Development";
         public string EnvironmentType { get; set; } = "Development";
         public string InstanceId { get; set; } = "ST-ERP-001";
         public string ClusterId { get; set; } = "ST-CLUSTER-001";
         public bool AllowMultipleInstances { get; set; }
-        public bool RequireDongle { get; set; } = true;
-        public bool RequireLicense { get; set; } = true;
         public bool CheckFileIntegrity { get; set; } = true;
-        public bool EnableAutoUpdate { get; set; } = true;
-        public int AutoUpdateCheckIntervalHours { get; set; } = 24;
+        // No auto-update and no telemetry endpoint exist. Updates
+        // are manual (Updates window; inert until a vendor server
+        // is configured) and online check-in is gated by
+        // Licensing.Activation.ActivationServer + OnlineServices.
         public double MinSplashSeconds { get; set; } = 4.5;
         public double StartupDelaySeconds { get; set; } = 2;
-        public bool EnableTelemetry { get; set; }
-        public string TelemetryEndpoint { get; set; } = "";
     }
 
     public class CompanySettings
@@ -283,16 +284,16 @@ namespace ShouTech.App.Configuration
         public string BrandSlogan { get; set; } = "";
         public string BrandSloganAr { get; set; } = "";
         public string MarketRegion { get; set; } = "Middle East";
-        public string OperationCenter { get; set; } = "Damascus - Syria";
+        public string OperationCenter { get; set; } = "";
         public string TaxId { get; set; } = "";
         public string CommercialRegister { get; set; } = "";
         public string VATNumber { get; set; } = "";
-        public string Address { get; set; } = "Damascus - Syria";
-        public string AddressEn { get; set; } = "Damascus - Syria";
+        public string Address { get; set; } = "";
+        public string AddressEn { get; set; } = "";
         public string Phone { get; set; } = "";
         public string Mobile { get; set; } = "";
-        public string Email { get; set; } = "info@shoutech.com";
-        public string Website { get; set; } = "https://www.shoutech.com";
+        public string Email { get; set; } = "";
+        public string Website { get; set; } = "";
         public string LogoPath { get; set; } = "Assets/company-logo.png";
         public string FaviconPath { get; set; } = "Assets/favicon.ico";
         public string DefaultCurrencyCode { get; set; } = "SYP";
@@ -498,8 +499,6 @@ namespace ShouTech.App.Configuration
 
     public class SecuritySettings
     {
-        public bool RequireDongle { get; set; } = true;
-        public bool RequireLicense { get; set; } = true;
         public int SessionTimeoutMinutes { get; set; } = 30;
         public int MaxLoginAttempts { get; set; } = 5;
         public int LockoutDurationMinutes { get; set; } = 15;
@@ -541,26 +540,6 @@ namespace ShouTech.App.Configuration
     public class PermissionsSettings
     {
         public bool EnforceRbac { get; set; } = true;
-    }
-
-    public class AiSettings
-    {
-        public bool Enabled { get; set; }
-        public AiFeatures Features { get; set; } = new();
-        public LlmSettings Llm { get; set; } = new();
-    }
-
-    public class AiFeatures
-    {
-        public bool ReportAssistant { get; set; }
-        public bool SmartSearch { get; set; }
-    }
-
-    public class LlmSettings
-    {
-        public string Provider { get; set; } = "";
-        public string Endpoint { get; set; } = "";
-        public string Model { get; set; } = "";
     }
 
     public class LoggingSettings
@@ -623,7 +602,6 @@ namespace ShouTech.App.Configuration
 
     public class ActivationSettings
     {
-        public bool RequireOnlineActivation { get; set; } = true;
         public bool OfflineActivationAllowed { get; set; } = true;
         public bool HardwareIdBased { get; set; } = true;
         public string ActivationServer { get; set; } = "";

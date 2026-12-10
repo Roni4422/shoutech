@@ -357,7 +357,7 @@ private static int Issue(string[] argv)
         ? "Legacy"
         : options.GetValueOrDefault("binding-mode")?.Trim() is { Length: > 0 } suppliedMode
             ? suppliedMode
-            : "Dongle";
+            : "Hardware";
     if (!bindingMode.Equals("Dongle", StringComparison.OrdinalIgnoreCase) &&
         !bindingMode.Equals("Hardware", StringComparison.OrdinalIgnoreCase) &&
         !bindingMode.Equals("Legacy", StringComparison.OrdinalIgnoreCase))

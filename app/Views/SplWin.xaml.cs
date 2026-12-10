@@ -405,18 +405,22 @@ namespace ShouTech.App.Views
 
         private async Task OpenStartupFlowAsync()
         {
-            // License gate (owner directive 2026-12-02): after the
-            // splash, an unlicensed program says so and offers
-            // License or Continue to trial before any company work.
-            if (!await LicenseGate.EnsureAccessAsync(this))
+            var hasCompanies = _hasCompaniesAtStartup
+                ?? await new CoRegSvc().HasCompaniesAsync();
+
+            // License gate: after the splash, an unlicensed program
+            // states the actual reason and offers Contact us, Trial
+            // (when available), and — only when a company already
+            // exists — Open read-only for view/export/backup. With
+            // no company, creation stays behind a usable
+            // license/trial.
+            if (!await LicenseGate.EnsureAccessAsync(this, hasCompanies))
             {
                 Close();
                 WpfApp.Current?.Shutdown();
                 return;
             }
 
-            var hasCompanies = _hasCompaniesAtStartup
-                ?? await new CoRegSvc().HasCompaniesAsync();
             var companyWindow = new ComWin();
             if (WpfApp.Current != null)
             {

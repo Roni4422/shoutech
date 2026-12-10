@@ -14,6 +14,13 @@
     <AssemblyVersion>10.6.0.0</AssemblyVersion>
     <FileVersion>10.6.0.0</FileVersion>
     <InformationalVersion>10.6.0</InformationalVersion>
+    <!-- Identity unified with cfg/appset.json and the installer
+         publisher. "ShouTech Software" is the existing product
+         publisher name, not a verified legal entity; the EULA
+         licensor name remains an owner/lawyer decision. -->
+    <Company>ShouTech Software</Company>
+    <Product>ShouTech ERP</Product>
+    <Copyright>© 2026 ShouTech Software. All rights reserved.</Copyright>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
@@ -66,6 +73,8 @@
     <None Include="app\Resources\Lang\*.json" Link="Resources\Lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="docs\USER_GUIDE_EN.md" Link="docs/USER_GUIDE_EN.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="docs\QUICK_START.md" Link="docs/QUICK_START.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="packaging\EULA.txt" Link="EULA.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="packaging\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="app\Resources\COA\**\*" Link="Resources\COA\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="app\Resources\Currencies\**\*" Link="Resources\Currencies\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="app\Resources\Ico\**\*.png"><Link>Resources\Ico\%(RecursiveDir)%(Filename)%(Extension)</Link></Resource>

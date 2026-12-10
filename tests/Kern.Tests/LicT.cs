@@ -35,8 +35,9 @@ namespace Kern.Tests;
 ///   * DevMode fencing at the config layer: default off, and the
 ///     provider grants nothing while the flag is off.
 /// A TEST vendor keypair is generated for the whole class and the
-/// public half is published through the documented env override
-/// (VendorKey reads it on every call — no caching).
+/// public half is published through VendorKey's internal test seam
+/// (friend assemblies only; the env override is Debug-only and a
+/// Release build ignores the environment entirely).
 /// Execution is Windows-owed like the rest of this suite; the same
 /// legs run headlessly today in tools/LicHarness (36/36).
 /// </summary>
@@ -155,13 +156,13 @@ public sealed class LicensingTests : IDisposable
     private static RSA CreateVendor()
     {
         var rsa = RSA.Create(4096);
-        Environment.SetEnvironmentVariable(VendorKey.EnvOverrideName, rsa.ExportSubjectPublicKeyInfoPem());
+        VendorKey.TestPublicKeyPemOverride = rsa.ExportSubjectPublicKeyInfoPem();
         return rsa;
     }
 
     public LicensingTests()
     {
-        Environment.SetEnvironmentVariable(VendorKey.EnvOverrideName, VendorPublicPem);
+        VendorKey.TestPublicKeyPemOverride = VendorPublicPem;
         _root = Path.Combine(Path.GetTempPath(), "lic-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
     }
@@ -546,6 +547,201 @@ public sealed class LicensingTests : IDisposable
     {
         var provider = new DevModeProvider(_log);
         Assert.Null(await provider.TryLoadAsync());
+    }
+
+
+    // ---------------------------------------------------------------
+    // Safe-gap fixes: read-only expiry, trial not blocked by an
+    // expired file, limits, dongle issuance, HTTPS, vendor key
+    // ---------------------------------------------------------------
+    [Fact]
+    public async Task ExpiredLicense_ReadOnlyExportAllowedWriteRefusedWithActualReason()
+    {
+        var payload = BasePayload();
+        payload.ExpiresAtUtc = DateTime.UtcNow.AddDays(-60);
+        payload.GraceDays = 30;
+        var service = BuildService(RawA, IssueLicense(payload));
+        var snapshot = await service.RefreshAsync();
+        Assert.Equal(EntitlementStatus.Expired, snapshot.Status);
+        Assert.Equal(ErrorCodes.LicenseExpired, snapshot.FailureCode);
+        Assert.True(snapshot.AllowsExistingDataReadOnly);
+        service.EnsureCanExportExistingData(); // view/export/backup-create
+        var ex = Assert.Throws<AppError>(() => service.EnsureCanWrite());
+        Assert.Equal(ErrorCodes.LicenseExpired, ex.Code);
+    }
+
+    [Fact]
+    public async Task ExpiredFile_DoesNotBlockUsableTrial()
+    {
+        var payload = BasePayload();
+        payload.ExpiresAtUtc = DateTime.UtcNow.AddDays(-60);
+        payload.GraceDays = 30;
+        var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var licensePath = Path.Combine(dir, "license.dat");
+        File.WriteAllText(licensePath, IssueLicense(payload));
+        var fileProvider = new LicenseFileProvider(
+            Fp(RawA), new DongleProbe(), new LastSeenStore(Path.Combine(dir, "lastseen.dat")), _log,
+            new[] { licensePath });
+        var trial = new EntitlementSnapshot
+        {
+            Status = EntitlementStatus.Valid,
+            Source = EntitlementSource.Trial,
+            Edition = "Trial",
+            IsTrial = true,
+            Modules = DevModeProvider.AllModules
+        };
+        var service = new EntitlementService(
+            new IEntitlementProvider[] { fileProvider, new StubProvider("Trial", trial) },
+            fileProvider, _log);
+        var snapshot = await service.RefreshAsync();
+        Assert.Equal(EntitlementSource.Trial, snapshot.Source);
+        Assert.True(service.CanWrite);
+    }
+
+    [Fact]
+    public async Task Limits_SeatsCompaniesDevicesEnforcedAndCompanyOverlayReadOnly()
+    {
+        var payload = BasePayload();
+        payload.MaxUsers = 2;
+        payload.MaxCompanies = 1;
+        payload.MaxDevices = 3;
+        var service = BuildService(RawA, IssueLicense(payload));
+        var snapshot = await service.RefreshAsync();
+        Assert.Equal(3, snapshot.MaxDevices);
+        Assert.True(service.CanAddUserSeat(1));
+        Assert.False(service.CanAddUserSeat(2));
+        Assert.Throws<AppError>(() => service.EnsureCanAddUserSeat(2));
+        Assert.False(service.CanAddCompany(1));
+        Assert.Throws<AppError>(() => service.EnsureCanAddCompany(1));
+        Assert.True(service.CanAddDevice(2));
+        Assert.False(service.CanAddDevice(3));
+
+        service.ApplyCompanyLimitExceeded(true);
+        Assert.True(service.IsDemoMode);
+        Assert.False(service.CanWrite);
+        Assert.Equal("license-limit", service.DemoReasonCategory);
+        service.EnsureCanExportExistingData();
+        service.ApplyCompanyLimitExceeded(false);
+        Assert.True(service.CanWrite);
+    }
+
+    [Fact]
+    public async Task Payload_UnknownModuleGrantsNothing_ZeroLimitFailsClosed()
+    {
+        var payload = BasePayload();
+        payload.Modules = new List<string> { "ACC", "NOT_A_MODULE" };
+        var service = BuildService(RawA, IssueLicense(payload));
+        var snapshot = await service.RefreshAsync();
+        Assert.DoesNotContain("NOT_A_MODULE", snapshot.Modules);
+
+        var zero = BasePayload();
+        zero.MaxUsers = 0;
+        var zeroService = BuildService(RawA, IssueLicense(zero));
+        var zeroSnapshot = await zeroService.RefreshAsync();
+        Assert.Equal(EntitlementStatus.LimitExceeded, zeroSnapshot.Status);
+        Assert.False(zeroService.CanWrite);
+        zeroService.EnsureCanExportExistingData();
+    }
+
+    [Fact]
+    public void DongleBoundIssuance_RefusedUntilProviderGrants()
+    {
+        Assert.Throws<NotSupportedException>(() =>
+            ActivationCore.BuildLicensePayloadJsonDirect(
+                "LIC-D1", "Co", "Core", new List<string> { "ACC" }, 1, 1,
+                DateTime.UtcNow, DateTime.UtcNow.AddYears(1), 14,
+                Hashes(RawA), false, "Dongle", "STK-1"));
+        var hardware = ActivationCore.BuildLicensePayloadJsonDirect(
+            "LIC-H1", "Co", "Core", new List<string> { "ACC" }, 1, 1,
+            DateTime.UtcNow, DateTime.UtcNow.AddYears(1), 14,
+            Hashes(RawA), false, "Hardware", null, maxDevices: 2);
+        Assert.Contains("\"maxDevices\":2", hardware);
+        Assert.Throws<ArgumentException>(() =>
+            ActivationCore.BuildLicensePayloadJsonDirect(
+                "LIC-H2", "Co", "Core", new List<string> { "BOGUS" }, 1, 1,
+                DateTime.UtcNow, DateTime.UtcNow.AddYears(1), 14, Hashes(RawA)));
+    }
+
+    [Fact]
+    public void SecureEndpoint_HttpsOnlyAndNoHostEscape()
+    {
+        Assert.True(SecureEndpoint.TryCreate("https://vendor.example", "/license/validate", out var uri));
+        Assert.Equal("vendor.example", uri.Host);
+        Assert.False(SecureEndpoint.TryCreate("http://vendor.example", "/license/validate", out _));
+        Assert.False(SecureEndpoint.TryCreate("https://vendor.example", "https://evil.example/x", out _));
+        Assert.False(SecureEndpoint.TryCreate("https://user@vendor.example", "/x", out _));
+        Assert.False(SecureEndpoint.IsAllowedBaseUrl("not a url"));
+        Assert.False(SecureEndpoint.IsAllowedBaseUrl(null));
+    }
+
+    [Fact]
+    public void VendorKey_EnvOverrideIgnoredInRelease()
+    {
+        var previousOverride = VendorKey.TestPublicKeyPemOverride;
+        var previousEnv = Environment.GetEnvironmentVariable(VendorKey.EnvOverrideName);
+        try
+        {
+            VendorKey.TestPublicKeyPemOverride = null;
+            Environment.SetEnvironmentVariable(VendorKey.EnvOverrideName, VendorPublicPem);
+#if DEBUG
+            Assert.Equal(VendorPublicPem.Trim(), VendorKey.ResolvePublicKeyPem());
+#else
+            Assert.Equal(VendorKey.ReleasePublicKeyPem, VendorKey.ResolvePublicKeyPem());
+#endif
+        }
+        finally
+        {
+            VendorKey.TestPublicKeyPemOverride = previousOverride;
+            Environment.SetEnvironmentVariable(VendorKey.EnvOverrideName, previousEnv);
+        }
+    }
+
+    [Fact]
+    public async Task OnlineProvider_PlaintextEndpointNeverCalled()
+    {
+        var handler = new CountingHandler();
+        using var http = new System.Net.Http.HttpClient(handler);
+        var provider = new OnlineProvider(
+            new StubDeviceInfo(), Fp(RawA), new DongleProbe(), _log,
+            licenseKey: () => "KEY-1",
+            baseUrl: () => "http://vendor.example",
+            http: http);
+        Assert.Null(await provider.TryLoadAsync());
+        Assert.Equal(0, handler.Calls);
+    }
+
+    [Fact]
+    public void Activation_PlaintextServerCountsAsNotConfigured()
+    {
+        var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var keyStore = new InstallationKeyStore(Path.Combine(dir, "installation-key.dat"));
+        var plain = new ActivationSvc(keyStore, Fp(RawA), _log, () => "http://vendor.example");
+        var secure = new ActivationSvc(keyStore, Fp(RawA), _log, () => "https://vendor.example");
+        Assert.False(plain.ServerConfigured);
+        Assert.True(secure.ServerConfigured);
+    }
+
+    private sealed class CountingHandler : System.Net.Http.HttpMessageHandler
+    {
+        public int Calls;
+        protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(
+            System.Net.Http.HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK));
+        }
+    }
+
+    private sealed class StubDeviceInfo : IDevInfoSv
+    {
+        public DeviceInfoSnapshot Current { get; } = new()
+        {
+            DeviceId = "DEV-1", HardwareId = "HW-1", AppVersion = "10.0.0"
+        };
+        public DeviceInfoSnapshot Collect() => Current;
+        public Task RegisterWithServerAsync() => Task.CompletedTask;
     }
 
     private sealed class HarnessLog : ILogServ

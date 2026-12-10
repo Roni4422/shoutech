@@ -44,6 +44,7 @@ public sealed class AbtWin : BaseWin
     private readonly StackPanel _sections = new();
     private readonly TextBlock _copyright = new();
     private readonly Button _copyButton = new();
+    private readonly Button _eulaButton = new();
     private readonly Button _closeButton = new();
     private string _plainText = string.Empty;
 
@@ -71,6 +72,7 @@ public sealed class AbtWin : BaseWin
         // mirrors with the window direction.
         var bar = new Grid { Margin = new Thickness(0, 12, 0, 0) };
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _copyButton.MinWidth = 132;
@@ -78,12 +80,18 @@ public sealed class AbtWin : BaseWin
         _copyButton.Click += OnCopyClicked;
         Grid.SetColumn(_copyButton, 0);
         bar.Children.Add(_copyButton);
+        _eulaButton.MinWidth = 132;
+        _eulaButton.Height = 30;
+        _eulaButton.Margin = new Thickness(8, 0, 0, 0);
+        _eulaButton.Click += OnEulaClicked;
+        Grid.SetColumn(_eulaButton, 1);
+        bar.Children.Add(_eulaButton);
         _closeButton.MinWidth = 96;
         _closeButton.Height = 30;
         _closeButton.IsDefault = true;
         _closeButton.IsCancel = true;
         _closeButton.Click += (_, _) => Close();
-        Grid.SetColumn(_closeButton, 2);
+        Grid.SetColumn(_closeButton, 3);
         bar.Children.Add(_closeButton);
         DockPanel.SetDock(bar, Dock.Bottom);
         root.Children.Add(bar);
@@ -180,6 +188,8 @@ public sealed class AbtWin : BaseWin
         _versionChip.Text = $"{T("About.Version")} {ProductVersion()}";
         _copyButton.Content = T("About.CopyInfo");
         AutomationProperties.SetName(_copyButton, T("About.CopyInfo"));
+        _eulaButton.Content = T("About.Eula");
+        AutomationProperties.SetName(_eulaButton, T("About.Eula"));
         _closeButton.Content = T("Common.Close");
         AutomationProperties.SetName(_closeButton, T("Common.Close"));
 
@@ -385,6 +395,22 @@ public sealed class AbtWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "AbtWin.CopyInfo");
+        }
+    }
+
+    private void OnEulaClicked(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            // Internal scroll-gated viewer over the same shipped
+            // EULA.txt the installer shows; Agree enables only
+            // after scrolling to the bottom (EulaWin).
+            new EulaWin { Owner = this }.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AbtWin.OpenEula");
+            DlgSvc.Warning(this, T("About.EulaMissing"), T("About.Eula"));
         }
     }
 

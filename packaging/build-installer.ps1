@@ -8,10 +8,17 @@
      .NET 10 Desktop Runtime on the customer machine).
   2. Patches the published cfg/appset.json to Production so release
      builds never carry development defaults.
-  3. Compiles packaging/ShouTech.iss with Inno Setup 6 (ISCC.exe).
-  4. Optionally Authenticode-signs the app exe and the setup exe
-     (-Sign; requires the vendor certificate, thumbprint in the
-     SHOUTECH_SIGN_CERT_THUMBPRINT environment variable).
+  3. Protects the publish folder (docs/PROTECTION.md): encrypts all
+     app-owned data files into ShouTech.stpk (AES-256-GCM, decrypted
+     in memory by the program), deletes the plaintext, strips
+     symbols/source/dev artifacts, and audits fail-closed. Runs the
+     licensed obfuscator when SHOUTECH_OBFUSCATOR_CMD is set.
+  4. Compiles packaging/ShouTech.iss with Inno Setup 6 (ISCC.exe).
+  5. Optionally Authenticode-signs every first-party exe/dll and the
+     setup exe (-Sign; requires the vendor certificate, thumbprint
+     in the SHOUTECH_SIGN_CERT_THUMBPRINT environment variable).
+     -Sale additionally requires -Sign and the obfuscator, so a sale
+     build cannot silently ship unprotected code.
 
   Run from the repository root on Windows:
     powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1
@@ -21,6 +28,11 @@ param(
     [string]$Version,
     [switch]$FrameworkDependent,
     [switch]$Sign,
+    # Sale/customer build: requires signing and a licensed
+    # obfuscator (SHOUTECH_OBFUSCATOR_CMD, a command line that takes
+    # the publish folder as its last argument and obfuscates the
+    # first-party assemblies in place). See docs/PROTECTION.md.
+    [switch]$Sale,
     # Internal test builds only. A customer/sale build must use the
     # lawyer-approved EULA with every bracketed item completed.
     [switch]$AllowTemplateEula,
@@ -149,19 +161,48 @@ if (Test-Path $appSetPath) {
     Write-Host 'Published cfg/appset.json set to Production.'
 }
 
+# --- Protection (docs/PROTECTION.md) ---------------------------------
+# Obfuscate first-party code when a licensed obfuscator is configured.
+# Without one the IL is readable by decompilers; that is stated, never
+# hidden, and a -Sale build refuses to proceed without it.
+if ($env:SHOUTECH_OBFUSCATOR_CMD) {
+    Write-Host 'Running obfuscator on first-party assemblies...'
+    & cmd.exe /c "$env:SHOUTECH_OBFUSCATOR_CMD `"$publishDir`""
+    if ($LASTEXITCODE -ne 0) { throw 'Obfuscator failed; refusing to package unprotected or half-obfuscated code.' }
+} elseif ($Sale) {
+    throw 'Sale build requires SHOUTECH_OBFUSCATOR_CMD (licensed obfuscator). See docs/PROTECTION.md.'
+} else {
+    Write-Warning 'No obfuscator configured (SHOUTECH_OBFUSCATOR_CMD): first-party IL ships readable. Internal build only; use -Sale for customer builds.'
+}
+if ($Sale -and -not $Sign) {
+    throw 'Sale build requires -Sign (vendor Authenticode certificate). See docs/PROTECTION.md.'
+}
+
+# Encrypt every app-owned data file into ShouTech.stpk, delete the
+# plaintext, strip symbols/source/dev artifacts, audit fail-closed.
+dotnet run --project 'tools/ProtPack/ProtPack.csproj' -c Release -- pack $publishDir
+if ($LASTEXITCODE -ne 0) { throw 'Protection pack/audit failed; refusing to build an installer with plaintext program data.' }
+
 if ($Sign) {
     $thumbprint = $env:SHOUTECH_SIGN_CERT_THUMBPRINT
     if (-not $thumbprint) { throw 'SHOUTECH_SIGN_CERT_THUMBPRINT is not set.' }
     $signtool = (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source
     if (-not $signtool) { throw 'signtool.exe not found (install the Windows SDK).' }
-    & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
-        /sha1 $thumbprint (Join-Path $publishDir 'ShouTech.ERP.exe')
-    if ($LASTEXITCODE -ne 0) { throw 'Signing the application exe failed.' }
-    if ($IncludeDeviceIdentity) {
+    # Sign every first-party binary (tamper evidence + SmartScreen
+    # identity). Third-party assemblies keep their publishers'
+    # signatures; re-signing them would destroy that provenance.
+    $firstParty = @('ShouTech.ERP.exe', 'ShouTech.ERP.dll', 'Domain.dll', 'App.dll', 'Infra.dll')
+    if ($IncludeDeviceIdentity) { $firstParty += @('StDevId.exe', 'StDevId.dll') }
+    foreach ($binary in $firstParty) {
+        $binaryPath = Join-Path $publishDir $binary
+        if (-not (Test-Path $binaryPath)) { throw "First-party binary missing from publish output: $binary" }
         & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
-            /sha1 $thumbprint (Join-Path $publishDir 'StDevId.exe')
-        if ($LASTEXITCODE -ne 0) { throw 'Signing StDevId.exe failed.' }
+            /sha1 $thumbprint $binaryPath
+        if ($LASTEXITCODE -ne 0) { throw "Signing $binary failed." }
+        & $signtool verify /pa /q $binaryPath
+        if ($LASTEXITCODE -ne 0) { throw "Signature verification failed for $binary." }
     }
+    Write-Host 'First-party binaries signed and verified.'
 }
 
 $isccCandidates = @(

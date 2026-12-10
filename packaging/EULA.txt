@@ -1,187 +1,636 @@
-ShouTech ERP — End-User License Agreement
+ShouTech ERP - End-User License Agreement
 
-TEMPLATE FOR LAWYER REVIEW: bracketed items must be completed and
-the final text approved by the owner's lawyer before customer sale.
+DRAFT TEMPLATE FOR LAWYER REVIEW - NOT FOR CUSTOMER SALE YET.
+Bracketed items are owner/lawyer decisions. They must be completed,
+the Arabic and English texts must be approved as one agreement, and
+the final text must be approved by the owner's lawyer before sale.
 The installer build refuses a customer package while brackets remain.
 
-This End-User License Agreement ("Agreement") is a legal agreement
-between you (the "Licensee", the customer named in the License
-Certificate) and [VENDOR LEGAL NAME] ("Licensor") for the ShouTech
-ERP software product (the "Software"), including its modules,
-documentation, help content and design files.
+This End-User License Agreement ("Agreement") is between the customer
+named in the License Certificate or order ("Licensee") and
+[VENDOR LEGAL NAME, LEGAL FORM, REGISTRATION AND ADDRESS]
+("Licensor") for ShouTech ERP, including its licensed modules,
+updates supplied under this Agreement, documentation, help content,
+templates and design tools (together, "Software").
 
-By installing, copying, activating or using the Software, the
-Licensee agrees to be bound by this Agreement.
+1. Acceptance, authority and order of documents
+By scrolling to the end of this Agreement in the installer or in the
+Software and selecting Accept/Agree, or by installing, activating or
+using the Software after it was made available for review, the person
+acting confirms authority to bind the Licensee. An authorized
+deployer who installs silently must use the explicit acceptance
+switch provided by the installer and thereby makes the same
+confirmation for the Licensee. If the Licensee does not agree, it
+must not install or use the Software and must follow the return
+process in Section 16. The License Certificate/order, this Agreement,
+any signed support terms and any approved privacy/data terms form the
+contract. If they conflict, the order of precedence is
+[ORDER OF PRECEDENCE - LAWYER TO CONFIRM].
 
-1. License grant
-Subject to payment of the license fees and the terms of this
-Agreement, the Licensor grants the Licensee a non-exclusive,
-non-transferable license to install and use the Software for its
-internal business operations, limited to the modules, seats or
-terminals, companies, and license term stated in the License
-Certificate.
+2. Definitions and licensed scope
+"License Certificate" means the signed license file, certificate or
+order record identifying the Licensee, edition, modules, users,
+companies/databases, devices/terminals, branches, term and binding
+method. "Authorized User" means a person the Licensee authorizes
+within the counting rule in the Certificate: [NAMED USERS /
+CONCURRENT USERS / OTHER METRIC - OWNER DECISION]. Affiliates,
+branches, external accountants, contractors and service providers may
+use the Software only as stated in the Certificate:
+[AFFILIATE AND EXTERNAL-USER RULE - OWNER DECISION]. A feature that
+is technically visible but not licensed is not granted.
 
-2. License Certificate and activation
-Each license is issued with a License Certificate recording the
-customer name, licensed modules, seats, term and license identifier.
-The license is bound to the Licensee's installation by the
-activation mechanism described in the product documentation. Use
-beyond the certified modules, seats, companies, or term is not
-licensed. A trial, where offered by the Software, is limited to the
-period or journal-voucher count stated by the Software.
+3. License grant
+Subject to payment and compliance with this Agreement, Licensor
+grants Licensee a non-exclusive, non-transferable license, without
+the right to sublicense except as expressly stated in the
+Certificate, to install and use the Software for Licensee's internal
+business operations, only within the modules, metrics, companies,
+devices, sites and term in the Certificate. The license is
+[PERPETUAL / SUBSCRIPTION / TERM MODEL BY EDITION - OWNER DECISION].
+No ownership of the Software is transferred.
 
-3. Ownership
-The Software is licensed, not sold. The Licensor and its licensors
-retain all right, title and interest in and to the Software,
-including intellectual-property rights. The Licensee's data — its
-companies, documents and records created with the Software —
-belongs to the Licensee.
+4. Trial use
+Where the Software offers a trial, the trial is for evaluation in
+Licensee's own empty/test company, with the features the Software
+makes available, for 15 days or 100 journal vouchers, whichever ends
+first. A journal voucher is the collector of an accounting operation;
+each daily cash-book line that creates a journal number counts as
+one. Licensee must not reset, extend or circumvent the trial, create
+successive trials to avoid licensing, or use trial output as a
+substitute for a production license except as
+[TRIAL PRODUCTION-USE RULE - OWNER DECISION]. When the trial ends or
+its integrity check fails, the Software may become view-only; data
+already entered remains Licensee's data under Section 8.
 
-4. Restrictions
-The Licensee shall not: (a) rent, lease, sublicense, redistribute or
-provide the Software to third parties as a service, except as
-expressly permitted in the License Certificate; (b) reverse-engineer,
-decompile or disassemble the Software, except to the extent such a
-restriction is prohibited by applicable law; (c) circumvent or
-disable license-activation, module-entitlement, trial, or integrity
-mechanisms; or (d) remove or alter copyright, trademark or ownership
-notices in the Software, its outputs or its documentation.
+5. Activation, dongle and license file
+Use may require a dongle, signed license file, hardware-bound
+activation, online activation, or a combination stated in the
+Certificate. Licensee must keep activation files, dongles and
+credentials secure and must not share activation codes. Reinstall,
+hardware replacement, virtualization, transfer between devices,
+lost/damaged dongle replacement and reactivation are governed by
+[REINSTALL, TRANSFER AND DONGLE-REPLACEMENT POLICY AND FEES -
+OWNER DECISION]. A tampered, expired, revoked or mismatched license
+does not grant use beyond any grace period in the Certificate.
+Offline use under a valid local signed license remains available as
+stated in the Certificate; absence of internet alone does not revoke
+that local license.
 
-5. Copies and backup
-The Licensee may make copies of the Software solely for backup and
-archival purposes and may copy its databases for backup under the
-product's own backup facilities. Backup copies remain subject to
-this Agreement.
+6. Copies, backup, test and recovery installations
+Licensee may make the copies reasonably required for backup and
+archive. Additional installations for testing, training, standby or
+disaster recovery, and the users/devices that may access them, are
+permitted only as stated in the Certificate:
+[BACKUP, TEST AND DISASTER-RECOVERY RULE - OWNER DECISION]. Backup
+copies remain subject to this Agreement and must not be used to
+exceed the licensed metrics in production.
 
-6. Updates and support
-Updates, upgrades and support are provided only under a current
-support arrangement, on the terms offered at the time. The Licensor
-may require installation of updates that affect licensing or
-security mechanisms.
+7. Restrictions
+Licensee must not, and must not permit others to: rent, lease, sell,
+sublicense, redistribute, publish, host or provide the Software as a
+service to third parties, except as expressly permitted in the
+Certificate; reverse-engineer, decompile or disassemble it, except
+where applicable law gives a non-waivable right and Licensee first
+follows [REVERSE-ENGINEERING NOTICE PROCESS - LAWYER TO CONFIRM];
+circumvent activation, entitlement, trial, audit, security or
+integrity mechanisms; remove or alter ownership notices; separate
+components for use outside the Software; use the Software unlawfully
+or to infringe another person's rights; or disclose activation
+material. Licensee may configure the Software and create its own
+reports, forms, designs, formulas and data exports through the
+facilities provided for that purpose.
 
-7. Online check-in, telemetry and backup copies
-When the Licensee's machine is online and the vendor receiving
-service is available, the Software may send the Licensor general
-program, device, license and company identification information for
-license-compliance comparison, together with a daily backup copy,
-retaining no more than three copies on the vendor server. This is a
-condition of the license. The Software remains usable offline under
-its local signed license; absence of a connection does not by itself
-revoke a valid local license. The Licensor shall handle information
-received under this section as described in [PRIVACY NOTICE /
-DATA-HANDLING TERMS TO BE APPROVED].
+8. Ownership, Licensee data and feedback
+Licensor and its licensors own the Software and all intellectual
+property in it. Licensee owns its company data, documents, records,
+attachments, report/form designs and other content it creates or
+imports ("Licensee Data"), subject to third-party rights in that
+content. This Agreement does not transfer Licensee Data to Licensor.
+If Licensee gives feedback or suggestions, Licensor may use them
+without restriction or payment, but acquires no ownership of
+Licensee Data by receiving feedback. Licensee is responsible for the
+lawfulness, accuracy and rights status of Licensee Data.
 
-8. Limited warranty
-The Licensor warrants that the Software will substantially conform
-to its documentation for [90] days from delivery. Except as stated
-here, and to the maximum extent permitted by law, the Software is
-provided "as is" without other warranties, express or implied,
-including merchantability or fitness for a particular purpose.
+9. Licensee responsibilities
+Licensee is responsible for: selecting and configuring modules, tax
+and accounting settings; verifying entries, calculations, reports,
+tax treatment and filings before relying on them; user accounts,
+roles, passwords and permissions; its hardware, operating system,
+network, printers, database administration and security; making and
+testing its own local backups; and keeping registration/contact
+information accurate. The Software is a business tool, not accounting,
+tax, legal or other professional advice. Automated analysis,
+classification proposals, draft documents and calculated suggestions
+in the Software require Licensee review and approval before posting
+or external use; they do not post by themselves under the current
+product behavior.
 
-9. Limitation of liability
-To the maximum extent permitted by law, the Licensor's total
-liability under this Agreement is limited to the license fees paid
-for the Software in the [12] months preceding the claim. The
-Licensor is not liable for indirect, incidental or consequential
-damages, including lost profits or lost data, except where such an
-exclusion is prohibited by law.
+10. Online check-in and license-compliance information
+When a vendor receiving service is configured and Licensee's machine
+is online, the Software may send license-compliance information
+after sign-in/company opening. Categories may include installation
+and device identifiers, application version, license identity/status/
+edition/modules/limits/expiry, company code/name/tax number/contact
+details/currency/language, user identifiers/names/e-mail addresses/
+active status/roles for seat comparison, machine name, operating
+system version, device-fingerprint component hashes and public-key
+fingerprints, and report times. Passwords, password hashes, raw
+hardware serials and ordinary business transactions are not part of
+the check-in report described here. The purposes are license
+comparison, activation, security, support and service operation.
+This transmission is a license condition, not an opt-in, to the
+extent stated in [TELEMETRY CONDITION AND MARKET EXCEPTIONS -
+OWNER/LAWYER DECISION]. A signed vendor verdict may place the
+Software in view-only mode for a confirmed license mismatch, subject
+to [NOTICE, CURE AND APPEAL PROCESS - OWNER/LAWYER DECISION].
 
-10. Term and termination
-This Agreement is effective from installation until the end of the
-license term in the License Certificate (perpetual licenses: until
-terminated). It terminates automatically if the Licensee breaches
-Sections 1, 2 or 4. On termination the Licensee must stop using and
-uninstall the Software. The Licensee's data remains the Licensee's
-property, and read or export access to that data is governed by the
-licensing policy in force.
+11. Daily backup copy sent to Licensor
+When the receiving service is configured and the machine is online,
+the Software may send one daily encrypted backup package for the
+company. Licensor retains no more than three copies per
+installation/company on the vendor service and older copies are
+replaced under the retention rule in
+[BACKUP RETENTION, DELETION AND TERMINATION RULE - OWNER/LAWYER
+DECISION]. Package manifest metadata needed to identify, verify and
+restore the package may be readable without decrypting the backup
+payload. Key custody and recovery are governed by
+[BACKUP KEY HOLDER, RECOVERY AND LOSS CONSEQUENCE - OWNER/LAWYER
+DECISION]. The vendor copy is not a substitute for Licensee's own
+tested local backups. Scheduled reports in the current Software are
+generated to a held outbox for Licensee approval; external sending
+occurs only under a service expressly stated in the Certificate.
 
-11. Governing law
-This Agreement is governed by the laws of [JURISDICTION], and
-disputes are subject to the courts of [JURISDICTION], unless
-applicable law requires otherwise.
+12. Privacy, confidentiality and security
+Each party must protect the other party's confidential information
+with reasonable care and use it only to perform or enforce this
+Agreement, subject to [CONFIDENTIALITY PERIOD AND EXCEPTIONS -
+LAWYER TO CONFIRM]. Personal data and Licensee Data received by
+Licensor are handled under [PRIVACY NOTICE / DATA-PROCESSING TERMS,
+HOSTING COUNTRY, SUBPROCESSORS, RETENTION, DATA-SUBJECT RIGHTS AND
+SECURITY MEASURES - OWNER/LAWYER DECISION]. Security-incident notice
+and cooperation follow [SECURITY-INCIDENT NOTICE PERIOD AND PROCESS
+- OWNER/LAWYER DECISION]. A device-identity background agent is not
+part of the customer package unless the Certificate/order expressly
+includes it after its receiving service and privacy terms are in
+place.
 
-12. Entire agreement
-This Agreement, together with the License Certificate, is the entire
-agreement for the Software and supersedes prior understandings
-about it. [GOVERNING LANGUAGE IN CASE OF CONFLICT — LAWYER TO
-CONFIRM.]
+13. Support, updates, upgrades and end of life
+Support, updates and upgrades are provided only as stated in the
+Certificate or a current support arrangement:
+[SUPPORT PERIOD, HOURS, CHANNELS, RESPONSE TARGETS, SCOPE AND
+EXCLUSIONS - OWNER DECISION]. "Update" and "upgrade" have the
+meanings in [UPDATE VERSUS UPGRADE AND INCLUDED-VERSION RULE -
+OWNER DECISION]. Licensor may require security or licensing updates
+as a condition of continued online services. Licensee is responsible
+for testing updates, keeping backups before updating, and maintaining
+compatible hardware, operating system, database and printers.
+End-of-life notice and migration assistance follow
+[END-OF-LIFE NOTICE AND ASSISTANCE - OWNER DECISION]. Support does
+not include Licensee's accounting, tax or legal decisions, data
+correction caused by Licensee, third-party systems, or services
+listed as chargeable in the support terms.
+
+14. Fees, taxes and payment
+License, support, implementation, training, dongle, activation and
+other fees are as stated in the order/Certificate. Taxes, duties,
+withholding, currency, payment time, late payment, suspension for
+non-payment and price changes follow
+[FEES, TAXES, LATE PAYMENT, SUSPENSION AND PRICE-CHANGE TERMS -
+OWNER DECISION]. Amounts already due for use made are not excused by
+termination.
+
+15. Audit and true-up
+Licensee must keep accurate records of users, companies, devices,
+modules and installations. Licensor or its bound representative may
+verify compliance on [AUDIT NOTICE, FREQUENCY, HOURS AND
+CONFIDENTIALITY LIMITS - OWNER/LAWYER DECISION]. If use exceeds the
+license, Licensee must promptly license the excess at
+[TRUE-UP PRICE BASIS - OWNER DECISION] and pay any audit-cost amount
+only where [AUDIT-COST THRESHOLD - OWNER/LAWYER DECISION] is met.
+Technical check-in under Section 10 does not by itself prove every
+element of a breach; Licensee may provide records to correct a
+mismatch.
+
+16. Warranty, return and refunds
+Licensor warrants that the Software will substantially conform to
+its documentation for [WARRANTY PERIOD - OWNER DECISION] from
+delivery, when used as documented on a supported configuration.
+Licensee must give specific written notice of a claimed defect
+within that period. Licensor's obligation is
+[REPAIR, REPLACEMENT, WORKAROUND OR REFUND REMEDY - OWNER/LAWYER
+DECISION]. Trial and evaluation use is provided as-is to the maximum
+extent permitted by law. Return, cancellation and refund rights,
+including any satisfaction period and treatment of implementation,
+training, support, dongle and activation fees, are
+[RETURN WINDOW AND REFUND RULES - OWNER DECISION]. Except as
+expressly stated and to the maximum extent permitted by law, other
+warranties, including merchantability, fitness for a particular
+purpose and non-infringement, are disclaimed.
+
+17. Limitation of liability
+To the maximum extent permitted by law, each party's total liability
+arising under this Agreement is limited to
+[LIABILITY CAP BASIS AND AMOUNT - OWNER/LAWYER DECISION]. Neither
+party is liable for indirect, incidental, special or consequential
+loss, lost profit, lost revenue, lost goodwill or lost data, except
+to the extent [LIABILITY CARVE-OUTS FOR FRAUD, WILLFUL MISCONDUCT,
+DEATH/PERSONAL INJURY, CONFIDENTIALITY, DATA PROTECTION, IP OR
+AMOUNTS PAYABLE - LAWYER TO CONFIRM]. Licensee's duty to keep tested
+backups is part of allocating data-loss risk.
+
+18. Intellectual-property claims and Licensee indemnity
+If a third party claims the Software as supplied infringes its
+intellectual-property rights, Licensor's defence, settlement and
+remedy obligations are [IP DEFENCE, FIX/REPLACE AND REFUND REMEDY -
+OWNER/LAWYER DECISION], provided Licensee gives prompt notice and
+reasonable cooperation and does not admit liability. The remedy does
+not cover combinations, modifications, Licensee Data or use outside
+this Agreement. Licensee indemnifies Licensor for claims arising
+from Licensee Data, unlawful use, or use beyond the licensed scope,
+subject to [INDEMNITY LIMITS AND PROCEDURE - LAWYER TO CONFIRM].
+
+19. Third-party components and partners
+The Software may include or work with third-party and open-source
+components, databases, runtimes, fonts, printer/device software and
+external services. Those components remain under their own licenses
+and notices, which must be preserved. The applicable schedule is
+[THIRD-PARTY NOTICES SCHEDULE TO BE ATTACHED BEFORE SALE]. A
+reseller, implementer or support partner has only the authority
+stated in writing by Licensor; partner access to Licensee Data or
+systems requires Licensee authorization and is governed by
+[PARTNER AUTHORITY, SUPPORT AND DATA-ACCESS RULES - OWNER DECISION].
+
+20. Term, suspension and termination
+This Agreement starts on acceptance/installation and continues for
+the license term in the Certificate; a perpetual license continues
+until terminated under this section. Either party may terminate for
+material breach if the breach is not cured within
+[CURE PERIOD - OWNER/LAWYER DECISION] after notice. Licensor may
+suspend online services or place the Software in view-only mode
+immediately for confirmed circumvention, unlawful use, security risk
+or non-payment only as stated in
+[IMMEDIATE SUSPENSION GROUNDS AND NOTICE - OWNER/LAWYER DECISION].
+Prepaid-fee consequences depend on the reason for termination:
+[PREPAID REFUND ON TERMINATION - OWNER DECISION].
+
+21. Effects of termination and Licensee Data access
+On termination or expiry, Licensee must stop production use beyond
+the licensed scope, deactivate or return dongles/activation material
+as instructed, and delete or archive Software copies as required by
+[POST-TERMINATION COPY RULE - LAWYER TO CONFIRM]. Termination does
+not transfer Licensee Data to Licensor. Licensee will have read-only
+and export access to its own data for
+[READ-ONLY AND EXPORT PERIOD AFTER EXPIRY/TERMINATION - OWNER
+DECISION], using the facilities in the Software, unless a court or
+law requires otherwise. Vendor-held backup/check-in information is
+returned or deleted under Section 11 and the privacy/data terms.
+Sections that by nature should survive, including ownership, data,
+confidentiality, payment, warranty limits, liability, audit for the
+period of use and governing law, survive termination.
+
+22. Assignment and change of control
+Licensee must not assign or transfer this Agreement or the license,
+including by operation of law or change of control, except as
+[ASSIGNMENT AND CHANGE-OF-CONTROL RULE - OWNER/LAWYER DECISION].
+Licensor may assign this Agreement to a successor to the Software
+business if the successor assumes Licensor's obligations and notice
+is given under Section 24.
+
+23. Compliance, export and force majeure
+Each party must comply with applicable law. Licensee must not use or
+export the Software in violation of export-control or sanctions law.
+Neither party is liable for delay or failure caused by events beyond
+its reasonable control, except for payment for use already made and
+duties that can reasonably be performed despite the event, subject
+to [FORCE-MAJEURE NOTICE AND TERMINATION RIGHT - LAWYER TO CONFIRM].
+
+24. Notices, amendments and general terms
+Notices must be sent to the addresses in the Certificate/order and
+Licensor's notice address: [LICENSOR NOTICE ADDRESS AND E-MAIL -
+OWNER DECISION]. Electronic notice is effective as stated in
+[ELECTRONIC NOTICE RULE - LAWYER TO CONFIRM]. Licensor may update
+this Agreement for a new version, renewal or online service only as
+stated in [AMENDMENT AND ACCEPTANCE RULE FOR EXISTING LICENSEES -
+OWNER/LAWYER DECISION]; an update must not remove a paid perpetual
+right already granted except where law or security requires it and
+the amendment rule permits it. If a provision is unenforceable, it
+is limited or severed and the rest remains effective. Waiver must be
+written and does not waive later breaches. Claims must be brought
+within [LIMITATION PERIOD - LAWYER TO CONFIRM], where permitted by
+law. This Agreement, the Certificate/order, signed support terms and
+approved privacy/data terms are the entire agreement for the
+Software. The governing law and dispute forum are
+[GOVERNING LAW, COURTS OR ARBITRATION, VENUE AND LANGUAGE OF
+PROCEEDINGS - OWNER/LAWYER DECISION]. The Arabic and English texts
+are both presented to the Licensee; if they conflict,
+[GOVERNING LANGUAGE - OWNER/LAWYER DECISION] prevails.
 
 ----------------------------------------------------------------
 
-اتفاقية ترخيص المستخدم النهائي — ShouTech ERP
+اتفاقية ترخيص المستخدم النهائي - ShouTech ERP
 
-قالب لمراجعة المحامي: يجب استكمال البنود بين القوسين واعتماد النص
-النهائي من محامي المالك قبل البيع للعملاء. يرفض بناء المثبّت إنشاء
-حزمة عميل ما دامت الأقواس موجودة.
+مسودة قالب لمراجعة المحامي - ليست للبيع للعملاء بعد.
+البنود بين القوسين قرارات للمالك/المحامي. يجب استكمالها واعتماد
+النصين العربي والإنجليزي اتفاقية واحدة واعتماد النص النهائي من
+محامي المالك قبل البيع. يرفض بناء المثبّت إنشاء حزمة عميل ما
+دامت الأقواس موجودة.
 
-هذه الاتفاقية اتفاق قانوني بين المرخَّص له، وهو العميل المسمّى في
-شهادة الترخيص، و[الاسم القانوني للبائع] بشأن برنامج ShouTech ERP،
-بما فيه وحداته ووثائقه ومحتوى المساعدة وملفات التصميم. بتثبيت
-البرنامج أو نسخه أو تفعيله أو استخدامه يوافق المرخَّص له على بنود
-هذه الاتفاقية.
+هذه اتفاقية ترخيص المستخدم النهائي («الاتفاقية») بين العميل
+المسمّى في شهادة الترخيص أو الطلب («المرخَّص له») و[الاسم
+القانوني للبائع وشكله القانوني وتسجيله وعنوانه] («المرخِّص»)
+بشأن ShouTech ERP، بما فيه الوحدات المرخصة والتحديثات المقدمة
+بموجب هذه الاتفاقية والوثائق ومحتوى المساعدة والقوالب وأدوات
+التصميم (ويشار إليها مجتمعة بـ«البرنامج»).
 
-1. منح الترخيص: يمنح المرخِّص المرخَّص له، مقابل سداد رسوم الترخيص
-والالتزام بهذه الاتفاقية، ترخيصاً غير حصري وغير قابل للتحويل
-لتثبيت البرنامج واستخدامه في أعماله الداخلية، ضمن الوحدات والمقاعد
-أو الأجهزة والشركات والمدة المحددة في شهادة الترخيص.
+1. القبول والصلاحية وترتيب المستندات
+بالتمرير إلى نهاية هذه الاتفاقية في المثبّت أو في البرنامج
+واختيار «قبول/أوافق»، أو بتثبيت البرنامج أو تفعيله أو استخدامه
+بعد إتاحته للمراجعة، يؤكد الشخص القائم بذلك صلاحيته لإلزام
+المرخَّص له. وعلى القائم بالتثبيت الصامت المخوّل استخدام مفتاح
+القبول الصريح الذي يوفره المثبّت، وبذلك يقدم التأكيد نفسه عن
+المرخَّص له. إذا لم يوافق المرخَّص له وجب عليه عدم تثبيت
+البرنامج أو استخدامه واتباع عملية الإرجاع في البند 16. تشكل
+شهادة الترخيص/الطلب وهذه الاتفاقية وأي شروط دعم موقعة وأي شروط
+خصوصية/بيانات معتمدة العقد. وعند التعارض يكون ترتيب الأولوية
+[ترتيب أولوية المستندات - يحدده المحامي].
 
-2. شهادة الترخيص والتفعيل: تصدر لكل ترخيص شهادة تتضمن اسم العميل
-والوحدات المرخصة والمقاعد والمدة ورقم الترخيص. يرتبط الترخيص
-بتثبيت المرخَّص له بآلية التفعيل الموضحة في وثائق البرنامج، ولا يجوز
-الاستخدام بما يتجاوز الوحدات أو المقاعد أو الشركات أو المدة
-المعتمدة. وتقتصر الفترة التجريبية، حيث يعرضها البرنامج، على المدة
-أو عدد قيود اليومية الذي يبينه البرنامج.
+2. التعريفات ونطاق الترخيص
+«شهادة الترخيص» هي ملف الترخيص الموقّع أو الشهادة أو سجل الطلب
+الذي يحدد المرخَّص له والنسخة والوحدات والمستخدمين
+والشركات/قواعد البيانات والأجهزة/نقاط البيع والفروع والمدة
+وطريقة الارتباط. و«المستخدم المخوّل» هو الشخص الذي يخوّله
+المرخَّص له ضمن قاعدة العدّ في الشهادة: [مستخدمون مسمّون /
+مستخدمون متزامنون / مقياس آخر - قرار المالك]. ولا يجوز للشركات
+التابعة أو الفروع أو المحاسبين الخارجيين أو المقاولين أو مقدمي
+الخدمات استخدام البرنامج إلا كما هو مذكور في الشهادة: [قاعدة
+الشركات التابعة والمستخدمين الخارجيين - قرار المالك]. ولا تمنح
+الميزة الظاهرة تقنياً وغير المرخصة أي حق فيها.
 
-3. الملكية: البرنامج مرخَّص وليس مباعاً، وتبقى جميع حقوقه وحقوق
-الملكية الفكرية للمرخِّص ومرخِّصيه. أما بيانات المرخَّص له وشركاته
-ومستنداته وسجلاته المنشأة بالبرنامج فهي ملك للمرخَّص له.
+3. منح الترخيص
+مقابل السداد والالتزام بهذه الاتفاقية، يمنح المرخِّص المرخَّص له
+ترخيصاً غير حصري وغير قابل للتحويل، دون حق الترخيص من الباطن إلا
+بما تنص عليه الشهادة صراحة، لتثبيت البرنامج واستخدامه في أعمال
+المرخَّص له الداخلية، ضمن الوحدات والمقاييس والشركات والأجهزة
+والمواقع والمدة الواردة في الشهادة فقط. الترخيص [دائم /
+اشتراك / نموذج مدة حسب النسخة - قرار المالك]. ولا تنتقل ملكية
+البرنامج.
 
-4. القيود: يحظر على المرخَّص له تأجير البرنامج أو ترخيصه من الباطن
-أو إعادة توزيعه أو تقديمه للغير كخدمة إلا بما تسمح به شهادة
-الترخيص صراحة؛ كما يحظر عكس هندسته أو فك تجميعه إلا بالقدر الذي
-يحظر فيه القانون المعمول به هذا القيد؛ ويحظر تجاوز أو تعطيل آليات
-التفعيل أو استحقاق الوحدات أو الفترة التجريبية أو السلامة؛ ويحظر
-إزالة أو تعديل إشعارات حقوق النشر أو العلامات أو الملكية.
+4. الاستخدام التجريبي
+حيث يعرض البرنامج فترة تجريبية، تكون للتقويم في شركة
+فارغة/اختبارية خاصة بالمرخَّص له، بالميزات التي يتيحها
+البرنامج، لمدة 15 يوماً أو 100 قيد يومية، أيهما ينتهي أولاً.
+قيد اليومية هو مجمّع العملية المحاسبية؛ وكل سطر في دفتر النقدية
+اليومي ينشئ رقم قيد يومية يعدّ واحداً. يحظر على المرخَّص له
+إعادة ضبط الفترة التجريبية أو تمديدها أو تجاوزها، أو إنشاء
+فترات تجريبية متتالية لتجنب الترخيص، أو استخدام مخرجات التجربة
+بديلاً عن ترخيص إنتاج إلا كما في [قاعدة استخدام التجربة في
+الإنتاج - قرار المالك]. عند انتهاء التجربة أو فشل فحص سلامتها
+قد يصبح البرنامج للعرض فقط؛ وتبقى البيانات المدخلة بيانات
+المرخَّص له وفق البند 8.
 
-5. النسخ والنسخ الاحتياطي: يجوز عمل نسخ من البرنامج لأغراض النسخ
-الاحتياطي والأرشفة فقط، ونسخ قواعد البيانات احتياطياً بوسائل
-البرنامج نفسه، وتبقى النسخ خاضعة لهذه الاتفاقية.
+5. التفعيل والدونجل وملف الترخيص
+قد يتطلب الاستخدام دونجل أو ملف ترخيص موقّعاً أو تفعيلاً مرتبطاً
+بالجهاز أو تفعيلاً عبر الإنترنت أو مزيجاً مذكوراً في الشهادة.
+يجب على المرخَّص له حفظ ملفات التفعيل والدونجل وبيانات الاعتماد
+بأمان وعدم مشاركة رموز التفعيل. ويخضع إعادة التثبيت واستبدال
+الجهاز والمحاكاة الافتراضية والنقل بين الأجهزة واستبدال
+الدونجل المفقود/التالف وإعادة التفعيل لـ[سياسة إعادة التثبيت
+والنقل واستبدال الدونجل ورسومها - قرار المالك]. لا يمنح
+الترخيص المعدّل أو المنتهي أو الملغى أو غير المطابق استخداماً
+يتجاوز أي فترة سماح في الشهادة. يبقى الاستخدام دون اتصال بموجب
+ترخيص محلي موقّع صحيح متاحاً كما في الشهادة؛ ولا يؤدي غياب
+الإنترنت وحده إلى إلغاء ذلك الترخيص المحلي.
 
-6. التحديثات والدعم: لا تقدم التحديثات أو الترقيات أو الدعم إلا
-ضمن ترتيب دعم سارٍ وبالشروط المعروضة وقتها. ويجوز للمرخِّص اشتراط
-تثبيت تحديثات تمس آليات الترخيص أو الأمان.
+6. النسخ والنسخ الاحتياطي والاختبار والاسترداد
+يجوز للمرخَّص له عمل النسخ اللازمة بصورة معقولة للنسخ
+الاحتياطي والأرشفة. ولا يسمح بتثبيتات إضافية للاختبار أو
+التدريب أو الاحتياط أو استرداد الكوارث، ولا بالمستخدمين/الأجهزة
+التي تصل إليها، إلا كما في الشهادة: [قاعدة النسخ الاحتياطي
+والاختبار واسترداد الكوارث - قرار المالك]. تبقى النسخ
+الاحتياطية خاضعة لهذه الاتفاقية ولا يجوز استخدامها لتجاوز
+مقاييس الترخيص في الإنتاج.
 
-7. الاتصال والقياس والنسخ الاحتياطية: عندما يكون جهاز المرخَّص له
-متصلاً بالإنترنت وتكون خدمة الاستقبال لدى البائع متاحة، يجوز
-للبرنامج إرسال معلومات عامة عن البرنامج والجهاز والترخيص وتعريف
-الشركة إلى المرخِّص لمقارنة الالتزام بالترخيص، مع نسخة احتياطية
-يومية، على ألا يحتفظ خادم البائع بأكثر من ثلاث نسخ. وهذا شرط من
-شروط الترخيص. يبقى البرنامج قابلاً للاستخدام دون اتصال بموجب
-ترخيصه المحلي الموقّع، ولا يؤدي غياب الاتصال وحده إلى إلغاء ترخيص
-محلي صحيح. يعالج المرخِّص المعلومات المستلمة وفق [إشعار الخصوصية /
-شروط معالجة البيانات المطلوب اعتمادها].
+7. القيود
+يحظر على المرخَّص له، ويحظر عليه السماح لغيره، بما يلي: تأجير
+البرنامج أو بيعه أو ترخيصه من الباطن أو إعادة توزيعه أو نشره أو
+استضافته أو تقديمه خدمة للغير، إلا بما تسمح به الشهادة صراحة؛
+عكس هندسته أو فك تجميعه أو تفكيكه، إلا حيث يمنح القانون حقاً لا
+يجوز التنازل عنه وبعد اتباع [عملية إشعار الهندسة العكسية -
+يحددها المحامي]؛ تجاوز آليات التفعيل أو الاستحقاق أو التجربة أو
+التدقيق أو الأمان أو السلامة؛ إزالة إشعارات الملكية أو تعديلها؛
+فصل المكونات لاستخدامها خارج البرنامج؛ استخدام البرنامج بصورة
+غير قانونية أو منتهكة لحقوق الغير؛ أو كشف مواد التفعيل. يجوز
+للمرخَّص له إعداد البرنامج وإنشاء تقاريره ونماذجه وتصاميمه
+ومعادلاته وصادرات بياناته بوسائل البرنامج المخصصة لذلك.
 
-8. الضمان المحدود: يضمن المرخِّص مطابقة البرنامج جوهرياً لوثائقه
-لمدة [90] يوماً من التسليم. وفيما عدا ذلك، وبالحد الأقصى الذي
-يسمح به القانون، يقدم البرنامج «كما هو» دون ضمانات أخرى صريحة أو
-ضمنية.
+8. الملكية وبيانات المرخَّص له والملاحظات
+يمتلك المرخِّص ومرخِّصوه البرنامج وجميع حقوق الملكية الفكرية
+فيه. ويمتلك المرخَّص له بيانات شركته ومستنداته وسجلاته
+ومرفقاته وتصاميم تقاريره/نماذجه والمحتوى الذي ينشئه أو يستورده
+(«بيانات المرخَّص له»)، مع مراعاة حقوق الغير في ذلك المحتوى.
+لا تنقل هذه الاتفاقية بيانات المرخَّص له إلى المرخِّص. إذا قدم
+المرخَّص له ملاحظات أو اقتراحات جاز للمرخِّص استخدامها دون قيد
+أو مقابل، لكنه لا يكتسب ملكية بيانات المرخَّص له بتلقي
+الملاحظات. المرخَّص له مسؤول عن مشروعية بياناته ودقتها وحالة
+الحقوق فيها.
 
-9. حدود المسؤولية: بالحد الأقصى الذي يسمح به القانون، تقتصر
-مسؤولية المرخِّص الإجمالية بموجب هذه الاتفاقية على رسوم الترخيص
-المدفوعة عن البرنامج خلال [12] شهراً السابقة للمطالبة، ولا يكون
-مسؤولاً عن الأضرار غير المباشرة أو العرضية أو التبعية، بما فيها
-فقدان الأرباح أو البيانات، إلا حيث يحظر القانون هذا الاستبعاد.
+9. مسؤوليات المرخَّص له
+المرخَّص له مسؤول عن: اختيار الوحدات وإعدادات الضريبة
+والمحاسبة وضبطها؛ التحقق من القيود والحسابات والتقارير
+والمعالجة الضريبية والإقرارات قبل الاعتماد عليها؛ حسابات
+المستخدمين والأدوار وكلمات المرور والصلاحيات؛ أجهزته ونظام
+تشغيله وشبكته وطابعاته وإدارة قاعدة بياناته وأمانها؛ عمل نسخ
+احتياطية محلية واختبارها؛ والحفاظ على دقة معلومات
+التسجيل/الاتصال. البرنامج أداة أعمال وليس استشارة محاسبية أو
+ضريبية أو قانونية أو مهنية أخرى. التحليل الآلي ومقترحات
+التصنيف ومسودات المستندات والاقتراحات المحسوبة في البرنامج
+تتطلب مراجعة المرخَّص له واعتماده قبل الترحيل أو الاستخدام
+الخارجي؛ وهي لا ترحّل بنفسها في سلوك المنتج الحالي.
 
-10. المدة والإنهاء: تسري هذه الاتفاقية من التثبيت حتى نهاية مدة
-الترخيص في شهادة الترخيص، أو حتى الإنهاء في التراخيص الدائمة.
-وتنتهي تلقائياً عند إخلال المرخَّص له بالبنود 1 أو 2 أو 4، وعندها
-يجب إيقاف استخدام البرنامج وإلغاء تثبيته. وتبقى بيانات المرخَّص له
-ملكاً له، ويخضع حق قراءتها أو تصديرها لسياسة الترخيص السارية.
+10. الاتصال عبر الإنترنت ومعلومات الالتزام بالترخيص
+عند إعداد خدمة استقبال لدى البائع واتصال جهاز المرخَّص له
+بالإنترنت، قد يرسل البرنامج معلومات الالتزام بالترخيص بعد تسجيل
+الدخول/فتح الشركة. قد تشمل الفئات معرفات التثبيت والجهاز ونسخة
+البرنامج وهوية الترخيص/حالته/نسخته/وحداته/حدوده/انتهائه ورمز
+الشركة/اسمها/رقمها الضريبي/بيانات اتصالها/عملتها/لغتها
+ومعرفات المستخدمين/أسماءهم/بريدتهم الإلكترونية/حالة
+نشاطهم/أدوارهم لمقارنة المقاعد واسم الجهاز ونسخة نظام التشغيل
+وبصمات مكونات بصمة الجهاز وبصمات المفتاح العام وأوقات التقرير.
+لا تشمل كلمات المرور أو بصمات كلمات المرور أو الأرقام التسلسلية
+الخام للأجهزة أو معاملات الأعمال العادية تقرير الاتصال الموصوف
+هنا. الأغراض هي مقارنة الترخيص والتفعيل والأمان والدعم وتشغيل
+الخدمة. هذا الإرسال شرط ترخيص وليس خياراً، بالقدر المذكور في
+[شرط القياس واستثناءات الأسواق - قرار المالك/المحامي]. قد يضع
+قرار موقّع من البائع البرنامج في وضع العرض فقط عند عدم تطابق
+مؤكد في الترخيص، وفق [عملية الإشعار والتصحيح والاعتراض - قرار
+المالك/المحامي].
 
-11. القانون الحاكم: تخضع هذه الاتفاقية لقوانين [الاختصاص القضائي]
-وتختص محاكم [الاختصاص القضائي] بالنزاعات، ما لم يقتض القانون
-المعمول به خلاف ذلك.
+11. النسخة الاحتياطية اليومية المرسلة إلى المرخِّص
+عند إعداد خدمة الاستقبال واتصال الجهاز بالإنترنت، قد يرسل
+البرنامج حزمة نسخة احتياطية مشفرة واحدة يومياً للشركة. يحتفظ
+المرخِّص بما لا يزيد عن ثلاث نسخ لكل تثبيت/شركة على خدمة
+البائع وتستبدل النسخ الأقدم وفق قاعدة الاحتفاظ في [قاعدة
+الاحتفاظ بالنسخ الاحتياطية وحذفها وعند الإنهاء - قرار
+المالك/المحامي]. قد تكون بيانات بيان الحزمة اللازمة لتعريفها
+والتحقق منها واستعادتها قابلة للقراءة دون فك تشفير حمولة
+النسخة. تخضع حيازة المفتاح والاسترداد لـ[حائز مفتاح النسخة
+الاحتياطية والاسترداد ونتيجة الفقد - قرار المالك/المحامي].
+نسخة البائع ليست بديلاً عن نسخ المرخَّص له المحلية المختبرة.
+تنشأ التقارير المجدولة في البرنامج الحالي في صندوق صادر محتجَز
+لاعتماد المرخَّص له؛ ولا يحدث إرسال خارجي إلا بموجب خدمة
+مذكورة صراحة في الشهادة.
 
-12. الاتفاق الكامل: تشكل هذه الاتفاقية مع شهادة الترخيص الاتفاق
-الكامل بشأن البرنامج وتحل محل التفاهمات السابقة بشأنه. [اللغة
-الحاكمة عند التعارض — يحددها المحامي.]
+12. الخصوصية والسرية والأمان
+يجب على كل طرف حماية معلومات الطرف الآخر السرية بعناية معقولة
+واستخدامها فقط لتنفيذ هذه الاتفاقية أو إنفاذها، وفق [مدة
+السرية واستثناءاتها - يحددها المحامي]. تعالج البيانات الشخصية
+وبيانات المرخَّص له التي يتلقاها المرخِّص وفق [إشعار الخصوصية
+/ شروط معالجة البيانات وبلد الاستضافة والمعالجين الفرعيين
+والاحتفاظ وحقوق أصحاب البيانات وتدابير الأمان - قرار
+المالك/المحامي]. يتبع إشعار حوادث الأمان والتعاون [مدة إشعار
+حادث الأمان وعمليته - قرار المالك/المحامي]. وكيل هوية الجهاز
+العامل في الخلفية ليس جزءاً من حزمة العميل ما لم تشمله
+الشهادة/الطلب صراحة بعد قيام خدمة استقباله وشروط خصوصيته.
+
+13. الدعم والتحديثات والترقيات ونهاية العمر
+لا يقدم الدعم والتحديثات والترقيات إلا كما في الشهادة أو ترتيب
+دعم سارٍ: [مدة الدعم وساعاته وقنواته وأهداف الاستجابة ونطاقه
+واستثناءاته - قرار المالك]. لفظا «التحديث» و«الترقية» بالمعنى
+الوارد في [قاعدة الفرق بين التحديث والترقية والنسخ المشمولة -
+قرار المالك]. يجوز للمرخِّص اشتراط تحديثات الأمان أو الترخيص
+شرطاً لاستمرار الخدمات عبر الإنترنت. المرخَّص له مسؤول عن
+اختبار التحديثات وعمل نسخ احتياطية قبلها والحفاظ على توافق
+الأجهزة ونظام التشغيل وقاعدة البيانات والطابعات. يتبع إشعار
+نهاية العمر ومساعدة الانتقال [إشعار نهاية العمر والمساعدة -
+قرار المالك]. لا يشمل الدعم قرارات المرخَّص له المحاسبية أو
+الضريبية أو القانونية، أو تصحيح بيانات سببه المرخَّص له، أو
+أنظمة الغير، أو الخدمات المذكورة كمدفوعة في شروط الدعم.
+
+14. الرسوم والضرائب والسداد
+رسوم الترخيص والدعم والتنفيذ والتدريب والدونجل والتفعيل وغيرها
+كما في الطلب/الشهادة. تخضع الضرائب والرسوم والاستقطاع والعملة
+ووقت السداد والتأخر في السداد والإيقاف لعدم السداد وتغيير
+الأسعار لـ[شروط الرسوم والضرائب والتأخر والإيقاف وتغيير
+الأسعار - قرار المالك]. لا يعفي الإنهاء من المبالغ المستحقة عن
+استخدام تم.
+
+15. التدقيق وتسوية الزيادة
+يجب على المرخَّص له الاحتفاظ بسجلات دقيقة للمستخدمين والشركات
+والأجهزة والوحدات والتثبيتات. يجوز للمرخِّص أو ممثله الملتزم
+بذلك التحقق من الالتزام وفق [إشعار التدقيق وتكراره وساعاته
+وحدود السرية - قرار المالك/المحامي]. إذا تجاوز الاستخدام
+الترخيص وجب على المرخَّص له ترخيص الزيادة فوراً على أساس [أساس
+سعر تسوية الزيادة - قرار المالك] وسداد أي مبلغ من تكلفة
+التدقيق فقط حيث يتحقق [حد تكلفة التدقيق - قرار
+المالك/المحامي]. الاتصال التقني بموجب البند 10 لا يثبت وحده كل
+عنصر من عناصر الإخلال؛ ويجوز للمرخَّص له تقديم سجلات لتصحيح عدم
+التطابق.
+
+16. الضمان والإرجاع والاسترداد
+يضمن المرخِّص مطابقة البرنامج جوهرياً لوثائقه لمدة [مدة
+الضمان - قرار المالك] من التسليم، عند استخدامه كما هو موثق على
+إعداد مدعوم. يجب على المرخَّص له إعطاء إشعار كتابي محدد بالعيب
+المدعى خلال تلك المدة. التزام المرخِّص هو [علاج الإصلاح أو
+الاستبدال أو الحل البديل أو الاسترداد - قرار المالك/المحامي].
+يقدم الاستخدام التجريبي والتقويمي «كما هو» بالحد الأقصى الذي
+يسمح به القانون. حقوق الإرجاع والإلغاء والاسترداد، بما فيها أي
+مدة رضا ومعالجة رسوم التنفيذ والتدريب والدعم والدونجل
+والتفعيل، هي [مدة الإرجاع وقواعد الاسترداد - قرار المالك].
+فيما عدا ما نص عليه صراحة وبالحد الأقصى الذي يسمح به القانون،
+تستبعد الضمانات الأخرى، بما فيها القابلية للتسويق والملاءمة
+لغرض معين وعدم الانتهاك.
+
+17. حدود المسؤولية
+بالحد الأقصى الذي يسمح به القانون، تقتصر المسؤولية الإجمالية
+لكل طرف الناشئة عن هذه الاتفاقية على [أساس حد المسؤولية
+ومبلغه - قرار المالك/المحامي]. لا يكون أي طرف مسؤولاً عن
+الخسارة غير المباشرة أو العرضية أو الخاصة أو التبعية أو فقدان
+الربح أو الإيراد أو السمعة أو البيانات، إلا بالقدر الوارد في
+[استثناءات حد المسؤولية للاحتيال وسوء السلوك المتعمد
+والوفاة/الإصابة الشخصية والسرية وحماية البيانات والملكية
+الفكرية أو المبالغ المستحقة - يحددها المحامي]. واجب المرخَّص
+له في الاحتفاظ بنسخ احتياطية مختبرة جزء من توزيع خطر فقدان
+البيانات.
+
+18. مطالبات الملكية الفكرية وتعويض المرخَّص له
+إذا ادعى طرف ثالث أن البرنامج كما قدم ينتهك حقوق ملكيته
+الفكرية، تكون التزامات المرخِّص في الدفاع والتسوية والعلاج
+[علاج دفاع الملكية الفكرية والإصلاح/الاستبدال والاسترداد -
+قرار المالك/المحامي]، بشرط إعطاء المرخَّص له إشعاراً فورياً
+وتعاوناً معقولاً وعدم إقراره بالمسؤولية. لا يغطي العلاج
+التركيبات أو التعديلات أو بيانات المرخَّص له أو الاستخدام خارج
+هذه الاتفاقية. يعوّض المرخَّص له المرخِّص عن المطالبات الناشئة
+عن بيانات المرخَّص له أو الاستخدام غير القانوني أو الاستخدام
+المتجاوز لنطاق الترخيص، وفق [حدود التعويض وإجراءاته - يحددها
+المحامي].
+
+19. مكونات الغير والشركاء
+قد يشمل البرنامج مكونات للغير ومفتوحة المصدر وقواعد بيانات
+وبيئات تشغيل وخطوطاً وبرامج طابعات/أجهزة وخدمات خارجية أو يعمل
+معها. تبقى تلك المكونات خاضعة لتراخيصها وإشعاراتها الخاصة التي
+يجب الحفاظ عليها. الجدول المعمول به هو [جدول إشعارات الغير
+الواجب إرفاقه قبل البيع]. لا يملك الموزع أو المنفذ أو شريك
+الدعم إلا الصلاحية المذكورة كتابة من المرخِّص؛ ويتطلب وصول
+الشريك إلى بيانات المرخَّص له أو أنظمته إذن المرخَّص له ويخضع
+لـ[قواعد صلاحية الشريك ودعمه ووصوله إلى البيانات - قرار
+المالك].
+
+20. المدة والإيقاف والإنهاء
+تبدأ هذه الاتفاقية عند القبول/التثبيت وتستمر لمدة الترخيص في
+الشهادة؛ ويستمر الترخيص الدائم حتى ينهى بموجب هذا البند. يجوز
+لأي طرف الإنهاء لإخلال جوهري إذا لم يصحح خلال [مدة التصحيح -
+قرار المالك/المحامي] بعد الإشعار. يجوز للمرخِّص إيقاف الخدمات
+عبر الإنترنت أو وضع البرنامج في وضع العرض فقط فوراً عند تجاوز
+مؤكد أو استخدام غير قانوني أو خطر أمني أو عدم سداد، فقط كما في
+[أسباب الإيقاف الفوري وإشعاره - قرار المالك/المحامي]. تعتمد
+نتائج الرسوم المدفوعة مقدماً على سبب الإنهاء: [استرداد المدفوع
+مقدماً عند الإنهاء - قرار المالك].
+
+21. آثار الإنهاء والوصول إلى بيانات المرخَّص له
+عند الإنهاء أو الانتهاء يجب على المرخَّص له إيقاف استخدام
+الإنتاج المتجاوز لنطاق الترخيص، وتعطيل الدونجل/مواد التفعيل أو
+إرجاعها كما يوجه، وحذف نسخ البرنامج أو أرشفتها كما يقتضي
+[قاعدة النسخ بعد الإنهاء - يحددها المحامي]. لا ينقل الإنهاء
+بيانات المرخَّص له إلى المرخِّص. سيكون للمرخَّص له وصول للقراءة
+فقط وتصدير بياناته لمدة [مدة القراءة فقط والتصدير بعد
+الانتهاء/الإنهاء - قرار المالك]، بوسائل البرنامج، ما لم يقتض
+حكم أو قانون خلاف ذلك. تعاد معلومات النسخ الاحتياطية/الاتصال
+لدى البائع أو تحذف وفق البند 11 وشروط الخصوصية/البيانات. تبقى
+البنود التي ينبغي بطبيعتها أن تستمر، بما فيها الملكية
+والبيانات والسرية والسداد وحدود الضمان والمسؤولية والتدقيق عن
+مدة الاستخدام والقانون الحاكم، بعد الإنهاء.
+
+22. التنازل وتغيير السيطرة
+يحظر على المرخَّص له التنازل عن هذه الاتفاقية أو الترخيص أو
+نقلهما، بما في ذلك بحكم القانون أو تغيير السيطرة، إلا كما في
+[قاعدة التنازل وتغيير السيطرة - قرار المالك/المحامي]. يجوز
+للمرخِّص التنازل عن هذه الاتفاقية لخلف في أعمال البرنامج إذا
+تحمل الخلف التزامات المرخِّص وأعطي إشعار وفق البند 24.
+
+23. الامتثال والتصدير والقوة القاهرة
+يجب على كل طرف الامتثال للقانون المعمول به. يحظر على المرخَّص
+له استخدام البرنامج أو تصديره بما يخالف قانون مراقبة التصدير
+أو العقوبات. لا يكون أي طرف مسؤولاً عن تأخير أو فشل سببه أحداث
+خارجة عن سيطرته المعقولة، عدا السداد عن استخدام تم والواجبات
+التي يمكن أداؤها بصورة معقولة رغم الحدث، وفق [إشعار القوة
+القاهرة وحق الإنهاء - يحدده المحامي].
+
+24. الإشعارات والتعديلات والأحكام العامة
+ترسل الإشعارات إلى العناوين في الشهادة/الطلب وعنوان إشعار
+المرخِّص: [عنوان إشعار المرخِّص وبريده الإلكتروني - قرار
+المالك]. يكون الإشعار الإلكتروني نافذاً كما في [قاعدة الإشعار
+الإلكتروني - يحددها المحامي]. لا يجوز للمرخِّص تحديث هذه
+الاتفاقية لنسخة جديدة أو تجديد أو خدمة عبر الإنترنت إلا كما في
+[قاعدة التعديل والقبول للمرخَّص لهم الحاليين - قرار
+المالك/المحامي]؛ ولا يجوز أن يزيل التحديث حقاً دائماً مدفوعاً
+منح فعلاً إلا حيث يقتضي القانون أو الأمان ذلك وتسمح به قاعدة
+التعديل. إذا تعذر إنفاذ حكم حدّ أو فصل وبقي الباقي نافذاً.
+يجب أن يكون التنازل كتابياً ولا يعد تنازلاً عن إخلالات لاحقة.
+يجب رفع المطالبات خلال [مدة التقادم - يحددها المحامي]، حيث
+يسمح القانون. هذه الاتفاقية والشهادة/الطلب وشروط الدعم الموقعة
+وشروط الخصوصية/البيانات المعتمدة هي الاتفاق الكامل بشأن
+البرنامج. القانون الحاكم ومنتدى النزاع هما [القانون الحاكم
+والمحاكم أو التحكيم ومكان الانعقاد ولغة الإجراءات - قرار
+المالك/المحامي]. يعرض النصان العربي والإنجليزي كلاهما على
+المرخَّص له؛ وعند تعارضهما يغلب [اللغة الحاكمة - قرار
+المالك/المحامي].

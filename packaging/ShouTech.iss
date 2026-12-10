@@ -1,4 +1,4 @@
-; ShouTech ERP - Inno Setup installer script.
+﻿; ShouTech ERP - Inno Setup installer script.
 ; Build with packaging/build-installer.ps1 on Windows (Inno Setup 6).
 ; Company data lives per Windows user under %LOCALAPPDATA%\ShouTech\ERP
 ; (AppPaths), outside the install folder: upgrades replace program
@@ -15,22 +15,64 @@
 [Setup]
 AppId={{7E3A9C41-5B2D-4F08-9A6E-2C1D8B47F530}
 AppName={#MyAppName}
+AppVerName={#MyAppName} {#MyAppVersion}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoDescription={#MyAppName} Setup
+VersionInfoProductName={#MyAppName}
+VersionInfoProductVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppVersion}
 DefaultDirName={autopf}\ShouTech ERP
 DefaultGroupName={#MyAppName}
-DisableProgramGroupPage=yes
+; Exact sequence (owner directive 2026-12-10): first the language
+; window, then the scroll-gated EULA in that language, then the
+; guided installation pages (welcome, requirements, folder,
+; installation type/components, database guidance, Start-menu
+; folder, shortcuts, ready summary), then the installation page
+; with its progress bar and stage labels. The standard welcome
+; page would sit between language and EULA, so it is disabled
+; and replaced by a custom welcome page after the license page.
+ShowLanguageDialog=yes
+UsePreviousLanguage=yes
+DisableWelcomePage=yes
+DisableDirPage=no
+DisableProgramGroupPage=no
+DisableReadyPage=no
+DisableFinishedPage=no
+AllowNoIcons=yes
+UsePreviousAppDir=yes
+UsePreviousGroup=yes
+UsePreviousTasks=yes
+UsePreviousSetupType=yes
+AlwaysShowDirOnReadyPage=yes
+AlwaysShowGroupOnReadyPage=yes
+ShowComponentSizes=yes
+DirExistsWarning=auto
+EnableDirDoesntExistWarning=yes
 OutputDir=output
 OutputBaseFilename=ShouTech-ERP-Setup-{#MyAppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
+; The wizard can be enlarged; it uses standard Windows controls,
+; follows the Windows text size, and mirrors right-to-left for
+; Arabic, so keyboard navigation (Tab, Shift+Tab, Space, Enter)
+; and assistive tools for Windows dialogs keep working.
+WizardResizable=yes
 MinVersion=10.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 CloseApplications=yes
+CloseApplicationsFilter={#MyAppExeName}
 RestartApplications=no
+AllowCancelDuringInstall=yes
+ChangesAssociations=no
+ChangesEnvironment=no
+Uninstallable=yes
+CreateUninstallRegKey=yes
+UninstallDisplayName={#MyAppName} {#MyAppVersion}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 SetupLogging=yes
 LicenseFile=EULA.txt
@@ -45,83 +87,729 @@ Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 
+; Custom wizard text in the four setup languages. %n is a line
+; break (expanded by the code) and %1 is a value filled in by the
+; code. Keep every key present in all four languages.
+[CustomMessages]
+english.EulaScrollHint=Scroll to the end of the agreement to enable the accept option.
+english.WelcomeCaption=Welcome
+english.WelcomeDesc=ShouTech ERP installation
+english.WelcomeBody=This wizard installs ShouTech ERP %1 on your computer.%n%nIt guides you through the requirements, the program folder, the installation type, database guidance, shortcuts, and a final summary before anything is installed. Company data is stored separately from the program folder and is kept during upgrades and repairs. The language you chose at the start is recorded for the program, so it opens in that language.%n%nClick Next to continue, or Cancel to exit Setup.
+english.LicenseLangNote=Agreement language: English first, Arabic follows in the same document.
+english.TypeFull=Full installation (recommended)
+english.TypeSqliteOnly=SQLite only (without the bundled PostgreSQL server)
+english.CompCore=ShouTech ERP program files (required)
+english.CompPgsql=Bundled PostgreSQL server (for PostgreSQL companies)
+english.ReqCaption=Before you begin
+english.ReqDesc=Requirements and preparation
+english.ReqBody=This setup installs ShouTech ERP program files for all users of this computer. Company data is stored separately for each Windows user under %LOCALAPPDATA%\ShouTech\ERP and is not stored in the program folder.%n%nRequirements:%n- 64-bit Windows 10 or Windows 11.%n- Administrator rights on this computer.%n- Enough free disk space for the components shown later in this wizard.%n%nBefore you continue:%n- Close ShouTech ERP if it is running. Setup asks before closing it.%n- If you are upgrading or repairing, back up your company data first and keep the backup outside the program folder.%n- You can go back and change any choice until you click Install on the ready page.%n- The wizard can be enlarged. Use Tab and Shift+Tab to move between controls, Space to select, and Enter to continue. Arabic is shown right-to-left.
+english.FreshInstall=No existing ShouTech ERP installation was detected on this computer. This is a new installation.
+english.UpgradeDetected=An existing ShouTech ERP installation (version %1) was detected. Setup will reuse its folder and settings and replace the program files. Run it again with the same version to repair the program files. Company data outside the program folder is kept. Back up your company data before you continue.
+english.DbCaption=Database guidance
+english.DbDesc=Choose how company data will be stored
+english.DbSub=SQLite is the default and needs no server or password. PostgreSQL is optional. This page does not create a company or a database and does not ask for any database password. You confirm the database when you create or open a company in ShouTech ERP.
+english.DbSqlite=SQLite (default, recommended to get started)
+english.DbPostgres=Bundled PostgreSQL (a ShouTech employee activates it and sets its password, never the customer)
+english.DbExternal=Existing external PostgreSQL server (configured in the program with that server's existing password)
+english.DbPostgresNeedsComponent=You chose the bundled PostgreSQL server, but that component is not selected. Go back and choose the full installation, or select the bundled PostgreSQL component, or choose SQLite on this page.
+english.DbReadyPrefix=Database guidance:
+english.ReadyExtra=Company data under %LOCALAPPDATA%\ShouTech\ERP is kept during installation, upgrade, and repair. Nothing is installed until you click Install. If an error occurs or you cancel, let Setup finish rolling back the program files, note the exact message, and keep the setup log from the Windows temporary folder. Then run this same setup again to repair, or give the message and the log to whoever supports your installation. Do not delete company data to fix an installation error.
+english.VendorActivate=Activate bundled PostgreSQL (ShouTech employees only)
+english.UninstallKeepDataPrompt=Do you also want to delete the ShouTech company data of the current Windows user?%n%nThis removes company databases, backups, and settings under %LOCALAPPDATA%\ShouTech\ERP.%n%nChoose No to keep the data (recommended). Keeping the data lets a later installation use the same companies again.
+english.UninstallDeleteConfirm=Company data will be deleted for the current Windows user and cannot be recovered by reinstalling. Delete it anyway?
+english.UninstallTaskRemoveFailed=The ShouTech device identity scheduled task could not be removed automatically. Remove the task "ShouTech Device Identity" from Windows Task Scheduler.
+arabic.EulaScrollHint=مرّر إلى نهاية الاتفاقية لتفعيل خيار القبول.
+arabic.WelcomeCaption=مرحبًا
+arabic.WelcomeDesc=تثبيت ShouTech ERP
+arabic.WelcomeBody=يثبّت هذا المعالج ShouTech ERP %1 على حاسوبك.%n%nويرشدك عبر المتطلبات ومجلد البرنامج ونوع التثبيت وإرشادات قاعدة البيانات والاختصارات وملخص أخير قبل تثبيت أي شيء. وتُحفظ بيانات الشركات منفصلة عن مجلد البرنامج وتبقى محفوظة أثناء الترقية والإصلاح. وتُسجَّل اللغة التي اخترتها في البداية للبرنامج، فيفتح بتلك اللغة.%n%nانقر «التالي» للمتابعة، أو «إلغاء» للخروج من المعالج.
+arabic.LicenseLangNote=لغة الاتفاقية: العربية أولًا، ويليها النص الإنجليزي في المستند نفسه.
+arabic.TypeFull=تثبيت كامل (موصى به)
+arabic.TypeSqliteOnly=SQLite فقط (بدون خادم PostgreSQL المدمج)
+arabic.CompCore=ملفات برنامج ShouTech ERP (مطلوبة)
+arabic.CompPgsql=خادم PostgreSQL المدمج (لشركات PostgreSQL)
+arabic.ReqCaption=قبل أن تبدأ
+arabic.ReqDesc=المتطلبات والتحضير
+arabic.ReqBody=يثبّت هذا المعالج ملفات برنامج ShouTech ERP لجميع مستخدمي هذا الحاسوب. وتُحفظ بيانات الشركات منفصلة لكل مستخدم Windows في %LOCALAPPDATA%\ShouTech\ERP ولا تُحفظ في مجلد البرنامج.%n%nالمتطلبات:%n- Windows 10 أو Windows 11 بنظام 64 بت.%n- صلاحيات المسؤول على هذا الحاسوب.%n- مساحة خالية كافية على القرص للمكوّنات التي ستظهر لاحقًا في هذا المعالج.%n%nقبل المتابعة:%n- أغلق ShouTech ERP إذا كان يعمل. وسيطلب المعالج الإذن قبل إغلاقه.%n- إذا كنت تقوم بالترقية أو الإصلاح، فانسخ بيانات شركاتك احتياطيًا أولًا واحتفظ بالنسخة خارج مجلد البرنامج.%n- يمكنك الرجوع وتغيير أي اختيار حتى تنقر «تثبيت» في صفحة الجاهزية.%n- يمكن تكبير نافذة المعالج. استخدم Tab وShift+Tab للتنقل بين العناصر، ومسافة للاختيار، وEnter للمتابعة. وتظهر العربية من اليمين إلى اليسار.
+arabic.FreshInstall=لم يتم العثور على تثبيت سابق لبرنامج ShouTech ERP على هذا الحاسوب. هذا تثبيت جديد.
+arabic.UpgradeDetected=تم العثور على تثبيت سابق لبرنامج ShouTech ERP (الإصدار %1). سيعيد المعالج استخدام مجلده وإعداداته ويستبدل ملفات البرنامج. وشغّل المعالج مرة أخرى بالإصدار نفسه لإصلاح ملفات البرنامج. وتبقى بيانات الشركات خارج مجلد البرنامج محفوظة. انسخ بيانات شركاتك احتياطيًا قبل المتابعة.
+arabic.DbCaption=إرشادات قاعدة البيانات
+arabic.DbDesc=اختر كيفية حفظ بيانات الشركات
+arabic.DbSub=قاعدة SQLite هي الافتراضية ولا تحتاج إلى خادم أو كلمة مرور. أما PostgreSQL فهي اختيارية. ولا تنشئ هذه الصفحة شركة أو قاعدة بيانات ولا تطلب أي كلمة مرور لقاعدة البيانات. وستؤكد قاعدة البيانات عند إنشاء شركة أو فتحها في ShouTech ERP.
+arabic.DbSqlite=SQLite (الافتراضية، وموصى بها للبدء)
+arabic.DbPostgres=PostgreSQL المدمجة (يفعّلها موظف من ShouTech ويعيّن كلمة مرورها، ولا يفعل ذلك العميل أبدًا)
+arabic.DbExternal=خادم PostgreSQL خارجي موجود (يُضبط في البرنامج بكلمة مرور ذلك الخادم الحالية)
+arabic.DbPostgresNeedsComponent=اخترت خادم PostgreSQL المدمج، لكن هذا المكوّن غير محدد. ارجع واختر التثبيت الكامل، أو حدّد مكوّن PostgreSQL المدمج، أو اختر SQLite في هذه الصفحة.
+arabic.DbReadyPrefix=إرشادات قاعدة البيانات:
+arabic.ReadyExtra=تبقى بيانات الشركات في %LOCALAPPDATA%\ShouTech\ERP محفوظة أثناء التثبيت والترقية والإصلاح. ولا يُثبَّت أي شيء حتى تنقر «تثبيت». وإذا حدث خطأ أو ألغيت العملية، فدع المعالج ينهي التراجع عن ملفات البرنامج، ودوّن نص الرسالة بدقة، واحتفظ بسجل التثبيت من مجلد Windows المؤقت. ثم شغّل هذا المعالج نفسه مرة أخرى للإصلاح، أو أعطِ الرسالة والسجل لمن يدعم تثبيتك. ولا تحذف بيانات الشركات لإصلاح خطأ في التثبيت.
+arabic.VendorActivate=تفعيل PostgreSQL المدمجة (لموظفي ShouTech فقط)
+arabic.UninstallKeepDataPrompt=هل تريد أيضًا حذف بيانات شركات ShouTech الخاصة بمستخدم Windows الحالي؟%n%nسيؤدي هذا إلى إزالة قواعد بيانات الشركات والنسخ الاحتياطية والإعدادات من %LOCALAPPDATA%\ShouTech\ERP.%n%nاختر «لا» للاحتفاظ بالبيانات (موصى به). فالاحتفاظ بالبيانات يتيح لتثبيت لاحق استخدام الشركات نفسها مرة أخرى.
+arabic.UninstallDeleteConfirm=ستُحذف بيانات الشركات لمستخدم Windows الحالي ولن يمكن استعادتها بإعادة التثبيت. هل تريد حذفها رغم ذلك؟
+arabic.UninstallTaskRemoveFailed=تعذّرت إزالة مهمة هوية جهاز ShouTech المجدولة تلقائيًا. أزل المهمة "ShouTech Device Identity" من مجدول مهام Windows.
+french.EulaScrollHint=Faites défiler jusqu'à la fin du contrat pour activer l'option d'acceptation.
+french.WelcomeCaption=Bienvenue
+french.WelcomeDesc=Installation de ShouTech ERP
+french.WelcomeBody=Cet assistant installe ShouTech ERP %1 sur votre ordinateur.%n%nIl vous guide à travers la configuration requise, le dossier du programme, le type d'installation, les conseils sur la base de données, les raccourcis et un récapitulatif final avant toute installation. Les données des sociétés sont stockées séparément du dossier du programme et sont conservées lors des mises à niveau et des réparations. La langue choisie au début est enregistrée pour le programme, qui s'ouvrira dans cette langue.%n%nCliquez sur Suivant pour continuer, ou sur Annuler pour quitter l'assistant.
+french.LicenseLangNote=Langue du contrat : anglais d'abord, texte arabe à la suite dans le même document, faute de version française approuvée.
+french.TypeFull=Installation complète (recommandée)
+french.TypeSqliteOnly=SQLite uniquement (sans le serveur PostgreSQL intégré)
+french.CompCore=Fichiers du programme ShouTech ERP (obligatoires)
+french.CompPgsql=Serveur PostgreSQL intégré (pour les sociétés PostgreSQL)
+french.ReqCaption=Avant de commencer
+french.ReqDesc=Configuration requise et préparation
+french.ReqBody=Cet assistant installe les fichiers du programme ShouTech ERP pour tous les utilisateurs de cet ordinateur. Les données des sociétés sont stockées séparément pour chaque utilisateur Windows dans %LOCALAPPDATA%\ShouTech\ERP et non dans le dossier du programme.%n%nConfiguration requise :%n- Windows 10 ou Windows 11 en 64 bits.%n- Droits d'administrateur sur cet ordinateur.%n- Suffisamment d'espace disque libre pour les composants affichés plus loin dans cet assistant.%n%nAvant de continuer :%n- Fermez ShouTech ERP s'il est en cours d'exécution. L'assistant demandera avant de le fermer.%n- En cas de mise à niveau ou de réparation, sauvegardez d'abord les données de vos sociétés et conservez la sauvegarde hors du dossier du programme.%n- Vous pouvez revenir en arrière et modifier chaque choix jusqu'au clic sur Installer dans la page de confirmation.%n- La fenêtre de l'assistant peut être agrandie. Utilisez Tab et Maj+Tab pour passer d'un contrôle à l'autre, Espace pour sélectionner et Entrée pour continuer. L'arabe s'affiche de droite à gauche.
+french.FreshInstall=Aucune installation existante de ShouTech ERP n'a été détectée sur cet ordinateur. Il s'agit d'une nouvelle installation.
+french.UpgradeDetected=Une installation existante de ShouTech ERP (version %1) a été détectée. L'assistant réutilisera son dossier et ses paramètres et remplacera les fichiers du programme. Relancez-le avec la même version pour réparer les fichiers du programme. Les données des sociétés situées hors du dossier du programme sont conservées. Sauvegardez les données de vos sociétés avant de continuer.
+french.DbCaption=Conseils sur la base de données
+french.DbDesc=Choisissez comment les données des sociétés seront stockées
+french.DbSub=SQLite est le choix par défaut et ne demande ni serveur ni mot de passe. PostgreSQL est facultatif. Cette page ne crée ni société ni base de données et ne demande aucun mot de passe de base de données. Vous confirmerez la base de données lors de la création ou de l'ouverture d'une société dans ShouTech ERP.
+french.DbSqlite=SQLite (par défaut, recommandé pour commencer)
+french.DbPostgres=PostgreSQL intégré (un employé ShouTech l'active et définit son mot de passe, jamais le client)
+french.DbExternal=Serveur PostgreSQL externe existant (configuré dans le programme avec le mot de passe actuel de ce serveur)
+french.DbPostgresNeedsComponent=Vous avez choisi le serveur PostgreSQL intégré, mais ce composant n'est pas sélectionné. Revenez en arrière et choisissez l'installation complète, sélectionnez le composant PostgreSQL intégré, ou choisissez SQLite sur cette page.
+french.DbReadyPrefix=Conseils sur la base de données :
+french.ReadyExtra=Les données des sociétés dans %LOCALAPPDATA%\ShouTech\ERP sont conservées pendant l'installation, la mise à niveau et la réparation. Rien n'est installé avant le clic sur Installer. En cas d'erreur ou d'annulation, laissez l'assistant terminer l'annulation des fichiers du programme, notez le message exact et conservez le journal d'installation du dossier temporaire de Windows. Relancez ensuite ce même assistant pour réparer, ou transmettez le message et le journal à la personne qui assure le support de votre installation. Ne supprimez pas les données des sociétés pour corriger une erreur d'installation.
+french.VendorActivate=Activer PostgreSQL intégré (employés ShouTech uniquement)
+french.UninstallKeepDataPrompt=Voulez-vous également supprimer les données des sociétés ShouTech de l'utilisateur Windows actuel ?%n%nCela supprime les bases de données des sociétés, les sauvegardes et les paramètres dans %LOCALAPPDATA%\ShouTech\ERP.%n%nChoisissez Non pour conserver les données (recommandé). Conserver les données permet à une installation ultérieure de réutiliser les mêmes sociétés.
+french.UninstallDeleteConfirm=Les données des sociétés seront supprimées pour l'utilisateur Windows actuel et ne pourront pas être récupérées par une réinstallation. Les supprimer quand même ?
+french.UninstallTaskRemoveFailed=La tâche planifiée d'identité de l'appareil ShouTech n'a pas pu être supprimée automatiquement. Supprimez la tâche "ShouTech Device Identity" dans le Planificateur de tâches de Windows.
+turkish.EulaScrollHint=Kabul seçeneğini etkinleştirmek için sözleşmenin sonuna kaydırın.
+turkish.WelcomeCaption=Hoş geldiniz
+turkish.WelcomeDesc=ShouTech ERP kurulumu
+turkish.WelcomeBody=Bu sihirbaz ShouTech ERP %1 programını bilgisayarınıza kurar.%n%nHerhangi bir şey kurulmadan önce gereksinimler, program klasörü, kurulum türü, veritabanı bilgisi, kısayollar ve son özet boyunca size yol gösterir. Şirket verileri program klasöründen ayrı saklanır ve yükseltme ile onarım sırasında korunur. Başta seçtiğiniz dil program için kaydedilir, program o dilde açılır.%n%nDevam etmek için İleri, sihirbazdan çıkmak için İptal düğmesine tıklayın.
+turkish.LicenseLangNote=Sözleşme dili: önce İngilizce, Arapça metin aynı belgede ardından gelir, onaylanmış Türkçe sürüm henüz yoktur.
+turkish.TypeFull=Tam kurulum (önerilen)
+turkish.TypeSqliteOnly=Yalnızca SQLite (yerleşik PostgreSQL sunucusu olmadan)
+turkish.CompCore=ShouTech ERP program dosyaları (zorunlu)
+turkish.CompPgsql=Yerleşik PostgreSQL sunucusu (PostgreSQL şirketleri için)
+turkish.ReqCaption=Başlamadan önce
+turkish.ReqDesc=Gereksinimler ve hazırlık
+turkish.ReqBody=Bu sihirbaz, ShouTech ERP program dosyalarını bu bilgisayarın tüm kullanıcıları için kurar. Şirket verileri her Windows kullanıcısı için %LOCALAPPDATA%\ShouTech\ERP altında ayrı saklanır ve program klasöründe saklanmaz.%n%nGereksinimler:%n- 64 bit Windows 10 veya Windows 11.%n- Bu bilgisayarda yönetici hakları.%n- Bu sihirbazda daha sonra gösterilen bileşenler için yeterli boş disk alanı.%n%nDevam etmeden önce:%n- Çalışıyorsa ShouTech ERP programını kapatın. Sihirbaz kapatmadan önce sorar.%n- Yükseltme veya onarım yapıyorsanız önce şirket verilerinizi yedekleyin ve yedeği program klasörünün dışında saklayın.%n- Hazır sayfasında Kur düğmesine tıklayana kadar geri dönüp her seçimi değiştirebilirsiniz.%n- Sihirbaz penceresi büyütülebilir. Denetimler arasında Tab ve Shift+Tab, seçim için Boşluk ve devam etmek için Enter kullanın. Arapça sağdan sola gösterilir.
+turkish.FreshInstall=Bu bilgisayarda mevcut bir ShouTech ERP kurulumu bulunamadı. Bu yeni bir kurulumdur.
+turkish.UpgradeDetected=Mevcut bir ShouTech ERP kurulumu (sürüm %1) bulundu. Sihirbaz klasörünü ve ayarlarını yeniden kullanacak ve program dosyalarını değiştirecektir. Program dosyalarını onarmak için sihirbazı aynı sürümle yeniden çalıştırın. Program klasörünün dışındaki şirket verileri korunur. Devam etmeden önce şirket verilerinizi yedekleyin.
+turkish.DbCaption=Veritabanı bilgisi
+turkish.DbDesc=Şirket verilerinin nasıl saklanacağını seçin
+turkish.DbSub=SQLite varsayılandır ve sunucu ya da parola gerektirmez. PostgreSQL isteğe bağlıdır. Bu sayfa şirket veya veritabanı oluşturmaz ve hiçbir veritabanı parolası istemez. Veritabanını, ShouTech ERP içinde şirket oluştururken veya açarken onaylarsınız.
+turkish.DbSqlite=SQLite (varsayılan, başlamak için önerilir)
+turkish.DbPostgres=Yerleşik PostgreSQL (bir ShouTech çalışanı etkinleştirir ve parolasını belirler, müşteri asla belirlemez)
+turkish.DbExternal=Mevcut harici PostgreSQL sunucusu (programda o sunucunun mevcut parolasıyla ayarlanır)
+turkish.DbPostgresNeedsComponent=Yerleşik PostgreSQL sunucusunu seçtiniz ancak bu bileşen seçili değil. Geri dönüp tam kurulumu seçin, yerleşik PostgreSQL bileşenini seçin veya bu sayfada SQLite seçin.
+turkish.DbReadyPrefix=Veritabanı bilgisi:
+turkish.ReadyExtra=%LOCALAPPDATA%\ShouTech\ERP altındaki şirket verileri kurulum, yükseltme ve onarım sırasında korunur. Kur düğmesine tıklayana kadar hiçbir şey kurulmaz. Bir hata oluşursa veya iptal ederseniz sihirbazın program dosyalarını geri almayı bitirmesine izin verin, iletinin tam metnini not edin ve Windows geçici klasöründeki kurulum günlüğünü saklayın. Ardından onarmak için aynı sihirbazı yeniden çalıştırın veya iletiyi ve günlüğü kurulumunuza destek veren kişiye iletin. Kurulum hatasını düzeltmek için şirket verilerini silmeyin.
+turkish.VendorActivate=Yerleşik PostgreSQL sunucusunu etkinleştir (yalnızca ShouTech çalışanları)
+turkish.UninstallKeepDataPrompt=Geçerli Windows kullanıcısının ShouTech şirket verilerini de silmek istiyor musunuz?%n%nBu, %LOCALAPPDATA%\ShouTech\ERP altındaki şirket veritabanlarını, yedekleri ve ayarları kaldırır.%n%nVerileri korumak için Hayır seçeneğini seçin (önerilen). Verileri korumak, sonraki bir kurulumun aynı şirketleri yeniden kullanmasını sağlar.
+turkish.UninstallDeleteConfirm=Şirket verileri geçerli Windows kullanıcısı için silinecek ve yeniden kurulumla geri getirilemeyecek. Yine de silinsin mi?
+turkish.UninstallTaskRemoveFailed=ShouTech cihaz kimliği zamanlanmış görevi otomatik olarak kaldırılamadı. "ShouTech Device Identity" görevini Windows Görev Zamanlayıcısı içinden kaldırın.
+
+; Standard wizard pages, worded for this product. [name] and
+; [name/ver] are filled in by Setup and %n is a line break.
+[Messages]
+english.LicenseLabel3=Please read the following license agreement. It is shown in English first, with the Arabic text after it in the same document. Scroll to the end of the agreement to enable the accept option. You must accept the agreement to continue.
+english.SelectDirLabel3=Setup will install [name] program files into the following folder. Keep the suggested folder unless your administrator directs otherwise. Company data is not stored in this folder.
+english.SelectComponentsLabel2=Choose the installation type and components. The full installation is recommended. Choose SQLite only if no company on this computer will use the bundled PostgreSQL server. You can run Setup again later to add it.
+english.SelectProgramGroupLabel2=Setup will create the program's shortcuts in the following Start menu folder. Keep the suggested name, or select "Don't create a Start menu folder" if you do not want Start menu shortcuts.
+english.SelectTasksLabel2=Select the additional shortcuts you want. Shortcuts are optional and can be created or removed later in Windows. The desktop shortcut is not selected by default.
+english.ReadyLabel1=Setup is ready to install [name] on your computer. Review every choice below. Click Back to change a choice, or Install to begin.
+english.PreparingLabel=Setup is preparing to install [name] on your computer. If ShouTech ERP is running, save your work and close it when Setup asks.
+english.InstallingLabel=Please wait while Setup installs [name] on your computer. Do not switch off the computer. If an error appears, note its exact text and let Setup finish before trying again.
+english.FinishedLabel=Setup has finished installing [name] on your computer.%n%nQuick start: launch ShouTech ERP, choose your language and company, and sign in. To create a company, follow the setup wizard in the program and confirm the database there. SQLite is the default. Bundled PostgreSQL must first be activated by a ShouTech employee. Company data from an earlier installation is kept and opens as before.
+english.FinishedLabelNoIcons=Setup has finished installing [name] on your computer.%n%nQuick start: launch ShouTech ERP from its program folder, choose your language and company, and sign in. To create a company, follow the setup wizard in the program and confirm the database there. SQLite is the default. Bundled PostgreSQL must first be activated by a ShouTech employee. Company data from an earlier installation is kept and opens as before.
+arabic.LicenseLabel3=يرجى قراءة اتفاقية الترخيص التالية. تظهر بالعربية أولًا، ويليها النص الإنجليزي في المستند نفسه. مرّر إلى نهاية الاتفاقية لتفعيل خيار القبول. ويجب قبول الاتفاقية للمتابعة.
+arabic.SelectDirLabel3=سيثبّت المعالج ملفات برنامج [name] في المجلد التالي. احتفظ بالمجلد المقترح ما لم يوجّهك المسؤول إلى غير ذلك. ولا تُحفظ بيانات الشركات في هذا المجلد.
+arabic.SelectComponentsLabel2=اختر نوع التثبيت والمكوّنات. التثبيت الكامل موصى به. واختر SQLite فقط إذا لن تستخدم أي شركة على هذا الحاسوب خادم PostgreSQL المدمج. ويمكنك تشغيل المعالج مرة أخرى لاحقًا لإضافته.
+arabic.SelectProgramGroupLabel2=سينشئ المعالج اختصارات البرنامج في مجلد قائمة «ابدأ» التالي. احتفظ بالاسم المقترح، أو حدّد خيار عدم إنشاء مجلد في قائمة «ابدأ» إذا لم ترد اختصارات فيها.
+arabic.SelectTasksLabel2=حدّد الاختصارات الإضافية التي تريدها. الاختصارات اختيارية ويمكن إنشاؤها أو إزالتها لاحقًا في Windows. واختصار سطح المكتب غير محدد افتراضيًا.
+arabic.ReadyLabel1=المعالج جاهز لتثبيت [name] على حاسوبك. راجع كل اختيار أدناه. وانقر «رجوع» لتغيير أي اختيار، أو «تثبيت» للبدء.
+arabic.PreparingLabel=يستعد المعالج لتثبيت [name] على حاسوبك. إذا كان ShouTech ERP يعمل، فاحفظ عملك وأغلقه عندما يطلب المعالج ذلك.
+arabic.InstallingLabel=يرجى الانتظار بينما يثبّت المعالج [name] على حاسوبك. ولا تطفئ الحاسوب. وإذا ظهر خطأ، فدوّن نصه بدقة ودع المعالج ينهي عمله قبل المحاولة مرة أخرى.
+arabic.FinishedLabel=أنهى المعالج تثبيت [name] على حاسوبك.%n%nبدء سريع: شغّل ShouTech ERP، واختر لغتك وشركتك، وسجّل الدخول. ولإنشاء شركة، اتبع معالج الإعداد في البرنامج وأكّد قاعدة البيانات هناك. وقاعدة SQLite هي الافتراضية. ويجب أن يفعّل موظف من ShouTech قاعدة PostgreSQL المدمجة أولًا. وتبقى بيانات الشركات من تثبيت سابق محفوظة وتفتح كما كانت.
+arabic.FinishedLabelNoIcons=أنهى المعالج تثبيت [name] على حاسوبك.%n%nبدء سريع: شغّل ShouTech ERP من مجلد برنامجه، واختر لغتك وشركتك، وسجّل الدخول. ولإنشاء شركة، اتبع معالج الإعداد في البرنامج وأكّد قاعدة البيانات هناك. وقاعدة SQLite هي الافتراضية. ويجب أن يفعّل موظف من ShouTech قاعدة PostgreSQL المدمجة أولًا. وتبقى بيانات الشركات من تثبيت سابق محفوظة وتفتح كما كانت.
+french.LicenseLabel3=Veuillez lire le contrat de licence suivant. Il n'existe pas encore de version française approuvée du contrat, il est donc présenté en anglais, avec le texte arabe à la suite dans le même document. Faites défiler jusqu'à la fin du contrat pour activer l'option d'acceptation. Vous devez accepter le contrat pour continuer.
+french.SelectDirLabel3=L'assistant installera les fichiers du programme [name] dans le dossier suivant. Conservez le dossier proposé sauf indication contraire de votre administrateur. Les données des sociétés ne sont pas stockées dans ce dossier.
+french.SelectComponentsLabel2=Choisissez le type d'installation et les composants. L'installation complète est recommandée. Choisissez SQLite uniquement si aucune société de cet ordinateur n'utilisera le serveur PostgreSQL intégré. Vous pourrez relancer l'assistant plus tard pour l'ajouter.
+french.SelectProgramGroupLabel2=L'assistant créera les raccourcis du programme dans le dossier du menu Démarrer suivant. Conservez le nom proposé, ou sélectionnez l'option de ne pas créer de dossier dans le menu Démarrer si vous ne voulez pas de raccourcis dans ce menu.
+french.SelectTasksLabel2=Sélectionnez les raccourcis supplémentaires souhaités. Les raccourcis sont facultatifs et peuvent être créés ou supprimés plus tard dans Windows. Le raccourci sur le Bureau n'est pas sélectionné par défaut.
+french.ReadyLabel1=L'assistant est prêt à installer [name] sur votre ordinateur. Vérifiez chaque choix ci-dessous. Cliquez sur Précédent pour modifier un choix, ou sur Installer pour commencer.
+french.PreparingLabel=L'assistant se prépare à installer [name] sur votre ordinateur. Si ShouTech ERP est en cours d'exécution, enregistrez votre travail et fermez-le lorsque l'assistant le demande.
+french.InstallingLabel=Veuillez patienter pendant l'installation de [name] sur votre ordinateur. N'éteignez pas l'ordinateur. Si une erreur apparaît, notez son texte exact et laissez l'assistant terminer avant de réessayer.
+french.FinishedLabel=L'assistant a terminé l'installation de [name] sur votre ordinateur.%n%nDémarrage rapide : lancez ShouTech ERP, choisissez votre langue et votre société, puis connectez-vous. Pour créer une société, suivez l'assistant de configuration du programme et confirmez-y la base de données. SQLite est le choix par défaut. PostgreSQL intégré doit d'abord être activé par un employé ShouTech. Les données des sociétés d'une installation antérieure sont conservées et s'ouvrent comme avant.
+french.FinishedLabelNoIcons=L'assistant a terminé l'installation de [name] sur votre ordinateur.%n%nDémarrage rapide : lancez ShouTech ERP depuis son dossier de programme, choisissez votre langue et votre société, puis connectez-vous. Pour créer une société, suivez l'assistant de configuration du programme et confirmez-y la base de données. SQLite est le choix par défaut. PostgreSQL intégré doit d'abord être activé par un employé ShouTech. Les données des sociétés d'une installation antérieure sont conservées et s'ouvrent comme avant.
+turkish.LicenseLabel3=Lütfen aşağıdaki lisans sözleşmesini okuyun. Sözleşmenin onaylanmış bir Türkçe sürümü henüz bulunmadığından sözleşme İngilizce sunulur ve Arapça metin aynı belgede ardından gelir. Kabul seçeneğini etkinleştirmek için sözleşmenin sonuna kaydırın. Devam etmek için sözleşmeyi kabul etmelisiniz.
+turkish.SelectDirLabel3=Sihirbaz, [name] program dosyalarını aşağıdaki klasöre kuracaktır. Yöneticiniz başka türlü söylemedikçe önerilen klasörü koruyun. Şirket verileri bu klasörde saklanmaz.
+turkish.SelectComponentsLabel2=Kurulum türünü ve bileşenleri seçin. Tam kurulum önerilir. Bu bilgisayardaki hiçbir şirket yerleşik PostgreSQL sunucusunu kullanmayacaksa yalnızca SQLite seçeneğini seçin. Daha sonra eklemek için sihirbazı yeniden çalıştırabilirsiniz.
+turkish.SelectProgramGroupLabel2=Sihirbaz, program kısayollarını aşağıdaki Başlat menüsü klasöründe oluşturacaktır. Önerilen adı koruyun veya Başlat menüsü kısayolu istemiyorsanız Başlat menüsü klasörü oluşturmama seçeneğini seçin.
+turkish.SelectTasksLabel2=İstediğiniz ek kısayolları seçin. Kısayollar isteğe bağlıdır ve daha sonra Windows içinde oluşturulabilir veya kaldırılabilir. Masaüstü kısayolu varsayılan olarak seçili değildir.
+turkish.ReadyLabel1=Sihirbaz [name] programını bilgisayarınıza kurmaya hazır. Aşağıdaki her seçimi gözden geçirin. Seçimi değiştirmek için Geri, başlamak için Kur düğmesine tıklayın.
+turkish.PreparingLabel=Sihirbaz [name] programını bilgisayarınıza kurmaya hazırlanıyor. ShouTech ERP çalışıyorsa çalışmanızı kaydedin ve sihirbaz istediğinde programı kapatın.
+turkish.InstallingLabel=Sihirbaz [name] programını bilgisayarınıza kurarken lütfen bekleyin. Bilgisayarı kapatmayın. Bir hata görünürse tam metnini not edin ve yeniden denemeden önce sihirbazın bitirmesine izin verin.
+turkish.FinishedLabel=Sihirbaz [name] programını bilgisayarınıza kurmayı bitirdi.%n%nHızlı başlangıç: ShouTech ERP programını başlatın, dilinizi ve şirketinizi seçin ve oturum açın. Şirket oluşturmak için programdaki kurulum sihirbazını izleyin ve veritabanını orada onaylayın. SQLite varsayılandır. Yerleşik PostgreSQL önce bir ShouTech çalışanı tarafından etkinleştirilmelidir. Önceki kurulumdaki şirket verileri korunur ve eskisi gibi açılır.
+turkish.FinishedLabelNoIcons=Sihirbaz [name] programını bilgisayarınıza kurmayı bitirdi.%n%nHızlı başlangıç: ShouTech ERP programını program klasöründen başlatın, dilinizi ve şirketinizi seçin ve oturum açın. Şirket oluşturmak için programdaki kurulum sihirbazını izleyin ve veritabanını orada onaylayın. SQLite varsayılandır. Yerleşik PostgreSQL önce bir ShouTech çalışanı tarafından etkinleştirilmelidir. Önceki kurulumdaki şirket verileri korunur ve eskisi gibi açılır.
+
+
+; Real installation stages: Setup shows each label while that
+; stage runs, next to the progress bar and the current file name.
+english.StatusCreateDirs=Stage: creating program folders...
+english.StatusExtractFiles=Stage: installing program files...
+english.StatusCreateIcons=Stage: creating shortcuts...
+english.StatusCreateIniEntries=Stage: saving installation settings...
+english.StatusCreateRegistryEntries=Stage: registering the program with Windows...
+english.StatusSavingUninstall=Stage: saving uninstall information...
+english.StatusRunProgram=Stage: finishing installation...
+english.StatusRestartingApplications=Stage: restarting applications...
+english.StatusRollback=Rolling back the program files. Company data is not touched...
+arabic.StatusCreateDirs=المرحلة: إنشاء مجلدات البرنامج...
+arabic.StatusExtractFiles=المرحلة: تثبيت ملفات البرنامج...
+arabic.StatusCreateIcons=المرحلة: إنشاء الاختصارات...
+arabic.StatusCreateIniEntries=المرحلة: حفظ إعدادات التثبيت...
+arabic.StatusCreateRegistryEntries=المرحلة: تسجيل البرنامج في Windows...
+arabic.StatusSavingUninstall=المرحلة: حفظ معلومات إلغاء التثبيت...
+arabic.StatusRunProgram=المرحلة: إنهاء التثبيت...
+arabic.StatusRestartingApplications=المرحلة: إعادة تشغيل التطبيقات...
+arabic.StatusRollback=التراجع عن ملفات البرنامج. لا تُمسّ بيانات الشركات...
+french.StatusCreateDirs=Étape : création des dossiers du programme...
+french.StatusExtractFiles=Étape : installation des fichiers du programme...
+french.StatusCreateIcons=Étape : création des raccourcis...
+french.StatusCreateIniEntries=Étape : enregistrement des paramètres d'installation...
+french.StatusCreateRegistryEntries=Étape : enregistrement du programme dans Windows...
+french.StatusSavingUninstall=Étape : enregistrement des informations de désinstallation...
+french.StatusRunProgram=Étape : fin de l'installation...
+french.StatusRestartingApplications=Étape : redémarrage des applications...
+french.StatusRollback=Annulation des fichiers du programme. Les données des sociétés ne sont pas touchées...
+turkish.StatusCreateDirs=Aşama: program klasörleri oluşturuluyor...
+turkish.StatusExtractFiles=Aşama: program dosyaları kuruluyor...
+turkish.StatusCreateIcons=Aşama: kısayollar oluşturuluyor...
+turkish.StatusCreateIniEntries=Aşama: kurulum ayarları kaydediliyor...
+turkish.StatusCreateRegistryEntries=Aşama: program Windows sistemine kaydediliyor...
+turkish.StatusSavingUninstall=Aşama: kaldırma bilgileri kaydediliyor...
+turkish.StatusRunProgram=Aşama: kurulum bitiriliyor...
+turkish.StatusRestartingApplications=Aşama: uygulamalar yeniden başlatılıyor...
+turkish.StatusRollback=Program dosyaları geri alınıyor. Şirket verilerine dokunulmaz...
+
+; Full is the default type and the only one that installs the
+; bundled PostgreSQL server. SQLite-only is an explicit opt-out
+; for computers that will never open a PostgreSQL company.
+; Re-running Setup and choosing Full adds the server later.
+[Types]
+Name: "full"; Description: "{cm:TypeFull}"
+Name: "sqliteonly"; Description: "{cm:TypeSqliteOnly}"
+Name: "custom"; Description: "{cm:CustomInstallation}"; Flags: iscustom
+
+[Components]
+Name: "core"; Description: "{cm:CompCore}"; Types: full sqliteonly custom; Flags: fixed
+Name: "pgsql"; Description: "{cm:CompPgsql}"; Types: full
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
+; Program files and the bundled server are separate components so
+; the SQLite-only type really omits the server. The official build
+; (build-installer.ps1) fails unless publish\pgsql is staged, so
+; skipifsourcedoesntexist only covers a manual ISCC run against a
+; publish folder without the server.
 #ifdef IncludeDeviceIdentity
-Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,pgsql\*"; Components: core; Flags: ignoreversion recursesubdirs createallsubdirs
 #else
-Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,StDevId.exe,StDevId.dll,StDevId.deps.json,StDevId.runtimeconfig.json"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,pgsql\*,StDevId.exe,StDevId.dll,StDevId.deps.json,StDevId.runtimeconfig.json"; Components: core; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
+Source: "{#MyPublishDir}\pgsql\*"; DestDir: "{app}\pgsql"; Excludes: "*.pdb"; Components: pgsql; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; WorkingDir: "{app}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
 ; Vendor activation (ShouTech employees only): sets the bundled
 ; PostgreSQL password. Unchecked by default so a customer running
-; the installer never reaches it; the installing employee checks it.
-Filename: "{app}\{#MyAppExeName}"; Parameters: "--vendor-activate-postgres"; Description: "Activate bundled PostgreSQL (ShouTech employees only)"; Flags: postinstall skipifsilent unchecked
+; the installer never reaches it; the installing employee checks
+; it. Offered only when the bundled server component was installed.
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--vendor-activate-postgres"; Description: "{cm:VendorActivate}"; Components: pgsql; Flags: postinstall skipifsilent unchecked
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+
+; Protection upgrade rule (docs/PROTECTION.md): program data now
+; ships encrypted in ShouTech.stpk. An upgrade over an older
+; plaintext installation must remove the old loose files, or they
+; would remain readable beside the pack. Company data lives outside
+; {app} and is never touched here.
+[InstallDelete]
+Type: files; Name: "{app}\cfg\appset.json"
+Type: filesandordirs; Name: "{app}\Resources\Lang"
+Type: filesandordirs; Name: "{app}\Resources\Errors"
+Type: filesandordirs; Name: "{app}\Resources\COA"
+Type: filesandordirs; Name: "{app}\Resources\Currencies"
+Type: filesandordirs; Name: "{app}\dba"
+Type: filesandordirs; Name: "{app}\docs"
+Type: files; Name: "{app}\*.pdb"
+
+[UninstallDelete]
+Type: files; Name: "{app}\installer-language.txt"
 
 [Code]
 var
   DeleteDataOnUninstall: Boolean;
+  EulaReachedBottom: Boolean;
+  EulaTimer: LongWord;
+  EulaHint: TNewStaticText;
+  WelcomePage: TOutputMsgMemoWizardPage;
+  RequirementsPage: TOutputMsgMemoWizardPage;
+  DatabasePage: TInputOptionWizardPage;
+  ExistingInstall: Boolean;
+  PreviousVersion: String;
+  PreviousLocation: String;
 
-{ StDevId is intentionally not installed or registered in customer
-  packages until its receiving server exists. Uninstall still removes
-  the scheduled task left by any older/internal build. }
-#ifdef IncludeDeviceIdentity
+{ Custom messages use %n for line breaks so one message can hold
+  a whole guidance block in each language. }
+function ExpandLines(const Name: String): String;
+begin
+  Result := CustomMessage(Name);
+  StringChangeEx(Result, '%n', #13#10, True);
+end;
+
+{ Upgrade/repair detection: a previous per-machine (or per-user)
+  uninstall registration for this AppId means Setup is upgrading
+  or repairing, not installing fresh. The wizard wording and the
+  setup log both use this, and company data is kept either way. }
+procedure DetectExistingInstall;
+var
+  Key: String;
+begin
+  ExistingInstall := False;
+  PreviousVersion := '';
+  PreviousLocation := '';
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' +
+    '{7E3A9C41-5B2D-4F08-9A6E-2C1D8B47F530}_is1';
+  if RegQueryStringValue(HKLM, Key, 'DisplayVersion',
+       PreviousVersion) or
+     RegQueryStringValue(HKCU, Key, 'DisplayVersion',
+       PreviousVersion) then
+  begin
+    ExistingInstall := True;
+    if not RegQueryStringValue(HKLM, Key, 'InstallLocation',
+         PreviousLocation) then
+      RegQueryStringValue(HKCU, Key, 'InstallLocation',
+        PreviousLocation);
+  end;
+end;
+
+function ExistingInstallText: String;
+begin
+  if ExistingInstall then
+    Result := FmtMessage(CustomMessage('UpgradeDetected'),
+      [PreviousVersion])
+  else
+    Result := CustomMessage('FreshInstall');
+end;
+
+{ The language chosen in the first window, as the program's
+  language code (UsrPref.Lang). Recorded for the program at the
+  end of a successful installation, see CurStepChanged. }
+function InstallerLanguageCode: String;
+begin
+  if ActiveLanguage = 'arabic' then
+    Result := 'ar'
+  else if ActiveLanguage = 'french' then
+    Result := 'fr'
+  else if ActiveLanguage = 'turkish' then
+    Result := 'tr'
+  else
+    Result := 'en';
+end;
+
+{ EULA follows the chosen language. The shipped agreement is one
+  bilingual document (English half, separator, Arabic half), so
+  the memo is reordered in place: Arabic first for an Arabic
+  setup, English first otherwise. French and Turkish have no
+  approved agreement translation yet, so they read the English
+  text with the Arabic text following in the same document, and
+  the license page says so explicitly. The full document is
+  always shown and the scroll-to-end gate covers all of it. }
+procedure OrderEulaForLanguage;
+var
+  Separator: String;
+  Text: String;
+  FirstHalf: String;
+  SecondHalf: String;
+  PosSep: Integer;
+begin
+  Log('Setup language: ' + ActiveLanguage + ' (' +
+    InstallerLanguageCode + ').');
+  if ActiveLanguage <> 'arabic' then
+  begin
+    Log('EULA shown English first, Arabic following.');
+    Exit;
+  end;
+  Separator :=
+    '----------------------------------------------------------------';
+  Text := WizardForm.LicenseMemo.Lines.Text;
+  PosSep := Pos(Separator, Text);
+  if PosSep = 0 then
+  begin
+    Log('EULA separator not found, text left as shipped.');
+    Exit;
+  end;
+  FirstHalf := Trim(Copy(Text, 1, PosSep - 1));
+  SecondHalf := Trim(Copy(Text, PosSep + Length(Separator),
+    Length(Text)));
+  WizardForm.LicenseMemo.Lines.Text := SecondHalf + #13#10#13#10 +
+    Separator + #13#10#13#10 + FirstHalf + #13#10;
+  WizardForm.LicenseMemo.SelStart := 0;
+  Log('EULA shown Arabic first, English following.');
+end;
+
+function DatabaseChoiceText: String;
+begin
+  case DatabasePage.SelectedValueIndex of
+    1: Result := CustomMessage('DbPostgres');
+    2: Result := CustomMessage('DbExternal');
+  else
+    Result := CustomMessage('DbSqlite');
+  end;
+end;
+
+{ Scroll-to-bottom EULA acceptance (owner directive 2026-12-10):
+  the accept radio stays disabled until the license memo is
+  scrolled to the bottom. The memo exposes no scroll event, so
+  while the license page is active a short timer polls the
+  Windows scroll position; keyboard, mouse wheel, scrollbar drag
+  and touch all move that same position. Once the bottom is
+  reached the gate latches, so scrolling back up does not trap
+  the user. If the whole text fits, accept enables immediately. }
+const
+  SB_VERT = 1;
+  SIF_ALL = 23; { SIF_RANGE or SIF_PAGE or SIF_POS or SIF_TRACKPOS }
+
+type
+  TScrollInfo = record
+    cbSize: Cardinal;
+    fMask: Cardinal;
+    nMin: Integer;
+    nMax: Integer;
+    nPage: Cardinal;
+    nPos: Integer;
+    nTrackPos: Integer;
+  end;
+
+function GetScrollInfo(hWnd: HWND; nBar: Integer;
+  var lpScrollInfo: TScrollInfo): BOOL;
+  external 'GetScrollInfo@user32.dll stdcall';
+function SetTimer(hWnd, nIDEvent, uElapse, lpTimerFunc: LongWord): LongWord;
+  external 'SetTimer@user32.dll stdcall';
+function KillTimer(hWnd, nIDEvent: LongWord): LongWord;
+  external 'KillTimer@user32.dll stdcall';
+
+procedure UpdateEulaGate;
+var
+  Info: TScrollInfo;
+  BottomPos: Integer;
+begin
+  if EulaReachedBottom then
+  begin
+    WizardForm.LicenseAcceptedRadio.Enabled := True;
+    Exit;
+  end;
+  Info.cbSize := SizeOf(Info);
+  Info.fMask := SIF_ALL;
+  Info.nMin := 0;
+  Info.nMax := 0;
+  Info.nPage := 0;
+  Info.nPos := 0;
+  Info.nTrackPos := 0;
+  if GetScrollInfo(WizardForm.LicenseMemo.Handle, SB_VERT, Info) then
+  begin
+    BottomPos := Info.nMax - Integer(Info.nPage) + 1;
+    if (Info.nPage = 0) or (BottomPos <= Info.nMin) or
+       (Info.nPos >= BottomPos) or (Info.nTrackPos >= BottomPos) then
+    begin
+      EulaReachedBottom := True;
+      WizardForm.LicenseAcceptedRadio.Enabled := True;
+    end;
+  end;
+end;
+
+procedure EulaTimerProc(H, Msg, IdEvent, Time: LongWord);
+begin
+  UpdateEulaGate;
+end;
+
+procedure StopEulaTimer;
+begin
+  if EulaTimer <> 0 then
+  begin
+    KillTimer(0, EulaTimer);
+    EulaTimer := 0;
+  end;
+end;
+
+{ Silent installation must not imply acceptance: refuse it unless
+  the authorized deployer passes the explicit /ACCEPTEULA switch,
+  which records the deployer's assertion of authority to accept
+  for the licensee (EULA section 1). }
+function InitializeSetup(): Boolean;
+var
+  I: Integer;
+  ExplicitAccept: Boolean;
+begin
+  Result := True;
+  if WizardSilent then
+  begin
+    ExplicitAccept := False;
+    for I := 1 to ParamCount do
+      if CompareText(ParamStr(I), '/ACCEPTEULA') = 0 then
+        ExplicitAccept := True;
+    if not ExplicitAccept then
+    begin
+      Log('Silent installation refused: the license agreement was not ' +
+        'accepted. Run interactively and scroll to the end of the ' +
+        'agreement, or pass /ACCEPTEULA as the authorized deployer.');
+      Result := False;
+    end
+    else
+      Log('Silent installation with explicit /ACCEPTEULA acceptance ' +
+        'by the authorized deployer.');
+  end;
+  DetectExistingInstall;
+  if ExistingInstall then
+    Log('Existing installation detected: version ' + PreviousVersion +
+      ' at ' + PreviousLocation +
+      '. Program files will be replaced (upgrade or repair) and ' +
+      'company data outside the program folder will be kept.')
+  else
+    Log('No existing installation detected. New installation.');
+end;
+
+procedure InitializeWizard;
+begin
+  OrderEulaForLanguage;
+  EulaReachedBottom := False;
+  EulaTimer := 0;
+  WizardForm.LicenseAcceptedRadio.Enabled := False;
+  WizardForm.LicenseNotAcceptedRadio.Checked := True;
+  EulaHint := TNewStaticText.Create(WizardForm);
+  EulaHint.Parent := WizardForm.LicenseMemo.Parent;
+  EulaHint.Left := WizardForm.LicenseMemo.Left;
+  EulaHint.Width := WizardForm.LicenseMemo.Width;
+  WizardForm.LicenseMemo.Height :=
+    WizardForm.LicenseMemo.Height - ScaleY(40);
+  EulaHint.Top := WizardForm.LicenseMemo.Top +
+    WizardForm.LicenseMemo.Height + ScaleY(6);
+  EulaHint.Height := ScaleY(34);
+  EulaHint.AutoSize := False;
+  EulaHint.WordWrap := True;
+  EulaHint.Caption := CustomMessage('LicenseLangNote') + ' ' +
+    CustomMessage('EulaScrollHint');
+  { After the EULA: welcome (with the upgrade/repair verdict),
+    then requirements, then folder/components/database/shortcuts/
+    ready, then installation with progress. }
+  WelcomePage := CreateOutputMsgMemoPage(wpLicense,
+    CustomMessage('WelcomeCaption'), CustomMessage('WelcomeDesc'),
+    FmtMessage(ExpandLines('WelcomeBody'), ['{#MyAppVersion}']) +
+    #13#10#13#10 + ExistingInstallText);
+  WelcomePage.RichEditViewer.ReadOnly := True;
+  RequirementsPage := CreateOutputMsgMemoPage(WelcomePage.ID,
+    CustomMessage('ReqCaption'), CustomMessage('ReqDesc'),
+    ExpandLines('ReqBody') + #13#10#13#10 + ExistingInstallText);
+  RequirementsPage.RichEditViewer.ReadOnly := True;
+  { Database guidance after the components page, so the choice
+    can be checked against the bundled-server component. SQLite
+    is preselected. The page creates nothing and asks for no
+    password: bundled PostgreSQL is activated afterwards by a
+    ShouTech employee only, and an external server keeps its
+    existing password, entered later in the program. }
+  DatabasePage := CreateInputOptionPage(wpSelectComponents,
+    CustomMessage('DbCaption'), CustomMessage('DbDesc'),
+    CustomMessage('DbSub'), True, False);
+  DatabasePage.Add(CustomMessage('DbSqlite'));
+  DatabasePage.Add(CustomMessage('DbPostgres'));
+  DatabasePage.Add(CustomMessage('DbExternal'));
+  DatabasePage.SelectedValueIndex := 0;
+end;
+
+{ Ready summary: the standard folder/type/components/group/tasks
+  sections, plus the database guidance choice, the upgrade or
+  repair verdict, and the error/rollback guidance. }
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo,
+  MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo,
+  MemoTasksInfo: String): String;
+begin
+  Result := '';
+  if MemoUserInfoInfo <> '' then
+    Result := Result + MemoUserInfoInfo + NewLine + NewLine;
+  if MemoDirInfo <> '' then
+    Result := Result + MemoDirInfo + NewLine + NewLine;
+  if MemoTypeInfo <> '' then
+    Result := Result + MemoTypeInfo + NewLine + NewLine;
+  if MemoComponentsInfo <> '' then
+    Result := Result + MemoComponentsInfo + NewLine + NewLine;
+  if MemoGroupInfo <> '' then
+    Result := Result + MemoGroupInfo + NewLine + NewLine;
+  if MemoTasksInfo <> '' then
+    Result := Result + MemoTasksInfo + NewLine + NewLine;
+  Result := Result + CustomMessage('DbReadyPrefix') + NewLine +
+    Space + DatabaseChoiceText + NewLine + NewLine +
+    ExistingInstallText + NewLine + NewLine +
+    ExpandLines('ReadyExtra');
+end;
+
+{ Last check before files are touched. Returning a message shows
+  the preparing page with that guidance instead of installing a
+  combination that cannot work. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  NeedsRestart := False;
+  Result := '';
+  Log('Database guidance choice index: ' +
+    IntToStr(DatabasePage.SelectedValueIndex) +
+    ' (0=SQLite default, 1=bundled PostgreSQL, ' +
+    '2=external PostgreSQL). Guidance only: no company or ' +
+    'database is created by Setup.');
+  if (DatabasePage.SelectedValueIndex = 1) and
+     (not WizardIsComponentSelected('pgsql')) then
+    Result := CustomMessage('DbPostgresNeedsComponent');
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpLicense then
+  begin
+    UpdateEulaGate;
+    if EulaTimer = 0 then
+      EulaTimer := SetTimer(0, 0, 100, CreateCallback(@EulaTimerProc));
+  end
+  else
+    StopEulaTimer;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if CurPageID = wpLicense then
+  begin
+    UpdateEulaGate;
+    if (not EulaReachedBottom) or
+       (not WizardForm.LicenseAcceptedRadio.Checked) then
+    begin
+      if not EulaReachedBottom then
+        MsgBox(CustomMessage('EulaScrollHint'),
+          mbInformation, MB_OK);
+      Result := False;
+    end;
+  end;
+  if CurPageID = DatabasePage.ID then
+  begin
+    if (DatabasePage.SelectedValueIndex = 1) and
+       (not WizardIsComponentSelected('pgsql')) then
+    begin
+      MsgBox(CustomMessage('DbPostgresNeedsComponent'),
+        mbInformation, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+procedure DeinitializeSetup;
+begin
+  StopEulaTimer;
+end;
+
+{ Installation stages and the recorded language. The progress
+  bar, current file name, and stage labels on the installing page
+  are driven by Setup itself. At ssPostInstall (files installed,
+  nothing rolled back) the language chosen in the first window is
+  recorded in {app}\installer-language.txt. The installer runs
+  elevated and may be running as a different administrator, so it
+  must not write the end user's userprefs.json directly: the
+  program consumes this seed on first run and records it in the
+  existing per-user preferences (UsrPref Lang/LangSet), only when
+  the user has not already chosen a language in the program. }
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
   Started: Boolean;
 begin
+  if CurStep = ssInstall then
+    Log('Stage: installing program files.');
   if CurStep = ssPostInstall then
   begin
-    if FileExists(ExpandConstant('{app}\\StDevId.exe')) then
+    Log('Stage: finishing installation.');
+    if SaveStringToFile(
+         ExpandConstant('{app}\installer-language.txt'),
+         InstallerLanguageCode + #13#10, False) then
+      Log('Installer language recorded for first run: ' +
+        InstallerLanguageCode + '.')
+    else
+      Log('Could not record the installer language in ' +
+        ExpandConstant('{app}\installer-language.txt') +
+        '. The program will use its default language.');
+#ifdef IncludeDeviceIdentity
+    { StDevId is intentionally not installed or registered in
+      customer packages until its receiving server exists. }
+    if FileExists(ExpandConstant('{app}\StDevId.exe')) then
     begin
-      Started := ExecAsOriginalUser(ExpandConstant('{app}\\StDevId.exe'),
+      Started := ExecAsOriginalUser(ExpandConstant('{app}\StDevId.exe'),
         '--install --home "' + ExpandConstant('{app}') + '"',
         ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
       if (not Started) or (ResultCode <> 0) then
         MsgBox('The device identity background task could not be installed.',
           mbInformation, MB_OK);
     end;
-  end;
-end;
 #endif
+  end;
+  if CurStep = ssDone then
+    Log('Stage: installation complete.');
+end;
 
+{ Uninstall keeps company data by default: No is the default
+  button, deleting needs a second confirmation, and a silent
+  uninstall never deletes company data. }
 function InitializeUninstall(): Boolean;
 var
   Answer: Integer;
 begin
   Result := True;
   DeleteDataOnUninstall := False;
-  Answer := MsgBox(
-    'Do you also want to delete the ShouTech company data of the current Windows user?' + #13#10 +
-    'This removes company databases, backups, and settings under %LOCALAPPDATA%\ShouTech\ERP.' + #13#10 +
-    'Choose No to keep the data (recommended).',
+  if UninstallSilent then
+  begin
+    Log('Silent uninstall: company data under ' +
+      '%LOCALAPPDATA%\ShouTech\ERP is kept.');
+    Exit;
+  end;
+  Answer := MsgBox(ExpandLines('UninstallKeepDataPrompt'),
     mbConfirmation, MB_YESNO or MB_DEFBUTTON2);
-  DeleteDataOnUninstall := (Answer = IDYES);
+  if Answer = IDYES then
+  begin
+    Answer := MsgBox(CustomMessage('UninstallDeleteConfirm'),
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2);
+    DeleteDataOnUninstall := (Answer = IDYES);
+  end;
+  if DeleteDataOnUninstall then
+    Log('Uninstall will delete the current user company data ' +
+      'after explicit double confirmation.')
+  else
+    Log('Uninstall keeps the current user company data.');
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   ResultCode: Integer;
+  Queried: Boolean;
   Removed: Boolean;
 begin
   if CurUninstallStep = usUninstall then
   begin
-    Removed := Exec(ExpandConstant('{sys}\\schtasks.exe'),
-      '/Delete /TN "ShouTech Device Identity" /F', '', SW_HIDE,
+    { Only remove the task when it exists, so a normal customer
+      uninstall (where it was never installed) shows no error. }
+    Queried := Exec(ExpandConstant('{sys}\\schtasks.exe'),
+      '/Query /TN "ShouTech Device Identity"', '', SW_HIDE,
       ewWaitUntilTerminated, ResultCode);
-    if (not Removed) or (ResultCode <> 0) then
-      MsgBox('The ShouTech device identity scheduled task could not be removed automatically. ' +
-        'Remove the task "ShouTech Device Identity" from Windows Task Scheduler.',
-        mbInformation, MB_OK);
+    if Queried and (ResultCode = 0) then
+    begin
+      Removed := Exec(ExpandConstant('{sys}\\schtasks.exe'),
+        '/Delete /TN "ShouTech Device Identity" /F', '', SW_HIDE,
+        ewWaitUntilTerminated, ResultCode);
+      if (not Removed) or (ResultCode <> 0) then
+        MsgBox(CustomMessage('UninstallTaskRemoveFailed'),
+          mbInformation, MB_OK);
+    end;
   end;
   if (CurUninstallStep = usPostUninstall) and DeleteDataOnUninstall then
     DelTree(ExpandConstant('{localappdata}\\ShouTech\\ERP'), True, True, True);

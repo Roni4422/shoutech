@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -167,6 +168,9 @@ public static class DbConv
 
     private static string ResolveMigrationDirectory(string provider)
     {
+        // Packed bundle (customer install): no loose folder exists.
+        if (ProtPack.Contains($"dba/mig/{provider}/sys.sql"))
+            return Path.Combine(AppContext.BaseDirectory, "dba", "mig", provider);
         foreach (var start in new[] { AppContext.BaseDirectory, Environment.CurrentDirectory })
         {
             var directory = new DirectoryInfo(start);
