@@ -19,8 +19,8 @@
          DashVw.ApplyClockSide sets the physical side on load and
          on every language change; the clock panel itself stays
          LTR (PreserveLtr) so digits never mirror. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                  FlowDirection="{DynamicResource AppFlowDirection}" Padding="18,16,18,12">
+    <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  FlowDirection="LeftToRight" Padding="18,16,18,12">
         <Grid>
         <StackPanel x:Name="DashboardColumn" MaxWidth="430" HorizontalAlignment="Left" VerticalAlignment="Top">
             <StackPanel x:Name="ClockPanel" Orientation="Horizontal"

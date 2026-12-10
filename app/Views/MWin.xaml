@@ -70,7 +70,20 @@
 
         <!-- MWin headings (ribbon tabs/groups) at 13; ribbon button
              labels inherit the 11pt shell base size. -->
+        <Style x:Key="MWinTabHeaderStyle" TargetType="{x:Type ribbon:RibbonTabHeader}">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
+            <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
+            <Setter Property="FontSize" Value="{DynamicResource StartupShellFontSize}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
         <Style TargetType="{x:Type ribbon:RibbonTab}">
+            <Setter Property="HeaderStyle" Value="{StaticResource MWinTabHeaderStyle}"/>
             <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>

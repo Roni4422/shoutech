@@ -61,6 +61,7 @@ if root is not None:
           and "ApplyClockSide" in code
           and "HorizontalAlignment.Left : HorizontalAlignment.Right" in code
           and "SetPreserveLtr(ClockPanel, true)" in code
+          and "SetPreserveLtr(DashboardScroll, true)" in code
           and 'FlowDirection="LeftToRight"' in xaml
           and "ClockCaption" not in xaml and "ClockDate" not in xaml
           and "ClockCaption" not in code and "ClockDate" not in code
@@ -75,7 +76,9 @@ if root is not None:
     check("menu-bar tab spacing is small centrally and in MWin",
           mwin.count('<Setter Property="Padding" Value="3,2"/>') >= 1
           and ribbon_theme.count('<Setter Property="Padding" Value="3,2"/>') >= 1
-          and '<Setter Property="MinWidth" Value="0"/>' in mwin)
+          and '<Setter Property="MinWidth" Value="0"/>' in mwin
+          and 'RibbonTabHeader' in mwin and 'HeaderStyle' in mwin
+          and 'RibbonTabHeaderStyle' in ribbon_theme)
     check("main window edges clean: only engraved line below ribbon",
           'x:Name="RibbonEngravedLine"' in mwin
           and 'BorderThickness="0" Margin="0" Padding="0"' in mwin
