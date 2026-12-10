@@ -969,7 +969,6 @@ public abstract class BaseWin : Window
 
     private void ApplyRecordNavigationBar(StackPanel panel)
     {
-        var rtl = FlowDirection == FlowDirection.RightToLeft;
         panel.FlowDirection = FlowDirection;
         FlowAlign.Start(panel);
 
