@@ -410,14 +410,32 @@ internal static class SteiSvc
         string inputPath,
         string password,
         CancellationToken ct = default)
-        => ImportCoreAsync(inputPath, password, simulation: true, null, null, enforceImportGate: false, progress: null, replaceExisting: true, ct);
+        => ImportCoreAsync(inputPath, password, simulation: true, null, null, enforceImportGate: false, progress: null, replaceExisting: true, ct: ct);
+
+    /// <summary>
+    /// Creation-time restore drill for the package BkpServ has just
+    /// written to its temporary path. That file is deliberately named
+    /// *.stb.tmp so an interrupted creation never appears in the backup
+    /// table, so this internal entry point must not apply the external
+    /// import extension gate to it. Selected backup files and ordinary
+    /// imports still require .stb/.stei through ValidateForRestoreAsync
+    /// and ImportAsync.
+    /// </summary>
+    internal static Task<SteiResult> ValidateCreatedBackupAsync(
+        string temporaryPath,
+        string password,
+        CancellationToken ct = default)
+        => ImportCoreAsync(
+            temporaryPath, password, simulation: true, null, null,
+            enforceImportGate: false, progress: null, replaceExisting: true,
+            allowTemporaryExtension: true, ct: ct);
 
     internal static Task<SteiResult> ImportForRestoreAsync(
         string inputPath,
         string password,
         IProgress<(long done, long total)>? progress = null,
         CancellationToken ct = default)
-        => ImportCoreAsync(inputPath, password, simulation: false, null, null, enforceImportGate: false, progress, replaceExisting: true, ct);
+        => ImportCoreAsync(inputPath, password, simulation: false, null, null, enforceImportGate: false, progress, replaceExisting: true, ct: ct);
 
     internal static void ValidateRestoreTarget(
         SteiManifest manifest,
@@ -458,6 +476,7 @@ internal static class SteiSvc
         bool enforceImportGate,
         IProgress<(long done, long total)>? progress = null,
         bool replaceExisting = false,
+        bool allowTemporaryExtension = false,
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(password))
@@ -468,7 +487,7 @@ internal static class SteiSvc
         if (!simulation && enforceImportGate)
             DataExchangeGuard.RequireImportPermission(
                 expectedDatasetKey == null ? "STEI full package" : $"STEI dataset package '{expectedDatasetKey}'");
-        var container = await ReadContainerAsync(inputPath, ct);
+        var container = await ReadContainerAsync(inputPath, ct, allowTemporaryExtension);
         var manifest = container.Manifest;
         ValidateManifest(manifest);
         if (replaceExisting)
@@ -551,7 +570,12 @@ internal static class SteiSvc
                     }
                     try
                     {
-                        ValidateImportedInvoiceTotal(pair.Key, row);
+                        // A backup/restore mirror must preserve the
+                        // company's existing history, including a legacy
+                        // invoice created before the positive-total entry
+                        // rule. Ordinary imports still enforce that rule.
+                        if (!replaceExisting)
+                            ValidateImportedInvoiceTotal(pair.Key, row);
                     }
                     catch (Exception ex)
                     {
@@ -682,7 +706,8 @@ internal static class SteiSvc
                         {
                             var valid = row.Keys.All(k => columns.Contains(k, StringComparer.OrdinalIgnoreCase));
                             if (!valid) throw new InvalidDataException($"Column mismatch in {tableName}.");
-                            ValidateImportedInvoiceTotal(tableName, row);
+                            if (!replaceExisting)
+                                ValidateImportedInvoiceTotal(tableName, row);
                             RemapCompanyId(row, manifest.SourceCompanyId, AppState.CurrentUser?.CompanyId);
                             var affected = await InsertIgnoreAsync(db, tx, provider, tableName, row, columns, ct);
                             if (affected > 0) insertedRows++; else skippedDuplicates++;
@@ -1028,11 +1053,15 @@ internal static class SteiSvc
         await WriteTextAsync(zip, "format.txt", Magic, ct);
     }
 
-    private static async Task<(SteiManifest Manifest, byte[] Cipher, byte[] Tag, byte[] PublicKey)> ReadContainerAsync(string path, CancellationToken ct)
+    private static async Task<(SteiManifest Manifest, byte[] Cipher, byte[] Tag, byte[] PublicKey)> ReadContainerAsync(
+        string path, CancellationToken ct, bool allowTemporaryExtension = false)
 	{
 		var ext = Path.GetExtension(path);
-		if (!string.Equals(ext, ".stei", StringComparison.OrdinalIgnoreCase)
-        && !string.Equals(ext, ".stb", StringComparison.OrdinalIgnoreCase))
+        var isCreatedBackupTemporary = allowTemporaryExtension
+            && path.EndsWith(".stb.tmp", StringComparison.OrdinalIgnoreCase);
+		if (!isCreatedBackupTemporary
+            && !string.Equals(ext, ".stei", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(ext, ".stb", StringComparison.OrdinalIgnoreCase))
         throw new InvalidDataException(
             "Only .stei or .stb files are accepted by the ShouTech data exchange engine.");
 
@@ -1530,7 +1559,7 @@ internal static class SteiSvc
                 // package decrypts, verifies, and matches this company
                 // before it becomes the newest retained backup and
                 // rotation can prune an older known-good package.
-                var validation = await SteiSvc.ValidateForRestoreAsync(tmpPath, password, ct);
+                var validation = await SteiSvc.ValidateCreatedBackupAsync(tmpPath, password, ct);
                 if (!validation.Success)
                 {
                     _log.LogError("Backup", $"Created backup failed validation: {validation.Message}");
@@ -1800,9 +1829,13 @@ internal static class SteiSvc
                 if (!System.IO.Directory.Exists(dir))
                     return result;
 
-                foreach (var file in System.IO.Directory.GetFiles(dir, "*.stb"))
+                foreach (var fi in System.IO.Directory
+                             .EnumerateFiles(dir, "*.stb", System.IO.SearchOption.TopDirectoryOnly)
+                             .Select(file => new System.IO.FileInfo(file))
+                             .OrderByDescending(file => file.LastWriteTimeUtc)
+                             .ThenByDescending(file => file.CreationTimeUtc)
+                             .ThenByDescending(file => file.Name, StringComparer.Ordinal))
                 {
-                    var fi = new System.IO.FileInfo(file);
                     result.Add(new BkpFileInfo
                     {
                         FilePath = fi.FullName,
@@ -1857,7 +1890,10 @@ internal static class SteiSvc
             catch (Exception exL1145)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL1145, "Backup.GetBackupDirectory");
-                return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "backups");
+                // Never fall back to a second folder: creation, the
+                // backup table, and Open Folder must always name the
+                // same company directory.
+                throw;
             }
         }
 		

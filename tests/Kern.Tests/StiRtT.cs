@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -167,6 +168,81 @@ public class SteiRoundTripTests
             AppState.CurrentUser = previousUser;
             AppState.CurrentCompanyCode = previousCompany;
             try { Directory.Delete(root, recursive: true); } catch (Exception cleanupEx) { Console.WriteLine($"Temp cleanup failed: {cleanupEx.Message}"); }
+        }
+    }
+
+    [Fact]
+    public async Task CreateBackup_LegacyZeroTotalInvoice_AppearsInBackupList()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "backup-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var dbPath = Path.Combine(root, "company.db");
+        var companyCode = "BKP" + Guid.NewGuid().ToString("N")[..8];
+        var backupDirectory = AppPaths.CompanyBackup(companyCode);
+
+        var previousUser = AppState.CurrentUser;
+        var previousCompany = AppState.CurrentCompanyCode;
+        var previousName = AppState.CurrentCompanyName;
+        var previousNameEn = AppState.CurrentCompanyNameEn;
+        var settings = AppCfgSvc.Current;
+        var previousProvider = settings.Database?.DefaultProvider;
+        var hadConnection = settings.ConnectionStrings.TryGetValue("Default", out var previousConnection);
+        try
+        {
+            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+            SeedSource(dbPath);
+            using (var db = Open(dbPath))
+            {
+                // History that predates the positive-total entry rule.
+                // It must not make the company's own backup impossible.
+                Exec(db, "UPDATE sales_documents SET doc_kind='SAL', grand_total=0 WHERE doc_id=1");
+            }
+
+            AppState.CurrentUser = new UserInfo
+            {
+                Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1"
+            };
+            AppState.SetCompany(companyCode, "Backup Test", "Backup Test");
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            PointAppAt(dbPath);
+
+            var backup = new BkpServ(AppHost.Logging, null!, null!, AppHost.Permissions);
+            var createdPath = await backup.CreateBackupAsync(companyCode, "regression");
+
+            Assert.EndsWith(".stb", createdPath, StringComparison.OrdinalIgnoreCase);
+            Assert.True(File.Exists(createdPath));
+            var listed = backup.ListBackups(companyCode);
+            Assert.Single(listed);
+            Assert.Equal(createdPath, listed[0].FilePath);
+            Assert.True(await backup.ValidateBackupAsync(createdPath));
+
+            // The same legacy row is still rejected by an ordinary
+            // import; only the backup/restore mirror preserves it.
+            var packagePath = Path.Combine(root, "ordinary-import.stei");
+            var export = await SteiSvc.ExportAsync(packagePath, "password123");
+            Assert.True(export.Success, export.Message);
+            var simulation = await SteiSvc.ImportAsync(
+                packagePath, "password123", simulation: true);
+            Assert.False(simulation.Success);
+            Assert.Contains(simulation.Errors, error =>
+                error.Contains("greater than zero", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+            AppState.CurrentUser = previousUser;
+            AppState.SetCompany(previousCompany, previousName, previousNameEn);
+            if (settings.Database is not null)
+                settings.Database.DefaultProvider = previousProvider ?? "SQLite";
+            if (hadConnection && previousConnection is not null)
+                settings.ConnectionStrings["Default"] = previousConnection;
+            else
+                settings.ConnectionStrings.Remove("Default");
+            SqliteConnection.ClearAllPools();
+            try { Directory.Delete(backupDirectory, recursive: true); }
+            catch (Exception cleanupEx) { Console.WriteLine($"Backup cleanup failed: {cleanupEx.Message}"); }
+            try { Directory.Delete(root, recursive: true); }
+            catch (Exception cleanupEx) { Console.WriteLine($"Temp cleanup failed: {cleanupEx.Message}"); }
         }
     }
 
