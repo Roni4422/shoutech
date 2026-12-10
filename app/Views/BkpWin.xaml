@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Backup"
         Width="840" Height="520"
-        MinWidth="760" MinHeight="360"
+        MinWidth="660" MinHeight="360"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
@@ -75,7 +75,7 @@
                       CanUserAddRows="False"
                       CanUserDeleteRows="False">
                 <DataGrid.Columns>
-                    <DataGridTextColumn x:Name="colName" Header="Backup name" Width="420"
+                    <DataGridTextColumn x:Name="colName" Header="Backup name" Width="*" MinWidth="180"
                                         Binding="{Binding FileName}"/>
                     <DataGridTextColumn x:Name="colDate" Header="Created" Width="160"
                                         Binding="{Binding LocalDateText}"/>
@@ -86,52 +86,40 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <!-- Footer: the window's one command bar (bottom-buttons rule). -->
-            <Grid Grid.Row="3" Margin="0,12,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="8"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="8"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="8"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="8"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="8"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- Footer: the window's one command bar (bottom-buttons rule).
+                 Buttons wrap so the bar fits the 660px minimum width. -->
+            <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock x:Name="txtStatus" VerticalAlignment="Center" Opacity="0.78"/>
                     <ProgressBar x:Name="progress" Width="160" Height="7"
                                  Margin="12,0,0,0" Visibility="Collapsed" IsIndeterminate="True"/>
                 </StackPanel>
-                <Button x:Name="btnCreate" Grid.Column="1"
-                        Content="Create backup now"
-                        MinWidth="{StaticResource PrimaryButtonMinWidth}"
-                        Click="Create_Click"
-                        Style="{DynamicResource PrimaryButtonStyle}"/>
-                <Button x:Name="btnOpenFolder" Grid.Column="3" Content="Open folder"
-                        MinWidth="{StaticResource ButtonMinWidth}"
-                        Click="OpenFolder_Click"
-                        Style="{DynamicResource SecondaryButtonStyle}"/>
-                <Button x:Name="btnRefresh" Grid.Column="5" Content="Refresh"
-                        MinWidth="{StaticResource ButtonMinWidth}"
-                        Click="Refresh_Click"
-                        Style="{DynamicResource SecondaryButtonStyle}"/>
-                <Button x:Name="btnRestore" Grid.Column="7" Content="Restore selected"
-                        MinWidth="{StaticResource PrimaryButtonMinWidth}" Click="Restore_Click"
-                        Style="{DynamicResource PrimaryButtonStyle}"/>
-                <Button x:Name="btnDrill" Grid.Column="9" Content="Test restore"
-                        MinWidth="{StaticResource ButtonMinWidth}"
-                        Click="Drill_Click"
-                        Style="{DynamicResource SecondaryButtonStyle}"/>
-                <Button x:Name="btnClose" Grid.Column="11" Content="Close"
-                        MinWidth="{StaticResource ButtonMinWidth}" IsCancel="True"
-                        Click="Close_Click"
-                        Style="{DynamicResource SecondaryButtonStyle}"/>
-            </Grid>
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><WrapPanel Grid.Column="1">
+                    <Button x:Name="btnCreate" Content="Create backup now" Margin="0,0,8,4"
+                            MinWidth="{StaticResource PrimaryButtonMinWidth}"
+                            Click="Create_Click"
+                            Style="{DynamicResource PrimaryButtonStyle}"/>
+                    <Button x:Name="btnOpenFolder" Content="Open folder" Margin="0,0,8,4"
+                            MinWidth="{StaticResource ButtonMinWidth}"
+                            Click="OpenFolder_Click"
+                            Style="{DynamicResource SecondaryButtonStyle}"/>
+                    <Button x:Name="btnRefresh" Content="Refresh" Margin="0,0,8,4"
+                            MinWidth="{StaticResource ButtonMinWidth}"
+                            Click="Refresh_Click"
+                            Style="{DynamicResource SecondaryButtonStyle}"/>
+                    <Button x:Name="btnRestore" Content="Restore selected" Margin="0,0,8,4"
+                            MinWidth="{StaticResource PrimaryButtonMinWidth}" Click="Restore_Click"
+                            Style="{DynamicResource PrimaryButtonStyle}"/>
+                    <Button x:Name="btnDrill" Content="Test restore" Margin="0,0,8,4"
+                            MinWidth="{StaticResource ButtonMinWidth}"
+                            Click="Drill_Click"
+                            Style="{DynamicResource SecondaryButtonStyle}"/>
+                    <Button x:Name="btnClose" Content="Close" Margin="0,0,0,4"
+                            MinWidth="{StaticResource ButtonMinWidth}" IsCancel="True"
+                            Click="Close_Click"
+                            Style="{DynamicResource SecondaryButtonStyle}"/>
+                </WrapPanel></Grid>
+            </StackPanel>
         </Grid>
     </Border>
 </local:BaseWin>
