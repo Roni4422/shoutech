@@ -899,7 +899,25 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status != MfgOrderStatuses.InProcess)
                 throw StageError(order, "finish production");
-            var remainingPlanned = order.Qty - order.ProducedQty;
+            // Job-card scrap (friend review): units scrapped on
+            // completed cards can never be finished as good output.
+            // Normal-scrap treatment: their cost stays in the WIP pool
+            // and is absorbed by the good units (the completing
+            // receipt below takes the whole pool), instead of the old
+            // behaviour where scrap was quantity-only and Finish could
+            // still receive the full planned quantity.
+            var jobScrapQty = 0m;
+            if (PartyLedger.TableExists(connection, transaction, _provider, "mfg_job_cards"))
+            {
+                await using var scrapCmd = CreateCommand(connection, transaction,
+                    $"SELECT COALESCE(SUM(scrap_qty), 0) FROM mfg_job_cards WHERE company_id = @company AND order_id = @order AND status = 'Completed' AND {NotDeleted}");
+                Add(scrapCmd, "@company", companyId.Trim());
+                Add(scrapCmd, "@order", FormatGuid(order.Id));
+                jobScrapQty = Convert.ToDecimal(
+                    await scrapCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+            }
+            var remainingPlanned = order.Qty - order.ProducedQty - jobScrapQty;
             if (finishedQty > remainingPlanned)
                 throw new AppError(ErrorCodes.MfgFinishExceedsPlanned,
                     $"Receiving {finishedQty} of '{order.ItemCode.Trim()}' exceeds the remaining planned quantity {remainingPlanned}.",
@@ -953,7 +971,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             // absorb is not overstated by the returned value.
             var returnedTotal = await SumEventAmountsAsync(connection, transaction, order.Id, "Return", cancellationToken).ConfigureAwait(false);
             var absorbedBefore = decimal.Round(order.AccumulatedCost - issuedTotal + returnedTotal - operationTotal, 2);
-            var completesOrder = order.ProducedQty + finishedQty == order.Qty;
+            var completesOrder = order.ProducedQty + finishedQty + jobScrapQty >= order.Qty;
             var overheadShare = absorbable <= 0 ? 0m
                 : completesOrder ? decimal.Round(absorbable - absorbedBefore, 2)
                 : decimal.Round(absorbable * finishedQty / order.Qty, 2);
@@ -1126,7 +1144,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             order.UnitCost = order.ProducedQty > 0
                 ? decimal.Round(order.TotalCost / order.ProducedQty, 4, MidpointRounding.AwayFromZero)
                 : 0m;
-            order.Status = order.ProducedQty >= order.Qty ? MfgOrderStatuses.Completed : MfgOrderStatuses.InProcess;
+            order.Status = order.ProducedQty + jobScrapQty >= order.Qty ? MfgOrderStatuses.Completed : MfgOrderStatuses.InProcess;
             await UpdateOrderStageAsync(connection, transaction, companyId, order, order.Status, userId, cancellationToken).ConfigureAwait(false);
             await InsertEventAsync(connection, transaction, companyId, order, "Finish", order.DocDate, finishedQty, fgPool, journalDocNo, finishDocNo, userId, cancellationToken, seq).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
