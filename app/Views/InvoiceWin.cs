@@ -3254,7 +3254,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         var locked = doc.Status is InvDocStatus.Posted or InvDocStatus.Posting or InvDocStatus.Cancelled;
         _btnSave.IsEnabled = !locked;
-        _btnReverse.IsEnabled = locked && doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.PosSale;
+        _btnReverse.IsEnabled = doc.Status == InvDocStatus.Posted && doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.PosSale;
         if (_btnReverse.IsEnabled)
         {
             try { _btnReverse.IsEnabled = !InvRepo.HasCompletedReversal(doc.DocId, doc.Kind); }
@@ -3927,11 +3927,21 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             var reason = Tf("Invoice.ReverseReason", "User requested reversal from invoice window");
-            InvRepo.ReversePostedInvoice(
+            var reversalId = InvRepo.ReversePostedInvoice(
                 _doc.DocId,
                 _doc.Kind,
                 reason,
                 AppState.CurrentUser?.Username ?? Environment.UserName);
+            // The reversal document earns its own commission effects
+            // (negative adjustment for a generated sales return,
+            // positive entries for the re-invoice reversing one),
+            // fail-soft exactly like a normal post.
+            GenerateCommissionsFailSoft(reversalId, _doc.Kind switch
+            {
+                InvDocKind.SalesInvoice or InvDocKind.PosSale => InvDocKind.SalesReturn,
+                InvDocKind.SalesReturn => InvDocKind.SalesInvoice,
+                _ => _doc.Kind
+            });
             ShowInfo("Invoice.Reversed");
             _btnReverse.IsEnabled = false;
         }

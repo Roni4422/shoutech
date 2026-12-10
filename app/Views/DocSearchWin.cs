@@ -458,9 +458,10 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             row.StatusText != CommercialDocumentStatus.Posted)
             return;
         var isPurchaseReturn = row.Side == CommercialDocSide.Purchase && row.DocKind == "PRT";
+        var isSalesReturn = row.Side == CommercialDocSide.Sales && row.DocKind == "SRT";
         var isSalesInvoice = row.Side == CommercialDocSide.Sales &&
             row.DocKind == CommercialDocKinds.SalesInvoice && AppHost.Orders is not null;
-        if (!isPurchaseReturn && !isSalesInvoice)
+        if (!isPurchaseReturn && !isSalesReturn && !isSalesInvoice)
             return;
 
         var input = PromptDialog.Show(this, T("DocSearch.ReverseTitle"),
@@ -477,6 +478,27 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                     return;
                 InvRepo.ReversePostedInvoice(
                     row.DocId, InvDocKind.PurchaseReturn, input[0], CurrentUserId);
+            }
+            else if (row.Side == CommercialDocSide.Sales && row.DocKind == "SRT")
+            {
+                if (!AppHost.Permissions.Require(PermCat.Sales.ReturnPost,
+                        "SALES", row.DocKind, row.DocId, row.DocNo))
+                    return;
+                var reversalId = InvRepo.ReversePostedInvoice(
+                    row.DocId, InvDocKind.SalesReturn, input[0], CurrentUserId);
+                // Re-invoice commission entries, fail-soft (InvoiceWin
+                // pattern): a commission failure never breaks reversal.
+                try
+                {
+                    if (AppHost.Commissions is not null)
+                        await AppHost.Commissions.GenerateForInvoiceAsync(
+                            CurrentCompanyCode, reversalId, CurrentUserId);
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                        "DocSearchWin.Reverse.GenerateCommissions");
+                }
             }
             else if (row.Side == CommercialDocSide.Sales &&
                      row.DocKind == CommercialDocKinds.SalesInvoice && AppHost.Orders is not null)
