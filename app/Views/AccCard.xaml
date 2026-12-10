@@ -82,15 +82,15 @@
                  First/Previous/Next/Last order mirrors under RTL like the
                  rest of the window. The serial box inside is centered
                  numeric text and needs no direction pin. -->
-            <StackPanel Grid.Row="1" Orientation="Horizontal"
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal"
                         VerticalAlignment="Center" Margin="0,5,0,0"
                         Tag="RecordNavigationBar">
                 <StackPanel.Style>
                     <Style TargetType="{x:Type StackPanel}">
-                        <Setter Property="Grid.Column" Value="0"/>
+                        <Setter Property="HorizontalAlignment" Value="Right"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="RightToLeft">
-                                <Setter Property="Grid.Column" Value="2"/>
+                                <Setter Property="HorizontalAlignment" Value="Left"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
