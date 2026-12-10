@@ -2926,6 +2926,7 @@ public static class InvRepo
               AND header.original_doc_kind = $originalKind
               AND header.status = 'Posted'
               AND {notDeleted}
+              {NotReversedSalesReturn(connection, null, "header")}
             GROUP BY line.line_no
             """;
         Add(command, "$company", Company);
@@ -3231,9 +3232,16 @@ public static class InvRepo
         var reversalKind = originalKind switch
         {
             InvDocKind.SalesInvoice or InvDocKind.PosSale => InvDocKind.SalesReturn,
+            // A posted sales return reverses into a re-invoice: stock
+            // issues back out and the GL/party-ledger credit nets
+            // against the return (docs/REVERSAL_MATRIX.md). Guarded
+            // cases (POS/DLV/no-invoice source, damaged/quarantine,
+            // batch/serial) are refused in
+            // ValidateSalesReturnReversal before any reservation.
+            InvDocKind.SalesReturn => InvDocKind.SalesInvoice,
             InvDocKind.PurchaseInvoice => InvDocKind.PurchaseReturn,
             InvDocKind.PurchaseReturn => InvDocKind.PurchaseInvoice,
-            _ => throw new InvalidOperationException("Only posted sales and purchase invoices or purchase returns can be reversed through this workflow.")
+            _ => throw new InvalidOperationException("Only posted sales and purchase invoices or returns can be reversed through this workflow.")
         };
 
         DocSchema.Ensure();
@@ -3246,6 +3254,11 @@ public static class InvRepo
         if (original.Lines.Count == 0) throw new InvalidOperationException("The invoice has no lines to reverse.");
         if (HasCompletedReversal(originalDocId, originalKind))
             throw new InvalidOperationException("This invoice has already been reversed.");
+        // SRT guards run BEFORE the reservation below: a refused
+        // reversal must not leave a Failed reservation that locks the
+        // document against a later, corrected attempt.
+        if (originalKind == InvDocKind.SalesReturn)
+            ValidateSalesReturnReversal(original);
 
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No database connection.");
@@ -3345,9 +3358,13 @@ public static class InvRepo
                 OriginalDocNo = original.DocNo,
                 // W6: a generated reversal is a system return; its
                 // mandatory reversal reason (above) is the reason of
-                // record, and the master reason is stamped OTHER.
-                ReturnReasonCode = "OTHER",
-                ReturnSourceKind = "INV",
+                // record, and the master reason is stamped OTHER. The
+                // re-invoice reversing a sales return is not a return
+                // and carries no return fields.
+                ReturnReasonCode = reversalKind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn
+                    ? "OTHER" : string.Empty,
+                ReturnSourceKind = reversalKind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn
+                    ? "INV" : string.Empty,
                 Notes = $"Automatic reversal of {original.DocNo} (ID {original.DocId}). Reason: {reason}",
                 Lines = original.Lines.Select(line => new InvLine
                 {
@@ -3434,6 +3451,23 @@ public static class InvRepo
                     throw new InvalidOperationException("The posted purchase return could not be moved to its reversed state.");
             }
 
+            // A sales-return reversal transfers the credit note's
+            // allocations to the re-invoice and reopens their targets,
+            // in this same finalize transaction as the Completed mark.
+            // The SRT itself stays Posted (the SAL/PUR convention:
+            // original + compensating document net in reports);
+            // document_reversals is its reversed marker.
+            if (originalKind == InvDocKind.SalesReturn)
+            {
+                TransferCreditNoteAllocations(connection, tx, original, reversal, userId);
+                DocEvents.Write(connection, tx,
+                    DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite",
+                    ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? company,
+                    "SALES", original.KindCode, original.DocId, original.DocNo,
+                    DocEventTypes.Reversed, userId,
+                    $"Reversed by re-invoice {reversal.DocNo} (ID {reversalDraftId}). Reason: {reason}");
+            }
+
             // Step 5 settlement symmetry (Step 4 owner flag 3): mirror
             // the original invoice's own posting-time settlement entries.
             UnsettleOriginalOnReversal(connection, tx, original, reversal, userId);
@@ -3472,6 +3506,357 @@ public static class InvRepo
             }
             throw new InvalidOperationException("Invoice reversal did not complete successfully. Verify the invoice and reversal history before retrying.", ex);
         }
+    }
+
+    private sealed record CreditNoteAllocation(
+        string Id, long TargetDocId, string? TargetDocNo, string TargetCompany,
+        decimal Amount, decimal Discount, decimal Fx, decimal? DocAmount,
+        string SourceKind, string? Note, string? TargetStatus, bool TargetDeleted);
+
+    /// <summary>Allocations whose SOURCE is the sales return's credit
+    /// note party-ledger entry (auto-allocation to the origin invoice
+    /// plus any later PayRecWin allocation), with their targets' state.</summary>
+    private static List<CreditNoteAllocation> LoadCreditNoteAllocations(
+        DbConnection connection, DbTransaction? tx, InvDoc original)
+    {
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        var result = new List<CreditNoteAllocation>();
+        if (!PartyLedger.TableExists(connection, tx, provider, "payment_allocations")
+            || !PartyLedger.TableExists(connection, tx, provider, "party_ledger"))
+            return result;
+        string Col(string name, string fallback) =>
+            PartyLedger.ColumnExists(connection, tx, provider, "payment_allocations", name)
+                ? $"a.{name}" : fallback;
+        var documentCompany = PartyLedger.ColumnExists(
+                connection, tx, provider, "payment_allocations", "document_company_id")
+            ? "COALESCE(a.document_company_id, a.company_id)" : "a.company_id";
+        var notDeleted = provider == "PostgreSQL" ? "d.is_deleted = FALSE" : "d.is_deleted = 0";
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = $"""
+            SELECT CAST(a.allocation_id AS TEXT), a.doc_id, a.doc_no, {documentCompany},
+                   a.amount, {Col("discount_amount", "0")}, {Col("fx_amount", "0")},
+                   {Col("doc_amount", "NULL")}, {Col("source_kind", "'PAYMENT'")}, a.note,
+                   d.status, CASE WHEN d.doc_id IS NULL THEN 1
+                                  WHEN {notDeleted} THEN 0 ELSE 1 END
+            FROM payment_allocations a
+            INNER JOIN party_ledger l ON l.ledger_id = a.payment_ledger_id
+            LEFT JOIN sales_documents d
+              ON d.doc_id = a.doc_id AND CAST(d.company_id AS TEXT) = {documentCompany}
+            WHERE a.company_id = $company AND a.doc_table = 'SALES'
+              AND l.company_id = $company AND l.doc_kind = 'SRT'
+              AND l.doc_id = $orig AND l.credit > 0
+            ORDER BY a.allocation_id;
+            """;
+        Add(cmd, "$company", Company);
+        Add(cmd, "$orig", original.DocId);
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            result.Add(new CreditNoteAllocation(
+                Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                reader.IsDBNull(2) ? null : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture),
+                Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? Company,
+                Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
+                Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture),
+                Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture),
+                reader.IsDBNull(7) ? null : Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture),
+                Convert.ToString(reader.GetValue(8), CultureInfo.InvariantCulture) ?? "PAYMENT",
+                reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture),
+                reader.IsDBNull(10) ? null : Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture),
+                Convert.ToInt32(reader.GetValue(11), CultureInfo.InvariantCulture) != 0));
+        }
+        return result;
+    }
+
+    private static void RequireTransferableCreditAllocations(
+        InvDoc original, IReadOnlyList<CreditNoteAllocation> allocations)
+    {
+        var refund = Math.Min(Math.Max(original.PaidAmount, 0m), original.PostingTotal);
+        var netCredit = original.PostingTotal - refund;
+        var total = allocations.Sum(a => a.Amount);
+        if (total > netCredit + 0.005m)
+            throw new InvalidOperationException(
+                $"Credit-note allocations ({total}) exceed the sales return's net credit ({netCredit}); reconcile the return's settlement before reversing it.");
+        foreach (var allocation in allocations)
+        {
+            if (allocation.Discount != 0m || allocation.Fx != 0m
+                || (allocation.DocAmount is decimal docAmount && docAmount != allocation.Amount)
+                || !string.Equals(allocation.SourceKind, "PAYMENT", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    "A credit-note allocation carries a settlement discount, FX difference or non-payment source and cannot be transferred by sales-return reversal; unallocate it first.");
+            if (allocation.TargetDeleted
+                || !string.Equals(allocation.TargetStatus, "Posted", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    $"Credit-note allocation target '{allocation.TargetDocNo}' is not a posted document; reconcile it before reversing the sales return.");
+        }
+    }
+
+    /// <summary>
+    /// Guards for reversing a posted sales return into a re-invoice
+    /// (docs/REVERSAL_MATRIX.md). Runs before the reversal reservation
+    /// so a refusal never locks the document. Only an invoice-sourced,
+    /// good-condition, untracked-material return whose credit-note
+    /// allocations are plain same-currency rows can be mirrored
+    /// exactly by a re-invoice; every other shape is refused with the
+    /// reason instead of being approximated.
+    /// </summary>
+    private static void ValidateSalesReturnReversal(InvDoc original)
+    {
+        if (original.NoInvoice
+            || string.Equals(original.ReturnSourceKind, "NONE", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                "A no-invoice sales return cannot be reversed into an invoice; there is no origin sale to restore.");
+        if (string.Equals(original.ReturnSourceKind, "DLV", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                "A delivery-sourced sales return cannot be reversed into an invoice; nothing was billed. Reverse the delivery note instead.");
+        if (original.OriginalDocKind == InvDocKind.PosSale)
+            throw new InvalidOperationException(
+                "A POS sales return cannot be reversed from the invoice window; its tenders and session settlement must be corrected inside POS.");
+        if (original.OriginalDocKind != InvDocKind.SalesInvoice || original.OriginalDocId is not > 0)
+            throw new InvalidOperationException(
+                "Only a sales return against a posted sales invoice can be reversed through this workflow.");
+        foreach (var line in original.Lines)
+        {
+            if (!string.IsNullOrWhiteSpace(line.ReturnCondition)
+                && !string.Equals(line.ReturnCondition, "Good", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    $"Sales return line {line.LineNo} was received as '{line.ReturnCondition}', not into sellable stock, and cannot be reversed by re-issuing it.");
+        }
+
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("No database connection.");
+        using var connection = Open(cs);
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        // A return generated by reversing an invoice unsettled that
+        // invoice (paid_amount zeroed, allocations released) without
+        // allocating its credit note to it; re-invoicing it here
+        // would leave the origin invoice and the re-invoice both
+        // open for the same sale. Issue a fresh invoice instead.
+        if (PartyLedger.TableExists(connection, null, provider, "document_reversals"))
+        {
+            using var generated = connection.CreateCommand();
+            generated.CommandText = """
+                SELECT COUNT(*) FROM document_reversals
+                WHERE company_id = $company AND reversal_doc_kind = 'SalesReturn'
+                  AND reversal_doc_id = $id AND status = 'Completed';
+                """;
+            Add(generated, "$company", Company);
+            Add(generated, "$id", original.DocId);
+            if (Convert.ToInt64(generated.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0)
+                throw new InvalidOperationException(
+                    "This sales return was generated by reversing its invoice and cannot itself be reversed; issue a new sales invoice instead.");
+        }
+        var notDeleted = provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        foreach (var line in original.Lines)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"""
+                SELECT code FROM materials
+                WHERE company_id = $company AND {notDeleted}
+                  AND is_stocked = {(provider == "PostgreSQL" ? "TRUE" : "1")}
+                  AND is_service = {(provider == "PostgreSQL" ? "FALSE" : "0")}
+                  AND (has_batch = {(provider == "PostgreSQL" ? "TRUE" : "1")}
+                       OR has_lot = {(provider == "PostgreSQL" ? "TRUE" : "1")}
+                       OR has_serial = {(provider == "PostgreSQL" ? "TRUE" : "1")})
+                  AND (($id IS NOT NULL AND material_id = $id) OR code = $code)
+                LIMIT 1;
+                """;
+            Add(cmd, "$company", Company);
+            Add(cmd, "$id", line.MaterialId is > 0 ? (object)line.MaterialId.Value : DBNull.Value);
+            Add(cmd, "$code", line.MaterialCode ?? string.Empty);
+            if (cmd.ExecuteScalar() is string tracked)
+                throw new InvalidOperationException(
+                    $"Material '{tracked}' is batch/lot/serial tracked; reversing its sales return needs batch/serial capture, which this workflow does not offer.");
+        }
+        var allocations = LoadCreditNoteAllocations(connection, null, original);
+        RequireTransferableCreditAllocations(original, allocations);
+        var refund = Math.Min(Math.Max(original.PaidAmount, 0m), original.PostingTotal);
+        if (original.PostingTotal - refund - allocations.Sum(a => a.Amount) > 0.005m)
+        {
+            // The remainder must be allocatable to the re-invoice in
+            // the finalize transaction; refuse now if its source
+            // credit entry does not exist.
+            if (original.PartyId is not long partyId)
+                throw new InvalidOperationException(
+                    "The sales return has no customer for its unallocated credit remainder.");
+            using var find = connection.CreateCommand();
+            find.CommandText = """
+                SELECT COUNT(*) FROM party_ledger
+                WHERE company_id = $company AND party_kind = 'C' AND party_id = $party
+                  AND doc_kind = 'SRT' AND doc_id = $orig AND credit > 0;
+                """;
+            Add(find, "$company", Company);
+            Add(find, "$party", partyId);
+            Add(find, "$orig", original.DocId);
+            if (Convert.ToInt64(find.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) == 0)
+                throw new InvalidOperationException(
+                    "The credit note ledger entry could not be found for its unallocated remainder.");
+        }
+    }
+
+    /// <summary>
+    /// Transfers every credit-note allocation sourced from the reversed
+    /// sales return to the re-invoice, inside the finalize transaction:
+    /// each target invoice reopens by the allocated amount, the
+    /// credit note's still-unallocated remainder is allocated to the
+    /// re-invoice, and the re-invoice's paid_amount rises by the whole
+    /// net credit, so document open amounts return to their pre-return
+    /// position. The allocation rows keep the credit note as their
+    /// source (its ledger credit is thereby consumed exactly once) and
+    /// are annotated with the transfer.
+    /// </summary>
+    private static void TransferCreditNoteAllocations(
+        DbConnection connection, DbTransaction tx, InvDoc original, InvDoc reversal, string userId)
+    {
+        var allocations = LoadCreditNoteAllocations(connection, tx, original);
+        RequireTransferableCreditAllocations(original, allocations);
+        var refund = Math.Min(Math.Max(original.PaidAmount, 0m), original.PostingTotal);
+        var remainder = original.PostingTotal - refund - allocations.Sum(a => a.Amount);
+        if (allocations.Count == 0 && remainder <= 0.005m)
+            return;
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        var notDeleted = provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var hasDocumentCompany = PartyLedger.ColumnExists(
+            connection, tx, provider, "payment_allocations", "document_company_id");
+
+        string reversalCompany;
+        using (var header = connection.CreateCommand())
+        {
+            header.Transaction = tx;
+            header.CommandText = "SELECT CAST(company_id AS TEXT) FROM sales_documents WHERE doc_id = $id;";
+            Add(header, "$id", reversal.DocId);
+            reversalCompany = Convert.ToString(header.ExecuteScalar(), CultureInfo.InvariantCulture)
+                ?? Company;
+        }
+
+        foreach (var allocation in allocations)
+        {
+            using (var reopen = connection.CreateCommand())
+            {
+                reopen.Transaction = tx;
+                reopen.CommandText = $"""
+                    UPDATE sales_documents
+                    SET paid_amount = paid_amount - $amount
+                    WHERE doc_id = $id AND CAST(company_id AS TEXT) = $documentCompany
+                      AND status = 'Posted' AND {notDeleted}
+                      AND paid_amount + 0.005 >= CAST($amount AS NUMERIC);
+                    """;
+                Add(reopen, "$amount", allocation.Amount);
+                Add(reopen, "$id", allocation.TargetDocId);
+                Add(reopen, "$documentCompany", allocation.TargetCompany);
+                if (reopen.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException(
+                        $"Credit-note allocation target '{allocation.TargetDocNo}' changed while the sales return was being reversed.");
+            }
+            using var move = connection.CreateCommand();
+            move.Transaction = tx;
+            move.CommandText = hasDocumentCompany
+                ? """
+                  UPDATE payment_allocations
+                  SET doc_id = $reversalId, doc_no = $reversalNo,
+                      document_company_id = $documentCompany, note = $note
+                  WHERE allocation_id = $id AND company_id = $company;
+                  """
+                : """
+                  UPDATE payment_allocations
+                  SET doc_id = $reversalId, doc_no = $reversalNo, note = $note
+                  WHERE allocation_id = $id AND company_id = $company;
+                  """;
+            Add(move, "$reversalId", reversal.DocId);
+            Add(move, "$reversalNo", reversal.DocNo);
+            if (hasDocumentCompany)
+                Add(move, "$documentCompany", reversalCompany);
+            var note = string.IsNullOrWhiteSpace(allocation.Note)
+                ? $"Credit note {original.DocNo} allocation transferred to re-invoice {reversal.DocNo} by sales-return reversal"
+                : $"{allocation.Note} [transferred to re-invoice {reversal.DocNo} by sales-return reversal]";
+            Add(move, "$note", note.Length > 500 ? note[..500] : note);
+            Add(move, "$id", provider == "PostgreSQL"
+                ? Guid.Parse(allocation.Id) : allocation.Id);
+            Add(move, "$company", Company);
+            if (move.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException(
+                    "A credit-note allocation changed while the sales return was being reversed.");
+        }
+
+        if (remainder > 0.005m)
+        {
+            // The unallocated part of the credit was money owed back
+            // to the customer; against the re-invoice it is exactly
+            // the settlement that keeps aggregate open amount at its
+            // pre-return figure.
+            if (original.PartyId is not long partyId)
+                throw new InvalidOperationException(
+                    "The sales return has no customer for its unallocated credit remainder.");
+            long creditLedgerId;
+            using (var find = connection.CreateCommand())
+            {
+                find.Transaction = tx;
+                find.CommandText = """
+                    SELECT ledger_id FROM party_ledger
+                    WHERE company_id = $company AND party_kind = 'C' AND party_id = $party
+                      AND doc_kind = 'SRT' AND doc_id = $orig AND credit > 0
+                    ORDER BY ledger_id LIMIT 1;
+                    """;
+                Add(find, "$company", Company);
+                Add(find, "$party", partyId);
+                Add(find, "$orig", original.DocId);
+                var value = find.ExecuteScalar();
+                if (value is null or DBNull)
+                    throw new InvalidOperationException(
+                        "The credit note ledger entry could not be found for its unallocated remainder.");
+                creditLedgerId = Convert.ToInt64(value, CultureInfo.InvariantCulture);
+            }
+            using var insert = connection.CreateCommand();
+            insert.Transaction = tx;
+            insert.CommandText = hasDocumentCompany
+                ? """
+                  INSERT INTO payment_allocations
+                      (allocation_id, company_id, document_company_id, party_kind, party_id,
+                       payment_ledger_id, doc_table, doc_id, doc_no, amount, allocated_by, note)
+                  VALUES
+                      ($id, $company, $documentCompany, 'C', $party,
+                       $payment, 'SALES', $doc, $docNo, $amount, $user, $note);
+                  """
+                : """
+                  INSERT INTO payment_allocations
+                      (allocation_id, company_id, party_kind, party_id,
+                       payment_ledger_id, doc_table, doc_id, doc_no, amount, allocated_by, note)
+                  VALUES
+                      ($id, $company, 'C', $party,
+                       $payment, 'SALES', $doc, $docNo, $amount, $user, $note);
+                  """;
+            var allocationId = Guid.NewGuid();
+            Add(insert, "$id", provider == "PostgreSQL" ? allocationId : allocationId.ToString("D"));
+            Add(insert, "$company", Company);
+            if (hasDocumentCompany)
+                Add(insert, "$documentCompany", reversalCompany);
+            Add(insert, "$party", partyId);
+            Add(insert, "$payment", creditLedgerId);
+            Add(insert, "$doc", reversal.DocId);
+            Add(insert, "$docNo", reversal.DocNo);
+            Add(insert, "$amount", remainder);
+            Add(insert, "$user", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
+            Add(insert, "$note",
+                $"Unallocated credit note {original.DocNo} remainder allocated to re-invoice {reversal.DocNo} by sales-return reversal");
+            insert.ExecuteNonQuery();
+        }
+
+        using var settle = connection.CreateCommand();
+        settle.Transaction = tx;
+        settle.CommandText = $"""
+            UPDATE sales_documents
+            SET paid_amount = paid_amount + $amount
+            WHERE doc_id = $id AND CAST(company_id AS TEXT) = $documentCompany
+              AND status = 'Posted' AND {notDeleted};
+            """;
+        Add(settle, "$amount", allocations.Sum(a => a.Amount) + Math.Max(remainder, 0m));
+        Add(settle, "$id", reversal.DocId);
+        Add(settle, "$documentCompany", reversalCompany);
+        if (settle.ExecuteNonQuery() != 1)
+            throw new InvalidOperationException(
+                "The re-invoice could not be settled by the transferred credit-note allocations.");
     }
 
     /// <summary>
@@ -3668,6 +4053,12 @@ public static class InvRepo
             }
         }
 
+        // A sales return's paid_amount is the cash refund handed back,
+        // not a settled amount: zeroing it would rewrite the return's
+        // own history (and its net-credit arithmetic). The re-invoice
+        // already mirrors the refund as its collected amount.
+        if (original.Kind == InvDocKind.SalesReturn)
+            return;
         using (var upd = connection.CreateCommand())
         {
             upd.Transaction = tx;
@@ -3684,6 +4075,27 @@ public static class InvRepo
             Add(upd, "$company", Company);
             upd.ExecuteNonQuery();
         }
+    }
+
+    /// <summary>SQL clause excluding sales returns that have themselves
+    /// been reversed (Completed document_reversals row): a reversed SRT
+    /// stays Posted for report netting, but it no longer consumes
+    /// returnable quantity or refundable paid amount. Callers must bind
+    /// $company and $guid. Empty when the reversal schema is absent.</summary>
+    private static string NotReversedSalesReturn(
+        DbConnection connection, DbTransaction? tx, string headerAlias)
+    {
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        if (!PartyLedger.TableExists(connection, tx, provider, "document_reversals"))
+            return string.Empty;
+        return $"""
+            AND NOT EXISTS (
+                SELECT 1 FROM document_reversals dr
+                WHERE dr.company_id IN ($company, $guid)
+                  AND dr.original_doc_kind = 'SalesReturn'
+                  AND dr.original_doc_id = {headerAlias}.doc_id
+                  AND dr.status = 'Completed')
+            """;
     }
 
     public static bool HasCompletedReversal(long originalDocId, InvDocKind originalKind)
@@ -5740,6 +6152,7 @@ public static class InvRepo
                   AND header.status = 'Posted'
                   AND {notDeleted.Replace("is_deleted", "header.is_deleted", StringComparison.Ordinal)}
                   AND header.doc_id <> $returnId
+                  {NotReversedSalesReturn(connection, transaction, "header")}
                 GROUP BY line.line_no
                 """;
             Add(returned, "$company", Company);
@@ -5816,6 +6229,7 @@ public static class InvRepo
                       AND doc_kind = 'SRT' AND original_doc_id = $originalId
                       AND status = 'Posted' AND {notDeleted}
                       AND doc_id <> $returnId
+                      {NotReversedSalesReturn(connection, transaction, "sales_documents")}
                     """;
                 Add(refunds, "$company", Company);
                 Add(refunds, "$guid", guidKey);

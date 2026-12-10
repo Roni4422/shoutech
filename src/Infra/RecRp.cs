@@ -85,6 +85,39 @@ public sealed class ReconciliationRepository : IReconciliationRepository
 
     private string NotDeleted => _provider == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
 
+    /// <summary>Predicate on party_ledger alias <c>l</c>: an SRT credit
+    /// note is an allocation source only while its sales return is
+    /// Posted, not deleted, and not itself reversed (a reversed SRT
+    /// stays Posted for report netting, so document_reversals is the
+    /// marker). Non-SRT rows pass untouched.</summary>
+    private string ActiveCreditNotePredicate(DbConnection connection, DbTransaction? transaction)
+    {
+        var notDeleted = _provider == "PostgreSQL" ? "d.is_deleted = false" : "d.is_deleted = 0";
+        var notReversed = PartyLedger.TableExists(connection, transaction, _provider, "document_reversals")
+            ? """
+              AND NOT EXISTS (
+                  SELECT 1 FROM document_reversals dr
+                  WHERE dr.company_id = l.company_id
+                    AND dr.original_doc_kind = 'SalesReturn'
+                    AND dr.original_doc_id = l.doc_id
+                    AND dr.status = 'Completed')
+              """
+            : string.Empty;
+        return $"""
+            AND (l.doc_kind <> 'SRT' OR (
+                EXISTS (
+                    SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id = l.doc_id AND d.doc_kind = 'SRT'
+                      AND d.status = 'Posted' AND {notDeleted}
+                      AND (CAST(d.company_id AS TEXT) = l.company_id
+                           OR EXISTS (
+                               SELECT 1 FROM companies c
+                               WHERE c.company_code = l.company_id
+                                 AND CAST(c.company_id AS TEXT) = CAST(d.company_id AS TEXT))))
+                {notReversed}))
+            """;
+    }
+
     public async Task<IReadOnlyList<OpenDocumentRow>> GetOpenDocumentsAsync(string companyId, string partyKind, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
@@ -178,6 +211,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         // G17: customer credit notes (SRT credit rows) are allocation
         // sources alongside receipts; supplier sources stay PAY/INS.
         var sourceKinds = partyKind == "C" ? "('RCV', 'INS', 'SRT')" : "('PAY', 'INS', 'ADV')";
+        var activeCreditNotePredicate = ActiveCreditNotePredicate(connection, null);
         // Supplier advances (migration 110) appear as their own allocatable
         // source: doc_kind 'ADV' rows, flagged with their PO. Their
         // consumed part counts ONLY advance allocations (source_kind
@@ -214,6 +248,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             WHERE l.company_id = @company AND l.party_kind = @kind AND {sidePredicate}
               AND l.doc_kind IN {sourceKinds}
               {activeJournalPredicate}
+              {activeCreditNotePredicate}
             ORDER BY l.entry_date, l.ledger_id
             """);
         Add(command, "@company", companyId.Trim());
@@ -411,6 +446,21 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 paymentAmount -= refunded;
                 if (paymentAmount <= 0)
                     throw new InvalidOperationException("The credit note has no remaining credit (it was fully refunded in cash).");
+                // A sales return that was itself reversed (or binned /
+                // unposted) keeps its append-only ledger credit, but
+                // that credit no longer exists economically: direct
+                // repository callers get the same refusal the filtered
+                // payment list applies.
+                await using var active = CreateCommand(connection, transaction,
+                    $"""
+                    SELECT COUNT(*) FROM party_ledger l
+                    WHERE l.company_id = @company AND l.ledger_id = @id
+                    {ActiveCreditNotePredicate(connection, transaction)}
+                    """);
+                Add(active, "@company", companyId.Trim());
+                Add(active, "@id", paymentLedgerId);
+                if (Convert.ToInt64(await active.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 1)
+                    throw new InvalidOperationException("The credit note's sales return has been reversed or is no longer posted and cannot be allocated.");
             }
             if (isAdvance && partyKind != "S")
                 throw new InvalidOperationException("Supplier advances can only be allocated against supplier documents.");
