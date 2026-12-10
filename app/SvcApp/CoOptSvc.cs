@@ -40,7 +40,9 @@ public static class CoOptSvc
                        require_warehouse_per_line, require_expiry_per_line,
                        require_category_per_line, require_cost_center_per_line,
                        allow_duplicate_material_name, expiry_fifo, group_invoices_by_type,
-                       restore_price_on_unit_change, scale_price_by_factor_on_unit_change
+                       restore_price_on_unit_change, scale_price_by_factor_on_unit_change,
+                       scrap_policy_mode, scrap_normal_allowance_pct,
+                       scrap_expense_account_code, scrap_warehouse_code
                 FROM company_options WHERE company_id = @company;
                 """;
             Add(command, "@company", company);
@@ -63,7 +65,11 @@ public static class CoOptSvc
                 Truthy(reader.GetValue(8)),
                 Truthy(reader.GetValue(9)),
                 Truthy(reader.GetValue(10)),
-                Truthy(reader.GetValue(11)));
+                Truthy(reader.GetValue(11)),
+                TextOr(reader.GetValue(12), "Absorb"),
+                Decimal(reader.GetValue(13)),
+                TextOrNull(reader.GetValue(14)),
+                TextOrNull(reader.GetValue(15)));
             _cachedCompany = company;
             return _cached;
         }
@@ -88,10 +94,13 @@ public static class CoOptSvc
                  require_category_per_line, require_cost_center_per_line,
                  allow_duplicate_material_name, expiry_fifo, group_invoices_by_type,
                  restore_price_on_unit_change, scale_price_by_factor_on_unit_change,
+                 scrap_policy_mode, scrap_normal_allowance_pct,
+                 scrap_expense_account_code, scrap_warehouse_code,
                  updated_by, updated_at)
             VALUES
                 (@company, @lock, @grace, @enforce, @reqwh, @reqexp, @reqcat, @reqcc,
-                 @dupname, @fifo, @group, @restore, @scale, @actor, CURRENT_TIMESTAMP)
+                 @dupname, @fifo, @group, @restore, @scale,
+                 @scrapMode, @scrapPct, @scrapAccount, @scrapWarehouse, @actor, CURRENT_TIMESTAMP)
             ON CONFLICT(company_id) DO UPDATE SET
                 ops_lock_date = excluded.ops_lock_date,
                 ops_lock_grace_days = excluded.ops_lock_grace_days,
@@ -105,6 +114,10 @@ public static class CoOptSvc
                 group_invoices_by_type = excluded.group_invoices_by_type,
                 restore_price_on_unit_change = excluded.restore_price_on_unit_change,
                 scale_price_by_factor_on_unit_change = excluded.scale_price_by_factor_on_unit_change,
+                scrap_policy_mode = excluded.scrap_policy_mode,
+                scrap_normal_allowance_pct = excluded.scrap_normal_allowance_pct,
+                scrap_expense_account_code = excluded.scrap_expense_account_code,
+                scrap_warehouse_code = excluded.scrap_warehouse_code,
                 updated_by = excluded.updated_by,
                 updated_at = CURRENT_TIMESTAMP;
             """;
@@ -121,6 +134,10 @@ public static class CoOptSvc
         AddBool(command, "@group", rec.GroupInvoicesByType);
         AddBool(command, "@restore", rec.RestorePriceOnUnitChange);
         AddBool(command, "@scale", rec.ScalePriceByFactorOnUnitChange);
+        Add(command, "@scrapMode", NormalizeScrapMode(rec.ScrapPolicyMode));
+        Add(command, "@scrapPct", Math.Clamp(rec.ScrapNormalAllowancePct, 0m, 100m));
+        Add(command, "@scrapAccount", NullIfBlank(rec.ScrapExpenseAccountCode));
+        Add(command, "@scrapWarehouse", NullIfBlank(rec.ScrapWarehouseCode));
         Add(command, "@actor", actor);
         command.ExecuteNonQuery();
         _cached = rec;
@@ -147,6 +164,28 @@ public static class CoOptSvc
 
     private static void AddBool(DbCommand command, string name, bool value) =>
         Add(command, name, DatabaseRuntime.IsPostgreSql() ? value : value ? 1 : 0);
+
+    private static string NormalizeScrapMode(string? mode) => mode?.Trim() switch
+    {
+        "Expense" => "Expense",
+        "Warehouse" => "Warehouse",
+        "AllowanceExpense" => "AllowanceExpense",
+        "AllowanceWarehouse" => "AllowanceWarehouse",
+        _ => "Absorb"
+    };
+
+    private static string? NullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string TextOr(object? value, string fallback) =>
+        value is null or DBNull || string.IsNullOrWhiteSpace(Convert.ToString(value, CultureInfo.InvariantCulture))
+            ? fallback : Convert.ToString(value, CultureInfo.InvariantCulture)!.Trim();
+
+    private static string? TextOrNull(object? value) =>
+        value is null or DBNull ? null : NullIfBlank(Convert.ToString(value, CultureInfo.InvariantCulture));
+
+    private static decimal Decimal(object? value) =>
+        value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
 
     private static bool Truthy(object? value) => value switch
     {

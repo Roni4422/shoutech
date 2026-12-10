@@ -5836,7 +5836,16 @@
       "Dark": "داكن",
       "System": "النظام",
       "HighContrast": "تباين عالٍ"
-    }
+    },
+    "ScrapPolicy": "سياسة هالك التصنيع",
+    "ScrapPolicy.Absorb": "امتصاص في الوحدات السليمة (الافتراضي)",
+    "ScrapPolicy.Expense": "مصروف / انحراف",
+    "ScrapPolicy.Warehouse": "مستودع هالك بالقيمة",
+    "ScrapPolicy.AllowanceExpense": "سماح طبيعي يُمتص والزائد مصروف",
+    "ScrapPolicy.AllowanceWarehouse": "سماح طبيعي يُمتص والزائد لمستودع الهالك",
+    "ScrapAllowancePct": "نسبة السماح الطبيعي % من الكمية المخططة",
+    "ScrapExpenseAccount": "رمز حساب مصروف الهالك (فارغ = الانحراف)",
+    "ScrapWarehouse": "رمز مستودع الهالك (فارغ = مستودع الأمر)"
   },
   "Print": {
     "Tel": "هاتف",

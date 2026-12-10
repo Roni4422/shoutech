@@ -258,7 +258,11 @@ public sealed record CompanyOptions(
  bool ExpiryFifo,
  bool GroupInvoicesByType,
  bool RestorePriceOnUnitChange,
- bool ScalePriceByFactorOnUnitChange)
+ bool ScalePriceByFactorOnUnitChange,
+ string ScrapPolicyMode = "Absorb",
+ decimal ScrapNormalAllowancePct = 0m,
+ string? ScrapExpenseAccountCode = null,
+ string? ScrapWarehouseCode = null)
 {
  /// <summary>Photo-observed states: enforce lock on manager,
  /// duplicate material names allowed, restore price on unit

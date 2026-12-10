@@ -239,6 +239,12 @@ public sealed class OptWin : BaseWin
     private readonly CheckBox _chkGroupInvoices = new();
     private readonly CheckBox _chkRestorePriceUnit = new();
     private readonly CheckBox _chkScalePriceUnit = new();
+    // Manufacturing scrap policy (migration 161): each company
+    // chooses the method its country's law/practice requires.
+    private readonly ComboBox _cmbScrapPolicy = new();
+    private readonly TextBox _txtScrapAllowancePct = new();
+    private readonly TextBox _txtScrapAccount = new();
+    private readonly TextBox _txtScrapWarehouse = new();
     private int _companySection = -1;
     private bool _companyLoaded;
 
@@ -432,6 +438,12 @@ public sealed class OptWin : BaseWin
         AddCheck(company, _chkGroupInvoices, "Options.GroupInvoicesByType");
         AddCheck(company, _chkRestorePriceUnit, "Options.RestorePriceOnUnitChange");
         AddCheck(company, _chkScalePriceUnit, "Options.ScalePriceOnUnitChange");
+        AddField(company, "Options.ScrapPolicy", _cmbScrapPolicy);
+        foreach (var mode in new[] { "Absorb", "Expense", "Warehouse", "AllowanceExpense", "AllowanceWarehouse" })
+            _cmbScrapPolicy.Items.Add(new ComboBoxItem { Content = mode, Tag = mode });
+        AddField(company, "Options.ScrapAllowancePct", _txtScrapAllowancePct);
+        AddField(company, "Options.ScrapExpenseAccount", _txtScrapAccount);
+        AddField(company, "Options.ScrapWarehouse", _txtScrapWarehouse);
         AddCheck(company, _chkSalesApproval, "Options.SalesApprovalRequired");
         AddCheck(company, _chkReturnApproval, "Options.ReturnApprovalRequired");
 
@@ -734,6 +746,10 @@ public sealed class OptWin : BaseWin
         _chkGroupInvoices.IsChecked = options.GroupInvoicesByType;
         _chkRestorePriceUnit.IsChecked = options.RestorePriceOnUnitChange;
         _chkScalePriceUnit.IsChecked = options.ScalePriceByFactorOnUnitChange;
+        SelectByTag(_cmbScrapPolicy, options.ScrapPolicyMode);
+        _txtScrapAllowancePct.Text = options.ScrapNormalAllowancePct.ToString(CultureInfo.InvariantCulture);
+        _txtScrapAccount.Text = options.ScrapExpenseAccountCode ?? string.Empty;
+        _txtScrapWarehouse.Text = options.ScrapWarehouseCode ?? string.Empty;
     }
 
     private bool SaveCompanyOptions()
@@ -755,6 +771,14 @@ public sealed class OptWin : BaseWin
         }
         if (!TryInt(_txtOpsLockGrace, "Options.OpsLockGrace", out var grace))
             return false;
+        if (!TryDecimal(_txtScrapAllowancePct, "Options.ScrapAllowancePct", out var scrapPct)
+            || scrapPct is < 0 or > 100)
+        {
+            MessageBox.Show(this, Tf("Options.InvalidNumber", T("Options.ScrapAllowancePct")), Title,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            _txtScrapAllowancePct.Focus();
+            return false;
+        }
         var options = new ShouTech.Domain.CompanyOptions(
             lockDate,
             Math.Clamp(grace, 0, 365),
@@ -767,7 +791,11 @@ public sealed class OptWin : BaseWin
             _chkExpiryFifo.IsChecked == true,
             _chkGroupInvoices.IsChecked == true,
             _chkRestorePriceUnit.IsChecked == true,
-            _chkScalePriceUnit.IsChecked == true);
+            _chkScalePriceUnit.IsChecked == true,
+            SelectedTag(_cmbScrapPolicy),
+            scrapPct,
+            string.IsNullOrWhiteSpace(_txtScrapAccount.Text) ? null : _txtScrapAccount.Text.Trim(),
+            string.IsNullOrWhiteSpace(_txtScrapWarehouse.Text) ? null : _txtScrapWarehouse.Text.Trim());
         try
         {
             CoOptSvc.Save(options, AppState.CurrentUser?.Username ?? Environment.UserName);
@@ -1903,6 +1931,9 @@ public sealed class OptWin : BaseWin
         foreach (var item in _cmbPriceBasis.Items)
             if (item is ComboBoxItem basisItem)
                 basisItem.Content = T("Options.PriceBasis." + basisItem.Tag);
+        foreach (var item in _cmbScrapPolicy.Items)
+            if (item is ComboBoxItem scrapItem)
+                scrapItem.Content = T("Options.ScrapPolicy." + scrapItem.Tag);
         foreach (var (check, key) in _checkKeys)
             check.Content = T(key);
     }
