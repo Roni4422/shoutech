@@ -893,7 +893,7 @@ public abstract class BaseWin : Window
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         bar.Children.Add(label);
 
-        static Button MakeButton(string glyph, string key, int delta, Action<int> onNavigate)
+        static Button MakeButton(string key, int delta, Action<int> onNavigate)
         {
             var button = new Button
             {
@@ -909,13 +909,13 @@ public abstract class BaseWin : Window
 
         // Each window owns its own numbering source and sequence.
         // Sentinels navigate to the first/last record; +/-1 and +/-10 are relative.
-        bar.Children.Add(MakeButton(this.FlowDirection == FlowDirection.RightToLeft ? "⇥" : "⇤", "Common.First", int.MinValue, navigate));
-        bar.Children.Add(MakeButton("≪", "RecordNavigation.PreviousTen", -10, navigate));
-        bar.Children.Add(MakeButton("‹", "RecordNavigation.PreviousOne", -1, navigate));
+        bar.Children.Add(MakeButton("Common.First", int.MinValue, navigate));
+        bar.Children.Add(MakeButton("RecordNavigation.PreviousTen", -10, navigate));
+        bar.Children.Add(MakeButton("RecordNavigation.PreviousOne", -1, navigate));
         bar.Children.Add(numberBox);
-        bar.Children.Add(MakeButton("›", "RecordNavigation.NextOne", 1, navigate));
-        bar.Children.Add(MakeButton("≫", "RecordNavigation.NextTen", 10, navigate));
-        bar.Children.Add(MakeButton(this.FlowDirection == FlowDirection.RightToLeft ? "⇤" : "⇥", "Common.Last", int.MaxValue, navigate));
+        bar.Children.Add(MakeButton("RecordNavigation.NextOne", 1, navigate));
+        bar.Children.Add(MakeButton("RecordNavigation.NextTen", 10, navigate));
+        bar.Children.Add(MakeButton("Common.Last", int.MaxValue, navigate));
         return bar;
     }
 
