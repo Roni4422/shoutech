@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "f7c0681a800b361c3752e034dc9c47c96195935f",
+  "generated_from_commit": "39d89da7497e383d3d7eb06d04dc99f8be0c985c",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 499,
+    "csharp_files": 500,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 587368,
+    "resolved_symbol_nodes": 588572,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -51,6 +51,7 @@
     "app/Code128.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/PrnPg.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Common.cs": [
@@ -118,6 +119,7 @@
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/PrnPg.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Rptng/Pivot.cs": [
@@ -1301,6 +1303,7 @@
       "app/SvcApp/Company.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Localization.cs",
       "app/SvcApp/PrnPg.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/AppState.cs",
@@ -1315,6 +1318,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/Localization.cs",
       "app/SvcApp/PrnPg.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
@@ -2274,6 +2278,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/Localization.cs",
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
@@ -3828,6 +3833,11 @@
     "tests/Kern.Tests/AiSvcTests.cs": [
       "app/SvcApp/AiSvc.cs"
     ],
+    "tests/Kern.Tests/BcdT.cs": [
+      "app/Code128.cs",
+      "app/Rptng/LabelDesign.cs",
+      "app/SvcApp/PrnPg.cs"
+    ],
     "tests/Kern.Tests/BdGdT.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/Accounting.cs",
@@ -5329,7 +5339,8 @@
       "app/Views/BarWin.cs",
       "app/Views/BcdDesWin.cs",
       "app/Views/BcdGenWin.cs",
-      "app/Views/MatCard.xaml.cs"
+      "app/Views/MatCard.xaml.cs",
+      "tests/Kern.Tests/BcdT.cs"
     ],
     "app/Common.cs": [
       "app/AppConfig.cs",
@@ -5480,7 +5491,8 @@
     "app/Rptng/LabelDesign.cs": [
       "app/Views/BcdDesWin.cs",
       "app/Views/BcdGenWin.cs",
-      "app/Views/PrnDesWin.cs"
+      "app/Views/PrnDesWin.cs",
+      "tests/Kern.Tests/BcdT.cs"
     ],
     "app/Rptng/Pivot.cs": [
       "app/Views/RptAnV.cs",
@@ -6510,6 +6522,8 @@
       "app/UsrPref.cs",
       "app/Views/AbtWin.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/BcdDesWin.cs",
+      "app/Views/BcdGenWin.cs",
       "app/Views/BkpWin.xaml.cs",
       "app/Views/CatWin.xaml.cs",
       "app/Views/CoaWin.xaml.cs",
@@ -6522,6 +6536,7 @@
       "app/Views/LogWin.xaml.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MtDrW.xaml.cs",
+      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/PosCoW.cs",
@@ -6753,7 +6768,9 @@
       "tools/FmtT/PrtStT.cs"
     ],
     "app/SvcApp/PrnPg.cs": [
+      "app/Code128.cs",
       "app/DocDesign.cs",
+      "app/Rptng/LabelDesign.cs",
       "app/Rptng/RptRend.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/InvPrn.cs",
@@ -6767,6 +6784,7 @@
       "app/Views/InvDesWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/PrnDesWin.cs",
+      "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/PrnDesT.cs"
     ],
     "app/SvcApp/PtyLgS.cs": [
@@ -10258,7 +10276,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1214,
+    "resource_key_links": 1213,
     "source_path_links": 0
   },
   "native_metrics": {
