@@ -122,6 +122,13 @@ if root is not None:
           and '<Setter Property="MinWidth" Value="0"/>' in ribbon_theme
           and mwin.count('<Setter Property="Padding" Value="0,2"/>') >= 1
           and ribbon_theme.count('<Setter Property="Padding" Value="0,2"/>') >= 1)
+    # WPF rejects TemplateBinding inside a trigger Setter value at
+    # dictionary load (2026-12-10 crash opening MWin after login,
+    # Setter.Value line 54); trigger setters must bind through
+    # RelativeSource TemplatedParent instead.
+    check("no TemplateBinding inside setter values in ribbon theme",
+          'Value="{TemplateBinding' not in ribbon_theme
+          and ribbon_theme.count("RelativeSource={RelativeSource TemplatedParent}") >= 3)
     check("main window edges clean: only engraved line below ribbon",
           'x:Name="RibbonEngravedLine"' in mwin
           and 'BorderThickness="0" Margin="0" Padding="0"' in mwin
