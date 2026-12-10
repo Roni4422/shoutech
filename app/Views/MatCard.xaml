@@ -704,6 +704,9 @@
                                       Grid.Column="1"
                                       Style="{StaticResource FieldCombo}"
                                       IsEditable="True"
+                                      IsTextSearchEnabled="True"
+                                      TextSearch.TextPath="Display"
+                                      StaysOpenOnEdit="True"
                                       Margin="0,3,12,3"
                                       SelectionChanged="Group_SelectionChanged"/>
 
