@@ -70,10 +70,10 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Tag="RecordNavigationBar">
                     <StackPanel.Style>
                         <Style TargetType="{x:Type StackPanel}">
-                            <Setter Property="Grid.Column" Value="0"/>
+                            <Setter Property="HorizontalAlignment" Value="Right"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="RightToLeft">
-                                    <Setter Property="Grid.Column" Value="2"/>
+                                    <Setter Property="HorizontalAlignment" Value="Left"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
