@@ -895,10 +895,10 @@
                             Height="24"
                             Margin="6,0,8,0"
                             Click="OnRecycleBinClick">
-                        <Image Width="20" Height="20"
+                        <Image x:Name="RecycleBinStatusImage" Width="20" Height="20"
                                Stretch="Uniform"
                                RenderOptions.BitmapScalingMode="HighQuality"
-                               Source="pack://application:,,,/Resources/Ico/ArchiveBin.png"/>
+                               Source="pack://application:,,,/Resources/Ico/ArchiveBinEmpty.png"/>
                     </Button>
                 </StatusBarItem>
                             </StatusBar>
@@ -928,13 +928,13 @@
                         PreviewMouseLeftButtonUp="RecycleBin_PreviewMouseLeftButtonUp"
                         Click="OnRecycleBinClick">
                     <Grid Width="96" Height="76">
-                        <Image Width="88"
+                        <Image x:Name="RecycleBinCornerImage" Width="88"
                                Height="68"
                                VerticalAlignment="Center"
                                HorizontalAlignment="Center"
                                Stretch="Uniform"
                                RenderOptions.BitmapScalingMode="HighQuality"
-                               Source="pack://application:,,,/Resources/Ico/ArchiveBin.png"/>
+                               Source="pack://application:,,,/Resources/Ico/ArchiveBinEmpty.png"/>
                     </Grid>
                 </Button>
             </Canvas>

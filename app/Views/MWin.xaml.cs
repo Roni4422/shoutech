@@ -11,6 +11,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ShouTech.App.Configuration;
 using ShouTech.App.Localization;
@@ -59,6 +60,7 @@ namespace ShouTech.App.Views
                 Win11Chrome.Apply(this);
                 ApplyUiDirection();
                 Loaded += (_, _) => RestoreRecycleBinPosition();
+                Activated += (_, _) => _ = RefreshRecycleBinBadgeAsync();
                 Loaded += (_, _) =>
                     Dispatcher.BeginInvoke(
                         System.Windows.Threading.DispatcherPriority.ApplicationIdle,
@@ -1393,12 +1395,24 @@ namespace ShouTech.App.Views
                 var company = AppState.CurrentCompanyCode ?? string.Empty;
                 var count = await RecycleBinSvc.CountAsync(company).ConfigureAwait(true);
 
-                var tooltip = count > 0
-                    ? string.Format(
-                        System.Globalization.CultureInfo.CurrentCulture,
-                        "Recycle bin — {0} item(s). Click to restore or permanently delete.",
-                        count)
-                    : "Recycle bin — empty. Soft-deleted master data appears here.";
+                var title = Loc.Get("RecycleBin.Title", "Recycle Bin");
+                var tooltip = (count > 0
+                    ? Loc.Get("RecycleBin.FullTooltip", "{title} — {count} deleted item(s)")
+                    : Loc.Get("RecycleBin.EmptyTooltip", "{title} — empty"))
+                    .Replace("{title}", title, StringComparison.Ordinal)
+                    .Replace("{count}", count.ToString(System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal);
+                var image = new BitmapImage(new Uri(
+                    count > 0
+                        ? "pack://application:,,,/Resources/Ico/ArchiveBinFull.png"
+                        : "pack://application:,,,/Resources/Ico/ArchiveBinEmpty.png",
+                    UriKind.Absolute));
+                if (RecycleBinStatusImage != null)
+                    RecycleBinStatusImage.Source = image;
+                if (RecycleBinCornerImage != null)
+                    RecycleBinCornerImage.Source = image;
+                foreach (var button in new[] { RecycleBinButton, RecycleBinCornerButton, QuickRecycleBinButton })
+                    if (button != null)
+                        AutomationProperties.SetName(button, tooltip);
 
                 if (RecycleBinButton != null)
                     RecycleBinButton.ToolTip = tooltip;

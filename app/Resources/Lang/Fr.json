@@ -4199,7 +4199,9 @@
     "ConfirmDeleteDocument": "Supprimer ce document ? Il sera placé dans la corbeille et ses effets comptables seront contre-passés tant qu'il y restera.",
     "ConfirmDeleteJournal": "Supprimer cette écriture ? Elle sera placée dans la corbeille et ses effets comptables seront contre-passés tant qu'elle y restera.",
     "MovedToBin": "Placé dans la corbeille.",
-    "DeleteFailed": "La suppression n'a pas pu être terminée."
+    "DeleteFailed": "La suppression n'a pas pu être terminée.",
+    "EmptyTooltip": "{title} — vide",
+    "FullTooltip": "{title} — {count} élément(s) supprimé(s)"
   },
   "Cards": {
     "NotFound": "L'enregistrement est introuvable dans la base de données.",
