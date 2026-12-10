@@ -82,7 +82,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private DataGridTextColumn _unitFactorColumn = new();
     private readonly List<Button> _navButtons = new();
     private Grid? _docNoHost;
-    private readonly List<(System.Windows.Shapes.Path Path, bool PointToStart)> _docNoChevrons = new();
     private readonly Button _btnColumns = new();
     private readonly Button _btnCollect = new();
     private readonly TextBox _txtQuickSearch = new();
@@ -1345,11 +1344,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// </summary>
     private Grid BuildDocNoField()
     {
-        // Fixed compact width anchored to the end side: six arrows
-        // plus the number cannot fit one star field at the first-open
-        // cap, so the host extends into row 1's empty middle instead
-        // of clipping at the window edge.
-        var host = new Grid { Width = 214 };
+        // Six shared navigation buttons and the document number occupy
+        // the header's end side; the width accounts for the shared button size.
+        var host = new Grid { Width = 272 };
         _docNoHost = host;
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1359,46 +1356,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        Button Nav(string geometryKey, bool pointToStart, string key, int delta)
+        Button Nav(string key, int delta)
         {
-            var path = new System.Windows.Shapes.Path
-            {
-                Width = 14,
-                Height = 14,
-                Stretch = Stretch.Uniform,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            path.SetResourceReference(System.Windows.Shapes.Path.DataProperty, geometryKey);
-            // Fill follows the button foreground: enabled chevrons use
-            // the standard text color, disabled ones the disabled text
-            // color — visible in both states. (The previous resource
-            // key "TextPrimaryBrush" does not exist — the token is
-            // "TextPrimary" — so the fill never resolved and the
-            // arrows rendered invisible.)
-            path.SetBinding(System.Windows.Shapes.Shape.FillProperty, new Binding("Foreground")
-            {
-                RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(Button), 1)
-            });
-            // Geometries point right; start-pointing chevrons mirror
-            // with the window direction (left in LTR, right in RTL).
-            // Direction is applied by ApplyDocNoDirection from the
-            // central shell context — at build and again on every
-            // live language switch, never from a local language check.
-            _docNoChevrons.Add((path, pointToStart));
-
             var button = new Button
             {
-                Content = path,
-                Width = 22,
-                MinWidth = 22,
-                Padding = new Thickness(0),
-                Margin = new Thickness(1, 0, 1, 0),
+                Tag = key,
                 ToolTip = T(key),
-                Tag = delta,
                 Focusable = true
             };
-            button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            button.SetResourceReference(StyleProperty, "RecordNavButtonStyle");
             System.Windows.Automation.AutomationProperties.SetName(button, T(key));
             button.Click += (_, _) => NavigateDocuments(delta);
             _navButtons.Add(button);
@@ -1407,13 +1373,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         var buttons = new[]
         {
-            Nav("NavChevronBar", pointToStart: true, "Common.First", int.MinValue),
-            Nav("NavChevronDouble", pointToStart: true, "RecordNavigation.PreviousTen", -10),
-            Nav("NavChevronSingle", pointToStart: true, "RecordNavigation.PreviousOne", -1),
+            Nav("Common.First", int.MinValue),
+            Nav("RecordNavigation.PreviousTen", -10),
+            Nav("RecordNavigation.PreviousOne", -1),
             null,
-            Nav("NavChevronSingle", pointToStart: false, "RecordNavigation.NextOne", 1),
-            Nav("NavChevronDouble", pointToStart: false, "RecordNavigation.NextTen", 10),
-            Nav("NavChevronBar", pointToStart: false, "Common.Last", int.MaxValue)
+            Nav("RecordNavigation.NextOne", 1),
+            Nav("RecordNavigation.NextTen", 10),
+            Nav("Common.Last", int.MaxValue)
         };
         for (var i = 0; i < buttons.Length; i++)
         {
@@ -1431,23 +1397,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// Anchors the invoice-number strip to the header's end side and
-    /// points its chevrons with the reading direction, resolved from
-    /// the central shell context (ShellContext.IsRtl). Runs at build
-    /// and on every live language switch, so the strip mirrors with
-    /// the rest of the header instead of keeping its build-time side.
+    /// Anchors the invoice-number strip to the form edge opposite the
+    /// active reading direction. Button glyphs are supplied by the shared
+    /// RecordNavButtonStyle and follow the ancestor window direction.
     /// </summary>
     private void ApplyDocNoDirection()
     {
         var rtl = ShellContext.IsRtl;
         if (_docNoHost is not null)
             _docNoHost.HorizontalAlignment = rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        foreach (var (path, pointToStart) in _docNoChevrons)
-        {
-            var pointRight = pointToStart == rtl;
-            path.RenderTransformOrigin = new Point(0.5, 0.5);
-            path.RenderTransform = pointRight ? null : new ScaleTransform(-1, 1);
-        }
     }
 
     protected override void OnLanguageChanged() => ApplyDocNoDirection();
