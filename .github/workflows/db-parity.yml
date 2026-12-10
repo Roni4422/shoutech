@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [ "main", "reduce", "reduce-latest-2026-12-04" ]
   push:
-    branches: [ "reduce", "reduce-latest-2026-12-04", "v3" ]
+    branches: [ "reduce", "reduce-latest-2026-12-04" ]
 
 jobs:
   test-parity:
