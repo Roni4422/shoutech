@@ -801,7 +801,6 @@
                                      Style="{StaticResource CodeBox}"
                                      TextAlignment="Center"
                                      VerticalContentAlignment="Center"
-                                     KeyDown="TxtItemNo_KeyDown"
                                      loc:LocProps.ToolTipKey="MatCard.ItemNo"/>
 
                             <Button x:Name="BtnNavNext"

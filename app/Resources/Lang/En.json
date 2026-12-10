@@ -4734,6 +4734,7 @@
     "DiscardChanges": "Navigate away from this document? Unsaved changes may be lost.",
     "Title": "Record navigation",
     "First": "First record",
+    "NotFound": "No record carries this number.",
     "Last": "Last record"
   },
   "TaxSetup": {

@@ -138,7 +138,8 @@ def main() -> int:
                 helper = len(re.findall(
                     r"\b(?:Parse\w*|Pick|Fill|DateText|FormatDate|"
                     r"SelectedTag|SelectByTag|Resolve\w*|TryInt|TryDecimal|"
-                    r"Num|Get\w*|Read\w*)\s*\([^)]*\b" + name + r"\b", text))
+                    r"Num|Get\w*|Read\w*|AttachSerialSearch|"
+                    r"BuildRecordNavigationBar)\s*\([^)]*\b" + name + r"\b", text))
                 events = len(re.findall(
                     rf"\b{name}\s*\.\s*(?:TextChanged|SelectionChanged|"
                     rf"Checked|Unchecked|SelectedDateChanged)\s*\+=", text))

@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -34,7 +35,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     // ---- Right header (document + payment) ----
     private readonly ComboBox _cmbPayment = new();
-    private readonly TextBox _txtDocNo = new() { IsReadOnly = true };
+    private readonly TextBox _txtDocNo = new();
+    private string _previewDocNo = string.Empty;
+    private string _editSnapshot = string.Empty;
     private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
     /// <summary>Y3: payment due date — purchase invoices only (migration
     /// 094). Left empty, SaveDraft derives it from the supplier's payment
@@ -222,6 +225,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Title = WindowTitleFor(kind);
 
         BuildUi();
+        AttachSerialSearch(
+            _txtDocNo,
+            typed => Task.FromResult(FetchTypedDocumentNumber(typed)),
+            CurrentSerialNumber);
         Loaded += OnViewGateLoaded;
         if (TaxSvc.IsEnabled && string.IsNullOrWhiteSpace(_doc.TaxCode) && _taxCodes.Count > 0)
         {
@@ -232,7 +239,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         RefreshTaxField();
         ApplyLanguageDirection();
 
-        _txtDocNo.Text = InvRepo.PreviewDocNo(kind);
+        _previewDocNo = LangDirSv.WesternDigits(InvRepo.PreviewDocNo(kind));
+        _txtDocNo.Text = _previewDocNo;
         _txtCurrency.Text = _doc.CurrencyCode;
         RefreshEquivalence();
         _txtWarehouse.Text = _doc.WarehouseName;
@@ -251,6 +259,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         WireEvents();
         RefreshNavButtons();
         RefreshTotals();
+        _editSnapshot = CaptureEditState();
     }
 
     /// <summary>
@@ -1414,7 +1423,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 host.Children.Add(button);
             }
         }
-        _txtDocNo.IsReadOnly = true;
         _txtDocNo.TextAlignment = TextAlignment.Center;
         Grid.SetColumn(_txtDocNo, 3);
         host.Children.Add(_txtDocNo);
@@ -1457,22 +1465,84 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             return;
         var hasPrevious = false;
         var hasNext = false;
-        if (_doc.DocId > 0)
+        try
         {
-            try
+            if (_doc.DocId > 0)
             {
                 hasPrevious = InvRepo.FindAdjacentDocumentId(_doc.DocId, _doc.Kind, -1) is not null;
                 hasNext = InvRepo.FindAdjacentDocumentId(_doc.DocId, _doc.Kind, 1) is not null;
             }
-            catch (Exception ex)
+            else
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.RefreshNavButtons");
+                // New document shows last number + 1 and sits after the
+                // last saved document: first/previous/last fetch saved
+                // documents, next has nowhere further to go.
+                hasPrevious = InvRepo.FindAdjacentDocumentId(0, _doc.Kind, int.MaxValue) is not null;
+                hasNext = false;
             }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.RefreshNavButtons");
         }
         foreach (var button in _navButtons)
         {
             var delta = button.Tag is int value ? value : 0;
             button.IsEnabled = delta < 0 ? hasPrevious : hasNext;
+        }
+    }
+
+    private string CurrentSerialNumber()
+        => _doc.DocId > 0
+            ? LangDirSv.WesternDigits(_doc.DocNo)
+            : _previewDocNo;
+
+    private string CaptureEditState()
+        => string.Join("\u001f",
+            _txtParty.Text, _txtNotes.Text, _txtReceiptNo.Text,
+            _txtReference.Text, _txtBranch.Text, _txtSalesRep.Text,
+            _txtCostCenter.Text, _txtPaid.Text,
+            string.Join("\u001e", _lines.Select(line =>
+                $"{line.MaterialCode}|{line.Description}|{line.QtyText}|{line.UnitPriceText}")));
+
+    private bool ConfirmDiscardEdits()
+        => (!WarnDirty
+            && string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal))
+           || DlgSvc.ConfirmDestructive(
+               this, T("RecordNavigation.DiscardChanges"),
+               T("RecordNavigation.Title"), "Common.Discard", "Discard");
+
+    private bool FetchTypedDocumentNumber(string typed)
+    {
+        try
+        {
+            var targetId = InvRepo.FindDocumentIdByNumber(typed, _doc.Kind);
+            if (targetId is not long id)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                    new InvalidOperationException($"No document carries number {typed}."),
+                    "InvoiceWin.FetchTypedDocumentNumber");
+                ShowWarn("RecordNavigation.NotFound");
+                return false;
+            }
+            if (id == _doc.DocId)
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return true;
+            }
+            if (!ConfirmDiscardEdits())
+                return false;
+            var target = InvRepo.Load(id, _doc.Kind);
+            if (target is null)
+                return false;
+            ApplyDoc(target);
+            return _doc.DocId == id;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "InvoiceWin.FetchTypedDocumentNumber");
+            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
         }
     }
 
@@ -2928,7 +2998,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // New documents show a non-consuming preview in the UI. The repository
         // allocates the actual number inside the save transaction, using the
         // document date's company sequence; existing drafts retain their number.
-        _doc.DocNo = _doc.DocId > 0 ? _txtDocNo.Text.Trim() : string.Empty;
+        // Serial field is search only: stored number comes from the
+        // loaded document, never from typed search text. New documents
+        // receive their allocated number inside the save transaction.
+        _doc.DocNo = _doc.DocId > 0 ? _doc.DocNo : string.Empty;
         _doc.DocDate = _dtDate.SelectedDate ?? DateTime.Today;
         _doc.DueDate = _doc.Kind == InvDocKind.PurchaseInvoice ? _dtDueDate.SelectedDate?.Date : null;
         // Party code/name/id are maintained by the lookup resolution;
@@ -3200,6 +3273,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.IsReadOnly = locked;
         UpdateVoucherOriginalButtons();
         RefreshApprovalButtons(doc);
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
         RefreshNavButtons();
         RefreshTotals();
     }
@@ -3425,14 +3500,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         try
         {
-            if (_doc.DocId <= 0 || _doc.Status == InvDocStatus.Draft)
-            {
-                
-            if (!DlgSvc.ConfirmDestructive(this, T("RecordNavigation.DiscardChanges"), T("RecordNavigation.Title"), "Common.Discard", "Discard")) return;
-            }
-
             var targetId = InvRepo.FindAdjacentDocumentId(_doc.DocId, _doc.Kind, offset);
-            if (targetId is not long id) return;
+            if (targetId is not long id || id == _doc.DocId)
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                RefreshNavButtons();
+                return;
+            }
+            if (!ConfirmDiscardEdits())
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return;
+            }
             var target = InvRepo.Load(id, _doc.Kind);
             if (target is not null) ApplyDoc(target);
         }
@@ -3575,7 +3654,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             var docKey = PermCat.Documents.Key(docCode, action.ToUpperInvariant());
             allowed = AppHost.Permissions.RequireDoc(docKey, generic,
-                _doc.IsSalesSide ? "SALES" : "PURCHASE", _doc.Kind.ToString(), _doc.DocId, _txtDocNo.Text);
+                _doc.IsSalesSide ? "SALES" : "PURCHASE", _doc.Kind.ToString(), _doc.DocId, CurrentSerialNumber());
         }
         else
         {

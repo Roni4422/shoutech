@@ -2,14 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media.Imaging;
-using Microsoft.Win32;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
 
@@ -143,43 +140,30 @@ public sealed class MatDirNode : System.ComponentModel.INotifyPropertyChanged
 }
 
 /// <summary>
-/// Material and category directory. The normal window is one window:
-/// the material/category tree beside the category card (or the
-/// selected material's summary, with the full MatCard as the deep
-/// editor). View opens the same tree alone; document grids open it
-/// as the material picker.
+/// Materials directory: search and the category/material tree only.
+/// It contains no category card and no material summary; opening a
+/// node opens the separate CatWin or MatCard window. Document grids
+/// open the same directory as the material picker.
 /// </summary>
 public partial class MatDirWin : BaseWin, IInfoContextProvider, IWindowMode
 {
     protected override string? ScheduleTintName => "Sand";
 
-    public string ModeKey => _pickerMode ? "Picker" : _directoryMode ? "Directory" : "OneWindow";
+    public string ModeKey => _pickerMode ? "Picker" : "Directory";
 
     protected override string PrefKey => _pickerMode
         ? "MatDirWinPicker"
-        : _directoryMode
-            ? "MatDirWinDirectory"
-            : "MatDirWin";
+        : "MatDirWinDirectory";
 
 private readonly ObservableCollection<MatDirListItem> _all = new();
 private readonly ObservableCollection<MatDirListItem> _view = new();
 private readonly ObservableCollection<MatDirNode> _roots = new();
 
-// Full category records (the CatWin/category path) and warehouses.
+// Category records are needed only to build the directory tree.
 private List<MatRepo.MatGroupRec> _groupRecords = new();
-private readonly List<MatRepo.WarehouseRec> _warehouses = new();
-
-private MatRepo.MatGroupRec? _currentCategory;
-private MatDirListItem? _currentMaterial;
 private MatDirNode? _loadedNode;
 private (MatDirListItem.Kind Kind, long Id)? _loadedSelection;
-private string? _pendingImagePath;
-private string? _newCategoryParentCode;
-private bool _isNewCategory;
-private bool _isEditingCategory;
-private bool _categoryDirty;
 private bool _suppressSelection;
-private bool _suppressCategoryDirty;
 
 // Picker mode (owner grid spec 2026-11-24 15:07 item 3): document
 // grids whose typed material text matches nothing — or matches
@@ -189,20 +173,10 @@ private bool _suppressCategoryDirty;
 // Al-Ameen pattern); no parallel lookup window exists.
 private bool _pickerMode;
 
-// Directory mode (View -> Material tree): the tree-only materials
-// directory — search + folder tree, no card panel. Selecting a
-// node (double-click / Enter / Open Card) opens it in the
-// one-window directory + card.
-private bool _directoryMode;
 
 public MatDirListItem? PickedItem { get; private set; }
 
-public static MatDirWin CreateDirectory()
-{
-    var win = new MatDirWin { _directoryMode = true };
-    win.ApplyDirectoryMode();
-    return win;
-}
+public static MatDirWin CreateDirectory() => new();
 
 public static MatDirListItem? ShowPicker(Window owner, string? initialSearch)
 {
@@ -215,7 +189,6 @@ public static MatDirListItem? ShowPicker(Window owner, string? initialSearch)
 private void BeginPick(string? initialSearch)
 {
     _pickerMode = true;
-    ApplyDirectoryMode();
     RbSearchMaterial.IsChecked = true;
     RbSearchCategory.IsEnabled = false;
     Reload();
@@ -223,17 +196,6 @@ private void BeginPick(string? initialSearch)
         TxtSearch.Text = initialSearch;
     TxtSearch.Focus();
     TxtSearch.SelectAll();
-}
-
-private void ApplyDirectoryMode()
-{
-    CardBorder.Visibility = Visibility.Collapsed;
-    CardSplitter.Visibility = Visibility.Collapsed;
-    CardColumn.Width = new GridLength(0);
-    CardColumn.MinWidth = 0;
-    ActionBorder.Visibility = Visibility.Collapsed;
-    Width = 560;
-    MinWidth = 420;
 }
 
 public MatDirWin()
@@ -247,8 +209,6 @@ public MatDirWin()
     ApplyDirection();
 
     TvItems.ItemsSource = _roots;
-
-    LoadWarehouses();
     Reload();
 }
 
@@ -281,18 +241,11 @@ private void ApplyDirection()
     BtnCollapseAll.Content = T("Inventory.MaterialTreeTexts.CollapseAll", "Collapse all");
     BtnCollapseAll.ToolTip = T("Inventory.MaterialTreeTexts.TipCollapseAll", "Collapse all material groups");
 
-    BtnNewCategory.Content = T("Inventory.MaterialTreeTexts.NewCategory", "New category");
-    BtnEdit.Content = T("Buttons.Edit", "Edit");
-    BtnSaveCategory.Content = T("Buttons.Save", "Save");
-    BtnDeleteCategory.Content = T("Inventory.MaterialTreeTexts.DeleteCategory", "Delete category");
-    BtnNewMaterial.Content = T("Inventory.MaterialTreeTexts.NewMaterial", "New material");
-    BtnPrint.Content = T("Buttons.Print", "Print");
 
     CtxOpen.Header = T("Inventory.MaterialTreeTexts.OpenCard", "Open Card");
     CtxNewCategory.Header = T("Inventory.MaterialTreeTexts.NewCategory", "New category");
     CtxNewMaterial.Header = T("Inventory.MaterialTreeTexts.NewMaterial", "New material");
     CtxEdit.Header = T("Buttons.Edit", "Edit");
-    CtxSaveCategory.Header = T("Inventory.MaterialTreeTexts.SaveCategory", "Save category");
     CtxDeleteCategory.Header = T("Inventory.MaterialTreeTexts.DeleteCategory", "Delete category");
     CtxDeleteMaterial.Header = T("Inventory.MaterialTreeTexts.DeleteMaterial", "Delete material");
     CtxCopyCode.Header = T("Inventory.MaterialTreeTexts.CopyCode", "Copy Code");
@@ -300,18 +253,13 @@ private void ApplyDirection()
     CtxRefresh.Header = T("Buttons.Refresh", "Refresh");
     CtxPrint.Header = T("Buttons.Print", "Print");
 
-    BtnCatPickImage.Content = T("CatWin.PickImage", "Choose Image...");
-    BtnCatClearImage.Content = T("CatWin.ClearImage", "Remove Image");
 
-    RefreshCardHeader();
-    RefreshCategoryModeText();
 }
 
 private void OnLanguageChanged(object? sender, EventArgs e)
 {
     ApplyDirection();
     ApplyFilter(loadSelection: false);
-    RefreshLocalizedCardText();
 }
 
 private MatDirListItem? SelectedItem
@@ -330,106 +278,8 @@ public InfoRef? CurrentInfoRef
 
 public InfoContext? CurrentInfoContext => null;
 
-private void LoadWarehouses()
-{
-    _warehouses.Clear();
-    try
-    {
-        _warehouses.AddRange(MatRepo.LoadWarehouses());
-    }
-    catch (Exception ex)
-    {
-        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.LoadWarehouses");
-        // The card can still be viewed; saving preserves the stored
-        // warehouse while the combo has no items.
-    }
-
-    CmbCatWarehouse.ItemsSource = null;
-    CmbCatWarehouse.ItemsSource = _warehouses;
-}
-
-private sealed record CategoryDraft(
-    long? CategoryId,
-    bool IsNew,
-    bool IsEditing,
-    string? ParentCode,
-    string CardNo,
-    string Code,
-    string Name,
-    string NameEn,
-    string? Warehouse,
-    string Specs,
-    string Notes,
-    string? ImagePath);
-
-private CategoryDraft? CaptureCategoryDraft()
-{
-    if (!_categoryDirty)
-        return null;
-    return new CategoryDraft(
-        _currentCategory?.Id,
-        _isNewCategory,
-        _isEditingCategory,
-        _isNewCategory ? _newCategoryParentCode : _currentCategory?.ParentCode,
-        TxtCatCardNo.Text ?? "",
-        TxtCatCode.Text ?? "",
-        TxtCatName.Text ?? "",
-        TxtCatNameEn.Text ?? "",
-        GetSelectedWarehouseValue(),
-        TxtCatSpecs.Text ?? "",
-        TxtCatNotes.Text ?? "",
-        _pendingImagePath);
-}
-
-private void RestoreCategoryDraft(CategoryDraft draft)
-{
-    _currentCategory = draft.CategoryId.HasValue
-        ? _groupRecords.FirstOrDefault(x => x.Id == draft.CategoryId.Value)
-        : null;
-    _currentMaterial = null;
-    _isNewCategory = draft.IsNew;
-    _isEditingCategory = draft.IsEditing;
-    _newCategoryParentCode = draft.ParentCode;
-    _pendingImagePath = draft.ImagePath;
-
-    _suppressCategoryDirty = true;
-    try
-    {
-        TxtCatCardNo.Text = draft.CardNo;
-        TxtCatCode.Text = draft.Code;
-        TxtCatName.Text = draft.Name;
-        TxtCatNameEn.Text = draft.NameEn;
-        TxtCatParent.Text = ParentDisplay(draft.ParentCode);
-        SelectWarehouse(draft.Warehouse);
-        TxtCatSpecs.Text = draft.Specs;
-        TxtCatNotes.Text = draft.Notes;
-        LoadCategoryImagePreview(draft.ImagePath);
-    }
-    finally
-    {
-        _suppressCategoryDirty = false;
-    }
-
-    _categoryDirty = true;
-    CategoryPanel.Visibility = Visibility.Visible;
-    MaterialPanel.Visibility = Visibility.Collapsed;
-    TxtEmptyCard.Visibility = Visibility.Collapsed;
-    RefreshCardHeader();
-    RefreshCategoryModeText();
-    SetCategoryFieldsEnabled(_isNewCategory || _isEditingCategory);
-    UpdateActionState();
-
-    if (draft.CategoryId.HasValue)
-    {
-        var node = FindNode(MatDirListItem.Kind.Group, draft.CategoryId.Value);
-        if (node is not null)
-            SelectNodeInternal(node, loadCard: false, promptDirty: false);
-    }
-}
-
 private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
 {
-    var draft = CaptureCategoryDraft();
     var previous = _loadedSelection;
 
     _all.Clear();
@@ -494,12 +344,6 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
 
     ApplyFilter(loadSelection: false);
 
-    if (draft is not null)
-    {
-        RestoreCategoryDraft(draft);
-        return;
-    }
-
     MatDirNode? target = null;
     if (selectGroupId.HasValue)
         target = FindNode(MatDirListItem.Kind.Group, selectGroupId.Value);
@@ -510,9 +354,7 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
 
     target ??= _roots.FirstOrDefault();
     if (target is not null)
-        SelectNodeInternal(target, loadCard: true, promptDirty: false);
-    else
-        ShowEmptyCard();
+        SelectNodeInternal(target);
 }
 
 private static string FirstNonEmpty(params string?[] values)
@@ -616,16 +458,6 @@ private void ApplyFilter(bool loadSelection = true)
         _suppressSelection = false;
     }
 
-    if (_categoryDirty)
-    {
-        var loaded = _loadedSelection.HasValue
-            ? FindNode(_loadedSelection.Value.Kind, _loadedSelection.Value.Id)
-            : null;
-        if (loaded is not null)
-            SelectNodeInternal(loaded, loadCard: false, promptDirty: false);
-        return;
-    }
-
     if (!loadSelection)
         return;
 
@@ -634,9 +466,7 @@ private void ApplyFilter(bool loadSelection = true)
         : null;
     target ??= _roots.FirstOrDefault();
     if (target is not null)
-        SelectNodeInternal(target, loadCard: true, promptDirty: false);
-    else if (!_pickerMode && !_directoryMode)
-        ShowEmptyCard();
+        SelectNodeInternal(target);
 }
 
 /// <summary>Returns the node to keep under a search filter (the
@@ -705,22 +535,11 @@ private static MatDirNode? FindNode(MatDirNode node, MatDirListItem.Kind kind, l
 public bool TrySelectNode(MatDirListItem.Kind kind, long id)
 {
     var node = FindNode(kind, id);
-    return node is not null && SelectNodeInternal(node, loadCard: true, promptDirty: true);
+    return node is not null && SelectNodeInternal(node);
 }
 
-private bool IsLoadedNode(MatDirNode node)
-    => _loadedSelection.HasValue
-       && _loadedSelection.Value.Kind == node.Item.ItemKind
-       && _loadedSelection.Value.Id == node.Item.Id;
-
-private bool SelectNodeInternal(MatDirNode node, bool loadCard, bool promptDirty)
+private bool SelectNodeInternal(MatDirNode node)
 {
-    if (promptDirty && _categoryDirty && !IsLoadedNode(node) && !PromptDiscardCategory())
-    {
-        ReselectLoadedNode();
-        return false;
-    }
-
     _suppressSelection = true;
     try
     {
@@ -733,34 +552,9 @@ private bool SelectNodeInternal(MatDirNode node, bool loadCard, bool promptDirty
         _suppressSelection = false;
     }
 
-    if (loadCard)
-        LoadNode(node);
-    else
-    {
-        _loadedNode = node;
-        _loadedSelection = (node.Item.ItemKind, node.Item.Id);
-    }
+    _loadedNode = node;
+    _loadedSelection = (node.Item.ItemKind, node.Item.Id);
     return true;
-}
-
-private void ReselectLoadedNode()
-{
-    _suppressSelection = true;
-    try
-    {
-        if (SelectedNode is { } selected && !ReferenceEquals(selected, _loadedNode))
-            selected.IsSelected = false;
-        if (_loadedNode is not null)
-        {
-            for (var parent = _loadedNode.Parent; parent is not null; parent = parent.Parent)
-                parent.IsExpanded = true;
-            _loadedNode.IsSelected = true;
-        }
-    }
-    finally
-    {
-        _suppressSelection = false;
-    }
 }
 
 private void Tv_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -770,93 +564,10 @@ private void Tv_SelectedItemChanged(object sender, RoutedPropertyChangedEventArg
     if (e.NewValue is not MatDirNode node)
         return;
 
-    if (_categoryDirty && !IsLoadedNode(node) && !PromptDiscardCategory())
-    {
-        ReselectLoadedNode();
-        return;
-    }
-
-    LoadNode(node);
-    PublishInfoSelection();
-}
-
-private void LoadNode(MatDirNode node)
-{
     _loadedNode = node;
     _loadedSelection = (node.Item.ItemKind, node.Item.Id);
-
-    if (_pickerMode || _directoryMode)
-    {
-        UpdateActionState();
-        return;
-    }
-
-    if (node.IsGroup)
-    {
-        var record = _groupRecords.FirstOrDefault(x => x.Id == node.Item.Id);
-        if (record is not null)
-            ShowCategory(record);
-        else
-            ShowEmptyCard();
-    }
-    else
-    {
-        ShowMaterialSummary(node.Item);
-    }
+    PublishInfoSelection();
 }
-
-private void ShowEmptyCard()
-{
-    _currentCategory = null;
-    _currentMaterial = null;
-    _isNewCategory = false;
-    _isEditingCategory = false;
-    _categoryDirty = false;
-    CategoryPanel.Visibility = Visibility.Collapsed;
-    MaterialPanel.Visibility = Visibility.Collapsed;
-    TxtEmptyCard.Visibility = Visibility.Visible;
-    RefreshCardHeader();
-    UpdateActionState();
-}
-
-private void RefreshCardHeader()
-{
-    if (TxtCardHeader is null)
-        return;
-    TxtCardHeader.Text = MaterialPanel.Visibility == Visibility.Visible
-        ? T("Inventory.MaterialTreeTexts.MaterialSummary", "Material summary")
-        : CategoryPanel.Visibility == Visibility.Visible
-            ? T("Inventory.MaterialTreeTexts.CategoryCard", "Category card")
-            : T("Inventory.MaterialTreeTexts.SelectNode", "Select a category or material.");
-}
-
-private void RefreshCategoryModeText()
-{
-    if (TxtCatMode is null)
-        return;
-    TxtCatMode.Text = _isNewCategory
-        ? T("CatWin.ModeNew", "New")
-        : _isEditingCategory
-            ? T("Inventory.MaterialTreeTexts.ModeEdit", "Edit")
-            : T("CatWin.ModeView", "View");
-}
-
-private void RefreshLocalizedCardText()
-{
-    RefreshCardHeader();
-    RefreshCategoryModeText();
-    if (CategoryPanel.Visibility == Visibility.Visible)
-    {
-        var parentCode = _isNewCategory ? _newCategoryParentCode : _currentCategory?.ParentCode;
-        TxtCatParent.Text = ParentDisplay(parentCode);
-    }
-    if (_currentMaterial is not null && MaterialPanel.Visibility == Visibility.Visible)
-        ShowMaterialSummary(_currentMaterial);
-}
-
-// ------------------------------------------------------------------
-// Category card
-// ------------------------------------------------------------------
 
 private static string DisplayGroupName(MatRepo.MatGroupRec record)
 {
@@ -866,362 +577,23 @@ private static string DisplayGroupName(MatRepo.MatGroupRec record)
     return string.IsNullOrWhiteSpace(record.NameEn) ? record.Name : record.NameEn;
 }
 
-private string ParentDisplay(string? parentCode)
-{
-    if (string.IsNullOrWhiteSpace(parentCode))
-        return T("CatWin.NoParent", "No parent");
-    var parent = _groupRecords.FirstOrDefault(x =>
-        string.Equals(x.Code, parentCode.Trim(), StringComparison.OrdinalIgnoreCase));
-    return parent is null
-        ? parentCode.Trim()
-        : $"{parent.Code}  {DisplayGroupName(parent)}";
-}
-
-private void ShowCategory(MatRepo.MatGroupRec record)
-{
-    _currentCategory = record;
-    _currentMaterial = null;
-    _isNewCategory = false;
-    _isEditingCategory = false;
-    _newCategoryParentCode = null;
-    _pendingImagePath = record.ImagePath;
-
-    _suppressCategoryDirty = true;
-    try
-    {
-        TxtCatCardNo.Text = record.CardNo.ToString(CultureInfo.InvariantCulture);
-        TxtCatCode.Text = record.Code ?? "";
-        TxtCatName.Text = record.Name ?? "";
-        TxtCatNameEn.Text = record.NameEn ?? "";
-        TxtCatParent.Text = ParentDisplay(record.ParentCode);
-        SelectWarehouse(record.Warehouse);
-        TxtCatSpecs.Text = record.GeneralSpecs ?? "";
-        TxtCatNotes.Text = record.Notes ?? "";
-        LoadCategoryImagePreview(record.ImagePath);
-    }
-    finally
-    {
-        _suppressCategoryDirty = false;
-    }
-
-    _categoryDirty = false;
-    CategoryPanel.Visibility = Visibility.Visible;
-    MaterialPanel.Visibility = Visibility.Collapsed;
-    TxtEmptyCard.Visibility = Visibility.Collapsed;
-    RefreshCardHeader();
-    RefreshCategoryModeText();
-    SetCategoryFieldsEnabled(false);
-    UpdateActionState();
-}
-
-private void PrepareNewCategory(string? parentCode)
-{
-    _currentCategory = null;
-    _currentMaterial = null;
-    _loadedNode = null;
-    _loadedSelection = null;
-    _isNewCategory = true;
-    _isEditingCategory = true;
-    _newCategoryParentCode = string.IsNullOrWhiteSpace(parentCode) ? null : parentCode.Trim();
-    _pendingImagePath = null;
-
-    _suppressSelection = true;
-    try
-    {
-        if (SelectedNode is { } selected)
-            selected.IsSelected = false;
-    }
-    finally
-    {
-        _suppressSelection = false;
-    }
-
-    _suppressCategoryDirty = true;
-    try
-    {
-        TxtCatCardNo.Text = NextCategoryCardNoPreview();
-        TxtCatCode.Text = NextCategoryCode();
-        TxtCatName.Text = "";
-        TxtCatNameEn.Text = "";
-        TxtCatParent.Text = ParentDisplay(_newCategoryParentCode);
-        SelectDefaultWarehouse();
-        TxtCatSpecs.Text = "";
-        TxtCatNotes.Text = "";
-        LoadCategoryImagePreview(null);
-    }
-    finally
-    {
-        _suppressCategoryDirty = false;
-    }
-
-    _categoryDirty = true;
-    CategoryPanel.Visibility = Visibility.Visible;
-    MaterialPanel.Visibility = Visibility.Collapsed;
-    TxtEmptyCard.Visibility = Visibility.Collapsed;
-    RefreshCardHeader();
-    RefreshCategoryModeText();
-    SetCategoryFieldsEnabled(true);
-    UpdateActionState();
-    TxtCatCode.Focus();
-    TxtCatCode.SelectAll();
-}
-
-private static string NextCategoryCardNoPreview()
-{
-    try
-    {
-        return MatRepo.GetNextGroupCardNoPreview().ToString(CultureInfo.InvariantCulture);
-    }
-    catch (Exception ex)
-    {
-        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.NextCategoryCardNoPreview");
-        return "";
-    }
-}
-
-private static string NextCategoryCode()
-{
-    try
-    {
-        return MatRepo.NextGroupCode();
-    }
-    catch (Exception ex)
-    {
-        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.NextCategoryCode");
-        return "";
-    }
-}
-
-private void BeginEditCategory()
-{
-    if (_isNewCategory || _currentCategory is null)
-        return;
-    if (!RequirePermission(PermCat.Inventory.CategoryUpdate))
-        return;
-    _isEditingCategory = true;
-    RefreshCategoryModeText();
-    SetCategoryFieldsEnabled(true);
-    UpdateActionState();
-    TxtCatCode.Focus();
-}
-
-private void SetCategoryFieldsEnabled(bool enabled)
-{
-    TxtCatCode.IsEnabled = enabled;
-    TxtCatName.IsEnabled = enabled;
-    TxtCatNameEn.IsEnabled = enabled;
-    CmbCatWarehouse.IsEnabled = enabled;
-    TxtCatSpecs.IsEnabled = enabled;
-    TxtCatNotes.IsEnabled = enabled;
-    BtnCatPickImage.IsEnabled = enabled;
-    BtnCatClearImage.IsEnabled = enabled;
-}
-
-private void CategoryField_Changed(object sender, TextChangedEventArgs e)
-{
-    if (_suppressCategoryDirty || (!_isNewCategory && !_isEditingCategory))
-        return;
-    _categoryDirty = true;
-    UpdateActionState();
-}
-
-private void CategoryWarehouse_Changed(object sender, SelectionChangedEventArgs e)
-{
-    if (_suppressCategoryDirty || (!_isNewCategory && !_isEditingCategory))
-        return;
-    _categoryDirty = true;
-    UpdateActionState();
-}
-
-private void SelectWarehouse(string? codeOrName)
-{
-    if (_warehouses.Count == 0)
-    {
-        CmbCatWarehouse.SelectedItem = null;
-        return;
-    }
-
-    MatRepo.WarehouseRec? match = null;
-    if (!string.IsNullOrWhiteSpace(codeOrName))
-    {
-        var needle = codeOrName.Trim();
-        match = _warehouses.FirstOrDefault(w =>
-            string.Equals(w.Code.ToString(CultureInfo.InvariantCulture), needle, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(w.CardNo.ToString(CultureInfo.InvariantCulture), needle, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(w.Name, needle, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(w.NameEn, needle, StringComparison.OrdinalIgnoreCase));
-    }
-
-    CmbCatWarehouse.SelectedItem = match
-        ?? _warehouses.FirstOrDefault(w => w.IsDefault)
-        ?? _warehouses[0];
-}
-
-private void SelectDefaultWarehouse()
-{
-    CmbCatWarehouse.SelectedItem = _warehouses.FirstOrDefault(w => w.IsDefault)
-        ?? _warehouses.FirstOrDefault();
-}
-
-private string? GetSelectedWarehouseValue()
-{
-    if (CmbCatWarehouse.SelectedItem is MatRepo.WarehouseRec warehouse)
-        return warehouse.Code.ToString(CultureInfo.InvariantCulture);
-    return _warehouses.Count == 0 ? _currentCategory?.Warehouse : null;
-}
-
-private void PickCategoryImage_Click(object sender, RoutedEventArgs e)
-{
-    try
-    {
-        var dialog = new OpenFileDialog
-        {
-            Title = T("CatWin.PickImageTitle", "Choose Item Image"),
-            Filter = T("CatWin.ImageFilter", "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|All files|*.*"),
-            CheckFileExists = true
-        };
-        if (dialog.ShowDialog(this) != true)
-            return;
-        _pendingImagePath = dialog.FileName;
-        LoadCategoryImagePreview(_pendingImagePath);
-        _categoryDirty = true;
-        UpdateActionState();
-    }
-    catch (Exception ex)
-    {
-        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.PickCategoryImage");
-        MessageBox.Show(this, T("CatWin.ImageFailed", "Could not load the image."), Title, MessageBoxButton.OK, MessageBoxImage.Error);
-    }
-}
-
-private void ClearCategoryImage_Click(object sender, RoutedEventArgs e)
-{
-    _pendingImagePath = null;
-    LoadCategoryImagePreview(null);
-    _categoryDirty = true;
-    UpdateActionState();
-}
-
-private void LoadCategoryImagePreview(string? path)
-{
-    try
-    {
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-        {
-            ImgCatPreview.Source = null;
-            return;
-        }
-
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.UriSource = new Uri(path, UriKind.Absolute);
-        bitmap.DecodePixelWidth = 160;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        ImgCatPreview.Source = bitmap;
-    }
-    catch (Exception ex)
-    {
-        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.LoadCategoryImagePreview");
-        ImgCatPreview.Source = null;
-    }
-}
-
-private bool ValidateCategoryInput()
-{
-    if (string.IsNullOrWhiteSpace(TxtCatCode.Text))
-    {
-        MessageBox.Show(this, T("CatWin.CodeRequired", "Item code is required."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-        TxtCatCode.Focus();
-        return false;
-    }
-    if (string.IsNullOrWhiteSpace(TxtCatName.Text))
-    {
-        MessageBox.Show(this, T("CatWin.NameRequired", "Item name is required."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-        TxtCatName.Focus();
-        return false;
-    }
-
-    var code = TxtCatCode.Text.Trim();
-    var excludeId = _isNewCategory ? (long?)null : _currentCategory?.Id;
-    if (_groupRecords.Any(x =>
-            string.Equals(x.Code?.Trim(), code, StringComparison.OrdinalIgnoreCase)
-            && (!excludeId.HasValue || x.Id != excludeId.Value)))
-    {
-        MessageBox.Show(this, T("CatWin.CodeDuplicate", "Item code already exists."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-        TxtCatCode.Focus();
-        return false;
-    }
-    return true;
-}
-
-private MatRepo.MatGroupRec BuildCategoryRecord()
-{
-    var source = _currentCategory;
-    return new MatRepo.MatGroupRec
-    {
-        Id = source?.Id ?? 0,
-        CardNo = source?.CardNo ?? 0,
-        Code = TxtCatCode.Text.Trim(),
-        Name = TxtCatName.Text.Trim(),
-        NameEn = TxtCatNameEn.Text.Trim(),
-        ParentCode = _isNewCategory ? _newCategoryParentCode : source?.ParentCode,
-        Warehouse = GetSelectedWarehouseValue(),
-        Notes = TxtCatNotes.Text.Trim(),
-        IsSalesClass = source?.IsSalesClass ?? false,
-        IsDeleted = false,
-        Status = source?.Status ?? "Active",
-        DisplayOrder = source?.DisplayOrder ?? 0,
-        Description = source?.Description ?? "",
-        LinkedCount = source?.LinkedCount ?? 0,
-        CreatedBy = source?.CreatedBy,
-        CreatedAt = source?.CreatedAt,
-        UpdatedBy = source?.UpdatedBy,
-        UpdatedAt = source?.UpdatedAt,
-        GeneralSpecs = TxtCatSpecs.Text.Trim(),
-        ImagePath = _pendingImagePath
-    };
-}
-
-private void SaveCategory_Click(object sender, RoutedEventArgs e)
-{
-    if (!_isNewCategory && !_isEditingCategory)
-        return;
-    if (!RequirePermission(_isNewCategory ? PermCat.Inventory.CategoryCreate : PermCat.Inventory.CategoryUpdate))
-        return;
-    if (!ValidateCategoryInput())
-        return;
-
-    try
-    {
-        var saved = MatRepo.SaveGroup(BuildCategoryRecord(), _isNewCategory);
-        _categoryDirty = false;
-        Reload(selectGroupId: saved.Id);
-        MessageBox.Show(this, T("CatWin.Saved", "Item saved successfully."), Title, MessageBoxButton.OK, MessageBoxImage.Information);
-    }
-    catch (Exception ex)
-    {
-        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.SaveCategory");
-        MessageBox.Show(this, T("CatWin.NotSaved", "Item was not saved."), Title, MessageBoxButton.OK, MessageBoxImage.Error);
-    }
-}
-
 private void DeleteCategory_Click(object sender, RoutedEventArgs e)
 {
-    if (_pickerMode || _directoryMode || _isNewCategory || _currentCategory is null)
+    if (_pickerMode || SelectedItem is not { ItemKind: MatDirListItem.Kind.Group } item)
+        return;
+    var record = _groupRecords.FirstOrDefault(x => x.Id == item.Id);
+    if (record is null)
         return;
     if (!RequirePermission(PermCat.Inventory.CategoryDelete))
         return;
 
     
-        if (!DlgSvc.ConfirmDestructive(this, Tf("CatWin.DeleteConfirm", "Delete item {0} - {1}?", _currentCategory.Code, DisplayGroupName(_currentCategory)), T("CatWin.DeleteConfirmTitle", "Confirm Delete")))
+        if (!DlgSvc.ConfirmDestructive(this, Tf("CatWin.DeleteConfirm", "Delete item {0} - {1}?", record.Code, DisplayGroupName(record)), T("CatWin.DeleteConfirmTitle", "Confirm Delete")))
         return;
 
     try
     {
-        MatRepo.SoftDeleteGroup(_currentCategory.Id);
-        _categoryDirty = false;
+        MatRepo.SoftDeleteGroup(record.Id);
         Reload();
         MessageBox.Show(this, T("CatWin.Deleted", "Item deleted."), Title, MessageBoxButton.OK, MessageBoxImage.Information);
     }
@@ -1232,16 +604,11 @@ private void DeleteCategory_Click(object sender, RoutedEventArgs e)
     }
 }
 
-private bool PromptDiscardCategory()
-{
-    return DlgSvc.ConfirmDestructive(this, T("Inventory.MaterialTreeTexts.DiscardChanges", "Discard unsaved changes?"), Title);
-}
-
 private string? ParentCodeForNewCategory()
 {
     var node = SelectedNode ?? _loadedNode;
     if (node is null)
-        return _currentCategory?.Code;
+        return null;
     if (node.IsGroup)
         return node.Item.Code;
     if (node.Parent is { IsGroup: true } parent)
@@ -1264,74 +631,36 @@ private string? ResolveCategoryCode(string? category)
 
 private void NewCategory_Click(object sender, RoutedEventArgs e)
 {
-    if (_pickerMode || _directoryMode)
+    if (_pickerMode)
         return;
     if (!RequirePermission(PermCat.Inventory.CategoryCreate))
         return;
-    if (_categoryDirty && !PromptDiscardCategory())
-        return;
-    PrepareNewCategory(ParentCodeForNewCategory());
+
+    var window = new CatWin
+    {
+        Owner = this,
+        WindowStartupLocation = WindowStartupLocation.CenterOwner
+    };
+    window.SetNewParentCode(ParentCodeForNewCategory());
+    window.Closed += (_, _) => Reload();
+    window.Show();
 }
 
-// ------------------------------------------------------------------
-// Material summary and card
-// ------------------------------------------------------------------
-
-private string ResolveCategoryDisplay(MatDirListItem item)
+private void OpenCategoryCard(MatDirListItem item, bool beginEdit = false)
 {
-    var parentCode = item.DirectoryParentCode;
-    if (string.IsNullOrWhiteSpace(parentCode))
-        return "-";
-    var code = ResolveCategoryCode(parentCode);
-    var record = code is null
-        ? null
-        : _groupRecords.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase));
-    return record is null ? parentCode : $"{record.Code}  {DisplayGroupName(record)}";
-}
-
-private void ShowMaterialSummary(MatDirListItem item)
-{
-    _currentMaterial = item;
-    _currentCategory = null;
-    _isNewCategory = false;
-    _isEditingCategory = false;
-    _categoryDirty = false;
-
-    TxtMatCode.Text = item.Code;
-    TxtMatName.Text = item.DisplayName;
-    TxtMatCategory.Text = ResolveCategoryDisplay(item);
-    TxtMatStatus.Text = item.StatusLabel;
-    TxtMatType.Text = !string.IsNullOrWhiteSpace(item.ItemType)
-        ? item.ItemType
-        : item.IsService
-            ? T("Inventory.MaterialTreeTexts.Service", "Service")
-            : item.IsStocked
-                ? T("Inventory.MaterialTreeTexts.Stocked", "Stocked")
-                : T("Inventory.MaterialTreeTexts.NotStocked", "Not stocked");
-    TxtMatUnit.Text = string.IsNullOrWhiteSpace(item.DefaultUnit) ? "-" : item.DefaultUnit;
-    TxtMatBarcode.Text = string.IsNullOrWhiteSpace(item.Barcode) ? "-" : item.Barcode;
-    TxtMatStock.Text = item.IsService || !item.IsStocked
-        ? T("Inventory.MaterialTreeTexts.NotStocked", "Not stocked")
-        : $"{item.QtyOnHand.ToString(CultureInfo.CurrentCulture)} {item.DefaultUnit}".Trim();
-
-    var flags = new List<string>();
-    if (item.IsService) flags.Add(T("Inventory.MaterialTreeTexts.Service", "Service"));
-    if (item.IsStocked) flags.Add(T("Inventory.MaterialTreeTexts.Stocked", "Stocked"));
-    if (item.IsPurchased) flags.Add(T("Inventory.MaterialTreeTexts.Purchasable", "Purchasable"));
-    if (item.IsSold) flags.Add(T("Inventory.MaterialTreeTexts.Sellable", "Sellable"));
-    if (item.IsProduced) flags.Add(T("Inventory.MaterialTreeTexts.Produced", "Produced"));
-    TxtMatFlags.Text = flags.Count == 0 ? "-" : string.Join(" · ", flags);
-
-    CategoryPanel.Visibility = Visibility.Collapsed;
-    MaterialPanel.Visibility = Visibility.Visible;
-    TxtEmptyCard.Visibility = Visibility.Collapsed;
-    RefreshCardHeader();
-    UpdateActionState();
+    var window = new CatWin
+    {
+        Owner = this,
+        WindowStartupLocation = WindowStartupLocation.CenterOwner
+    };
+    window.OpenCategory(item.Id, beginEdit);
+    window.Closed += (_, _) => Reload(selectGroupId: item.Id);
+    window.Show();
 }
 
 private void NewMaterial_Click(object sender, RoutedEventArgs e)
 {
-    if (_pickerMode || _directoryMode)
+    if (_pickerMode)
         return;
     if (!RequirePermission(PermCat.Inventory.ItemCreate))
         return;
@@ -1369,7 +698,7 @@ private void OpenMaterialCard(MatDirListItem item)
 
 private void DeleteMaterial_Click(object sender, RoutedEventArgs e)
 {
-    if (_pickerMode || _directoryMode)
+    if (_pickerMode)
         return;
     if (SelectedItem is not { ItemKind: MatDirListItem.Kind.Material } item)
         return;
@@ -1406,25 +735,6 @@ private bool RequirePermission(string permission)
     return false;
 }
 
-private void UpdateActionState()
-{
-    WarnDirty = _categoryDirty;
-
-    if (BtnNewCategory is null)
-        return;
-
-    var normal = !_pickerMode && !_directoryMode;
-    var hasCategory = _currentCategory is not null && !_isNewCategory;
-    var hasMaterial = _currentMaterial is not null;
-
-    BtnNewCategory.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.CategoryCreate);
-    BtnEdit.IsEnabled = normal && (hasMaterial || hasCategory);
-    BtnSaveCategory.IsEnabled = normal && (_isNewCategory || _isEditingCategory);
-    BtnDeleteCategory.IsEnabled = normal && hasCategory && AppHost.Permissions.Has(PermCat.Inventory.CategoryDelete);
-    BtnNewMaterial.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.ItemCreate);
-    BtnPrint.IsEnabled = _view.Count > 0;
-}
-
 private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
 {
     ApplyFilter();
@@ -1443,10 +753,6 @@ private void Search_Click(object sender, RoutedEventArgs e)
 
 private void Refresh_Click(object sender, RoutedEventArgs e)
 {
-    if (_categoryDirty && !PromptDiscardCategory())
-        return;
-    _categoryDirty = false;
-    LoadWarehouses();
     Reload();
 }
 
@@ -1480,10 +786,12 @@ private void Open_Click(object sender, RoutedEventArgs e)
 
 private void Edit_Click(object sender, RoutedEventArgs e)
 {
+    if (_pickerMode)
+        return;
     if (SelectedItem is { ItemKind: MatDirListItem.Kind.Material } item)
         OpenMaterialCard(item);
-    else
-        BeginEditCategory();
+    else if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group } category)
+        OpenCategoryCard(category, beginEdit: true);
 }
 
 private void Tv_DoubleClick(object sender, MouseButtonEventArgs e)
@@ -1526,50 +834,21 @@ private void OpenSelected()
     if (SelectedItem is not { } item)
         return;
 
-    if (_pickerMode && item.ItemKind == MatDirListItem.Kind.Material)
+    if (_pickerMode)
     {
-        PickedItem = item;
-        DialogResult = true;
-        Close();
-        return;
-    }
-
-    if (_directoryMode)
-    {
-        OpenOneWindowAtSelected(item);
+        if (item.ItemKind == MatDirListItem.Kind.Material)
+        {
+            PickedItem = item;
+            DialogResult = true;
+            Close();
+        }
         return;
     }
 
     if (item.ItemKind == MatDirListItem.Kind.Material)
         OpenMaterialCard(item);
     else
-        BeginEditCategory();
-}
-
-private void OpenOneWindowAtSelected(MatDirListItem item)
-{
-    var existing = System.Windows.Application.Current.Windows
-        .OfType<MatDirWin>()
-        .FirstOrDefault(w => !ReferenceEquals(w, this) && w.IsVisible && w.ModeKey == "OneWindow");
-    if (existing is not null)
-    {
-        if (existing.TrySelectNode(item.ItemKind, item.Id))
-        {
-            existing.Activate();
-            Close();
-        }
-        else
-        {
-            existing.Activate();
-        }
-        return;
-    }
-
-    var window = new MatDirWin { Owner = Owner };
-    window.TrySelectNode(item.ItemKind, item.Id);
-    window.Show();
-    window.Activate();
-    Close();
+        OpenCategoryCard(item);
 }
 
 private void Print_Click(object sender, RoutedEventArgs e)
@@ -1623,13 +902,12 @@ private void Print_Click(object sender, RoutedEventArgs e)
 private void Ctx_Opened(object sender, RoutedEventArgs e)
 {
     var item = SelectedItem;
-    var normal = !_pickerMode && !_directoryMode;
+    var normal = !_pickerMode;
 
     CtxOpen.IsEnabled = item is not null;
     CtxNewCategory.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.CategoryCreate);
     CtxNewMaterial.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.ItemCreate);
     CtxEdit.IsEnabled = normal && item is not null;
-    CtxSaveCategory.IsEnabled = normal && (_isNewCategory || _isEditingCategory);
     CtxDeleteCategory.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Group }
         && AppHost.Permissions.Has(PermCat.Inventory.CategoryDelete);
     CtxDeleteMaterial.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Material }
@@ -1660,7 +938,6 @@ protected override void ApplyLocalizedText()
 {
     ApplyDirection();
     ApplyFilter(loadSelection: false);
-    RefreshLocalizedCardText();
 }
 
 }

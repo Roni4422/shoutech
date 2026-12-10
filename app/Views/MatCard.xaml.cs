@@ -178,6 +178,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private bool _isEditing;
     private long _currentId;
     private MatRepo.MatRec? _loaded;
+    private string? _editSnapshot;
 
     // Global Information Window provider (INFO_WINDOW_STUDY): the
     // card's loaded material.
@@ -288,6 +289,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
+        AttachSerialSearch(
+            TxtItemNo,
+            typed => Task.FromResult(FetchTypedMaterialNumber(typed)),
+            CurrentSerialNumber);
         ApplyDirection();
 
         try
@@ -373,10 +378,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             idx = _cache.FindIndex(x => x.Id == materialId);
         }
         if (idx >= 0)
-        {
-            _index = idx;
-            LoadCurrent();
-        }
+            NavigateToIndex(idx);
     }
 
     public void SetNewGroup(string? groupCode)
@@ -503,13 +505,21 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         BtnNavNextTen.Content = rtl ? "◀◀" : "▶▶";
         BtnNavLast.Content = rtl ? "|◀" : "▶|";
 
-        var hasRecords = _cache.Count > 0 && !_isNew && _index >= 0 && _index < _cache.Count;
-        BtnNavFirst.IsEnabled = hasRecords && _index > 0;
-        BtnNavPrevTen.IsEnabled = hasRecords && _index > 0;
-        BtnNavPrev.IsEnabled = hasRecords && _index > 0;
-        BtnNavNext.IsEnabled = hasRecords && _index < _cache.Count - 1;
-        BtnNavNextTen.IsEnabled = hasRecords && _index < _cache.Count - 1;
-        BtnNavLast.IsEnabled = hasRecords && _index < _cache.Count - 1;
+        // A new card sits one position past the last saved record.
+        // Its arrows must still reach the saved records: first,
+        // previous, previous-ten and last are available, while next
+        // has nowhere further to go. The constructor calculates the
+        // arrow state before the cache loads, so New_Click refreshes
+        // it after ReloadCache; otherwise every arrow stays disabled.
+        var hasRecords = _cache.Count > 0;
+        var canPrevious = hasRecords && _index > 0;
+        var canNext = hasRecords && _index < _cache.Count - 1;
+        BtnNavFirst.IsEnabled = hasRecords && (_isNew || _index > 0);
+        BtnNavPrevTen.IsEnabled = canPrevious;
+        BtnNavPrev.IsEnabled = canPrevious;
+        BtnNavNext.IsEnabled = canNext;
+        BtnNavNextTen.IsEnabled = canNext;
+        BtnNavLast.IsEnabled = hasRecords && (_isNew || _index < _cache.Count - 1);
     }
 
     private void OnLanguageChanged(object? sender, EventArgs e)
@@ -961,13 +971,32 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
     }
 
+    private string CurrentSerialNumber()
+    {
+        if (!_isNew && _index >= 0 && _index < _cache.Count)
+            return _cache[_index].Id.ToString(CultureInfo.InvariantCulture);
+        try
+        {
+            return MatRepo.GetNextMaterialIdPreview()
+                .ToString(CultureInfo.InvariantCulture);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "MatCard.CurrentSerialNumber");
+            return ResolveNextSerialNumber(_cache.Select(x => x.Id))
+                .ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
     private void UpdateNav()
     {
         try
         {
-            TxtItemNo.Text = _cache.Count == 0 || _index < 0 || _index >= _cache.Count
-                ? string.Empty
-                : _cache[_index].Id.ToString(CultureInfo.InvariantCulture);
+            // Opening/New shows last saved serial + 1. The preview is
+            // search/display only; Collect always uses _currentId, so
+            // typing here can never modify a stored material number.
+            TxtItemNo.Text = CurrentSerialNumber();
         }
         catch (Exception exL769)
         {
@@ -978,43 +1007,67 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     /// <summary>
-    /// Enter in the navigator's item-number field jumps straight to the record
-    /// carrying that number inside the same record set the navigator pages
-    /// through. A number with no matching record leaves the current record in
-    /// place and surfaces a catalog-coded warning (no silent failure).
+    /// Typing another serial/auto number fetches the material carrying
+    /// that number. Enter and leaving the field both fetch it through
+    /// the central serial-search contract; an exact material code is
+    /// accepted when no serial number matches. A number with no
+    /// matching record leaves the current record in place, restores
+    /// its number (or last + 1 on a new card), and surfaces a
+    /// catalog-coded warning (no silent failure).
     /// </summary>
-    private void TxtItemNo_KeyDown(object sender, KeyEventArgs e)
+    private bool FetchTypedMaterialNumber(string typed)
     {
-        if (e.Key != Key.Enter && e.Key != Key.Return) return;
-        e.Handled = true;
         try
         {
-            var text = TxtItemNo.Text?.Trim();
-            if (string.IsNullOrEmpty(text)
-                || !long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+            var text = ToWesternDigits(typed.Trim());
+            RefreshNavigationCache();
+            var idx = -1;
+            if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+                idx = _cache.FindIndex(x => x.Id == number);
+            if (idx < 0)
             {
-                UpdateNav();
-                return;
+                idx = _cache.FindIndex(x => string.Equals(
+                    ToWesternDigits(x.Code ?? string.Empty), text,
+                    StringComparison.OrdinalIgnoreCase));
             }
-
-            var idx = _cache.FindIndex(x => x.Id == number);
             if (idx < 0)
             {
                 AppHost.Errors.Report(ErrorCodes.NavigationFailed,
-                    new InvalidOperationException($"No material record carries number {number}."),
-                    "MatCard.xaml.TxtItemNo_KeyDown");
+                    new InvalidOperationException($"No material record carries number {text}."),
+                    "MatCard.FetchTypedMaterialNumber");
                 ShowWarn("MatCard.RecordNumberNotFound");
-                UpdateNav();
-                return;
+                return false;
             }
 
-            _index = idx;
-            LoadCurrent();
+            return NavigateToIndex(idx);
         }
         catch (Exception exNav)
         {
-            AppHost.Errors.Report(ErrorCodes.NavigationFailed, exNav, "MatCard.xaml.TxtItemNo_KeyDown");
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, exNav, "MatCard.FetchTypedMaterialNumber");
+            return false;
         }
+    }
+
+    private void RefreshNavigationCache()
+    {
+        var currentId = _currentId;
+        var wasNew = _isNew;
+        ReloadCache();
+        if (wasNew)
+        {
+            _index = _cache.Count;
+            return;
+        }
+        if (currentId > 0)
+        {
+            var idx = _cache.FindIndex(x => x.Id == currentId);
+            if (idx >= 0)
+            {
+                _index = idx;
+                return;
+            }
+        }
+        _index = _cache.Count == 0 ? 0 : Math.Clamp(_index, 0, _cache.Count - 1);
     }
 
     private void ShowSection(int index)
@@ -1151,7 +1204,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private void BindToUi(MatRepo.MatRec m)
     {
-        TxtCode.Text = m.Code;
+        TxtCode.Text = ToWesternDigits(m.Code ?? string.Empty);
         TxtItemNo.Text = m.Id > 0 ? m.Id.ToString(CultureInfo.InvariantCulture) : "";
         TxtName.Text = m.Name;
         SetCombo(CmbGroup, m.GroupCode);
@@ -1694,6 +1747,47 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         BtnEdit.IsEnabled = !editing && _currentId != 0;
         BtnDelete.IsEnabled = !editing && _currentId != 0;
         BtnNew.IsEnabled = !editing;
+        _editSnapshot = editing ? CaptureEditState() : null;
+    }
+
+    private string CaptureEditState()
+    {
+        var state = new StringBuilder();
+        foreach (var tb in FindVisualChildren<TextBox>(this))
+        {
+            if (tb.Name is "TxtItemNo" or "TxtGoto") continue;
+            if (FindAncestor<DataGrid>(tb) != null) continue;
+            state.Append("T:").Append(tb.Name).Append('=').Append(tb.Text).Append('\n');
+        }
+        foreach (var cb in FindVisualChildren<ComboBox>(this))
+        {
+            if (FindAncestor<DataGrid>(cb) != null) continue;
+            state.Append("C:").Append(cb.Name).Append('=')
+                .Append(GetComboKey(cb) ?? cb.Text).Append('\n');
+        }
+        foreach (var ck in FindVisualChildren<CheckBox>(this))
+        {
+            if (FindAncestor<DataGrid>(ck) != null) continue;
+            state.Append("K:").Append(ck.Name).Append('=')
+                .Append(ck.IsChecked).Append('\n');
+        }
+        foreach (var unit in _units.Where(u => u.HasContent))
+        {
+            state.Append("U:").Append(unit.UnitName).Append('|')
+                .Append(unit.Factor?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceSale?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PricePurchase?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceWholesale?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceRetail?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceSpecial?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceExport?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceDistributor?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.Barcode).Append('\n');
+        }
+        foreach (var attr in _attrs)
+            state.Append("A:").Append(attr.Group).Append('|').Append(attr.Key)
+                .Append('|').Append(attr.Value).Append('\n');
+        return state.ToString();
     }
 
     private void AddUnit_Click(object sender, RoutedEventArgs e)
@@ -1730,6 +1824,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private void New_Click(object sender, RoutedEventArgs e)
     {
         _isNew = true;
+        _index = _cache.Count;
         _currentId = 0;
         _loaded = null;
         ClearForm();
@@ -1740,6 +1835,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             TxtCode.Clear();
             TxtCode.IsReadOnly = false;
             SetEditMode(true);
+            UpdateNav();
             ShowSection(0);
             TxtName.Focus();
             return;
@@ -1753,6 +1849,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1320, "MatCard.xaml.New_Click");
             TxtCode.Clear();
             SetEditMode(false);
+            UpdateNav();
             MessageBox.Show(this,
                 L("MatCard.ErrNumberGeneration", "A new material number could not be generated. Check the company database and numbering configuration, then try again."),
                 Title, MessageBoxButton.OK, MessageBoxImage.Error);
@@ -1762,6 +1859,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         // Owner 2026-12-10: New clears ALL fields and grid cells,
         // including the barcode cells - nothing is pre-filled.
         SetEditMode(true);
+        UpdateNav();
         ShowSection(0);
         TxtName.Focus();
     }
@@ -1978,7 +2076,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // Bind the imported record itself: LoadCurrent would rebind
             // the stored record and discard the import.
             BindToUi(imported);
+            _index = existing == null
+                ? _cache.Count
+                : Math.Max(0, _cache.FindIndex(x => x.Id == existing.Id));
             SetEditMode(true);
+            UpdateNav();
             UpdateStatusBar();
 
             MessageBox.Show(this,
@@ -2002,7 +2104,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             MatRepo.SoftDelete(_currentId);
             ReloadCache();
-            if (_cache.Count == 0) { ClearForm(); SetEditMode(false); }
+            if (_cache.Count == 0)
+                New_Click(this, new RoutedEventArgs());
             else { _index = Math.Min(_index, _cache.Count - 1); LoadCurrent(); }
         }
         catch (Exception ex)
@@ -2013,57 +2116,61 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     /// <summary>Navigation while editing would silently discard the
-    /// unsaved card: ask first.</summary>
+    /// unsaved card: ask first. A freshly opened blank new card has
+    /// no unsaved work, so its arrows move without a prompt.</summary>
     private bool ConfirmDiscardEdits()
     {
         if (!_isEditing)
             return true;
+        if (_editSnapshot != null
+            && string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal))
+            return true;
         return DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDiscard", "Discard the unsaved changes to this material?"), Title, "Common.Discard", "Discard");
     }
 
-    private void NavFirst_Click(object sender, RoutedEventArgs e)
+    internal static int ResolveNavigationTarget(int currentIndex, int recordCount, int offset)
     {
-        if (!ConfirmDiscardEdits()) return;
-        if (_cache.Count == 0) return;
-        _index = 0;
+        if (recordCount <= 0) return -1;
+        if (offset == int.MinValue) return 0;
+        if (offset == int.MaxValue) return recordCount - 1;
+        return Math.Clamp(currentIndex + offset, 0, recordCount - 1);
+    }
+
+    private bool NavigateToIndex(int targetIndex)
+    {
+        if (targetIndex < 0 || targetIndex >= _cache.Count) return false;
+        if (!_isNew && targetIndex == _index)
+        {
+            UpdateNav();
+            return true;
+        }
+        if (!ConfirmDiscardEdits())
+        {
+            UpdateNav();
+            return false;
+        }
+        _index = targetIndex;
         LoadCurrent();
+        return !_isNew && _index == targetIndex;
     }
 
-    private void NavPrev_Click(object sender, RoutedEventArgs e)
+    private void NavigateBy(int offset)
     {
-        if (!ConfirmDiscardEdits()) return;
-        if (_index > 0) { _index--; LoadCurrent(); }
+        RefreshNavigationCache();
+        NavigateToIndex(ResolveNavigationTarget(_index, _cache.Count, offset));
     }
 
-    private void NavPrevTen_Click(object sender, RoutedEventArgs e)
-    {
-        if (!ConfirmDiscardEdits()) return;
-        if (_cache.Count == 0) return;
-        _index = Math.Max(0, _index - 10);
-        LoadCurrent();
-    }
+    private void NavFirst_Click(object sender, RoutedEventArgs e) => NavigateBy(int.MinValue);
 
-    private void NavNext_Click(object sender, RoutedEventArgs e)
-    {
-        if (!ConfirmDiscardEdits()) return;
-        if (_index < _cache.Count - 1) { _index++; LoadCurrent(); }
-    }
+    private void NavPrev_Click(object sender, RoutedEventArgs e) => NavigateBy(-1);
 
-    private void NavNextTen_Click(object sender, RoutedEventArgs e)
-    {
-        if (!ConfirmDiscardEdits()) return;
-        if (_cache.Count == 0) return;
-        _index = Math.Min(_cache.Count - 1, _index + 10);
-        LoadCurrent();
-    }
+    private void NavPrevTen_Click(object sender, RoutedEventArgs e) => NavigateBy(-10);
 
-    private void NavLast_Click(object sender, RoutedEventArgs e)
-    {
-        if (!ConfirmDiscardEdits()) return;
-        if (_cache.Count == 0) return;
-        _index = _cache.Count - 1;
-        LoadCurrent();
-    }
+    private void NavNext_Click(object sender, RoutedEventArgs e) => NavigateBy(1);
+
+    private void NavNextTen_Click(object sender, RoutedEventArgs e) => NavigateBy(10);
+
+    private void NavLast_Click(object sender, RoutedEventArgs e) => NavigateBy(int.MaxValue);
 
     // ================================================================
     //  Quick navigation

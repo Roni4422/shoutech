@@ -102,6 +102,8 @@ public sealed class CshWin : BaseWin, IWindowMode
     private readonly ObservableCollection<CshLineVm> _lines = new();
     private Guid? _currentJournalId;
     private bool _isPosted;
+    private string _storedDocNo = string.Empty;
+    private string _editSnapshot = string.Empty;
 
     public CshWin(CshKind kind, JournalService journal, JournalRepository store)
     {
@@ -146,8 +148,12 @@ public sealed class CshWin : BaseWin, IWindowMode
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
         _btnDelete.IsEnabled = false; // Enabled when a voucher is loaded.
 
-        _btnNew.Click += (_, _) => ResetVoucher();
-        _btnLoad.Click += async (_, _) => await LoadVoucherAsync();
+        _btnNew.Click += (_, _) =>
+        {
+            if (ConfirmDiscardEdits()) ResetVoucher();
+        };
+        _btnLoad.Click += async (_, _) => await FetchTypedVoucherNumberAsync(
+            LangDirSv.WesternDigits(_txtDocNo.Text.Trim()));
         _btnSave.Click += async (_, _) => await SaveVoucherAsync();
         _btnPost.Click += async (_, _) => await PostVoucherAsync();
         _btnReverse.Click += async (_, _) => await ReverseVoucherAsync();
@@ -301,7 +307,11 @@ public sealed class CshWin : BaseWin, IWindowMode
             AddFormField(headerForm, 4, 0, "Vouchers.AdvanceForPo", _chkAdvance);
             AddFormField(headerForm, 4, 1, "Vouchers.PurchaseOrderNo", _txtPoNo);
         }
-        var recordBar = CreateRecordNumberBar(_txtDocNo, offset => { _ = NavigateVouchersAsync(offset); });
+        var recordBar = CreateRecordNumberBar(
+            _txtDocNo,
+            offset => { _ = NavigateVouchersAsync(offset); },
+            FetchTypedVoucherNumberAsync,
+            CurrentSerialNumber);
         Grid.SetRow(recordBar, 0);
         body.Children.Add(recordBar);
         Grid.SetRow(headerForm, 1);
@@ -377,6 +387,49 @@ public sealed class CshWin : BaseWin, IWindowMode
             _lines[i].LineNo = i + 1;
     }
 
+    private string CurrentSerialNumber() => LangDirSv.WesternDigits(_storedDocNo);
+
+    private string CaptureEditState()
+        => string.Join("\u001f",
+            _txtBox.Text, _txtParty.Text, _txtPartyCode.Text, _txtAmount.Text,
+            _txtRefNo.Text, _txtCc.Text, _txtMemo.Text, _txtPoNo.Text,
+            _chkAdvance.IsChecked?.ToString() ?? string.Empty,
+            string.Join("\u001e", _lines.Select(line =>
+                $"{line.AccountCode}|{line.Amount}|{line.CostCenter}|{line.InvoiceRef}|{line.Memo}")));
+
+    private bool ConfirmDiscardEdits()
+        => string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
+           || DlgSvc.ConfirmDestructive(
+               this, T("RecordNavigation.DiscardChanges"),
+               T("RecordNavigation.Title"), "Common.Discard", "Discard");
+
+    private IEnumerable<string> TypedNumberCandidates(string typed)
+    {
+        yield return typed;
+        if (long.TryParse(typed, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out var number))
+        {
+            var prefix = _kind == CshKind.Receipt ? "RCV" : "PAY";
+            yield return $"{prefix}-{number.ToString(CultureInfo.InvariantCulture)}";
+            yield return $"{prefix}-{number.ToString("D4", CultureInfo.InvariantCulture)}";
+        }
+    }
+
+    private async Task<bool> FetchTypedVoucherNumberAsync(string typed)
+    {
+        foreach (var candidate in TypedNumberCandidates(typed).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (await LoadVoucherAsync(candidate, suppressNotFound: true, confirmDiscard: true))
+                return true;
+        }
+        AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+            new InvalidOperationException($"No voucher record carries number {typed}."),
+            "CshWin.FetchTypedVoucherNumber");
+        MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
+            MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
     /// <summary>The next sequential receipt or payment voucher number from its
     /// independent company-scoped series. A failure is reported through the
     /// error catalog and leaves the field empty rather than falling
@@ -402,8 +455,9 @@ public sealed class CshWin : BaseWin, IWindowMode
     {
         _currentJournalId = null;
         _isPosted = false;
-        _txtDocNo.Text = AllocateVoucherNumber();
-        _txtDocNo.IsReadOnly = true;
+        _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
+        _txtDocNo.Text = _storedDocNo;
+        _txtDocNo.IsReadOnly = false;
         _dtDate.SelectedDate = DateTime.Today;
         var cashDisplay = AccRepo.ResolveCashAccount();
         _txtBox.Text = AccRepo.MatchAccount(cashDisplay).Account?.Code ?? string.Empty;
@@ -424,6 +478,8 @@ public sealed class CshWin : BaseWin, IWindowMode
         _btnPost.IsEnabled = true;
         SetReadOnly(false);
         RefreshCalculations();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
     }
 
     private void SetReadOnly(bool readOnly)
@@ -495,7 +551,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             var (journal, store, _, actor) = RequireJournalContext();
             if (_dtDate.SelectedDate is not DateTime selectedDate)
                 throw new InvalidOperationException(T("CashVoucher.DateRequired"));
-            if (string.IsNullOrWhiteSpace(_txtDocNo.Text))
+            if (string.IsNullOrWhiteSpace(_storedDocNo))
                 throw new InvalidOperationException(T("CashVoucher.DocNoRequired"));
             if (string.IsNullOrWhiteSpace(_txtBox.Text))
                 throw new InvalidOperationException(T("CashVoucher.BoxRequired"));
@@ -589,7 +645,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                 }
                 partyLink = new PartyLedgerSvc.VoucherPartyLink(
                     PartyKind, resolved.LedgerId, _txtPartyCode.Text.Trim(),
-                    _kind == CshKind.Receipt ? "RCV" : "PAY", _txtDocNo.Text.Trim(), total, currency,
+                    _kind == CshKind.Receipt ? "RCV" : "PAY", _storedDocNo, total, currency,
                     PoDocId: advancePoId, IsAdvance: advancePoId is not null, PoDocNo: advancePoNo);
                 if (string.IsNullOrWhiteSpace(_txtParty.Text))
                     _txtParty.Text = resolved.Name;
@@ -610,6 +666,13 @@ public sealed class CshWin : BaseWin, IWindowMode
                 partyLink: partyLink?.ToRequest(CurrentCompanyCode));
             WarnDirty = false;
             _currentJournalId = id;
+            var saved = await journal.FindByIdAsync(companyId, id);
+            if (!string.IsNullOrWhiteSpace(saved?.DocumentNumber))
+            {
+                _storedDocNo = LangDirSv.WesternDigits(saved.DocumentNumber);
+                _txtDocNo.Text = _storedDocNo;
+            }
+            _editSnapshot = CaptureEditState();
             _btnSave.IsEnabled = false;
             SetReadOnly(true);
             RefreshCalculations();
@@ -734,43 +797,58 @@ public sealed class CshWin : BaseWin, IWindowMode
     {
         try
         {
-            if (_currentJournalId is null && _lines.Any(line =>
-                    !string.IsNullOrWhiteSpace(line.AccountCode) || line.Amount != 0m))
-            {
-                if (!DlgSvc.ConfirmDestructive(this, T("RecordNavigation.DiscardChanges"), T("RecordNavigation.Title"), "Common.Discard", "Discard"))
-                    return;
-            }
-
             var (journal, store, _, _) = RequireJournalContext();
             var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
             var prefix = _kind == CshKind.Receipt ? "RCV" : "PAY";
             var target = await journal.FindAdjacentDocumentNumberAsync(
-                companyId, _txtDocNo.Text, prefix, offset);
-            if (string.IsNullOrWhiteSpace(target)) return;
-            _txtDocNo.Text = target;
-            await LoadVoucherAsync();
+                companyId, _storedDocNo, prefix, offset);
+            if (string.IsNullOrWhiteSpace(target)
+                || string.Equals(target, _storedDocNo, StringComparison.OrdinalIgnoreCase))
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return;
+            }
+            await LoadVoucherAsync(target, suppressNotFound: false, confirmDiscard: true);
         }
         catch (Exception ex)
         {
+            _txtDocNo.Text = CurrentSerialNumber();
             ReportFailure("Navigate", ex);
         }
     }
 
-    private async Task LoadVoucherAsync()
+    private async Task<bool> LoadVoucherAsync(
+        string documentNumber,
+        bool suppressNotFound,
+        bool confirmDiscard)
     {
-        var documentNumber = _txtDocNo.Text.Trim();
+        documentNumber = LangDirSv.WesternDigits(documentNumber.Trim());
         if (string.IsNullOrWhiteSpace(documentNumber))
         {
-            MessageBox.Show(this, T("CashVoucher.DocNoRequired"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            if (!suppressNotFound)
+                MessageBox.Show(this, T("CashVoucher.DocNoRequired"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
         }
         try
         {
             var (journal, store, _, _) = RequireJournalContext();
             var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
-            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today))
-                ?? throw new InvalidOperationException($"{T("CashVoucher.NotFound")}: {documentNumber}");
+            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today));
+            if (snapshot is null)
+            {
+                if (suppressNotFound) return false;
+                throw new InvalidOperationException($"{T("CashVoucher.NotFound")}: {documentNumber}");
+            }
+            if (_currentJournalId == snapshot.Id)
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return true;
+            }
+            if (confirmDiscard && !ConfirmDiscardEdits())
+                return false;
             _currentJournalId = snapshot.Id;
+            _storedDocNo = LangDirSv.WesternDigits(snapshot.DocumentNumber ?? documentNumber);
+            _txtDocNo.Text = _storedDocNo;
             _isPosted = snapshot.Status != JournalEntryStatus.Draft;
             var link = PartyLedgerSvc.LoadVoucherLink(snapshot.Id);
             if (link is not null)
@@ -841,13 +919,17 @@ public sealed class CshWin : BaseWin, IWindowMode
             _txtAmount.Text = (partyLinesTotal > 0 ? partyLinesTotal : total / 2).ToString("0.00", CultureInfo.InvariantCulture);
             _btnSave.IsEnabled = false;
             _btnPost.IsEnabled = snapshot.Status == JournalEntryStatus.Draft;
-            _txtDocNo.IsReadOnly = true;
+            _txtDocNo.IsReadOnly = false;
             SetReadOnly(true);
             RefreshCalculations();
+            WarnDirty = false;
+            _editSnapshot = CaptureEditState();
+            return true;
         }
         catch (Exception ex)
         {
             ReportFailure("LoadByDocumentNumber", ex);
+            return false;
         }
     }
 
@@ -891,7 +973,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         PrintSetSvc.ApplyDialogSettings(dlg, UsrPref.Load().PrintVoucherCopies);
         PrintSetSvc.ApplyTargetPageSetup(dlg, PrnTgts.CashVoucher.Key);
         if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_txtDocNo.Text) ? Title : _txtDocNo.Text.Trim());
+            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_storedDocNo) ? Title : _storedDocNo);
     }
 
     private Border BuildPrintPage()
@@ -916,7 +998,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             row.Children.Add(new TextBlock { Text = value, FontSize = 12 });
             stack.Children.Add(row);
         }
-        Meta("Vouchers.VoucherNo", _txtDocNo.Text.Trim());
+        Meta("Vouchers.VoucherNo", _storedDocNo);
         Meta("Vouchers.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Meta("Vouchers.Treasury", _txtBox.Text.Trim());
         Meta(_kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty.Text.Trim());

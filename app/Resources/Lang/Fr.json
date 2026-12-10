@@ -5928,6 +5928,7 @@
     "DiscardChanges": "Quitter ce document ? Les modifications non enregistrées peuvent être perdues.",
     "Title": "Navigation entre enregistrements",
     "First": "Premier enregistrement",
+    "NotFound": "Aucun enregistrement ne porte ce numéro.",
     "Last": "Dernier enregistrement"
   },
   "PeriodClose": {

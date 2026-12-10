@@ -130,7 +130,7 @@ TabPOS	POS.SyncPOS	POS sync	RibbonNav	PosSyncWin	a-window-class-found
 TabPOS	POS.Performance	POS performance	RibbonNav	PosPerfRptWin	a-window-class-found
 TabPOS	POS.AdjustPrice	Edit material price	RibbonNav	PriceListWin	a-window-class-found
 TabPOS	POS.AdjustQuantity	Edit material quantity	RibbonNav	(action)	b-routed-command-not-window
-TabPOS	POS.DeleteMaterial	Delete material	RibbonNav	MatDirWin	a-window-class-found
+TabPOS	POS.DeleteMaterial	Delete material	RibbonNav	(action)	b-routed-command-not-window
 TabOrders	Orders.PurchaseOrder	Purchase order	RptNav	-	b-routed-target-needs-resolution
 TabOrders	Orders.PurchaseRequisitions	Purchase requisitions	RibbonNav	PurchaseRequisitionWin	a-window-class-found
 TabOrders	Orders.LandedCosts	Landed costs	RibbonNav	PurchaseLandedCostWin	a-window-class-found

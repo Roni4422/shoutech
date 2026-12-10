@@ -153,19 +153,18 @@
                     <Button x:Name="BtnNavFirst" Content="|◀" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,2,0" Style="{StaticResource FooterButton}" Click="NavFirst_Click" loc:LocProps.ToolTipKey="Common.First"/>
                     <Button x:Name="BtnNavPrevTen" Content="≪" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,2,0" Style="{StaticResource FooterButton}" Click="NavPrevTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
                     <Button x:Name="BtnNavPrev" Content="‹" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,4,0" Style="{StaticResource FooterButton}" Click="NavPrev_Click" loc:LocProps.ToolTipKey="Common.Prev"/>
-                    <Border Background="{DynamicResource SurfaceBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="3"
-                            Padding="10,3">
-                        <TextBlock x:Name="TxtCardNo"
-                                   FontWeight="SemiBold"
-                                   FontSize="{DynamicResource FontSize11}"
-                                   Foreground="{DynamicResource AccentDark}"
-                                   local:FlowAlign.LtrContent="True"
-                                   MinWidth="50"
-                                   TextAlignment="Center"/>
-                    </Border>
+                    <TextBox x:Name="TxtCardNo"
+                             FontWeight="SemiBold"
+                             FontSize="{DynamicResource FontSize11}"
+                             Foreground="{DynamicResource AccentDark}"
+                             Background="{DynamicResource SurfaceBrush}"
+                             BorderBrush="{DynamicResource BorderBrush}"
+                             BorderThickness="1"
+                             Padding="10,3"
+                             local:FlowAlign.LtrContent="True"
+                             MinWidth="70"
+                             TextAlignment="Center"
+                             VerticalContentAlignment="Center"/>
                     <Button x:Name="BtnNavNext" Content="›" Width="28" MinWidth="28" Height="28" Padding="0" Margin="4,0,2,0" Style="{StaticResource FooterButton}" Click="NavNext_Click" loc:LocProps.ToolTipKey="Common.Next"/>
                     <Button x:Name="BtnNavNextTen" Content="≫" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,2,0" Style="{StaticResource FooterButton}" Click="NavNextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
                     <Button x:Name="BtnNavLast" Content="▶|" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0" Style="{StaticResource FooterButton}" Click="NavLast_Click" loc:LocProps.ToolTipKey="Common.Last"/>

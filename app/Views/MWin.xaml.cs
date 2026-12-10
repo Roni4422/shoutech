@@ -2450,9 +2450,9 @@ namespace ShouTech.App.Views
 
         private void OpenMaterialDirectory()
         {
-            // One-window mode identity: a visible tree-only directory
-            // must not satisfy a request for the directory + card.
-            WindowActivator.Show(new MatDirWin(), this);
+            // Materials directory is search + tree only; category and
+            // material cards open as separate windows from its nodes.
+            WindowActivator.Show(MatDirWin.CreateDirectory(), this);
         }
 
         private void OnRequestOpenMaterialGroups(

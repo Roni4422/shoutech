@@ -108,8 +108,6 @@
                     <TextBox x:Name="TxtAutoCode"
                              Style="{DynamicResource VisuAutoCodeBoxStyle}"
                              Width="{StaticResource FieldWidthShort}"
-                             IsReadOnly="True"
-                             IsTabStop="False"
                              Margin="4,0"
                              HorizontalContentAlignment="Center"
                              VerticalContentAlignment="Center"/>

@@ -5,8 +5,8 @@
      xmlns:loc="clr-namespace:ShouTech.App.Localization"
      loc:LocProps.WindowKey="Inventory.MaterialTree"
      Title="Material Directory"
-     Width="1120" Height="720"
-     MinWidth="660" MinHeight="360"
+     Width="560" Height="720"
+     MinWidth="420" MinHeight="360"
      WindowStartupLocation="CenterOwner"
      Background="{DynamicResource BackgroundBrush}"
      Foreground="{DynamicResource TextBrush}"
@@ -27,7 +27,6 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Search: material/category choice plus the directory search. -->
@@ -76,16 +75,9 @@
             </Grid>
         </Border>
 
-        <!-- One window: material/category tree and the category card /
-             material summary side by side. Column order follows the
-             window FlowDirection, so the tree is at the start side in
-             Arabic and English. -->
+        <!-- Materials directory: search and tree only. Category and
+             material cards are separate windows opened from a node. -->
         <Grid Grid.Row="1" Margin="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.05*" MinWidth="240"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition x:Name="CardColumn" Width="1.3*" MinWidth="360"/>
-            </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0"
                     Background="{DynamicResource SurfaceBrush}"
@@ -184,10 +176,6 @@
                                           Header="Edit"
                                           loc:LocProps.Key="Buttons.Edit"
                                           Click="Edit_Click"/>
-                                <MenuItem x:Name="CtxSaveCategory"
-                                          Header="Save category"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.SaveCategory"
-                                          Click="SaveCategory_Click"/>
                                 <Separator/>
                                 <MenuItem x:Name="CtxDeleteCategory"
                                           Header="Delete category"
@@ -223,191 +211,6 @@
                 </Grid>
             </Border>
 
-            <GridSplitter x:Name="CardSplitter" Grid.Column="1" Width="6"
-                          HorizontalAlignment="Center" VerticalAlignment="Stretch"
-                          Background="Transparent"/>
-
-            <Border x:Name="CardBorder" Grid.Column="2"
-                    Background="{DynamicResource SurfaceBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-
-                    <Border Grid.Row="0" Padding="12,9" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                        <TextBlock x:Name="TxtCardHeader"
-                                   Text="Category card"
-                                   loc:LocProps.Key="Inventory.MaterialTreeTexts.CategoryCard"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center"/>
-                    </Border>
-
-                    <ScrollViewer Grid.Row="1" Margin="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <Grid>
-                            <!-- Category card (existing CatWin/category path). -->
-                            <Grid x:Name="CategoryPanel">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Card No." loc:LocProps.Key="CatWin.AutoNo" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtCatCardNo" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" local:FlowAlign.LtrContent="True" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Item Code" loc:LocProps.Key="CatWin.ItemCode" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatCode" Grid.Row="1" Grid.Column="1" MaxLength="40" local:FlowAlign.LtrContent="True" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
-
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Item Name" loc:LocProps.Key="CatWin.ItemName" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatName" Grid.Row="2" Grid.Column="1" MaxLength="120" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
-
-                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Latin Name" loc:LocProps.Key="CatWin.NameLatin" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatNameEn" Grid.Row="3" Grid.Column="1" MaxLength="120" local:FlowAlign.LtrContent="True" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
-
-                                <TextBlock Grid.Row="4" Grid.Column="0" Text="Parent Category" loc:LocProps.Key="CatWin.Parent" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatParent" Grid.Row="4" Grid.Column="1" IsReadOnly="True" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="5" Grid.Column="0" Text="Warehouse" loc:LocProps.Key="CatWin.Warehouse" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <ComboBox x:Name="CmbCatWarehouse" Grid.Row="5" Grid.Column="1" DisplayMemberPath="Display" Margin="0,0,0,2" SelectionChanged="CategoryWarehouse_Changed"/>
-
-                                <TextBlock Grid.Row="6" Grid.Column="0" Text="General Specifications" loc:LocProps.Key="CatWin.GeneralSpecs" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatSpecs" Grid.Row="6" Grid.Column="1" Height="{StaticResource MultilineFieldHeight}" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="2000" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
-
-                                <TextBlock Grid.Row="7" Grid.Column="0" Text="Notes" loc:LocProps.Key="Inventory.MaterialTreeTexts.Notes" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBox x:Name="TxtCatNotes" Grid.Row="7" Grid.Column="1" Height="{StaticResource MultilineFieldHeight}" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="2000" Margin="0,0,0,2" TextChanged="CategoryField_Changed"/>
-
-                                <TextBlock Grid.Row="8" Grid.Column="0" Text="Item Image" loc:LocProps.Key="CatWin.Image" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <Grid Grid.Row="8" Grid.Column="1" Margin="0,0,0,2">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" Width="72" Height="72" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Background="{DynamicResource FieldBackgroundBrush}" CornerRadius="3" Margin="0,0,10,0">
-                                        <Image x:Name="ImgCatPreview" Stretch="Uniform" Margin="3"/>
-                                    </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <Button x:Name="BtnCatPickImage" Content="Choose Image..." loc:LocProps.Key="CatWin.PickImage" Margin="0,0,0,2" HorizontalAlignment="Stretch" Click="PickCategoryImage_Click"/>
-                                        <Button x:Name="BtnCatClearImage" Content="Remove Image" loc:LocProps.Key="CatWin.ClearImage" HorizontalAlignment="Stretch" Click="ClearCategoryImage_Click"/>
-                                    </StackPanel>
-                                </Grid>
-
-                                <Border Grid.Row="9" Grid.Column="1" Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="8,4">
-                                    <TextBlock x:Name="TxtCatMode" FontWeight="SemiBold" Foreground="{DynamicResource AccentDark}" Text="Ready"/>
-                                </Border>
-                            </Grid>
-
-                            <!-- Material summary; the full multi-tab MatCard
-                                 remains the deep editor. -->
-                            <Grid x:Name="MaterialPanel" Visibility="Collapsed">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Code" loc:LocProps.Key="Inventory.MaterialTreeTexts.Code" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatCode" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" local:FlowAlign.LtrContent="True" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Name" loc:LocProps.Key="Inventory.MaterialTreeTexts.Name" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatName" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Group" loc:LocProps.Key="MatCard.Group" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatCategory" Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Status" loc:LocProps.Key="Inventory.MaterialTreeTexts.Status" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatStatus" Grid.Row="3" Grid.Column="1" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="4" Grid.Column="0" Text="Type" loc:LocProps.Key="Inventory.MaterialTreeTexts.Type" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatType" Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="5" Grid.Column="0" Text="Unit" loc:LocProps.Key="Inventory.MaterialTreeTexts.Unit" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatUnit" Grid.Row="5" Grid.Column="1" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="6" Grid.Column="0" Text="Barcode" loc:LocProps.Key="Inventory.MaterialTreeTexts.Barcode" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatBarcode" Grid.Row="6" Grid.Column="1" local:FlowAlign.LtrContent="True" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="7" Grid.Column="0" Text="Stock" loc:LocProps.Key="Inventory.MaterialTreeTexts.Stock" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatStock" Grid.Row="7" Grid.Column="1" Margin="0,0,0,2"/>
-
-                                <TextBlock Grid.Row="8" Grid.Column="0" Text="Flags" loc:LocProps.Key="Inventory.MaterialTreeTexts.Flags" Style="{StaticResource VisuTextBlockLabelStyle}"/>
-                                <TextBlock x:Name="TxtMatFlags" Grid.Row="8" Grid.Column="1" TextWrapping="Wrap"/>
-                            </Grid>
-
-                            <TextBlock x:Name="TxtEmptyCard"
-                                       Text="Select a category or material."
-                                       loc:LocProps.Key="Inventory.MaterialTreeTexts.SelectNode"
-                                       Visibility="Collapsed"
-                                       TextWrapping="Wrap"/>
-                        </Grid>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
         </Grid>
-
-        <!-- Action bar (bottom, layout rule): six visible actions. -->
-        <Border x:Name="ActionBorder" Grid.Row="2"
-                Padding="6,5"
-                Background="Transparent"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,1,0,0">
-            <StackPanel x:Name="ActionButtonsPanel" Orientation="Horizontal" local:FlowAlign.AlignEnd="True">
-                <Button x:Name="BtnNewCategory"
-                        Content="New category"
-                        loc:LocProps.Key="Inventory.MaterialTreeTexts.NewCategory"
-                        MinWidth="{StaticResource ButtonMinWidth}" Margin="4,0,0,0"
-                        Click="NewCategory_Click"/>
-                <Button x:Name="BtnEdit"
-                        Content="Edit"
-                        loc:LocProps.Key="Buttons.Edit"
-                        MinWidth="{StaticResource ButtonMinWidth}" Margin="4,0,0,0"
-                        Click="Edit_Click"/>
-                <Button x:Name="BtnSaveCategory"
-                        Content="Save"
-                        loc:LocProps.Key="Buttons.Save"
-                        MinWidth="{StaticResource ButtonMinWidth}" Margin="4,0,0,0"
-                        FontWeight="SemiBold"
-                        Click="SaveCategory_Click"/>
-                <Button x:Name="BtnDeleteCategory"
-                        Content="Delete category"
-                        loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteCategory"
-                        MinWidth="{StaticResource ButtonMinWidth}" Margin="4,0,0,0"
-                        Click="DeleteCategory_Click"/>
-                <Button x:Name="BtnNewMaterial"
-                        Content="New material"
-                        loc:LocProps.Key="Inventory.MaterialTreeTexts.NewMaterial"
-                        MinWidth="{StaticResource ButtonMinWidth}" Margin="4,0,0,0"
-                        Click="NewMaterial_Click"/>
-                <Button x:Name="BtnPrint"
-                        Content="Print"
-                        loc:LocProps.Key="Buttons.Print"
-                        MinWidth="{StaticResource ButtonMinWidth}" Margin="4,0,0,0"
-                        Click="Print_Click"/>
-            </StackPanel>
-        </Border>
     </Grid>
 </local:BaseWin>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -51,6 +52,13 @@ namespace ShouTech.App.Views
         private bool _isBusy;
         private bool _repoAvailable = true;
         private bool _suppressTreeSelect;
+        private string _editSnapshot = string.Empty;
+        private string _nextCardNoPreview = string.Empty;
+        private bool _loaded;
+        private long? _pendingOpenCategoryId;
+        private bool _pendingOpenEdit;
+        private string? _pendingNewParentCode;
+        private string? _newParentCode;
 
         /// <summary>Localized string under CatWin.* with English fallback.</summary>
         private static string L(string key, string fallback)
@@ -70,6 +78,10 @@ namespace ShouTech.App.Views
             {
                 InitializeComponent();
                 VisuId.ApplyWindow(this);
+                AttachSerialSearch(
+                    TxtCardNo,
+                    typed => Task.FromResult(FetchTypedCategoryNumber(typed)),
+                    CurrentSerialNumber);
             }
             catch (Exception ex)
             {
@@ -85,6 +97,57 @@ namespace ShouTech.App.Views
             Loaded += OnLoaded;
         }
 
+        /// <summary>Opens one saved category in this separate category
+        /// card. Normal opening remains New (blank, last number + 1);
+        /// the materials directory uses this explicit path.</summary>
+        public bool OpenCategory(long categoryId, bool beginEdit = false)
+        {
+            if (!_loaded)
+            {
+                _pendingOpenCategoryId = categoryId;
+                _pendingOpenEdit = beginEdit;
+                return true;
+            }
+            if (!ConfirmDiscardEdits())
+                return false;
+            LoadCards();
+            BuildTree(categoryId);
+            var index = _items.FindIndex(x => x.Id == categoryId);
+            if (index < 0)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                    new InvalidOperationException($"No category record carries id {categoryId}."),
+                    "CatWin.OpenCategory");
+                ShowToast(false, T("RecordNavigation.NotFound"), ErrSearchFailed);
+                return false;
+            }
+            ShowCard(index);
+            if (beginEdit)
+                Edit_Click(this, new RoutedEventArgs());
+            return _current?.Id == categoryId;
+        }
+
+        /// <summary>Starts a blank new category under the directory's
+        /// selected parent. The card design is unchanged; the parent
+        /// is carried as data and saved with the new category.</summary>
+        public void SetNewParentCode(string? parentCode)
+        {
+            if (!_loaded)
+            {
+                _pendingNewParentCode = string.IsNullOrWhiteSpace(parentCode)
+                    ? null
+                    : parentCode.Trim();
+                return;
+            }
+            if (!ConfirmDiscardEdits())
+                return;
+            PrepareNew();
+            _newParentCode = string.IsNullOrWhiteSpace(parentCode)
+                ? null
+                : parentCode.Trim();
+            _editSnapshot = CaptureEditState();
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
             Loaded -= OnLoaded;
@@ -96,6 +159,21 @@ namespace ShouTech.App.Views
             {
                 LoadWarehouses();
                 ReloadAll();
+                _loaded = true;
+                if (_pendingOpenCategoryId.HasValue)
+                {
+                    var pendingId = _pendingOpenCategoryId.Value;
+                    var beginEdit = _pendingOpenEdit;
+                    _pendingOpenCategoryId = null;
+                    _pendingOpenEdit = false;
+                    OpenCategory(pendingId, beginEdit);
+                }
+                else if (!string.IsNullOrWhiteSpace(_pendingNewParentCode))
+                {
+                    _newParentCode = _pendingNewParentCode;
+                    _pendingNewParentCode = null;
+                    _editSnapshot = CaptureEditState();
+                }
             }
             catch (Exception ex)
             {
@@ -192,22 +270,11 @@ namespace ShouTech.App.Views
                 LoadCards();
                 BuildTree();
 
-                if (_items.Count == 0)
-                {
-                    PrepareNew();
-                }
-                else
-                {
-                    // Keep the tree in numeric-code order, but open the most
-                    // recently updated card (falling back to creation time).
-                    var latest = _items
-                        .Select((item, index) => new { item, index, stamp = GetActivityTimestamp(item) })
-                        .OrderByDescending(x => x.stamp.HasValue)
-                        .ThenByDescending(x => x.stamp)
-                        .ThenByDescending(x => x.item.CardNo)
-                        .First();
-                    ShowCard(latest.index);
-                }
+                // Opening behaves exactly like New/Add: blank fields,
+                // serial = last card number + 1. Existing categories
+                // remain reachable through the tree, arrows and typed
+                // serial search.
+                PrepareNew();
             }
             finally
             {
@@ -470,8 +537,12 @@ namespace ShouTech.App.Views
             if (item.Tag is not MatRepo.MatGroupRec rec) return;
 
             var idx = _items.FindIndex(x => x.Id == rec.Id);
-            if (idx >= 0)
+            if (idx >= 0 && ConfirmDiscardEdits())
                 ShowCard(idx);
+            else if (_current is not null)
+                SelectTreeNode(_current.Id);
+            else
+                ClearTreeSelection();
         }
 
         // ================================================================
@@ -507,16 +578,19 @@ namespace ShouTech.App.Views
             SelectTreeNode(_current.Id);
             RefreshStatusBar();
             UpdateNavigationState();
+            _editSnapshot = CaptureEditState();
         }
 
         private void PrepareNew()
         {
             _current = null;
+            _newParentCode = null;
             _isNew = true;
             _isEditing = true;
             _pendingImagePath = null;
 
-            SafeSet(TxtCardNo, GetNextCardNoPreviewText());
+            _nextCardNoPreview = GetNextCardNoPreviewText();
+            SafeSet(TxtCardNo, _nextCardNoPreview);
             SafeSet(TxtCode, "");
             SafeSet(TxtName, "");
             SafeSet(TxtNameEn, "");
@@ -532,8 +606,76 @@ namespace ShouTech.App.Views
             ClearTreeSelection();
             RefreshStatusBar();
             UpdateNavigationState();
+            _editSnapshot = CaptureEditState();
             try { TxtCode?.Focus(); } catch (Exception exL426) {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL426, "CatWin.xaml.PrepareNew"); }
+        }
+
+        private string CurrentSerialNumber()
+            => _current is not null && !_isNew
+                ? FormatNumber(_current.CardNo)
+                : string.IsNullOrWhiteSpace(_nextCardNoPreview)
+                    ? GetNextCardNoPreviewText()
+                    : _nextCardNoPreview;
+
+        private string CaptureEditState()
+            => string.Join("\u001f",
+                TxtCode?.Text ?? string.Empty,
+                TxtName?.Text ?? string.Empty,
+                TxtNameEn?.Text ?? string.Empty,
+                TxtSpecs?.Text ?? string.Empty,
+                GetSelectedWarehouseValue() ?? string.Empty,
+                _pendingImagePath ?? string.Empty,
+                GetSelectedParentCode() ?? string.Empty);
+
+        private bool ConfirmDiscardEdits()
+            => !(_isNew || _isEditing)
+               || string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
+               || DlgSvc.ConfirmDestructive(
+                   this, L("DiscardChanges", "Discard unsaved changes and navigate?"),
+                   L("Title", "Category Card"));
+
+        private bool FetchTypedCategoryNumber(string typed)
+        {
+            try
+            {
+                var currentId = _current?.Id;
+                LoadCards();
+                BuildTree(currentId);
+                var index = -1;
+                if (long.TryParse(typed, NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out var number))
+                    index = _items.FindIndex(x => x.CardNo == number);
+                if (index < 0)
+                    index = _items.FindIndex(x => string.Equals(
+                        LangDirSv.WesternDigits(x.Code), typed,
+                        StringComparison.OrdinalIgnoreCase));
+                if (index < 0 && long.TryParse(typed, NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out number))
+                    index = _items.FindIndex(x => x.Id == number);
+                if (index < 0)
+                {
+                    AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                        new InvalidOperationException($"No category record carries number {typed}."),
+                        "CatWin.FetchTypedCategoryNumber");
+                    ShowToast(false, T("RecordNavigation.NotFound"), ErrSearchFailed);
+                    return false;
+                }
+                if (!_isNew && _current?.Id == _items[index].Id)
+                {
+                    SafeSet(TxtCardNo, CurrentSerialNumber());
+                    return true;
+                }
+                if (!ConfirmDiscardEdits())
+                    return false;
+                ShowCard(index);
+                return _current?.Id == _items[index].Id;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "CatWin.FetchTypedCategoryNumber");
+                return false;
+            }
         }
 
         private string GetNextCardNoPreviewText()
@@ -642,7 +784,7 @@ namespace ShouTech.App.Views
         // silently unparented); new categories are created as roots.
         private string? GetSelectedParentCode()
         {
-            var value = _current?.ParentCode;
+            var value = _isNew ? _newParentCode : _current?.ParentCode;
             return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         }
 
@@ -941,39 +1083,40 @@ namespace ShouTech.App.Views
         private void NavigateRecords(int offset)
         {
             if (_isBusy || _items.Count == 0) return;
-            if ((_isNew || _isEditing) &&
-                !DlgSvc.ConfirmDestructive(this, L("DiscardChanges", "Discard unsaved changes and navigate?"), L("Title", "Category Card")))
-                return;
-
-            var currentIndex = _current is null ? -1 : _items.FindIndex(x => x.Id == _current.Id);
-            var target = offset switch
+            var currentIndex = _isNew || _current is null
+                ? _items.Count
+                : _items.FindIndex(x => x.Id == _current.Id);
+            if (currentIndex < 0) currentIndex = _items.Count;
+            var target = ResolveSerialNavigationTarget(currentIndex, _items.Count, offset);
+            if (!_isNew && target == currentIndex) return;
+            if (!ConfirmDiscardEdits())
             {
-                int.MinValue => 0,
-                int.MaxValue => _items.Count - 1,
-                -10 => Math.Max(0, (currentIndex < 0 ? 0 : currentIndex) - 10),
-                -1 => Math.Max(0, (currentIndex < 0 ? 0 : currentIndex) - 1),
-                1 => Math.Min(_items.Count - 1, (currentIndex < 0 ? -1 : currentIndex) + 1),
-                10 => Math.Min(_items.Count - 1, (currentIndex < 0 ? -1 : currentIndex) + 10),
-                _ => currentIndex < 0 ? 0 : currentIndex
-            };
+                SafeSet(TxtCardNo, CurrentSerialNumber());
+                return;
+            }
             ShowCard(target);
         }
 
         private void UpdateNavigationState()
         {
-            var index = _current is null ? -1 : _items.FindIndex(x => x.Id == _current.Id);
-            var hasCurrent = !_isNew && index >= 0;
-            BtnNavFirst.IsEnabled = hasCurrent && index > 0;
-            BtnNavPrevTen.IsEnabled = hasCurrent && index > 0;
-            BtnNavPrev.IsEnabled = hasCurrent && index > 0;
-            BtnNavNext.IsEnabled = hasCurrent && index < _items.Count - 1;
-            BtnNavNextTen.IsEnabled = hasCurrent && index < _items.Count - 1;
-            BtnNavLast.IsEnabled = hasCurrent && index < _items.Count - 1;
+            var index = _isNew || _current is null
+                ? _items.Count
+                : _items.FindIndex(x => x.Id == _current.Id);
+            if (index < 0) index = _items.Count;
+            var hasRecords = _items.Count > 0;
+            var canPrevious = hasRecords && index > 0;
+            var canNext = hasRecords && index < _items.Count - 1;
+            BtnNavFirst.IsEnabled = hasRecords && (_isNew || index > 0);
+            BtnNavPrevTen.IsEnabled = canPrevious;
+            BtnNavPrev.IsEnabled = canPrevious;
+            BtnNavNext.IsEnabled = canNext;
+            BtnNavNextTen.IsEnabled = canNext;
+            BtnNavLast.IsEnabled = hasRecords && (_isNew || index < _items.Count - 1);
         }
 
         private void New_Click(object sender, RoutedEventArgs e)
         {
-            if (_isBusy) return;
+            if (_isBusy || !ConfirmDiscardEdits()) return;
             PrepareNew();
         }
 
@@ -984,6 +1127,7 @@ namespace ShouTech.App.Views
             SetFieldsEnabled(true);
             SafeEnable(BtnSave, true);
             SafeSet(TxtMode, L("ModeEdit", "Edit"));
+            _editSnapshot = CaptureEditState();
             try { TxtCode?.Focus(); } catch (Exception exL815) {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL815, "CatWin.xaml.Edit_Click"); }
         }
@@ -1041,7 +1185,7 @@ namespace ShouTech.App.Views
 
         private void Refresh_Click(object sender, RoutedEventArgs e)
         {
-            if (_isBusy) return;
+            if (_isBusy || !ConfirmDiscardEdits()) return;
             try
             {
                 LoadWarehouses();
@@ -1085,7 +1229,7 @@ namespace ShouTech.App.Views
                     (x.Name != null && x.Name.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
                     (x.NameEn != null && x.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase)));
 
-                if (idx >= 0)
+                if (idx >= 0 && ConfirmDiscardEdits())
                 {
                     ShowCard(idx);
                     ShowToast(true, Lf("SearchFound", "Found: {0}", _items[idx].Code));
