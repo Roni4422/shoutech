@@ -32,6 +32,7 @@ namespace ShouTech.App.Views.Modules
             InitializeComponent();
             // Digits keep HH:MM order in every language: the clock
             // panel is exempt from the central RTL flip pass.
+            LangDirSv.SetPreserveLtr(DashboardScroll, true);
             LangDirSv.SetPreserveLtr(ClockPanel, true);
             BuildFlipClock();
             ApplyClockSide();
@@ -92,8 +93,9 @@ namespace ShouTech.App.Views.Modules
         // direction — physical left in Arabic (RTL), physical
         // right in English/French/Turkish (LTR). The daily-info
         // column follows under the clock; its text keeps the
-        // live language direction. Alignment values are physical
-        // in WPF, so Left/Right mean screen sides here.
+        // live language direction. The outer scroll area is
+        // pinned LTR (PreserveLtr), so Left/Right here are true
+        // physical screen sides even inside the RTL window.
         private void ApplyClockSide()
         {
             var isRtl = LangDirSv.IsRtl(LangDirSv.GetEffectiveLanguageCode());

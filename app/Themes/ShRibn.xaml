@@ -15,7 +15,23 @@
         <Setter Property="FocusedBackground" Value="{DynamicResource ShellUnifiedLightBrush}"/>
     </Style>
 
+    <!-- The visible menu captions are RibbonTabHeader controls,
+         not the RibbonTab itself: tight spacing must be set on
+         the header style or the template default padding keeps
+         wide gaps between menus (owner photo 2026-12-10). -->
+    <Style x:Key="RibbonTabHeaderStyle" TargetType="{x:Type ribbon:RibbonTabHeader}">
+        <Setter Property="Padding" Value="4,2"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
     <Style TargetType="{x:Type ribbon:RibbonTab}">
+        <Setter Property="HeaderStyle" Value="{StaticResource RibbonTabHeaderStyle}"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
