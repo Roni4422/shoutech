@@ -1659,7 +1659,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         // Only a real selected group may be persisted. Free text is search input,
         // not a group code; an empty or unmatched value leaves the material ungrouped.
-        return CmbGroup?.SelectedItem is MatComboOption option
+        if (CmbGroup?.SelectedItem is not MatComboOption option)
+            return null;
+
+        return string.Equals(CmbGroup.Text?.Trim(), option.Display.Trim(), StringComparison.CurrentCultureIgnoreCase)
             ? option.Key
             : null;
     }
