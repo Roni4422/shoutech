@@ -476,6 +476,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         // the header money (chain conversions carry it from the source,
         // pro-rata to the copied lines); it is never silently zeroed.
         var grandTotal = decimal.Round(subtotal - draft.DiscountAmount + taxAmount + draft.ExtraAmount, 2);
+        InvoiceTotalGuard.RequirePositiveTotal(draft.DocKind, grandTotal, draft.DocNo);
 
         long docId;
         var insertHeader = CreateCommand(connection, transaction,
@@ -677,6 +678,8 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
 
             if (status != CommercialDocumentStatus.Draft)
                 throw new InvalidOperationException("Sales document was not found or is not in draft status.");
+
+            InvoiceTotalGuard.RequirePositiveTotal(docKind, grandTotal, docNo);
 
             // Central tax-system governance: a legacy draft stored
             // without a system resolves to the company's chosen system

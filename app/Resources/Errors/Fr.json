@@ -1337,6 +1337,12 @@
     "message": "Comptabilisation refusée : les opérations sont verrouillées avant le {0}.",
     "hint": "Comptabilisez à une date postérieure au verrouillage ou demandez au gestionnaire de déplacer le verrou."
   },
+  "ACC-5032": {
+    "code": "ACC-5032",
+    "name": "Total de facture non positif",
+    "message": "Le total {1} de la facture '{0}' doit être supérieur à zéro. Une facture au comptant ou à crédit ne peut pas être enregistrée ou comptabilisée avec un total nul ou négatif.",
+    "hint": "Augmentez les lignes ou réduisez la remise d’en-tête afin que le total soit supérieur à zéro. Les entrées et sorties de stock sont exemptées."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateMaterialName",

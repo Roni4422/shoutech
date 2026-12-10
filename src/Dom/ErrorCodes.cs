@@ -117,6 +117,10 @@ public static class ErrorCodes
     // Operations fixing/lock date (migration 144 company_options):
     // posting refused for entry dates before the company lock date.
     public const string OperationsLocked = "ACC-5031";
+    // Financial invoices (sales / purchase / POS) must carry a positive
+    // account total; stock entry/exit documents are exempt because they
+    // create no journal voucher.
+    public const string InvoiceTotalNotPositive = "ACC-5032";
 
     // ---- INV 6000-6999 -------------------------------------------------
     public const string InventoryOperationFailed = "INV-6001";

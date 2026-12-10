@@ -90,6 +90,109 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public void InvoiceTotalGuard_AppliesOnlyToFinancialInvoices()
+    {
+        foreach (var kind in new[] { "SAL", "PUR", "POS" })
+        {
+            Assert.True(InvoiceTotalGuard.RequiresPositiveTotal(kind));
+            var error = Assert.Throws<AppError>(() =>
+                InvoiceTotalGuard.RequirePositiveTotal(kind, 0m, "INV-1"));
+            Assert.Equal(ErrorCodes.InvoiceTotalNotPositive, error.Code);
+            InvoiceTotalGuard.RequirePositiveTotal(kind, 0.01m, "INV-1");
+        }
+
+        foreach (var kind in new[] { "ENT", "EXT", "TRN", "OPN", "CNT", "QUO", "SO", "DLV", "RCV", "SRT", "PRT" })
+        {
+            Assert.False(InvoiceTotalGuard.RequiresPositiveTotal(kind));
+            InvoiceTotalGuard.RequirePositiveTotal(kind, 0m, "DOC-1");
+        }
+    }
+
+    [Theory]
+    [InlineData(InvDocKind.SalesInvoice, InvPaymentMethod.Cash, 0, 0)]
+    [InlineData(InvDocKind.SalesInvoice, InvPaymentMethod.Credit, 10, 20)]
+    [InlineData(InvDocKind.PurchaseInvoice, InvPaymentMethod.Checks, 0, 0)]
+    [InlineData(InvDocKind.PurchaseInvoice, InvPaymentMethod.Card, 10, 20)]
+    public async Task FinancialInvoice_ZeroOrNegativeTotal_IsRejectedBeforeSaving(
+        InvDocKind kind, InvPaymentMethod method, decimal price, decimal discount)
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(
+            db, kind == InvDocKind.SalesInvoice ? "C" : "S",
+            $"TOTAL-GUARD-{kind}-{method}", 100000m);
+        var doc = BuildDoc(kind, party.LedgerId, party.Code,
+            qty: 1m, price: price, taxRate: 0m, discount: discount,
+            extra: 0m, paid: 0m, method: method);
+
+        var error = Assert.Throws<AppError>(() => InvRepo.SaveDraft(doc));
+
+        Assert.Equal(ErrorCodes.InvoiceTotalNotPositive, error.Code);
+        Assert.Equal(0, doc.DocId);
+    }
+
+    [Fact]
+    public async Task FinancialInvoice_PositiveCashTotal_SavesAndPosts()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "TOTAL-GUARD-POSITIVE", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m,
+            paid: 10m, method: InvPaymentMethod.Cash);
+
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, doc.Kind)!.Status);
+    }
+
+    [Fact]
+    public async Task FinancialInvoice_LegacyZeroTotalDraft_IsRejectedBeforePosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "TOTAL-GUARD-LEGACY", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m,
+            paid: 0m, method: InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(doc);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"UPDATE sales_documents SET grand_total = 0 WHERE doc_id = {doc.DocId};";
+            cmd.ExecuteNonQuery();
+        }
+
+        var error = Assert.Throws<AppError>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+
+        Assert.Equal(ErrorCodes.InvoiceTotalNotPositive, error.Code);
+        Assert.Equal(InvDocStatus.Draft, InvRepo.Load(doc.DocId, doc.Kind)!.Status);
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_id = '{doc.DocId}';"));
+    }
+
+    [Theory]
+    [InlineData(InvDocKind.StockIn, 1005)]
+    [InlineData(InvDocKind.StockOut, 995)]
+    public async Task StockEntryExit_ZeroTotal_IsExemptAndPostsWithoutJournal(
+        InvDocKind kind, decimal expectedStock)
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(kind, null, string.Empty,
+            qty: 5m, price: 0m, taxRate: 0m, discount: 0m, extra: 0m,
+            paid: 0m, method: InvPaymentMethod.Cash);
+
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        Assert.Equal(expectedStock, StockQty(db));
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, kind)!.Status);
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_id = '{doc.DocId}';"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};"));
+    }
+
+    [Fact]
     public async Task SalesInvoice_FormattedCashAccountResolvesToChartCodeDuringPosting()
     {
         using var db = await SeededAsync();

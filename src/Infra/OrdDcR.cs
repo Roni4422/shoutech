@@ -375,6 +375,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
             var computed = ComputeTotals(draft.Lines, out var subtotal, out var taxAmount, out _);
             var grandTotal = decimal.Round(subtotal - draft.DiscountAmount + taxAmount + draft.ExtraAmount, 2);
+            InvoiceTotalGuard.RequirePositiveTotal(draft.DocKind, grandTotal, draft.DocNo);
 
             // delivery_cost exists only on sales_documents (migration 096);
             // contract_id likewise (migration 101).
@@ -3806,6 +3807,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         // header discount + tax + header extra charges. The draft carries
         // the header money; it is never silently zeroed.
         var grandTotal = decimal.Round(subtotal - draft.DiscountAmount + taxAmount + draft.ExtraAmount, 2);
+        InvoiceTotalGuard.RequirePositiveTotal(draft.DocKind, grandTotal, draft.DocNo);
         long docId;
         // delivery_cost exists only on sales_documents (migration 096);
         // contract_id likewise (migration 101, W7c draw-down link).

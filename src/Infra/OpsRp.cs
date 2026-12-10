@@ -1809,6 +1809,7 @@ public sealed class OperationsRepository : IOperationsRepository
     {
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(totals);
+        InvoiceTotalGuard.RequirePositiveTotal(totals.DocKind, totals.ComputedGrand, totals.DocNo);
         var (docs, _) = Tables(table);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
