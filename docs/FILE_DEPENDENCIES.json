@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "24c8b6b739b4d68d02a52484b3ef18740839bb09",
+  "generated_from_commit": "8e42417a93b0414ebaaacae6ad91ef6dd7c0528f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1545,10 +1545,10 @@
     },
     {
       "path": "app/Themes/ShRibn.xaml",
-      "bytes": 10085,
+      "bytes": 10208,
       "lines": 168,
-      "sha256": "63fd2106916a639c7790a27f538beb172175e3931f7cdd4e7f17cc25201db7fa",
-      "git_blob": "c3489603f031267d05ac870b2c97e981f9bfec37",
+      "sha256": "280e022fb005a4b977e630be14f50fa108f380ae23aaa56476fef4136f98fd47",
+      "git_blob": "f078d11070be0ba1f7e5f8a738ee35ad24804ae7",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -4125,10 +4125,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 706748,
+      "bytes": 706749,
       "lines": 16517,
-      "sha256": "838cc2cc19aa4425b760186fb52c737d71a7f587d0cd9c89bf2fbe3ee9f25471",
-      "git_blob": "2868a7e849a9134a9f8e81c4ad177eb312d38b4c",
+      "sha256": "b64ad734ed9a181c130b852455f3b6d817a9acc279f3b880b8e74a13aed2d235",
+      "git_blob": "ffb575fee7e3cc6ab3dd305deb03256609c83aaa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4137,18 +4137,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "3c9a6e0f32cb09dc2626b4b8b699a5128e15699e675cb1f73dd758216fe9efa7",
-      "git_blob": "3659eefb3ef9eea1d570684e76562c23a39daa7b",
+      "sha256": "597d3252ee29d558c409d645b923f2d8b702f88aa6c31404bbe6c1911278f62b",
+      "git_blob": "7f35fa798aaf4b83ba9889a1f0ad937b15470967",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 243124,
+      "bytes": 243125,
       "lines": 946,
-      "sha256": "c72df3d323a66251ab24ff0aea2f93e1d483aceac6e1b109d867cb3367d2d12d",
-      "git_blob": "554705632e0c9c631e70417057f26c83a362c4c6",
+      "sha256": "11082ac197718abbf1acfc9364658092ce741ca2179a7970d94a675104543bc8",
+      "git_blob": "8f7ca62e10c4090fdf5a3a56068d0a3df1ebf825",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4157,8 +4157,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 391495,
       "lines": 12750,
-      "sha256": "0ab08a85e2b53a40bcaad2b94758e932fbe81dd3fc556bd3a4f4da999f0b53c4",
-      "git_blob": "87233291bbaac0c892ad652e79ae6169f1e5ba75",
+      "sha256": "f9029cef79d7aacf688bf1c81f0745add7935f48bd4446b4a7127a70efe74764",
+      "git_blob": "1c61b0f4cd5cfcb20ba783722913edb93e4d5ce6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7204,6 +7204,16 @@
       "description": "Service-material posting facts (owner rule, 2026-11-17): a service material is non-stock — it can be sold and purchased (the document posts; the accounting side lives in InvRepo and is unaffected), but its lines must create NO stock movemen"
     },
     {
+      "path": "tests/Kern.Tests/MWinResT.cs",
+      "bytes": 3044,
+      "lines": 81,
+      "sha256": "a97f583a4593441f5848d0ba0be0a17a6721d78cad1874b8c6f7825f73128f53",
+      "git_blob": "3055d486422acd1798dafac1c17c31307ef11027",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Regression for the 2026-12-10 Windows crash after a successful login: opening the main window threw \"Set property 'System.Windows.Setter.Value' threw an exception. Line number '54' and line position '37'\" because the ribbon tab-header templ"
+    },
+    {
       "path": "tests/Kern.Tests/OpsSvT.cs",
       "bytes": 17704,
       "lines": 352,
@@ -7875,10 +7885,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 14206,
-      "lines": 261,
-      "sha256": "24c937b21345f398dd57b38ca5a0728893985b9656edf7c044fa1c31c6a0c9ca",
-      "git_blob": "806796ae01c35336e3499c8d129a4dd8543e7ff3",
+      "bytes": 14670,
+      "lines": 268,
+      "sha256": "262f008eb06d886a64d41feed94f59d752f1e06b51585088cb277215f2a7927e",
+      "git_blob": "a0603373227c326ff9816be4b94803d7e4f8c2b8",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
