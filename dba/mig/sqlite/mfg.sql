@@ -742,3 +742,15 @@ DROP TABLE mfg_production_events;
 ALTER TABLE mfg_production_events_new RENAME TO mfg_production_events;
 CREATE INDEX IF NOT EXISTS ix_mfg_production_events_order
     ON mfg_production_events(company_id, order_id, seq);
+-- @shoutech-migration 161_mfg_scrap_policy.sql 0169DB48F9077BE8E5ED4BB9EF8C16C1AB85A59C04D3F200BDEEE2923888D365 411D0ECA31EC87EAB31761638E4D519E27952B3E3E8043FD4DCF3822F9497504 411D0ECA31EC87EAB31761638E4D519E27952B3E3E8043FD4DCF3822F9497504 411D0ECA31EC87EAB31761638E4D519E27952B3E3E8043FD4DCF3822F9497504
+-- 161 - Configurable manufacturing scrap policy per company (SQLite).
+-- Each country/company chooses its own lawful method in Options;
+-- Absorb remains the default for every existing company.
+ALTER TABLE company_options ADD COLUMN scrap_policy_mode TEXT NOT NULL DEFAULT 'Absorb'
+    CHECK (scrap_policy_mode IN ('Absorb','Expense','Warehouse','AllowanceExpense','AllowanceWarehouse'));
+ALTER TABLE company_options ADD COLUMN scrap_normal_allowance_pct REAL NOT NULL DEFAULT 0
+    CHECK (scrap_normal_allowance_pct >= 0 AND scrap_normal_allowance_pct <= 100);
+ALTER TABLE company_options ADD COLUMN scrap_expense_account_code TEXT;
+ALTER TABLE company_options ADD COLUMN scrap_warehouse_code TEXT;
+ALTER TABLE mfg_orders ADD COLUMN scrap_accounted_qty REAL NOT NULL DEFAULT 0;
+ALTER TABLE mfg_orders ADD COLUMN scrap_accounted_value REAL NOT NULL DEFAULT 0;

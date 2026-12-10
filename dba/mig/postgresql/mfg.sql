@@ -552,3 +552,15 @@ BEGIN
     ALTER TABLE mfg_production_events ADD CONSTRAINT ck_mfg_production_events_event_type
         CHECK (event_type IN ('Confirm','Issue','Return','Finish','Close','Cancel','Operation'));
 END $$;
+-- @shoutech-migration 161_mfg_scrap_policy.sql 1923BB51010DF32FEFD2DA2030B60C3E4C4DD3E924F005664AC8D3F67E442537 14F11884DCE471B773B53EE777ED9C9BBE38059AFC5B5C47A56E2BA115E3C735 14F11884DCE471B773B53EE777ED9C9BBE38059AFC5B5C47A56E2BA115E3C735 14F11884DCE471B773B53EE777ED9C9BBE38059AFC5B5C47A56E2BA115E3C735
+-- 161 - Configurable manufacturing scrap policy per company (PostgreSQL).
+-- Each country/company chooses its own lawful method in Options;
+-- Absorb remains the default for every existing company.
+ALTER TABLE company_options ADD COLUMN IF NOT EXISTS scrap_policy_mode TEXT NOT NULL DEFAULT 'Absorb'
+    CHECK (scrap_policy_mode IN ('Absorb','Expense','Warehouse','AllowanceExpense','AllowanceWarehouse'));
+ALTER TABLE company_options ADD COLUMN IF NOT EXISTS scrap_normal_allowance_pct NUMERIC NOT NULL DEFAULT 0
+    CHECK (scrap_normal_allowance_pct >= 0 AND scrap_normal_allowance_pct <= 100);
+ALTER TABLE company_options ADD COLUMN IF NOT EXISTS scrap_expense_account_code TEXT;
+ALTER TABLE company_options ADD COLUMN IF NOT EXISTS scrap_warehouse_code TEXT;
+ALTER TABLE mfg_orders ADD COLUMN IF NOT EXISTS scrap_accounted_qty NUMERIC NOT NULL DEFAULT 0;
+ALTER TABLE mfg_orders ADD COLUMN IF NOT EXISTS scrap_accounted_value NUMERIC NOT NULL DEFAULT 0;

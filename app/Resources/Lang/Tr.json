@@ -5694,7 +5694,16 @@
       "Dark": "Koyu",
       "System": "Sistem",
       "HighContrast": "Yüksek karşıtlık"
-    }
+    },
+    "ScrapPolicy": "Üretim fire politikası",
+    "ScrapPolicy.Absorb": "Sağlam birimlere yedir (varsayılan)",
+    "ScrapPolicy.Expense": "Gider / sapma",
+    "ScrapPolicy.Warehouse": "Değerli fire deposu",
+    "ScrapPolicy.AllowanceExpense": "Normal tolerans yedirilir, fazlası gider",
+    "ScrapPolicy.AllowanceWarehouse": "Normal tolerans yedirilir, fazlası fire deposuna",
+    "ScrapAllowancePct": "Planlanan miktarın normal fire toleransı %",
+    "ScrapExpenseAccount": "Fire gider hesabı kodu (boş = sapma)",
+    "ScrapWarehouse": "Fire deposu kodu (boş = emir deposu)"
   },
   "Print": {
     "Tel": "Tel",

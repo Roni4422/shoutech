@@ -288,6 +288,78 @@ public class ManufacturingBuildTests
     }
 
     // ------------------------------------------------------------------
+    // (d3) Configurable scrap policy (migration 161): each company
+    // chooses its own method; Absorb is the default.
+    // ------------------------------------------------------------------
+
+    [Theory]
+    [InlineData("Absorb", 0, 50, 0)]
+    [InlineData("Expense", 0, 40, 10)]
+    [InlineData("AllowanceExpense", 10, 44.44, 5.56)]
+    public async Task ScrapPolicy_ExpenseModes_SplitPoolAsChosen(
+        string mode, decimal allowancePct, decimal expectedFg, decimal expectedExpense)
+    {
+        var (db, repo, order) = await ScrapScenarioAsync(mode, allowancePct);
+        using (db)
+        {
+            var finish = await repo.FinishAsync(Company, order.Id, 8m, Array.Empty<MfgReceiptLine>(), Actor);
+            Assert.Equal(MfgOrderStatuses.Completed, finish.Status);
+            Assert.Equal(0m, finish.WipBalance);
+            Assert.Equal(expectedFg, BalanceValue(db, 2));
+            Assert.Equal(expectedExpense, GlNet(db, "MFG-FINISH", order.Id, "406"));
+            Assert.Equal(8m, OnHand(db, 2));
+        }
+    }
+
+    [Fact]
+    public async Task ScrapPolicy_Warehouse_ReceiptsScrapAtValueIntoScrapWarehouse()
+    {
+        var (db, repo, order) = await ScrapScenarioAsync("Warehouse", 0m);
+        using (db)
+        {
+            var finish = await repo.FinishAsync(Company, order.Id, 8m, Array.Empty<MfgReceiptLine>(), Actor);
+            Assert.Equal(0m, finish.WipBalance);
+            Assert.Equal(40m, BalanceValue(db, 2));       // good units only
+            Assert.Equal(2m, Scalar(db,
+                $"SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE company_id='{Company}' AND warehouse_id=2 AND material_id=2"));
+            Assert.Equal(10m, Scalar(db,
+                $"SELECT COALESCE(available_qty*average_cost,0) FROM material_stock_balances WHERE company_id='{Company}' AND warehouse_id=2 AND material_id=2"));
+            Assert.Equal(10m, GlNet(db, "MFG-FINISH", order.Id, "1203")); // Dr scrap inventory
+            Assert.Equal(2m, Scalar(db,
+                $"SELECT COALESCE(scrap_accounted_qty,0) FROM mfg_orders WHERE id='{order.Id:D}'"));
+        }
+    }
+
+    /// <summary>Planned 10, job-card scrap 2, pool 50 (materials 40 +
+    /// overhead 10); finish 8 good units under the given policy.</summary>
+    private static async Task<(TestDb Db, MfgOrderRepository Repo, MfgOrder Order)> ScrapScenarioAsync(
+        string mode, decimal allowancePct)
+    {
+        var db = await SeededAsync();
+        SeedMaterial(db, 1, "RM-1", "KG", 1m, null, 0m);
+        SeedMaterial(db, 2, "FG-1", "PCS", 1m, null, 0m);
+        SeedBalance(db, materialId: 1, qty: 100m, avg: 2m);
+        Exec(db, "INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (2, 'MFG1', 2, 'Scrap', 'Scrap', 1, 0);");
+        Exec(db, $"""
+            INSERT INTO company_options (company_id, scrap_policy_mode, scrap_normal_allowance_pct, scrap_warehouse_code)
+            VALUES ('{Company}', '{mode}', {Num(allowancePct)}, '2');
+            """);
+        var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
+        var order = await SaveStagedOrderAsync(repo, qty: 10m, rawQty: 20m, overhead: 10m, stdUnitCost: 0m, withByProduct: false);
+        var rawLine = order.Lines.Single(l => l.LineKind == MfgLineKinds.Raw);
+        await repo.ConfirmAsync(Company, order.Id, Actor);
+        await repo.IssueAsync(Company, order.Id, new[] { new MfgIssueLine(rawLine.Id, 20m) }, Actor);
+        var wcId = Guid.NewGuid();
+        Exec(db, $"INSERT INTO mfg_work_centers (id, company_id, code, name) VALUES ('{wcId:D}', '{Company}', 'WC1', 'WC1');");
+        Exec(db, $"""
+            INSERT INTO mfg_job_cards (id, company_id, order_id, step_no, work_center_id, operation_name,
+                planned_qty, completed_qty, scrap_qty, status)
+            VALUES ('{Guid.NewGuid():D}', '{Company}', '{order.Id:D}', 1, '{wcId:D}', 'Op', 10, 8, 2, 'Completed');
+            """);
+        return (db, repo, order);
+    }
+
+    // ------------------------------------------------------------------
     // (e) Planning: netting + conversions
     // ------------------------------------------------------------------
 

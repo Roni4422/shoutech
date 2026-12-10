@@ -899,13 +899,13 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status != MfgOrderStatuses.InProcess)
                 throw StageError(order, "finish production");
-            // Job-card scrap (friend review): units scrapped on
-            // completed cards can never be finished as good output.
-            // Normal-scrap treatment: their cost stays in the WIP pool
-            // and is absorbed by the good units (the completing
-            // receipt below takes the whole pool), instead of the old
-            // behaviour where scrap was quantity-only and Finish could
-            // still receive the full planned quantity.
+            // Job-card scrap: units scrapped on completed cards can
+            // never be finished as good output. How their cost is
+            // treated is the company's own policy (migration 161,
+            // Options > Company): absorb into good units (default),
+            // expense/variance, valued scrap-warehouse receipt, or a
+            // normal allowance % absorbed with only the excess
+            // expensed / warehoused. Each country/company chooses.
             var jobScrapQty = 0m;
             if (PartyLedger.TableExists(connection, transaction, _provider, "mfg_job_cards"))
             {
@@ -917,6 +917,8 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                     await scrapCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
                     CultureInfo.InvariantCulture);
             }
+            var scrapPolicy = LoadScrapPolicy(connection, transaction, companyId, order.Id);
+            var chargeableScrapQty = ChargeableScrapQty(scrapPolicy, order.Qty, jobScrapQty);
             var remainingPlanned = order.Qty - order.ProducedQty - jobScrapQty;
             if (finishedQty > remainingPlanned)
                 throw new AppError(ErrorCodes.MfgFinishExceedsPlanned,
@@ -995,8 +997,17 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             // The receipt pool: WIP on hand plus this receipt's absorbed
             // overhead. The completing receipt takes the whole pool.
             var pool = decimal.Round(order.WipBalance + overheadShare, 2);
-            var fgPool = completesOrder ? pool
-                : decimal.Round(pool * finishedQty / remainingPlanned, 2);
+            // Split the receipt pool between good output and the
+            // chargeable scrap this finish accounts for. Absorb (or
+            // scrap inside the normal allowance) keeps the old exact
+            // behaviour: chargeable = 0 and good units take the pool.
+            var receiptPool = completesOrder ? pool
+                : decimal.Round(pool * (finishedQty + chargeableScrapQty)
+                    / (remainingPlanned + chargeableScrapQty), 2);
+            var scrapValue = chargeableScrapQty <= 0 ? 0m
+                : decimal.Round(receiptPool * chargeableScrapQty
+                    / (finishedQty + chargeableScrapQty), 2);
+            var fgPool = decimal.Round(receiptPool - scrapValue, 2);
 
             // By-products take their cost share out of the pool
             // (ERPNext model); the finished good keeps the remainder, so
@@ -1073,6 +1084,40 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 }
             }
 
+            // ---- Stock: valued scrap receipt (Warehouse policy).
+            if (scrapValue > 0 && IsWarehouseScrap(scrapPolicy.Mode))
+            {
+                var scrapWarehouseCode = NullIfBlank(scrapPolicy.WarehouseCode) ?? order.EffectiveScrapWarehouse;
+                if (NullIfBlank(scrapPolicy.WarehouseCode) is not null)
+                    RequireWarehouse(connection, transaction, companyId, scrapPolicy.WarehouseCode!);
+                var scrapWarehouseId = await ResolveWarehouseIdAsync(connection, transaction, companyId,
+                    scrapWarehouseCode, cancellationToken).ConfigureAwait(false);
+                if (await IsStockableAsync(connection, transaction, companyId, finishedId, cancellationToken).ConfigureAwait(false))
+                {
+                    var scrapEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, finishedId, order.UnitCode, cancellationToken).ConfigureAwait(false);
+                    var scrapBaseQty = chargeableScrapQty * scrapEquivalent;
+                    var scrapTracking = BatchSerialCapture.LoadTracking(
+                        connection, transaction, _provider, companyId.Trim(), finishedId);
+                    IReadOnlyList<BatchAllocationRequest>? scrapBatches = scrapTracking.HasBatch
+                        ? new[] { new BatchAllocationRequest(finishDocNo + "-SCRAP", scrapBaseQty) } : null;
+                    IReadOnlyList<SerialSelection>? scrapSerials = null;
+                    if (scrapTracking.HasSerial)
+                    {
+                        if (scrapBaseQty != decimal.Truncate(scrapBaseQty))
+                            throw new InvalidOperationException(
+                                $"Finished material '{order.ItemCode.Trim()}' is serial-tracked: the scrap quantity must be a whole number of units.");
+                        scrapSerials = Enumerable.Range(1, (int)scrapBaseQty)
+                            .Select(i => new SerialSelection($"{finishDocNo}-SCRAP-{i}")).ToList();
+                    }
+                    StockValuationEngine.Apply(connection, transaction, _provider,
+                        new StockMovementRequest(companyId.Trim(), scrapWarehouseId, finishedId, dateText,
+                            "MFG_SCRAP", finishDocNo, QtyIn: scrapBaseQty, QtyOut: 0m,
+                            ReceiptCostAmount: scrapValue,
+                            Note: $"Manufacturing order {documentNo} scrap policy {scrapPolicy.Mode} {seq}",
+                            BatchAllocations: scrapBatches, Serials: scrapSerials, Actor: userId));
+                }
+            }
+
             // ---- Stock: by-product receipts at their share value, and
             // scrap receipts at zero value into the scrap warehouse.
             for (var i = 0; i < receiptLines.Count; i++)
@@ -1114,8 +1159,8 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 line.ProducedQty += qty;
             }
 
-            // ---- GL: receipt entry Dr FG (+ Dr by-products) / Cr WIP.
-            if (fgPool > 0)
+            // ---- GL: Dr FG (+ by-products + scrap expense/inventory) / Cr WIP.
+            if (fgPool + scrapValue > 0)
             {
                 var glLines = new List<GlLineRequest>();
                 if (fgValue > 0) glLines.Add(new GlLineRequest(fgAccount, fgValue, 0m));
@@ -1126,7 +1171,24 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                         MaterialInventoryAccount(connection, transaction, companyId, byProducts[i].Line.ItemCode),
                         bpValues[i], 0m));
                 }
-                glLines.Add(new GlLineRequest(wipAccount, 0m, fgPool, NullIfBlank(order.CostCenter)));
+                if (scrapValue > 0)
+                {
+                    string scrapAccount;
+                    if (IsWarehouseScrap(scrapPolicy.Mode))
+                        scrapAccount = MaterialInventoryAccount(connection, transaction, companyId, order.ItemCode);
+                    else if (NullIfBlank(scrapPolicy.ExpenseAccountCode) is { } configured)
+                    {
+                        if (GlPosting.TryResolveAccount(connection, transaction, _provider, companyGuid, configured) is null)
+                            throw new InvalidOperationException(
+                                $"Scrap expense account '{configured}' is not a postable account in this company; fix it in Options.");
+                        scrapAccount = configured;
+                    }
+                    else
+                        scrapAccount = PickAccount(connection, transaction, companyGuid,
+                            GlAccounts.ManufacturingVariance, GlAccounts.Cogs);
+                    glLines.Add(new GlLineRequest(scrapAccount, scrapValue, 0m, NullIfBlank(order.CostCenter)));
+                }
+                glLines.Add(new GlLineRequest(wipAccount, 0m, fgPool + scrapValue, NullIfBlank(order.CostCenter)));
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG finish {finishDocNo}", "MFG-FINISH", order.Id.ToString("D") + "#" + seq, finishDocNo,
@@ -1139,13 +1201,16 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 await UpdateLineActualAsync(connection, transaction, line, cancellationToken).ConfigureAwait(false);
             order.ProducedQty += finishedQty;
             order.AccumulatedCost = decimal.Round(order.AccumulatedCost + overheadShare, 2);
-            order.WipBalance = decimal.Round(pool - fgPool, 2);
+            order.WipBalance = decimal.Round(pool - fgPool - scrapValue, 2);
             order.TotalCost = decimal.Round(order.TotalCost + fgValue, 2);
             order.UnitCost = order.ProducedQty > 0
                 ? decimal.Round(order.TotalCost / order.ProducedQty, 4, MidpointRounding.AwayFromZero)
                 : 0m;
             order.Status = order.ProducedQty + jobScrapQty >= order.Qty ? MfgOrderStatuses.Completed : MfgOrderStatuses.InProcess;
             await UpdateOrderStageAsync(connection, transaction, companyId, order, order.Status, userId, cancellationToken).ConfigureAwait(false);
+            if (chargeableScrapQty > 0)
+                await MarkScrapAccountedAsync(connection, transaction, companyId, order.Id,
+                    chargeableScrapQty, scrapValue, cancellationToken).ConfigureAwait(false);
             await InsertEventAsync(connection, transaction, companyId, order, "Finish", order.DocDate, finishedQty, fgPool, journalDocNo, finishDocNo, userId, cancellationToken, seq).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return new MfgStageResult(order.Id, order.Status, fgPool, journalDocNo, order.WipBalance, order.ProducedQty);
@@ -1250,6 +1315,80 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         => new(ErrorCodes.MfgOrderStageInvalid,
             $"Manufacturing order {order.DocNo} cannot {action} in status '{order.Status}'.",
             order.DocNo.ToString(CultureInfo.InvariantCulture), order.Status);
+
+    private sealed record ScrapPolicy(string Mode, decimal NormalAllowancePct,
+        string? ExpenseAccountCode, string? WarehouseCode, decimal AccountedQty);
+
+    private static bool IsWarehouseScrap(string mode) =>
+        mode is "Warehouse" or "AllowanceWarehouse";
+
+    private static decimal ChargeableScrapQty(ScrapPolicy policy, decimal plannedQty, decimal jobScrapQty)
+    {
+        var chargeableTotal = policy.Mode switch
+        {
+            "Expense" or "Warehouse" => jobScrapQty,
+            "AllowanceExpense" or "AllowanceWarehouse" => Math.Max(0m,
+                jobScrapQty - decimal.Round(plannedQty * Math.Clamp(policy.NormalAllowancePct, 0m, 100m) / 100m, 4)),
+            _ => 0m // Absorb (default): cost stays with the good units.
+        };
+        return Math.Max(0m, chargeableTotal - policy.AccountedQty);
+    }
+
+    private ScrapPolicy LoadScrapPolicy(DbConnection connection, DbTransaction transaction, string companyId, Guid orderId)
+    {
+        var fallback = new ScrapPolicy("Absorb", 0m, null, null, 0m);
+        if (!PartyLedger.ColumnExists(connection, transaction, _provider, "company_options", "scrap_policy_mode")
+            || !PartyLedger.ColumnExists(connection, transaction, _provider, "mfg_orders", "scrap_accounted_qty"))
+            return fallback;
+        string mode = "Absorb"; decimal pct = 0m; string? account = null; string? warehouse = null;
+        using (var command = CreateCommand(connection, transaction,
+            "SELECT scrap_policy_mode, scrap_normal_allowance_pct, scrap_expense_account_code, scrap_warehouse_code FROM company_options WHERE company_id = @company"))
+        {
+            Add(command, "@company", companyId.Trim());
+            using var reader = command.ExecuteReader();
+            if (reader.Read())
+            {
+                mode = ReadString(reader, 0) ?? "Absorb";
+                pct = ReadDecimal(reader, 1);
+                account = ReadString(reader, 2);
+                warehouse = ReadString(reader, 3);
+            }
+        }
+        decimal accounted = 0m;
+        using (var command = CreateCommand(connection, transaction,
+            "SELECT COALESCE(scrap_accounted_qty, 0) FROM mfg_orders WHERE company_id = @company AND id = @id"))
+        {
+            Add(command, "@company", companyId.Trim());
+            Add(command, "@id", FormatGuid(orderId));
+            var value = command.ExecuteScalar();
+            if (value is not null and not DBNull)
+                accounted = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+        }
+        return new ScrapPolicy(mode.Trim(), pct, account, warehouse, accounted);
+    }
+
+    private async Task MarkScrapAccountedAsync(DbConnection connection, DbTransaction transaction,
+        string companyId, Guid orderId, decimal qty, decimal value, CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            "UPDATE mfg_orders SET scrap_accounted_qty = COALESCE(scrap_accounted_qty, 0) + @qty, scrap_accounted_value = COALESCE(scrap_accounted_value, 0) + @value WHERE company_id = @company AND id = @id");
+        Add(command, "@qty", qty);
+        Add(command, "@value", value);
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@id", FormatGuid(orderId));
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private void RequireWarehouse(DbConnection connection, DbTransaction transaction, string companyId, string code)
+    {
+        using var command = CreateCommand(connection, transaction,
+            $"SELECT COUNT(*) FROM warehouses WHERE company_id = @company AND (CAST(warehouse_code AS TEXT) = @code OR CAST(warehouse_id AS TEXT) = @code) AND {NotDeleted}");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@code", code.Trim());
+        if (Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) == 0)
+            throw new InvalidOperationException(
+                $"Scrap warehouse '{code.Trim()}' was not found for this company; fix it in Options.");
+    }
 
     /// <summary>Step-3 optional-leg account pick: the manufacturing code
     /// when the company's chart carries it postable, else the fallback.</summary>

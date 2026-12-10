@@ -5694,7 +5694,16 @@
       "Dark": "Dark",
       "System": "System",
       "HighContrast": "High contrast"
-    }
+    },
+    "ScrapPolicy": "Manufacturing scrap policy",
+    "ScrapPolicy.Absorb": "Absorb into good units (default)",
+    "ScrapPolicy.Expense": "Expense / variance",
+    "ScrapPolicy.Warehouse": "Scrap warehouse at value",
+    "ScrapPolicy.AllowanceExpense": "Normal allowance absorbed, excess to expense",
+    "ScrapPolicy.AllowanceWarehouse": "Normal allowance absorbed, excess to scrap warehouse",
+    "ScrapAllowancePct": "Normal scrap allowance % of planned qty",
+    "ScrapExpenseAccount": "Scrap expense account code (blank = variance)",
+    "ScrapWarehouse": "Scrap warehouse code (blank = order warehouse)"
   },
   "Print": {
     "Tel": "Tel",

@@ -5694,7 +5694,16 @@
       "Dark": "Sombre",
       "System": "Système",
       "HighContrast": "Contraste élevé"
-    }
+    },
+    "ScrapPolicy": "Politique de rebut de fabrication",
+    "ScrapPolicy.Absorb": "Absorber dans les bonnes unités (défaut)",
+    "ScrapPolicy.Expense": "Charge / écart",
+    "ScrapPolicy.Warehouse": "Entrepôt de rebut valorisé",
+    "ScrapPolicy.AllowanceExpense": "Tolérance normale absorbée, excédent en charge",
+    "ScrapPolicy.AllowanceWarehouse": "Tolérance normale absorbée, excédent en entrepôt de rebut",
+    "ScrapAllowancePct": "Tolérance normale de rebut % de la quantité prévue",
+    "ScrapExpenseAccount": "Code du compte de charge de rebut (vide = écart)",
+    "ScrapWarehouse": "Code de l'entrepôt de rebut (vide = entrepôt de l'ordre)"
   },
   "Print": {
     "Tel": "Tél",
