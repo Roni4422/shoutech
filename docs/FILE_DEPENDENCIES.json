@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8a4bb0a2fb0f67fcb24df9f3df7ec87300226cae",
+  "generated_from_commit": "7949fbca9fd7cf2a775bc695b63f592a8071e07a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1425,10 +1425,10 @@
     },
     {
       "path": "app/SvcApp/UiScaleSvc.cs",
-      "bytes": 13605,
-      "lines": 365,
-      "sha256": "b3c22437c71c0e06028168ba009de6515932571fa1ef6b0f7c5d39c7899ad977",
-      "git_blob": "8d2f14aff1eeccc6e3cbbc7d3a0ef20d0449430a",
+      "bytes": 13937,
+      "lines": 370,
+      "sha256": "0f37ccd6b18fad8405b34dcd9b5f8e8c13f52de569a5c7cb1a3e366a055f2738",
+      "git_blob": "bde6e683cecd64ace66821c0953bb1aefcb3b65b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares UiScaleMetrics, UiScaleSvc"
@@ -2575,20 +2575,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 79584,
-      "lines": 939,
-      "sha256": "ab51eb511f68bfdfa4300a0a8e27396e85029bc3c8ef87b882b7c9e777240104",
-      "git_blob": "c70e127ffe12eb6261aa8453e4a7dede7eb3c922",
+      "bytes": 79818,
+      "lines": 943,
+      "sha256": "d543ebebacd1f62f0e9e8a82b7b7938073e87d26d885c87f0248f73e4d85e6d2",
+      "git_blob": "cce5d534f3b6b6813e2e396467ac2297d4f5e763",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 97716,
-      "lines": 2576,
-      "sha256": "35ddea2f0ab402204d4221441f520c77bbbd66e74f01598e3e418755796162e0",
-      "git_blob": "60550984cbeffb860c668ac996f9440dbf5ade8a",
+      "bytes": 98169,
+      "lines": 2584,
+      "sha256": "b4285c1fa242f345ad8acf87c825738ad29ff4193a52cb04d610da556929764c",
+      "git_blob": "c1764518e7398282708608212ab472a631ebdba8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -4105,40 +4105,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 692755,
-      "lines": 16185,
-      "sha256": "ba15d78eefd61ec5414a49d1e1c71a280393455e3f402e552494f42b0ca88cd3",
-      "git_blob": "c9500d576f96b11210d7d2fa81ecea5ef019bf11",
+      "bytes": 702125,
+      "lines": 16403,
+      "sha256": "e7929a4e7f83d4e30c6fd28634083b40177704813706555af3f01e786819a5a1",
+      "git_blob": "3e706c4b524a09ddc4a3e9636b6477a1445511b1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2659,
+      "bytes": 2660,
       "lines": 59,
-      "sha256": "418ee44202da888f13d1ff5ad7b64036fb9c2ea2d8ad6d4f1cf50ef813d9e08b",
-      "git_blob": "8e3a12b773d6ecd3aef1453327be28ee0c4ed495",
+      "sha256": "556f706b53836beea8ba9d9b59c0e7762dace4fd81850b16a9634c8a76f12485",
+      "git_blob": "8ce9206d6648451ed4372a428144039bb3e3db44",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 238917,
-      "lines": 932,
-      "sha256": "04f136bcccd022f2e43a5027bebac2c5ea021b8c9eb8d201f29b9dc4900afb31",
-      "git_blob": "958e405c71f0aa31386e1aecfd328452828d6a59",
+      "bytes": 242243,
+      "lines": 943,
+      "sha256": "1673bc3efb0f35ddee77889d5420fbb44e98cfd792ce5a9b31705125cc66ebd2",
+      "git_blob": "3b963fa55855ac69e33ed7b3646f9bc3041520ad",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 387956,
-      "lines": 12629,
-      "sha256": "92c4014c88f39fb15fadc6109dc90a70e440367d887eae97f0913be1d40bebba",
-      "git_blob": "a403e5db17dc61f0762be7a834a259b373c7b75c",
+      "bytes": 390877,
+      "lines": 12728,
+      "sha256": "385f193878e83fc817f25d266198b9341d26c8870ca403615a1bcf20db9febef",
+      "git_blob": "6d6208b7aae133ed11e0554861199bbda71ce66f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6955,10 +6955,10 @@
     },
     {
       "path": "tests/Kern.Tests/EulaT.cs",
-      "bytes": 13805,
-      "lines": 281,
-      "sha256": "2af7af95fd7e2f887aed4e2f82e04c736b0397185802a49ae6aaf7424f293e24",
-      "git_blob": "7ae816ac6e3999ba69e1fc4a4b140d5db8db7e6a",
+      "bytes": 14647,
+      "lines": 295,
+      "sha256": "9a25402156fbf7d90b682008697dbf59124e50ff7b93c21235a8ee7746a2a828",
+      "git_blob": "647d2b1826eddd5adfac8c4f2021d3c55be17fb3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "EULA phase (2026-12-10): scroll-to-bottom acceptance gate, bilingual draft parity, installer contract, and the compared-program name audit of shipped/user-visible text."
@@ -9018,6 +9018,7 @@
       "app/SvcApp/EinvXml.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/EulaGate.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
@@ -9140,6 +9141,7 @@
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
@@ -9372,6 +9374,7 @@
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
+      "docs/PROTECTION.md",
       "docs/PURCHASE_CYCLE_COMPLETION.md",
       "docs/PURCHASE_STAGE1_2026-12-08.md",
       "docs/PURCHASE_TO_PAY_CYCLE.md",
@@ -9430,6 +9433,7 @@
       "packaging/EULA.txt",
       "packaging/README.md",
       "packaging/ShouTech.iss",
+      "packaging/THIRD-PARTY-NOTICES.txt",
       "Properties/PublishProfiles/WinX64.pubxml",
       "sec/CMakeLists.txt",
       "sec/inc/sec.h",
@@ -9536,6 +9540,7 @@
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/Pref.cs",
+      "src/Dom/ProtPack.cs",
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
@@ -9596,6 +9601,7 @@
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
+      "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
@@ -9606,6 +9612,7 @@
       "tests/Kern.Tests/EinvT.cs",
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
+      "tests/Kern.Tests/EulaT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -9637,6 +9644,7 @@
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PrMtT.cs",
       "tests/Kern.Tests/PrnDesT.cs",
+      "tests/Kern.Tests/ProtPackT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
@@ -9709,6 +9717,8 @@
       "tools/Perm/Program.cs",
       "tools/PosT/PosHarness.csproj",
       "tools/PosT/Program.cs",
+      "tools/ProtPack/Program.cs",
+      "tools/ProtPack/ProtPack.csproj",
       "tools/Recalc/Program.cs",
       "tools/Recalc/RecalcHarness.csproj",
       "tools/RepoG/Program.cs",
@@ -9767,8 +9777,8 @@
       "src/Infra/AccStR.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
-      "src/Infra/PartyLedger.cs",
-      "tools/SqlMig/Program.cs"
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/Program.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -9854,6 +9864,7 @@
       "app/SvcApp/EinvXml.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/EulaGate.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
@@ -9976,6 +9987,7 @@
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
@@ -10208,6 +10220,7 @@
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
+      "docs/PROTECTION.md",
       "docs/PURCHASE_CYCLE_COMPLETION.md",
       "docs/PURCHASE_STAGE1_2026-12-08.md",
       "docs/PURCHASE_TO_PAY_CYCLE.md",
@@ -10266,6 +10279,7 @@
       "packaging/EULA.txt",
       "packaging/README.md",
       "packaging/ShouTech.iss",
+      "packaging/THIRD-PARTY-NOTICES.txt",
       "Properties/PublishProfiles/WinX64.pubxml",
       "sec/CMakeLists.txt",
       "sec/inc/sec.h",
@@ -10372,6 +10386,7 @@
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/Pref.cs",
+      "src/Dom/ProtPack.cs",
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
@@ -10432,6 +10447,7 @@
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
+      "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
@@ -10442,6 +10458,7 @@
       "tests/Kern.Tests/EinvT.cs",
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
+      "tests/Kern.Tests/EulaT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -10473,6 +10490,7 @@
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PrMtT.cs",
       "tests/Kern.Tests/PrnDesT.cs",
+      "tests/Kern.Tests/ProtPackT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
@@ -10545,6 +10563,8 @@
       "tools/Perm/Program.cs",
       "tools/PosT/PosHarness.csproj",
       "tools/PosT/Program.cs",
+      "tools/ProtPack/Program.cs",
+      "tools/ProtPack/ProtPack.csproj",
       "tools/Recalc/Program.cs",
       "tools/Recalc/RecalcHarness.csproj",
       "tools/RepoG/Program.cs",
@@ -10622,6 +10642,7 @@
       "app/SvcApp/EinvXml.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/EulaGate.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
@@ -10744,6 +10765,7 @@
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
@@ -10869,6 +10891,8 @@
       "dev/LicCr/Program.cs",
       "docs/QUICK_START.md",
       "docs/USER_GUIDE_EN.md",
+      "packaging/EULA.txt",
+      "packaging/THIRD-PARTY-NOTICES.txt",
       "sec/CMakeLists.txt",
       "sec/inc/sec.h",
       "sec/internal/backup_internal.h",
@@ -10897,6 +10921,7 @@
       "sec/tests/license_tests.cpp",
       "sec/vcx/sec.vcxproj",
       "src/App/App.csproj",
+      "src/App/Loc.cs",
       "src/App/SvcApp/AssetService.cs",
       "src/App/SvcApp/BankImp.cs",
       "src/App/SvcApp/BomService.cs",
@@ -10971,6 +10996,7 @@
       "src/Dom/Intfc/IOpsR.cs",
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Dom/NumFmt.cs",
+      "src/Dom/ProtPack.cs",
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
@@ -11030,6 +11056,7 @@
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
+      "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
@@ -11040,6 +11067,7 @@
       "tests/Kern.Tests/EinvT.cs",
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
+      "tests/Kern.Tests/EulaT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -11071,6 +11099,7 @@
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PrMtT.cs",
       "tests/Kern.Tests/PrnDesT.cs",
+      "tests/Kern.Tests/ProtPackT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
@@ -11130,6 +11159,8 @@
       "tools/Perm/Program.cs",
       "tools/PosT/PosHarness.csproj",
       "tools/PosT/Program.cs",
+      "tools/ProtPack/Program.cs",
+      "tools/ProtPack/ProtPack.csproj",
       "tools/Recalc/Program.cs",
       "tools/Recalc/RecalcHarness.csproj",
       "tools/RepoG/Program.cs",
@@ -12179,6 +12210,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tests/Kern.Tests/ProtPackT.cs"
     ],
+    "app/SvcApp/EulaGate.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/SvcApp/Fingerprint.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -12887,6 +12923,9 @@
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/EulaWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/F2WinUi.cs": [
@@ -14293,6 +14332,8 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/PROTECTION.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "packaging/build-installer.ps1",
       "packaging/ShouTech.iss",
       "src/Dom/ProtPack.cs",
@@ -14617,6 +14658,7 @@
       "docs/EULA_TEMPLATE.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "packaging/build-installer.ps1",
       "packaging/README.md",
       "tests/Kern.Tests/EulaT.cs",
@@ -14637,6 +14679,9 @@
     ],
     "packaging/THIRD-PARTY-NOTICES.txt": [
       "docs/EULA_TEMPLATE.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "packaging/README.md"
     ],
     "packaging/build-installer.ps1": [
@@ -14792,7 +14837,8 @@
     ],
     "src/App/Loc.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/AssetService.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15201,6 +15247,9 @@
       "docs/FILE_INDEX.md"
     ],
     "src/Dom/ProtPack.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/PROTECTION.md"
     ],
     "src/Dom/WarnRules.cs": [
@@ -15389,7 +15438,6 @@
     ],
     "src/Infra/PartyLedger.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/PURCHASE_TO_PAY_CYCLE.md"
@@ -15561,6 +15609,9 @@
     ],
     "tests/Kern.Tests/CfgNotT.cs": [
       "docs/EULA_TEMPLATE.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "packaging/README.md"
     ],
     "tests/Kern.Tests/ChBkT.cs": [
@@ -15625,7 +15676,10 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/EulaT.cs": [
-      "docs/EULA_TEMPLATE.md"
+      "docs/EULA_TEMPLATE.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/GlPstT.cs": [
       "docs/FILE_ABBR.md",
@@ -15809,6 +15863,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PrnDesT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/ProtPackT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -16136,7 +16195,15 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tools/ProtPack/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tools/ProtPack/ProtPack.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "packaging/build-installer.ps1",
       "tests/Kern.Tests/ProtPackT.cs"
     ],
@@ -16208,6 +16275,7 @@
     ],
     "tools/StDbConv/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
