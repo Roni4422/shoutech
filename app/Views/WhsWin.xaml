@@ -67,7 +67,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Code navigator: [First][Prev] CODE [Next][Last] — left aligned -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Tag="RecordNavigationBar">
+                <StackPanel Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Center" Tag="RecordNavigationBar">
                     <StackPanel.Style>
                         <Style TargetType="{x:Type StackPanel}">
                             <Setter Property="HorizontalAlignment" Value="Right"/>
