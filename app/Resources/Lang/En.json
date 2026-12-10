@@ -4204,8 +4204,8 @@
     "ConfirmDeleteJournal": "Delete this journal entry? It will be moved to the recycle bin, and its posting effects will be reversed while it is there.",
     "MovedToBin": "Moved to the recycle bin.",
     "DeleteFailed": "The delete could not be completed.",
-    "EmptyTooltip": "{0} — empty",
-    "FullTooltip": "{0} — {1} deleted item(s)"
+    "EmptyTooltip": "{title} — empty",
+    "FullTooltip": "{title} — {count} deleted item(s)"
   },
   "Cards": {
     "NotFound": "The record was not found in the database.",

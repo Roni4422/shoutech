@@ -4200,8 +4200,8 @@
     "ConfirmDeleteJournal": "Bu yevmiye kaydı silinsin mi? Geri dönüşüm kutusuna taşınacak ve oradayken muhasebe etkileri tersine çevrilecek.",
     "MovedToBin": "Geri dönüşüm kutusuna taşındı.",
     "DeleteFailed": "Silme işlemi tamamlanamadı.",
-    "EmptyTooltip": "{0} — boş",
-    "FullTooltip": "{0} — {1} silinen öğe"
+    "EmptyTooltip": "{title} — boş",
+    "FullTooltip": "{title} — {count} silinen öğe"
   },
   "Cards": {
     "NotFound": "Kayıt veritabanında bulunamadı.",

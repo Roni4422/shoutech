@@ -1396,15 +1396,11 @@ namespace ShouTech.App.Views
                 var count = await RecycleBinSvc.CountAsync(company).ConfigureAwait(true);
 
                 var title = Loc.Get("RecycleBin.Title", "Recycle Bin");
-                var tooltip = count > 0
-                    ? string.Format(
-                        System.Globalization.CultureInfo.CurrentCulture,
-                        Loc.Get("RecycleBin.FullTooltip", "{0} — {1} deleted item(s)"),
-                        title, count)
-                    : string.Format(
-                        System.Globalization.CultureInfo.CurrentCulture,
-                        Loc.Get("RecycleBin.EmptyTooltip", "{0} — empty"),
-                        title);
+                var tooltip = (count > 0
+                    ? Loc.Get("RecycleBin.FullTooltip", "{title} — {count} deleted item(s)")
+                    : Loc.Get("RecycleBin.EmptyTooltip", "{title} — empty"))
+                    .Replace("{title}", title, StringComparison.Ordinal)
+                    .Replace("{count}", count.ToString(System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal);
                 var image = new BitmapImage(new Uri(
                     count > 0
                         ? "pack://application:,,,/Resources/Ico/ArchiveBinFull.png"

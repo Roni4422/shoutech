@@ -4345,8 +4345,8 @@
     "ConfirmDeleteJournal": "حذف هذا القيد؟ سيُنقل إلى سلة المحذوفات وستُعكَس آثاره المحاسبية طوال بقائه فيها.",
     "MovedToBin": "نُقل إلى سلة المحذوفات.",
     "DeleteFailed": "تعذّر إتمام الحذف.",
-    "EmptyTooltip": "{0} — فارغة",
-    "FullTooltip": "{0} — {1} عنصر محذوف"
+    "EmptyTooltip": "{title} — فارغة",
+    "FullTooltip": "{title} — {count} عنصر محذوف"
   },
   "Cards": {
     "NotFound": "لم يتم العثور على السجل في قاعدة البيانات.",
