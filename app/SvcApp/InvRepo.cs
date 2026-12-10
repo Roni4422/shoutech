@@ -19,6 +19,8 @@ namespace ShouTech.App.Services;
 /// </summary>
 public static class InvRepo
 {
+    private static readonly string[] ManualServiceReasons = { "MANUAL_SERVICE_NO_RECEIPT" };
+    private static readonly string[] ManualStockReasons = { "MANUAL_STOCK_INVOICE_NO_RECEIPT" };
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
 
     public static string NextDocNo(InvDocKind kind)
@@ -1018,32 +1020,6 @@ public static class InvRepo
         if (isSales && kind is InvDocKind.SalesInvoice or InvDocKind.Quotation)
             EnsureSalesApprovalGate(connection, tx, docId, doc.DocNo);
 
-        // The legacy InvoiceWin/InvRepo purchase path has no PO/receipt
-        // lineage and can settle a bill immediately during posting. When the
-        // company enables three-way matching, block this path at the repository
-        // boundary so callers cannot bypass the commercial-chain evaluation or
-        // its payment gate. The company can still use legacy manual invoices
-        // while the control is explicitly disabled.
-        if (kind == InvDocKind.PurchaseInvoice)
-        {
-            using var matchPolicy = connection.CreateCommand();
-            matchPolicy.Transaction = tx;
-            matchPolicy.CommandText = """
-                SELECT is_enabled
-                FROM purchase_match_policies
-                WHERE company_code = $company
-                LIMIT 1;
-                """;
-            Add(matchPolicy, "$company", Company);
-            var policyValue = matchPolicy.ExecuteScalar();
-            if (policyValue is not null and not DBNull &&
-                Convert.ToBoolean(policyValue, CultureInfo.InvariantCulture))
-            {
-                throw new InvalidOperationException(
-                    "This company requires purchase-order and goods-receipt matching. Create the supplier invoice from the purchasing order workflow; legacy manual invoice posting is blocked.");
-            }
-        }
-
         // Kind guard (Step 5, sweep I-2): the effects a kind may have are
         // defined ONCE in InvPostingPolicy and enforced here, at the
         // repository layer, so every caller (InvoiceWin, PosCheckoutWin,
@@ -1111,6 +1087,16 @@ public static class InvRepo
                 });
             }
         }
+
+        // Manual supplier invoice (owner decision 2026-12-10): it posts,
+        // but classification is evaluated in this same transaction.
+        // Explicit service/non-stock lines pass without a receipt; any
+        // stocked or unclassified line is payment-blocked until another
+        // auditor releases the blocked evaluation. A paid-at-posting
+        // amount on a blocked invoice is refused before stock/GL writes,
+        // because accepting it would itself be the blocked payment.
+        if (kind == InvDocKind.PurchaseInvoice)
+            EvaluateManualPurchaseMatch(connection, tx, postProvider, guidKey, doc, userId);
 
         // Central tax-system governance at posting: legacy drafts
         // stored without a system (or a return stored without its
@@ -1591,6 +1577,174 @@ public static class InvRepo
                 $"grand_total={doc.GrandTotal.ToString(CultureInfo.InvariantCulture)} {doc.CurrencyCode}");
 
         tx.Commit();
+    }
+
+
+    private static void EvaluateManualPurchaseMatch(
+        DbConnection connection, DbTransaction tx, string provider,
+        string guidKey, InvDoc doc, string userId)
+    {
+        if (!PartyLedger.TableExists(connection, tx, provider, "purchase_match_policies") ||
+            !PartyLedger.TableExists(connection, tx, provider, "purchase_match_evaluations"))
+            throw new InvalidOperationException(
+                "Purchase three-way-match controls are not installed; the supplier invoice cannot be posted safely.");
+
+        var policy = PurchaseMatchPolicy.Default();
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                SELECT is_enabled, require_receipt_match, price_warning_percent, price_block_percent,
+                       tax_warning_percent, tax_block_percent, base_variance_warning_amount,
+                       base_variance_block_amount, policy_version, receipt_over_tolerance_pct
+                FROM purchase_match_policies
+                WHERE company_code = $company
+                LIMIT 1;
+                """;
+            Add(cmd, "$company", Company);
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                policy = new PurchaseMatchPolicy(
+                    Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture),
+                    Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture),
+                    Convert.ToInt32(reader.GetValue(8), CultureInfo.InvariantCulture),
+                    ReceiptOverTolerancePct: reader.IsDBNull(9)
+                        ? 0m
+                        : Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture));
+            }
+        }
+        policy.Validate();
+        if (!policy.IsEnabled)
+            return;
+        if (doc.Lines.Count == 0)
+            throw new InvalidOperationException("A supplier invoice requires at least one line.");
+
+        var lineKinds = new List<object>();
+        var allService = true;
+        foreach (var line in doc.Lines)
+        {
+            var classification = "Unknown";
+            if (line.MaterialId is long materialId && materialId > 0)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.Transaction = tx;
+                var notDeleted = provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+                cmd.CommandText = $"""
+                    SELECT is_stocked, is_service, item_type
+                    FROM materials
+                    WHERE material_id = $material
+                      AND (company_id = $company OR company_id = $guid)
+                      AND {notDeleted}
+                    LIMIT 1;
+                    """;
+                Add(cmd, "$material", materialId);
+                Add(cmd, "$company", Company);
+                Add(cmd, "$guid", guidKey);
+                using var reader = cmd.ExecuteReader();
+                if (reader.Read())
+                {
+                    var stocked = !reader.IsDBNull(0) &&
+                        Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture);
+                    var service = !reader.IsDBNull(1) &&
+                        Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
+                    var itemType = reader.IsDBNull(2)
+                        ? string.Empty
+                        : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty;
+                    classification = service || !stocked ||
+                        string.Equals(itemType.Trim(), "service", StringComparison.OrdinalIgnoreCase)
+                        ? "Service"
+                        : "Stock";
+                }
+            }
+            if (classification != "Service")
+                allService = false;
+            lineKinds.Add(new { lineNo = line.LineNo, materialId = line.MaterialId, classification });
+        }
+
+        var manualClassification = allService ? "Service" : "StockOrUnknown";
+        if (!allService && doc.PaidAmount > 0m)
+            throw new InvalidOperationException(
+                "This stock supplier invoice has no goods receipt and is payment-blocked. " +
+                "Post it on credit with no paid amount; payment requires release by another auditor.");
+
+        var evaluation = allService
+            ? new PurchaseMatchEvaluation("Pass", ManualServiceReasons, policy.PolicyVersion)
+            : PurchaseMatchPolicyEvaluator.Evaluate(policy,
+                new PurchaseMatchVariance(0m, 0m, Math.Abs(doc.PostingTotal), HasReceiptMatch: false));
+        var reasons = allService
+            ? evaluation.ReasonCodes
+            : evaluation.ReasonCodes.Concat(ManualStockReasons).ToArray();
+
+        int nextVersion;
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                SELECT COALESCE(MAX(evaluation_version), 0) + 1
+                FROM purchase_match_evaluations
+                WHERE company_code = $company AND invoice_doc_id = $invoice;
+                """;
+            Add(cmd, "$company", Company);
+            Add(cmd, "$invoice", doc.DocId);
+            nextVersion = Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+
+        var policySnapshot = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            policyEnabled = policy.IsEnabled,
+            requireReceiptMatch = policy.RequireReceiptMatch,
+            priceWarning = policy.PriceWarningPercent,
+            priceBlock = policy.PriceBlockPercent,
+            taxWarning = policy.TaxWarningPercent,
+            taxBlock = policy.TaxBlockPercent,
+            baseWarning = policy.BaseVarianceWarningAmount,
+            baseBlock = policy.BaseVarianceBlockAmount,
+            receiptOverTolerancePct = policy.ReceiptOverTolerancePct,
+            policyVersion = policy.PolicyVersion
+        });
+        var resultSnapshot = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            priceVariancePercent = 0m,
+            taxVariancePercent = 0m,
+            absoluteBaseVariance = allService ? 0m : Math.Abs(doc.PostingTotal),
+            manualClassification,
+            lineClassifications = lineKinds,
+            matchDetails = Array.Empty<object>(),
+            decision = evaluation.Decision,
+            reasonCodes = reasons
+        });
+        var json = provider == "PostgreSQL" ? "CAST($value AS jsonb)" : "$value";
+        using var insert = connection.CreateCommand();
+        insert.Transaction = tx;
+        insert.CommandText = $"""
+            INSERT INTO purchase_match_evaluations
+                (evaluation_id, company_code, invoice_doc_id, evaluation_version, policy_version,
+                 decision, reason_codes_json, policy_snapshot_json, result_snapshot_json, evaluated_by)
+            VALUES
+                ($id, $company, $invoice, $version, $policyVersion,
+                 $decision, {json.Replace("$value", "$reasons")},
+                 {json.Replace("$value", "$policySnapshot")},
+                 {json.Replace("$value", "$resultSnapshot")}, $actor);
+            """;
+        var evaluationId = Guid.NewGuid();
+        Add(insert, "$id", provider == "PostgreSQL" ? evaluationId : evaluationId.ToString("D"));
+        Add(insert, "$company", Company);
+        Add(insert, "$invoice", doc.DocId);
+        Add(insert, "$version", nextVersion);
+        Add(insert, "$policyVersion", policy.PolicyVersion);
+        Add(insert, "$decision", evaluation.Decision);
+        Add(insert, "$reasons", System.Text.Json.JsonSerializer.Serialize(reasons));
+        Add(insert, "$policySnapshot", policySnapshot);
+        Add(insert, "$resultSnapshot", resultSnapshot);
+        Add(insert, "$actor", userId.Trim());
+        insert.ExecuteNonQuery();
     }
 
     /// <summary>

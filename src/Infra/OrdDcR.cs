@@ -3448,15 +3448,18 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         string userId,
         CancellationToken cancellationToken)
     {
-        var policyVersion = 1;
-        var policyEnabled = false;
-        var requireReceiptMatch = true;
-        var priceWarning = 0m;
-        var priceBlock = 0m;
-        var taxWarning = 0m;
-        var taxBlock = 0m;
-        var baseWarning = 0m;
-        var baseBlock = 0m;
+        // Absence of a stored row is the owner-approved mandatory
+        // default, never a silent opt-out.
+        var defaults = PurchaseMatchPolicy.Default();
+        var policyVersion = defaults.PolicyVersion;
+        var policyEnabled = defaults.IsEnabled;
+        var requireReceiptMatch = defaults.RequireReceiptMatch;
+        var priceWarning = defaults.PriceWarningPercent;
+        var priceBlock = defaults.PriceBlockPercent;
+        var taxWarning = defaults.TaxWarningPercent;
+        var taxBlock = defaults.TaxBlockPercent;
+        var baseWarning = defaults.BaseVarianceWarningAmount;
+        var baseBlock = defaults.BaseVarianceBlockAmount;
 
         var policySql = """
             SELECT is_enabled, require_receipt_match, price_warning_percent, price_block_percent,

@@ -591,13 +591,14 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                         docNo);
             }
 
-            // An enabled company policy fails closed: a supplier invoice without
+            // The mandatory default fails closed: a supplier invoice without
             // a current evaluation cannot be paid through reconciliation.
-            // A disabled policy preserves the company's pre-control behavior.
+            // Only an explicitly stored disabled policy preserves the
+            // company's pre-control behavior.
             if (docTable == "PURCHASE")
             {
-                var policyEnabled = false;
-                var currentPolicyVersion = 0;
+                var policyEnabled = true;
+                var currentPolicyVersion = 1;
                 var policySql = """
                     SELECT is_enabled, policy_version
                     FROM purchase_match_policies

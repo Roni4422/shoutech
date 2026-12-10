@@ -372,12 +372,39 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
                 throw StageError(order, "complete a job card");
             if (card.Status != JobCardStatuses.InProgress)
                 throw StateError(card, "complete");
-            if (completedQty + scrapQty > card.PlannedQty)
+            // Yield sequence (friend review): good output from the
+            // previous completed step is this step's input. Scrap in an
+            // earlier step can never reappear as completed quantity in a
+            // later step, and completed + scrap must account for the
+            // whole input — a silent remainder would vanish from both
+            // yield and the Finish cap. Normal scrap cost remains in
+            // WIP and is absorbed by the good units at Finish.
+            var inputQty = card.PlannedQty;
+            if (card.StepNo > 1)
+            {
+                await using var previous = CreateCommand(connection, transaction,
+                    $"SELECT completed_qty FROM mfg_job_cards WHERE company_id = @company AND order_id = @order AND step_no = @step AND status = 'Completed' AND {NotDeleted}");
+                Add(previous, "@company", companyId.Trim());
+                Add(previous, "@order", FormatGuid(card.OrderId));
+                Add(previous, "@step", card.StepNo - 1);
+                var previousValue = await previous.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (previousValue is null or DBNull)
+                    throw new AppError(ErrorCodes.JobCardSequenceViolation,
+                        $"Job card step {card.StepNo} cannot complete before the previous step is completed.",
+                        card.StepNo.ToString(CultureInfo.InvariantCulture));
+                inputQty = Math.Min(inputQty,
+                    Convert.ToDecimal(previousValue, CultureInfo.InvariantCulture));
+            }
+            if (completedQty + scrapQty > inputQty)
                 throw new AppError(ErrorCodes.JobCardQtyExceedsPlanned,
-                    $"Completed plus scrap quantity {completedQty + scrapQty} exceeds the planned quantity {card.PlannedQty} on job card step {card.StepNo}.",
+                    $"Completed plus scrap quantity {completedQty + scrapQty} exceeds the input quantity {inputQty} on job card step {card.StepNo}.",
                     card.StepNo.ToString(CultureInfo.InvariantCulture),
                     (completedQty + scrapQty).ToString(CultureInfo.InvariantCulture),
-                    card.PlannedQty.ToString(CultureInfo.InvariantCulture));
+                    inputQty.ToString(CultureInfo.InvariantCulture));
+            if (completedQty + scrapQty < inputQty)
+                throw new InvalidOperationException(
+                    $"Job card step {card.StepNo} must account for the whole input quantity {inputQty}: " +
+                    $"completed {completedQty} plus scrap {scrapQty} leaves {inputQty - completedQty - scrapQty} unexplained.");
 
             await using var command = CreateCommand(connection, transaction,
                 $"UPDATE mfg_job_cards SET status = 'Completed', completed_qty = @completed, scrap_qty = @scrap, completed_at = @now, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND status = 'InProgress' AND {NotDeleted}");

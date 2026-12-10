@@ -14,6 +14,21 @@ public sealed record PurchaseMatchPolicy(
     // historical hard block at exactly the ordered quantity.
     decimal ReceiptOverTolerancePct = 0m)
 {
+    /// <summary>Owner-approved mandatory default (2026-12-10): receipt
+    /// match required, price/tax variance warns above 1% and blocks
+    /// payment above 5%. Base-amount thresholds 0/0 mean the percentage
+    /// limits govern (no separate amount limit).</summary>
+    public static PurchaseMatchPolicy Default(int policyVersion = 1) => new(
+        IsEnabled: true,
+        RequireReceiptMatch: true,
+        PriceWarningPercent: 1m,
+        PriceBlockPercent: 5m,
+        TaxWarningPercent: 1m,
+        TaxBlockPercent: 5m,
+        BaseVarianceWarningAmount: 0m,
+        BaseVarianceBlockAmount: 0m,
+        PolicyVersion: policyVersion);
+
     public void Validate()
     {
         if (ReceiptOverTolerancePct < 0m || ReceiptOverTolerancePct > 1000m)
@@ -88,6 +103,10 @@ public static class PurchaseMatchPolicyEvaluator
             ref warning,
             ref blocked);
 
+        // 0/0 is the explicit "no separate amount limit" setting used
+        // by the mandatory default; otherwise every non-zero variance
+        // would block regardless of the approved 1%/5% limits.
+        if (policy.BaseVarianceWarningAmount > 0m || policy.BaseVarianceBlockAmount > 0m)
         EvaluateThreshold(
             variance.AbsoluteBaseVarianceAmount,
             policy.BaseVarianceWarningAmount,
