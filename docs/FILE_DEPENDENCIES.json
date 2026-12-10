@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b57853005f658960a25be2ab40a4480732f6ceca",
+  "generated_from_commit": "26577e1227b4ed9b358f226cc905e62a4ea5b272",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -525,20 +525,20 @@
     },
     {
       "path": "app/Resources/Ico/ArchiveBinEmpty.png",
-      "bytes": 8770,
+      "bytes": 3151,
       "lines": null,
-      "sha256": "281e87ff2a5275d294796e52d06cf6be10fa84a4d5c156f890d4bed6ae4022cb",
-      "git_blob": "73ccce241eb64e0b1c26ba983e760be97fb73cd4",
+      "sha256": "18fd94a03aa6105ea08eb192b746d1f0e5c7e4ebd2adfe57743f647c51cb1e35",
+      "git_blob": "3b71a7ac6ace3677842657cd24e14a137d514b66",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Repository asset; inspect owning module documentation"
     },
     {
       "path": "app/Resources/Ico/ArchiveBinFull.png",
-      "bytes": 10504,
+      "bytes": 3855,
       "lines": null,
-      "sha256": "55ebc631a3f78af68c7588144eba7584dfa720752c3f05e7095087a964943fe3",
-      "git_blob": "28e58ed80015941ab1c4fb8f1e31bebfd55c1bc6",
+      "sha256": "2f157843178ed8554bd4e2a0b51a2b871688a629d0f8c9e90bcd8b6395dab497",
+      "git_blob": "75c09b637f2780fc936f46866e1012f11cdfef74",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Repository asset; inspect owning module documentation"
@@ -1545,10 +1545,10 @@
     },
     {
       "path": "app/Themes/ShRibn.xaml",
-      "bytes": 6384,
-      "lines": 110,
-      "sha256": "934fd59443aed71ce1b6384941e9406d5f316e5b00c8375c383ab09e056a3bce",
-      "git_blob": "2681760b7b2aec45d38bfef5ef6d8f3167a17575",
+      "bytes": 7367,
+      "lines": 126,
+      "sha256": "be97657e099658cf851eb994cd34dfd13581ba2a54b5993e89f2a94279e1848c",
+      "git_blob": "9e58fc5742b31a8f95d235b633fdf839266ce2d0",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2115,20 +2115,20 @@
     },
     {
       "path": "app/Views/DashVw.xaml",
-      "bytes": 7103,
+      "bytes": 7105,
       "lines": 89,
-      "sha256": "f1e8504d79006f23b4196a665bb6e8859def3c34f7bc0255680d6055f8baa26f",
-      "git_blob": "35e9b423c2b0af11e85ad79c4207f99b69187ea3",
+      "sha256": "6324c277911f35c78d15b202d6f8333593145c5753e360b8f1c522af86605ca6",
+      "git_blob": "b917cf0d7dd528e685e96c2468c9f5494d49c766",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.DashVw"
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 21609,
-      "lines": 499,
-      "sha256": "d8f26a763c9a8e252a893c148b84e07dd2c093d26b477fea63ac2b45cc57f9f2",
-      "git_blob": "6b9dbebfae42ea0acc574351e82f64c7245afd16",
+      "bytes": 21736,
+      "lines": 501,
+      "sha256": "3c552a4c3df816d237dfe0361114481fbe6615b2a238246d82ab76652af108ee",
+      "git_blob": "5701a319c4c9fc7e305e005c0b8d44f4fcfc0945",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares DashVw"
@@ -2595,10 +2595,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 79850,
-      "lines": 946,
-      "sha256": "9da8f488e2512814d3d9d6efeaedaf2386cac826fd4ea07010494b7d6a3cf120",
-      "git_blob": "cb4027311939d1c174e0c063a52957d4f9a5434f",
+      "bytes": 80703,
+      "lines": 959,
+      "sha256": "917c12cd3cc3c2a4096c63202f8858cc29cc6e4b1afc1557dbb71198907e2f81",
+      "git_blob": "6b6ddbcc60605a7db8ddcd21a3bba40358f89c81",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -4125,10 +4125,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 705842,
-      "lines": 16499,
-      "sha256": "9d02c4e480ae172b684726a5f75a1f09195d438b6a31828e62a704337147f6ef",
-      "git_blob": "919ea705664346f4c981c0fd94d0d03e99fedab9",
+      "bytes": 706512,
+      "lines": 16509,
+      "sha256": "7244a953fba8d27323c0900211fa644be72795a525ff4e3c5637b2f6a06c78e4",
+      "git_blob": "acd955efca0321870ed4d7ed25c0b4adfbf25a98",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4137,28 +4137,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "0b6c9b8f7529161a5d6a802a66e1ff6cec9c43ebf82db20225c07773a0e24ff3",
-      "git_blob": "025367beaa0cefc27258ff3327b5e2e49ab0c02f",
+      "sha256": "bde3d60000b2228c701a717c0239c69a82d24b682de86a25f8c6aa19f3a144ce",
+      "git_blob": "fff26f36620bf58c817f687e6759f2a137b42ac0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 242711,
-      "lines": 945,
-      "sha256": "5a2d3d024cf7b7643c23d83502b53624f91cc7ca96d3ddcd909d2bab5cdbac48",
-      "git_blob": "797f45fed4abdf7372811b0c477b0768b7bd120b",
+      "bytes": 243125,
+      "lines": 946,
+      "sha256": "372589bb1ed572a1fb0fadf26674495a3741d0bc5178e73df9a8bdb644a81003",
+      "git_blob": "90eb327c2b2a19954e460026ccb9dc5ff18595bf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 390877,
-      "lines": 12728,
-      "sha256": "b087ca042732c5d762727811affa5d3cec9cdd3035194fe3f4076beb806d4381",
-      "git_blob": "5597d39a310760e98c9dd0ed6f59228450af74d8",
+      "bytes": 391495,
+      "lines": 12750,
+      "sha256": "61a1003d6856db11d3ff194799595fbd489d2be2cb435e6c3dc35a3ac20623a9",
+      "git_blob": "0b5ff9e64a7dde2cf7b9ab1d8f972113cb6e1755",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7875,10 +7875,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 11792,
-      "lines": 214,
-      "sha256": "aeb28e162a96e91c7ed49b1e6d42e45c548fffb5031887c15b57d113ce88691c",
-      "git_blob": "273b7d370832924c41a9fcf60a7eef6878588810",
+      "bytes": 11976,
+      "lines": 217,
+      "sha256": "fcf92cbadfcd902afcc78c7fca70835e1f68a0675eb4bd572dc563a3b3dbef07",
+      "git_blob": "78291542630e37ae2b82163b3e0d4cb560a5dacd",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -9570,6 +9570,7 @@
       "src/Dom/Intfc/IMstR.cs",
       "src/Dom/Intfc/IOpsR.cs",
       "src/Dom/Intfc/IReconRepo.cs",
+      "src/Dom/InvTotG.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/Pref.cs",
       "src/Dom/ProtPack.cs",
@@ -10418,6 +10419,7 @@
       "src/Dom/Intfc/IMstR.cs",
       "src/Dom/Intfc/IOpsR.cs",
       "src/Dom/Intfc/IReconRepo.cs",
+      "src/Dom/InvTotG.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/Pref.cs",
       "src/Dom/ProtPack.cs",
@@ -11029,6 +11031,7 @@
       "src/Dom/Intfc/IMstR.cs",
       "src/Dom/Intfc/IOpsR.cs",
       "src/Dom/Intfc/IReconRepo.cs",
+      "src/Dom/InvTotG.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/ProtPack.cs",
       "src/Dom/WarnRules.cs",
@@ -15271,6 +15274,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Intfc/IReconRepo.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "src/Dom/InvTotG.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
