@@ -30,7 +30,7 @@ public static class EulaGate
     /// </summary>
     public static bool IsAtBottom(
         double verticalOffset, double viewportHeight, double extentHeight,
-        double tolerance = 2.0)
+        double tolerance = 0.5)
     {
         if (!double.IsFinite(verticalOffset) ||
             !double.IsFinite(viewportHeight) ||

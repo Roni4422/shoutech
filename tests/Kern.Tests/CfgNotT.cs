@@ -21,12 +21,13 @@ public sealed class CfgNotTests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "cfg", "appset.json")))
+            if (File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")) &&
+                File.Exists(Path.Combine(dir.FullName, "packaging", "EULA.txt")))
                 return dir.FullName;
             dir = dir.Parent;
         }
         throw new DirectoryNotFoundException(
-            "Repository root (cfg/appset.json) not found above the test output.");
+            "Repository root not found above the test output.");
     }
 
     private static string ReadRepo(params string[] parts) =>
