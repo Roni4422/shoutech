@@ -4,9 +4,12 @@
 //         provider chain, module gate, demo (view-only) derivation
 //
 // The ONE live license gate (dongle/module licensing design §3.1,
-// telemetry study §1 layer 1). Providers are tried in config order —
-// Dongle → LicenseFile → Online → DevMode — and the first snapshot
-// wins. Signature verification is fail-closed for granting and
+// telemetry study §1 layer 1). Providers run in the fixed canonical
+// order Dongle → LicenseFile → Online → Trial → DevMode — user-
+// editable configuration can neither reorder nor remove a provider —
+// and the first USABLE snapshot wins, so a non-granting snapshot
+// (expired/tampered file) never blocks a later usable trial/online
+// grant. When nothing grants, the most specific failure is kept. Signature verification is fail-closed for granting and
 // fail-open only for read access to existing data: a licensing
 // failure NEVER bricks a customer's access to their own records —
 // the app opens in view-only (demo) mode with the License window
@@ -47,7 +50,8 @@ namespace ShouTech.App.Services
         SignatureInvalid,
         BindingMismatch,
         DongleMissing,
-        Revoked
+        Revoked,
+        LimitExceeded
     }
 
     public enum EntitlementSource
@@ -76,6 +80,7 @@ namespace ShouTech.App.Services
         public string BindingMode { get; init; } = "Legacy";
         public int? MaxUsers { get; init; }
         public int? MaxCompanies { get; init; }
+        public int? MaxDevices { get; init; }
         public DateTime? ExpiresAt { get; init; }
         public DateTime? GraceEndsAt { get; init; }
         public EntitlementSource Source { get; init; } = EntitlementSource.None;
@@ -91,6 +96,30 @@ namespace ShouTech.App.Services
         /// demo gate (EntitlementService.IsDemoMode) additionally
         /// honors an applied server verdict.</summary>
         public bool CanWrite => IsUsable && !IsViewer;
+
+        /// <summary>Existing company data always stays reachable
+        /// read-only (view/print/export/backup-create) even when
+        /// this snapshot grants no writes — expiry or a licensing
+        /// failure never bricks access to the customer's records.</summary>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static",
+            Justification = "Instance property by design: callers ask the snapshot, and a future status may narrow read-only access.")]
+        public bool AllowsExistingDataReadOnly => true;
+
+        /// <summary>Specificity rank for choosing which failure to
+        /// report when several providers fail: a revoked/tampered/
+        /// mismatched license is more informative than a plain
+        /// expiry, which beats "nothing found".</summary>
+        internal static int FailureRank(EntitlementStatus status) => status switch
+        {
+            EntitlementStatus.Revoked => 60,
+            EntitlementStatus.SignatureInvalid => 50,
+            EntitlementStatus.BindingMismatch => 40,
+            EntitlementStatus.DongleMissing => 40,
+            EntitlementStatus.LimitExceeded => 30,
+            EntitlementStatus.Expired => 20,
+            EntitlementStatus.NotFound => 10,
+            _ => 0
+        };
 
         public static EntitlementSnapshot NotFound() => new()
         {
@@ -111,12 +140,16 @@ namespace ShouTech.App.Services
 
     // ========== VendorKey.cs ==========
     /// <summary>
-    /// The vendor's license-signing public key. Resolution follows the
-    /// codebase's support-grant precedent: the SHOUTECH_LICENSE_PUBLIC_KEY
-    /// environment override (PEM) wins — support and tests use it — and
-    /// the release-embedded key is the production trust root. The
-    /// matching private key is the vendor's offline issuance key; it
-    /// never ships and is never read by this program.
+    /// The vendor's license-signing public key. The release-embedded
+    /// key is the production trust root. The
+    /// SHOUTECH_LICENSE_PUBLIC_KEY environment override is honored
+    /// ONLY in Debug builds (local development); a Release build
+    /// ignores the environment entirely, so a field-set variable can
+    /// never substitute an attacker's signing key. Tests use the
+    /// internal seam below (friend assemblies only), which no
+    /// environment/config edit can reach. The matching private key
+    /// is the vendor's offline issuance key; it never ships and is
+    /// never read by this program.
     /// </summary>
     public static class VendorKey
     {
@@ -147,10 +180,21 @@ namespace ShouTech.App.Services
             -----END PUBLIC KEY-----
             """;
 
+        /// <summary>Test-only key seam (InternalsVisibleTo friend
+        /// assemblies: Kern.Tests and the dev harnesses). Not
+        /// reachable from configuration, environment, or the UI.</summary>
+        internal static string? TestPublicKeyPemOverride { get; set; }
+
         public static string ResolvePublicKeyPem()
         {
+            if (!string.IsNullOrWhiteSpace(TestPublicKeyPemOverride))
+                return TestPublicKeyPemOverride.Trim();
+#if DEBUG
             var fromEnv = Environment.GetEnvironmentVariable(EnvOverrideName);
             return string.IsNullOrWhiteSpace(fromEnv) ? ReleasePublicKeyPem : fromEnv.Trim();
+#else
+            return ReleasePublicKeyPem;
+#endif
         }
 
         /// <summary>RSA-PSS-SHA256 verification — the same scheme the
@@ -160,6 +204,63 @@ namespace ShouTech.App.Services
             using var rsa = RSA.Create();
             rsa.ImportFromPem(ResolvePublicKeyPem());
             return rsa.VerifyData(data, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+        }
+    }
+
+    /// <summary>
+    /// Endpoint policy for every license/activation HTTP call:
+    /// HTTPS only. A configured base URL that is not an absolute
+    /// https URI (or carries user-info) is refused — the call is
+    /// skipped fail-closed, never downgraded to plaintext. The
+    /// single exception is http on a loopback host in Debug builds
+    /// (local development server); Release refuses even that.
+    /// Relative endpoint paths cannot escape to another host.
+    /// </summary>
+    internal static class SecureEndpoint
+    {
+        public static bool IsAllowedBaseUrl(string? baseUrl)
+            => TryCreate(baseUrl, null, out _);
+
+        public static bool TryCreate(string? baseUrl, string? relativePath, out Uri uri)
+        {
+            uri = null!;
+            if (string.IsNullOrWhiteSpace(baseUrl) ||
+                !Uri.TryCreate(baseUrl.Trim(), UriKind.Absolute, out var baseUri) ||
+                !string.IsNullOrEmpty(baseUri.UserInfo) ||
+                string.IsNullOrEmpty(baseUri.Host))
+                return false;
+
+            var schemeOk = baseUri.Scheme == Uri.UriSchemeHttps
+#if DEBUG
+                || (baseUri.Scheme == Uri.UriSchemeHttp && baseUri.IsLoopback)
+#endif
+                ;
+            if (!schemeOk)
+                return false;
+
+            if (string.IsNullOrWhiteSpace(relativePath))
+            {
+                uri = baseUri;
+                return true;
+            }
+
+            var path = relativePath.Trim();
+            // An absolute or protocol-relative endpoint would let
+            // config redirect license traffic to another host.
+            if (path.Contains("://", StringComparison.Ordinal) ||
+                path.StartsWith("//", StringComparison.Ordinal) ||
+                path.Contains('\\'))
+                return false;
+
+            var combined = baseUri.AbsoluteUri.TrimEnd('/') + "/" + path.TrimStart('/');
+            if (!Uri.TryCreate(combined, UriKind.Absolute, out var result) ||
+                !string.Equals(result.Scheme, baseUri.Scheme, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(result.Host, baseUri.Host, StringComparison.OrdinalIgnoreCase) ||
+                result.Port != baseUri.Port)
+                return false;
+
+            uri = result;
+            return true;
         }
     }
 
@@ -277,13 +378,22 @@ namespace ShouTech.App.Services
                 IsTrial = payload.IsTrial,
                 IsViewer = payload.IsViewer,
                 IsDeveloper = payload.IsDeveloper,
-                Modules = new HashSet<string>(payload.Modules ?? new List<string>(), StringComparer.OrdinalIgnoreCase),
+                // Only known module keys can ever be granted; an
+                // unknown key in a signed payload grants nothing.
+                Modules = new HashSet<string>(
+                    (payload.Modules ?? new List<string>())
+                        .Select(m => m?.Trim() ?? string.Empty)
+                        .Where(m => ModuleMap.KnownLicenseModules.Contains(m, StringComparer.OrdinalIgnoreCase))
+                        .Select(m => ModuleMap.KnownLicenseModules.First(
+                            k => string.Equals(k, m, StringComparison.OrdinalIgnoreCase))),
+                    StringComparer.OrdinalIgnoreCase),
                 LicenseId = payload.LicenseId,
                 CustomerName = payload.Customer,
                 DongleSerial = payload.DongleSerial,
                 BindingMode = string.IsNullOrWhiteSpace(payload.BindingMode) ? "Legacy" : payload.BindingMode.Trim(),
                 MaxUsers = payload.MaxUsers,
                 MaxCompanies = payload.MaxCompanies,
+                MaxDevices = payload.MaxDevices,
                 ExpiresAt = payload.ExpiresAtUtc,
                 GraceEndsAt = payload.ExpiresAtUtc is { } expiry ? expiry.AddDays(Math.Max(0, payload.GraceDays)) : null,
                 Source = source,
@@ -384,6 +494,18 @@ namespace ShouTech.App.Services
                         FailureCode = ErrorCodes.LicenseGracePeriod
                     };
                 }
+            }
+
+            // A signed limit that is zero/negative can never be
+            // satisfied: fail closed to read-only instead of
+            // silently treating it as unlimited.
+            if (snapshot.MaxUsers is <= 0 || snapshot.MaxCompanies is <= 0 || snapshot.MaxDevices is <= 0)
+            {
+                return snapshot with
+                {
+                    Status = EntitlementStatus.LimitExceeded,
+                    FailureCode = ErrorCodes.LicenseReadOnly
+                };
             }
 
             return snapshot;
@@ -649,19 +771,24 @@ namespace ShouTech.App.Services
                 catch (Exception ex)
                 {
                     AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "Entitlements.LicenseFile.Read");
-                    firstFailure ??= new EntitlementSnapshot
+                    var unreadable = new EntitlementSnapshot
                     {
                         Status = EntitlementStatus.SignatureInvalid,
                         Source = EntitlementSource.LicenseFile,
                         FailureCode = ErrorCodes.LicenseSignatureInvalid,
                         ValidatedAtUtc = DateTime.UtcNow
                     };
+                    if (firstFailure is null ||
+                        EntitlementSnapshot.FailureRank(unreadable.Status) > EntitlementSnapshot.FailureRank(firstFailure.Status))
+                        firstFailure = unreadable;
                     continue;
                 }
                 var snapshot = Evaluate(json);
                 if (snapshot is { IsUsable: true })
                     return snapshot;
-                firstFailure ??= snapshot;
+                if (snapshot is not null && (firstFailure is null ||
+                    EntitlementSnapshot.FailureRank(snapshot.Status) > EntitlementSnapshot.FailureRank(firstFailure.Status)))
+                    firstFailure = snapshot;
             }
             return firstFailure;
         }
@@ -762,7 +889,12 @@ namespace ShouTech.App.Services
                 return null;
 
             var endpoint = AppCfgSvc.Current.OnlineServices?.LicenseValidateEndpoint ?? "/license/validate";
-            var url = $"{baseUrl.TrimEnd('/')}/{endpoint.TrimStart('/')}";
+            if (!SecureEndpoint.TryCreate(baseUrl, endpoint, out var url))
+            {
+                _log.LogWarning("Entitlements",
+                    "Online provider: activation server is not an allowed HTTPS endpoint — refusing to send license data.");
+                return null;
+            }
             var device = _deviceInfo.Current;
             var payload = JsonSerializer.Serialize(new
             {
@@ -913,6 +1045,28 @@ namespace ShouTech.App.Services
         void EnsureCanWrite();
         void EnsureModuleWrite(string moduleKey);
 
+        /// <summary>Viewing/printing/exporting existing data and
+        /// creating a backup of it stay allowed in every license
+        /// state (expired, tampered, viewer). Restore/import and
+        /// any create/edit/post remain write-gated.</summary>
+        void EnsureCanExportExistingData();
+
+        /// <summary>Seat/company/device limit checks against a
+        /// locally known count. Adding one more beyond a signed
+        /// limit is refused; a null limit is unlimited, a
+        /// non-positive limit already failed closed at evaluation.</summary>
+        bool CanAddUserSeat(int activeUserCount);
+        bool CanAddCompany(int existingCompanyCount);
+        bool CanAddDevice(int knownDeviceCount);
+        void EnsureCanAddUserSeat(int activeUserCount);
+        void EnsureCanAddCompany(int existingCompanyCount);
+        void EnsureCanAddDevice(int knownDeviceCount);
+
+        /// <summary>Forces read-only when the locally known company
+        /// count exceeds the signed MaxCompanies (the startup gate
+        /// supplies the count); clears only its own overlay.</summary>
+        void ApplyCompanyLimitExceeded(bool exceeded);
+
         /// <summary>Validates and installs a signed license file,
         /// then refreshes. Refuses (LIC-8007) a file that does not
         /// verify — the previous license is left untouched.</summary>
@@ -950,6 +1104,12 @@ namespace ShouTech.App.Services
         // under an otherwise-valid local license; a CLEARED verdict
         // (or EXEMPT) removes the overlay.
         private string? _verdictDemoReason;
+
+        // Local company-count limit overlay (startup gate): the
+        // signed MaxCompanies is exceeded by companies already on
+        // this machine, so the shell opens read-only until the
+        // license is upgraded or companies are removed.
+        private bool _companyLimitExceeded;
 
         public EntitlementService(
             IReadOnlyList<IEntitlementProvider> providers,
@@ -998,26 +1158,45 @@ namespace ShouTech.App.Services
         public async Task<EntitlementSnapshot> RefreshAsync(CancellationToken ct = default)
         {
             EntitlementSnapshot? snapshot = null;
+            EntitlementSnapshot? bestFailure = null;
             foreach (var provider in _providers)
             {
+                EntitlementSnapshot? candidate;
                 try
                 {
-                    snapshot = await provider.TryLoadAsync(ct).ConfigureAwait(false);
+                    candidate = await provider.TryLoadAsync(ct).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
                     AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, $"Entitlements.Provider.{provider.Name}");
-                    snapshot = null;
+                    candidate = null;
                 }
 
-                if (snapshot is not null)
-                    break;
+                if (candidate is null)
+                {
+                    _log.LogInfo("Entitlements", $"Provider {provider.Name}: not applicable — falling through.");
+                    Audit(SecurityAuditLog.LicenseProviderFallthrough, $"provider={provider.Name}");
+                    continue;
+                }
 
-                _log.LogInfo("Entitlements", $"Provider {provider.Name}: not applicable — falling through.");
-                Audit(SecurityAuditLog.LicenseProviderFallthrough, $"provider={provider.Name}");
+                // First usable grant wins. A non-granting snapshot
+                // (expired/tampered/mismatched file) is remembered
+                // as the failure reason but never blocks a later
+                // usable trial/online/dev grant.
+                if (candidate.IsUsable)
+                {
+                    snapshot = candidate;
+                    break;
+                }
+
+                if (bestFailure is null ||
+                    EntitlementSnapshot.FailureRank(candidate.Status) > EntitlementSnapshot.FailureRank(bestFailure.Status))
+                    bestFailure = candidate;
+                _log.LogInfo("Entitlements",
+                    $"Provider {provider.Name}: not granting ({candidate.Status}) — checking remaining providers.");
             }
 
-            snapshot ??= EntitlementSnapshot.NotFound();
+            snapshot ??= bestFailure ?? EntitlementSnapshot.NotFound();
 
             var changed = !SnapshotEquals(_current, snapshot) || _verdictDemoReason is not null;
             _current = snapshot;
@@ -1043,7 +1222,7 @@ namespace ShouTech.App.Services
             return _current.IsUsable && _current.Modules.Contains(moduleKey);
         }
 
-        public bool CanWrite => _current.CanWrite && _verdictDemoReason is null;
+        public bool CanWrite => _current.CanWrite && _verdictDemoReason is null && !_companyLimitExceeded;
 
         public bool IsDemoMode => !CanWrite;
 
@@ -1055,8 +1234,11 @@ namespace ShouTech.App.Services
                     return null;
                 if (_verdictDemoReason is not null)
                     return _verdictDemoReason;
+                if (_companyLimitExceeded)
+                    return "license-limit";
                 return _current.Status switch
                 {
+                    EntitlementStatus.LimitExceeded => "license-limit",
                     EntitlementStatus.BindingMismatch => "local-binding",
                     EntitlementStatus.SignatureInvalid => "local-binding",
                     EntitlementStatus.DongleMissing => "local-binding",
@@ -1100,7 +1282,7 @@ namespace ShouTech.App.Services
                 return;
             }
 
-            var code = _verdictDemoReason is not null
+            var code = _verdictDemoReason is not null || _companyLimitExceeded
                 ? ErrorCodes.LicenseReadOnly
                 : _current.FailureCode ?? ErrorCodes.LicenseReadOnly;
             if (_current.IsUsable && _current.IsViewer)
@@ -1114,6 +1296,56 @@ namespace ShouTech.App.Services
         {
             EnsureCanWrite();
             EnsureModule(moduleKey);
+        }
+
+        public void EnsureCanExportExistingData()
+        {
+            // Deliberately unconditional: the customer's existing
+            // records can always be viewed, printed, exported, and
+            // backed up, whatever the license state. This grants no
+            // create/edit/post/restore path — those stay behind
+            // EnsureCanWrite.
+        }
+
+        public bool CanAddUserSeat(int activeUserCount)
+            => _current.IsUsable && (_current.MaxUsers is not { } max || activeUserCount < max);
+
+        public bool CanAddCompany(int existingCompanyCount)
+            => _current.IsUsable && (_current.MaxCompanies is not { } max || existingCompanyCount < max);
+
+        public bool CanAddDevice(int knownDeviceCount)
+            => _current.IsUsable && (_current.MaxDevices is not { } max || knownDeviceCount < max);
+
+        public void EnsureCanAddUserSeat(int activeUserCount)
+            => EnsureLimit(CanAddUserSeat(activeUserCount), "user seat", _current.MaxUsers);
+
+        public void EnsureCanAddCompany(int existingCompanyCount)
+            => EnsureLimit(CanAddCompany(existingCompanyCount), "company", _current.MaxCompanies);
+
+        public void EnsureCanAddDevice(int knownDeviceCount)
+            => EnsureLimit(CanAddDevice(knownDeviceCount), "device", _current.MaxDevices);
+
+        private void EnsureLimit(bool allowed, string what, int? max)
+        {
+            if (allowed)
+                return;
+            var code = _current.IsUsable ? ErrorCodes.LicenseReadOnly : _current.FailureCode ?? ErrorCodes.LicenseReadOnly;
+            Audit(SecurityAuditLog.LicenseBlocked, $"limit;what={what};max={max?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"};code={code}");
+            throw new AppError(code,
+                max is { } limit
+                    ? $"The license allows at most {limit} {what}(s); adding another requires a license upgrade. Existing data remains available read-only."
+                    : ResolveEnglishMessage(code, null));
+        }
+
+        public void ApplyCompanyLimitExceeded(bool exceeded)
+        {
+            if (_companyLimitExceeded == exceeded)
+                return;
+            _companyLimitExceeded = exceeded;
+            Audit(
+                exceeded ? SecurityAuditLog.DemoModeEntered : SecurityAuditLog.DemoModeCleared,
+                $"reason=license-limit;maxCompanies={_current.MaxCompanies?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"}");
+            EntitlementsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public async Task<EntitlementSnapshot> ImportLicenseFileAsync(string sourcePath, CancellationToken ct = default)
@@ -1188,6 +1420,8 @@ namespace ShouTech.App.Services
             ErrorCodes.DongleNotFound => "The license is bound to a dongle that was not detected.",
             ErrorCodes.LicenseBindingMismatch => "The license does not match this device.",
             ErrorCodes.LicenseSignatureInvalid => "The license file signature is invalid.",
+            ErrorCodes.TrialExpired => "The trial has ended (15 days or 100 journal vouchers).",
+            ErrorCodes.TrialTampered => "The trial record could not be verified.",
             _ => "This operation is not allowed while the program is in view-only mode."
         };
 
@@ -1211,10 +1445,13 @@ namespace ShouTech.App.Services
             }
         }
 
-        /// <summary>The default chain, in the config's provider
-        /// order. Unknown names are ignored with a log line; the
-        /// canonical order Dongle → LicenseFile → Online → DevMode is
-        /// the fallback when config names nothing usable.</summary>
+        /// <summary>The default chain in its fixed canonical order
+        /// Dongle → LicenseFile → Online → Trial → DevMode.
+        /// Configuration cannot reorder or remove providers: a
+        /// user-editable provider list that could drop the license
+        /// file check or promote the trial/dev grant would weaken
+        /// licensing, so a differing config list is logged and
+        /// ignored.</summary>
         public static EntitlementService CreateDefault(ILogServ log, IDevInfoSv deviceInfo)
         {
             var fingerprint = new FingerprintSvc();
@@ -1235,16 +1472,16 @@ namespace ShouTech.App.Services
                 ["DevMode"] = new DevModeProvider(log)
             };
 
-            var ordered = new List<IEntitlementProvider>();
-            foreach (var name in AppCfgSvc.Current.Licensing?.Providers ?? new List<string>())
+            var canonicalNames = new[] { "Dongle", "LicenseFile", "Online", "Trial", "DevMode" };
+            var configured = AppCfgSvc.Current.Licensing?.Providers;
+            if (configured is { Count: > 0 } &&
+                !configured.Select(n => n.Trim()).SequenceEqual(canonicalNames, StringComparer.OrdinalIgnoreCase))
             {
-                if (byName.TryGetValue(name.Trim(), out var provider) && !ordered.Contains(provider))
-                    ordered.Add(provider);
+                log.LogWarning("Entitlements",
+                    "Licensing.Providers in configuration differs from the canonical provider order and is ignored; provider order is not user-editable.");
             }
 
-            if (ordered.Count == 0)
-                ordered.AddRange(new[] { byName["Dongle"], byName["LicenseFile"], byName["Online"], byName["Trial"], byName["DevMode"] });
-
+            var ordered = canonicalNames.Select(name => byName[name]).ToList();
             return new EntitlementService(ordered, fileProvider, log, trialStore);
         }
     }

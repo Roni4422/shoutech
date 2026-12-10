@@ -68,17 +68,41 @@ public static class MigrationBundleReader
     public static IReadOnlyList<Migration> Load(string directory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
-        if (!Directory.Exists(directory))
-            throw new DirectoryNotFoundException($"Migration directory not found: {directory}");
+
+        // Customer installations carry the bundle encrypted in the
+        // resource pack: the directory may not exist at all, and a
+        // planted loose .sql file must never override the packed,
+        // authenticated bundle. The provider is the folder name.
+        var provider = Path.GetFileName(directory.TrimEnd(
+            Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var packed = ProtPack.List($"dba/mig/{provider}", ".sql")
+            .Where(p => p.Count(c => c == '/') == 3)
+            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var sources = new List<(string Path, byte[] Bytes)>();
+        if (packed.Length > 0)
+        {
+            foreach (var entry in packed)
+            {
+                if (!ProtPack.TryRead(entry, out var packedBytes))
+                    throw new InvalidDataException($"Migration bundle entry is missing from the resource pack: {entry}");
+                sources.Add((Path.Combine(directory, Path.GetFileName(entry)), packedBytes));
+            }
+        }
+        else
+        {
+            if (!Directory.Exists(directory))
+                throw new DirectoryNotFoundException($"Migration directory not found: {directory}");
+            foreach (var file in Directory.GetFiles(directory, "*.sql", SearchOption.TopDirectoryOnly)
+                         .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
+                sources.Add((file, File.ReadAllBytes(file)));
+        }
 
         var migrations = new List<Migration>();
-        var files = Directory.GetFiles(directory, "*.sql", SearchOption.TopDirectoryOnly)
-            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var path in files)
+        foreach (var (path, bytes) in sources)
         {
-            var bytes = File.ReadAllBytes(path);
-            var content = File.ReadAllText(path, Encoding.UTF8);
+            var content = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
             var markers = BundleMarker.Matches(content);
 
             if (markers.Count == 0)
@@ -193,7 +217,10 @@ public static class MigrationBundleReader
         ArgumentNullException.ThrowIfNull(migrations);
 
         var manifestPath = Path.GetFullPath(Path.Combine(directory, "..", "checksums.json"));
-        if (!File.Exists(manifestPath))
+        // Packed manifest (customer install) or loose file (dev);
+        // when a pack is present a planted loose manifest is ignored.
+        var manifestJson = ProtPack.ReadText("dba/mig/checksums.json", manifestPath);
+        if (manifestJson == null)
             throw new InvalidDataException(
                 $"Migration checksum manifest is missing: {manifestPath}. " +
                 "Reinstall or restore the complete ShouTech package; migrations were not applied.");
@@ -201,7 +228,7 @@ public static class MigrationBundleReader
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(File.ReadAllText(manifestPath, Encoding.UTF8));
+            document = JsonDocument.Parse(manifestJson);
         }
         catch (JsonException ex)
         {

@@ -212,6 +212,11 @@ public static class UiScaleSvc
 
         if (element is ButtonBase button && element is not CheckBox && element is not RadioButton)
         {
+            // Fixed-size image buttons (the floating recycle bin)
+            // keep their declared bounds; forcing the compact text
+            // button height clipped the bin image to its top strip.
+            if (string.Equals(element.Tag as string, "FixedSizeButton", StringComparison.Ordinal))
+                return;
             var font = sizes.GetValue(UiFontScope.Buttons, global);
             button.FontSize = font;
             button.Height = UiScaleMetrics.ButtonHeight(font);

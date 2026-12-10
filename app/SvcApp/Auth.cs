@@ -616,6 +616,7 @@ public static class SecurityAuditLog
     public const string PosEntryPasswordSet = "POS_ENTRY_PASSWORD_SET";
     public const string PosEntryPasswordCleared = "POS_ENTRY_PASSWORD_CLEARED";
     public const string PosDirectLogin = "POS_DIRECT_LOGIN";
+    public const string EulaAccepted = "EULA_ACCEPTED";
 
     /// <summary>
     /// Synchronous best-effort audit entry for synchronous business services.

@@ -1,138 +1,203 @@
-# ShouTech ERP — End-User License Agreement (TEMPLATE)
+# ShouTech ERP — EULA drafting template and decision register
 
-> **Template status:** professional drafting template for the
-> commercial phase, modelled on how comparable commercial ERP
-> software frames grant, restrictions and liability. It is NOT
-> legal advice. The shipped EULA must be the text reviewed and
-> approved by the owner's lawyer in the owner's jurisdiction
-> (owner step, recorded in docs/REDUCE_PLAN.md). Bracketed
-> items are filled at issuance. The Arabic text is the
-> co-official version for Arabic-speaking customers; in case of
-> conflict the [governing version — lawyer to confirm] prevails.
+> **Status:** comprehensive Arabic + English **draft**, not legal
+> advice and not approved for customer sale. The single canonical
+> operative draft is `packaging/EULA.txt`; the installer license page
+> and the in-program About → License agreement window both use that
+> same shipped file, so the texts cannot diverge. This document is
+> the audit/decision register for completing it. A customer installer
+> build fails while any bracketed item remains in `packaging/EULA.txt`
+> (`-AllowTemplateEula` is internal-test only).
 
----
+## What was audited (2026-12-10)
 
-## END-USER LICENSE AGREEMENT — ShouTech ERP
+- Previous `packaging/EULA.txt`: 12 sections, fuller Arabic than this
+  file's old text, but generic telemetry wording, trial length not
+  stated, weak post-termination data wording, and missing definitions,
+  metrics, audit/true-up, fees/refunds, confidentiality/privacy,
+  IP-claim remedy, third-party schedule, partner authority,
+  assignment, force majeure, notices, amendments, export/sanctions,
+  limitation period and prevailing-language mechanics.
+- Previous `docs/EULA_TEMPLATE.md`: English 12 sections with only an
+  Arabic summary — not a co-official Arabic text. Replaced by this
+  register plus the canonical bilingual draft.
+- Installer: Inno Setup `LicenseFile=EULA.txt` showed the text and
+  disabled Next until “I accept” was selected, but Accept could be
+  selected without scrolling. Fixed in this phase (below).
+- About window: no EULA view existed before this phase's first step,
+  which opened the file externally. Replaced by an internal
+  scroll-gated viewer (below).
+- Actual product behavior the draft is aligned to: dongle / signed
+  license file / hardware-bound activation / online / trial chain;
+  trial 15 days or 100 journal vouchers, then view-only with data
+  preserved; check-in inert until a vendor server is configured and
+  offline use under a valid local license; check-in categories as
+  listed in draft §10 (including company contact/tax details and
+  user name/e-mail/roles for seat comparison — the old “general
+  information” wording understated this); daily encrypted backup
+  package, at most three vendor copies, readable manifest metadata,
+  no receiving server yet; device-identity agent excluded from
+  customer packages by default; local AI analysis with proposals that
+  require approval and do not auto-post; scheduled reports to a held
+  outbox only, no external sending; support terms still undecided.
+- Root `LICENSE.txt` is an Apache License 2.0 text. If it is meant to
+  apply to ShouTech itself it conflicts with a proprietary EULA; if
+  it is a leftover or a third-party license it must be identified as
+  such. **Not changed** — owner/lawyer decision below. It is now
+  verified excluded from the customer package (default item
+  inclusion off, no publish copy, installer ships only the publish
+  folder; guarded by `tests/Kern.Tests/CfgNotT.cs`), so customers
+  never receive it as the product license. The §19 notices schedule
+  now exists as shipped `packaging/THIRD-PARTY-NOTICES.txt`
+  (resolved package inventory + MIT/Apache-2.0/PostgreSQL texts,
+  runtime, SQLite, bundled PostgreSQL); lawyer to confirm it
+  satisfies §19 before sale. Shipped configuration was also made
+  truthful in the same pass: version 10.6.0 everywhere, dead
+  dongle/license/internet requirement flags, telemetry endpoint,
+  auto-update and Ollama/local-LLM settings removed (no consumers;
+  entitlement chain and empty activation server are the real
+  gates), and unverified website/support/company identifiers
+  blanked so no external service or legal entity is promised.
+- Configured publisher/website/support values in the app are not
+  treated as verified legal-entity or contact facts for the EULA.
 
-This End-User License Agreement ("Agreement") is a legal
-agreement between you (the "Licensee", the customer named in
-the License Certificate) and [VENDOR LEGAL NAME] ("Licensor")
-for the ShouTech ERP software product (the "Software"),
-including its modules, documentation, help content and design
-files.
+## Professional-pattern comparison (structure only, no text copied)
 
-By installing, copying, activating or using the Software, the
-Licensee agrees to be bound by this Agreement.
+Public professional ERP/software terms were compared for structure:
+layered documents (master terms + order/certificate + support terms
++ privacy/data terms with precedence), precise license metrics and
+counting rules, activation/audit/true-up pairing, restrictions,
+data-ownership separation, specific telemetry/privacy disclosure,
+defined support/update scope, bounded warranty remedy, liability cap
+with carve-outs, IP-claim remedy, termination separated from
+accounting-data access, governing law/language, and boilerplate
+(assignment, notices, amendments, severability, force majeure,
+export). Short regional desktop EULAs were noted as weaker on
+metrics, telemetry/privacy, liability and data-exit. The draft
+follows the layered, explicit pattern in original ShouTech wording.
 
-### 1. License grant
-Subject to payment of the license fees and the terms of this
-Agreement, the Licensor grants the Licensee a non-exclusive,
-non-transferable license to install and use the Software for
-its internal business operations, limited to: the modules
-listed in the License Certificate, the number of seats /
-terminals stated there, and the license term stated there.
+## Scroll-to-bottom acceptance (owner directive 2026-12-10)
 
-### 2. License Certificate; activation
-Each license is issued with a License Certificate recording
-the customer name, licensed modules, seats, term and license
-identifier. The license is bound to the Licensee's
-installation by the activation mechanism described in the
-product documentation; use beyond the certified modules,
-seats or term is not licensed.
+- **Installer** (`packaging/ShouTech.iss`): the “I accept” radio is
+  disabled when the license page is shown and is enabled only after
+  the license memo's vertical scroll position reaches the bottom
+  (polled via the Windows scroll-info API while the page is active;
+  keyboard, mouse wheel, scrollbar drag and touch all move the same
+  scroll position). If the whole text fits without scrolling, Accept
+  enables immediately. Once reached, the gate latches so scrolling
+  back up does not trap the user. Next is also guarded: it refuses
+  to leave the license page until the bottom was reached and Accept
+  is selected. A localized hint (English/Arabic/French/Turkish)
+  states that Accept enables after scrolling to the end.
+- **Silent install:** `/SILENT` / `/VERYSILENT` no longer imply
+  acceptance. Silent installation is refused unless the deployer
+  passes the explicit `/ACCEPTEULA` switch, which records the
+  deployer's assertion of authority (draft §1). Owner/lawyer to
+  confirm this deployment policy.
+- **In program** (About → License agreement): internal viewer shows
+  the same shipped `EULA.txt` (Arabic half first in Arabic UI),
+  read-only and keyboard/screen-reader reachable. **Agree** is
+  disabled until the text is scrolled to the bottom (or fits
+  entirely), then latches enabled. Agreeing records the SHA-256 of
+  the exact text and the time in user preferences and writes a
+  security-audit event with company/user; it does not create a new
+  license or change entitlement. Missing file: Agree stays disabled
+  and a localized repair/support message is shown.
+- Windows proof still owed: installer compile/run, scroll gate with
+  mouse/keyboard/touch, Arabic RTL installer, high-DPI/resize,
+  screen reader, silent refusal and `/ACCEPTEULA` path, and the
+  in-program viewer in Arabic/English. Linux build/tests cannot
+  prove Inno Setup or WPF behavior.
 
-### 3. Ownership
-The Software is licensed, not sold. The Licensor (and its
-licensors, if any) retains all right, title and interest in
-and to the Software, including all intellectual-property
-rights. The Licensee's data — its companies, documents and
-records created with the Software — belongs to the Licensee.
+## Decisions for Man / lawyer (clear choices)
 
-### 4. Restrictions
-The Licensee shall not: (a) rent, lease, sublicense,
-redistribute or provide the Software to third parties as a
-service, except as expressly permitted in the License
-Certificate; (b) reverse-engineer, decompile or disassemble
-the Software, except to the extent such restriction is
-prohibited by applicable law; (c) circumvent or disable the
-license-activation, module-entitlement or integrity
-mechanisms; (d) remove or alter copyright, trademark or
-ownership notices in the Software, its outputs or its
-documentation.
+1. **Vendor identity:** legal name, form, registration, address,
+   notice e-mail, website/support contacts.
+2. **Governing law/forum/language:** jurisdiction; courts or
+   arbitration; venue; proceedings language; Arabic or English
+   prevailing; limitation period; whether French/Turkish EULA texts
+   are required before selling in those languages.
+3. **License model/metrics:** perpetual vs subscription by edition;
+   named vs concurrent users; companies/databases; devices/POS/
+   branches; affiliates/external accountants/contractors;
+   backup/test/disaster-recovery installations; module bundles.
+4. **Activation:** standard binding (dongle / license file /
+   hardware / online); reinstall, hardware-change, virtualization
+   and transfer policy; lost/damaged dongle replacement and fees;
+   grace periods.
+5. **Trial:** confirm 15 days / 100 journal vouchers, production-use
+   rule, and whether trial check-in/backup upload applies once a
+   server exists.
+6. **Telemetry/backup:** license condition vs opt-in per market;
+   exact categories; hosting country/subprocessors; retention and
+   deletion (including after termination); access controls; breach
+   notice; data-subject rights; backup key holder and recovery
+   consequence; signed-verdict notice/cure/appeal; future
+   device-identity agent enablement.
+7. **Support/updates:** period, hours, channels, response targets,
+   scope/exclusions, update vs upgrade inclusion, end-of-life
+   notice/assistance, renewal pricing.
+8. **Warranty/refunds:** warranty period and remedy; return/
+   satisfaction window; which implementation/training/support/
+   dongle/activation fees are non-refundable.
+9. **Liability/IP:** cap basis/amount and carve-outs; IP defence/
+   fix/replace/refund scope; Licensee indemnity limits.
+10. **Termination/data exit:** cure period; immediate-suspension
+    grounds; prepaid refunds by fault; read-only/export period;
+    post-termination copies; dongle/activation return.
+11. **Audit/true-up:** notice, frequency, confidentiality limits,
+    true-up price basis, audit-cost threshold.
+12. **Commercial boilerplate:** fees/taxes/late payment/suspension/
+    price changes; assignment/change of control; partner/reseller
+    authority, support and data access; amendment rule protecting
+    paid perpetual rights; electronic-notice rule.
+13. **Root `LICENSE.txt` (Apache 2.0):** confirm whether it applies
+    to the source repository, is a third-party license, or is a
+    leftover to be replaced. (Customer-package exclusion and the
+    shipped third-party notices schedule are done; see audit note
+    above. Lawyer confirms §19 sufficiency.)
+14. **Silent deployment:** confirm refusal without `/ACCEPTEULA`
+    and what acceptance evidence enterprise deployments must keep.
+15. **Lawyer review:** approve the completed Arabic + English text
+    in Man's jurisdiction and each sales jurisdiction before any
+    customer build; remove the draft banner only in that approved
+    text.
 
-### 5. Copies; backup
-The Licensee may make copies of the Software solely for
-backup and archival purposes, and may copy its databases for
-backup under the product's own backup facilities. Backup
-copies remain subject to this Agreement.
+## Competitor-name audit of shipped text (owner directive 2026-12-10)
 
-### 6. Updates and support
-Updates, upgrades and support are provided only under a
-current support arrangement, on the terms offered at the
-time. The Licensor may require installation of updates that
-affect licensing or security mechanisms.
+Scope: EULA first, then shipped/user-visible text — language and
+error catalogs, shipped configuration, installer script/text, the
+bundled user guide/quick start, and user-visible string literals.
+Removed/replaced in shipped text:
 
-### 7. Data and privacy
-The Software operates on the Licensee's machines and data.
-When the Licensee's machine is online, the Software sends
-general program, device, license, and company identification
-information to the Licensor's server for license-compliance
-comparison, together with a daily backup of the Licensee's
-company data, of which the Licensor keeps at most three
-copies. This is a condition of this Agreement, not an opt-in.
-Offline, the local signed license remains usable and no
-heartbeat or time lock applies. [Lawyer to confirm the final
-privacy wording, retention, and governing law.]
+- Bundled user guide help-governance line naming a compared program
+  → generic “proprietary third-party text or screenshots”.
+- Disabled accounting-export provider/endpoint in shipped
+  configuration naming a compared program → blank (disabled, no
+  consumer reads it).
+- Quality-alert error message naming a compared program's rule →
+  “the ShouTech rule”.
+- Barcode-designer font list entry named after a compared program →
+  removed from the offered fonts.
 
-### 8. Limited warranty
-The Licensor warrants that the Software will substantially
-conform to its documentation for [90] days from delivery.
-Except as stated here, and to the maximum extent permitted by
-law, the Software is provided "as is" without other
-warranties, express or implied, including merchantability or
-fitness for a particular purpose.
+Kept deliberately, reported here rather than falsified:
 
-### 9. Limitation of liability
-To the maximum extent permitted by law, the Licensor's total
-liability under this Agreement is limited to the license fees
-paid for the Software in the [12] months preceding the claim,
-and the Licensor is not liable for indirect, incidental or
-consequential damages, including lost profits or lost data,
-except where such exclusion is prohibited by law.
+- Spreadsheet/operating-system interoperability names in user text
+  (export/import formats, printer/OS references, official learning
+  links in the guide): these describe real file formats, the host
+  platform and external references; renaming them to ShouTech would
+  be false. Owner may still direct plainer wording (for example
+  “spreadsheet (.xlsx)”) as a separate wording pass.
+- Third-party component licenses/notices and platform/library
+  identifiers required for attribution or function.
+- Internal research/comparison documents under `docs/` (93 files
+  mention compared programs) and source-code/migration comments:
+  not user-visible shipped text. Migration comments in particular
+  must not be edited — applied migrations are checksum-protected
+  history. If Man wants source comments cleaned too, that is a
+  separate large pass excluding migrations.
 
-### 10. Term and termination
-This Agreement is effective from installation until the end
-of the license term in the License Certificate (perpetual
-licenses: until terminated). It terminates automatically if
-the Licensee breaches Sections 1, 2 or 4. On termination the
-Licensee must stop using and uninstall the Software; the
-Licensee's data remains the Licensee's property and the
-Software's read/export facilities for that data are governed
-by the licensing policy in force (read access to one's own
-data is never revoked by a licensing failure).
-
-### 11. Governing law
-This Agreement is governed by the laws of [JURISDICTION], and
-disputes are subject to the courts of [JURISDICTION], unless
-applicable law requires otherwise.
-
-### 12. Entire agreement
-This Agreement, together with the License Certificate, is
-the entire agreement for the Software and supersedes prior
-understandings about it.
-
----
-
-## اتفاقية ترخيص المستخدم النهائي — شوتك ERP (ملخص العربية)
-
-هذه الاتفاقية اتفاق قانوني بين المرخَّص له (العميل المسمّى في
-شهادة الترخيص) و[الاسم القانوني للبائع] بشأن برنامج ShouTech
-ERP. باستخدام البرنامج أو تثبيته أو تفعيله يوافق المرخَّص له
-على بنودها. تشمل البنود الأساسية: منح ترخيص غير حصري وغير
-قابل للتحويل مقيداً بالوحدات وعدد المقاعد والمدة الواردة في
-شهادة الترخيص؛ بقاء ملكية البرنامج وحقوقه الفكرية للمرخِّص
-وملكية بيانات العميل للعميل؛ حظر التأجير وإعادة التوزيع
-والهندسة العكسية وتعطيل آليات التفعيل أو إزالة إشعارات
-الملكية؛ حدود الضمان والمسؤولية كما في النص الإنجليزي؛
-والإنهاء عند الإخلال بالبنود الجوهرية مع بقاء حق العميل في
-بياناته. [النص الحاكم عند التعارض والاختصاص القضائي: يُستكمل
-بعد مراجعة المحامي.]
+Regression guard: `tests/Kern.Tests/EulaT.cs` fails if compared-
+program names return to the shipped text set above, if the Arabic/
+English section structure diverges, or if the installer scroll-gate
+contract is removed.

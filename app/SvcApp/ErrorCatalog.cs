@@ -406,10 +406,17 @@ namespace ShouTech.App.Services
             try
             {
                 var path = Path.Combine(directory, fileName);
-                if (!File.Exists(path))
+                // Packed catalog (customer install) wins; a custom
+                // directory (tests/tools) still reads its loose file
+                // because ReadText only falls back when no pack entry
+                // exists, and the pack is consulted by shipped path.
+                var catalogJson = IsShippedDirectory(directory)
+                    ? ProtPack.ReadText($"Resources/Errors/{fileName}", path)
+                    : File.Exists(path) ? File.ReadAllText(path) : null;
+                if (catalogJson == null)
                     return result;
 
-                var raw = JsonSerializer.Deserialize<Dictionary<string, RawEntry>>(File.ReadAllText(path), JsonOptions);
+                var raw = JsonSerializer.Deserialize<Dictionary<string, RawEntry>>(catalogJson, JsonOptions);
                 if (raw == null)
                     return result;
 
@@ -435,6 +442,15 @@ namespace ShouTech.App.Services
             }
 
             return result;
+        }
+
+        private static bool IsShippedDirectory(string directory)
+        {
+            var shipped = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Errors");
+            return string.Equals(
+                Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar),
+                Path.GetFullPath(shipped).TrimEnd(Path.DirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase);
         }
 
         private static string ResolveCatalogDirectory()

@@ -4,28 +4,22 @@
     "NameEn": "ShouTech Enterprise Management System",
     "ShortName": "ShouTech ERP",
     "ShortNameEn": "ShouTech ERP",
-    "Version": "0.6.0",
+    "Version": "10.6.0",
     "Build": "20260801",
     "BuildDate": "2026-08-01T00:00:00",
     "Company": "ShouTech Software",
     "CompanyEn": "ShouTech Software",
-    "Copyright": "© 2026 ShouTech. All rights reserved.",
-    "Website": "https://www.shoutech.com",
-    "SupportEmail": "support@shoutech.com",
+    "Copyright": "© 2026 ShouTech Software. All rights reserved.",
+    "Website": "",
+    "SupportEmail": "",
     "Environment": "Development",
     "EnvironmentType": "Development",
     "InstanceId": "ST-ERP-001",
     "ClusterId": "ST-CLUSTER-001",
     "AllowMultipleInstances": false,
-    "RequireDongle": false,
-    "RequireLicense": false,
     "CheckFileIntegrity": true,
-    "EnableAutoUpdate": true,
-    "AutoUpdateCheckIntervalHours": 24,
     "MinSplashSeconds": 4.5,
-    "StartupDelaySeconds": 2,
-    "EnableTelemetry": false,
-    "TelemetryEndpoint": "https://telemetry.shoutech.com/api/v1/telemetry"
+    "StartupDelaySeconds": 2
   },
   "Company": {
     "Id": "ST-COMP-001",
@@ -33,15 +27,15 @@
     "NameEn": "ShouTech Software",
     "CommercialName": "ShouTech",
     "CommercialNameEn": "ShouTech",
-    "TaxId": "123456789",
-    "CommercialRegister": "CR-2024-001",
-    "VATNumber": "VAT-123456789",
-    "Address": "Amman - Jordan",
-    "AddressEn": "Amman - Jordan",
-    "Phone": "+962 11 1234567",
-    "Mobile": "+962 944 123456",
-    "Email": "info@shoutech.com",
-    "Website": "https://www.shoutech.com",
+    "TaxId": "",
+    "CommercialRegister": "",
+    "VATNumber": "",
+    "Address": "",
+    "AddressEn": "",
+    "Phone": "",
+    "Mobile": "",
+    "Email": "",
+    "Website": "",
     "LogoPath": "Assets/company-logo.png",
     "FaviconPath": "Assets/favicon.ico",
     "DefaultCurrencyCode": "SYP",
@@ -412,9 +406,10 @@
       }
     ],
     "ExchangeRates": {
-      "Provider": "CentralBank",
+      "Enabled": false,
+      "Provider": "",
       "UpdateIntervalHours": 6,
-      "AutoUpdate": true,
+      "AutoUpdate": false,
       "BaseCurrency": "SYP",
       "UseManualRates": true,
       "ManualRates": {
@@ -863,8 +858,6 @@
     }
   },
   "Security": {
-    "RequireDongle": false,
-    "RequireLicense": false,
     "LicenseFile": "./cfg/license.dat",
     "SessionTimeoutMinutes": 30,
     "SessionExtensionMinutes": 5,
@@ -909,37 +902,6 @@
       "DefaultRole": "User",
       "AllowCustomRoles": true,
       "AllowPermissionOverride": true
-    }
-  },
-  "AI": {
-    "Enabled": false,
-    "Provider": "Ollama",
-    "Model": "deepseek-coder-v2",
-    "Host": "http://localhost:11434",
-    "ApiKey": "",
-    "TimeoutSeconds": 30,
-    "MaxTokens": 4096,
-    "Temperature": 0.7,
-    "TopP": 0.9,
-    "UseCache": true,
-    "CacheSize": 1000,
-    "EnableLogging": true,
-    "Features": {
-      "InventoryPrediction": true,
-      "SalesForecasting": true,
-      "CustomerSegmentation": true,
-      "AnomalyDetection": true,
-      "SmartRecommendations": true,
-      "NaturalLanguageQueries": true,
-      "AutomatedReporting": true
-    },
-    "LLM": {
-      "Provider": "Ollama",
-      "Model": "deepseek-coder-v2",
-      "Endpoint": "http://localhost:11434/api/chat",
-      "Temperature": 0.7,
-      "MaxTokens": 4096,
-      "Timeout": 60
     }
   },
   "Logging": {
@@ -1067,7 +1029,6 @@
       "SerialNumber": ""
     },
     "Activation": {
-      "RequireOnlineActivation": false,
       "ActivationServer": "",
       "OfflineActivationAllowed": true,
       "HardwareIdBased": true
@@ -1161,8 +1122,8 @@
     "External": {
       "AccountingExport": {
         "Enabled": false,
-        "Provider": "QuickBooks",
-        "Endpoint": "https://quickbooks.api.intuit.com"
+        "Provider": "",
+        "Endpoint": ""
       },
       "PaymentGateway": {
         "Enabled": false,
@@ -1340,6 +1301,10 @@
     "EnableWatermark": false,
     "WatermarkText": "Sample",
     "EnableDigitalSignature": false
+  },
+  "OnlineServices": {
+    "Enabled": false,
+    "BackupOnStartup": false
   },
   "MultiCompany": {
     "Enabled": true,

@@ -199,7 +199,7 @@ public sealed class QualityService
         if (alert.Status == QualityAlertStatuses.Closed
             && (string.IsNullOrWhiteSpace(alert.RootCause) || string.IsNullOrWhiteSpace(alert.CorrectiveAction)))
             throw new InvalidOperationException(
-                "A quality alert can only be closed with a root cause and a corrective action (the Odoo rule).");
+                "A quality alert can only be closed with a root cause and a corrective action (the ShouTech rule).");
         await _repository.SaveAlertAsync(RequireCompany(companyId), alert, RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 

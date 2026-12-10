@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using ShouTech.App.Services;
+using Xunit;
+
+namespace Kern.Tests;
+
+/// <summary>EULA phase (2026-12-10): scroll-to-bottom acceptance
+/// gate, bilingual draft parity, installer contract, and the
+/// compared-program name audit of shipped/user-visible text.</summary>
+public sealed class EulaTests
+{
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "packaging", "EULA.txt")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException(
+            "Repository root (packaging/EULA.txt) not found above the test output.");
+    }
+
+    private static string ReadRepo(params string[] parts) =>
+        File.ReadAllText(Path.Combine(new[] { RepoRoot() }.Concat(parts).ToArray()));
+
+    [Theory]
+    [InlineData(0, 100, 1000, false)]     // top of a long agreement
+    [InlineData(500, 100, 1000, false)]   // middle
+    [InlineData(899, 100, 1000, false)]   // just short of the bottom
+    [InlineData(900, 100, 1000, true)]    // exactly at the bottom
+    [InlineData(950, 100, 1000, true)]    // past the bottom (rounding)
+    [InlineData(0, 1000, 900, true)]      // whole text fits, no scroll
+    [InlineData(0, 0, 1000, false)]       // not laid out yet
+    [InlineData(0, 100, 0, false)]        // no content measured
+    [InlineData(double.NaN, 100, 1000, false)]
+    [InlineData(0, double.PositiveInfinity, 1000, false)]
+    public void IsAtBottom_GatesAgreeUntilBottom(
+        double offset, double viewport, double extent, bool expected) =>
+        Assert.Equal(expected, EulaGate.IsAtBottom(offset, viewport, extent));
+
+    [Fact]
+    public void OrderForLanguage_ArabicFirstOnlyWhenAsked()
+    {
+        var text = "ENGLISH" + Environment.NewLine +
+                   EulaGate.LanguageSeparator + Environment.NewLine +
+                   "ARABIC" + Environment.NewLine;
+        Assert.Equal(text, EulaGate.OrderForLanguage(text, arabicFirst: false));
+        var reordered = EulaGate.OrderForLanguage(text, arabicFirst: true);
+        Assert.StartsWith("ARABIC", reordered, StringComparison.Ordinal);
+        Assert.Contains("ENGLISH", reordered, StringComparison.Ordinal);
+        Assert.Equal("plain", EulaGate.OrderForLanguage("plain", arabicFirst: true));
+    }
+
+    [Fact]
+    public void TextHash_IdentifiesExactText()
+    {
+        Assert.Equal(EulaGate.TextHash("agreement"), EulaGate.TextHash("agreement"));
+        Assert.NotEqual(EulaGate.TextHash("agreement"), EulaGate.TextHash("agreement "));
+        Assert.Equal(64, EulaGate.TextHash("agreement").Length);
+    }
+
+    [Fact]
+    public void ShippedEula_BilingualSectionsInParity()
+    {
+        var text = ReadRepo("packaging", "EULA.txt");
+        var halves = text.Split(EulaGate.LanguageSeparator);
+        Assert.Equal(2, halves.Length);
+        foreach (var half in halves)
+        {
+            var numbers = Regex.Matches(half, @"(?m)^(\d+)\.\s")
+                .Select(m => int.Parse(m.Groups[1].Value,
+                    System.Globalization.CultureInfo.InvariantCulture))
+                .ToList();
+            Assert.Equal(Enumerable.Range(1, 24).ToList(), numbers);
+            // Draft decisions stay bracketed so a customer build
+            // keeps failing until the lawyer-approved text lands.
+            Assert.Contains("[", half, StringComparison.Ordinal);
+        }
+        // Actual product behavior is stated, not generic filler.
+        Assert.Contains("15 days or 100 journal vouchers", halves[0],
+            StringComparison.Ordinal);
+        Assert.Contains("no more than three copies", halves[0],
+            StringComparison.Ordinal);
+        Assert.Contains("held outbox", halves[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Installer_ScrollGateContractPresent()
+    {
+        var iss = ReadRepo("packaging", "ShouTech.iss");
+        Assert.Contains("LicenseFile=EULA.txt", iss, StringComparison.Ordinal);
+        Assert.Contains("LicenseAcceptedRadio.Enabled := False", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("GetScrollInfo", iss, StringComparison.Ordinal);
+        Assert.Contains("CreateCallback(@EulaTimerProc)", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("KillTimer", iss, StringComparison.Ordinal);
+        Assert.Contains("wpLicense", iss, StringComparison.Ordinal);
+        Assert.Contains("WizardSilent", iss, StringComparison.Ordinal);
+        Assert.Contains("/ACCEPTEULA", iss, StringComparison.Ordinal);
+        foreach (var language in new[] { "english", "arabic", "french", "turkish" })
+            Assert.Contains($"{language}.EulaScrollHint=", iss,
+                StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Installer_GuidanceContractPresent()
+    {
+        var iss = ReadRepo("packaging", "ShouTech.iss");
+        // Guided wizard: language, welcome/requirements, folder,
+        // type/components, database guidance, shortcuts, ready
+        // summary, and finish are all shown, never silently skipped.
+        foreach (var directive in new[]
+                 {
+                     "ShowLanguageDialog=yes",
+                     "DisableWelcomePage=yes",
+                     "DisableDirPage=no",
+                     "DisableProgramGroupPage=no",
+                     "DisableReadyPage=no",
+                     "DisableFinishedPage=no",
+                     "WizardResizable=yes",
+                     "AlwaysShowDirOnReadyPage=yes",
+                     "AlwaysShowGroupOnReadyPage=yes",
+                     "ShowComponentSizes=yes",
+                     "SetupLogging=yes"
+                 })
+            Assert.Contains(directive, iss, StringComparison.Ordinal);
+        // Types/components: Full (with the bundled server) is the
+        // default, SQLite-only is the explicit opt-out, and the
+        // program component cannot be deselected.
+        Assert.Contains("Name: \"full\"", iss, StringComparison.Ordinal);
+        Assert.Contains("Name: \"sqliteonly\"", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("Name: \"core\"", iss, StringComparison.Ordinal);
+        Assert.Contains("Flags: fixed", iss, StringComparison.Ordinal);
+        Assert.Contains("Name: \"pgsql\"", iss, StringComparison.Ordinal);
+        Assert.Contains("Excludes: \"*.pdb,pgsql\\*\"", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("Components: pgsql", iss,
+            StringComparison.Ordinal);
+        // Requirements and database guidance pages, SQLite
+        // preselected, checked against the selected components,
+        // and repeated in the ready summary.
+        // Exact sequence: language window first, then the EULA,
+        // then welcome/requirements and the rest. The standard
+        // welcome page is disabled so nothing sits between the
+        // language window and the EULA; the custom welcome page
+        // follows the license page and requirements follow it.
+        Assert.Contains("CreateOutputMsgMemoPage(wpLicense", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("CreateOutputMsgMemoPage(WelcomePage.ID", iss,
+            StringComparison.Ordinal);
+        // EULA follows the chosen language: Arabic half first for
+        // an Arabic setup, English first otherwise, with the
+        // explicit French/Turkish handling on the license page.
+        Assert.Contains("OrderEulaForLanguage", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("ActiveLanguage", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("LicenseLangNote", iss,
+            StringComparison.Ordinal);
+        // Real installation stages next to the progress bar.
+        foreach (var stage in new[]
+                 {
+                     "StatusCreateDirs", "StatusExtractFiles",
+                     "StatusCreateIcons", "StatusSavingUninstall",
+                     "StatusRunProgram", "StatusRollback"
+                 })
+            Assert.Contains(stage, iss, StringComparison.Ordinal);
+        // The installer language is recorded as a first-run seed
+        // after a successful install, and the program consumes it
+        // into the existing per-user preferences only when the
+        // user has not already chosen a language.
+        Assert.Contains("installer-language.txt", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("InstallerLanguageCode", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("ssPostInstall", iss,
+            StringComparison.Ordinal);
+        var usrPref = ReadRepo("app", "UsrPref.cs");
+        Assert.Contains("ApplyInstallerLanguageSeed", usrPref,
+            StringComparison.Ordinal);
+        Assert.Contains("installer-language.txt", usrPref,
+            StringComparison.Ordinal);
+        Assert.Contains("if (prefs.LangSet)", usrPref,
+            StringComparison.Ordinal);
+        Assert.Contains("CreateInputOptionPage(wpSelectComponents", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("DatabasePage.SelectedValueIndex := 0", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("WizardIsComponentSelected('pgsql')", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("function UpdateReadyMemo", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("function PrepareToInstall", iss,
+            StringComparison.Ordinal);
+        // Upgrade/repair detection from the uninstall registration.
+        Assert.Contains("DetectExistingInstall", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("_is1", iss, StringComparison.Ordinal);
+        // Uninstall keeps company data by default: No is the
+        // default button (twice, with a second confirmation) and
+        // a silent uninstall never deletes it.
+        Assert.Contains("UninstallSilent", iss,
+            StringComparison.Ordinal);
+        Assert.True(Regex.Matches(iss, "MB_DEFBUTTON2").Count >= 2);
+        Assert.Contains("UninstallDeleteConfirm", iss,
+            StringComparison.Ordinal);
+        // Every custom/standard wizard message exists in all four
+        // setup languages with the same key set.
+        var keysByLanguage = Regex.Matches(iss,
+                @"(?m)^(english|arabic|french|turkish)\.(\w+)=")
+            .GroupBy(m => m.Groups[1].Value)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(m => m.Groups[2].Value)
+                    .OrderBy(k => k, StringComparer.Ordinal).ToList());
+        Assert.Equal(
+            new[] { "arabic", "english", "french", "turkish" },
+            keysByLanguage.Keys.OrderBy(k => k, StringComparer.Ordinal)
+                .ToArray());
+        var englishKeys = keysByLanguage["english"];
+        Assert.True(englishKeys.Count >= 30);
+        foreach (var language in new[] { "arabic", "french", "turkish" })
+            Assert.Equal(englishKeys, keysByLanguage[language]);
+    }
+
+    [Fact]
+    public void InProgramViewer_ScrollGateContractPresent()
+    {
+        var win = ReadRepo("app", "Views", "EulaWin.cs");
+        Assert.Contains("_agreeButton.IsEnabled = false", win,
+            StringComparison.Ordinal);
+        Assert.Contains("EulaGate.IsAtBottom", win, StringComparison.Ordinal);
+        Assert.Contains("EulaGate.ResolveEulaPath", win, StringComparison.Ordinal);
+        Assert.Contains("SecurityAuditLog.EulaAccepted", win,
+            StringComparison.Ordinal);
+        var about = ReadRepo("app", "Views", "AbtWin.cs");
+        Assert.Contains("new EulaWin", about, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ShippedText_NoComparedProgramNames()
+    {
+        // Owner directive 2026-12-10: compared-program names do not
+        // appear in shipped/user-visible text. Interoperability and
+        // platform names (spreadsheet format, host OS, official
+        // references) and third-party license notices are not in
+        // this list: renaming those would falsify attribution.
+        var pattern = new Regex(
+            @"Alameen|Al-Ameen|Phenix|Sahli|ERPNext|Odoo|QuickBooks|" +
+            @"Dynamics|NetSuite|Zoho|Claude|Anthropic|Intuit|" +
+            @"\u0627\u0644\u0623\u0645\u064a\u0646|\u0627\u0644\u0627\u0645\u064a\u0646|\u0641\u064a\u0646\u0643\u0633|\u0641\u064a\u0646\u064a\u0643\u0633|\u0633\u0647\u0644\u064a",
+            RegexOptions.IgnoreCase);
+        var root = RepoRoot();
+        var files = new List<string>();
+        foreach (var dir in new[]
+                 {
+                     Path.Combine(root, "app", "Resources", "Lang"),
+                     Path.Combine(root, "app", "Resources", "Errors")
+                 })
+            files.AddRange(Directory.GetFiles(dir, "*.json"));
+        files.Add(Path.Combine(root, "cfg", "appset.json"));
+        files.Add(Path.Combine(root, "packaging", "EULA.txt"));
+        files.Add(Path.Combine(root, "packaging", "ShouTech.iss"));
+        files.Add(Path.Combine(root, "docs", "USER_GUIDE_EN.md"));
+        files.Add(Path.Combine(root, "docs", "QUICK_START.md"));
+        foreach (var file in files)
+        {
+            var match = pattern.Match(File.ReadAllText(file));
+            Assert.False(match.Success,
+                $"{Path.GetRelativePath(root, file)} contains '{match.Value}'.");
+        }
+    }
+
+    [Fact]
+    public void RecycleBin_FixedBoundsSurviveCompactButtonPass()
+    {
+        var xaml = ReadRepo("app", "Views", "MWin.xaml");
+        Assert.Contains("RecycleBinCornerButton\" Tag=\"FixedSizeButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("MinWidth=\"96\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("MinHeight=\"76\"", xaml, StringComparison.Ordinal);
+        var scale = ReadRepo("app", "SvcApp", "UiScaleSvc.cs");
+        Assert.Contains("\"FixedSizeButton\"", scale, StringComparison.Ordinal);
+        var code = ReadRepo("app", "Views", "MWin.xaml.cs");
+        Assert.Contains("RecycleBinCornerButton.Height = 76", code, StringComparison.Ordinal);
+        Assert.Contains("Math.Clamp(oldTop, 0, Math.Max(0, height - buttonHeight))", code, StringComparison.Ordinal);
+        Assert.Contains("height - buttonHeight - 8", code, StringComparison.Ordinal);
+        Assert.Contains("FloatingTopV2", code, StringComparison.Ordinal);
+    }
+}

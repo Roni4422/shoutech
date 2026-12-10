@@ -650,7 +650,11 @@ namespace ShouTech.App.Services
         {
             if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri))
                 return false;
+            #if DEBUG
             return uri.Scheme == Uri.UriSchemeHttps || uri.IsLoopback;
+#else
+            return uri.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(uri.UserInfo);
+#endif
         }
 
         public async Task<HttpResponseMessage> SendAsync(

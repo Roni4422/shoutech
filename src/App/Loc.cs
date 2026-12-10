@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using ShouTech.Domain;
 
 namespace ShouTech.Application
 {
@@ -16,9 +17,10 @@ namespace ShouTech.Application
                 string resourcePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "Lang", $"{code}.json");
                 string legacyPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Lang", $"{code}.json");
                 string path = File.Exists(resourcePath) ? resourcePath : legacyPath;
-                if (File.Exists(path))
+                var packed = ProtPack.ReadText($"Resources/Lang/{code}.json", resourcePath);
+                if (packed != null || File.Exists(path))
                 {
-                    var json = File.ReadAllText(path);
+                    var json = packed ?? File.ReadAllText(path);
                     _map = JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? new();
                 }
             }

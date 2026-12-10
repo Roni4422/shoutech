@@ -79,6 +79,129 @@ build fails if `postgres.exe`, `initdb.exe`, or `pg_ctl.exe` is
 missing, so an installer without the bundled server cannot ship
 silently.
 
+## Installer wizard flow
+
+The sequence is exact (owner directive 2026-12-10): **first the
+language window, then the EULA in that language, then the
+installation pages and the installation progress bar.** The
+standard Inno welcome page would sit between language and EULA,
+so it is disabled and replaced by a custom welcome page after
+the license page. All wizard text (standard pages and custom
+pages) is provided in English, Arabic, French, and Turkish;
+Arabic is shown right-to-left by the wizard, the window can be
+enlarged, and the standard Windows controls keep keyboard
+navigation (Tab, Shift+Tab, Space, Enter) and assistive tools for
+Windows dialogs working. Verify the Arabic layout visually on
+Windows after any wizard change.
+
+1. **Language window** — always first; the previous language is
+   preselected on upgrade/repair. The chosen language drives the
+   whole wizard, the EULA order below, and the language recorded
+   for the program (see "Recorded installer language").
+2. **License agreement (EULA)** — immediately after the language,
+   in that language as far as an approved text exists. The
+   shipped agreement is one bilingual document (English half,
+   separator, Arabic half): an Arabic setup shows the Arabic half
+   first with English following, every other setup shows English
+   first with Arabic following. French and Turkish have no
+   approved agreement translation yet, so their license page
+   states explicitly that the agreement is presented in English
+   with the Arabic text following in the same document; no
+   unapproved translation is shown. The full document is always
+   shown and accept stays disabled until it is scrolled to the
+   end (see below).
+3. **Welcome** — what will happen, that company data lives outside
+   the program folder, that the chosen language is recorded, and
+   whether an existing installation was detected (with its
+   version). A detected installation means upgrade or repair:
+   folder and settings are reused, program files are replaced,
+   company data is kept. Re-running the same version repairs the
+   program files.
+4. **Before you begin** — requirements (64-bit Windows 10/11,
+   administrator rights, disk space for the chosen components),
+   close the program, and back up company data before an upgrade
+   or repair. No hardware figures are promised here; add measured
+   minimums only when they are known.
+5. **Program folder** — always shown, previous folder reused on
+   upgrade; the page states company data is not stored there.
+6. **Installation type and components** — **Full** (default,
+   recommended) installs the program files plus the bundled
+   PostgreSQL server; **SQLite only** omits the server for
+   computers that will never open a PostgreSQL company;
+   **Custom** allows the same choice per component. The program
+   component is fixed. Running Setup again with Full adds the
+   server later. Component sizes are shown.
+7. **Database guidance** — SQLite (default, preselected, no server
+   or password), bundled PostgreSQL (activated afterwards by a
+   ShouTech employee only, who sets its password; the customer
+   never does), or an existing external PostgreSQL server
+   (configured in the program with that server's existing
+   password). The page creates no company or database and asks
+   for no password; the choice is checked against the components
+   (bundled PostgreSQL without its component is refused with
+   guidance), repeated in the ready summary, and written to the
+   setup log. The real database is confirmed in the program's
+   company setup.
+8. **Start-menu folder** — suggested name, or no Start-menu
+   shortcuts. The folder also gets an uninstall shortcut.
+9. **Additional shortcuts** — desktop shortcut, unchecked by
+   default; shortcuts can be changed later in Windows.
+10. **Ready summary** — folder, type, components, Start-menu
+    folder, tasks, database guidance, fresh/upgrade/repair
+    verdict, and the error/rollback guidance below. Nothing is
+    installed before **Install** is clicked.
+11. **Installing** — progress bar, current file name, and a real
+    stage label for each stage Setup runs (creating folders,
+    installing program files, creating shortcuts, saving settings,
+    registering with Windows, saving uninstall information,
+    finishing, and rolling back if needed), with a
+    do-not-switch-off note. If an error occurs or the user
+    cancels, Setup rolls back the program files it changed; the
+    user should note the exact message, keep the setup log from
+    the Windows temporary folder (`SetupLogging=yes`), then re-run
+    the same setup to repair or hand the message and log to
+    whoever supports the installation. Company data must not be
+    deleted to fix an installation error.
+12. **Finished** — quick-start guidance (launch, language,
+    company, sign-in; create a company in the program and confirm
+    the database there; SQLite is the default; bundled PostgreSQL
+    needs employee activation first), the unchecked employee-only
+    **Activate bundled PostgreSQL** step (only when that component
+    was installed), and the launch option.
+
+### Recorded installer language
+
+The language chosen in the first window is recorded for the
+program so it opens in that language. The installer runs elevated
+and may be running as a different administrator than the end
+user, so it must not write the end user's
+`%LOCALAPPDATA%\ShouTech\ERP\Settings\userprefs.json` directly
+(wrong profile, wrong owner, and merging JSON in the installer
+could corrupt existing preferences). Instead, after a successful
+installation (`ssPostInstall`, so a cancelled or rolled-back
+install records nothing) Setup writes the language code
+(`ar`/`en`/`fr`/`tr`) to `installer-language.txt` in the program
+folder and logs it. On first run the program consumes that seed
+in `UsrPref.Load`: only when the user has not already chosen a
+language in the program (`LangSet` is false) it sets
+`Lang`/`LangSet` and saves the existing per-user preferences, so
+each Windows user gets the installer language recorded in their
+own `userprefs.json`, and an upgrade or repair can never change
+an existing user's chosen language. The seed file is removed on
+uninstall. Silent installs record the `/LANG=` language the same
+way.
+
+Silent deployment keeps the same contract: `/SILENT` or
+`/VERYSILENT` is refused without the authorized deployer's
+explicit `/ACCEPTEULA`. The default silent type is Full;
+`/TYPE=sqliteonly` and `/COMPONENTS=core` select the SQLite-only
+installation, and `/DIR=`, `/GROUP=`, `/TASKS=desktopicon`, and
+`/LOG=<file>` follow the standard Inno Setup switches. A silent
+uninstall never deletes company data. Interactive uninstall asks
+in the installed language, defaults to **No** (keep the data),
+and requires a second confirmation before deleting the current
+user's `%LOCALAPPDATA%\ShouTech\ERP`.
+
 ## Windows build checklist
 
 The installer cannot be compiled on Linux (Inno Setup is Windows-only).
@@ -91,15 +214,43 @@ On a Windows machine with the .NET 10 SDK and Inno Setup 6 installed:
    `SHOUTECH_SIGN_CERT_THUMBPRINT` is set).
 3. Verify `packaging\output\ShouTech-ERP-Setup-<version>.exe` exists.
 4. Clean-machine test: install on a Windows 10/11 VM without the .NET
-   runtime; confirm the language picker appears first, then company
-   selection, then sign-in.
+   runtime; confirm the exact wizard order (language window,
+   scroll-gated EULA in that language, welcome, requirements,
+   folder, type/components,
+   database guidance, Start-menu folder, shortcuts, ready summary,
+   installing progress bar with stage labels, finished quick
+   start), then confirm the program opens in the installer
+   language (recorded in the user's `userprefs.json` as
+   `Lang`/`LangSet`) before company selection and sign-in.
+   Repeat with a French or Turkish setup and confirm the license
+   page states the agreement is in English with Arabic following,
+   and with an Arabic setup and confirm the Arabic agreement half
+   comes first. On an upgrade where the user already chose a
+   different language in the program, confirm that language is
+   kept. Repeat the wizard in Arabic and
+   confirm the whole window is right-to-left with no clipped text,
+   and once with keyboard only (Tab, Shift+Tab, Space, Enter) and
+   an enlarged wizard window. Confirm choosing bundled PostgreSQL
+   guidance with the SQLite-only type is refused with guidance, and
+   that a SQLite-only install has no `pgsql` folder and no
+   employee activation step on the finished page.
 5. Create a company through the setup wizard; post one invoice;
    close the app.
-6. Upgrade test: install the next build over it; confirm the company
-   and its data are untouched and the invoice is still there.
+6. Upgrade/repair test: install the next build over it; confirm the
+   welcome and requirements pages report the existing version, the
+   folder/settings are reused, and the company, its data, and the
+   invoice are untouched. Re-run the same build and confirm it
+   repairs the program files without touching company data.
+   Cancel once during installation and confirm Setup rolls back,
+   the setup log exists in the Windows temporary folder, and the
+   company still opens afterwards.
 7. Uninstall test: uninstall and answer **No** to the data question;
    reinstall and confirm the company data survived. Repeat answering
-   **Yes** and confirm `%LOCALAPPDATA%\ShouTech\ERP` is gone.
+   **Yes** twice (second confirmation) and confirm
+   `%LOCALAPPDATA%\ShouTech\ERP` is gone. Repeat with a silent
+   uninstall (`/VERYSILENT`) and confirm company data is kept.
+   Confirm a silent install without `/ACCEPTEULA` is refused and
+   with `/ACCEPTEULA` succeeds.
 8. Trial/license test: on an unlicensed install, confirm the
    unlicensed message appears after the splash with **License** and
    **Continue to trial**; start the trial, confirm the trial days
@@ -122,16 +273,56 @@ On a Windows machine with the .NET 10 SDK and Inno Setup 6 installed:
 
 ## EULA and device identity
 
-The installer shows `packaging/EULA.txt` (English/Arabic). It is a
-template: `build-installer.ps1` fails a customer build while any
-bracketed item remains, so a lawyer-reviewed text with the vendor
-name, jurisdiction, and commercial terms must replace it before
-sale. `-AllowTemplateEula` exists only for internal test builds.
+The installer shows `packaging/EULA.txt` (English/Arabic), the same
+file the program ships for About -> License agreement. It is a
+comprehensive draft template: `build-installer.ps1` fails a customer
+build while any bracketed item remains, so a lawyer-reviewed text
+with the vendor name, jurisdiction, and commercial terms must
+replace it before sale. `-AllowTemplateEula` exists only for
+internal test builds. The accept option stays disabled until the
+agreement is scrolled to the bottom (in the installer and in the
+in-program viewer). Silent installation (`/SILENT`/`/VERYSILENT`)
+is refused unless the authorized deployer passes `/ACCEPTEULA`;
+see `docs/EULA_TEMPLATE.md` for the decision register.
 The `StDevId` device-identity client is excluded from the customer
 package by default because no receiving server exists yet; the
 build fails if a stray `StDevId*` file reaches the publish output.
 `-IncludeDeviceIdentity` is the explicit opt-in for the future
 server phase.
+
+## Third-party notices, updates, and support contacts
+
+`packaging/THIRD-PARTY-NOTICES.txt` ships in the publish output and
+installer (via `ShouTech.ERP.csproj`): the inventory of the resolved
+NuGet package graph (direct + transitive) with MIT / Apache-2.0 /
+PostgreSQL license texts, the self-contained .NET runtime, SQLite
+(public domain), and the bundled PostgreSQL server (whose own
+license file also ships inside `pgsql`). Regenerate/verify it
+whenever a package reference or the staged PostgreSQL version
+changes; `tests/Kern.Tests/CfgNotT.cs` guards the direct packages.
+
+The repository-root `LICENSE.txt` (Apache 2.0 text) is **not** part
+of the customer package: default item inclusion is disabled in
+`ShouTech.ERP.csproj`, nothing copies it to publish output, and the
+installer packages only the publish folder. Whether it applies to
+the source repository remains an owner/lawyer decision (see
+`docs/EULA_TEMPLATE.md`); it must not be presented to customers as
+the ShouTech ERP license — the EULA is. The Apache-2.0 text inside
+the third-party notices covers only the Apache-licensed components
+listed there.
+
+No external service is promised by the shipped configuration:
+there is no auto-update (the Updates window is manual and inert
+until a vendor server is configured), no telemetry endpoint
+(online check-in stays inert while `Licensing.Activation.
+ActivationServer` is empty and `OnlineServices.Enabled` is false),
+no local-LLM/Ollama endpoint (the built-in assistant is local
+analysis), and website/support contacts ship blank until the owner
+supplies verified ones (About shows support rows only when
+configured). Version identity is unified at 10.6.0
+(`cfg/appset.json`, `ShouTech.ERP.csproj`, installer), publisher
+"ShouTech Software" (existing product publisher name, not a
+verified legal entity).
 
 ## Signing
 

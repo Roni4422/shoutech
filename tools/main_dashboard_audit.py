@@ -146,7 +146,7 @@ check("offline help contains worked examples and a learning glossary",
           "Net realizable value", "Control account", "Segregation of duties")))
 check("help content governance distinguishes planned features from available workflows",
       "configuration-dependent, planned, or not supported" in help_doc and
-      "Do not copy proprietary Al-Ameen text or screenshots" in help_doc)
+      "Do not copy proprietary third-party text or screenshots" in help_doc)
 
 check("offline help includes detailed purchase-to-pay procedures",
       all(section in help_doc for section in (

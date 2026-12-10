@@ -573,7 +573,7 @@ External references may change. Verify the current publication, jurisdiction, ef
 - Link screen instructions to the actual command and F1 topic key. Validate those links when a window or command is renamed.
 - Keep offline help bundled with the application. Online material must be retrieved only from verified sources, cached with source and timestamp, and clearly distinguished from the offline reference.
 - Review standards, tax and regulatory articles when official sources publish changes.
-- Do not copy proprietary Al-Ameen text or screenshots. Use the supplied topic index as a coverage checklist and write original ShouTech guidance.
+- Do not copy proprietary third-party text or screenshots. Use any supplied topic index as a coverage checklist and write original ShouTech guidance.
 
 ## 31. Purchasing and supplier settlement — detailed operating guide
 

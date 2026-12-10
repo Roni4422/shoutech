@@ -9,6 +9,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows;
@@ -120,6 +121,8 @@ public sealed class UsrPref
  };
 
  private static readonly string _path = AppPaths.UserPrefs;
+
+ private static bool _installerLanguageSeedReported;
 
  private static readonly string[] SupportedLanguageCodes = { "ar", "en", "fr", "tr" };
 
@@ -394,6 +397,16 @@ public sealed class UsrPref
  /// <summary>True after the first company is created in the Setup Wizard.</summary>
  public bool CompanySetupComplete { get; set; }
 
+ /// <summary>SHA-256 of the exact EULA.txt text this user agreed to
+ /// in the in-program license viewer (About). Empty until agreed.
+ /// Recorded with <see cref="EulaAcceptedAtUtc"/>; a changed shipped
+ /// text has a different hash, so re-agreement is distinguishable.
+ /// This is an acknowledgement record, not a license grant.</summary>
+ public string EulaAcceptedHash { get; set; } = string.Empty;
+
+ /// <summary>When the in-program EULA agreement was recorded (UTC).</summary>
+ public DateTime? EulaAcceptedAtUtc { get; set; }
+
  // ================================================================
  // Window State
  // ================================================================
@@ -505,6 +518,7 @@ public sealed class UsrPref
  if (prefs != null)
  {
  prefs.Normalize();
+ ApplyInstallerLanguageSeed(prefs);
  return prefs;
  }
  }
@@ -517,7 +531,53 @@ public sealed class UsrPref
 
  var fresh = new UsrPref();
  fresh.Normalize();
+ ApplyInstallerLanguageSeed(fresh);
  return fresh;
+ }
+
+ /// <summary>
+ /// Records the language chosen in the installer's first window
+ /// (owner sequence 2026-12-10: language, then EULA in that
+ /// language, then installation). The installer runs elevated and
+ /// may run as a different administrator, so it does not write
+ /// this user's preferences directly; it leaves
+ /// installer-language.txt beside the program after a successful
+ /// install. On first run that seed becomes the existing
+ /// per-user preference (Lang + LangSet) and is saved to
+ /// userprefs.json. A language the user already chose in the
+ /// program (LangSet) is never overridden, so upgrades and
+ /// repairs cannot change an existing user's language.
+ /// </summary>
+ private static void ApplyInstallerLanguageSeed(UsrPref prefs)
+ {
+ if (prefs.LangSet)
+ return;
+ try
+ {
+ string seedPath = Path.Combine(
+ AppContext.BaseDirectory, "installer-language.txt");
+ if (!File.Exists(seedPath))
+ return;
+ string code = File.ReadAllText(seedPath).Trim().ToLowerInvariant();
+ foreach (var supported in SupportedLanguageCodes)
+ {
+ if (supported != code)
+ continue;
+ prefs.Lang = code;
+ prefs.LangSet = true;
+ prefs.Save();
+ return;
+ }
+ }
+ catch (Exception ex)
+ {
+ if (!_installerLanguageSeedReported)
+ {
+ _installerLanguageSeedReported = true;
+ AppHost.Errors.Report(ErrorCodes.SettingsLoadFailed, ex,
+ "UsrPref.ApplyInstallerLanguageSeed");
+ }
+ }
  }
 	
  public void Save()
@@ -599,6 +659,15 @@ public sealed class UsrPref
      if (quickKeys.Count >= 64) break;
  }
  QuickAccessOrder = quickKeys;
+
+ // EULA acknowledgement: a bounded lower-case hex hash or empty.
+ EulaAcceptedHash = (EulaAcceptedHash ?? string.Empty).Trim().ToLowerInvariant();
+ if (EulaAcceptedHash.Length > 64 ||
+     EulaAcceptedHash.Any(c => c is not (>= '0' and <= '9' or >= 'a' and <= 'f')))
+ {
+     EulaAcceptedHash = string.Empty;
+     EulaAcceptedAtUtc = null;
+ }
 
  // Language — must be a bare supported code (ar/en/fr/tr).
  // Region-qualified values such as "fr-FR" do not map to a resource

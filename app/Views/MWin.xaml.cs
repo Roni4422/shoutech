@@ -34,8 +34,8 @@ namespace ShouTech.App.Views
         private List<QuickAccessEntry>? _quickAccessEntries;
         private List<Button>? _quickAccessPinned;
 
-        private const string RecycleBinLeftPrefKey = "FloatingLeft";
-        private const string RecycleBinTopPrefKey = "FloatingTop";
+        private const string RecycleBinLeftPrefKey = "FloatingLeftV2";
+        private const string RecycleBinTopPrefKey = "FloatingTopV2";
         private Point _recycleBinDragOrigin;
         private Point _recycleBinPositionOrigin;
         private bool _recycleBinDragging;
@@ -889,6 +889,14 @@ namespace ShouTech.App.Views
                 WindowState == WindowState.Minimized)
                 return;
 
+            // Defend the declared bounds against any central
+            // compact-button pass: the whole bin image must show.
+            RecycleBinCornerButton.Width = 96;
+            RecycleBinCornerButton.Height = 76;
+            RecycleBinCornerButton.MinWidth = 96;
+            RecycleBinCornerButton.MinHeight = 76;
+            RecycleBinCornerButton.Padding = new Thickness(0);
+            Panel.SetZIndex(RecycleBinCornerButton, 51);
             EnsureRecycleBinPreferredPosition();
             if (_recycleBinPreferredLeft is null ||
                 _recycleBinPreferredTop is null)

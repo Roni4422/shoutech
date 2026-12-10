@@ -54,7 +54,8 @@ public static class SchemaMigrator
 
         // Prefer explicit layout next to the executable (published / bin output with linked migrations).
         var baseDir = AppContext.BaseDirectory;
-        if (Directory.Exists(Path.Combine(baseDir, "dba", "mig")))
+        if (Directory.Exists(Path.Combine(baseDir, "dba", "mig"))
+            || ProtPack.Contains("dba/mig/sqlite/sys.sql"))
             return baseDir;
 
         while (dir != null)
@@ -77,7 +78,8 @@ public static class SchemaMigrator
 
         var normalized = NormalizeProvider(provider);
         var path = Path.Combine(root, "dba", "mig", normalized);
-        if (!Directory.Exists(path))
+        // Packed bundle: the folder itself need not exist.
+        if (!Directory.Exists(path) && !ProtPack.Contains($"dba/mig/{normalized}/sys.sql"))
             throw new DirectoryNotFoundException($"Migration directory not found: {path}");
         return path;
     }

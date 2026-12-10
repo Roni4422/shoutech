@@ -10,6 +10,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
@@ -636,19 +637,28 @@ public static class LangDirSv
                     return path;
             }
 
-            var fallback = candidates[0];
-            Directory.CreateDirectory(fallback);
-            return fallback;
+            // Customer installations carry the catalogs encrypted in
+            // the resource pack; never create folders in the program
+            // directory (it is read-only for standard users).
+            return candidates[0];
         }
 
         private void BuildLabelIndex()
         {
             _labelToKey.Clear();
-            foreach (var filePath in Directory.EnumerateFiles(_resourcesPath, "*.json"))
+            // Packed catalogs (customer install) or loose files (dev).
+            var catalogs = ProtPack.IsPresent
+                ? ProtPack.List("Resources/Lang", ".json")
+                    .Select(p => ProtPack.ReadText(p))
+                    .Where(t => t != null).Cast<string>()
+                : Directory.Exists(_resourcesPath)
+                    ? Directory.EnumerateFiles(_resourcesPath, "*.json").Select(File.ReadAllText)
+                    : Enumerable.Empty<string>();
+            foreach (var catalogJson in catalogs)
             {
                 try
                 {
-                    var data = JsonSerializer.Deserialize<Dictionary<string, object>>(File.ReadAllText(filePath));
+                    var data = JsonSerializer.Deserialize<Dictionary<string, object>>(catalogJson);
                     if (data == null)
                         continue;
 
@@ -768,10 +778,11 @@ public static class LangDirSv
                     _ => $"{char.ToUpper(languageCode[0], CultureInfo.InvariantCulture)}{languageCode[1..]}.json"
                 };
                 var filePath = Path.Combine(_resourcesPath, fileName);
-                if (!File.Exists(filePath))
+                var catalogJson = ProtPack.ReadText($"Resources/Lang/{fileName}", filePath);
+                if (catalogJson == null)
                     return resources;
 
-                var data = JsonSerializer.Deserialize<Dictionary<string, object>>(File.ReadAllText(filePath));
+                var data = JsonSerializer.Deserialize<Dictionary<string, object>>(catalogJson);
                 if (data != null)
                     FlattenToDictionary(data, string.Empty, resources);
             }
@@ -873,6 +884,10 @@ public static class LangDirSv
                 _ => $"{char.ToUpper(languageCode[0], CultureInfo.InvariantCulture)}{languageCode.Substring(1)}.json"
             };
 
+            // Packed catalog (customer install): nothing to seed and
+            // the program folder must not gain plaintext files.
+            if (ProtPack.Contains($"Resources/Lang/{fileName}"))
+                return;
             var filePath = Path.Combine(_resourcesPath, fileName);
             if (!File.Exists(filePath))
                 CreateDefaultLanguageFile(filePath, languageCode);

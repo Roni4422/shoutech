@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -248,8 +249,12 @@ public sealed class HelpWin : BaseWin
 
     private void LoadManual()
     {
-        var path = FindManualPath();
-        if (path is null)
+        // Customer installations read the guide from the encrypted
+        // resource pack; developer builds read the loose markdown.
+        var manualText = ProtPack.ReadText("docs/USER_GUIDE_EN.md")
+                         ?? ProtPack.ReadText("docs/QUICK_START.md");
+        var path = manualText is null ? FindManualPath() : null;
+        if (manualText is null && path is null)
         {
             _statusBar.Text = T("Help.ManualNotFound");
             _reader.Document = new FlowDocument(new Paragraph(new Run(T("Help.ManualNotFound"))));
@@ -262,7 +267,10 @@ public sealed class HelpWin : BaseWin
         _sectionTexts.Clear();
         string? currentSection = null;
 
-        foreach (var rawLine in File.ReadLines(path))
+        var manualLines = manualText is not null
+            ? manualText.Split('\n')
+            : File.ReadLines(path!);
+        foreach (var rawLine in manualLines)
         {
             var line = rawLine.TrimEnd();
             if (line.StartsWith("# ", StringComparison.Ordinal) || line.StartsWith("## ", StringComparison.Ordinal) ||
