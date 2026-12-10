@@ -600,6 +600,7 @@ public static class SecurityAuditLog
     public const string DataExportDenied = "DATA_EXPORT_DENIED";
     public const string DataImport = "DATA_IMPORT";
     public const string DataImportDenied = "DATA_IMPORT_DENIED";
+    public const string BackupRestoreDrill = "BACKUP_RESTORE_DRILL";
     public const string TaxSettingsEnabled = "TAX_SETTINGS_ENABLED";
     public const string TaxSettingsDisabled = "TAX_SETTINGS_DISABLED";
     public const string TaxRuleSaved = "TAX_RULE_SAVED";

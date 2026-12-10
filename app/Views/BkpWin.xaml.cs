@@ -80,6 +80,7 @@ public partial class BkpWin : BaseWin
         btnOpenFolder.Content = L("OpenFolder", "Open folder");
         btnRefresh.Content = L("Refresh", "Refresh");
         btnRestore.Content = L("RestoreSelected", "Restore selected");
+        btnDrill.Content = L("Drill", "Test restore");
         btnClose.Content = L("Close", "Close");
         txtProvider.Text = Lf("ProviderLine", "Format: STB  |  Provider: {0}", DatabaseRuntime.GetProvider());
         colName.Header = L("ColName", "Backup name");
@@ -307,6 +308,106 @@ public partial class BkpWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL293, "BkpWin.xaml.Create_Click");
             // Ignore activation failures.
+        }
+    }
+
+
+    /// <summary>
+    /// Real restore drill for the selected backup: restores it into a
+    /// temporary database and compares journal/document control totals
+    /// with the package and the live company. Non-destructive — the
+    /// shell is not frozen, no windows close, live data is only read —
+    /// so the user can prove a backup restorable at any time.
+    /// </summary>
+    private async void Drill_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy)
+            return;
+
+        if (!AppHost.Permissions.Has(PermCat.Backup.Verify))
+        {
+            AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "BkpWin.Drill_Click");
+            MessageBox.Show(this,
+                L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.VERIFY)."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (lstBackups.SelectedItem is not BkpRow row)
+        {
+            MessageBox.Show(
+                L("SelectBackup", "Please select a backup from the list."),
+                Title,
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        LogBackup($"Restore drill started. Company={CompanyCode}; File={row.FileName}");
+        try
+        {
+            SetBusy(true, freezeShell: false);
+            txtStatus.Text = L("DrillRunning",
+                "Testing restore into a temporary database...");
+
+            var result = await AppHost.Backup.RunRestoreDrillAsync(row.FilePath);
+
+            row.IsValid = result.Success;
+            row.Status = result.Success
+                ? L("StatusValid", "Valid")
+                : L("StatusRejected", "Rejected");
+            lstBackups.Items.Refresh();
+
+            var details = Lf("DrillDetails",
+                "Journal entries: {0}  |  Journal lines: {1}\nDebit: {2}  |  Credit: {3}\nSales documents: {4}  |  Sales total: {5}\nPurchase documents: {6}  |  Purchase total: {7}\nMatches live company now: {8}",
+                result.Restored.JournalEntries,
+                result.Restored.JournalLines,
+                result.Restored.JournalDebit.ToString("0.00", CultureInfo.InvariantCulture),
+                result.Restored.JournalCredit.ToString("0.00", CultureInfo.InvariantCulture),
+                result.Restored.SalesDocuments,
+                result.Restored.SalesTotal.ToString("0.00", CultureInfo.InvariantCulture),
+                result.Restored.PurchaseDocuments,
+                result.Restored.PurchaseTotal.ToString("0.00", CultureInfo.InvariantCulture),
+                result.RestoredMatchesSource
+                    ? L("Yes", "Yes")
+                    : L("No", "No"));
+
+            if (result.Success)
+            {
+                LogBackup($"Restore drill PASSED. File={row.FileName}; {result.Restored}; " +
+                          $"matchesSource={result.RestoredMatchesSource}; tempCleanedUp={result.TempCleanedUp}");
+                txtStatus.Text = L("DrillSuccess", "Restore test passed.");
+                MessageBox.Show(this,
+                    Lf("DrillSuccessBody",
+                        "Restore test passed.\n\nThe backup was restored into a temporary database, passed integrity checks, and its totals match the backup.\n\n{0}",
+                        details),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                LogBackup($"Restore drill FAILED. File={row.FileName}; {result.Message}");
+                txtStatus.Text = L("DrillFailed", "Restore test failed.");
+                MessageBox.Show(this,
+                    Lf("DrillFailedBody",
+                        "Restore test failed.\n\n{0}\n\nDo not rely on this backup. Current company data was not changed.",
+                        result.Message),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BkpWin.xaml.Drill_Click");
+            LogBackupError("Restore drill failed.", ex);
+            txtStatus.Text = L("DrillFailed", "Restore test failed.");
+            MessageBox.Show(this,
+                Lf("DrillFailedBody",
+                    "Restore test failed.\n\n{0}\n\nDo not rely on this backup. Current company data was not changed.",
+                    ex.Message),
+                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            SetBusy(false, freezeShell: false);
         }
     }
 
@@ -710,6 +811,7 @@ public partial class BkpWin : BaseWin
         btnCreate.IsEnabled = !busy;
         btnRefresh.IsEnabled = !busy;
         btnRestore.IsEnabled = !busy;
+        btnDrill.IsEnabled = !busy;
         btnOpenFolder.IsEnabled = !busy;
         btnClose.IsEnabled = !busy;
         txtNotes.IsEnabled = !busy;
