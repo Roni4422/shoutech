@@ -291,5 +291,7 @@ public sealed class EulaTests
         var code = ReadRepo("app", "Views", "MWin.xaml.cs");
         Assert.Contains("RecycleBinCornerButton.Height = 76", code, StringComparison.Ordinal);
         Assert.Contains("Math.Clamp(oldTop, 0, Math.Max(0, height - buttonHeight))", code, StringComparison.Ordinal);
+        Assert.Contains("height - buttonHeight - 8", code, StringComparison.Ordinal);
+        Assert.Contains("FloatingTopV2", code, StringComparison.Ordinal);
     }
 }

@@ -34,8 +34,8 @@ namespace ShouTech.App.Views
         private List<QuickAccessEntry>? _quickAccessEntries;
         private List<Button>? _quickAccessPinned;
 
-        private const string RecycleBinLeftPrefKey = "FloatingLeft";
-        private const string RecycleBinTopPrefKey = "FloatingTop";
+        private const string RecycleBinLeftPrefKey = "FloatingLeftV2";
+        private const string RecycleBinTopPrefKey = "FloatingTopV2";
         private Point _recycleBinDragOrigin;
         private Point _recycleBinPositionOrigin;
         private bool _recycleBinDragging;
