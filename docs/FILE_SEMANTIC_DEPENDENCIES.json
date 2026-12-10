@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "814c4839c48b160595449d4539497f27ec1e1e68",
+  "generated_from_commit": "b46ceb82154722b662992245a2902c5cac910dad",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 496,
+    "csharp_files": 497,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 584315,
+    "resolved_symbol_nodes": 584933,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -294,7 +294,8 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/AppState.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/InvTotG.cs"
     ],
     "app/SvcApp/BatSrC.cs": [
       "app/InvDoc.cs",
@@ -456,7 +457,8 @@
       "app/SvcApp/XptServ.cs",
       "app/Views/AppState.cs",
       "src/Dom/AppError.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/InvTotG.cs"
     ],
     "app/SvcApp/EinvSvc.cs": [
       "app/AppConfig.cs",
@@ -597,6 +599,7 @@
       "src/Dom/Entty/Pos.cs",
       "src/Dom/Entty/Pricing.cs",
       "src/Dom/ErrorCodes.cs",
+      "src/Dom/InvTotG.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/DocEvents.cs",
@@ -3429,6 +3432,10 @@
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/Entty/Recon.cs"
     ],
+    "src/Dom/InvTotG.cs": [
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "src/Infra/AccStR.cs": [
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
@@ -3478,6 +3485,7 @@
       "src/Dom/Entty/Pricing.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
+      "src/Dom/InvTotG.cs",
       "src/Infra/CtrRp.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
@@ -3627,6 +3635,7 @@
       "src/Dom/Entty/Operations.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IOpsR.cs",
+      "src/Dom/InvTotG.cs",
       "src/Infra/AccStR.cs"
     ],
     "src/Infra/OrdDcR.cs": [
@@ -3640,6 +3649,7 @@
       "src/Dom/Entty/Quality.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
+      "src/Dom/InvTotG.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/CtrRp.cs",
@@ -4004,6 +4014,7 @@
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
+      "src/Dom/InvTotG.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/JrnCsD.cs",
@@ -8696,6 +8707,7 @@
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/Entty/Pos.cs",
       "src/Dom/Entty/Recur.cs",
+      "src/Dom/InvTotG.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/BomRp.cs",
@@ -9383,6 +9395,7 @@
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/Entty/Pos.cs",
       "src/Dom/Entty/Recur.cs",
+      "src/Dom/InvTotG.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/BomRp.cs",
@@ -9550,6 +9563,15 @@
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/Ph3SvT.cs",
       "tests/Kern.Tests/Unt1.cs"
+    ],
+    "src/Dom/InvTotG.cs": [
+      "app/SvcApp/Backup.cs",
+      "app/SvcApp/DtExS.cs",
+      "app/SvcApp/InvRepo.cs",
+      "src/Infra/ComDocRepo.cs",
+      "src/Infra/OpsRp.cs",
+      "src/Infra/OrdDcR.cs",
+      "tests/Kern.Tests/InvPcT.cs"
     ],
     "src/Dom/NumFmt.cs": [
       "App.xaml.cs",
@@ -10196,7 +10218,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1214,
+    "resource_key_links": 1200,
     "source_path_links": 0
   },
   "native_metrics": {
