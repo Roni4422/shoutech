@@ -185,11 +185,15 @@ Check("MFG-OPER GL posted balanced",
 
 var qtyEx = await Capture(() => ops.CompleteJobCardAsync(CompanyCode, cards[0].Id, 11m, 0m, Actor));
 Check("complete beyond planned refused MFG-1009", CodeOf(qtyEx) == ErrorCodes.JobCardQtyExceedsPlanned, qtyEx?.Message ?? "no exception");
-await ops.CompleteJobCardAsync(CompanyCode, cards[0].Id, 10m, 0m, Actor);
+var partialEx = await Capture(() => ops.CompleteJobCardAsync(CompanyCode, cards[0].Id, 9m, 0m, Actor));
+Check("unexplained job-card remainder refused", partialEx is not null, partialEx?.Message ?? "no exception");
+await ops.CompleteJobCardAsync(CompanyCode, cards[0].Id, 9m, 1m, Actor);
 await ops.StartJobCardAsync(CompanyCode, cards[1].Id, Actor);
 var time2 = await ops.RecordTimeAsync(CompanyCode, cards[1].Id, 60m, "Mona", null, Actor);
 Check("60 min at 30/hr prices 30", time2.CostAmount == 30m, $"cost={time2.CostAmount}");
-await ops.CompleteJobCardAsync(CompanyCode, cards[1].Id, 9m, 1m, Actor);
+var resurrectEx = await Capture(() => ops.CompleteJobCardAsync(CompanyCode, cards[1].Id, 10m, 0m, Actor));
+Check("earlier scrap cannot reappear in later step", resurrectEx is not null, resurrectEx?.Message ?? "no exception");
+await ops.CompleteJobCardAsync(CompanyCode, cards[1].Id, 8m, 1m, Actor);
 
 var afterOps = await orders.GetByDocNoAsync(CompanyCode, order.DocNo);
 Check("order WIP carries operation cost 120 before issue",
@@ -201,13 +205,13 @@ await orders.IssueAsync(CompanyCode, order.Id,
 var scrapFinishEx = await Capture(() => orders.FinishAsync(CompanyCode, order.Id, 10m, Array.Empty<MfgReceiptLine>(), Actor));
 Check("Finish beyond good qty (planned - job scrap) refused",
     scrapFinishEx is not null, scrapFinishEx?.Message ?? "no exception");
-var finish = await orders.FinishAsync(CompanyCode, order.Id, 9m, Array.Empty<MfgReceiptLine>(), Actor);
+var finish = await orders.FinishAsync(CompanyCode, order.Id, 8m, Array.Empty<MfgReceiptLine>(), Actor);
 // Pool: materials 50 + operations 120 + overhead 10 = 180 absorbed by
-// the 9 good units (1 scrapped on job card) -> 20/unit, WIP zero.
+// the 8 good units (1 scrapped at each step) -> 22.5/unit, WIP zero.
 Check("Finish values FG incl. operation cost (180)",
     finish.Amount == 180m && finish.WipBalance == 0m, $"amount={finish.Amount} wip={finish.WipBalance}");
-Check("FG stock received at 20/unit (scrap absorbed)",
-    Scalar("SELECT COALESCE(unit_cost,0) FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2") == 20m);
+Check("FG stock received at 22.5/unit (normal scrap absorbed)",
+    Scalar("SELECT COALESCE(unit_cost,0) FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2") == 22.5m);
 var close = await orders.CloseAsync(CompanyCode, order.Id, Actor);
 Check("Close settles zero variance", close.Status == MfgOrderStatuses.Closed && close.WipBalance == 0m,
     $"status={close.Status} wip={close.WipBalance}");

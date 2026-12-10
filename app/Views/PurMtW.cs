@@ -349,7 +349,7 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
 
     private void DisplayPolicy(PurchaseMatchPolicy? policy)
     {
-        var value = policy ?? new PurchaseMatchPolicy(false, true, 0m, 0m, 0m, 0m, 0m, 0m, 1);
+        var value = policy ?? PurchaseMatchPolicy.Default();
         _enabled.IsChecked = value.IsEnabled;
         _requireReceipt.IsChecked = value.RequireReceiptMatch;
         _priceWarning.Text = value.PriceWarningPercent.ToString(CultureInfo.InvariantCulture);

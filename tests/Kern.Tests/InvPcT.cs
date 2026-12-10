@@ -1184,6 +1184,106 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task ManualStockPurchaseInvoice_PostsPaymentBlockedUntilAnotherAuditorReleases()
+    {
+        using var db = await SeededAsync();
+        var supplier = await SavePartyAsync(db, "S", "SUP-MANUAL-STOCK", 0m);
+        var doc = BuildDoc(InvDocKind.PurchaseInvoice, supplier.LedgerId, supplier.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, doc.Kind)!.Status);
+        Assert.Equal("Blocked", ScalarText(db,
+            $"SELECT decision FROM purchase_match_evaluations WHERE company_code='{CompanyCode}' AND invoice_doc_id={doc.DocId};"));
+        Assert.Contains("MANUAL_STOCK_INVOICE_NO_RECEIPT", ScalarText(db,
+            $"SELECT reason_codes_json FROM purchase_match_evaluations WHERE company_code='{CompanyCode}' AND invoice_doc_id={doc.DocId};"));
+
+        long paymentLedgerId;
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var payment = connection.CreateCommand();
+            payment.CommandText = $"""
+                INSERT INTO party_ledger
+                    (company_id, party_kind, party_id, doc_kind, doc_id, doc_no,
+                     entry_date, debit, credit, currency_code, note)
+                VALUES
+                    ('{CompanyCode}', 'S', {supplier.LedgerId}, 'PAY', 9101, 'PAY-MANUAL-STOCK',
+                     '2026-03-10', 100, 0, 'SAR', 'Manual stock payment')
+                RETURNING ledger_id;
+                """;
+            paymentLedgerId = Convert.ToInt64(payment.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+
+        var reconciliation = new ReconciliationRepository("SQLite", db.ConnectionString);
+        var blocked = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            reconciliation.AllocateAsync(CompanyCode, "S", paymentLedgerId,
+                "PURCHASE", doc.DocId, 100m, Actor));
+        Assert.Contains("three-way match", blocked.Message, StringComparison.OrdinalIgnoreCase);
+
+        var evaluationId = Guid.Parse(ScalarText(db,
+            $"SELECT evaluation_id FROM purchase_match_evaluations WHERE company_code='{CompanyCode}' AND invoice_doc_id={doc.DocId};"));
+        var matchRepository = new PurchaseMatchPolicyRepository("SQLite", db.ConnectionString);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            matchRepository.RecordOverrideAsync(
+                CompanyCode, doc.DocId, evaluationId, Actor, "Self release attempt"));
+        await matchRepository.RecordOverrideAsync(
+            CompanyCode, doc.DocId, evaluationId, "auditor-02", "Receipt verified by auditor");
+        await reconciliation.AllocateAsync(CompanyCode, "S", paymentLedgerId,
+            "PURCHASE", doc.DocId, 100m, Actor);
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM payment_allocations WHERE doc_table='PURCHASE' AND doc_id={doc.DocId};"));
+    }
+
+    [Fact]
+    public async Task ManualServicePurchaseInvoice_PostsPassWithoutReceipt()
+    {
+        using var db = await SeededAsync();
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"""
+                INSERT INTO materials
+                    (material_id, company_id, code, name, is_stocked, is_service, item_type, avg_cost, is_deleted)
+                VALUES (43, '{CompanyCode}', 'SVC-43', 'Service', 0, 1, 'service', 0, 0);
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        var supplier = await SavePartyAsync(db, "S", "SUP-MANUAL-SERVICE", 0m);
+        var doc = BuildDoc(InvDocKind.PurchaseInvoice, supplier.LedgerId, supplier.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        doc.Lines[0].MaterialId = 43;
+        doc.Lines[0].MaterialCode = "SVC-43";
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        Assert.Equal("Pass", ScalarText(db,
+            $"SELECT decision FROM purchase_match_evaluations WHERE company_code='{CompanyCode}' AND invoice_doc_id={doc.DocId};"));
+        Assert.Contains("MANUAL_SERVICE_NO_RECEIPT", ScalarText(db,
+            $"SELECT reason_codes_json FROM purchase_match_evaluations WHERE company_code='{CompanyCode}' AND invoice_doc_id={doc.DocId};"));
+    }
+
+    [Fact]
+    public async Task ManualStockPurchaseInvoice_PaidAtPosting_IsRefusedBeforePosting()
+    {
+        using var db = await SeededAsync();
+        var supplier = await SavePartyAsync(db, "S", "SUP-MANUAL-PAID", 0m);
+        var doc = BuildDoc(InvDocKind.PurchaseInvoice, supplier.LedgerId, supplier.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 100m,
+            method: InvPaymentMethod.Cash);
+        InvRepo.SaveDraft(doc);
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            InvRepo.Post(doc.DocId, doc.Kind, Actor));
+        Assert.Contains("payment-blocked", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(InvDocStatus.Draft, InvRepo.Load(doc.DocId, doc.Kind)!.Status);
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM purchase_match_evaluations WHERE invoice_doc_id={doc.DocId};"));
+    }
+
+    [Fact]
     public async Task PurchaseInvoiceReturn_AuditsReleasedSupplierPaymentAllocation()
     {
         using var db = await SeededAsync();

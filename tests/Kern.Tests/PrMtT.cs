@@ -152,6 +152,24 @@ public sealed class PurchaseMatchPolicyEvaluatorTests
         PolicyVersion: 4);
 
     [Fact]
+    public void OwnerDefault_WarnsAboveOnePercent_BlocksAboveFivePercent()
+    {
+        var policy = PurchaseMatchPolicy.Default();
+        Assert.True(policy.IsEnabled);
+        Assert.True(policy.RequireReceiptMatch);
+        Assert.Equal("Pass", PurchaseMatchPolicyEvaluator.Evaluate(policy,
+            new PurchaseMatchVariance(1m, 1m, 100000m, true)).Decision);
+        Assert.Equal("Warning", PurchaseMatchPolicyEvaluator.Evaluate(policy,
+            new PurchaseMatchVariance(1.01m, 0m, 0m, true)).Decision);
+        Assert.Equal("Warning", PurchaseMatchPolicyEvaluator.Evaluate(policy,
+            new PurchaseMatchVariance(5m, 5m, 0m, true)).Decision);
+        Assert.Equal("Blocked", PurchaseMatchPolicyEvaluator.Evaluate(policy,
+            new PurchaseMatchVariance(5.01m, 0m, 0m, true)).Decision);
+        Assert.Equal("Blocked", PurchaseMatchPolicyEvaluator.Evaluate(policy,
+            new PurchaseMatchVariance(0m, 5.01m, 0m, true)).Decision);
+    }
+
+    [Fact]
     public void DisabledPolicy_ReturnsNotConfigured_WithoutInventingPass()
     {
         var result = PurchaseMatchPolicyEvaluator.Evaluate(

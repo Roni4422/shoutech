@@ -824,3 +824,32 @@ CREATE INDEX IF NOT EXISTS ix_prt_unwinds_invoice
 -- target_doc_id.
 DROP INDEX IF EXISTS ux_purchase_requisition_single_po_link;
 DROP INDEX IF EXISTS ux_purchase_requisition_single_rfq_link;
+-- @shoutech-migration 160_purchase_match_default.sql 53C0BDE5922EE39D17A7BF0D8776B6EC83CCBE80A3762BAE5947053A82F86735 60356963BAD93E55489BAFB8693FBB3AF4D5B12B43A67F5FA0A28AF95E141194 60356963BAD93E55489BAFB8693FBB3AF4D5B12B43A67F5FA0A28AF95E141194 60356963BAD93E55489BAFB8693FBB3AF4D5B12B43A67F5FA0A28AF95E141194
+-- 160 - Mandatory purchase three-way-match default (owner decision
+-- 2026-12-10): receipt match required; price/tax variance warns above
+-- 1% and blocks payment above 5%; base-amount 0/0 means percentages
+-- govern. Companies with no policy, or an explicitly disabled policy,
+-- receive the default. An already-enabled custom policy is preserved.
+INSERT INTO purchase_match_policies
+    (company_code, is_enabled, require_receipt_match,
+     price_warning_percent, price_block_percent,
+     tax_warning_percent, tax_block_percent,
+     base_variance_warning_amount, base_variance_block_amount,
+     receipt_over_tolerance_pct, policy_version, created_by, updated_by)
+SELECT company_code, 1, 1, 1, 5, 1, 5, 0, 0, 0, 1,
+       'system-default', 'system-default'
+FROM companies
+WHERE is_deleted = 0
+ON CONFLICT(company_code) DO UPDATE SET
+    is_enabled = 1,
+    require_receipt_match = 1,
+    price_warning_percent = 1,
+    price_block_percent = 5,
+    tax_warning_percent = 1,
+    tax_block_percent = 5,
+    base_variance_warning_amount = 0,
+    base_variance_block_amount = 0,
+    policy_version = purchase_match_policies.policy_version + 1,
+    updated_by = 'system-default',
+    updated_at = CURRENT_TIMESTAMP
+WHERE purchase_match_policies.is_enabled = 0;

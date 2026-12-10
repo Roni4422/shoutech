@@ -49,7 +49,7 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
         Add(command, "@company", companyCode.Trim());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            return null;
+            return PurchaseMatchPolicy.Default();
 
         var policy = new PurchaseMatchPolicy(
             Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture),
@@ -196,6 +196,12 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
             throw new DBConcurrencyException(
                 "The purchase match policy was changed by another user or the expected policy version is invalid.");
 
+        await WriteAuditAsync(connection, transaction, companyCode.Trim(), actor.Trim(),
+            "PURCHASE_MATCH_POLICY_UPDATED",
+            $"Enabled={policy.IsEnabled}; RequireReceipt={policy.RequireReceiptMatch}; " +
+            $"PriceWarn={policy.PriceWarningPercent}; PriceBlock={policy.PriceBlockPercent}; " +
+            $"TaxWarn={policy.TaxWarningPercent}; TaxBlock={policy.TaxBlockPercent}.",
+            cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -228,7 +234,11 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
             Add(policyCommand, "@company", companyCode.Trim());
             await using var reader = await policyCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                throw new InvalidOperationException("No purchase match policy is configured for this company.");
+            {
+                policy = PurchaseMatchPolicy.Default();
+            }
+            else
+            {
             policy = new PurchaseMatchPolicy(
                 Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture),
                 Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture),
@@ -240,6 +250,7 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
                 Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture),
                 Convert.ToInt32(reader.GetValue(8), CultureInfo.InvariantCulture),
                 ReceiptOverTolerancePct: Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture));
+            }
         }
         policy.Validate();
         if (!policy.IsEnabled)
@@ -297,6 +308,9 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
         var priceVariance = priceValue.GetDecimal();
         var taxVariance = taxValue.GetDecimal();
         var baseVariance = baseValue.GetDecimal();
+        var manualClassification = root.TryGetProperty("manualClassification", out var classificationValue)
+            ? classificationValue.GetString()
+            : null;
         var hasReceiptMatch = root.TryGetProperty("matchDetails", out var matchDetails) &&
                               matchDetails.ValueKind == System.Text.Json.JsonValueKind.Array &&
                               matchDetails.GetArrayLength() > 0;
@@ -315,9 +329,16 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
                 await matchCount.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
                 CultureInfo.InvariantCulture) > 0;
         }
-        var evaluation = PurchaseMatchPolicyEvaluator.Evaluate(
-            policy,
-            new PurchaseMatchVariance(priceVariance, taxVariance, baseVariance, hasReceiptMatch));
+        // A manual service invoice has no receipt by design and stays
+        // payable; a manual stock/unknown invoice stays payment-blocked
+        // until a different auditor releases it. Re-evaluation must not
+        // flip either classification merely because matchDetails is empty.
+        var evaluation = string.Equals(manualClassification, "Service", StringComparison.Ordinal)
+            ? PurchaseMatchPolicyEvaluator.Evaluate(policy,
+                new PurchaseMatchVariance(0m, 0m, 0m, HasReceiptMatch: true))
+            : PurchaseMatchPolicyEvaluator.Evaluate(
+                policy,
+                new PurchaseMatchVariance(priceVariance, taxVariance, baseVariance, hasReceiptMatch));
 
         var evaluationId = Guid.NewGuid();
         var evaluationVersion = previousEvaluationVersion + 1;
@@ -366,6 +387,10 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        await WriteAuditAsync(connection, transaction, companyCode.Trim(), actor.Trim(),
+            "PURCHASE_MATCH_REEVALUATED",
+            $"Invoice={invoiceDocId}; Evaluation={evaluationId:D}; Decision={evaluation.Decision}; PolicyVersion={policy.PolicyVersion}.",
+            cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new PurchaseMatchEvaluationSnapshot(
             evaluationId, invoiceDocId, evaluationVersion, policy.PolicyVersion,
@@ -556,8 +581,32 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        await WriteAuditAsync(connection, transaction, companyCode.Trim(), actor.Trim(),
+            "PURCHASE_MATCH_BLOCK_RELEASED",
+            $"Invoice={invoiceDocId}; Evaluation={evaluationId:D}; Override={overrideId:D}; Reason={reason.Trim()}.",
+            cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return overrideId;
+    }
+
+    // Sensitive match-control changes and their durable audit row commit
+    // or roll back together; the file log remains a secondary record.
+    private async Task WriteAuditAsync(
+        DbConnection connection, DbTransaction transaction, string companyCode,
+        string actor, string eventType, string details, CancellationToken cancellationToken)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "security_audit_log"))
+            return;
+        await using var command = CreateCommand(connection, transaction, """
+            INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
+            VALUES ((SELECT company_id FROM companies WHERE company_code = @company),
+                    NULL, @actor, @event, @details)
+            """);
+        Add(command, "@company", companyCode);
+        Add(command, "@actor", actor);
+        Add(command, "@event", eventType);
+        Add(command, "@details", details);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private DbConnection CreateConnection() => _provider == "SQLite"
