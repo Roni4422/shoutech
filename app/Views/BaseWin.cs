@@ -897,16 +897,11 @@ public abstract class BaseWin : Window
         {
             var button = new Button
             {
-                Content = glyph,
                 Tag = key,
-                Width = 23,
-                MinWidth = 23,
-                Padding = new Thickness(0),
-                Margin = new Thickness(0),
                 ToolTip = T(key),
                 Focusable = true
             };
-            button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            button.SetResourceReference(StyleProperty, "RecordNavButtonStyle");
             System.Windows.Automation.AutomationProperties.SetName(button, T(key));
             button.Click += (_, _) => onNavigate(delta);
             return button;
@@ -980,24 +975,9 @@ public abstract class BaseWin : Window
 
         foreach (UIElement child in panel.Children)
         {
-            if (child is Button button)
-            {
-                button.Content = (button.Tag as string) switch
-                {
-                    "Common.First" => rtl ? "▶|" : "|◀",
-                    "RecordNavigation.PreviousTen" => rtl ? "≫" : "≪",
-                    "RecordNavigation.PreviousOne" => rtl ? "▶" : "◀",
-                    "RecordNavigation.NextOne" => rtl ? "◀" : "▶",
-                    "RecordNavigation.NextTen" => rtl ? "≪" : "≫",
-                    "Common.Last" => rtl ? "|◀" : "▶|",
-                    _ => button.Content
-                };
-            }
-            else if (child is TextBlock label &&
-                     string.Equals(label.Tag as string, "RecordNavigation.Number", StringComparison.Ordinal))
-            {
+            if (child is TextBlock label &&
+                string.Equals(label.Tag as string, "RecordNavigation.Number", StringComparison.Ordinal))
                 label.Margin = new Thickness(0);
-            }
         }
     }
 
