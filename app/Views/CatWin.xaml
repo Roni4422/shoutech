@@ -141,7 +141,8 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Card number badge -->
-                <StackPanel Orientation="Horizontal"
+                <StackPanel Grid.Column="0" Grid.ColumnSpan="3"
+                            Orientation="Horizontal"
                             VerticalAlignment="Center"
                             Tag="RecordNavigationBar">
                     <StackPanel.Style>
