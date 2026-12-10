@@ -69,7 +69,7 @@ ALLOW = {
     ("MWin.xaml.cs", "Canvas.SetLeft"): "draggable recycle-bin position",
     ("MWin.xaml.cs", "Canvas.GetLeft"): "draggable recycle-bin bounds check",
     ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
-    ("DashVw.xaml", 'HorizontalAlignment="Left"'): "flip clock and daily text pinned to physical left (owner correction 2026-12-08)",
+    ("DashVw.xaml", 'HorizontalAlignment="Left"'): "flip clock initial side; ApplyClockSide mirrors opposite language direction (owner correction 2026-12-10)",
     # Toggle knob: an RTL DataTrigger in the same template mirrors
     # alignment, margin and travel direction.
     ("WhsWin.xaml", 'HorizontalAlignment="Left"'): "knob mirrored by RTL trigger",
@@ -586,7 +586,11 @@ def classify_pin(path, lines, i, line):
     if name == "DashVw.xaml" and 'FlowDirection="LeftToRight"' in line:
         return "digital clock digits keep chronological order"
     if name == "DashVw.xaml" and 'HorizontalAlignment="Left"' in line:
-        return "flip clock pinned to physical left (owner correction 2026-12-08)"
+        return "flip clock opposite language direction (owner correction 2026-12-10)"
+    if name == "DashVw.xaml.cs" and "HorizontalAlignment.Left" in line:
+        return "flip clock opposite language direction (owner correction 2026-12-10)"
+    if name == "DashVw.xaml.cs" and "FlowDirection.LeftToRight" in line:
+        return "digital clock digits keep chronological order"
     if name in ("MWin.xaml", "MWin.xaml.cs"):
         return "caption cluster / recycle-bin coordinate canvas"
     if "PART_" in window or "SortArrow" in window or "Knob" in window \

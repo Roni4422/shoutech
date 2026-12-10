@@ -35,8 +35,8 @@ namespace ShouTech.App.Views
         private List<QuickAccessEntry>? _quickAccessEntries;
         private List<Button>? _quickAccessPinned;
 
-        private const string RecycleBinLeftPrefKey = "FloatingLeftV2";
-        private const string RecycleBinTopPrefKey = "FloatingTopV2";
+        private const string RecycleBinLeftPrefKey = "FloatingLeftV3";
+        private const string RecycleBinTopPrefKey = "FloatingTopV3";
         private Point _recycleBinDragOrigin;
         private Point _recycleBinPositionOrigin;
         private bool _recycleBinDragging;
@@ -47,6 +47,10 @@ namespace ShouTech.App.Views
         // returns the bin to exactly where the user left it.
         private double? _recycleBinPreferredLeft;
         private double? _recycleBinPreferredTop;
+        // True only after the user drags the bin (or a V3 saved
+        // position is restored). A default-placed bin re-mirrors
+        // to the opposite-language side on language change.
+        private bool _recycleBinUserMoved;
 
         public MWin()
         {
@@ -720,6 +724,12 @@ namespace ShouTech.App.Views
             }
 
             ApplyUiDirection();
+            if (!_recycleBinUserMoved)
+            {
+                _recycleBinPreferredLeft = null;
+                _recycleBinPreferredTop = null;
+            }
+            ApplyRecycleBinPosition();
             RefreshLocalizedText();
             RefreshBackupAlert();
 
@@ -848,6 +858,7 @@ namespace ShouTech.App.Views
             {
                 _recycleBinPreferredLeft = left;
                 _recycleBinPreferredTop = top;
+                _recycleBinUserMoved = true;
             }
 
             ApplyRecycleBinPosition();
@@ -878,10 +889,11 @@ namespace ShouTech.App.Views
             var (buttonWidth, buttonHeight) = RecycleBinButtonSize();
             // Default: fully visible just above the status bar with
             // a small gap (the layer ends where the status bar
-            // begins), on the language-start side.
+            // begins), opposite the language direction like the
+            // clock: physical left in Arabic, right in LTR.
             _recycleBinPreferredLeft = IsArabicUi()
-                ? Math.Max(0, width - buttonWidth - 24)
-                : 24;
+                ? 24
+                : Math.Max(0, width - buttonWidth - 24);
             _recycleBinPreferredTop = Math.Max(0, height - buttonHeight - 8);
         }
 

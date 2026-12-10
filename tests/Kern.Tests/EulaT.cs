@@ -292,6 +292,6 @@ public sealed class EulaTests
         Assert.Contains("RecycleBinCornerButton.Height = 76", code, StringComparison.Ordinal);
         Assert.Contains("Math.Clamp(oldTop, 0, Math.Max(0, height - buttonHeight))", code, StringComparison.Ordinal);
         Assert.Contains("height - buttonHeight - 8", code, StringComparison.Ordinal);
-        Assert.Contains("FloatingTopV2", code, StringComparison.Ordinal);
+        Assert.Contains("FloatingTopV3", code, StringComparison.Ordinal);
     }
 }

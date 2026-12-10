@@ -3,8 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Company setup wizard"
-        Width="660"
-        Height="620"
+        Width="680"
+        Height="520"
+        MinWidth="600"
+        MinHeight="360"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         Style="{StaticResource VisuWindowStyle}"
@@ -55,16 +57,29 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="{StaticResource MarginFormLabel}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="TextTrimming" Value="None"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="FontWeight" Value="Normal"/>
+        </Style>
+
+        <Style x:Key="WizardCheckStyle" TargetType="CheckBox" BasedOn="{StaticResource Win11CheckBoxStyle}">
+            <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" TextTrimming="None"/>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style x:Key="WizardSectionTitleStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource FontSize14}"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
-            <Setter Property="TextWrapping" Value="NoWrap"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="TextTrimming" Value="None"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
             <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
@@ -103,22 +118,22 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/><ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.ColumnSpan="4" x:Name="lblPage2Section" Text="Company master data" Style="{StaticResource WizardSectionTitleStyle}"/>
+                        <TextBlock Grid.Row="0" Grid.ColumnSpan="4" x:Name="lblPage2Section" Text="Company data" Style="{StaticResource WizardSectionTitleStyle}"/>
                         
-                        <TextBlock Grid.Row="1" Grid.Column="0" x:Name="lblCompanyNameAr" Text="Company name (local) *" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" x:Name="lblCompanyNameAr" Text="Company name *" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtCompanyName" Grid.Row="1" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
                         
-                        <TextBlock Grid.Row="1" Grid.Column="2" x:Name="lblCompanyNameEn" Text="Company name (English)" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" x:Name="lblCompanyNameEn" Text="English name" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtCompanyNameEn" Grid.Row="1" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
 
                         <TextBlock Grid.Row="2" Grid.Column="0" x:Name="lblTaxNumber" Text="Tax number" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtTaxNumber" Grid.Row="2" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
 
-                        <TextBlock Grid.Row="2" Grid.Column="2" x:Name="lblLicense" Text="Commercial / industrial license" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" x:Name="lblLicense" Text="Commercial license" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtLicense" Grid.Row="2" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
 
                         <TextBlock Grid.Row="3" Grid.Column="0" x:Name="lblEmail" Text="Email" Style="{StaticResource WizardLabelStyle}"/>
@@ -133,10 +148,10 @@
                         <TextBlock Grid.Row="4" Grid.Column="2" x:Name="lblAuto9" Text="Mobile" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtMobile" Grid.Row="4" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
 
-                        <TextBlock Grid.Row="5" Grid.Column="0" x:Name="lblAuto10" Text="Address line 1 *" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" x:Name="lblAuto10" Text="Address 1 *" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtAddressLine1" Grid.Row="5" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
 
-                        <TextBlock Grid.Row="5" Grid.Column="2" x:Name="lblAuto11" Text="Address line 2" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="5" Grid.Column="2" x:Name="lblAuto11" Text="Address 2" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtAddressLine2" Grid.Row="5" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
 
                         <TextBlock Grid.Row="6" Grid.Column="0" x:Name="lblCity" Text="City" Style="{StaticResource WizardLabelStyle}"/>
@@ -152,7 +167,7 @@
                         <TextBlock Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblAuto14" Text="Notes" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtNotes" Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
 
-                        <CheckBox x:Name="chkEnableTaxSystem"
+                        <CheckBox Style="{StaticResource WizardCheckStyle}" x:Name="chkEnableTaxSystem"
                                   Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="3"
                                   Content="Enable the selected country's tax system for this company"
                                   IsChecked="False"
@@ -183,11 +198,11 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/><ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.ColumnSpan="4" x:Name="lblAuto19" Text="Currency · calendar · language · warehouse" Style="{StaticResource WizardSectionTitleStyle}"/>
+                        <TextBlock Grid.Row="0" Grid.ColumnSpan="4" x:Name="lblAuto19" Text="Currency &amp; language" Style="{StaticResource WizardSectionTitleStyle}"/>
                         
                         <TextBlock Grid.Row="1" Grid.Column="0" x:Name="lblAuto20" Text="Default currency *" Style="{StaticResource WizardLabelStyle}"/>
                         <ComboBox x:Name="cmbCurrency" Grid.Row="1" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardComboStyle}" DisplayMemberPath="Display"/>
@@ -213,7 +228,7 @@
                             <ComboBoxItem Content="2-3-3"/>
                         </ComboBox>
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblAuto24" Text="Primary UI language" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblAuto24" Text="User language" Style="{StaticResource WizardLabelStyle}"/>
                         <ComboBox x:Name="cmbLanguageCode" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardComboStyle}">
                             <ComboBoxItem Content="Arabic (ar)" Tag="ar"/>
                             <ComboBoxItem Content="English (en-US)" Tag="en-US"/>
@@ -224,11 +239,11 @@
                             <ComboBoxItem Content="Türkçe (tr)" Tag="tr"/>
                         </ComboBox>
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblCoaTemplate" Text="Chart of accounts (template)" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblCoaTemplate" Text="Accounts chart" Style="{StaticResource WizardLabelStyle}"/>
                         <ComboBox x:Name="cmbCoaTemplate" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardComboStyle}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
 
-                        <TextBlock Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblDefaultWarehouse" Text="Default warehouse name" Style="{StaticResource WizardLabelStyle}"/>
-                        <TextBox x:Name="txtDefaultWarehouse" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Text="Main Warehouse" ToolTip="Created automatically with the company"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblDefaultWarehouse" Text="Warehouse name" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBox x:Name="txtDefaultWarehouse" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" IsReadOnly="False" MaxLength="120" ToolTip="Created automatically with the company"/>
                         
                         <TextBlock Grid.Row="6" Grid.ColumnSpan="4" x:Name="lblAuto15" Text="Fiscal year" Style="{StaticResource WizardSectionTitleStyle}" Margin="0,12,0,6"/>
                         <TextBlock Grid.Row="7" Grid.ColumnSpan="4" TextWrapping="Wrap" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" x:Name="lblAuto16" Text="Fiscal year start and end. Prefer not to change them after posting begins."/>
@@ -263,7 +278,7 @@
                         <TextBlock Grid.Row="13" Grid.Column="2" x:Name="lblPgUsername" Text="User name *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
                         <TextBox x:Name="txtPgUsername" Grid.Row="13" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Text="postgres" Visibility="Collapsed"/>
 
-                        <TextBlock Grid.Row="14" Grid.Column="0" x:Name="lblPgPassword" Text="PostgreSQL password *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
+                        <TextBlock Grid.Row="14" Grid.Column="0" x:Name="lblPgPassword" Text="Password *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
                         <Grid Grid.Row="14" Grid.Column="1" Margin="{StaticResource MarginFormField}" Visibility="Collapsed" x:Name="gridPgPassword">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -289,11 +304,11 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/><ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.ColumnSpan="4" x:Name="lblAuto25" Text="Primary system administrator" Style="{StaticResource WizardSectionTitleStyle}"/>
+                        <TextBlock Grid.Row="0" Grid.ColumnSpan="4" x:Name="lblAuto25" Text="System administrator" Style="{StaticResource WizardSectionTitleStyle}"/>
                         <TextBlock Grid.Row="1" Grid.ColumnSpan="4" TextWrapping="Wrap" FontSize="{DynamicResource FontSize12}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" x:Name="lblAuto26" Text="Create the first administrator account for the company."/>
                         
                         <TextBlock Grid.Row="2" Grid.Column="0" x:Name="lblAuto27" Text="Username *" Style="{StaticResource WizardLabelStyle}"/>
@@ -320,11 +335,11 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/><ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.ColumnSpan="4" x:Name="lblAuto31" Text="Storage and backup" Style="{StaticResource WizardSectionTitleStyle}"/>
+                        <TextBlock Grid.Row="0" Grid.ColumnSpan="4" x:Name="lblAuto31" Text="Storage backup" Style="{StaticResource WizardSectionTitleStyle}"/>
                         
                         <TextBlock Grid.Row="1" Grid.Column="0" x:Name="lblAuto32" Text="Database path" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtDbPath" Grid.Row="1" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" IsReadOnly="True"/>
@@ -338,7 +353,7 @@
                         <TextBlock Grid.Row="2" Grid.Column="2" x:Name="lblAuto35" Text="Additional backup" Style="{StaticResource WizardLabelStyle}"/>
                         <TextBox x:Name="txtAltBkpPath" Grid.Row="2" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}"/>
                         
-                        <CheckBox x:Name="chkAutoBackup" Grid.Row="3" Grid.Column="1" Content="Enable automatic backup" Margin="0,2,0,2" FontSize="{DynamicResource FontSize12}" IsChecked="True"/>
+                        <CheckBox Style="{StaticResource WizardCheckStyle}" x:Name="chkAutoBackup" Grid.Row="3" Grid.Column="1" Content="Automatic backup" Margin="0,2,0,2" FontSize="{DynamicResource FontSize12}" IsChecked="True"/>
                         
                         <TextBlock Grid.Row="4" Grid.Column="0" x:Name="lblAuto36" Text="Schedule" Style="{StaticResource WizardLabelStyle}"/>
                         <ComboBox x:Name="cmbBackupSchedule" Grid.Row="4" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardComboStyle}">
