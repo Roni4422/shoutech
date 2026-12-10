@@ -101,7 +101,12 @@ public sealed class CfgNotTests
             .GetProperty("Activation").GetProperty("ActivationServer").GetString());
         Assert.False(root.TryGetProperty("AI", out _));
 
+        Assert.Equal("Production", app.GetProperty("Environment").GetString());
+        Assert.Equal("Production", app.GetProperty("EnvironmentType").GetString());
+
         var defaults = new ApplicationSettings();
+        Assert.Equal("Production", defaults.Environment);
+        Assert.Equal("Production", defaults.EnvironmentType);
         Assert.Equal("", defaults.Website);
         Assert.Equal("", defaults.SupportEmail);
         Assert.False(new OnlineServicesSettings().Enabled);

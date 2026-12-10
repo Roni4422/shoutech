@@ -1,14 +1,14 @@
 # ShouTech ERP — Enterprise Security Controls (Phase 4)
 
 This document describes the security controls implemented in Phase 4
-(branch `feat/enterprise-security-phase4`), how an operator configures them
+(now on `reduce-latest-2026-12-04`, synchronized to `reduce`), how an operator configures them
 for production, and the honest remaining backlog. It complements
 `docs/usr.md` and `docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md`.
 
 ## 1. Authentication hardening
 
 ### Password storage (verified, unchanged)
-- `PwdHash` (app/Services/Auth.cs): PBKDF2-HMAC-SHA512, 64-byte random
+- `PwdHash` (app/SvcApp/Auth.cs): PBKDF2-HMAC-SHA512, 64-byte random
   salt, **600,000 iterations** (above current OWASP guidance for both
   PBKDF2-HMAC-SHA256 at 600k and PBKDF2-HMAC-SHA512 at 210k).
 - Hashes are stored versioned (`v1$PBKDF2-SHA512$<iterations>$<hash>`); Verify
