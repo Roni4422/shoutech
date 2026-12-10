@@ -782,7 +782,7 @@ public static class DataGridTableBehavior
             return;
 
         var item = grid.Items[pos.Row];
-        var typed = e.Text;
+        var typed = LangDirSv.WesternDigits(e.Text);
         e.Handled = true;
         grid.Dispatcher.BeginInvoke(new Action(() =>
         {

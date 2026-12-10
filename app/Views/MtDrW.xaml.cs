@@ -39,10 +39,11 @@ public string? Category { get; init; }
 
 public string? GroupCode { get; init; }
 
-// GroupCode is the operational parent for the material directory.
-// Category remains a compatibility fallback for older records.
+// Owner rule 2026-12-10: a material added to a category on its
+// material card appears under that category. Category therefore
+// wins; GroupCode is only a fallback for older records.
 public string? DirectoryParentCode =>
-    !string.IsNullOrWhiteSpace(GroupCode) ? GroupCode.Trim() : Category?.Trim();
+    !string.IsNullOrWhiteSpace(Category) ? Category.Trim() : GroupCode?.Trim();
 
 public string Status { get; init; } = "Active";
 
@@ -64,6 +65,8 @@ public string Barcode { get; init; } = "";
 
 public decimal QtyOnHand { get; init; }
 
+public string DisplayCode => LangDirSv.WesternDigits(Code);
+
 public string DisplayName
 {
     get
@@ -74,8 +77,8 @@ public string DisplayName
         // back to it without inventing a translation.
         var lang = App.CurrentLanguageCode ?? "en";
         if (lang.StartsWith("ar", StringComparison.OrdinalIgnoreCase))
-            return string.IsNullOrWhiteSpace(Name) ? NameEn : Name;
-        return string.IsNullOrWhiteSpace(NameEn) ? Name : NameEn;
+            return LangDirSv.WesternDigits(string.IsNullOrWhiteSpace(Name) ? NameEn : Name);
+        return LangDirSv.WesternDigits(string.IsNullOrWhiteSpace(NameEn) ? Name : NameEn);
     }
 }
 
@@ -435,7 +438,7 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
     try
     {
         foreach (var m in MatRepo.LoadAll()
-                     .OrderBy(x => x.Code, StringComparer.Ordinal))
+                     .OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id))
         {
             _all.Add(new MatDirListItem
             {
@@ -460,7 +463,9 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
 
         _groupRecords = MatRepo.LoadGroups()
             .Where(x => !x.IsDeleted)
-            .OrderBy(x => x.Code, StringComparer.Ordinal)
+            .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
+            .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(x => x.CardNo)
             .ToList();
 
         foreach (var g in _groupRecords)
@@ -544,7 +549,7 @@ private void ApplyFilter(bool loadSelection = true)
 
         // Group nodes keyed by code (parent linkage is by code).
         var groupNodes = new Dictionary<string, MatDirNode>(StringComparer.OrdinalIgnoreCase);
-        foreach (var g in _groupRecords.OrderBy(x => x.Code, StringComparer.Ordinal))
+        foreach (var g in _groupRecords.OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.CardNo))
         {
             if (groupItemsById.TryGetValue(g.Id, out var item))
                 groupNodes[g.Code] = new MatDirNode(item);
@@ -570,9 +575,10 @@ private void ApplyFilter(bool loadSelection = true)
         // Category is the directory parent selected on the material card;
         // GroupCode remains a fallback for older records.
         var categorizedMaterialIds = new HashSet<long>();
-        foreach (var material in materialsById.Values.OrderBy(x => x.Code, StringComparer.Ordinal))
+        foreach (var material in materialsById.Values.OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id))
         {
-            var parentCode = ResolveCategoryCode(material.DirectoryParentCode);
+            var parentCode = ResolveCategoryCode(material.Category)
+                ?? ResolveCategoryCode(material.GroupCode);
             if (string.IsNullOrWhiteSpace(parentCode)
                 || !groupNodes.TryGetValue(parentCode, out var parent))
                 continue;
@@ -583,14 +589,14 @@ private void ApplyFilter(bool loadSelection = true)
         }
 
         var topLevel = new List<MatDirNode>();
-        foreach (var g in _groupRecords.OrderBy(x => x.Code, StringComparer.Ordinal))
+        foreach (var g in _groupRecords.OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.CardNo))
         {
             if (!nested.Contains(g.Code) && groupNodes.TryGetValue(g.Code, out var node))
                 topLevel.Add(node);
         }
         foreach (var m in materialsById.Values
                      .Where(x => !categorizedMaterialIds.Contains(x.Id))
-                     .OrderBy(x => x.Code, StringComparer.Ordinal))
+                     .OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id))
         {
             topLevel.Add(new MatDirNode(m));
         }

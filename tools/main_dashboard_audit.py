@@ -264,5 +264,31 @@ check("company wizard display members, concise labels, compact fit",
 check("dashboard code contains no Arabic source text",
       not re.search(r"[\u0600-\u06FF]", code))
 
+mwin_code = (ROOT / "app" / "Views" / "MWin.xaml.cs").read_text(encoding="utf-8")
+check("opened ribbon menu does not cover clock, daily information unmoved",
+      "Ribbon.IsDropDownOpenProperty" in mwin_code
+      and "OnRibbonDropDownChanged" in mwin_code
+      and "SetRibbonDropDownOffset" in code
+      and "ClockPanel.RenderTransform" in code
+      and "FactsPanel.RenderTransform" not in code)
+localization = (ROOT / "app" / "SvcApp" / "Localization.cs").read_text(encoding="utf-8")
+ar_catalog = (ROOT / "app" / "Resources" / "Lang" / "Ar.json").read_text(encoding="utf-8")
+check("all numbers use Western digits 1234567890",
+      "NativeDigits" in localization
+      and "DigitShapes.None" in localization
+      and "WesternDigits" in localization
+      and not re.search(r"[\u0660-\u0669\u06f0-\u06f9]", ar_catalog)
+      and '"hhmm", System.Globalization.CultureInfo.InvariantCulture' in code)
+catwin = (ROOT / "app" / "Views" / "CatWin.xaml.cs").read_text(encoding="utf-8")
+matdir = (ROOT / "app" / "Views" / "MtDrW.xaml.cs").read_text(encoding="utf-8")
+check("category tree folders, materials under category, ascending",
+      "\\U0001F4C2" in catwin
+      and "\\U0001F4C1" in catwin
+      and "LoadCategoryMaterials" in catwin
+      and "CreateMaterialNode" in catwin
+      and "TreeHierarchy.CodeComparer" in catwin
+      and "TreeHierarchy.CodeComparer" in matdir
+      and "ResolveCategoryCode(material.Category)" in matdir)
+
 print(f"\nDashboard audit: {len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

@@ -388,6 +388,11 @@ namespace ShouTech.App
                     TextCompositionManager.PreviewTextInputEvent,
                     new TextCompositionEventHandler(GlobalWesternDigitTextInput),
                     handledEventsToo: true);
+                EventManager.RegisterClassHandler(
+                    typeof(TextBox),
+                    DataObject.PastingEvent,
+                    new DataObjectPastingEventHandler(GlobalWesternDigitPasting),
+                    handledEventsToo: true);
             }
             catch (Exception exL312)
             {
@@ -749,7 +754,6 @@ namespace ShouTech.App
             try
             {
                 if (sender is not TextBox textBox ||
-                    Window.GetWindow(textBox) is MatCard ||
                     string.IsNullOrEmpty(e.Text))
                     return;
 
@@ -764,6 +768,31 @@ namespace ShouTech.App
             catch (Exception exL545)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL545, "App.xaml.GlobalWesternDigitTextInput");
+            }
+        }
+
+        private static void GlobalWesternDigitPasting(
+            object sender, DataObjectPastingEventArgs e)
+        {
+            try
+            {
+                if (sender is not TextBox textBox
+                    || !e.DataObject.GetDataPresent(DataFormats.UnicodeText))
+                    return;
+                var text = e.DataObject.GetData(DataFormats.UnicodeText) as string;
+                if (string.IsNullOrEmpty(text))
+                    return;
+                var western = ConvertToWesternDigits(text);
+                if (string.Equals(western, text, StringComparison.Ordinal))
+                    return;
+                e.CancelCommand();
+                var start = textBox.SelectionStart;
+                textBox.SelectedText = western;
+                textBox.CaretIndex = start + western.Length;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "App.xaml.GlobalWesternDigitPasting");
             }
         }
 

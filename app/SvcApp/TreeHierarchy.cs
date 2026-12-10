@@ -11,6 +11,54 @@ namespace ShouTech.App.Services;
 /// </summary>
 public static class TreeHierarchy
 {
+    /// <summary>
+    /// Ascending code order for category/material trees: numeric
+    /// runs compare by value (2 before 10), Arabic-Indic digits in
+    /// stored codes sort as their Western equivalents, and text
+    /// runs compare case-insensitively.
+    /// </summary>
+    public static IComparer<string?> CodeComparer { get; } =
+        Comparer<string?>.Create(CompareCodes);
+
+    public static int CompareCodes(string? left, string? right)
+    {
+        var a = LangDirSv.WesternDigits(left?.Trim());
+        var b = LangDirSv.WesternDigits(right?.Trim());
+        if (a.Length == 0 || b.Length == 0)
+            return a.Length.CompareTo(b.Length);
+
+        var i = 0;
+        var j = 0;
+        while (i < a.Length && j < b.Length)
+        {
+            if (char.IsDigit(a[i]) && char.IsDigit(b[j]))
+            {
+                var startA = i;
+                var startB = j;
+                while (i < a.Length && char.IsDigit(a[i])) i++;
+                while (j < b.Length && char.IsDigit(b[j])) j++;
+                var numberA = a[startA..i].TrimStart('0');
+                var numberB = b[startB..j].TrimStart('0');
+                var byLength = numberA.Length.CompareTo(numberB.Length);
+                if (byLength != 0) return byLength;
+                var byValue = string.CompareOrdinal(numberA, numberB);
+                if (byValue != 0) return byValue;
+                continue;
+            }
+
+            var byChar = char.ToUpperInvariant(a[i])
+                .CompareTo(char.ToUpperInvariant(b[j]));
+            if (byChar != 0) return byChar;
+            i++;
+            j++;
+        }
+
+        var byRemaining = (a.Length - i).CompareTo(b.Length - j);
+        return byRemaining != 0
+            ? byRemaining
+            : string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static HashSet<string> GetNestedCodes(
         IEnumerable<(string Code, string? ParentCode)> groups)
     {

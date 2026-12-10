@@ -234,7 +234,7 @@ namespace ShouTech.App.Reporting
                 bool b => b ? "1" : "0",
                 IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
                 _ => raw.ToString() ?? Blank
-            } is { Length: > 0 } text ? text : Blank;
+            } is { Length: > 0 } text ? LangDirSv.WesternDigits(text) : Blank;
         }
 
         public static string BucketLabel(DateTime date, PivotBucket bucket)
@@ -279,7 +279,7 @@ namespace ShouTech.App.Reporting
                 case string str when decimal.TryParse(str,
                     NumberStyles.Number, CultureInfo.InvariantCulture, out var p):
                     value = p; return true;
-                case string str when decimal.TryParse(str,
+                case string str when decimal.TryParse(LangDirSv.WesternDigits(str),
                     NumberStyles.Number, CultureInfo.CurrentCulture, out var p2):
                     value = p2; return true;
                 default: return false;

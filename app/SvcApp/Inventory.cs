@@ -618,7 +618,29 @@ internal static class MatRepo
 		public string? UpdatedAt { get; set; }
 		public string? GeneralSpecs { get; set; }
 		public string? ImagePath { get; set; }
+
+		/// <summary>UI label: code - name, Western digits always.
+		/// ToString returns the same label so no combo/tree/list can
+		/// ever surface the internal type name.</summary>
+		public string Display
+		{
+			get
+			{
+				var name = !string.IsNullOrWhiteSpace(Name) ? Name.Trim() : NameEn?.Trim() ?? "";
+				var label = string.IsNullOrWhiteSpace(Code)
+					? name
+					: string.IsNullOrWhiteSpace(name) ? Code.Trim() : $"{Code.Trim()} - {name}";
+				return LangDirSv.WesternDigits(label);
+			}
+		}
+
+		public override string ToString() => Display;
 	}
+
+    /// <summary>Lightweight material row for the category tree:
+    /// only what the tree shows and links by.</summary>
+    public sealed record CatMatRec(
+        long Id, string Code, string Name, string? Category, string? GroupCode);
 
     internal sealed class MatRec
     {
@@ -969,6 +991,40 @@ internal static class MatRepo
         using var reader = command.ExecuteReader();
         var result = new List<MatRec>();
         while (reader.Read()) result.Add(Map(reader));
+        return result;
+    }
+
+    /// <summary>
+    /// Materials for the category card tree, current company only.
+    /// Category (set on the material card) is the tree parent;
+    /// GroupCode is the fallback for older records. The caller
+    /// sorts categories and materials ascending.
+    /// </summary>
+    public static List<CatMatRec> LoadCategoryMaterials()
+    {
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return new();
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT material_id, code, name, category, group_code FROM materials " +
+            "WHERE company_id=$company AND CAST(is_deleted AS TEXT) IN ('0', 'false')";
+        Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        using var reader = command.ExecuteReader();
+        var result = new List<CatMatRec>();
+        while (reader.Read())
+        {
+            string? Text(int i) => reader.IsDBNull(i)
+                ? null
+                : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture);
+            result.Add(new CatMatRec(
+                Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Text(1) ?? string.Empty,
+                Text(2) ?? string.Empty,
+                Text(3),
+                Text(4)));
+        }
         return result;
     }
 
@@ -1903,14 +1959,18 @@ internal static class MatRepo
 				var codeText = Code.ToString(CultureInfo.InvariantCulture);
 
 				if (!string.IsNullOrWhiteSpace(Name))
-					return $"{codeText} - {Name.Trim()}";
+					return LangDirSv.WesternDigits($"{codeText} - {Name.Trim()}");
 
 				if (!string.IsNullOrWhiteSpace(NameEn))
-					return $"{codeText} - {NameEn.Trim()}";
+					return LangDirSv.WesternDigits($"{codeText} - {NameEn.Trim()}");
 
 				return codeText;
 			}
 		}
+
+		/// <summary>Never surface the internal type name in a field:
+		/// any combo/list without DisplayMemberPath shows Display.</summary>
+		public override string ToString() => Display;
 	}
 
 	internal static void EnsureWarehouseSchema(DbConnection conn)
@@ -2725,6 +2785,47 @@ internal static class MatRepo
 		}
 
 		return names.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
+	}
+
+	/// <summary>
+	/// Persists unit names typed on the material card into the units
+	/// master (units_of_measure) so a newly typed unit becomes a saved
+	/// unit that contextual search offers afterwards. Existing names
+	/// (case-insensitive) are left untouched.
+	/// </summary>
+	public static void EnsureUnitNames(IEnumerable<string?> names)
+	{
+		var wanted = names
+			.Where(n => !string.IsNullOrWhiteSpace(n))
+			.Select(n => n!.Trim())
+			.Distinct(StringComparer.OrdinalIgnoreCase)
+			.ToList();
+		if (wanted.Count == 0) return;
+		try
+		{
+			var cs = DatabaseRuntime.GetConnectionString();
+			if (string.IsNullOrWhiteSpace(cs)) return;
+			var company = AppState.CurrentCompanyCode ?? string.Empty;
+			using var conn = Open(cs);
+			foreach (var name in wanted)
+			{
+				using var check = conn.CreateCommand();
+				check.CommandText = "SELECT COUNT(*) FROM units_of_measure WHERE company_id = $company AND LOWER(uom_code) = LOWER($name);";
+				Add(check, "$company", company);
+				Add(check, "$name", name);
+				if (Convert.ToInt64(check.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > 0) continue;
+				using var insert = conn.CreateCommand();
+				insert.CommandText = "INSERT INTO units_of_measure (company_id, uom_code) VALUES ($company, $name);";
+				Add(insert, "$company", company);
+				Add(insert, "$name", name);
+				insert.ExecuteNonQuery();
+			}
+		}
+		catch (Exception ex)
+		{
+			AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex,
+				"MatRepo.EnsureUnitNames");
+		}
 	}
 
 	public static List<MatGroupRec> LoadGroups()

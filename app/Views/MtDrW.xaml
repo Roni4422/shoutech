@@ -147,7 +147,7 @@
                                                VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis"
                                                MaxWidth="420">
-                                        <Run Text="{Binding Item.Code, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Item.DisplayName, Mode=OneWay}"/>
+                                        <Run Text="{Binding Item.DisplayCode, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Item.DisplayName, Mode=OneWay}"/>
                                     </TextBlock>
                                     <TextBlock Text="{Binding Item.StatusLabel}"
                                                Opacity="0.65"

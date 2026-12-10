@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using ShouTech.App.Services;
 using System.Windows;
 using Xunit;
@@ -83,5 +85,35 @@ public sealed class LanguageDirectionTests
     public void ConfiguredDefaultIsUsedWhenThereIsNoExplicitFirstRunChoice()
     {
         Assert.Equal("ar", LangDirSv.ResolveStartupLanguageCode(false, null, "ar-KW"));
+    }
+
+    [Theory]
+    [InlineData("ar")]
+    [InlineData("ar-EG")]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("tr")]
+    public void CultureAlwaysFormatsWesternDigits(string language)
+    {
+        var culture = LangDirSv.CreateCulture(language);
+        Assert.Equal(
+            new[] { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" },
+            culture.NumberFormat.NativeDigits);
+        Assert.Equal(DigitShapes.None, culture.NumberFormat.DigitSubstitution);
+        Assert.Equal("1234567890", 1234567890.ToString(culture));
+        Assert.Equal(
+            "2026-12-10",
+            new DateTime(2026, 12, 10).ToString("yyyy-MM-dd", culture));
+        Assert.DoesNotContain(
+            1234567890.5m.ToString("N1", culture),
+            c => c is >= '\u0660' and <= '\u0669' or >= '\u06F0' and <= '\u06F9');
+    }
+
+    [Fact]
+    public void WesternDigitsConvertsStoredArabicIndicDigitsForDisplay()
+    {
+        Assert.Equal("1 - 1234567890", LangDirSv.WesternDigits("1 - \u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669\u0660"));
+        Assert.Equal("123", LangDirSv.WesternDigits("\u06F1\u06F2\u06F3"));
+        Assert.Equal("", LangDirSv.WesternDigits(null));
     }
 }
