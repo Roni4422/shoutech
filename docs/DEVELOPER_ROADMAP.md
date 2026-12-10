@@ -154,7 +154,7 @@ Use **Not started**, **In progress**, **Blocked**, **Implemented — unverified*
 
 ## 6. Required developer workflow
 
-1. Start from the approved stabilization/development branch; do not commit directly to `main`.
+1. Develop only on `reduce-latest-2026-12-04`; synchronize to `reduce` after gates pass. Do not touch `reduce-v2`.
 2. Read `README.dev.md`, `ARCHITECTURE.md`, this roadmap, and the relevant module document.
 3. Trace the complete existing path from UI to service/use case, repository, schema, and tests before changing it.
 4. Write or update acceptance criteria and identify affected providers and modules.

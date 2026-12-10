@@ -4,7 +4,7 @@
 
 **Assessment date:** 2026-11-21  
 **Repository:** `Roni4422/ShouTech`  
-**Target branch:** `work/full-app-stabilization-2026-11-18`  
+**Target branch at assessment:** `work/full-app-stabilization-2026-11-18` (historical; current development is `reduce-latest-2026-12-04`, synchronized to `reduce` — see `docs/MS_REVIEW_2026-12-10.md`)  
 **Reviewed branch head:** `ceb293b34e873c78cf0dcddcf8da38abd1c0f86b`  
 **Product direction:** Offline-first Windows desktop ERP, with SQLite local operation and PostgreSQL support where the current application path supports it.  
 **Purpose:** Establish what ShouTech already has, what remains unproven or missing compared with well-known ERP/accounting products, and the measurable work required before commercial release.
@@ -963,7 +963,7 @@ acceptance tests and release packaging are complete.
 
 # Phenix 10 Competitive Benchmark and ShouTech Upgrade Roadmap
 
-**Target branch:** `work/full-app-stabilization-2026-11-18`  
+**Target branch at assessment:** `work/full-app-stabilization-2026-11-18` (historical; current development is `reduce-latest-2026-12-04`, synchronized to `reduce` — see `docs/MS_REVIEW_2026-12-10.md`)  
 **Benchmark source:** Official Phenix Systems / Phenix Software product pages and Phenix 10 release article  
 **Assessment date:** 2026-11-20  
 **Purpose:** Convert publicly documented Phenix 10 capabilities into a verifiable ShouTech ERP upgrade program. This is a product benchmark, not a claim that either product has been independently audited.
@@ -1295,7 +1295,7 @@ Positioning advantages to protect and advertise:
 
 # Manager.io Competitive Benchmark and ShouTech Upgrade Plan
 
-**Target branch:** `work/full-app-stabilization-2026-11-18`  
+**Target branch at assessment:** `work/full-app-stabilization-2026-11-18` (historical; current development is `reduce-latest-2026-12-04`, synchronized to `reduce` — see `docs/MS_REVIEW_2026-12-10.md`)  
 **Assessment date:** 2026-11-20  
 **Benchmark scope:** Public Manager.io feature pages, user guides, release notes, and the public repository README/license notice.  
 **Purpose:** Identify proven workflow and usability ideas that can strengthen ShouTech ERP. This document does not claim that every feature is available in every Manager edition or localization.

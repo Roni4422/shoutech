@@ -176,7 +176,7 @@ namespace ShouTech.App.Configuration
                     Version = "10.6.0",
                     Build = "20260801",
                     Copyright = "© 2026 ShouTech Software. All rights reserved.",
-                    Environment = "Development",
+                    Environment = "Production",
                     CheckFileIntegrity = true,
                     MinSplashSeconds = 4.5
                 },
@@ -260,8 +260,8 @@ namespace ShouTech.App.Configuration
         // the shipped program promises no external channel.
         public string Website { get; set; } = "";
         public string SupportEmail { get; set; } = "";
-        public string Environment { get; set; } = "Development";
-        public string EnvironmentType { get; set; } = "Development";
+        public string Environment { get; set; } = "Production";
+        public string EnvironmentType { get; set; } = "Production";
         public string InstanceId { get; set; } = "ST-ERP-001";
         public string ClusterId { get; set; } = "ST-CLUSTER-001";
         public bool AllowMultipleInstances { get; set; }
