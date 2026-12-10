@@ -399,7 +399,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             if (!ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement)
                 return;
-            var groupCode = GetComboKey(CmbGroup)?.Trim() ?? string.Empty;
+            var groupCode = GetSelectedGroupCode()?.Trim() ?? string.Empty;
             TxtCode.Text = ToWesternDigits(MatRepo.PreviewCode(groupCode));
             TxtCode.IsReadOnly = false;
         }
@@ -827,7 +827,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         // competing source) is removed; a stored value missing from the
         // list survives only as a single fallback entry, mirroring
         // InitCategories, so it displays and re-saves instead of clearing.
-        preferredValue ??= GetComboKey(CmbGroup);
+        preferredValue ??= GetSelectedGroupCode();
 
         var groups = new List<MatComboOption>();
         try
@@ -844,7 +844,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     var name = lang == "ar"
                         ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
                         : (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn);
-                    var display = string.IsNullOrWhiteSpace(name) ? code : code + " - " + name;
+                    var display = string.IsNullOrWhiteSpace(name) ? code : name.Trim();
                     groups.Add(new MatComboOption(code, display));
                 }
             }
@@ -1451,7 +1451,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.Id = _currentId;
         m.Code = S(TxtCode.Text);
         m.Name = S(TxtName.Text);
-        m.GroupCode = SN(GetComboKey(CmbGroup));
+        m.GroupCode = SN(GetSelectedGroupCode());
         m.Status = GetComboKey(CmbStatus) ?? "Active";
         m.ItemType = GetComboKey(CmbItemType) ?? "Stock";
         m.Category = GetComboKey(CmbCategory);
@@ -1655,6 +1655,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         };
     }
 
+    private string? GetSelectedGroupCode()
+    {
+        // Only a real selected group may be persisted. Free text is search input,
+        // not a group code; an empty or unmatched value leaves the material ungrouped.
+        return CmbGroup?.SelectedItem is MatComboOption option
+            ? option.Key
+            : null;
+    }
+
     private static string? GetComboKey(ComboBox? combo)
     {
         if (combo == null) return null;
@@ -1842,7 +1851,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
         try
         {
-            TxtCode.Text = ToWesternDigits(MatRepo.PreviewCode(GetComboKey(CmbGroup)));
+            TxtCode.Text = ToWesternDigits(MatRepo.PreviewCode(GetSelectedGroupCode()));
         }
         catch (Exception exL1320)
         {
