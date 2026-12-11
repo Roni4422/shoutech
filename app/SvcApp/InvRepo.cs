@@ -1583,6 +1583,11 @@ public static class InvRepo
                 DocEventTypes.Posted, userId,
                 $"grand_total={doc.GrandTotal.ToString(CultureInfo.InvariantCulture)} {doc.CurrencyCode}");
 
+        // Warehouse bins (migration 166): putaway on receipts, directed
+        // picking on issues, inside this posting transaction.
+        if (doc is not null)
+            BinRepo.ApplyPostingEffects(connection, tx, postProvider, Company, doc, userId);
+
         tx.Commit();
     }
 
