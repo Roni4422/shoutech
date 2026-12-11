@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "547491cdc87b92812be3100d7babd7ed9d3de8bd",
+  "generated_from_commit": "16d716601dc7f93a8c176e57bc4c98c461a005dc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -107,8 +107,8 @@
       "path": "app/AppConfig.cs",
       "bytes": 27982,
       "lines": 671,
-      "sha256": "734700f19f9795f80b7d369a6d229a1778e30503cec8779c345b21769efce077",
-      "git_blob": "94fe61189945693391728f3cdf765a6e31681b25",
+      "sha256": "b484b12ce04937c5823f7c40e99a005fdcdc8bb32414ed9b96b6eb2dd58c2c9f",
+      "git_blob": "558baf4b4b9f3685b92618d9e9771c85d333a349",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Development-mode license grant fence. Honored ONLY by Debug builds; Release ignores it entirely."
@@ -467,8 +467,8 @@
       "path": "app/Resources/Errors/Ar.json",
       "bytes": 79753,
       "lines": 1532,
-      "sha256": "8135962b8323840e6a7672e69726af8336ac8eda8fcfbd399e51a1bf50a6c97b",
-      "git_blob": "c6b28f0d5aa2aaec6727f2d57d1d3663df438b37",
+      "sha256": "3938a4c7c11472c75dd9387b58cc168d96572ff205a9f750820a64410dce87af",
+      "git_blob": "9ace1ca0c022e0f6e1078f27d6db4bb819aadfed",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -477,8 +477,8 @@
       "path": "app/Resources/Errors/En.json",
       "bytes": 64620,
       "lines": 1532,
-      "sha256": "1836b8842d33f9a4bc00e3862cef4a55ee3449b6cbb671d04001b08811295764",
-      "git_blob": "8ce91b8f631381b2439ed51f37b53a424a549a20",
+      "sha256": "19adcba4d27d58f29b8658ca3839eee9986decb5c03a7f2f7c99f41ff769e540",
+      "git_blob": "7c1a4a4bc850c5646e95f2b78acab4cea4c3a24e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -497,8 +497,8 @@
       "path": "app/Resources/Errors/Fr.json",
       "bytes": 71837,
       "lines": 1532,
-      "sha256": "5c21b41386af345bc1dc81df503a75d33ab26a89061283f72734965ef5d0bd33",
-      "git_blob": "7c00c80fd6916ae4a7a4979d5a13d777bb7f42c3",
+      "sha256": "ca2286977a248a395b552e1fc23e3273ec75675aba95130c28bc8d5be1df7c21",
+      "git_blob": "984160b7395e6ec6f9b67299c17178f03504bf19",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -507,8 +507,8 @@
       "path": "app/Resources/Errors/Tr.json",
       "bytes": 66605,
       "lines": 1532,
-      "sha256": "deb58c4b3a17b0beaca1332f2ee13d2cb302d0609738b24c48778b09f4c84603",
-      "git_blob": "24cc27a930020d8ff4f6c85039df843b06ea7ab7",
+      "sha256": "2d7961b383bbab365bc0be52a71d4cbc35502f827bb73f9e3f97993881ac2ebd",
+      "git_blob": "09f138b4cd053b15f661724e6ba8857f35e0cf49",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -745,10 +745,10 @@
     },
     {
       "path": "app/SvcApp/Auth.cs",
-      "bytes": 70694,
+      "bytes": 70693,
       "lines": 1546,
-      "sha256": "a6fdb9caea0c72fd7723c22bedd5860d47ff269aa615f2e09d23cdac8975e8db",
-      "git_blob": "36934c9db3c1e847a6406867e98f4791c3467fcc",
+      "sha256": "c4c4dba3db145f6b0055d1710d32c26e0ce4bef85d7912387b5c3736d73fb813",
+      "git_blob": "9f741d8074671d5096bffcef80bd7dd18b719684",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code for a failed sign-in (AUTH-2xxx). Carried for coded logging only: the user-facing message deliberately stays the generic invalid-credentials text for every failure, so the code never leaks whether an account exists or is "
@@ -3407,8 +3407,8 @@
       "path": "cfg/appset.json",
       "bytes": 36549,
       "lines": 1396,
-      "sha256": "f43f61b32d5d4019264db6d2ebbf8bbae431a5d012b5c06d4dbd0622b06e6456",
-      "git_blob": "8db5e1482b4f8567dff78f8336447e75459b1eca",
+      "sha256": "db53eab5a04ce3db2fb028358cc4190d5445da4ed0a9b46311d660cd5542f25c",
+      "git_blob": "e1be47840dc1e098a7e05a0884218fe0d6d3fce1",
       "role": "Structured configuration, localization, or data",
       "area": "Non-secret deployment and application defaults",
       "description": "Structured configuration, localization, or data"
@@ -4285,10 +4285,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 735290,
+      "bytes": 735295,
       "lines": 17151,
-      "sha256": "bd4f0da103184e81393978925f81fe485161bd94881b72914ca758332acc0d07",
-      "git_blob": "96a5f717eff129eff563a36a7527527b85e4bec1",
+      "sha256": "5b2483706ac255e5b40592dc8c0c864560bc36e70fbed2af548118c9bb0b134a",
+      "git_blob": "537f16e336c430f0b165905fbc045ef622a8e3cd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4297,18 +4297,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "76bbb0a04682a7dd3aec5d936422cc77261650344d62c496c1dd27835903068d",
-      "git_blob": "04e86210d1b4aedd8c9f0b27d2203bee055270a5",
+      "sha256": "2fa064ae375bc92d258b474f76c3c699f8c061087d8d5450a9bbb3fb775d3f94",
+      "git_blob": "10875b501873747d1d2560d7edd4c0eb01bc090b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 253312,
+      "bytes": 253317,
       "lines": 984,
-      "sha256": "f691d1b90574c1f0a17b3ca9d3f5acfcccc509c2a2620b14815e403ee3104267",
-      "git_blob": "aa3d7c81fd2363e9f41cdc361dd3a83366b28762",
+      "sha256": "846baa86c9cf712e5ed8c1bc34b9ff0c97cc512aac0aded907c812ca44c69e22",
+      "git_blob": "d83dde03778586a19f6c0223a7bf05200e0ac1f4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4317,8 +4317,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 402684,
       "lines": 13104,
-      "sha256": "fa30ddc68daa5c5f29d1ddfa03b97f9f9303af34de3f8d73efce70346e7e5271",
-      "git_blob": "9353499d87b64fecc41169e84c8294a598042ce5",
+      "sha256": "49c7dfbeb7970e1baff029a1d228fbe9567907af0facef798577c788a7a8fa8c",
+      "git_blob": "0f8d170da07081d4f270781d3b75034216c55bd4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4565,10 +4565,10 @@
     },
     {
       "path": "docs/MS_REVIEW_2026-12-10.md",
-      "bytes": 19934,
-      "lines": 333,
-      "sha256": "5aa0023fc7daf250ea88213243fac06e8b09b0bc0cf66f53282692f6be89178f",
-      "git_blob": "930602587bf02f807dd4f426678334a30f6f3a03",
+      "bytes": 20138,
+      "lines": 337,
+      "sha256": "fc537bdef177fb01c6b8a4f083b5c05a4fe9a2b918e26598e9d80ea224789667",
+      "git_blob": "8cd41a1604271070ed1f826fdedc415e84a49726",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft friend review checklist — 2026-12-10"
@@ -7545,10 +7545,10 @@
     },
     {
       "path": "tests/Kern.Tests/Ph4ScT.cs",
-      "bytes": 10988,
+      "bytes": 10987,
       "lines": 284,
-      "sha256": "023e687b8dae30040294051c0a64353b0f1facf5048d7799442f5017df95c138",
-      "git_blob": "550749424f3ae0e129f619d72fac0e4c376ab918",
+      "sha256": "e6520ba0dcc4a50f9b6d0ccb5aff93464b9cc31a3f8f6f1a81e45e312592d697",
+      "git_blob": "e697f315016e866f8f762fb23a76cf9a7eebb039",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase 4 enterprise security tests: password policy, login lockout state machine, SQL identifier safety, and webhook HMAC-SHA256 signing. (Database-backed lockout enforcement is covered by the runtime smoke harness against a migrated SQLite "
