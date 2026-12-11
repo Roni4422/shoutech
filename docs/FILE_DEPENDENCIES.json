@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2b0123d39b41bf3e8b884a7ad3e1b696e808e44f",
+  "generated_from_commit": "3eea4cb9eba3c940bcf56004e31d9a26eabeefad",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2235,10 +2235,10 @@
     },
     {
       "path": "app/Views/GroupOfferWin.cs",
-      "bytes": 14981,
+      "bytes": 14992,
       "lines": 339,
-      "sha256": "eaee79c4268d37a0963f3d2ee6681018f65b789993cff257b9b9155d29a2dcde",
-      "git_blob": "cfdcf3abe5a0145d0c229d280931d8deff3c1b61",
+      "sha256": "f9d9b3acb93593908cefa1d58ed726645cf75f5e6b206ad37fac030bcda3903f",
+      "git_blob": "b79217c903761a660856fd974063bab245835aca",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Maintains promotions owned by one material group. The group is the qualifying set; a gift can be a different material. Rules are disabled by default and only become active after the user explicitly enables them."
@@ -4165,10 +4165,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 710680,
-      "lines": 16595,
-      "sha256": "cb160b053dc769d0ac0c50560dd4609ca23f3bb39b18288f912fe1ff3e2a0ecf",
-      "git_blob": "b97eedc4d6c43daeb9b4a2dc3ff61b9af42b3f44",
+      "bytes": 713134,
+      "lines": 16645,
+      "sha256": "6314252dc07aaa68e7d13ad15ac05f3a490e5cf410b5660f15ce3795d541c2d2",
+      "git_blob": "66f3f5c63926d93bada5cf29936024b4fb9d12b8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4177,28 +4177,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "80904f2c6771a8f992ef18ae16aa386ea6b892625aa3d78c810e4679f53b09c0",
-      "git_blob": "d15326eb03d3a37ce5df4e09e33dc6f0e1966829",
+      "sha256": "d3a592331ab0a205d7efdf385fc889e0a80b9552f7c9355557e7d9aa93ca49a1",
+      "git_blob": "56112c7a638083c2737926578757b42832bbdfda",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 244751,
-      "lines": 950,
-      "sha256": "5186b83549885773e402ef4c621b8af4f18b7c38bafe0ae58582f6f513154eae",
-      "git_blob": "771416405bd021281ec348a0c60e53b3f63bcd67",
+      "bytes": 246007,
+      "lines": 956,
+      "sha256": "a29ff5f389c1c740a02f97c1b72532b190051cd2ccf7d6f9d08a0ac6e5d22d6c",
+      "git_blob": "fba13243c509b995a0f3feac06cfb881b3c5ef32",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 394644,
-      "lines": 12846,
-      "sha256": "395185415cea952b29c5b2d5447840fc0b6da82aef80a4e021c7081893035f95",
-      "git_blob": "645575b6505a3483c81bdf578607c88b2e5a84aa",
+      "bytes": 395936,
+      "lines": 12884,
+      "sha256": "4bbacc6d3b89ee2d04dedce3b1b8a51db6ae14c547d2f32ec0284dc94d16c0c1",
+      "git_blob": "d5d92be1b6ed4ba11b13ce2043c1c2ad7ad2e0d8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9147,6 +9147,7 @@
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -9268,6 +9269,7 @@
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
+      "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HelpWin.cs",
       "app/Views/HrAtW.cs",
@@ -9397,6 +9399,8 @@
       "dba/mig/postgresql/sal_crm.sql",
       "dba/mig/postgresql/sys.sql",
       "dba/mig/postgresql/vch.sql",
+      "dba/mig/source/159_group_promotions.postgresql.sql",
+      "dba/mig/source/159_group_promotions.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -9464,6 +9468,7 @@
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
       "docs/GRID_PROGRAM.md",
+      "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
       "docs/HR_FORMULA_STUDY.md",
       "docs/HR_STAGE7_2026-12-08.md",
@@ -10000,6 +10005,7 @@
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -10121,6 +10127,7 @@
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
+      "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HelpWin.cs",
       "app/Views/HrAtW.cs",
@@ -10250,6 +10257,8 @@
       "dba/mig/postgresql/sal_crm.sql",
       "dba/mig/postgresql/sys.sql",
       "dba/mig/postgresql/vch.sql",
+      "dba/mig/source/159_group_promotions.postgresql.sql",
+      "dba/mig/source/159_group_promotions.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10317,6 +10326,7 @@
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
       "docs/GRID_PROGRAM.md",
+      "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
       "docs/HR_FORMULA_STUDY.md",
       "docs/HR_STAGE7_2026-12-08.md",
@@ -10783,6 +10793,7 @@
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -10904,6 +10915,7 @@
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
+      "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HelpWin.cs",
       "app/Views/HrAtW.cs",
@@ -12389,6 +12401,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/SvcApp/GroupPromotionRepo.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/SvcApp/IServices.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
@@ -13095,6 +13112,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
+    ],
+    "app/Views/GroupOfferWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/GrpMgW.cs": [
       "docs/FILE_ABBR.md",
@@ -13907,6 +13929,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/159_group_promotions.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/159_group_promotions.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -14310,6 +14340,10 @@
       "docs/REDUCE_PLAN.md",
       "docs/RIBBON_AUDIT.md",
       "docs/UI_UPGRADE_STUDY.md"
+    ],
+    "docs/GROUP_PROMOTIONS.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/GULF_EINVOICE_STUDY.md": [
       "app/SvcApp/EinvSvc.cs",
