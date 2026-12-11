@@ -126,7 +126,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         Width = 740;
         Height = 531;
         MinWidth = 660;
-        MinHeight = 386;
+        MinHeight = 384;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
