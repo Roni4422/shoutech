@@ -28,7 +28,8 @@ public sealed record PriceResolution(
     string? BonusMaterialCode,
     string? PriceTier,
     string? PromotionId = null,
-    string? PromotionTitle = null);
+    string? PromotionTitle = null,
+    bool GroupGiftOnce = false);
 
 /// <summary>Deterministic quantity-to-gift calculation shared by promotion resolution and tests.</summary>
 public static class GroupPromotionMath
