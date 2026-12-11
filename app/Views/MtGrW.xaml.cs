@@ -333,6 +333,11 @@ public partial class MatGroupWin : BaseWin
     {
         if (GridGroups.SelectedItem is not GroupOption group || group.Id <= 0)
             return;
+        if (_isDirty)
+        {
+            ShowWarn(L("SaveMembershipBeforePromotions", "Save the group membership changes before defining promotions."));
+            return;
+        }
         if (!AppHost.Permissions.Require(PermCat.Sales.PromotionManage, "SALES"))
         {
             ShowWarn(L("PromotionPermission", "You do not have permission to manage sales promotions."));
