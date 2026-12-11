@@ -234,7 +234,7 @@ public sealed class MaterialDirectoryTreeTests
 
         var inventory = File.ReadAllText(Path.Combine(dir!.FullName, "app", "SvcApp", "Inventory.cs"));
         var clearStart = inventory.IndexOf("if (string.IsNullOrWhiteSpace(groupCode))", StringComparison.Ordinal);
-        var clearEnd = inventory.IndexOf("// The card owns one primary group.", clearStart, StringComparison.Ordinal);
+        var clearEnd = inventory.IndexOf("// The card owns one primary group. Remove only", clearStart, StringComparison.Ordinal);
         Assert.True(clearStart >= 0 && clearEnd > clearStart);
 
         var clearBlock = inventory[clearStart..clearEnd];
