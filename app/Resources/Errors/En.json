@@ -1355,6 +1355,12 @@
     "message": "A service / non-stock material cannot move stock.",
     "hint": "Remove the material from the stock document, or change its card to a stocked material."
   },
+  "INV-6021": {
+    "code": "INV-6021",
+    "name": "MaterialUnitInvalid",
+    "message": "Unit '{0}' is not configured for this material.",
+    "hint": "Choose a unit defined on the material card or add the unit and its conversion factor before posting."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",
