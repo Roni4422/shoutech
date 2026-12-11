@@ -64,6 +64,11 @@ public sealed class PosReturnWin : BaseWin
     private decimal _returnTotalValue;
 
     private PosOriginalBill? _original;
+    // One idempotency key per return / exchange attempt: minted on
+    // first post, kept across a failed/cancelled retry so the retry
+    // returns the same documents, reset when another bill loads.
+    private string? _returnKey;
+    private string? _exchangeKey;
     private InvDocKind _exchangeKind = InvDocKind.PosSale;
 
     public PosReturnWin(Guid? sessionId, string? initialDocNo = null)
@@ -328,7 +333,8 @@ public sealed class PosReturnWin : BaseWin
             var result = PosPosting.CompleteExchange(
                 _original, qty, newSale, netTenders, cashRefund, cardRefund,
                 _sessionId, _reason.Text.Trim(), CurrentUserId,
-                doc => BatchSerialCaptureSvc.CaptureForPosting(doc, this), pointsRefund);
+                doc => BatchSerialCaptureSvc.CaptureForPosting(doc, this), pointsRefund,
+                _exchangeKey ??= PosPosting.NewIdempotencyKey());
             if (result.SaleDoc.Status == InvDocStatus.Posted && result.ReturnDoc.Status == InvDocStatus.Posted)
             {
                 ShowInfo("POS.ExchangePosted");
@@ -355,6 +361,8 @@ public sealed class PosReturnWin : BaseWin
         {
             var service = AppHost.Pos ?? throw new InvalidOperationException(T("POS.ServiceUnavailable"));
             _original = await service.GetOriginalBillAsync(CurrentCompanyCode, _docNo.Text.Trim());
+            _returnKey = null;
+            _exchangeKey = null;
             _originalTenders = await service.GetTendersForDocAsync(CurrentCompanyCode, _original.DocId, "POS");
             // The exchange's new sale follows the terminal's bound
             // sales document kind (P4): SAL terminals exchange into a
@@ -442,7 +450,8 @@ public sealed class PosReturnWin : BaseWin
                 F2Ui.ParseDecimal(_cashRefund.Text), F2Ui.ParseDecimal(_cardRefund.Text),
                 _sessionId, _reason.Text.Trim(), CurrentUserId,
                 doc => BatchSerialCaptureSvc.CaptureForPosting(doc, this),
-                F2Ui.ParseDecimal(_pointsRefund.Text));
+                F2Ui.ParseDecimal(_pointsRefund.Text),
+                _returnKey ??= PosPosting.NewIdempotencyKey());
             if (posted.Status == InvDocStatus.Posted)
             {
                 ShowInfo("POS.ReturnPosted");

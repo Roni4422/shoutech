@@ -269,6 +269,24 @@
       }
     },
     {
+      "id": 47,
+      "number": 1217,
+      "code": "1217",
+      "parentId": null,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Asset",
+      "names": {
+        "ar": "حساب تسوية درج نقاط البيع",
+        "en": "POS Drawer Clearing"
+      }
+    },
+    {
       "id": 12,
       "number": 13,
       "code": "13",

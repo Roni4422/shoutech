@@ -104,6 +104,14 @@ public static class GlAccounts
     public const string RetainedEarnings = "2104";
     public const string OpeningBalanceEquity = RetainedEarnings;
     public const string LegacyOpeningBalanceEquity = "32";
+    // POS drawer movements (migration 180): a paid-out is a till
+    // expense (Dr Miscellaneous Expenses 518 / Cr Cash 131); a
+    // paid-in float top-up debits Cash against the drawer clearing
+    // account 1217 until the float source is reconciled. Seeded by
+    // migration 180 into existing companies and carried by the COA
+    // templates for new ones.
+    public const string MiscellaneousExpenses = "518";
+    public const string PosDrawerClearing = "1217";
 }
 
 /// <summary>

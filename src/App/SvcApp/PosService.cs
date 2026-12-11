@@ -22,11 +22,27 @@ namespace ShouTech.Application.Services;
 /// </summary>
 public sealed class PosService
 {
-    private readonly IPosRepository _repository;
+    /// <summary>RBAC code gating drawer movements at this service
+    /// entry (the window passes its session predicate).</summary>
+    public const string DrawerMovementPermission = "POS.EXPENSE.MANAGE";
 
-    public PosService(IPosRepository repository)
+    private readonly IPosRepository _repository;
+    private readonly Func<string, bool>? _hasPermission;
+
+    /// <param name="hasPermission">Session predicate from the
+    /// composition root; when supplied, drawer movements gate here,
+    /// not only in windows. Null only for trusted internal/test hosts.</param>
+    public PosService(IPosRepository repository, Func<string, bool>? hasPermission = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    private void RequireDrawerPermission()
+    {
+        if (_hasPermission is not null && !_hasPermission(DrawerMovementPermission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{DrawerMovementPermission}' permission.");
     }
 
     internal IPosRepository Repository => _repository;
@@ -231,6 +247,7 @@ public sealed class PosService
     /// sessions journal nothing at close (066 model).</summary>
     public Task<PosSessionExpense> RecordSessionExpenseAsync(string companyId, Guid sessionId, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
     {
+        RequireDrawerPermission();
         RequireCompany(companyId);
         if (amount <= 0)
             throw new AppError(ErrorCodes.PosSessionStateInvalid, "A paid-out amount must be positive.");
@@ -245,6 +262,7 @@ public sealed class PosService
     /// with the cataloged session-state error.</summary>
     public Task<PosSessionExpense> RecordSessionDrawerMovementAsync(string companyId, Guid sessionId, string movementKind, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
     {
+        RequireDrawerPermission();
         RequireCompany(companyId);
         var kind = (movementKind ?? string.Empty).Trim().ToUpperInvariant();
         if (!PosDrawerMovementKinds.IsValid(kind))

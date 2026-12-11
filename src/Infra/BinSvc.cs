@@ -154,6 +154,65 @@ public static class WarehouseBins
                 warehouseId.ToString(CultureInfo.InvariantCulture));
     }
 
+    /// <summary>
+    /// THE bin effect of one posting line, shared by every posting
+    /// path (native invoice via BinRepo, order conversion, chain
+    /// delivery, receipt/return and their reversals): inbound lines
+    /// put away into the suggested bin (material/category/group rule,
+    /// else first bin) carrying batch/expiry captures into FEFO lots;
+    /// outbound lines pick directed FEFO across bins, consuming the
+    /// named owner's bin hold and never taking another owner's.
+    /// Quantity is BASE units. A warehouse without bins is untouched
+    /// unless bin-mandatory, which refuses the posting; a partial
+    /// pick in a non-mandatory warehouse leaves the shortfall
+    /// un-binned (legacy stock received before bins existed).
+    /// Callers skip service/non-stock lines before calling.
+    /// </summary>
+    public static async Task ApplyPostingLineAsync(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyId, long warehouseId, long materialId, decimal baseQty,
+        bool inbound, string documentNo, string? actor,
+        string? ownerKind = null, string? ownerId = null, int ownerLineNo = 0,
+        IReadOnlyList<(string? BatchNo, string? ExpiryDate, decimal BaseQty)>? batchAllocations = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (baseQty <= 0m) return;
+        if (!PartyLedger.TableExists(connection, transaction, provider, "warehouse_bins"))
+            return; // pre-166 database: no bin layer to move
+        var bins = await ListBinsAsync(connection, transaction, provider, companyId, warehouseId, cancellationToken).ConfigureAwait(false);
+        if (bins.Count == 0)
+        {
+            await RequireBinIfMandatoryAsync(connection, transaction, provider, companyId, warehouseId, null, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+        if (inbound)
+        {
+            var suggestion = await SuggestBinAsync(connection, transaction, provider, companyId, warehouseId, materialId, baseQty, cancellationToken).ConfigureAwait(false);
+            var binId = suggestion?.BinId ?? bins[0].BinId;
+            var allocated = 0m;
+            if (batchAllocations is not null)
+                foreach (var batch in batchAllocations)
+                {
+                    if (batch.BaseQty <= 0m || allocated >= baseQty) continue;
+                    var take = Math.Min(batch.BaseQty, baseQty - allocated);
+                    await PutAwayAsync(connection, transaction, provider, companyId, warehouseId, binId,
+                        materialId, take, documentNo, actor, batch.BatchNo, batch.ExpiryDate, cancellationToken).ConfigureAwait(false);
+                    allocated += take;
+                }
+            if (allocated < baseQty)
+                await PutAwayAsync(connection, transaction, provider, companyId, warehouseId, binId,
+                    materialId, baseQty - allocated, documentNo, actor, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            var pick = await DirectedPickAsync(connection, transaction, provider, companyId, warehouseId,
+                materialId, baseQty, documentNo, actor, ownerKind, ownerId, ownerLineNo,
+                requireFull: false, cancellationToken).ConfigureAwait(false);
+            if (pick.ShortfallQty > 0m)
+                await RequireBinIfMandatoryAsync(connection, transaction, provider, companyId, warehouseId, null, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     // ---------------------------------------------------------- putaway
 
     public static async Task<long> CreatePutawayRuleAsync(

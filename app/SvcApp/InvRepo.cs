@@ -1114,13 +1114,14 @@ public static class InvRepo
         if (isSales && kind is InvDocKind.SalesInvoice or InvDocKind.Quotation)
             EnsureSalesApprovalGate(connection, tx, docId, doc.DocNo);
 
-        // Unified approval gate (migration 176): purchase invoices
-        // post only with an approved request when the company enables
-        // a PUR policy tier covering the base-currency total. No
-        // policy = posting unchanged.
-        if (kind == InvDocKind.PurchaseInvoice)
+        // Unified approval gate (migration 176): purchase and sales
+        // invoices post only with an approved request when the
+        // company enables a PUR/SAL policy tier covering the
+        // base-currency total. No policy = posting unchanged. POS
+        // sales are till documents and never approval-gated.
+        if (kind is InvDocKind.PurchaseInvoice or InvDocKind.SalesInvoice)
             ApprSvc.GateAsync(connection, tx, postProvider, Company,
-                ApprKinds.PurchaseInvoice,
+                kind == InvDocKind.PurchaseInvoice ? ApprKinds.PurchaseInvoice : ApprKinds.SalesInvoice,
                 docId.ToString(CultureInfo.InvariantCulture), doc.DocNo,
                 doc.PostingTotal * (doc.ExchangeRate > 0m ? doc.ExchangeRate : 1m),
                 userId).GetAwaiter().GetResult();
