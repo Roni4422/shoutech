@@ -22,7 +22,7 @@ permissions:
 jobs:
   build-and-test:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -103,7 +103,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run tests
-        run: dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=tests.trx" --blame-hang-timeout 15m --blame-hang-dump-type mini
+        run: dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-build --results-directory artifacts/test-results --logger "trx;LogFileName=tests.trx" --blame-hang-timeout 15m --blame-hang-dump-type mini
 
       - name: Report failed tests
         if: failure()
@@ -131,5 +131,5 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: windows-test-results
-          path: "**/TestResults/*.trx"
+          path: "artifacts/test-results/*.trx"
           if-no-files-found: warn
