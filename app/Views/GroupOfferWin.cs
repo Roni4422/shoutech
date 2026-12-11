@@ -241,7 +241,7 @@ public sealed class GroupOfferWin : BaseWin
         try
         {
             var type = (_type.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "DISCOUNT";
-            var minQty = ParseDecimal(_minQty.Text, T("GroupPromotions.MinQty"));
+            var minQty = ParseDecimal(_minQty.Text, T("GroupPromotions.MinQty"), allowBlank: true);
             var discount = type == "DISCOUNT"
                 ? ParseDecimal(_discount.Text, T("GroupPromotions.DiscountPct"))
                 : 0m;
@@ -342,8 +342,10 @@ public sealed class GroupOfferWin : BaseWin
             IsReadOnly = true
         };
 
-    private static decimal ParseDecimal(string value, string fieldName)
+    private static decimal ParseDecimal(string value, string fieldName, bool allowBlank = false)
     {
+        if (allowBlank && string.IsNullOrWhiteSpace(value))
+            return 0m;
         if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out var result)
             || decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out result))
         {
