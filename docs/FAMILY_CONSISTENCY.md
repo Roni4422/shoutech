@@ -23,6 +23,15 @@ family template locally with different sizes or spacing.
   arrow margins; the central arrow gap is final.
 - Cards: warehouse card label columns unified to the central
   `FormLabelWidth` (108).
+- Reports (2026-12-11, parallel family audit): the two `RptBase`
+  reports that overrode the family Silver tint (POS performance
+  Damson, POS Z Juniper) now inherit Silver from `RptBase`; guard
+  test `FamT.ReportWindowsDoNotOverrideFamilyTint` scans every
+  `RptBase` subclass block so a new override fails CI.
+- Vouchers (2026-12-11): journal/cash/cheque entry windows declare
+  `EssentialActionKeys` (New, Save, purpose verbs, Print) so the
+  generic overflow can no longer bury Post/Reverse/Deposit/Clear;
+  guard test `FamT.VoucherWindowsDeclareEssentialActions`.
 
 ## Open conflicts (honest gaps, not yet closed)
 
@@ -34,15 +43,16 @@ family template locally with different sizes or spacing.
   card has no table; category/warehouse trees are untinted.
 - Vouchers: entry windows (journal/cash/cheque) still differ in
   serial placement (cheque inline in header vs record-bar row),
-  header field positions/row counts, button order and visible set
-  (generic overflow buries purpose verbs; no `EssentialActionKeys`
-  declared), footer stack, and physical RTL margins. Payment
+  header field positions/row counts, button order, footer stack, and
+  physical RTL margins. (Essential purpose verbs fixed 2026-12-11,
+  see Verified.) Payment
   reconciliation is a separate sub-family with bank reconciliation
   and cheque list. Fixed this round: cash voucher duplicated its
   serial box in header and record bar (probable runtime break);
   reconciliation grids now use the central schedule styles.
-- Reports: 82 `RptBase` reports share one shell, but two override
-  the family Silver tint, adjacent report windows use parallel
+- Reports: 82 `RptBase` reports share one shell and the Silver tint
+  (overrides removed 2026-12-11, guard in `FamT`), but adjacent
+  report windows use parallel
   templates/tints/sizes, filter order/kind/defaults are
   definition-local, and screen/print/PDF/Excel totals and column
   chunking diverge. Fixed this round: language switch no longer

@@ -27,6 +27,10 @@ public sealed class JrnWin : BaseWin
 {
     protected override string? ScheduleTintName => "Blue";
 
+    // Voucher family: purpose verbs stay visible, the rest overflow.
+    protected override string[]? EssentialActionKeys => new[]
+        { "Common.New", "Common.Save", "Vouchers.Post", "Vouchers.Reverse", "Invoice.Print" };
+
     private readonly JournalService _journal;
     private readonly JournalRepository _store;
 

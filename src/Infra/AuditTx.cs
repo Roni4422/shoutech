@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 
 namespace ShouTech.Infrastructure;
 
@@ -17,9 +18,12 @@ namespace ShouTech.Infrastructure;
 /// companies table by code or Guid, stores user_id only when the actor
 /// key really is a Guid, and always keeps the human username.
 ///
-/// A missing audit table (pre-migration fixture databases) is the only
-/// tolerated skip; every other failure propagates so the caller rolls
-/// back instead of committing an unaudited sensitive change.
+/// Since migration 179 the row is also hash-chained (AuditChain, stream
+/// SEC) inside the same transaction; a pre-179 database keeps the
+/// legacy insert shape. A missing audit table (pre-migration fixture
+/// databases) is the only tolerated skip; every other failure
+/// propagates so the caller rolls back instead of committing an
+/// unaudited sensitive change.
 /// </summary>
 public static class AuditTx
 {
@@ -33,29 +37,75 @@ public static class AuditTx
 
         var isPg = PartyLedger.IsPostgres(provider);
         var username = string.IsNullOrWhiteSpace(actor) ? "(unknown)" : actor.Trim();
-        object userId = Guid.TryParse(username, out var actorGuid)
-            ? (isPg ? actorGuid : actorGuid.ToString("D"))
-            : DBNull.Value;
+        Guid? userGuid = Guid.TryParse(username, out var actorGuid) ? actorGuid : null;
+        var companyGuid = await ResolveCompanyGuidAsync(
+            connection, transaction, provider, companyKey, cancellationToken).ConfigureAwait(false);
+
+        var stamp = await AuditChain.BeginAsync(
+            connection, transaction, provider, AuditChain.StreamSecurity, cancellationToken)
+            .ConfigureAwait(false);
+        var rowHash = stamp is null ? null : AuditChain.Hash(
+            AuditChain.StreamSecurity, stamp,
+            AuditChain.NormalizeId(companyGuid), AuditChain.NormalizeId(userGuid),
+            username, eventType, details);
 
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = PartyLedger.TableExists(connection, transaction, provider, "companies")
+        command.CommandText = stamp is null
             ? """
               INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-              VALUES ((SELECT company_id FROM companies
-                       WHERE company_code = @company OR CAST(company_id AS TEXT) = @company),
-                      @uid, @user, @event, @details)
+              VALUES (@company, @uid, @user, @event, @details)
               """
             : """
-              INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-              VALUES (NULL, @uid, @user, @event, @details)
+              INSERT INTO security_audit_log
+                  (company_id, user_id, username, event_type, details,
+                   occurred_at, chain_seq, prev_hash, row_hash)
+              VALUES (@company, @uid, @user, @event, @details,
+                      @at, @seq, @prev, @hash)
               """;
-        Add(command, "@company", (object?)companyKey?.Trim() ?? DBNull.Value);
-        Add(command, "@uid", userId);
+        Add(command, "@company", companyGuid is null
+            ? DBNull.Value
+            : isPg ? companyGuid.Value : companyGuid.Value.ToString("D"));
+        Add(command, "@uid", userGuid is null
+            ? DBNull.Value
+            : isPg ? userGuid.Value : userGuid.Value.ToString("D"));
         Add(command, "@user", username);
         Add(command, "@event", eventType);
         Add(command, "@details", (object?)details ?? DBNull.Value);
+        if (stamp is not null)
+        {
+            Add(command, "@at", AuditChain.AtParameter(provider, stamp.At));
+            Add(command, "@seq", stamp.Seq);
+            Add(command, "@prev", stamp.PrevHash);
+            Add(command, "@hash", rowHash!);
+        }
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+        if (stamp is not null)
+            await AuditChain.AdvanceAsync(connection, transaction, provider,
+                AuditChain.StreamSecurity, stamp, rowHash!, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Company CODE or Guid text -> company Guid, or null when
+    /// the key is blank/unknown or there is no companies table yet.</summary>
+    internal static async Task<Guid?> ResolveCompanyGuidAsync(
+        DbConnection connection, DbTransaction? transaction, string provider,
+        string? companyKey, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(companyKey)
+            || !PartyLedger.TableExists(connection, transaction, provider, "companies"))
+            return null;
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText =
+            "SELECT company_id FROM companies WHERE company_code = @company OR CAST(company_id AS TEXT) = @company";
+        Add(command, "@company", companyKey.Trim());
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        if (value is null or DBNull) return null;
+        return value is Guid guid
+            ? guid
+            : Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out var parsed)
+                ? parsed : null;
     }
 
     private static void Add(DbCommand command, string name, object value)

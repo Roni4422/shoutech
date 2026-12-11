@@ -837,6 +837,7 @@ namespace ShouTech.App.Services
             public const string Export = "AUDIT.EXPORT";
             public const string SecurityEventsView =
                 "AUDIT.SECURITY_EVENTS.VIEW";
+            public const string ChainVerify = "AUDIT.CHAIN.VERIFY";
         }
 
         // =====================================================================
@@ -2204,14 +2205,31 @@ public sealed class PermTplSvc
             var raw = await a.ExecuteScalarAsync(ct).ConfigureAwait(false);
             if (raw is not null and not DBNull) actorId = Convert.ToString(raw, CultureInfo.InvariantCulture);
         }
+        // Migration 179: hash-chained (AuditChain SEC) in this transaction.
+        var stamp = await AuditChain.BeginAsync(c, tx, "SQLite", AuditChain.StreamSecurity, ct).ConfigureAwait(false);
+        var rowHash = stamp is null ? null : AuditChain.Hash(
+            AuditChain.StreamSecurity, stamp,
+            AuditChain.NormalizeId(companyId), AuditChain.NormalizeId(actorId),
+            actor, eventType, details);
         await using var cmd = new SqliteCommand(
-            "INSERT INTO security_audit_log(company_id, user_id, username, event_type, details) VALUES(@cid, @uid, @user, @event, @details)", c, tx);
+            stamp is null
+                ? "INSERT INTO security_audit_log(company_id, user_id, username, event_type, details) VALUES(@cid, @uid, @user, @event, @details)"
+                : "INSERT INTO security_audit_log(company_id, user_id, username, event_type, details, occurred_at, chain_seq, prev_hash, row_hash) VALUES(@cid, @uid, @user, @event, @details, @at, @seq, @prev, @hash)", c, tx);
         cmd.Parameters.AddWithValue("@cid", companyId);
         cmd.Parameters.AddWithValue("@uid", (object?)actorId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@user", actor);
         cmd.Parameters.AddWithValue("@event", eventType);
         cmd.Parameters.AddWithValue("@details", details);
+        if (stamp is not null)
+        {
+            cmd.Parameters.AddWithValue("@at", AuditChain.AtParameter("SQLite", stamp.At));
+            cmd.Parameters.AddWithValue("@seq", stamp.Seq);
+            cmd.Parameters.AddWithValue("@prev", stamp.PrevHash);
+            cmd.Parameters.AddWithValue("@hash", rowHash!);
+        }
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        if (stamp is not null)
+            await AuditChain.AdvanceAsync(c, tx, "SQLite", AuditChain.StreamSecurity, stamp, rowHash!, ct).ConfigureAwait(false);
     }
 
     private static async Task<IReadOnlyList<TemplateRow>> ListTemplatesSqliteAsync(string cs, CancellationToken ct)
@@ -2623,14 +2641,31 @@ public sealed class PermTplSvc
             var raw = await a.ExecuteScalarAsync(ct).ConfigureAwait(false);
             if (raw is not null and not DBNull) actorId = (Guid)raw;
         }
+        // Migration 179: hash-chained (AuditChain SEC) in this transaction.
+        var stamp = await AuditChain.BeginAsync(c, tx, "PostgreSQL", AuditChain.StreamSecurity, ct).ConfigureAwait(false);
+        var rowHash = stamp is null ? null : AuditChain.Hash(
+            AuditChain.StreamSecurity, stamp,
+            AuditChain.NormalizeId(companyId), AuditChain.NormalizeId(actorId),
+            actor, eventType, details);
         await using var cmd = new NpgsqlCommand(
-            "INSERT INTO public.security_audit_log(company_id, user_id, username, event_type, details) VALUES(@cid, @uid, @user, @event, @details)", c, tx);
+            stamp is null
+                ? "INSERT INTO public.security_audit_log(company_id, user_id, username, event_type, details) VALUES(@cid, @uid, @user, @event, @details)"
+                : "INSERT INTO public.security_audit_log(company_id, user_id, username, event_type, details, occurred_at, chain_seq, prev_hash, row_hash) VALUES(@cid, @uid, @user, @event, @details, @at, @seq, @prev, @hash)", c, tx);
         cmd.Parameters.Add("@cid", NpgsqlDbType.Uuid).Value = companyId;
         cmd.Parameters.Add("@uid", NpgsqlDbType.Uuid).Value = (object?)actorId ?? DBNull.Value;
         cmd.Parameters.AddWithValue("@user", actor);
         cmd.Parameters.AddWithValue("@event", eventType);
         cmd.Parameters.AddWithValue("@details", details);
+        if (stamp is not null)
+        {
+            cmd.Parameters.AddWithValue("@at", AuditChain.AtParameter("PostgreSQL", stamp.At));
+            cmd.Parameters.AddWithValue("@seq", stamp.Seq);
+            cmd.Parameters.AddWithValue("@prev", stamp.PrevHash);
+            cmd.Parameters.AddWithValue("@hash", rowHash!);
+        }
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        if (stamp is not null)
+            await AuditChain.AdvanceAsync(c, tx, "PostgreSQL", AuditChain.StreamSecurity, stamp, rowHash!, ct).ConfigureAwait(false);
     }
 
     private static async Task<IReadOnlyList<TemplateRow>> ListTemplatesPostgresAsync(string cs, CancellationToken ct)

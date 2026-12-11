@@ -40,6 +40,10 @@ public sealed class CshWin : BaseWin, IWindowMode
 {
     protected override string? ScheduleTintName => "Teal";
 
+    // Voucher family: purpose verbs stay visible, the rest overflow.
+    protected override string[]? EssentialActionKeys => new[]
+        { "Common.New", "Common.Save", "Vouchers.Post", "Vouchers.Reverse", "Invoice.Print" };
+
     private readonly JournalService _journal;
     private readonly JournalRepository _store;
 

@@ -3712,7 +3712,11 @@
     "Event": "Événement",
     "Details": "Détails",
     "Entry": "Écriture de journal",
-    "Filter": "Filtre"
+    "Filter": "Filtre",
+    "VerifyChain": "Vérifier la chaîne d'audit",
+    "ChainOk": "Chaîne d'audit OK : {0} lignes de sécurité chaînées, {1} lignes de documents chaînées ; {2} lignes anciennes avant la chaîne.",
+    "ChainBroken": "Chaîne d'audit ROMPUE ({0}) : {1}",
+    "ChainNoPermission": "Vous n'avez pas la permission de vérifier la chaîne d'audit."
   },
   "Maintenance": {
     "Title": "Maintenance",

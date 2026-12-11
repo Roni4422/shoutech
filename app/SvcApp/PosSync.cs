@@ -17,7 +17,8 @@ namespace ShouTech.App.Services;
 /// outbox nobody produced into or drained). Model chosen after comparing
 /// Dynamics 365 Commerce offline/channel sync, ERPNext POS and Odoo POS:
 /// local-first transactional outbox, one stable idempotency key per sale
-/// attempt, single-flight push, per-message ok/duplicate/error outcome,
+/// attempt, single-flight push, per-message ok/duplicate/error outcome (receiver contract:
+/// docs/POS_SYNC_RECEIVER.md), stale-claim crash recovery,
 /// exponential backoff and a dead-letter state (FAILED at max attempts)
 /// the PosSync window can retry. The endpoint is the company's own
 /// HTTPS receiver (Options: PosSyncUrl); with no endpoint configured
@@ -28,6 +29,24 @@ public static class PosSyncEngine
     public delegate Task<int> Sender(string url, string idempotencyKey, string json, CancellationToken ct);
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
+
+    /// <summary>Minutes after which a SENDING claim is presumed crashed
+    /// (process died after claiming, possibly after the receiver already
+    /// committed) and is reclaimed for redelivery. Redelivery is safe
+    /// only because the receiver contract is idempotent — see
+    /// docs/POS_SYNC_RECEIVER.md.</summary>
+    public const int StaleClaimMinutes = 10;
+
+    /// <summary>Receiver answers that mean "we hold this message":
+    /// any 2xx, or 409 for an Idempotency-Key the receiver already
+    /// stored (contract: 409 is reserved for exactly that).</summary>
+    public static bool IsAccepted(int status) => status is >= 200 and < 300 || status == 409;
+
+    /// <summary>Answers retrying cannot fix (bad payload, bad endpoint,
+    /// refused credentials): dead-letter at once instead of burning the
+    /// backoff schedule. 408/429/5xx stay transient.</summary>
+    public static bool IsPermanentFailure(int status) =>
+        status is 400 or 401 or 403 or 404 or 410 or 422;
 
     /// <summary>Backoff minutes after attempt n (1-based): 1,2,4,... capped.</summary>
     public static int BackoffMinutes(int attempt) =>
@@ -49,6 +68,7 @@ public static class PosSyncEngine
             : doc.PosIdempotencyKey.Trim();
         var payload = JsonSerializer.Serialize(new
         {
+            schemaVersion = 1,
             eventKind,
             idempotencyKey = key,
             company = AppState.CurrentCompanyCode,
@@ -102,6 +122,7 @@ public static class PosSyncEngine
             sender ??= SendHttpAsync;
             var sent = 0;
             using var connection = Open();
+            ReclaimStaleClaims(connection);
             var due = new System.Collections.Generic.List<(long Id, string Url, string Key, string Body, int Attempts, int Max)>();
             using (var select = connection.CreateCommand())
             {
@@ -134,10 +155,15 @@ public static class PosSyncEngine
                 {
                     var status = await sender(message.Url, message.Key, message.Body, ct)
                         .ConfigureAwait(false);
-                    if (status is >= 200 and < 300)
+                    if (IsAccepted(status))
                     {
                         Update(connection, message.Id, "SENT", null, null);
                         sent++;
+                    }
+                    else if (IsPermanentFailure(status))
+                    {
+                        Update(connection, message.Id, "FAILED", message.Attempts + 1,
+                            $"HTTP {status} (permanent, not retried)");
                     }
                     else
                     {
@@ -155,6 +181,27 @@ public static class PosSyncEngine
         {
             Gate.Release();
         }
+    }
+
+    /// <summary>Crash recovery: a message claimed (SENDING) by a
+    /// process that died before recording the outcome would otherwise
+    /// be stuck forever — ProcessDue only drains QUEUED. Stale claims
+    /// return to QUEUED for redelivery under the same idempotency key.</summary>
+    private static void ReclaimStaleClaims(DbConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        var cutoff = DatabaseRuntime.IsPostgreSql()
+            ? $"CURRENT_TIMESTAMP - INTERVAL '{StaleClaimMinutes} minutes'"
+            : $"datetime('now', '-{StaleClaimMinutes} minutes')";
+        command.CommandText = $"""
+            UPDATE outbound_messages
+            SET status = 'QUEUED', next_attempt_at = CURRENT_TIMESTAMP,
+                last_error = 'Recovered stale SENDING claim (sender crash presumed)',
+                updated_at = CURRENT_TIMESTAMP
+            WHERE channel = 'WEBHOOK' AND status = 'SENDING'
+              AND updated_at <= {cutoff}
+            """;
+        command.ExecuteNonQuery();
     }
 
     private static bool Claim(DbConnection connection, long id)
@@ -222,6 +269,7 @@ public static class PosSyncEngine
         };
         if (!string.IsNullOrWhiteSpace(idempotencyKey))
             request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
+        request.Headers.TryAddWithoutValidation("User-Agent", "ShouTech-POS-Sync/1");
         using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
         return (int)response.StatusCode;
     }

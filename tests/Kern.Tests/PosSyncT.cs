@@ -16,6 +16,29 @@ public sealed class PosSyncT
     public void BackoffDoublesAndCaps(int attempt, int minutes) =>
         Assert.Equal(minutes, PosSyncEngine.BackoffMinutes(attempt));
 
+    [Theory]
+    [InlineData(200, true)]
+    [InlineData(201, true)]
+    [InlineData(204, true)]
+    [InlineData(409, true)] // duplicate idempotency key per receiver contract
+    [InlineData(400, false)]
+    [InlineData(500, false)]
+    public void AcceptedStatuses(int status, bool expected) =>
+        Assert.Equal(expected, PosSyncEngine.IsAccepted(status));
+
+    [Theory]
+    [InlineData(400, true)]
+    [InlineData(401, true)]
+    [InlineData(403, true)]
+    [InlineData(404, true)]
+    [InlineData(422, true)]
+    [InlineData(408, false)]
+    [InlineData(429, false)]
+    [InlineData(500, false)]
+    [InlineData(503, false)]
+    public void PermanentFailureStatuses(int status, bool expected) =>
+        Assert.Equal(expected, PosSyncEngine.IsPermanentFailure(status));
+
     [Fact]
     public void EngineIsWiredProducerAndDrain()
     {
@@ -27,6 +50,11 @@ public sealed class PosSyncT
         Assert.Contains("Idempotency-Key", engine);
         Assert.Contains("status = 'SENDING'", engine);
         Assert.Contains("UriSchemeHttps", engine);
+        Assert.Contains("ReclaimStaleClaims", engine);
+        Assert.Contains("schemaVersion = 1", engine);
+        var contract = File.ReadAllText(Path.Combine(root, "docs", "POS_SYNC_RECEIVER.md"));
+        Assert.Contains("Idempotency-Key", contract);
+        Assert.Contains("409", contract);
         var win = File.ReadAllText(Path.Combine(root, "app", "Views", "PosSyncWin.cs"));
         Assert.Contains("PosSyncEngine.ProcessDueAsync()", win);
     }
