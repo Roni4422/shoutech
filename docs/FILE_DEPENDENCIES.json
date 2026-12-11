@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "270024c1dc164a3aa48218390380e12130fe45c7",
+  "generated_from_commit": "9850ddb4de55e821823db17aaede4b733022f172",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/MatGroupRepo.cs",
-      "bytes": 8735,
-      "lines": 215,
-      "sha256": "cbf6000a066ed66f88cd3f685113a9e93abc340c0beafe3954c801d7be637888",
-      "git_blob": "96d9107954bdc0848f6b1efcc399d04a2d58521d",
+      "bytes": 14622,
+      "lines": 333,
+      "sha256": "218dd658df2414b4b4c0637a8a0b8d7b85a20d149a4fa4437caf3711d588d956",
+      "git_blob": "188bef8c07dd1953448a683ce70bcb35b3337245",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "All material groups of the current company. This is the method MatDirWin's group loading always expected — it did not exist, so the directory's Groups mode silently rendered nothing (the call went through reflection and found no method). Th"
@@ -2237,8 +2237,8 @@
       "path": "app/Views/GroupOfferWin.cs",
       "bytes": 17219,
       "lines": 386,
-      "sha256": "36331ded5ec6f789a195b0ab1b4fd0618c400bac18668d6b289918db27fed722",
-      "git_blob": "974c901ffa84ee6ef0cbf17a15b86a6620710c9f",
+      "sha256": "9ff0bcfc79d3ded33e1531f01e2206f1d6b4752082b4c89efbc32be2d70089ad",
+      "git_blob": "df028fc68fae829e37ec6223e8637ed961df6029",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Maintains promotions owned by one material group. The group is the qualifying set; a gift can be a different material. Rules are disabled by default and only become active after the user explicitly enables them."
@@ -2485,20 +2485,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 94419,
-      "lines": 2022,
-      "sha256": "586a70a21697e66e2208dc0629361a7d900c5df2fb5505a07394c9408e7f323b",
-      "git_blob": "ea63a49e5dd88553b26b2b14f0d1ba516c2dd6f1",
+      "bytes": 95054,
+      "lines": 2031,
+      "sha256": "97414a119797fe75b45b9210f674e23c56b76be10cc01222d0675e9999d8382f",
+      "git_blob": "addb35309085c4dcbc9b6f018f1b97d83b738d6e",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 106811,
-      "lines": 2581,
-      "sha256": "5a3007200c8cd3fb42d48babc380c30bd7df2ee7bb24286e78a1655259c4227d",
-      "git_blob": "27014cf127b4a47916540f708a11fd9307f69daf",
+      "bytes": 110900,
+      "lines": 2674,
+      "sha256": "8c6f3b83091991773751c058423dad3a4e7b6d9d17f37512f08c3e47a3aab640",
+      "git_blob": "0dffb0d390011a3ff970320893dae2e895ab4b05",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4165,10 +4165,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 714377,
-      "lines": 16679,
-      "sha256": "5440222f36f14b8c55869daed09407418ca22d6f6b56d04264d501ac796c9565",
-      "git_blob": "b8de5e00580bdaa96ec482e351aa2f7774a2d070",
+      "bytes": 714879,
+      "lines": 16689,
+      "sha256": "d5390d94f726c98d6f73871a75d9cbbf27a2232552b65491e87674f2aa1d7f85",
+      "git_blob": "d059b7139c26e79fff05a0cb82d2c712b6142658",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4177,28 +4177,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "7293c1a0981f0364a37fe5c35f07c93d5cef9a7c74cad754daa750958e5d38e8",
-      "git_blob": "e5f0e566a53d0de9ff4342d12c684d9a9f91ae65",
+      "sha256": "0b5ce0c96953a5b2ee3bd63ebc3a2dd046ddf650cd4247eb8510c0470907a176",
+      "git_blob": "2fc1c9fa2b9d19b8c20d64ddcdf1baf6efe81fdd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 246007,
-      "lines": 956,
-      "sha256": "6f8f18a9d458f23d950f4f8baa3b2f7ff103310278ffb8b38a95c5af7edff4a1",
-      "git_blob": "21e27533279292740993d901fc0ac7811b84fd59",
+      "bytes": 246253,
+      "lines": 957,
+      "sha256": "c893370108870e665153c2c28e1208145e1f65236d6c383a6e7d0f79f5ede26b",
+      "git_blob": "9885949a0b7e7337801517ffe29f6e2ad0ddb65b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 396007,
-      "lines": 12886,
-      "sha256": "c36bae79988f51b3b3d9b28a0bb06626e828924775579e5189c710639e3a712d",
-      "git_blob": "85cd42c474a27ee98f563c0570c96b21d6972b6d",
+      "bytes": 396157,
+      "lines": 12890,
+      "sha256": "192cbd510e12febdf3e68da4245375e62f3afaa52507893aa8490b08a3df9218",
+      "git_blob": "eacb383930440aaa8605d1e5e882951722e91b54",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9758,6 +9758,7 @@
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
+      "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -10616,6 +10617,7 @@
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
+      "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -11231,6 +11233,7 @@
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
+      "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -15908,6 +15911,11 @@
     ],
     "tests/Kern.Tests/GrnAgT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/GroupPromotionMathTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
