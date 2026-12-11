@@ -23,6 +23,7 @@ public sealed class GroupOfferWin : BaseWin
     private readonly ObservableCollection<GroupPromotionRepo.PromotionRec> _rows = new();
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly TextBlock _groupHeader = new();
+    private readonly TextBlock _hint = new();
     private readonly System.Collections.Generic.List<MatRepo.CatMatRec> _materials = new();
     private readonly DataGrid _grid = new();
     private readonly TextBox _title = new();
@@ -51,10 +52,11 @@ public sealed class GroupOfferWin : BaseWin
         _groupId = groupId;
         _groupName = groupName ?? string.Empty;
         Title = T("GroupPromotions.Title");
-        Width = 680;
-        Height = 380;
-        MinWidth = 660;
-        MinHeight = 360;
+        Width = 900;
+        Height = 560;
+        MinWidth = 780;
+        MinHeight = 500;
+        ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         BuildUi();
         ApplyLocalizedText();
@@ -138,6 +140,10 @@ public sealed class GroupOfferWin : BaseWin
         _type.SelectionChanged += (_, _) => UpdateTypeFields();
         _grid.AutoGenerateColumns = false;
         _grid.CanUserAddRows = false;
+        _grid.CanUserReorderColumns = false;
+        _grid.CanUserResizeColumns = true;
+        _grid.CanUserSortColumns = true;
+        _grid.MinHeight = 180;
         _grid.IsReadOnly = true;
         _grid.ItemsSource = _rows;
         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
@@ -165,6 +171,11 @@ public sealed class GroupOfferWin : BaseWin
         var panel = new DockPanel();
         DockPanel.SetDock(_groupHeader, Dock.Top);
         panel.Children.Add(_groupHeader);
+        _hint.TextWrapping = TextWrapping.Wrap;
+        _hint.Margin = new Thickness(0, 0, 0, 8);
+        _hint.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
+        DockPanel.SetDock(_hint, Dock.Top);
+        panel.Children.Add(_hint);
         panel.Children.Add(body);
         root.Children.Add(panel);
         Content = root;
@@ -230,9 +241,16 @@ public sealed class GroupOfferWin : BaseWin
         try
         {
             var type = (_type.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "DISCOUNT";
-            var discount = ParseDecimal(_discount.Text);
-            var minQty = ParseDecimal(_minQty.Text);
-            var giftQty = ParseDecimal(_giftQty.Text);
+            var minQty = ParseDecimal(_minQty.Text, T("GroupPromotions.MinQty"));
+            var discount = type == "DISCOUNT"
+                ? ParseDecimal(_discount.Text, T("GroupPromotions.DiscountPct"))
+                : 0m;
+            var giftQty = type == "GIFT"
+                ? ParseDecimal(_giftQty.Text, T("GroupPromotions.GiftQty"))
+                : 0m;
+            if (!int.TryParse(_priority.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var priority)
+                || priority < 1 || priority > 9999)
+                throw new InvalidOperationException(T("GroupPromotions.InvalidPriority"));
             var giftText = _giftMaterial.SelectedValue?.ToString();
             if (string.IsNullOrWhiteSpace(giftText))
                 giftText = _giftMaterial.Text.Trim();
@@ -246,8 +264,7 @@ public sealed class GroupOfferWin : BaseWin
                 string.IsNullOrWhiteSpace(_customer.Text) ? null : _customer.Text.Trim(),
                 _from.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 _to.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                int.TryParse(_priority.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var priority) ? priority : 100,
-                _active.IsChecked == true);
+                priority, _active.IsChecked == true);
             GroupPromotionRepo.Save(row);
             RefreshRows();
             _grid.SelectedItem = _rows.FirstOrDefault(x => x.Id == row.Id);
@@ -289,6 +306,7 @@ public sealed class GroupOfferWin : BaseWin
     {
         Title = T("GroupPromotions.Title");
         _groupHeader.Text = T("GroupPromotions.GroupPrefix") + " " + _groupName;
+        _hint.Text = T("GroupPromotions.TierHint");
         foreach (var (label, key) in _labels) label.Text = T(key);
         if (_type.Items.Count >= 2)
         {
@@ -324,13 +342,15 @@ public sealed class GroupOfferWin : BaseWin
             IsReadOnly = true
         };
 
-    private static decimal ParseDecimal(string value)
+    private static decimal ParseDecimal(string value, string fieldName)
     {
-        if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out var result))
-            return result;
-        if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out result))
-            return result;
-        return 0m;
+        if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out var result)
+            || decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out result))
+        {
+            if (result >= 0m)
+                return result;
+        }
+        throw new InvalidOperationException(fieldName + " must be a valid non-negative number.");
     }
 
     private static DateTime? ParseDate(string? value)
