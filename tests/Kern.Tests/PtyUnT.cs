@@ -696,11 +696,11 @@ public sealed class PartyUnificationTests
         Assert.Equal(750m, loaded!.OpeningBalanceAmount);
         Assert.Equal(journalId, loaded.OpeningJournalId);
 
-        // GL: receivable debited 750, retained earnings (32) credited 750.
+        // GL: receivable debited 750, retained earnings (2104) credited 750.
         Assert.Equal(750m, ExecScalar(db,
             "SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '1201';"));
         Assert.Equal(-750m, ExecScalar(db,
-            "SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '32';"));
+            "SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '2104';"));
 
         // A second opening is blocked.
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -731,14 +731,16 @@ public sealed class PartyUnificationTests
     /// does not carry, through the same AccRepo path the seed uses.</summary>
     private static void EnsureW8Accounts()
     {
-        foreach (var (code, name) in new[]
+        foreach (var (code, name, type) in new[]
         {
-            ("305", "Sales Discounts"), ("306", "Other Income"), ("509", "Foreign Exchange Losses")
+            ("305", "Sales Discounts", "REVENUE"), ("306", "Other Income", "REVENUE"),
+            ("509", "Foreign Exchange Losses", "EXPENSE")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(
                 string.Empty, code, null, name, name, "Postable", "Active", "Low", "Unspecified",
-                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m,
+                AccountType: type),
                 renumberDescendants: false);
         }
     }
@@ -802,6 +804,13 @@ public sealed class PartyUnificationTests
             """));
         // The allocation wrote its unified document event.
         Assert.Equal(1m, ExecScalar(db, $"SELECT COUNT(*) FROM sau_document_events WHERE doc_id = {docId} AND event_type = 'Allocated';"));
+        // Party-ledger mirror: the discount credits the customer exactly
+        // like the GL control leg, so the party base balance settles to
+        // zero with the document (1000 Dr - 950 RCV - 50 DSC).
+        Assert.Equal(1m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {party.LedgerId} AND doc_kind = 'DSC' AND credit = 50 AND base_credit = 50 AND journal_entry_id IS NOT NULL;"));
+        Assert.Equal(0m, ExecScalar(db,
+            $"SELECT COALESCE(SUM(COALESCE(base_debit, debit) - COALESCE(base_credit, credit)), 0) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {party.LedgerId};"));
     }
 
     [Fact]
@@ -849,6 +858,11 @@ public sealed class PartyUnificationTests
         Assert.Equal(55m, AllocJournalNet(db, "509"));
         Assert.Equal(-55m, AllocJournalNet(db, "1201"));
         Assert.Equal(0m, AllocJournalNet(db, "306"));
+        // FX party mirror (base currency): party base balance settles.
+        Assert.Equal(1m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {party.LedgerId} AND doc_kind = 'FXR' AND credit = 55 AND base_credit = 55 AND currency_code = 'SAR' AND journal_entry_id IS NOT NULL;"));
+        Assert.Equal(0m, ExecScalar(db,
+            $"SELECT COALESCE(SUM(COALESCE(base_debit, debit) - COALESCE(base_credit, credit)), 0) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {party.LedgerId};"));
     }
 
     [Fact]
@@ -873,6 +887,102 @@ public sealed class PartyUnificationTests
         Assert.Equal(25m, AllocJournalNet(db, "1201"));
         Assert.Equal(-25m, AllocJournalNet(db, "306"));
         Assert.Equal(0m, AllocJournalNet(db, "509"));
+    }
+
+    [Fact]
+    public async Task SameCurrency_RateChange_RealizesFx_AndMirrorsPartyLedger()
+    {
+        using var db = await SeededAsync();
+        SetBaseSar(db);
+        EnsureW8Accounts();
+        var party = await SavePartyAsync(db, "W8-SAMEFX", "Same Currency Fx Customer", creditLimit: 0m);
+        // Invoice USD 100 booked at 3.75 (base 375); receipt USD 100
+        // booked at 3.60 (base 360). Same currency, rate moved: the 15
+        // base difference is a realized FX loss at allocation.
+        var docId = SeedPostedInvoice(db, party.LedgerId, "W8-INV-5", "USD", 100m, 3.75m);
+        var receiptId = SeedReceipt(db, party.LedgerId, "W8-RCV-5", "USD", 100m, 3.60m);
+
+        var recon = new ReconciliationRepository("SQLite", db.ConnectionString);
+        await recon.AllocateAsync(CompanyCode, "C", receiptId, "SALES", docId, 100m, Actor);
+
+        Assert.Equal(100m, ExecScalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {docId};"));
+        Assert.Equal(15m, ExecScalar(db, "SELECT fx_amount FROM payment_allocations WHERE doc_table = 'SALES' AND doc_id = " + docId + ";"));
+        Assert.Equal(15m, AllocJournalNet(db, "509"));
+        Assert.Equal(-15m, AllocJournalNet(db, "1201"));
+        Assert.Equal(1m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {party.LedgerId} AND doc_kind = 'FXR' AND credit = 15 AND base_credit = 15 AND currency_code = 'SAR';"));
+        Assert.Equal(0m, ExecScalar(db,
+            $"SELECT COALESCE(SUM(COALESCE(base_debit, debit) - COALESCE(base_credit, credit)), 0) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {party.LedgerId};"));
+    }
+
+    [Fact]
+    public async Task AllocateBatch_ValidatesEveryRow_BeforeWritingAnything()
+    {
+        using var db = await SeededAsync();
+        SetBaseSar(db);
+        EnsureW8Accounts();
+        var party = await SavePartyAsync(db, "W8-BATCH", "Batch Customer", creditLimit: 0m);
+        var docId = SeedPostedInvoice(db, party.LedgerId, "W8-INV-6", "SAR", 1000m, 1m);
+        var receiptId = SeedReceipt(db, party.LedgerId, "W8-RCV-6", "SAR", 950m, 1m);
+        var recon = new ReconciliationRepository("SQLite", db.ConnectionString);
+
+        // A negative row late in the plan refuses the whole batch: the
+        // valid first row must not be applied.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => recon.AllocateBatchAsync(
+            CompanyCode, "C", receiptId,
+            new (string, long, decimal, decimal, decimal?)[]
+            {
+                ("SALES", docId, 500m, 0m, null),
+                ("SALES", docId, -1m, 0m, null),
+            }, Actor, null));
+        // Party/table mismatch and zero-without-discount are refused too.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => recon.AllocateBatchAsync(
+            CompanyCode, "C", receiptId,
+            new (string, long, decimal, decimal, decimal?)[] { ("PURCHASE", docId, 10m, 0m, null) },
+            Actor, null));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => recon.AllocateBatchAsync(
+            CompanyCode, "C", receiptId,
+            new (string, long, decimal, decimal, decimal?)[] { ("SALES", docId, 0m, 0m, null) },
+            Actor, null));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => recon.AllocateBatchAsync(
+            CompanyCode, "C", receiptId,
+            Array.Empty<(string, long, decimal, decimal, decimal?)>(), Actor, null));
+
+        Assert.Equal(0m, ExecScalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {docId};"));
+        Assert.Equal(0m, ExecScalar(db, $"SELECT COUNT(*) FROM payment_allocations WHERE company_id = '{CompanyCode}';"));
+    }
+
+    [Fact]
+    public async Task AdvanceDiscountAllocation_Unallocate_ReversesPartyMirror()
+    {
+        using var db = await SeededAsync();
+        SetBaseSar(db);
+        EnsureW8Accounts();
+        var supplier = await SaveSupplierAsync(db, "SUP-DSC", "Discount Advance Supplier");
+        var poId = InsertPurchaseDoc(db, "PO", "PO-DSC-1", supplier.LedgerId, "Discount Advance Supplier", 1000m);
+        var invoiceId = InsertPurchaseDoc(db, "PUR", "PUR-DSC-1", supplier.LedgerId, "Discount Advance Supplier", 1000m);
+        LinkPoToInvoice(db, poId, invoiceId);
+
+        var journalRepo = new JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(journalRepo);
+        await AdvanceVoucherAsync(db, journal, journalRepo, supplier, poId, "PAY-DSC-1", 400m);
+
+        var recon = new ReconciliationRepository("SQLite", db.ConnectionString);
+        var advance = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "S"));
+        var allocationId = await recon.AllocateAsync(CompanyCode, "S", advance.LedgerId,
+            "PURCHASE", invoiceId, 250m, Actor, discountAmount: 50m);
+        Assert.Equal(300m, ExecScalar(db, $"SELECT paid_amount FROM purchase_documents WHERE doc_id = {invoiceId};"));
+        // Supplier discount mirror debits the supplier (Dr Payable leg).
+        Assert.Equal(50m, ExecScalar(db,
+            $"SELECT COALESCE(SUM(debit - credit), 0) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {supplier.LedgerId} AND doc_kind = 'DSC';"));
+
+        await recon.UnallocateAsync(CompanyCode, allocationId, Actor);
+        Assert.Equal(0m, ExecScalar(db, $"SELECT paid_amount FROM purchase_documents WHERE doc_id = {invoiceId};"));
+        // The mirror reversed with its journal: DSC nets to zero and the
+        // advance is fully available again.
+        Assert.Equal(0m, ExecScalar(db,
+            $"SELECT COALESCE(SUM(debit - credit), 0) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {supplier.LedgerId} AND doc_kind = 'DSC';"));
+        Assert.Equal(400m, Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "S")).Available);
     }
 
     [Fact]
@@ -959,17 +1069,18 @@ public sealed class PartyUnificationTests
         var structure = new AccountingStructureRepository("SQLite", connectionString);
         await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
 
-        foreach (var (code, name) in new[]
+        foreach (var (code, name, type) in new[]
         {
-            ("131", "Cash"), ("1201", "Receivable"), ("1203", "Inventory"),
-            ("1216", "Advances to Suppliers"),
-            ("2201", "Payable"), ("2206", "Customer Advances"),
-            ("301", "Sales"), ("401", "COGS"), ("32", "Retained Earnings")
+            ("131", "Cash", "ASSET"), ("1201", "Receivable", "ASSET"), ("1203", "Inventory", "ASSET"),
+            ("1216", "Advances to Suppliers", "ASSET"),
+            ("2201", "Payable", "LIABILITY"), ("2206", "Customer Advances", "LIABILITY"),
+            ("301", "Sales", "REVENUE"), ("401", "COGS", "EXPENSE"), ("2104", "Retained Earnings", "EQUITY")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(
                 string.Empty, code, null, name, name, "Postable", "Active", "Low", "Unspecified",
-                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m,
+                AccountType: type),
                 renumberDescendants: false);
         }
 

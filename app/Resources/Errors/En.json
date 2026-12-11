@@ -572,6 +572,12 @@
     "message": "Returning {1} of '{0}' would exceed the quantity issued to this order.",
     "hint": "Return no more than the consumed quantity shown on the line."
   },
+  "MFG-1012": {
+    "code": "MFG-1012",
+    "name": "MfgOneStepPostNotAllowed",
+    "message": "Manufacturing order {0} cannot use one-step posting: {1}. Use the staged workflow (Confirm, Issue, Finish) instead.",
+    "hint": "Confirm the order and run it through the staged workflow so stock and the general ledger agree."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",
@@ -817,6 +823,18 @@
     "name": "CrmServiceRequestInvalid",
     "message": "Service request '{0}' is invalid.",
     "hint": "Check the party, dates, links and status, then save again."
+  },
+  "CRM-9010": {
+    "code": "CRM-9010",
+    "name": "CrmDocumentLinkInvalid",
+    "message": "The document cannot be linked to this opportunity: {0}.",
+    "hint": "Link a non-deleted document of the matching kind that belongs to the same company, once."
+  },
+  "CRM-9011": {
+    "code": "CRM-9011",
+    "name": "CrmQuotationInvalid",
+    "message": "The quotation cannot be created: {0}.",
+    "hint": "Reopen the opportunity or choose a validity date that is today or later."
   },
   "SAL-7001": {
     "code": "SAL-7001",

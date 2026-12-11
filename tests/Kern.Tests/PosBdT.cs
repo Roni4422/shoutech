@@ -392,6 +392,22 @@ public class PosBuildTests
             tx.Commit();
         }
 
+        // Simulate a foreign-currency settlement: 100 collected with
+        // a stored base credit of 375 (rate 3.75). A half refund must
+        // mirror only half the base (187.5), not the full 375.
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"""
+                UPDATE party_ledger
+                SET base_credit = 375, exchange_rate = 3.75
+                WHERE company_id = '{CompanyCode}' AND party_id = 7
+                  AND doc_id = {posted.DocId} AND doc_kind = 'RCV';
+                """;
+            Assert.Equal(1, cmd.ExecuteNonQuery());
+        }
+
         var returned = PosPosting.CreatePosReturn(original!, new Dictionary<int, decimal> { [1] = 1m },
             cashRefund: 50m, cardRefund: 0m, session.Id, "customer changed mind", Actor, NoCapture);
         Assert.Equal(InvDocStatus.Posted, returned.Status);
@@ -411,6 +427,16 @@ public class PosBuildTests
             """));
         Assert.Equal(25m, ScalarDecimal(db,
             $"SELECT amount FROM payment_allocations WHERE payment_ledger_id = {externalPaymentLedgerId}"));
+        Assert.Equal(187.5m, ScalarDecimal(db, $"""
+            SELECT COALESCE(SUM(base_debit), 0) FROM party_ledger
+            WHERE party_id = 7 AND doc_id = {returned.DocId}
+              AND note LIKE 'POS return refund%';
+            """));
+        Assert.Equal(0m, ScalarDecimal(db, $"""
+            SELECT COALESCE(SUM(base_credit), 0) FROM party_ledger
+            WHERE party_id = 7 AND doc_id = {returned.DocId}
+              AND note LIKE 'POS return refund%';
+            """));
 
         // Refund tender recorded negative on the return, in the session.
         var refundTenders = await repo.GetTendersForDocAsync(CompanyCode, returned.DocId, "SRT");

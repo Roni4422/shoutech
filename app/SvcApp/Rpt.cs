@@ -112,6 +112,18 @@ public static class RptQuery
     // One parameterized fragment over a sales_documents alias; every
     // sales aggregate below appends it so the filter set means the
     // same thing in every report. Empty value = no restriction.
+    // Company scoping is DUAL-KEY, mirroring the purchase fix
+    // (PurCompanyJoin): sales_documents carries BOTH spellings (manual
+    // InvoiceWin path = company CODE, order-chain path = company
+    // Guid), so a plain `d.company_id = $company` silently excluded
+    // every chain document. Each sales site therefore scopes with
+    //   EXISTS (SELECT 1 FROM companies co
+    //           WHERE co.company_code = $company
+    //             AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT)
+    //                  OR d.company_id = co.company_code))
+    // and joins to CODE-keyed masters (parties, materials, warehouses,
+    // movements, reps, cost centers) key on $company, never on the
+    // document's own company_id spelling.
     private static string SalWhere(string alias) => $"""
           AND ($salCustomer = '' OR COALESCE({alias}.party_code, '') = $salCustomer)
           AND ($salCurrency = '' OR COALESCE({alias}.currency_code, '') = $salCurrency)
@@ -788,8 +800,8 @@ public static class RptQuery
                    COALESCE(d.status, 'Draft') AS Status,
                    COALESCE(d.currency_code, 'SAR') AS Currency
             FROM sales_documents d
-            LEFT JOIN parties c ON c.ledger_id = d.party_id AND c.company_id = d.company_id AND c.kind = 'C'
-            WHERE d.company_id = $company
+            LEFT JOIN parties c ON c.ledger_id = d.party_id AND c.company_id = $company AND c.kind = 'C'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code))
               AND d.doc_kind IN ('SAL', 'POS')
               AND d.doc_date >= $from
               AND d.doc_date <= $to
@@ -1255,42 +1267,93 @@ public static class RptQuery
     /// <summary>
     /// W8 reconciliation (a), mirroring the GRNI control pattern above:
     /// the customer subledger (party_ledger, kind C, BASE amounts —
-    /// migration 062 basis) against the AR control account 1201 in the
-    /// GL (posted + reversed originals, status 1/2, so a reversed pair
-    /// nets to zero exactly as in the GRNI query). One row:
-    /// SubledgerBase / GlBalanceBase / DifferenceBase, all as of the
-    /// given date. A non-zero difference is the exception the report
-    /// exists to flag.
+    /// migration 062 basis) against the receivable control in the GL
+    /// (posted + reversed originals, status 1/2, so a reversed pair
+    /// nets to zero exactly as in the GRNI query), as of the given
+    /// date. One row: SubledgerBase / GlBalanceBase / DifferenceBase
+    /// for the RECEIVABLE side, plus AdvanceSubledgerBase /
+    /// AdvanceGlBase / AdvanceDifferenceBase for customer advances.
+    ///
+    /// The two sides must be split, never pooled: an advance credits
+    /// the Customer Advances liability (2206, migration 165), not the
+    /// receivable, and a customer with a configured settlement account
+    /// (parties.gl_account_code) posts to that account, not 1201 — the
+    /// old query compared the WHOLE customer ledger (advances
+    /// included) with 1201 alone, so every advance and every custom
+    /// settlement account showed as a false difference.
+    ///
+    /// Advance party-ledger rows are doc_kind ADV (receipt) and ADR
+    /// (refund), mirrors included. Allocating an advance posts GL
+    /// Dr 2206 / Cr receivable with NO new party-ledger row, so the
+    /// allocated base amount (payment_allocations, source ADVANCE,
+    /// restated at the advance row's own base ratio) moves from the
+    /// advance side to the receivable side of the subledger split.
+    /// payment_allocations is a current-state table (unallocation
+    /// deletes the row), so a past as-of date reflects allocations
+    /// still standing today, allocated on or before that date.
     /// </summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountsReceivableReconciliationAsync(
         DateTime asOf, CancellationToken ct)
     {
         DocSchema.Ensure();
         const string sql = """
-            WITH subledger AS (
-                SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit) -
-                                    COALESCE(l.base_credit, l.credit)), 0) AS SubledgerBase
+            WITH party AS (
+                SELECT COALESCE(SUM(CASE WHEN COALESCE(l.doc_kind, '') IN ('ADV', 'ADR') THEN 0
+                                         ELSE COALESCE(l.base_debit, l.debit) -
+                                              COALESCE(l.base_credit, l.credit) END), 0) AS ReceivableParty,
+                       COALESCE(SUM(CASE WHEN COALESCE(l.doc_kind, '') IN ('ADV', 'ADR')
+                                         THEN COALESCE(l.base_debit, l.debit) -
+                                              COALESCE(l.base_credit, l.credit)
+                                         ELSE 0 END), 0) AS AdvanceParty
                 FROM party_ledger l
                 WHERE l.company_id = $company AND l.party_kind = 'C'
                   AND l.entry_date <= $asOf
             ),
+            allocated AS (
+                SELECT COALESCE(SUM(pa.amount *
+                           CASE WHEN COALESCE(adv.credit, 0) = 0 THEN 1
+                                ELSE COALESCE(adv.base_credit, adv.credit) / adv.credit END), 0)
+                           AS AllocatedBase
+                FROM payment_allocations pa
+                INNER JOIN party_ledger adv
+                  ON adv.ledger_id = pa.payment_ledger_id
+                 AND adv.company_id = pa.company_id
+                 AND adv.party_kind = 'C' AND adv.doc_kind = 'ADV'
+                WHERE pa.company_id = $company
+                  AND COALESCE(pa.source_kind, 'PAYMENT') = 'ADVANCE'
+                  AND substr(CAST(pa.allocated_at AS TEXT), 1, 10) <= $asOfText
+            ),
             gl_control AS (
-                SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit) -
-                                    COALESCE(l.base_credit, l.credit)), 0) AS GlBalanceBase
+                SELECT COALESCE(SUM(CASE WHEN a.account_code = '2206' THEN 0
+                                         ELSE COALESCE(l.base_debit, l.debit) -
+                                              COALESCE(l.base_credit, l.credit) END), 0) AS GlBalanceBase,
+                       COALESCE(SUM(CASE WHEN a.account_code = '2206'
+                                         THEN COALESCE(l.base_debit, l.debit) -
+                                              COALESCE(l.base_credit, l.credit)
+                                         ELSE 0 END), 0) AS AdvanceGlBase
                 FROM journal_entries j
                 INNER JOIN companies co ON co.company_id = j.company_id
                 INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 WHERE co.company_code = $company
-                  AND a.account_code = '1201'
+                  AND (a.account_code IN ('1201', '2206')
+                       OR a.account_code IN (
+                            SELECT DISTINCT p.gl_account_code FROM parties p
+                            WHERE p.company_id = $company AND p.kind = 'C'
+                              AND COALESCE(p.gl_account_code, '') NOT IN ('', '2206')))
                   AND j.status IN (1, 2)
                   AND j.entry_date <= $asOf
             )
-            SELECT subledger.SubledgerBase,
+            SELECT party.ReceivableParty - allocated.AllocatedBase AS SubledgerBase,
                    gl_control.GlBalanceBase,
-                   subledger.SubledgerBase - gl_control.GlBalanceBase AS DifferenceBase
-            FROM subledger CROSS JOIN gl_control;
+                   party.ReceivableParty - allocated.AllocatedBase
+                       - gl_control.GlBalanceBase AS DifferenceBase,
+                   party.AdvanceParty + allocated.AllocatedBase AS AdvanceSubledgerBase,
+                   gl_control.AdvanceGlBase,
+                   party.AdvanceParty + allocated.AllocatedBase
+                       - gl_control.AdvanceGlBase AS AdvanceDifferenceBase
+            FROM party CROSS JOIN allocated CROSS JOIN gl_control;
             """;
         return await QueryAsync(sql, ct,
             ("$company", Company),
@@ -1299,17 +1362,25 @@ public static class RptQuery
     }
 
     /// <summary>
-    /// W8 reconciliation (b): the StockValuationEngine's valuation total
-    /// against the inventory control accounts in the GL. The valuation
-    /// side is the engine-maintained material_stock_balances snapshot
-    /// (stock_value, falling back to qty x average_cost exactly as the
-    /// stock reports compute Value) — a CURRENT snapshot, so the AsOf
-    /// filter applies to the GL side and the report is exact when run
-    /// as of today. The GL account set is the 1203 family the valuation
-    /// code posts to: 1203 Inventory, 1211 WIP, 1212 Finished Goods and
-    /// 1215 Stock Delivered But Not Billed (migration 094: a posted
-    /// delivery debits 1215 while the goods still sit in the balances
-    /// until invoiced, so 1215 belongs to the control total).
+    /// W8 reconciliation (b): the stock valuation total against the
+    /// inventory control accounts in the GL, as of the given date.
+    /// The valuation side is the movement ledger's SIGNED cost_amount
+    /// (the engine's own figure: receipts positive, issues negative,
+    /// landed-cost adjustments carry cost with no quantity, so a
+    /// qty x unit_cost recomputation silently dropped landed cost);
+    /// rows written before cost_amount existed fall back to
+    /// (qty_in - qty_out) x unit_cost. The GL control set is
+    /// 1203 Inventory / 1211 WIP / 1212 Finished Goods.
+    ///
+    /// 1215 Stock Delivered But Not Billed is reconciled SEPARATELY
+    /// (DeliveredNotBilledGlBase beside DeliveredMovementCostBase):
+    /// a posted delivery already issues the goods out of the movement
+    /// ledger (Dr 1215 / Cr 1203), so pooling 1215 into the control
+    /// total double-counted every delivered-but-unbilled position.
+    /// DeliveredMovementCostBase is the gross DLV movement cost;
+    /// its excess over the 1215 GL balance is the part already
+    /// relieved by linked invoices (and delivery returns), which
+    /// post GL only and write no movement.
     /// </summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> InventoryReconciliationAsync(
         DateTime asOf, CancellationToken ct)
@@ -1320,14 +1391,26 @@ public static class RptQuery
                 -- As-of valuation from the movement ledger, not the
                 -- current balance snapshot: a past as-of date must
                 -- value the stock that existed then.
-                SELECT COALESCE(SUM((COALESCE(m.qty_in, 0) - COALESCE(m.qty_out, 0)) * COALESCE(m.unit_cost, 0)), 0) AS ValuationBase
+                SELECT COALESCE(SUM(COALESCE(m.cost_amount,
+                    (COALESCE(m.qty_in, 0) - COALESCE(m.qty_out, 0)) * COALESCE(m.unit_cost, 0))), 0)
+                           AS ValuationBase,
+                       COALESCE(-SUM(CASE WHEN m.movement_type = 'DLV'
+                                          THEN COALESCE(m.cost_amount,
+                                              (COALESCE(m.qty_in, 0) - COALESCE(m.qty_out, 0))
+                                                  * COALESCE(m.unit_cost, 0))
+                                          ELSE 0 END), 0) AS DeliveredMovementCostBase
                 FROM material_stock_movements m
                 WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
                   AND CAST(m.movement_date AS TEXT) <= $asOfText
             ),
             gl_control AS (
-                SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit) -
-                                    COALESCE(l.base_credit, l.credit)), 0) AS GlBalanceBase
+                SELECT COALESCE(SUM(CASE WHEN a.account_code = '1215' THEN 0
+                                         ELSE COALESCE(l.base_debit, l.debit) -
+                                              COALESCE(l.base_credit, l.credit) END), 0) AS GlBalanceBase,
+                       COALESCE(SUM(CASE WHEN a.account_code = '1215'
+                                         THEN COALESCE(l.base_debit, l.debit) -
+                                              COALESCE(l.base_credit, l.credit)
+                                         ELSE 0 END), 0) AS DeliveredNotBilledGlBase
                 FROM journal_entries j
                 INNER JOIN companies co ON co.company_id = j.company_id
                 INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
@@ -1340,14 +1423,19 @@ public static class RptQuery
             )
             SELECT valuation.ValuationBase AS SubledgerBase,
                    gl_control.GlBalanceBase,
-                   valuation.ValuationBase - gl_control.GlBalanceBase AS DifferenceBase
+                   valuation.ValuationBase - gl_control.GlBalanceBase AS DifferenceBase,
+                   valuation.DeliveredMovementCostBase,
+                   gl_control.DeliveredNotBilledGlBase,
+                   valuation.DeliveredMovementCostBase
+                       - gl_control.DeliveredNotBilledGlBase AS DeliveredNotBilledDifferenceBase
             FROM valuation CROSS JOIN gl_control;
             """;
         if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal);
+            sql = sql.Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal);
         return await QueryAsync(sql, ct,
             ("$company", Company),
-            ("$asOf", DateStart(asOf)));
+            ("$asOf", DateStart(asOf)),
+            ("$asOfText", FmtDate(asOf)));
     }
 
     /// <summary>
@@ -1538,7 +1626,7 @@ public static class RptQuery
         var costScope = flt is { IsEmpty: false }
             ? $"""
               INNER JOIN sales_documents sd
-                ON sd.company_id = mv.company_id AND sd.doc_no = mv.document_no
+                ON EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(sd.company_id AS TEXT) OR sd.company_id = co.company_code)) AND sd.doc_no = mv.document_no
                AND sd.doc_kind = mv.movement_type AND sd.status = 'Posted'
                AND CAST(sd.is_deleted AS TEXT) IN ('0', 'false')
               {SalWhere("sd")}
@@ -1567,7 +1655,7 @@ public static class RptQuery
                                     * {SalRate("d")}), 0) AS Total
                 FROM sales_document_lines l
                 INNER JOIN sales_documents d ON d.doc_id = l.doc_id
-                WHERE d.company_id = $company
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code))
                   AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
                   AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL','POS','SRT')
@@ -1997,7 +2085,7 @@ public static class RptQuery
                    d.doc_date AS DocDate,
                    COALESCE(d.grand_total, 0) - COALESCE(d.paid_amount, 0) AS OpenAmount
             FROM sales_documents d
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS')
               AND COALESCE(d.grand_total, 0) - COALESCE(d.paid_amount, 0) > 0.0001
             ORDER BY d.doc_date;
@@ -2011,7 +2099,7 @@ public static class RptQuery
             SELECT COALESCE(d.party_code, '') AS PartyCode,
                    COALESCE(d.grand_total, 0) - COALESCE(d.paid_amount, 0) AS Credit
             FROM sales_documents d
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind = 'SRT'
               AND (d.original_doc_id IS NULL OR d.original_doc_id = 0)
               AND COALESCE(d.grand_total, 0) - COALESCE(d.paid_amount, 0) > 0.0001;
@@ -2062,7 +2150,7 @@ public static class RptQuery
                    COALESCE(l.line_total, 0) AS Total
             FROM sales_document_lines l
             INNER JOIN sales_documents d ON d.doc_id = l.doc_id
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_date >= $from AND d.doc_date <= $to
               AND ($mat = '' OR LOWER(COALESCE(l.material_code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(l.description, '')) LIKE '%' || LOWER($mat) || '%')
@@ -2074,7 +2162,7 @@ public static class RptQuery
                    COALESCE(l.qty, 0), COALESCE(l.unit_price, 0), COALESCE(l.line_total, 0)
             FROM purchase_document_lines l
             INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_date >= $from AND d.doc_date <= $to
               AND ($mat = '' OR LOWER(COALESCE(l.material_code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(l.description, '')) LIKE '%' || LOWER($mat) || '%')
@@ -2100,7 +2188,7 @@ public static class RptQuery
                      WHERE x.company_id = m.company_id AND x.material_id = m.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyOut,
                    COALESCE((SELECT SUM(l.line_total) FROM sales_document_lines l
                      INNER JOIN sales_documents d ON d.doc_id = l.doc_id
-                     WHERE d.company_id = m.company_id AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                     WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                        AND l.material_code = m.code), 0) AS Revenue
             FROM materials m
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false') AND CAST(m.is_service AS TEXT) IN ('1', 'true')
@@ -2135,7 +2223,7 @@ public static class RptQuery
                        SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END) AS QtySold,
                        SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END) AS Revenue
                 FROM sales_document_lines l INNER JOIN sales_documents d ON d.doc_id = l.doc_id
-                WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
                 GROUP BY l.material_code
             ) s ON s.code = m.code
@@ -2144,7 +2232,7 @@ public static class RptQuery
                        SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END) AS QtyPurchased,
                        SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_total ELSE l.line_total END) AS PurchaseAmount
                 FROM purchase_document_lines l INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
-                WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
                 GROUP BY l.material_code
             ) p ON p.code = m.code
@@ -2283,7 +2371,7 @@ public static class RptQuery
                    COUNT(DISTINCT d.doc_id) AS InvoiceCount
             FROM sales_document_lines l
             INNER JOIN sales_documents d ON d.doc_id = l.doc_id
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS') AND d.doc_date >= $from AND d.doc_date <= $to
             GROUP BY d.party_code, d.party_name, l.material_code, l.description
             ORDER BY PartyName, Value DESC;
@@ -2477,14 +2565,14 @@ public static class RptQuery
             SELECT COALESCE(NULLIF(d.branch_name, ''), '-') AS Branch, d.doc_kind AS Kind,
                    COUNT(*) AS DocCount, COALESCE(SUM(d.grand_total), 0) AS Total
             FROM sales_documents d
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_date >= $from AND d.doc_date <= $to
             GROUP BY COALESCE(NULLIF(d.branch_name, ''), '-'), d.doc_kind
             UNION ALL
             SELECT COALESCE(NULLIF(d.branch_name, ''), '-'), d.doc_kind,
                    COUNT(*), COALESCE(SUM(d.grand_total), 0)
             FROM purchase_documents d
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_date >= $from AND d.doc_date <= $to
             GROUP BY COALESCE(NULLIF(d.branch_name, ''), '-'), d.doc_kind
             ORDER BY Branch, Kind;
@@ -2686,14 +2774,14 @@ public static class RptQuery
                         ELSE COALESCE(SUM(l.line_total), 0) END AS Revenue,
                    -COALESCE((
                        SELECT SUM(mv.cost_amount) FROM material_stock_movements mv
-                       WHERE mv.company_id = d.company_id AND mv.document_no = d.doc_no
+                       WHERE mv.company_id = $company AND mv.document_no = d.doc_no
                          AND mv.movement_type IN ('SAL', 'POS', 'SRT') AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                    ), 0) AS Cost,
                    (CASE WHEN d.doc_kind = 'SRT' THEN -COALESCE(SUM(l.line_total), 0)
                          ELSE COALESCE(SUM(l.line_total), 0) END)
                    + COALESCE((
                        SELECT SUM(mv.cost_amount) FROM material_stock_movements mv
-                       WHERE mv.company_id = d.company_id AND mv.document_no = d.doc_no
+                       WHERE mv.company_id = $company AND mv.document_no = d.doc_no
                          AND mv.movement_type IN ('SAL', 'POS', 'SRT') AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                    ), 0) AS Profit,
                    CASE WHEN SUM(l.line_total) = 0 THEN 0
@@ -2701,13 +2789,13 @@ public static class RptQuery
                                     ELSE COALESCE(SUM(l.line_total), 0) END)
                               + COALESCE((
                                   SELECT SUM(mv.cost_amount) FROM material_stock_movements mv
-                                  WHERE mv.company_id = d.company_id AND mv.document_no = d.doc_no
+                                  WHERE mv.company_id = $company AND mv.document_no = d.doc_no
                                     AND mv.movement_type IN ('SAL', 'POS', 'SRT') AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                               ), 0))
                              / (CASE WHEN d.doc_kind = 'SRT' THEN -SUM(l.line_total) ELSE SUM(l.line_total) END) END AS MarginPct
             FROM sales_documents d
             INNER JOIN sales_document_lines l ON l.doc_id = d.doc_id
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
             GROUP BY d.doc_id, d.doc_date, d.doc_no, d.party_name, d.doc_kind
             ORDER BY d.doc_date DESC, d.doc_no DESC;
@@ -2731,8 +2819,8 @@ public static class RptQuery
                    COALESCE(l.qty, 0) * COALESCE(m.weight_gross, 0) AS WeightGross
             FROM sales_documents d
             INNER JOIN sales_document_lines l ON l.doc_id = d.doc_id
-            LEFT JOIN materials m ON m.company_id = d.company_id AND m.code = l.material_code
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            LEFT JOIN materials m ON m.company_id = $company AND m.code = l.material_code
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'DLV', 'POS') AND d.doc_date >= $from AND d.doc_date <= $to
             ORDER BY d.doc_date DESC, d.doc_no DESC, l.line_no;
             """);
@@ -2757,7 +2845,7 @@ public static class RptQuery
                    COALESCE(SUM(d.grand_total), 0) AS Total,
                    CASE WHEN COUNT(*) = 0 THEN 0 ELSE SUM(d.grand_total) / COUNT(*) END AS AvgTicket
             FROM sales_documents d
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind = 'POS' AND d.doc_date >= $from AND d.doc_date <= $to
             GROUP BY d.doc_date, COALESCE(NULLIF(d.warehouse_name, ''), CAST(d.warehouse_id AS TEXT))
             ORDER BY d.doc_date DESC;
@@ -2834,7 +2922,7 @@ public static class RptQuery
                    COALESCE(NULLIF(c.name_en, ''), c.name_ar, t.owner_code) AS PartyName,
                    COALESCE(SUM(t.target_amount), 0) AS Target,
                    COALESCE((SELECT SUM(d.grand_total) FROM sales_documents d
-                     WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                     WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                        AND d.doc_kind IN ('SAL', 'POS') AND d.party_code = t.owner_code
                        AND d.doc_date >= $from AND d.doc_date <= $to), 0) AS Actual
             FROM targets t
@@ -2846,7 +2934,7 @@ public static class RptQuery
             SELECT d.party_code, COALESCE(MAX(d.party_name), d.party_code), 0,
                    COALESCE(SUM(d.grand_total), 0)
             FROM sales_documents d
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS') AND COALESCE(d.party_code, '') <> ''
               AND d.doc_date >= $from AND d.doc_date <= $to
               AND NOT EXISTS (SELECT 1 FROM targets t2
@@ -2875,7 +2963,7 @@ public static class RptQuery
                    COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
                                 * {SalRate("d")}), 0) AS Actual
             FROM sales_documents d
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
             {SalWhere("d")}
             GROUP BY d.party_code
@@ -2909,7 +2997,7 @@ public static class RptQuery
                    COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
                                 * {SalRate("d")}), 0) AS Net
             FROM sales_documents d
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
             {SalWhere("d")}
             GROUP BY substr(CAST(d.doc_date AS TEXT), 1, {len})
@@ -2939,8 +3027,8 @@ public static class RptQuery
                    COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
                                 * {SalRate("d")}), 0) AS Total
             FROM sales_documents d
-            LEFT JOIN warehouses w ON w.company_id = d.company_id AND w.warehouse_id = d.warehouse_id
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            LEFT JOIN warehouses w ON w.company_id = $company AND w.warehouse_id = d.warehouse_id
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
             {SalWhere("d")}
             GROUP BY COALESCE(CAST(w.warehouse_code AS TEXT), ''),
@@ -2987,8 +3075,8 @@ public static class RptQuery
                 FROM sales_document_lines l
                 INNER JOIN sales_documents d ON d.doc_id = l.doc_id
                 LEFT JOIN materials m
-                  ON m.company_id = d.company_id AND m.material_id = l.material_id
-                WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  ON m.company_id = $company AND m.material_id = l.material_id
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
                 {SalWhere("d")} {SalLineWhere("l", "m")}
                 GROUP BY COALESCE(NULLIF(m.group_code, ''), '')
@@ -3023,9 +3111,9 @@ public static class RptQuery
             FROM sales_documents d
             LEFT JOIN srt_return_reasons r
               ON r.code = d.return_reason_code
-             AND (r.company_id = d.company_id OR r.company_id = '')
+             AND (r.company_id = $company OR r.company_id = '')
              AND CAST(r.is_deleted AS TEXT) IN ('0', 'false')
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind = 'SRT' AND d.doc_date >= $from AND d.doc_date <= $to
             {SalWhere("d")}
             ORDER BY d.doc_date DESC, d.doc_no DESC;
@@ -3362,8 +3450,8 @@ public static class RptQuery
             FROM sales_document_lines l
             INNER JOIN sales_documents d ON d.doc_id = l.doc_id
             LEFT JOIN materials m
-              ON m.company_id = d.company_id AND m.material_id = l.material_id
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+              ON m.company_id = $company AND m.material_id = l.material_id
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
             {SalWhere("d")} {SalLineWhere("l", "m")}
             GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
@@ -3449,7 +3537,7 @@ public static class RptQuery
                    COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
                                 * {SalRate("d")}), 0) AS Total
             FROM sales_documents d
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT')
               AND d.doc_date >= $from AND d.doc_date <= $to
             {SalWhere("d")}
@@ -3475,7 +3563,7 @@ public static class RptQuery
                    COUNT(*) AS AllocationCount,
                    COALESCE(SUM(pa.amount), 0) AS Collected
             FROM payment_allocations pa
-            INNER JOIN sales_documents d ON d.doc_id = pa.doc_id AND d.company_id = pa.company_id
+            INNER JOIN sales_documents d ON d.doc_id = pa.doc_id AND EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code))
             WHERE pa.company_id = $company AND pa.doc_table = 'SALES'
               AND pa.allocated_at >= $from AND pa.allocated_at <= $to
             {SalWhere("d")}
@@ -3488,10 +3576,21 @@ public static class RptQuery
 
     // ---------------- Manufacturing (migration 034, parallel chunk) ----------------
 
+    // Live orders only: a Draft has posted nothing (its total_cost /
+    // line amounts are still editable estimates), a Cancelled order's
+    // postings were reversed, and a deleted order is gone -- pooling
+    // them into cost/variance reports invented variance that never
+    // hit the GL. Live = every status that has actually run:
+    // Confirmed / InProcess / Completed / Closed (staged workflow)
+    // and Posted (legacy one-step).
+    private const string MfgLiveOrder =
+        "o.status IN ('Confirmed', 'InProcess', 'Completed', 'Closed', 'Posted') " +
+        "AND CAST(o.is_deleted AS TEXT) IN ('0', 'false')";
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MfgOrderCostsAsync(
         CancellationToken ct)
     {
-        const string sql = """
+        var sql = $"""
             SELECT o.doc_no AS DocNo,
                    o.doc_date AS DocDate,
                    o.item_code AS ItemCode,
@@ -3503,7 +3602,7 @@ public static class RptQuery
                    COALESCE(o.total_cost, 0) - COALESCE(o.qty, 0) * COALESCE(o.standard_unit_cost, 0) AS Variance,
                    COALESCE(o.status, '') AS Status
             FROM mfg_orders o
-            WHERE o.company_id = $company
+            WHERE o.company_id = $company AND {MfgLiveOrder}
             ORDER BY o.doc_date DESC, o.doc_no DESC;
             """;
         return await QueryAsync(sql, ct, ("$company", Company));
@@ -3534,7 +3633,7 @@ public static class RptQuery
         // Variance = actual amount − qty × standard unit cost throughout.
         if (string.Equals(mode, "Finished", StringComparison.Ordinal))
         {
-            const string finishedSql = """
+            var finishedSql = $"""
                 SELECT o.doc_no AS DocNo,
                        o.item_code AS ItemCode,
                        'FINISHED' AS LineKind,
@@ -3543,7 +3642,7 @@ public static class RptQuery
                        COALESCE(o.qty, 0) * COALESCE(o.standard_unit_cost, 0) AS StandardAmount,
                        COALESCE(o.total_cost, 0) - COALESCE(o.qty, 0) * COALESCE(o.standard_unit_cost, 0) AS Variance
                 FROM mfg_orders o
-                WHERE o.company_id = $company
+                WHERE o.company_id = $company AND {MfgLiveOrder}
                 ORDER BY o.doc_no;
                 """;
             return await QueryAsync(finishedSql, ct, ("$company", Company));
@@ -3565,7 +3664,7 @@ public static class RptQuery
                    COALESCE(SUM(l.amount - l.qty * l.standard_unit_cost), 0) AS Variance
             FROM mfg_order_lines l
             INNER JOIN mfg_orders o ON o.id = l.order_id
-            WHERE o.company_id = $company {kindFilter}
+            WHERE o.company_id = $company AND {MfgLiveOrder} {kindFilter}
             GROUP BY o.doc_no, l.item_code, l.line_kind
             ORDER BY o.doc_no, l.line_kind, l.item_code;
             """;
@@ -3579,7 +3678,7 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MfgOperationsAsync(
         CancellationToken ct)
     {
-        const string sql = """
+        var sql = $"""
             SELECT o.doc_no AS DocNo,
                    o.item_code AS ItemCode,
                    c.step_no AS Step,
@@ -3596,7 +3695,7 @@ public static class RptQuery
             FROM mfg_job_cards c
             INNER JOIN mfg_orders o ON o.id = c.order_id
             INNER JOIN mfg_work_centers w ON w.id = c.work_center_id
-            WHERE c.company_id = $company AND c.is_deleted = $notDeleted
+            WHERE c.company_id = $company AND c.is_deleted = $notDeleted AND {MfgLiveOrder}
             ORDER BY o.doc_no, c.step_no;
             """;
         return await QueryAsync(sql, ct, ("$company", Company),
@@ -3614,11 +3713,21 @@ public static class RptQuery
         // because OnHand (material_stock_balances) is a base-unit figure;
         // comparing a display-unit requirement against it understated or
         // overstated shortages for every non-base-unit line.
+        //
+        // Feasibility is about orders that will actually run: Confirmed
+        // and InProcess only (a Draft may never be confirmed; Completed /
+        // Closed / Posted / Cancelled need nothing more), not deleted,
+        // and Required is the REMAINING quantity to issue
+        // (qty - consumed_qty, the domain's RemainingToIssue), not the
+        // full line qty -- material already issued is no longer a
+        // shortage. Service / non-stock materials never consume stock
+        // (the service-material rule), so their lines are excluded
+        // instead of reporting a permanent false shortage.
         var sql = PgBoolFix("""
             SELECT o.doc_no AS DocNo,
                    o.item_code AS ItemCode,
                    l.item_code AS LineItemCode,
-                   COALESCE(l.qty, 0) AS RequiredQty,
+                   COALESCE(l.qty, 0) - COALESCE(l.consumed_qty, 0) AS RequiredQty,
                    COALESCE(l.unit_code, '') AS Unit,
                    m2.material_id AS LineMaterialId,
                    COALESCE((SELECT SUM(b.available_qty) FROM material_stock_balances b
@@ -3627,8 +3736,14 @@ public static class RptQuery
             FROM mfg_orders o
             INNER JOIN mfg_order_lines l ON l.order_id = o.id
             LEFT JOIN materials m2 ON m2.company_id = o.company_id AND m2.code = l.item_code AND CAST(m2.is_deleted AS TEXT) IN ('0', 'false')
-            WHERE o.company_id = $company AND o.status = 'Draft'
+            WHERE o.company_id = $company AND o.status IN ('Confirmed', 'InProcess')
+              AND CAST(o.is_deleted AS TEXT) IN ('0', 'false')
               AND l.line_kind = 'RAW'
+              AND COALESCE(l.qty, 0) - COALESCE(l.consumed_qty, 0) > 0
+              AND (m2.material_id IS NULL
+                   OR ((m2.is_service IS NULL OR CAST(m2.is_service AS TEXT) IN ('0', 'false'))
+                       AND (m2.is_stocked IS NULL OR CAST(m2.is_stocked AS TEXT) IN ('1', 'true'))
+                       AND LOWER(COALESCE(m2.item_type, '')) <> 'service'))
             ORDER BY o.doc_no, l.item_code;
             """);
         var raw = await QueryAsync(sql, ct, ("$company", Company));
@@ -3780,7 +3895,7 @@ public static class RptQuery
                 SELECT doc_id, SUM(amount) AS Paid FROM payment_allocations
                 WHERE company_id = $company AND doc_table = 'SALES' GROUP BY doc_id
             ) alloc ON alloc.doc_id = d.doc_id
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
               AND d.doc_kind IN ('SO', 'QUO') AND d.doc_date >= $from AND d.doc_date <= $to
             UNION ALL
             SELECT d.doc_date, d.doc_no, d.doc_kind,
@@ -3794,7 +3909,7 @@ public static class RptQuery
                 SELECT doc_id, SUM(amount) AS Paid FROM payment_allocations
                 WHERE company_id = $company AND doc_table = 'PURCHASE' GROUP BY doc_id
             ) alloc ON alloc.doc_id = d.doc_id
-            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
               AND d.doc_kind IN ('PO', 'RFQ') AND d.doc_date >= $from AND d.doc_date <= $to
             ORDER BY DocDate DESC, DocNo DESC;
             """;

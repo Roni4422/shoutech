@@ -572,6 +572,12 @@
     "message": "Retourner {1} de '{0}' dépasserait la quantité sortie pour cet ordre.",
     "hint": "Ne retournez pas plus que la quantité consommée affichée sur la ligne."
   },
+  "MFG-1012": {
+    "code": "MFG-1012",
+    "name": "MfgOneStepPostNotAllowed",
+    "message": "L'ordre de fabrication {0} ne peut pas être comptabilisé en une étape : {1}. Utilisez le flux par étapes (Confirmer, Sortir, Terminer).",
+    "hint": "Confirmez l'ordre et suivez le flux par étapes pour que le stock et le grand livre concordent."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",
@@ -817,6 +823,18 @@
     "name": "CrmServiceRequestInvalid",
     "message": "La demande de service '{0}' est invalide.",
     "hint": "Vérifiez le tiers, les dates, les liens et le statut, puis enregistrez à nouveau."
+  },
+  "CRM-9010": {
+    "code": "CRM-9010",
+    "name": "CrmDocumentLinkInvalid",
+    "message": "Le document ne peut pas être lié à cette opportunité : {0}.",
+    "hint": "Liez une seule fois un document non supprimé, du type correspondant et de la même société."
+  },
+  "CRM-9011": {
+    "code": "CRM-9011",
+    "name": "CrmQuotationInvalid",
+    "message": "Le devis ne peut pas être créé : {0}.",
+    "hint": "Rouvrez l'opportunité ou choisissez une date de validité égale ou postérieure à aujourd'hui."
   },
   "SAL-7001": {
     "code": "SAL-7001",

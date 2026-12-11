@@ -284,6 +284,121 @@ public class OperationsServiceTests : IDisposable
         Assert.Equal(0L, Convert.ToInt64(await cmd.ExecuteScalarAsync()));
     }
 
+    // ------------------------------------------------------------ Year close
+
+    /// <summary>
+    /// The UI year-close path (OperationsService.CloseFiscalYearAsync)
+    /// must run the checked engine, not flip flags: open periods, draft
+    /// journals, and uncleared revenue/expense balances each refuse the
+    /// close and leave the year open; only a fully cleared year closes
+    /// (and stops being current). A year of another company is refused
+    /// before the engine runs.
+    /// </summary>
+    [Fact]
+    public async Task CloseFiscalYear_EnforcesCheckedEngine()
+    {
+        var companyId = Guid.NewGuid();
+        var cashId = Guid.NewGuid();
+        var revenueId = Guid.NewGuid();
+        var retainedId = Guid.NewGuid();
+        Exec($"""
+            CREATE TABLE companies (
+                company_id TEXT PRIMARY KEY, company_code TEXT NOT NULL);
+            CREATE TABLE fiscal_years (
+                fiscal_year_id INTEGER PRIMARY KEY, company_id TEXT NOT NULL,
+                fiscal_year INTEGER NOT NULL, database_name TEXT NOT NULL DEFAULT '',
+                start_date TEXT NOT NULL, end_date TEXT NOT NULL,
+                is_current INTEGER NOT NULL DEFAULT 1, is_closed INTEGER NOT NULL DEFAULT 0,
+                closed_by TEXT, closed_at TEXT);
+            CREATE TABLE fiscal_periods (
+                fiscal_period_id TEXT PRIMARY KEY, company_id TEXT NOT NULL,
+                fiscal_year_id INTEGER NOT NULL, period_number INTEGER NOT NULL,
+                period_name TEXT NOT NULL, start_date TEXT NOT NULL, end_date TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'OPEN');
+            INSERT INTO companies (company_id, company_code) VALUES ('{companyId:D}', 'YC1');
+            INSERT INTO fiscal_years (fiscal_year_id, company_id, fiscal_year, start_date, end_date, is_current, is_closed)
+            VALUES (1, '{companyId:D}', 2026, '2026-01-01', '2026-12-31', 1, 0);
+            INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type) VALUES
+                ('{cashId:D}', '{companyId:D}', '131', 'Cash', 'ASSET'),
+                ('{revenueId:D}', '{companyId:D}', '301', 'Goods Sales', 'REVENUE'),
+                ('{retainedId:D}', '{companyId:D}', '2104', 'Retained Earnings', 'EQUITY');
+            """);
+        for (var month = 1; month <= 12; month++)
+        {
+            var start = new DateOnly(2026, month, 1);
+            Exec($"""
+                INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status)
+                VALUES ('{Guid.NewGuid():D}', '{companyId:D}', 1, {month}, '2026-{month:D2}',
+                        '{start:yyyy-MM-dd}', '{start.AddMonths(1).AddDays(-1):yyyy-MM-dd}',
+                        '{(month == 12 ? "OPEN" : "CLOSED")}');
+                """);
+        }
+
+        long Scalar(string sql)
+        {
+            using var connection = new SqliteConnection($"Data Source={_path}");
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = sql;
+            return Convert.ToInt64(cmd.ExecuteScalar());
+        }
+
+        // Another company's year is refused before the engine.
+        var foreign = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.CloseFiscalYearAsync("OTHER", 1, "u1"));
+        Assert.Contains("does not belong", foreign.Message);
+
+        // One period still OPEN: refused, year stays open.
+        var openPeriod = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.CloseFiscalYearAsync("YC1", 1, "u1"));
+        Assert.Contains("12 monthly periods", openPeriod.Message);
+        Assert.Equal(0, Scalar("SELECT is_closed FROM fiscal_years WHERE fiscal_year_id = 1"));
+
+        Exec("UPDATE fiscal_periods SET status = 'CLOSED' WHERE fiscal_year_id = 1");
+        // Draft journal inside the year: refused.
+        var draftId = Guid.NewGuid();
+        Exec($"""
+            INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status)
+            VALUES ('{draftId:D}', '{companyId:D}', '2026-06-15', 'Draft', 0);
+            """);
+        var draft = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.CloseFiscalYearAsync("YC1", 1, "u1"));
+        Assert.Contains("draft", draft.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, Scalar("SELECT is_closed FROM fiscal_years WHERE fiscal_year_id = 1"));
+        Exec($"DELETE FROM journal_entries WHERE journal_entry_id = '{draftId:D}'");
+
+        // Posted sale leaves a revenue balance: refused until cleared.
+        var saleId = Guid.NewGuid();
+        Exec($"""
+            INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status)
+            VALUES ('{saleId:D}', '{companyId:D}', '2026-06-15', 'Sale', 1);
+            INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit) VALUES
+                ('{saleId:D}', 1, '{cashId:D}', 100, 0),
+                ('{saleId:D}', 2, '{revenueId:D}', 0, 100);
+            """);
+        var uncleared = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.CloseFiscalYearAsync("YC1", 1, "u1"));
+        Assert.Contains("revenue/expense", uncleared.Message);
+        Assert.Equal(0, Scalar("SELECT is_closed FROM fiscal_years WHERE fiscal_year_id = 1"));
+
+        // Posted closing entry clears P&L into retained earnings: closes.
+        var closingId = Guid.NewGuid();
+        Exec($"""
+            INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status)
+            VALUES ('{closingId:D}', '{companyId:D}', '2026-12-31', 'Closing', 1);
+            INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit) VALUES
+                ('{closingId:D}', 1, '{revenueId:D}', 100, 0),
+                ('{closingId:D}', 2, '{retainedId:D}', 0, 100);
+            """);
+        await _service.CloseFiscalYearAsync("YC1", 1, "u1");
+        Assert.Equal(1, Scalar("SELECT is_closed FROM fiscal_years WHERE fiscal_year_id = 1"));
+        Assert.Equal(0, Scalar("SELECT is_current FROM fiscal_years WHERE fiscal_year_id = 1"));
+
+        // Already closed: refused.
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.CloseFiscalYearAsync("YC1", 1, "u1"));
+    }
+
     // ------------------------------------------------------------ Seeds
 
     private void Exec(string sql)

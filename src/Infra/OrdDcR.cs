@@ -3481,6 +3481,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 ON d.doc_id = l.target_doc_id AND CAST(d.company_id AS TEXT) = l.company_id
             WHERE l.company_id = @company AND l.source_doc_kind = @sourceKind
               AND l.source_doc_id = @sourceId AND l.target_doc_kind = @receiptKind
+              AND d.status = @posted
+              AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY d.doc_date, d.doc_id
             """))
         {
@@ -3488,6 +3490,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             Add(receipts, "@sourceKind", CommercialDocKinds.PurchaseOrder);
             Add(receipts, "@sourceId", purchaseOrderId);
             Add(receipts, "@receiptKind", CommercialDocKinds.PurchaseReceipt);
+            Add(receipts, "@posted", CommercialDocumentStatus.Posted);
             await using var reader = await receipts.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 receiptIds.Add(Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture));
@@ -3550,6 +3553,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             var receipt = await ReadSnapshotAsync(connection, transaction, CommercialDocSide.Purchase,
                 receiptId, order.CompanyId, CommercialDocKinds.PurchaseReceipt, null, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException($"Goods receipt '{receiptId}' could not be loaded for matching.");
+            // Cancelled/draft receipts were filtered out above (a reversed
+            // receipt must not block invoicing against its replacement);
+            // this stays as a backstop if a receipt changes under us.
             if (receipt.Status != CommercialDocumentStatus.Posted)
                 throw new InvalidOperationException($"Goods receipt '{receipt.DocNo}' is not posted.");
             if (!string.Equals(receipt.CurrencyCode, order.CurrencyCode, StringComparison.OrdinalIgnoreCase))
