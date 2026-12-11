@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "daf94ebd2a52abcf2b8addb19c37ae22f9909201",
+  "generated_from_commit": "baa3051e36cecfbb2214856c9274ed99452af704",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 506,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 603103,
+    "resolved_symbol_nodes": 605170,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -626,6 +626,7 @@
       "src/Infra/QualityGate.cs",
       "src/Infra/SalesPricing.cs",
       "src/Infra/SeqAl.cs",
+      "src/Infra/StkVlE.cs",
       "src/Infra/Withholding.cs"
     ],
     "app/SvcApp/IServices.cs": [
@@ -3848,6 +3849,7 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
+      "src/Infra/PartyLedger.cs",
       "src/Infra/ValMt.cs"
     ],
     "src/Infra/StkResv.cs": [
@@ -4094,13 +4096,15 @@
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Dom/InvTotG.cs",
       "src/Infra/AccStR.cs",
+      "src/Infra/BatchSerial.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/JrnCsD.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/MstCdR.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PurMatchRepo.cs",
-      "src/Infra/RecRp.cs"
+      "src/Infra/RecRp.cs",
+      "src/Infra/StkRecalcSvc.cs"
     ],
     "tests/Kern.Tests/InvUntT.cs": [
       "app/SvcApp/Inventory.cs",
@@ -9853,6 +9857,7 @@
       "src/Infra/QualityGate.cs",
       "src/Infra/StkVlE.cs",
       "tests/Kern.Tests/BtSerT.cs",
+      "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/QltGtT.cs"
     ],
     "src/Infra/BomRp.cs": [
@@ -10164,6 +10169,7 @@
       "src/Infra/RcrRp.cs",
       "src/Infra/RecRp.cs",
       "src/Infra/SalesPricing.cs",
+      "src/Infra/StkRecalcSvc.cs",
       "src/Infra/StkResv.cs",
       "src/Infra/Withholding.cs",
       "tests/Kern.Tests/OrdChT.cs",
@@ -10263,6 +10269,7 @@
     ],
     "src/Infra/StkRecalcSvc.cs": [
       "app/SvcApp/AppHost.cs",
+      "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tools/Recalc/Program.cs"
     ],
@@ -10274,6 +10281,7 @@
     "src/Infra/StkVlE.cs": [
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/DocBinSvc.cs",
+      "app/SvcApp/InvRepo.cs",
       "app/SvcApp/StkPost.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/ComDocRepo.cs",

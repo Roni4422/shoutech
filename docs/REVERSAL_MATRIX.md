@@ -97,7 +97,7 @@ draft linked is intentionally unretryable, see Atomicity):
 
 | Document | Reversal | Mechanism / guards |
 |---|---|---|
-| Stock in ENT / Stock out EXT / Opening OPN | **No (gap)** | Inventory-only (owner rule: no journal voucher). No reversal document; workaround is an opposite ENT/EXT, which does not link to or net the original in movement history and revalues at current cost. Recycle-bin soft-delete neutralizes effects but is a delete, not an audited reversal, and is blocked for some states. |
+| Stock in ENT / Stock out EXT / Opening OPN | **Yes, guarded** | `InvRepo.ReverseStockDocument` (via `ReversePostedInvoice`): linked compensating EXT/ENT document, original stays Posted, stock mirrored per original movement at its exact `cost_amount` (engine `IssueCostAmount` / `ReceiptCostAmount`), batch/serial allocations pinned from the original movement, `document_reversals` Completed + Reversed event, no GL/party ledger. Blocked: not Posted / already reversed / incomplete movement history (INV-6021); reversing a generated reversal, linked QC inspection, exact-cost residue at zero quantity (INV-6022); consumed/reserved stock blocks through the engine/allocator. UI: InvoiceWin + DocSearchWin reverse (INV.STOCK.ADJUST). One transaction. |
 | Stock transfer TRN | **No (gap)** | Dedicated two-sided engine; workaround is a reverse transfer document (unlinked). Batch/serial allocations copy from source movement on the original only. |
 | Inventory count CNT | **No (gap)** | Dedicated count engine; workaround is a new count. No reversal of the count adjustment movements. |
 | Stock revaluation / recalc | Partial | `StkRecalcSvc` posts adjustment pairs per run; a later run supersedes, there is no per-run reversal document. |
@@ -134,7 +134,7 @@ draft linked is intentionally unretryable, see Atomicity):
 ## Atomicity — honest state
 
 - **Single-transaction reversals**: journal, chain DLV/SAL, purchase
-  receipt RCV/RCR, landed cost,
+  receipt RCV/RCR, stock ENT/EXT/OPN, landed cost,
   advance unallocation, manufacturing cancel, payroll run, commitment
   cancel. A crash mid-way rolls back everything.
 - **Multi-transaction reversals**: native invoice-family reversal
@@ -163,9 +163,12 @@ draft linked is intentionally unretryable, see Atomicity):
 
 ## Remaining gaps (priority order)
 
-1. Stock document reversals ENT/EXT/OPN/TRN/CNT as linked compensating
-   documents at original movement cost (batch/serial mirror), instead of
-   unlinked opposite documents / bin neutralize.
+1. Stock transfer TRN and inventory count CNT reversals as linked
+   compensating documents at original movement cost (batch/serial
+   mirror), instead of unlinked opposite documents / bin neutralize.
+   (ENT/EXT/OPN closed: see the stock-documents row above. Note the
+   opening-stock report still counts the original OPN; the reversal
+   EXT nets stock quantity/value, it does not rewrite opening.)
 2. SRT reversal guards above: POS-sourced, DLV-sourced, no-invoice,
    damaged/quarantine, batch/serial-tracked, discounted/FX allocations.
 3. Invoice-family reversal crash window (3) recovery (resume finalize

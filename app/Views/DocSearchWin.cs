@@ -458,10 +458,12 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             row.StatusText != CommercialDocumentStatus.Posted)
             return;
         var isPurchaseReturn = row.Side == CommercialDocSide.Purchase && row.DocKind == "PRT";
+        var isStockDocument = row.Side == CommercialDocSide.Purchase &&
+            row.DocKind is "ENT" or "EXT" or "OPN";
         var isSalesReturn = row.Side == CommercialDocSide.Sales && row.DocKind == "SRT";
         var isSalesInvoice = row.Side == CommercialDocSide.Sales &&
             row.DocKind == CommercialDocKinds.SalesInvoice && AppHost.Orders is not null;
-        if (!isPurchaseReturn && !isSalesReturn && !isSalesInvoice)
+        if (!isPurchaseReturn && !isStockDocument && !isSalesReturn && !isSalesInvoice)
             return;
 
         var input = PromptDialog.Show(this, T("DocSearch.ReverseTitle"),
@@ -478,6 +480,21 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                     return;
                 InvRepo.ReversePostedInvoice(
                     row.DocId, InvDocKind.PurchaseReturn, input[0], CurrentUserId);
+            }
+            else if (isStockDocument)
+            {
+                if (!AppHost.Permissions.Require(PermCat.Inventory.StockAdjust,
+                        "PURCHASE", row.DocKind, row.DocId, row.DocNo))
+                    return;
+                InvRepo.ReversePostedInvoice(
+                    row.DocId,
+                    row.DocKind switch
+                    {
+                        "ENT" => InvDocKind.StockIn,
+                        "EXT" => InvDocKind.StockOut,
+                        _ => InvDocKind.OpeningStock
+                    },
+                    input[0], CurrentUserId);
             }
             else if (row.Side == CommercialDocSide.Sales && row.DocKind == "SRT")
             {

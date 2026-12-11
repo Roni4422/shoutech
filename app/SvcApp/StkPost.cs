@@ -57,7 +57,7 @@ public static class StkPost
     // movement date falls inside a CLOSED/LOCKED period (or a closed
     // fiscal year); silent when no period covers the date, so companies
     // that never defined fiscal years keep posting stock as before.
-    private static void EnsurePeriodOpenForStock(DbConnection connection, DbTransaction tx, DateTime date)
+    internal static void EnsurePeriodOpenForStock(DbConnection connection, DbTransaction tx, DateTime date)
     {
         var companyCode = AppState.CurrentCompanyCode?.Trim();
         if (string.IsNullOrWhiteSpace(companyCode))
@@ -400,7 +400,7 @@ public static class StkPost
     /// unit, or a stored equivalent of 0 or less all resolve to 1 — the
     /// quantity is then already expressed in base units.
     /// </summary>
-    private static decimal ResolveUnitEquivalent(
+    internal static decimal ResolveUnitEquivalent(
         DbConnection connection, DbTransaction tx, string company, long materialId, string? unitName)
     {
         if (string.IsNullOrWhiteSpace(unitName)) return 1m;
@@ -1232,7 +1232,7 @@ public static class StkPost
         return Convert.ToBoolean(value, CultureInfo.InvariantCulture);
     }
 
-    private static bool TryGetStockableMaterial(
+    internal static bool TryGetStockableMaterial(
         DbConnection connection,
         DbTransaction tx,
         string company,
@@ -1279,7 +1279,7 @@ public static class StkPost
         return true;
     }
 
-    private static long? ResolveMaterialId(DbConnection connection, DbTransaction tx, string company, string code)
+    internal static long? ResolveMaterialId(DbConnection connection, DbTransaction tx, string company, string code)
     {
         if (string.IsNullOrWhiteSpace(code)) return null;
         using var cmd = connection.CreateCommand();

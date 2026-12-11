@@ -1142,6 +1142,51 @@ namespace Kern.Tests
         }
 
         [Fact]
+        public async Task GroupPolicy_MixedQuantityChannelAndExclusive()
+        {
+            var (_, _, companyId, connectionString, cleanup) = await ChainTests.CreateAsync();
+            try
+            {
+                await using var connection = new SqliteConnection(connectionString);
+                await connection.OpenAsync();
+                await using (var setup = connection.CreateCommand())
+                {
+                    setup.CommandText = """
+                        INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted)
+                        VALUES (43, $company, 'MAT-43', 'Second item', 1, 10, 0);
+                        INSERT INTO material_groups (group_id, company_id, group_code, group_name)
+                        VALUES (9001, $company, 'GRP-POL', 'Policy group');
+                        INSERT INTO material_group_items (company_id, group_id, material_id)
+                        VALUES ($company, 9001, 42), ($company, 9001, 43);
+                        INSERT INTO group_promotion_rules
+                            (id, company_id, group_id, title, offer_type, discount_pct, min_qty,
+                             priority, is_active, is_deleted, channel, qty_mode, concurrency)
+                        VALUES ('pol1', $company, 9001, 'Mixed POS', 'DISCOUNT', 15, 6,
+                                10, 1, 0, 'POS', 'GROUP', 'EXCLUSIVE');
+                        INSERT INTO discount_rules (id, company_id, scope, target_code, discount_pct, min_qty, is_active, is_deleted)
+                        VALUES ('dr1', $company, 'MATERIAL', 'MAT-42', 20, 0, 1, 0);
+                        """;
+                    setup.Parameters.AddWithValue("$company", companyId.ToString("D"));
+                    await setup.ExecuteNonQueryAsync();
+                }
+                await using var transaction = connection.BeginTransaction();
+                var lines = new List<(long, decimal)> { (42, 3m), (43, 3m) };
+                // Mixed group quantity 3+3 reaches 6 on POS; EXCLUSIVE keeps
+                // the group 15% instead of the independent 20%.
+                var pos = SalesPriceResolver.Default.Resolve(
+                    connection, transaction, "SQLite", companyId.ToString("D"),
+                    null, 42, "MAT-42", 3m, "PCS", "SAR", "2026-10-20", "POS", lines);
+                Assert.Equal(15m, pos.DiscountPct);
+                // Channel scope: the POS rule does not apply on an invoice.
+                var invoice = SalesPriceResolver.Default.Resolve(
+                    connection, transaction, "SQLite", companyId.ToString("D"),
+                    null, 42, "MAT-42", 3m, "PCS", "SAR", "2026-10-20", "INVOICE", lines);
+                Assert.Equal(20m, invoice.DiscountPct);
+            }
+            finally { cleanup(); }
+        }
+
+        [Fact]
         public async Task OrderAgainstInactiveContract_ThrowsSAL7023_AndExceeding_ThrowsSAL7015()
         {
             var (_, _, companyId, connectionString, cleanup) = await ChainTests.CreateAsync();

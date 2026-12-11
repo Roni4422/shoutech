@@ -157,6 +157,13 @@ public static class ErrorCodes
     // including a legacy row whose item_type is Service while its
     // flags disagree (owner service-material rule, 2026-11-17).
     public const string ServiceMaterialNotStockable = "INV-6020";
+    // Stock document reversal (ENT/EXT/OPN, docs/REVERSAL_MATRIX.md
+    // gap 1): 6021 = the document itself is not reversible (kind,
+    // status, already reversed, incomplete movement history); 6022 =
+    // downstream state blocks the reversal (QC inspection, reversing
+    // a reversal, exact-cost residue at zero quantity).
+    public const string StockDocumentNotReversible = "INV-6021";
+    public const string StockDocumentReversalBlocked = "INV-6022";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";

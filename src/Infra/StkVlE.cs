@@ -14,7 +14,11 @@ namespace ShouTech.Infrastructure;
 /// the count/document cost the caller supplied as ReceiptUnitCost when
 /// no current rate exists. Issues never take a price from the caller:
 /// their rate comes from the balance / layer queue only — a selling
-/// price can never enter stock valuation again (sweep RC-1).
+/// price can never enter stock valuation again (sweep RC-1). The ONE
+/// exception is IssueCostAmount: the exact value a stock-document
+/// reversal (ENT/OPN) removes, namely the original receipt movement's
+/// cost_amount, so the reversal undoes the receipt's value
+/// contribution exactly instead of removing stock at today's average.
 /// </summary>
 public sealed record StockMovementRequest(
     string CompanyId,
@@ -45,7 +49,10 @@ public sealed record StockMovementRequest(
     // Stock reservation (migration 139): the base-unit quantity of THIS
     // issue that consumes the owning sales order's reservation. Zero for
     // every ordinary issue, which may then draw only on unreserved stock.
-    decimal ReservedQtyToConsume = 0m);
+    decimal ReservedQtyToConsume = 0m,
+    // Exact issue value for a stock-document reversal only (see the
+    // record summary). Null for every ordinary issue.
+    decimal? IssueCostAmount = null);
 
 public sealed record StockMovementResult(
     long MovementId,
@@ -433,6 +440,8 @@ public static class StockValuationEngine
             throw new ArgumentException("A movement carries exactly one of qty_in / qty_out.", nameof(request));
         if (request.ReservedQtyToConsume < 0m || (request.QtyIn > 0 && request.ReservedQtyToConsume != 0m))
             throw new ArgumentException("Reserved quantity can only be consumed by an issue movement.", nameof(request));
+        if (request.IssueCostAmount is decimal issueExact && (request.QtyIn > 0 || issueExact < 0m))
+            throw new ArgumentException("An exact issue cost amount applies only to an issue movement and cannot be negative.", nameof(request));
         var prov = NormalizeProvider(provider);
         var company = request.CompanyId.Trim();
         var isPg = prov == "PostgreSQL";
@@ -565,6 +574,23 @@ public static class StockValuationEngine
             valuationRate = outcome.ValuationRate;
             costAmount = -outcome.CostAmount;
             usedFallback = outcome.UsedFallback;
+            if (request.IssueCostAmount is decimal exactIssue)
+            {
+                // Stock-document reversal: remove exactly the original
+                // receipt's value. Layers are consumed as usual (the
+                // quantity truth); the value delta against the
+                // engine-priced issue stays in the remaining stock
+                // value, mirroring ReceiptCostAmount on the way in.
+                var exact = ValuationMath.RoundMoney(exactIssue);
+                state.Value += outcome.CostAmount - exact;
+                if (state.Quantity == 0m && Math.Abs(state.Value) > 0.0001m)
+                    throw new AppError(ErrorCodes.StockDocumentReversalBlocked,
+                        $"Reversing this stock document would leave a residual stock value of {state.Value} at zero quantity for material '{material.Code}'; later movements have changed its valuation. Correct it with a stock count or adjustment instead.",
+                        request.DocumentNo);
+                if (state.Quantity == 0m) state.Value = 0m;
+                valuationRate = ValuationMath.RoundRate(exact / qty);
+                costAmount = -exact;
+            }
             pendingLayer = state.Layers.LastOrDefault(l => l.LayerId == 0);
         }
 

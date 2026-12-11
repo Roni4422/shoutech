@@ -596,11 +596,17 @@ internal static class BatchSerialAllocator
             else
             {
                 if (qty != decimal.Truncate(qty)) return false;
-                if (tracking.HasBatch)
+                if (tracking.HasBatch && serialOriginals.All(o => o.BatchId is not null))
                 {
                     // Keep auto-selected serials aligned with the batch
                     // slices chosen above, even when the original receipt
-                    // captured serials in a different order.
+                    // captured serials in a different order. Serials
+                    // captured without a batch link (the invoice-window
+                    // picker supplies serial numbers only) carry no
+                    // batch_id on their allocation rows; those fall
+                    // through to plain in-order selection below, with
+                    // batch and serial quantities each validated
+                    // against the movement quantity separately.
                     foreach (var batch in batchPlan.GroupBy(x => x.BatchId))
                     {
                         var required = batch.Sum(x => x.Qty);
@@ -627,8 +633,12 @@ internal static class BatchSerialAllocator
                     materialCode);
         }
 
-        if (tracking.HasBatch && tracking.HasSerial)
+        if (tracking.HasBatch && tracking.HasSerial
+            && serialPlan.All(x => x.BatchId is not null))
         {
+            // Batch/serial agreement is only checkable when every
+            // serial allocation names its batch; unlinked serials
+            // (picker capture) were already count-validated above.
             var batchTotals = batchPlan.GroupBy(x => x.BatchId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
             var serialTotals = serialPlan.Where(x => x.BatchId is not null)
                 .GroupBy(x => x.BatchId!.Value).ToDictionary(g => g.Key, g => (decimal)g.Count());

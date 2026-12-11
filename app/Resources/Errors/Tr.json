@@ -1373,6 +1373,18 @@
     "message": "Hizmet / stok dışı malzeme stok hareketi yapamaz.",
     "hint": "Malzemeyi stok belgesinden çıkarın veya kartını stoklu malzeme yapın."
   },
+  "INV-6021": {
+    "code": "INV-6021",
+    "name": "StockDocumentNotReversible",
+    "message": "Stok belgesi '{0}' ters çevrilemez.",
+    "hint": "Yalnızca eksiksiz hareket geçmişine sahip, onaylanmış bir stok giriş, stok çıkış veya açılış stok belgesi bir kez ters çevrilebilir."
+  },
+  "INV-6022": {
+    "code": "INV-6022",
+    "name": "StockDocumentReversalBlocked",
+    "message": "'{0}' stok belgesinin ters çevrilmesi mevcut durumu nedeniyle engellendi.",
+    "hint": "Önce hatada belirtilen engelleyici durumu giderin, ardından belgeyi ters çevirin."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",

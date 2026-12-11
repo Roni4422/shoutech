@@ -541,7 +541,7 @@ public sealed class StockRecalculationService
     // ------------------------------------------------------------------
     private sealed record MovementRow(
         long Id, string Date, string Type, string DocNo,
-        decimal QtyIn, decimal QtyOut, decimal UnitCost);
+        decimal QtyIn, decimal QtyOut, decimal UnitCost, decimal CostAmount);
 
     private async Task<(int Replayed, decimal Delta)> ReplayAsync(
         string company, long? warehouseFilter, long? materialFilter,
@@ -590,6 +590,7 @@ public sealed class StockRecalculationService
             // valuation rate) and return-document originals.
             var transferOutRates = await LoadTransferOutRatesAsync(connection, transaction, company, ct).ConfigureAwait(false);
             var originalDocByReturnDoc = await LoadOriginalDocsAsync(connection, transaction, company, ct).ConfigureAwait(false);
+            var stockReversalDocs = await LoadStockReversalDocsAsync(connection, transaction, company, ct).ConfigureAwait(false);
 
             var keys = new List<(long WarehouseId, long MaterialId)>();
             await using (var cmd = CreateCommand(connection, transaction, $"""
@@ -614,7 +615,8 @@ public sealed class StockRecalculationService
             foreach (var (warehouseId, materialId) in keys)
             {
                 var (replayed, delta, detail) = await ReplayKeyAsync(connection, transaction, company,
-                    warehouseId, materialId, fromText, jobId, transferOutRates, originalDocByReturnDoc, ct)
+                    warehouseId, materialId, fromText, jobId, transferOutRates, originalDocByReturnDoc,
+                    stockReversalDocs, ct)
                     .ConfigureAwait(false);
                 totalReplayed += replayed;
                 totalDelta += delta;
@@ -633,6 +635,7 @@ public sealed class StockRecalculationService
         long warehouseId, long materialId, string fromText, string jobId,
         IReadOnlyDictionary<(string DocNo, long MaterialId), decimal> transferOutRates,
         IReadOnlyDictionary<string, string> originalDocByReturnDoc,
+        IReadOnlySet<string> stockReversalDocs,
         CancellationToken ct)
     {
         // Method + card fallbacks for this material, plus the identity
@@ -675,7 +678,8 @@ public sealed class StockRecalculationService
 
         var movements = new List<MovementRow>();
         await using (var cmd = CreateCommand(connection, transaction, $"""
-            SELECT stock_movement_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost
+            SELECT stock_movement_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost,
+                   COALESCE(cost_amount, 0)
             FROM material_stock_movements
             WHERE company_id = @c AND warehouse_id = @w AND material_id = @m AND {NotDeleted}
             ORDER BY movement_date, stock_movement_id
@@ -694,7 +698,8 @@ public sealed class StockRecalculationService
                     ValuationText.ToText(reader.GetValue(3)) ?? string.Empty,
                     ValuationText.ToDecimal(reader.GetValue(4)),
                     ValuationText.ToDecimal(reader.GetValue(5)),
-                    ValuationText.ToDecimal(reader.GetValue(6))));
+                    ValuationText.ToDecimal(reader.GetValue(6)),
+                    ValuationText.ToDecimal(reader.GetValue(7))));
             }
         }
         if (movements.Count == 0) return (0, 0m, null);
@@ -737,6 +742,17 @@ public sealed class StockRecalculationService
                 var outcome = ValuationMath.Receipt(state, method, movement.QtyIn, rate, movement.Date);
                 valuationRate = outcome.ValuationRate;
                 costAmount = outcome.CostAmount;
+                if (stockReversalDocs.Contains(movement.DocNo))
+                {
+                    // A stock-document reversal receipt entered at the
+                    // original issue's exact cost; replay must keep
+                    // that value, not re-price it (standard cost /
+                    // current rate would undo the reversal's netting).
+                    var exact = ValuationMath.RoundMoney(Math.Abs(movement.CostAmount));
+                    state.Value += exact - outcome.CostAmount;
+                    valuationRate = ValuationMath.RoundRate(exact / movement.QtyIn);
+                    costAmount = exact;
+                }
             }
             else if (movement.QtyOut > 0)
             {
@@ -753,6 +769,17 @@ public sealed class StockRecalculationService
                 valuationRate = outcome.ValuationRate;
                 costAmount = -outcome.CostAmount;
                 usedFallback = outcome.UsedFallback;
+                if (stockReversalDocs.Contains(movement.DocNo))
+                {
+                    // A stock-document reversal issue removed exactly
+                    // the original receipt's cost (IssueCostAmount);
+                    // replay keeps that exact value instead of
+                    // re-pricing the issue at the replayed average.
+                    var exact = ValuationMath.RoundMoney(Math.Abs(movement.CostAmount));
+                    state.Value += outcome.CostAmount - exact;
+                    valuationRate = ValuationMath.RoundRate(exact / movement.QtyOut);
+                    costAmount = -exact;
+                }
                 issueRateByDoc[movement.DocNo] = valuationRate;
             }
             else
@@ -878,6 +905,37 @@ public sealed class StockRecalculationService
         if (cardAvg > 0) return cardAvg;
         if (lastPurchase > 0) return lastPurchase;
         return standardCost;
+    }
+
+    /// <summary>Document numbers of generated stock-document reversal
+    /// documents (ENT/EXT compensating an ENT/EXT/OPN original, via
+    /// document_reversals): their movements carry the original
+    /// movement's exact cost and replay must preserve it.</summary>
+    private async Task<HashSet<string>> LoadStockReversalDocsAsync(
+        DbConnection connection, DbTransaction transaction, string company, CancellationToken ct)
+    {
+        var docs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "document_reversals"))
+            return docs;
+        await using var cmd = CreateCommand(connection, transaction, $"""
+            SELECT d.doc_no
+            FROM document_reversals r
+            JOIN purchase_documents d
+              ON d.doc_id = r.reversal_doc_id
+             AND d.doc_kind IN ('ENT', 'EXT')
+             AND {NotDeleted.Replace("is_deleted", "d.is_deleted")}
+            WHERE r.status = 'Completed'
+              AND r.original_doc_kind IN ('StockIn', 'StockOut', 'OpeningStock', 'ENT', 'EXT', 'OPN')
+              AND (r.company_id = @c OR d.company_id = @c)
+            """);
+        Add(cmd, "@c", company);
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            var doc = ValuationText.ToText(reader.GetValue(0));
+            if (!string.IsNullOrWhiteSpace(doc)) docs.Add(doc);
+        }
+        return docs;
     }
 
     private async Task<Dictionary<(string DocNo, long MaterialId), decimal>> LoadTransferOutRatesAsync(

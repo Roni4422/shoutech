@@ -2526,6 +2526,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             ApplyInvoiceUnit(line, selectedUnit);
     }
 
+    private System.Collections.Generic.List<(long MaterialId, decimal Qty)> DocumentGroupLines()
+        => _lines.Where(x => x.MaterialId is > 0)
+            .Select(x => (x.MaterialId!.Value, ParseDec(x.QtyText, 0)))
+            .ToList();
+
     private void ApplyInvoiceUnit(LineVm line, InvoiceUnitOption selected)
     {
         var oldUnit = line.Unit;
@@ -2539,7 +2544,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             var resolution = TaxSvc.ResolveSalesPrice(
                 _doc.PartyCode, line.MaterialId, line.MaterialCode,
-                ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode, _doc.DocDate);
+                ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode, _doc.DocDate,
+                "INVOICE", DocumentGroupLines());
             if (resolution is not null)
             {
                 if (resolution.Price > 0)
@@ -2678,7 +2684,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.MaterialId = CardStore.ResolveMaterial(line.MaterialCode)?.Id ?? line.MaterialId;
                     var resolution = TaxSvc.ResolveSalesPrice(
                         _doc.PartyCode, line.MaterialId, line.MaterialCode,
-                        ParseDec(line.QtyText, 1), line.Unit, _doc.CurrencyCode, _doc.DocDate);
+                        ParseDec(line.QtyText, 1), line.Unit, _doc.CurrencyCode, _doc.DocDate,
+                        "INVOICE", DocumentGroupLines());
                     if (resolution is not null)
                     {
                         if (ParseDec(line.UnitPriceText, 0) == 0 && resolution.Price > 0)
@@ -3245,7 +3252,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         var locked = doc.Status is InvDocStatus.Posted or InvDocStatus.Posting or InvDocStatus.Cancelled;
         _btnSave.IsEnabled = !locked;
-        _btnReverse.IsEnabled = doc.Status == InvDocStatus.Posted && doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.PosSale;
+        _btnReverse.IsEnabled = doc.Status == InvDocStatus.Posted && doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.PosSale or InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.OpeningStock;
         if (_btnReverse.IsEnabled)
         {
             try { _btnReverse.IsEnabled = !InvRepo.HasCompletedReversal(doc.DocId, doc.Kind); }
@@ -3908,9 +3915,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (!EnsureDocPermission("reverse", "ReverseCurrentDocument")) return;
         if (!_doc.IsSalesSide)
         {
-            var permission = _doc.Kind == InvDocKind.PurchaseReturn
-                ? PermCat.Purchasing.ReturnPost
-                : PermCat.Purchasing.InvoicePost;
+            // Stock documents reverse under the stock-adjustment key
+            // (their posting key); purchase kinds keep theirs.
+            var permission = _doc.Kind switch
+            {
+                InvDocKind.PurchaseReturn => PermCat.Purchasing.ReturnPost,
+                InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.OpeningStock
+                    => PermCat.Inventory.StockAdjust,
+                _ => PermCat.Purchasing.InvoicePost
+            };
             if (!AppHost.Permissions.Require(permission, "PURCHASE", _doc.KindCode, _doc.DocId, _doc.DocNo))
                 return;
         }
@@ -3927,12 +3940,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             // (negative adjustment for a generated sales return,
             // positive entries for the re-invoice reversing one),
             // fail-soft exactly like a normal post.
-            GenerateCommissionsFailSoft(reversalId, _doc.Kind switch
-            {
-                InvDocKind.SalesInvoice or InvDocKind.PosSale => InvDocKind.SalesReturn,
-                InvDocKind.SalesReturn => InvDocKind.SalesInvoice,
-                _ => _doc.Kind
-            });
+            if (_doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale or InvDocKind.SalesReturn)
+                GenerateCommissionsFailSoft(reversalId, _doc.Kind switch
+                {
+                    InvDocKind.SalesInvoice or InvDocKind.PosSale => InvDocKind.SalesReturn,
+                    _ => InvDocKind.SalesInvoice
+                });
             ShowInfo("Invoice.Reversed");
             _btnReverse.IsEnabled = false;
         }
