@@ -137,6 +137,20 @@ def main():
         base = sys.argv[sys.argv.index("--base") + 1]
 
     failures = []
+
+    # Reject unresolved merge markers before they reach the compiler.
+    source_suffixes = {".cs", ".xaml", ".csproj", ".props", ".targets", ".sql", ".json", ".py"}
+    excluded_dirs = {".git", "bin", "obj", ".vs", "node_modules", "packages"}
+    for source in ROOT.rglob("*"):
+        if (not source.is_file()
+                or source.suffix.lower() not in source_suffixes
+                or any(part in excluded_dirs for part in source.parts)):
+            continue
+        for line_no, line in enumerate(read(source).splitlines(), 1):
+            if line.lstrip().startswith(("<<<<<<< ", "=======", ">>>>>>> ")):
+                failures.append(
+                    f"{source.relative_to(ROOT)}:{line_no}: unresolved merge conflict marker")
+
     current, nomins = inventory(read)
 
     # Startup windows use centrally defined dimensions. Keep their

@@ -86,15 +86,15 @@ namespace Kern.Tests
             var (service, cleanup) = Create();
             try
             {
-                // Stored party uses أ + diacritic; query uses plain ا.
+                // Stored party uses a diacritic and alef variant; query uses plain alef.
                 var arabic = await service.SearchAsync(
-                    new DocSearchService.Request(CompanyA, AllKinds(), Query: "احمد"));
+                    new DocSearchService.Request(CompanyA, AllKinds(), Query: "\u0627\u062D\u0645\u062F"));
                 Assert.Contains(arabic.Rows, r => r.DocNo == "SAL-1");
 
                 // Arabic-Indic digits in the query match Western digits
                 // in the document number, and results show Western digits.
                 var digits = await service.SearchAsync(
-                    new DocSearchService.Request(CompanyA, AllKinds(), Query: "SAL-١"));
+                    new DocSearchService.Request(CompanyA, AllKinds(), Query: "SAL-\u0661"));
                 Assert.Contains(digits.Rows, r => r.DocNo == "SAL-1");
                 Assert.All(digits.Rows, r => Assert.False(
                     r.DocNo.Any(ch => (ch >= '\u0660' && ch <= '\u0669') || (ch >= '\u06F0' && ch <= '\u06F9')),
@@ -268,12 +268,13 @@ namespace Kern.Tests
         {
             var a = CompanyA.ToString("D");
             var b = CompanyB.ToString("D");
+            const string arabicParty = "\u0623\u064E\u062D\u0645\u062F \u0627\u0644\u062A\u062C\u0627\u0631\u0629";
             Exec(connection, $"""
                 INSERT INTO companies VALUES ('{a}', '{CodeA}'), ('{b}', '{CodeB}');
 
                 -- Company A sales family (code-keyed like InvoiceWin writes).
                 INSERT INTO sales_documents VALUES
-                  (1, '{CodeA}', 'SAL', 'SAL-1', '2026-12-05', 'C1', 'أَحمد للتجارة', 100, 'Posted', NULL, 0),
+                  (1, '{CodeA}', 'SAL', 'SAL-1', '2026-12-05', 'C1', '{arabicParty}', 100, 'Posted', NULL, 0),
                   (2, '{CodeA}', 'SRT', 'SRT-1', '2026-12-04', 'C1', 'Customer', 10, 'Posted', NULL, 0),
                   (3, '{CodeA}', 'POS', 'POS-1', '2026-12-05', NULL, 'Walk-in', 25, 'Posted', NULL, 0),
                   (4, '{a}', 'QUO', 'QUO-1', '2026-12-03', 'C1', 'Customer', 90, 'Posted', NULL, 0),
