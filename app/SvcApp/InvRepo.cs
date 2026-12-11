@@ -211,7 +211,10 @@ public static class InvRepo
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
         SalesPriceGuard.Validate(connection, tx, provider, Company, doc.KindCode, doc.DocNo, docId,
             doc.Lines.Select(l => new PriceGuardLine(
-                l.LineNo, l.MaterialId, l.MaterialCode, l.Qty, l.UnitPrice, l.DiscountPct)).ToList(),
+                l.LineNo, l.MaterialId, l.MaterialCode, l.Qty, l.UnitPrice, l.DiscountPct,
+                IsBonusFree: l.UnitPrice == 0m &&
+                    (l.Description.EndsWith("(Bonus)", StringComparison.OrdinalIgnoreCase)
+                     || l.Description.Contains("(Promotion:", StringComparison.OrdinalIgnoreCase)))).ToList(),
             CurrentPriceOverride());
     }
 
