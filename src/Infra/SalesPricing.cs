@@ -372,6 +372,7 @@ public sealed class SalesPriceResolver
         // may accompany an independently eligible price discount.
         string? promotionId = null;
         string? promotionTitle = null;
+        var groupGiftOnce = false;
         if (matId > 0
             && PartyLedger.TableExists(connection, transaction, provider, "group_promotion_rules")
             && PartyLedger.TableExists(connection, transaction, provider, "material_group_items"))
@@ -469,6 +470,7 @@ public sealed class SalesPriceResolver
                     bonusItemCode = rule.GiftCode.Trim();
                     promotionId = rule.Id;
                     promotionTitle = rule.Title;
+                    groupGiftOnce = string.Equals(rule.QtyMode, "GROUP", StringComparison.OrdinalIgnoreCase);
                     break;
                 }
                 if (string.Equals(rule.Type, "DISCOUNT", StringComparison.OrdinalIgnoreCase)
@@ -486,7 +488,7 @@ public sealed class SalesPriceResolver
         return new PriceResolution(
             price ?? 0m, source, discount, freeQty,
             string.IsNullOrWhiteSpace(bonusItemCode) ? null : bonusItemCode.Trim(),
-            tier, promotionId, promotionTitle);
+            tier, promotionId, promotionTitle, groupGiftOnce);
     }
 
     /// <summary>
@@ -748,6 +750,7 @@ public sealed class SalesPriceResolver
                     || GroupPromotionMath.IsGeneratedGiftDescription(l.Description))))
             .ToList();
         var result = new List<CommercialLineDraft>(kept);
+        var appliedGroupGifts = new HashSet<string>(StringComparer.Ordinal);
         foreach (var line in kept)
         {
             if (line.MaterialId is not > 0 || line.UnitPrice <= 0m || line.Qty <= 0m)
@@ -756,6 +759,10 @@ public sealed class SalesPriceResolver
                 partyCode, line.MaterialId.Value, line.MaterialCode, line.Qty, line.Unit,
                 asOfDate: asOfDate, channel: channel, documentLines: documentLines);
             if (resolution.BonusFreeQty <= 0m)
+                continue;
+            if (resolution.GroupGiftOnce
+                && !string.IsNullOrWhiteSpace(resolution.PromotionId)
+                && !appliedGroupGifts.Add(resolution.PromotionId))
                 continue;
             long? bonusId = line.MaterialId;
             var bonusCode = line.MaterialCode;
