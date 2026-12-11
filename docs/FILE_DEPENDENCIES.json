@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fbe63c740a5acbebf9c745168f423b0f7b826d41",
+  "generated_from_commit": "c4ed07804351e91739fa3b70961ab8816b30faea",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1055,10 +1055,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 360673,
-      "lines": 6247,
-      "sha256": "8bfc933fba2e950ccd779a1cf13836c2045c4c107b379d3d9bb0ec94af152989",
-      "git_blob": "38702e48542dbe512308dcedbdccaae4ca1fa92c",
+      "bytes": 360752,
+      "lines": 6248,
+      "sha256": "bc77e647c47b911472ca263951819b7b5333f9495bd94726779c7aabb9cce1ea",
+      "git_blob": "6dfce3d597839c902f3323e4756ce25505e632f1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/TaxSvc.cs",
-      "bytes": 92892,
-      "lines": 1617,
-      "sha256": "e18ca36e8b19484def9eaebe9e569799cd4c4efc1cb00a913f39cd6b0f40a779",
-      "git_blob": "89c89c15efbff0ace722fe60d0150c420e220fc0",
+      "bytes": 93019,
+      "lines": 1618,
+      "sha256": "b180e2e3391e341bdba0002e27bd996f6c1f4097503e1f015f60308b658fcb64",
+      "git_blob": "31af1e79151a62d0955a1cb87fdea4960497e00c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves tax settings and effective-dated rules for the active company."
@@ -1845,10 +1845,10 @@
     },
     {
       "path": "app/Views/CatWin.xaml.cs",
-      "bytes": 64241,
-      "lines": 1547,
-      "sha256": "6fb8145eca9110c56128354328fa79f423d669ed84ef6567448c7be3d79e027a",
-      "git_blob": "0d61467dd38d3afd10b81c84b934a45561ea2750",
+      "bytes": 64459,
+      "lines": 1552,
+      "sha256": "68a05003d8809677791c0cce95635c5597e667823036af00981d9c6a9dcd1aab",
+      "git_blob": "dc1a4d7a34095a7fcf22d40da24e9256f0aa678a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Category card window. Persists to the current company database (AppState.CurrentCompanyCode). Status bar shows user and database name. User-visible strings come from Resources/Lang via Loc (CatWin.* keys). Notifications use a Windows-style "
@@ -2375,10 +2375,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 211034,
+      "bytes": 211062,
       "lines": 4499,
-      "sha256": "09e2de92dc833a3970743d355f84909f599a4c141efbd65a6d3716ca7eb55f5e",
-      "git_blob": "79cca828cbbe172ee2eddf833fc3dd0306b40339",
+      "sha256": "37474af8957c629d4efbc6fc947788993cb0048d1d99fb4d6602b499fc0d2d53",
+      "git_blob": "fe99e949c8b7a0ffcd3eadb7fc020dc9f96284e2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2655,10 +2655,10 @@
     },
     {
       "path": "app/Views/OrdWin.cs",
-      "bytes": 105702,
+      "bytes": 105721,
       "lines": 2269,
-      "sha256": "d4018a33308cd0f857c15dfc5464192e4dbe718237e562a23f0402099d9441cd",
-      "git_blob": "35f1780cd8c04250db3f1c3450d3bd2f6bb5a445",
+      "sha256": "6d1469754ae30ae364ed73e3847e2f94677eaae4e751ef82904dcdb60e96600b",
+      "git_blob": "7bc635722966946837d47ae2b7abacb2e186371b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Sales / purchase order window (RS-5). Orders are commitment documents on the commercial-document engine (sales_documents / purchase_documents): they post no GL and no stock. Save/Post/Close/Cancel persist through OrderService; Convert creat"
@@ -4167,8 +4167,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 714377,
       "lines": 16679,
-      "sha256": "046a41f133cc189e498fb01c1a4010d0701d53c0592e36b935ac012a5ce8215e",
-      "git_blob": "81b2849fd388f02df3a59c6f49f126352829639c",
+      "sha256": "6de6a88a29f3567b03119125d46986adff418aabcae22393b52cd482baddc3e3",
+      "git_blob": "153b0c9a04a5ee1d6cf1432bddb1474ce0a2ec7a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "299584d4f4a42ad26911126e493ba8684a488b607f184afcee3db08ae85bf153",
-      "git_blob": "8715175f27b6512a0d9191221957d527d07f25e1",
+      "sha256": "34624e4b974be1629eb5af6170e01bd03c53e55598d3ddb178715c7d27e113ee",
+      "git_blob": "2812d5f5777931c3687ad946568d7d56e375aad8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246007,
       "lines": 956,
-      "sha256": "b4ae9f06ed064ccfeec52ba11de41f4f5be338c0c5f94baa5c5d3e84cc020d05",
-      "git_blob": "0f75ad999a4ecb200938d56051d378eb61dbc73f",
+      "sha256": "8965f33c8fcbd746cb3a4830a44ffb7e4b5f10a39e440da227f9bf437cfe2034",
+      "git_blob": "f42879c73cc7f8387cedfc25047b0415f20c9217",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 395936,
       "lines": 12884,
-      "sha256": "50e9dd9d5994f3a6bef3a9394e27cdd9c0be45deddee4bac1ef9d1df8ad56da8",
-      "git_blob": "8d69d7df1c769f7f467f2a6c7c279964ed51870c",
+      "sha256": "eb2194889b88cf800e737a244ea8b5f20883aba0c0f903d808610e5207711a10",
+      "git_blob": "ae768c20a213708acd32c52da205b34f5947ec6f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6755,10 +6755,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 56241,
-      "lines": 1141,
-      "sha256": "3387e9c1b0a34fc2731a595257aed85ada0c691b501c8d52f2c1992719c52a5f",
-      "git_blob": "1f19aea509c27d1f16d457882a9cd57f0a0110b8",
+      "bytes": 56303,
+      "lines": 1142,
+      "sha256": "40d78331dc5bb9bcfa3a75bf322920a6df2c4cf6466d30b22f10fcc1184a30fe",
+      "git_blob": "eb02ca3281966bd789a59bc3aff4427b4d30cb04",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
