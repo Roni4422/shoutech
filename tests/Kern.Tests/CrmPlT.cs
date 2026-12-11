@@ -657,6 +657,103 @@ public class CrmPipelineTests
         Assert.Equal(ErrorCodes.CrmServiceRequestInvalid, terminalEx.Code);
     }
 
+
+    [Fact]
+    public async Task LinkDocument_CrossCompanyKindDeletedDuplicate_RefusedCrm9010_ReadHidesForeign()
+    {
+        using var db = await SeededAsync();
+        var opp = new CrmOpportunity { Title = "Link deal", CurrencyCode = "SAR" };
+        await db.Crm.SaveOpportunityAsync(CO, opp, Actor);
+        var foreignOpp = new CrmOpportunity { Title = "Foreign deal", CurrencyCode = "SAR" };
+        await db.Crm.SaveOpportunityAsync("OTHER", foreignOpp, Actor);
+
+        long Doc(string company, string kind, string no, int deleted = 0, decimal total = 100m)
+        {
+            db.Exec($"""
+                INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, status, grand_total, is_deleted)
+                VALUES ('{company}', '{kind}', '{no}', '2026-12-01', 'Draft', {total.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {deleted});
+                """);
+            return db.ScalarLong($"SELECT doc_id FROM sales_documents WHERE doc_no = '{no}'");
+        }
+
+        var ownQuote = Doc(CompanyGuid.ToString("D"), "QUO", "QUO-OWN-1");   // Guid-keyed (chain writer)
+        var ownOrder = Doc(CO, "SO", "SO-OWN-1");                             // code-keyed writer
+        var foreignQuote = Doc(Guid.NewGuid().ToString("D"), "QUO", "QUO-FOREIGN-1", total: 9999m);
+        var deletedQuote = Doc(CO, "QUO", "QUO-DELETED-1", deleted: 1);
+        var ownInvoice = Doc(CO, "SAL", "SAL-OWN-1");
+
+        // Both company keys link fine.
+        await db.Crm.LinkDocumentAsync(CO, opp.Id, CrmDocumentLinkTypes.Quotation, ownQuote, Actor);
+        await db.Crm.LinkDocumentAsync(CO, opp.Id, CrmDocumentLinkTypes.Order, ownOrder, Actor);
+
+        async Task AssertLinkRefused(Guid oppId, string type, long docId)
+        {
+            var ex = await Assert.ThrowsAsync<AppError>(() => db.Crm.LinkDocumentAsync(CO, oppId, type, docId, Actor));
+            Assert.Equal(ErrorCodes.CrmDocumentLinkInvalid, ex.Code);
+        }
+        await AssertLinkRefused(opp.Id, CrmDocumentLinkTypes.Quotation, ownQuote);       // duplicate
+        await AssertLinkRefused(opp.Id, CrmDocumentLinkTypes.Quotation, foreignQuote);   // cross-company doc
+        await AssertLinkRefused(opp.Id, CrmDocumentLinkTypes.Quotation, deletedQuote);   // deleted
+        await AssertLinkRefused(opp.Id, CrmDocumentLinkTypes.Quotation, ownInvoice);     // kind mismatch
+        await AssertLinkRefused(opp.Id, CrmDocumentLinkTypes.Order, ownQuote);           // kind mismatch
+        await AssertLinkRefused(opp.Id, CrmDocumentLinkTypes.Quotation, 999999);         // nonexistent
+        await AssertLinkRefused(foreignOpp.Id, CrmDocumentLinkTypes.Quotation, ownQuote); // cross-company opp
+        await AssertLinkRefused(Guid.NewGuid(), CrmDocumentLinkTypes.Quotation, ownQuote); // unknown opp
+        Assert.Equal(2, db.ScalarLong(
+            $"SELECT COUNT(*) FROM crm_opportunity_documents WHERE company_id = '{CO}' AND opp_id = '{opp.Id:D}'"));
+
+        // A legacy poisoned link to the foreign document reads back
+        // with NO foreign facts (company predicate in the join).
+        db.Exec($"""
+            INSERT INTO crm_opportunity_documents (link_id, company_id, opp_id, doc_kind, doc_id, link_type, created_by)
+            VALUES ('{Guid.NewGuid():D}', '{CO}', '{opp.Id:D}', 'QUO', {foreignQuote}, 'Quotation', 'legacy');
+            """);
+        var documents = await db.Crm.GetOpportunityDocumentsAsync(CO, opp.Id);
+        Assert.Equal(3, documents.Count);
+        var own = Assert.Single(documents, d => d.DocId == ownQuote);
+        Assert.Equal("QUO-OWN-1", own.DocNo);
+        Assert.Equal(100m, own.DocTotal);
+        var poisoned = Assert.Single(documents, d => d.DocId == foreignQuote);
+        Assert.Null(poisoned.DocNo);
+        Assert.Null(poisoned.DocStatus);
+        Assert.Null(poisoned.DocTotal);
+
+        // Another company asking for this opportunity's documents
+        // gets nothing at all.
+        Assert.Empty(await db.Crm.GetOpportunityDocumentsAsync("OTHER", opp.Id));
+    }
+
+    [Fact]
+    public async Task Quotation_LostOpportunity_AndPastValidTill_Refused()
+    {
+        using var db = await SeededAsync();
+        var lead = FullLead();
+        await db.Crm.SaveLeadAsync(CO, lead, Actor);
+        var conversion = await db.Crm.ConvertLeadAsync(CO, lead.Id, Actor, "SAR");
+        var stages = await db.Crm.GetStagesAsync(CO);
+        var byName = stages.ToDictionary(s => s.NameEn);
+        var reasons = await db.Crm.GetLostReasonsAsync(CO);
+        await db.Crm.MoveStageAsync(CO, conversion.OpportunityId, byName["Lost"].Id, null,
+            reasons.First(r => r.NameEn == "Price").Id, "Budget cut", Actor);
+
+        var lost = await Assert.ThrowsAsync<AppError>(() =>
+            db.Crm.CreateQuotationAsync(CO, conversion.OpportunityId, Actor));
+        Assert.Equal(ErrorCodes.CrmOpportunityStageInvalid, lost.Code);
+        Assert.Equal(0, db.ScalarLong("SELECT COUNT(*) FROM sales_documents WHERE doc_kind = 'QUO'"));
+
+        // Reopened: a validity date before today is CRM-9011, today is fine.
+        await db.Crm.MoveStageAsync(CO, conversion.OpportunityId, byName["New"].Id, null, null, null, Actor);
+        var yesterday = DateOnly.FromDateTime(DateTime.Today).AddDays(-1);
+        var expired = await Assert.ThrowsAsync<AppError>(() =>
+            db.Crm.CreateQuotationAsync(CO, conversion.OpportunityId, Actor, null, yesterday));
+        Assert.Equal(ErrorCodes.CrmQuotationInvalid, expired.Code);
+        Assert.Equal(0, db.ScalarLong("SELECT COUNT(*) FROM sales_documents WHERE doc_kind = 'QUO'"));
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var quote = await db.Crm.CreateQuotationAsync(CO, conversion.OpportunityId, Actor, null, today);
+        Assert.StartsWith("QUO-", quote.DocNo);
+    }
+
     private static CrmLead FullLead() => new()
     {
         LeadName = "Sara Haddad",

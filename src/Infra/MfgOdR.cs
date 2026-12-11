@@ -224,15 +224,47 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             var documentNo = $"MO-{order.DocNo}";
             var dateText = order.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-            ComputeTotals(order);
+            // Audit fix (MFG-1012): the legacy one-step Post can only
+            // value a PURE stockable-raw order consistently. It used to
+            // capitalize ComputeTotals (every line's entered amount +
+            // overhead) into finished stock while the GL moved only the
+            // engine-costed raw total, and by-product / scrap lines were
+            // never received at all — stock and GL diverged by exactly
+            // the non-raw / overhead / service share. Those orders are
+            // refused here, before any movement, and directed to the
+            // staged flow (Confirm -> Issue -> Finish), which absorbs
+            // overhead/COST lines, credits service lines to Applied
+            // Overhead, and receives by-products/scrap at their shares.
+            var oneStepBlockers = new List<string>();
+            if (order.OverheadAmount != 0m)
+                oneStepBlockers.Add($"overhead {order.OverheadAmount.ToString(CultureInfo.InvariantCulture)}");
+            foreach (var line in order.Lines.Where(l =>
+                         !string.Equals(l.LineKind, MfgLineKinds.Raw, StringComparison.OrdinalIgnoreCase)))
+                oneStepBlockers.Add($"{line.LineKind} line '{line.ItemCode.Trim()}'");
+            var rawMaterials = new List<(MfgOrderLine Line, long MaterialId)>();
+            foreach (var line in order.Lines.Where(l =>
+                         string.Equals(l.LineKind, MfgLineKinds.Raw, StringComparison.OrdinalIgnoreCase)))
+            {
+                var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
+                if (!await IsStockableAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false))
+                    oneStepBlockers.Add($"service / non-stock line '{line.ItemCode.Trim()}'");
+                else
+                    rawMaterials.Add((line, materialId));
+            }
+            var finishedId = await ResolveMaterialIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
+            if (!await IsStockableAsync(connection, transaction, companyId, finishedId, cancellationToken).ConfigureAwait(false))
+                oneStepBlockers.Add($"service / non-stock finished item '{order.ItemCode.Trim()}'");
+            if (oneStepBlockers.Count > 0)
+                throw new AppError(ErrorCodes.MfgOneStepPostNotAllowed,
+                    $"Manufacturing order {order.DocNo} cannot use one-step posting: {string.Join(", ", oneStepBlockers)}. Use the staged workflow (Confirm, Issue, Finish) instead.",
+                    order.DocNo.ToString(CultureInfo.InvariantCulture), string.Join(", ", oneStepBlockers));
 
             // 1) Validate + consume every RAW line through the ONE
             //    valuation engine (Step 6, Phase B 053) — the private
             //    moving-average copy this repository used to carry is
             //    gone; consumption is costed per material cost_method.
-            //    A non-stockable line (service material — owner rule,
-            //    2026-11-17) contributes its cost to the order totals
-            //    but never moves stock.
+            //    Non-stockable (service) lines never reach here: the
+            //    MFG-1012 guard above sends them to the staged flow.
             //    Unit equivalents (Step 11, sweep MFG-2): stock moves in
             //    BASE units — a line expressed in a non-base unit consumes
             //    qty × equivalent(that unit), resolved by the SAME
@@ -242,11 +274,8 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             //    availability guard compares base quantities, because
             //    on-hand is a base-unit figure.
             var rawEngineCosts = new List<(MfgOrderLine Line, decimal Cost)>();
-            foreach (var line in order.Lines.Where(l => l.LineKind == MfgLineKinds.Raw))
+            foreach (var (line, materialId) in rawMaterials)
             {
-                var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
-                if (!await IsStockableAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false))
-                    continue;
                 var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                 var baseQty = line.Qty * equivalent;
                 var onHand = await GetOnHandAsync(connection, transaction, companyId, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
@@ -265,22 +294,21 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 rawEngineCosts.Add((line, -consumed.CostAmount));
             }
 
-            // 2) Produce the finished item at the computed unit cost — unless
-            //    the finished item itself is non-stock (a service): the order
-            //    still posts its costs and status, but nothing enters stock.
-            //    The receipt also crosses into stock in BASE units: the
-            //    produced base quantity is order.Qty × equivalent(finished
-            //    unit), and the receipt cost is the order's total cost
-            //    restated per BASE unit (TotalCost / base qty), so the
-            //    finished stock carries exactly the order's total cost.
-            var finishedId = await ResolveMaterialIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
-            if (await IsStockableAsync(connection, transaction, companyId, finishedId, cancellationToken).ConfigureAwait(false))
+            // 2) Produce the finished item at the ENGINE value of what
+            //    was consumed (rawTotal), never at the lines' entered
+            //    amounts: finished stock, the order totals and the GL
+            //    debit below are then the same number by construction.
+            //    The receipt crosses into stock in BASE units
+            //    (order.Qty x equivalent(finished unit)) carrying that
+            //    exact total value (ReceiptCostAmount).
+            var rawTotal = decimal.Round(rawEngineCosts.Sum(r => r.Cost), 2);
+            order.TotalCost = rawTotal;
+            order.UnitCost = order.Qty > 0
+                ? decimal.Round(rawTotal / order.Qty, 4, MidpointRounding.AwayFromZero)
+                : 0m;
             {
                 var finishedEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, finishedId, order.UnitCode, cancellationToken).ConfigureAwait(false);
                 var finishedBaseQty = order.Qty * finishedEquivalent;
-                var finishedBaseUnitCost = finishedEquivalent == 1m
-                    ? order.UnitCost
-                    : decimal.Round(order.TotalCost / finishedBaseQty, 4, MidpointRounding.AwayFromZero);
                 // Batch/serial (054): a batch-tracked finished item is
                 // produced INTO a batch named after the order (design:
                 // batch no defaults to the order's doc no) — together
@@ -323,7 +351,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var produced = StockValuationEngine.Apply(connection, transaction, _provider,
                     new StockMovementRequest(companyId.Trim(), produceWarehouseId, finishedId, dateText,
                         "MFG_PRODUCE", documentNo, QtyIn: finishedBaseQty, QtyOut: 0m,
-                        ReceiptUnitCost: finishedBaseUnitCost,
+                        ReceiptCostAmount: rawTotal,
                         Note: $"Manufacturing order {documentNo} production",
                         BatchAllocations: finishedBatches,
                         Serials: finishedSerials, Actor: userId));
@@ -356,9 +384,8 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             // / Cr Inventory (each raw item's acc_inventory). Step 6:
             // the amounts are the valuation engine's consumption costs
             // (per material cost_method), not the order lines' entered
-            // unit costs, so GL and the stock layer agree. Overhead
-            // stays in the expense accounts where it was incurred.
-            var rawTotal = decimal.Round(rawEngineCosts.Sum(r => r.Cost), 2);
+            // unit costs, so GL and the stock layer agree. (Overhead
+            // orders never reach here — MFG-1012 above.)
             if (rawTotal > 0)
             {
                 var companyGuid = ResolveCompanyGuid(connection, transaction, companyId);
@@ -366,9 +393,21 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 {
                     new(MaterialInventoryAccount(connection, transaction, companyId, order.ItemCode), rawTotal, 0m)
                 };
-                foreach (var (rawLine, rawCost) in rawEngineCosts.Where(r => r.Cost > 0))
+                // Per-line credits rounded to cents, with the rounding
+                // residual on the largest line, so credits sum to the
+                // debit exactly instead of drifting by a cent.
+                var credits = rawEngineCosts.Where(r => r.Cost > 0)
+                    .Select(r => (r.Line, Amount: decimal.Round(r.Cost, 2)))
+                    .ToList();
+                var residual = rawTotal - credits.Sum(c => c.Amount);
+                if (residual != 0m && credits.Count > 0)
+                {
+                    var largest = credits.IndexOf(credits.MaxBy(c => c.Amount));
+                    credits[largest] = (credits[largest].Line, credits[largest].Amount + residual);
+                }
+                foreach (var (rawLine, rawCost) in credits.Where(c => c.Amount > 0))
                     glLines.Add(new GlLineRequest(
-                        MaterialInventoryAccount(connection, transaction, companyId, rawLine.ItemCode), 0m, decimal.Round(rawCost, 2)));
+                        MaterialInventoryAccount(connection, transaction, companyId, rawLine.ItemCode), 0m, rawCost));
                 GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG {documentNo}", "MFG", order.Id.ToString("D"), documentNo,
@@ -405,17 +444,25 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 throw StageError(order, "cancel");
 
             // Staged orders (058): reverse exactly what the stages
-            // posted — produced finished goods and by-products out,
+            // posted — scrap receipts out first (audit fix: valued
+            // Warehouse-policy scrap is real stock whose GL leg is
+            // reversed below, so leaving it on hand created inventory
+            // with no GL; zero-value scrap-line receipts leave too),
+            // then produced finished goods and by-products out,
             // consumed raw materials back in at their original rates
             // and into their original batches/serials, then every
-            // staged GL entry reversed through the shared path. Scrap
-            // receipts are NOT reversed: scrap is zero-value waste and
-            // its record stands (the Cancel event notes it).
+            // staged GL entry reversed through the shared path.
             if (order.Status is MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess or MfgOrderStatuses.Completed)
             {
                 var cancelDocNo = $"MO-{order.DocNo}";
                 var cancelDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var targetWarehouseId = await ResolveWarehouseIdAsync(connection, transaction, companyId, order.EffectiveTargetWarehouse, cancellationToken).ConfigureAwait(false);
+
+                // Scrap first, with its original batches/serials, so a
+                // finished-goods reversal sharing the warehouse/material
+                // can never consume the scrap identity (and vice versa).
+                await ReverseScrapReceiptsAsync(connection, transaction, companyId,
+                    cancelDocNo, cancelDate, userId, cancellationToken).ConfigureAwait(false);
 
                 if (order.ProducedQty > 0)
                 {
@@ -498,7 +545,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                     await zeroWip.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
                 }
                 await InsertEventAsync(connection, transaction, companyId, order, "Cancel", DateOnly.FromDateTime(DateTime.Today), order.ProducedQty, 0m, null,
-                    "Staged cancel: stock + GL reversed; scrap receipts stand (zero-value waste).", userId, cancellationToken).ConfigureAwait(false);
+                    "Staged cancel: stock (incl. scrap receipts) + GL reversed.", userId, cancellationToken).ConfigureAwait(false);
             }
 
             if (order.Status == MfgOrderStatuses.Posted)
@@ -1477,6 +1524,157 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         Add(command, "@produced", line.ProducedQty);
         Add(command, "@id", FormatGuid(line.Id));
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Reverses every MFG_SCRAP receipt this order's finishes
+    /// posted (valued Warehouse-policy scrap of the finished item AND
+    /// zero-value SCRAP-line receipts), movement by movement: exact
+    /// quantity and exact receipt value (IssueCostAmount, so the stock
+    /// value removed is the value the receipt added, not today's
+    /// average), original warehouse, and the original batch/serial
+    /// allocations. An on-hand guard per warehouse+material (the FG
+    /// rule) refuses the cancel when scrap is no longer fully on hand
+    /// instead of driving stock negative while the GL reversal below
+    /// removes its inventory leg. Prior MFG_SCRAP_REV movements are
+    /// netted out defensively so a reversal can never run twice.
+    /// Runs inside the cancel transaction, before the GL reversal.</summary>
+    private async Task ReverseScrapReceiptsAsync(DbConnection connection, DbTransaction transaction,
+        string companyId, string cancelDocNo, string cancelDate,
+        string userId, CancellationToken cancellationToken)
+    {
+        var notDeleted = _provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var receipts = new List<(long Id, long WarehouseId, long MaterialId, string DocumentNo, decimal Qty, decimal Value)>();
+        await using (var command = CreateCommand(connection, transaction, $"""
+            SELECT stock_movement_id, warehouse_id, material_id, document_no, qty_in,
+                   COALESCE(cost_amount, qty_in * unit_cost, 0)
+            FROM material_stock_movements
+            WHERE company_id = @c AND movement_type = 'MFG_SCRAP'
+              AND document_no LIKE @prefix AND qty_in > 0 AND {notDeleted}
+            ORDER BY stock_movement_id
+            """))
+        {
+            Add(command, "@c", companyId.Trim());
+            Add(command, "@prefix", cancelDocNo + "-F%");
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                receipts.Add((
+                    Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                    Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                    Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture),
+                    Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? cancelDocNo,
+                    Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture)));
+        }
+        if (receipts.Count == 0) return;
+
+        // Net out any reversal already recorded for these receipts
+        // (aggregate per document/warehouse/material, oldest first).
+        var reversed = new Dictionary<(string, long, long), (decimal Qty, decimal Value)>();
+        await using (var command = CreateCommand(connection, transaction, $"""
+            SELECT document_no, warehouse_id, material_id,
+                   COALESCE(SUM(qty_out), 0), COALESCE(SUM(ABS(COALESCE(cost_amount, 0))), 0)
+            FROM material_stock_movements
+            WHERE company_id = @c AND movement_type = 'MFG_SCRAP_REV'
+              AND document_no LIKE @prefix AND qty_out > 0 AND {notDeleted}
+            GROUP BY document_no, warehouse_id, material_id
+            """))
+        {
+            Add(command, "@c", companyId.Trim());
+            Add(command, "@prefix", cancelDocNo + "-F%");
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                reversed[(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                          Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                          Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture))] =
+                    (Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture),
+                     Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture));
+        }
+        for (var i = 0; i < receipts.Count; i++)
+        {
+            var key = (receipts[i].DocumentNo, receipts[i].WarehouseId, receipts[i].MaterialId);
+            if (!reversed.TryGetValue(key, out var done) || done.Qty <= 0) continue;
+            var qtyTaken = Math.Min(receipts[i].Qty, done.Qty);
+            var valueTaken = qtyTaken >= receipts[i].Qty
+                ? Math.Min(receipts[i].Value, done.Value)
+                : Math.Min(done.Value, decimal.Round(receipts[i].Value * qtyTaken / receipts[i].Qty, 2));
+            receipts[i] = receipts[i] with
+            {
+                Qty = receipts[i].Qty - qtyTaken,
+                Value = receipts[i].Value - valueTaken
+            };
+            reversed[key] = (done.Qty - qtyTaken, done.Value - valueTaken);
+        }
+        receipts.RemoveAll(r => r.Qty <= 0);
+        if (receipts.Count == 0) return;
+
+        // On-hand guard, aggregated per warehouse+material, before
+        // any scrap movement is written.
+        foreach (var group in receipts.GroupBy(r => (r.WarehouseId, r.MaterialId)))
+        {
+            var required = group.Sum(r => r.Qty);
+            var onHand = await GetOnHandAsync(connection, transaction, companyId,
+                group.Key.WarehouseId, group.Key.MaterialId, cancellationToken).ConfigureAwait(false);
+            if (onHand < required)
+                throw new InvalidOperationException(
+                    $"Cannot cancel: scrap received by order {cancelDocNo} is no longer fully on hand (material {group.Key.MaterialId}, warehouse {group.Key.WarehouseId}: required {required} base units, on hand {onHand}).");
+        }
+
+        foreach (var receipt in receipts)
+        {
+            var (batches, serials) = await ScrapAllocationsAsync(connection, transaction,
+                receipt.Id, cancellationToken).ConfigureAwait(false);
+            StockValuationEngine.Apply(connection, transaction, _provider,
+                new StockMovementRequest(companyId.Trim(), receipt.WarehouseId, receipt.MaterialId,
+                    cancelDate, "MFG_SCRAP_REV", receipt.DocumentNo,
+                    QtyIn: 0m, QtyOut: receipt.Qty,
+                    Note: $"Manufacturing order {cancelDocNo} cancellation (scrap reversal)",
+                    BatchAllocations: batches, Serials: serials,
+                    AutoAllocateSerials: serials is null,
+                    Actor: userId,
+                    IssueCostAmount: Math.Max(0m, decimal.Round(receipt.Value, 2))));
+        }
+    }
+
+    /// <summary>The batch/serial allocations one original scrap
+    /// receipt carried, as issue requests against those exact
+    /// batches/serials. Nulls when the receipt was untracked (the
+    /// engine then applies its normal issue rules).</summary>
+    private async Task<(IReadOnlyList<BatchAllocationRequest>? Batches, IReadOnlyList<SerialSelection>? Serials)>
+        ScrapAllocationsAsync(DbConnection connection, DbTransaction transaction,
+            long movementId, CancellationToken cancellationToken)
+    {
+        var batches = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var serials = new List<string>();
+        await using var command = CreateCommand(connection, transaction, """
+            SELECT b.batch_no, a.qty, s.serial_no
+            FROM stock_movement_allocations a
+            LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
+            LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
+            WHERE a.stock_movement_id = @movement
+            ORDER BY a.allocation_id
+            """);
+        Add(command, "@movement", movementId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var qty = Math.Abs(Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture));
+            if (!reader.IsDBNull(0))
+            {
+                var batchNo = reader.GetString(0);
+                batches[batchNo] = batches.GetValueOrDefault(batchNo) + qty;
+            }
+            if (!reader.IsDBNull(2))
+            {
+                var serialNo = reader.GetString(2);
+                if (!serials.Contains(serialNo)) serials.Add(serialNo);
+            }
+        }
+        return (batches.Count > 0
+                    ? batches.Select(kv => new BatchAllocationRequest(kv.Key, kv.Value)).ToList()
+                    : null,
+                serials.Count > 0
+                    ? serials.Select(s => new SerialSelection(s)).ToList()
+                    : null);
     }
 
     /// <summary>Reverses every staged GL entry of an order (issue /

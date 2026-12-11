@@ -225,6 +225,10 @@ public static class ErrorCodes
     public const string CrmOpportunityItemInvalid = "CRM-9008";
     // Stage 8 (migration 153): service-request state/link violations.
     public const string CrmServiceRequestInvalid = "CRM-9009";
+    // Audit fix: opportunity<->document link integrity (company, kind,
+    // deletion, duplicates) and quotation validity-window gate.
+    public const string CrmDocumentLinkInvalid = "CRM-9010";
+    public const string CrmQuotationInvalid = "CRM-9011";
 
     // ---- EIN 9000-9099 (Gulf e-invoicing, migration 142) ---------------
     // Saudi ZATCA / UAE e-invoice generation, validation and submission.
@@ -257,6 +261,10 @@ public static class ErrorCodes
     public const string JobCardStateInvalid = "MFG-1010";
     // Stage 6 material return (de-issue of unused issued material).
     public const string MfgReturnExceedsIssued = "MFG-1011";
+    // Audit fix: the legacy one-step Post is retired for orders whose
+    // costs it cannot value consistently (non-RAW lines, overhead,
+    // service materials) — those must use the staged workflow.
+    public const string MfgOneStepPostNotAllowed = "MFG-1012";
 
     // ---- HR 1001-1999 (HR/Payroll build, migration 065) ----------------
     // The HR module takes its own prefix block, like MFG. (The legacy

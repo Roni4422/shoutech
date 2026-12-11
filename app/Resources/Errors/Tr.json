@@ -567,6 +567,12 @@
     "message": "'{0}' malzemesinden {1} iade etmek, bu emre çıkışı yapılan miktarı aşar.",
     "hint": "Satırda gösterilen tüketilen miktardan fazlasını iade etmeyin."
   },
+  "MFG-1012": {
+    "code": "MFG-1012",
+    "name": "MfgOneStepPostNotAllowed",
+    "message": "{0} üretim emri tek adımda kaydedilemez: {1}. Bunun yerine aşamalı iş akışını (Onayla, Çıkış, Bitir) kullanın.",
+    "hint": "Emri onaylayın ve stok ile genel muhasebenin uyuşması için aşamalı iş akışını izleyin."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",
@@ -812,6 +818,18 @@
     "name": "CrmServiceRequestInvalid",
     "message": "'{0}' servis talebi geçersiz.",
     "hint": "Tarafı, tarihleri, bağlantıları ve durumu kontrol edip yeniden kaydedin."
+  },
+  "CRM-9010": {
+    "code": "CRM-9010",
+    "name": "CrmDocumentLinkInvalid",
+    "message": "Belge bu fırsata bağlanamaz: {0}.",
+    "hint": "Aynı şirkete ait, silinmemiş ve türü eşleşen bir belgeyi bir kez bağlayın."
+  },
+  "CRM-9011": {
+    "code": "CRM-9011",
+    "name": "CrmQuotationInvalid",
+    "message": "Teklif oluşturulamaz: {0}.",
+    "hint": "Fırsatı yeniden açın veya bugün ya da sonrası bir geçerlilik tarihi seçin."
   },
   "SAL-7001": {
     "code": "SAL-7001",

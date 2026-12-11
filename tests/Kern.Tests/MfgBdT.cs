@@ -359,6 +359,192 @@ public class ManufacturingBuildTests
         return (db, repo, order);
     }
 
+
+    // ------------------------------------------------------------------
+    // (d4) Audit fix: legacy one-step Post guard (MFG-1012) + staged
+    // cancel reversing scrap receipts (stock + GL together).
+    // ------------------------------------------------------------------
+
+    [Fact]
+    public async Task OneStepPost_OverheadNonRawOrService_RefusedMfg1012_NoMovements()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 1, "RM-1", "KG", 1m, null, 0m);
+        SeedMaterial(db, 2, "FG-1", "PCS", 1m, null, 0m);
+        SeedMaterial(db, 3, "BP-1", "PCS", 1m, null, 0m);
+        SeedMaterial(db, 4, "SVC-1", "PCS", 1m, null, 0m);
+        Exec(db, "UPDATE materials SET is_stocked = 0, is_service = 1 WHERE code = 'SVC-1';");
+        SeedBalance(db, materialId: 1, qty: 100m, avg: 2m);
+        var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
+
+        MfgOrder Draft(decimal overhead, string item, params MfgOrderLine[] lines) => new()
+        {
+            DocDate = new DateOnly(2026, 3, 10), ItemCode = item, Qty = 10m, UnitCode = "PCS",
+            WarehouseCode = "1", OverheadAmount = overhead, Lines = lines.ToList()
+        };
+        MfgOrderLine Raw(string code = "RM-1") => new()
+            { LineKind = MfgLineKinds.Raw, ItemCode = code, Qty = 20m, UnitCode = "KG", UnitCost = 2m };
+
+        var variants = new[]
+        {
+            Draft(10m, "FG-1", Raw()),                                            // overhead
+            Draft(0m, "FG-1", Raw(), new MfgOrderLine                             // by-product
+                { LineKind = MfgLineKinds.ByProduct, ItemCode = "BP-1", Qty = 2m, UnitCode = "PCS", CostSharePct = 10m }),
+            Draft(0m, "FG-1", Raw(), new MfgOrderLine                             // scrap line
+                { LineKind = MfgLineKinds.Scrap, ItemCode = "BP-1", Qty = 1m, UnitCode = "PCS" }),
+            Draft(0m, "FG-1", Raw(), new MfgOrderLine                             // cost line
+                { LineKind = MfgLineKinds.Cost, ItemCode = "BP-1", Qty = 1m, UnitCode = "PCS", UnitCost = 5m }),
+            Draft(0m, "FG-1", Raw(), Raw("SVC-1")),                               // service raw
+            Draft(0m, "SVC-1", Raw()),                                            // service finished
+        };
+        foreach (var order in variants)
+        {
+            await repo.SaveDraftAsync(Company, order, Actor);
+            var error = await Assert.ThrowsAsync<AppError>(() => repo.PostAsync(Company, order.Id, Actor));
+            Assert.Equal(ErrorCodes.MfgOneStepPostNotAllowed, error.Code);
+            var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
+            Assert.Equal(MfgOrderStatuses.Draft, loaded!.Status);
+        }
+        // Nothing moved, nothing posted, for any variant.
+        Assert.Equal(100m, OnHand(db, 1));
+        Assert.Equal(0m, Scalar(db, "SELECT COUNT(*) FROM material_stock_movements WHERE movement_type LIKE 'MFG%'"));
+        Assert.Equal(0m, Scalar(db, "SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'MFG'"));
+    }
+
+    [Fact]
+    public async Task OneStepPost_PureRaw_EnteredCostIgnored_StockTotalsAndGlAgree()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 1, "RM-1", "KG", 1m, null, 0m);
+        SeedMaterial(db, 2, "FG-1", "PCS", 1m, null, 0m);
+        Exec(db, "UPDATE materials SET acc_inventory = '1203' WHERE code = 'RM-1';");
+        Exec(db, "UPDATE materials SET acc_inventory = '1212' WHERE code = 'FG-1';");
+        SeedBalance(db, materialId: 1, qty: 100m, avg: 2m);
+        var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
+
+        // Entered line cost 999 must not capitalize into FG stock.
+        var order = await SaveStagedOrderAsync(repo, qty: 10m, rawQty: 20m, overhead: 0m, stdUnitCost: 0m, withByProduct: false);
+        await repo.PostAsync(Company, order.Id, Actor);
+
+        var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
+        Assert.Equal(MfgOrderStatuses.Posted, loaded!.Status);
+        Assert.Equal(40m, loaded.TotalCost);          // 20 KG at engine cost 2
+        Assert.Equal(4m, loaded.UnitCost);
+        Assert.Equal(40m, BalanceValue(db, 2));       // FG stock value
+        Assert.Equal(40m, GlNet(db, "MFG", order.Id, "1212"));    // Dr FG
+        Assert.Equal(-40m, GlNet(db, "MFG", order.Id, "1203"));   // Cr raw
+    }
+
+    [Fact]
+    public async Task StagedCancel_ValuedScrap_ReversesScrapStockAndGl()
+    {
+        var (db, repo, order) = await ScrapScenarioAsync("Warehouse", 0m);
+        using (db)
+        {
+            await repo.FinishAsync(Company, order.Id, 8m, Array.Empty<MfgReceiptLine>(), Actor);
+            Assert.Equal(2m, Scalar(db,
+                $"SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE company_id='{Company}' AND warehouse_id=2 AND material_id=2"));
+            Assert.Equal(10m, Scalar(db,
+                $"SELECT COALESCE(stock_value,0) FROM material_stock_balances WHERE company_id='{Company}' AND warehouse_id=2 AND material_id=2"));
+
+            await repo.CancelAsync(Company, order.Id, Actor);
+
+            // Scrap stock is gone at its exact receipt value...
+            Assert.Equal(0m, Scalar(db,
+                $"SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE company_id='{Company}' AND warehouse_id=2 AND material_id=2"));
+            Assert.Equal(0m, Scalar(db,
+                $"SELECT COALESCE(stock_value,0) FROM material_stock_balances WHERE company_id='{Company}' AND warehouse_id=2 AND material_id=2"));
+            Assert.Equal(2m, Scalar(db,
+                "SELECT COALESCE(SUM(qty_out),0) FROM material_stock_movements WHERE movement_type='MFG_SCRAP_REV'"));
+            Assert.Equal(-10m, Scalar(db,
+                "SELECT COALESCE(SUM(cost_amount),0) FROM material_stock_movements WHERE movement_type='MFG_SCRAP_REV'"));
+            // ...finished goods are out, raw is back, and every staged
+            // GL leg (issue / overhead / finish incl. scrap inventory)
+            // nets to zero including its reversal.
+            Assert.Equal(0m, OnHand(db, 2));
+            Assert.Equal(100m, OnHand(db, 1));
+            foreach (var (type, account) in new[]
+                     { ("MFG-ISSUE", "1211"), ("MFG-ISSUE", "1203"), ("MFG-OVHD", "1211"),
+                       ("MFG-OVHD", "409"), ("MFG-FINISH", "1211"), ("MFG-FINISH", "1203") })
+                Assert.Equal(0m, GlNet(db, type, order.Id, account, includeReversed: true));
+            var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
+            Assert.Equal(MfgOrderStatuses.Cancelled, loaded!.Status);
+            Assert.Equal(0m, loaded.WipBalance);
+        }
+    }
+
+    [Fact]
+    public async Task StagedCancel_ZeroValueScrapLineReceipt_Reversed()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 1, "RM-1", "KG", 1m, null, 0m);
+        SeedMaterial(db, 2, "FG-1", "PCS", 1m, null, 0m);
+        SeedMaterial(db, 3, "SCR-1", "PCS", 1m, null, 0m);
+        SeedBalance(db, materialId: 1, qty: 100m, avg: 2m);
+        Exec(db, "INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (2, 'MFG1', 2, 'Scrap', 'Scrap', 1, 0);");
+        var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
+        var order = new MfgOrder
+        {
+            DocDate = new DateOnly(2026, 3, 10), ItemCode = "FG-1", Qty = 10m, UnitCode = "PCS",
+            WarehouseCode = "1", ScrapWarehouseCode = "2",
+            Lines = new List<MfgOrderLine>
+            {
+                new() { LineKind = MfgLineKinds.Raw, ItemCode = "RM-1", Qty = 20m, UnitCode = "KG", UnitCost = 999m },
+                new() { LineKind = MfgLineKinds.Scrap, ItemCode = "SCR-1", Qty = 3m, UnitCode = "PCS" }
+            }
+        };
+        await repo.SaveDraftAsync(Company, order, Actor);
+        var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
+        var rawLine = loaded!.Lines.Single(l => l.LineKind == MfgLineKinds.Raw);
+        var scrapLine = loaded.Lines.Single(l => l.LineKind == MfgLineKinds.Scrap);
+        await repo.ConfirmAsync(Company, order.Id, Actor);
+        await repo.IssueAsync(Company, order.Id, new[] { new MfgIssueLine(rawLine.Id, 20m) }, Actor);
+        await repo.FinishAsync(Company, order.Id, 10m, new[] { new MfgReceiptLine(scrapLine.Id, 3m) }, Actor);
+        Assert.Equal(3m, Scalar(db,
+            $"SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE company_id='{Company}' AND warehouse_id=2 AND material_id=3"));
+
+        await repo.CancelAsync(Company, order.Id, Actor);
+
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE company_id='{Company}' AND warehouse_id=2 AND material_id=3"));
+        Assert.Equal(3m, Scalar(db,
+            "SELECT COALESCE(SUM(qty_out),0) FROM material_stock_movements WHERE movement_type='MFG_SCRAP_REV' AND material_id=3"));
+        Assert.Equal(0m, OnHand(db, 2));
+        Assert.Equal(100m, OnHand(db, 1));
+    }
+
+    [Fact]
+    public async Task StagedCancel_ScrapNoLongerOnHand_RefusedAndRollsBack()
+    {
+        var (db, repo, order) = await ScrapScenarioAsync("Warehouse", 0m);
+        using (db)
+        {
+            await repo.FinishAsync(Company, order.Id, 8m, Array.Empty<MfgReceiptLine>(), Actor);
+            // Sell / consume 1 of the 2 scrap units elsewhere.
+            using (var connection = new SqliteConnection(db.ConnectionString))
+            {
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
+                StockValuationEngine.Apply(connection, transaction, "SQLite",
+                    new StockMovementRequest(Company, 2, 2, "2026-03-11", "MANUAL_ISSUE", "MAN-1",
+                        QtyIn: 0m, QtyOut: 1m, Note: "Scrap sold", Actor: Actor));
+                transaction.Commit();
+            }
+
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => repo.CancelAsync(Company, order.Id, Actor));
+            Assert.Contains("scrap", error.Message, StringComparison.OrdinalIgnoreCase);
+
+            // Whole cancel rolled back: FG, scrap remainder and status stand.
+            Assert.Equal(8m, OnHand(db, 2));
+            Assert.Equal(1m, Scalar(db,
+                $"SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE company_id='{Company}' AND warehouse_id=2 AND material_id=2"));
+            Assert.Equal(80m, OnHand(db, 1));
+            var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
+            Assert.Equal(MfgOrderStatuses.Completed, loaded!.Status);
+        }
+    }
+
     // ------------------------------------------------------------------
     // (e) Planning: netting + conversions
     // ------------------------------------------------------------------

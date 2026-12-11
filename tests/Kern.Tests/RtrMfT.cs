@@ -145,7 +145,7 @@ public class RouterMfgStep11Tests
 
         // Display qty 4 of RM exceeds the 2 KG on hand as a raw number;
         // in base units it needs exactly 1 KG and posts.
-        var order = NewOrder(2m, "DOZEN", 4m, "g250", 14m);
+        var order = NewOrder(2m, "DOZEN", 4m, "g250", 0m);
         await service.SaveDraftAsync(Company, order, Actor);
         await service.PostAsync(Company, order.Id, Actor);
 
@@ -153,8 +153,8 @@ public class RouterMfgStep11Tests
         Assert.Equal(-8m, db.Scalar($"SELECT cost_amount FROM material_stock_movements WHERE movement_type='MFG_CONSUME' AND document_no='MO-{order.DocNo}' AND material_id=1"));
         Assert.Equal(1m, db.Scalar("SELECT available_qty FROM material_stock_balances WHERE material_id=1"));
         Assert.Equal(24m, db.Scalar($"SELECT qty_in FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND material_id=2"));
-        Assert.Equal(1m, db.Scalar($"SELECT unit_cost FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND material_id=2"));
-        Assert.Equal(24m, db.Scalar("SELECT stock_value FROM material_stock_balances WHERE material_id=2"));
+        Assert.Equal(0.333333m, db.Scalar($"SELECT unit_cost FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND material_id=2"));   // engine value 8 / 24 base units
+        Assert.Equal(8m, db.Scalar("SELECT stock_value FROM material_stock_balances WHERE material_id=2"));   // = raw engine cost = GL debit, not entered amounts + overhead
 
         await service.CancelAsync(Company, order.Id, Actor);
         Assert.Equal(2m, db.Scalar("SELECT available_qty FROM material_stock_balances WHERE material_id=1"));
