@@ -3542,12 +3542,16 @@ internal static class MatRepo
 		EnsureSchema();
 		using var conn = Open(cs);
 		EnsureGroupCardSchema(conn);
+		using var transaction = conn is SqliteConnection sqlite
+			? sqlite.BeginTransaction(deferred: false)
+			: conn.BeginTransaction();
 
-		// A group with child groups or materials still pointing at it
-		// cannot be deleted: they would be orphaned silently.
+		// Guard and soft-delete run in one transaction. This closes the race
+		// where a material could join the group after the guard but before delete.
 		string? groupCode;
 		using (var lookup = conn.CreateCommand())
 		{
+			lookup.Transaction = transaction;
 			lookup.CommandText = "SELECT group_code FROM material_groups WHERE company_id = $co AND group_id = $id AND COALESCE(is_deleted, 0) = 0";
 			Add(lookup, "$co", companyCode);
 			Add(lookup, "$id", id);
@@ -3555,8 +3559,10 @@ internal static class MatRepo
 		}
 		if (string.IsNullOrWhiteSpace(groupCode))
 			throw new InvalidOperationException("The material group was not found in the selected company or has already been deleted.");
+
 		using (var guard = conn.CreateCommand())
 		{
+			guard.Transaction = transaction;
 			var activeMaterialPredicate = ActiveMaterialPredicate();
 			guard.CommandText = $"""
 				SELECT (SELECT COUNT(*) FROM material_groups WHERE company_id = $co AND CAST(parent_code AS TEXT) = $code AND COALESCE(is_deleted, 0) = 0)
@@ -3565,21 +3571,22 @@ internal static class MatRepo
 				""";
 			Add(guard, "$co", companyCode);
 			Add(guard, "$code", groupCode);
+			Add(guard, "$id", id);
 			if (Convert.ToInt64(guard.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
-				throw new InvalidOperationException("This group still has child groups or materials and cannot be deleted.");
+				throw new InvalidOperationException("This group still has child groups or material memberships and cannot be deleted.");
 		}
 
 		using var cmd = conn.CreateCommand();
-
-		cmd.CommandText = @"
+		cmd.Transaction = transaction;
+		cmd.CommandText = """
 			UPDATE material_groups
 			SET is_deleted = 1,
 			    deleted_at = $deletedAt,
 			    deleted_by = $deletedBy
 			WHERE company_id = $co
 			  AND group_id = $id
-			  AND COALESCE(is_deleted, 0) = 0;";
-
+			  AND COALESCE(is_deleted, 0) = 0;
+			""";
 		Add(cmd, "$co", companyCode);
 		Add(cmd, "$id", id);
 		Add(cmd, "$deletedAt", DateTimeOffset.UtcNow);
@@ -3588,6 +3595,8 @@ internal static class MatRepo
 		var affected = cmd.ExecuteNonQuery();
 		if (affected == 0)
 			throw new InvalidOperationException("The material group was not found in the selected company or has already been deleted.");
+
+		transaction.Commit();
 	}
 	}
 }
