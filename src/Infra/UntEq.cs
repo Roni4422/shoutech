@@ -22,8 +22,9 @@ namespace ShouTech.Infrastructure;
 /// Rules: the equivalence comes from the unit rows saved on the material
 /// card (units_json carries the complete list; the unit1..unit5 column
 /// pairs are the fallback for legacy rows). No unit chosen and the base unit
-/// itself resolve to 1. Unknown/free-typed units and configured units with
-/// non-positive factors are rejected so they cannot corrupt stock quantities.
+/// itself resolve to 1. Legacy materials with no unit metadata retain the
+/// base-unit fallback; once unit metadata exists, unknown/free-typed units
+/// and non-positive configured factors are rejected.
 /// </summary>
 public static class UnitEquivalents
 {
@@ -103,11 +104,8 @@ public static class UnitEquivalents
     public static decimal ResolveFactor(
         IReadOnlyList<(string Name, decimal Factor)> units, string? unitName)
     {
-        if (string.IsNullOrWhiteSpace(unitName)) return 1m;
+        if (units.Count == 0 || string.IsNullOrWhiteSpace(unitName)) return 1m;
         var wanted = unitName.Trim();
-
-        if (units.Count == 0)
-            throw InvalidMaterialUnit(wanted);
 
         // The first unit is the base unit: its equivalent is 1 by definition.
         if (string.Equals(wanted, units[0].Name, StringComparison.OrdinalIgnoreCase)) return 1m;
