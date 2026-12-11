@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "0d309564a4dfa98e54a2d682078e589f1b4d2178",
+  "generated_from_commit": "f6a3eaf212a7cd430fab3436ce95b5da9bac1dc2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2085,10 +2085,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 63494,
-      "lines": 1315,
-      "sha256": "d87d3821762fe72ccd979f274d1fcb2c5f1f2afa04a4a8ff69081b4e01e657f5",
-      "git_blob": "9db50f578b68f606106ebc36140e8e50ee434859",
+      "bytes": 63542,
+      "lines": 1316,
+      "sha256": "bdc674b4e5a3b3c05e9f42994cfc210f453b9f913018088690c821ffb3a36916",
+      "git_blob": "ba5dd61599c32725c8b17fc4e1737bccb8886568",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -2655,10 +2655,10 @@
     },
     {
       "path": "app/Views/PayRecWin.cs",
-      "bytes": 26171,
+      "bytes": 26277,
       "lines": 535,
-      "sha256": "39de484b1e0be0c8a1c774d99562debf312b7eadfa2e503b425cf87fe887e36a",
-      "git_blob": "a0eddf836930145281c7274890f4cb399bf3ae68",
+      "sha256": "2e6468421482b4b2b6ce41eb0443c4fa5154cab098d41cc2efb998734cd51b66",
+      "git_blob": "80afb4688d41e1ef227769e9563183266ae3058f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Payment Reconciliation window (Phase 3): matches posted payment entries from the party ledger against open sales/purchase documents. Two schedule grids side by side (Explorer list logic), the allocation amount in the content area, Allocate "
@@ -2995,10 +2995,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 34400,
-      "lines": 831,
-      "sha256": "f831e3084d31bd4651e8225e166c997b47d9c43a6679efdecf575af82af11adf",
-      "git_blob": "3ea1bd2c22d7ca85cd1e3719c8f5ca9b015a2e51",
+      "bytes": 35138,
+      "lines": 845,
+      "sha256": "b17183d9fb9573a8ad44edf69e1970d4b6d7a9b7d3c9507fcd327d6f88f2f195",
+      "git_blob": "36aec2cd78ce609e4b98903a039e2d5b298e771a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4115,10 +4115,10 @@
     },
     {
       "path": "docs/FAMILY_CONSISTENCY.md",
-      "bytes": 2227,
-      "lines": 43,
-      "sha256": "7f05cf1936bdade26d032a6e009eb3087660a120f2ce304a7f5fae97bf462944",
-      "git_blob": "19426d71a5727ad5672dadee4b4dc01938366bff",
+      "bytes": 3065,
+      "lines": 56,
+      "sha256": "18be8e5ab6e3d0b171955bd378530c83a888bc2cc94d3dac5b648cc351d003af",
+      "git_blob": "f65ff7ee60e917ddb853a6b7687a08ac4a66c314",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window family consistency"
@@ -4155,10 +4155,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 713823,
-      "lines": 16667,
-      "sha256": "05bd0eb784abcbdf7b0d66621985fa3c3ccd21479896077a7ca927834bedeefd",
-      "git_blob": "b8a47383d5e0b043bb77dfc9546709d46de2977b",
+      "bytes": 715341,
+      "lines": 16699,
+      "sha256": "2293aa299f3aacc740853374b9349344a40ebd932284e77467596eb765a2704c",
+      "git_blob": "3726c6834e93ee29ec452101da70183d8d91f30b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4167,18 +4167,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "c1627341f8869d4f03c0f61794ac414a6c9ca3aab2728fb3b1e3587600cd565d",
-      "git_blob": "0dea63985ece51f3f3a918830e11d51063a0c6f1",
+      "sha256": "8db2b43a2fae2d75b3a44f9a0a7654e309080d83d0358515cf677569f6ece9e0",
+      "git_blob": "09564be30507dd99ca2f0082564f44c43f6d6393",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 245886,
-      "lines": 954,
-      "sha256": "7453a3b6cdef6fb132d25da41aef1a5d82bc999d2fae2b449e7a7eb51cec0eef",
-      "git_blob": "7ef8d7d2f77a8bedefb9961ccdb13003c821247f",
+      "bytes": 246491,
+      "lines": 956,
+      "sha256": "40b22c220ec36bc16d498e7c480c355857f52307b66bab372aa9661c5739a1db",
+      "git_blob": "75fb8e67efd2b4d8302c8fbde4d19b43bdfb4834",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 395987,
       "lines": 12888,
-      "sha256": "b6f24a9489d9bcab3a3eb052b8ce8cab0ca57d8602fd62bc6a7b6d958fa5e3dd",
-      "git_blob": "4142352cd88f7cce690e0b111634b5b04752d211",
+      "sha256": "bd029eef107815c81e4c689e998bac1abbabf9fa318531699c1844bef5abefd7",
+      "git_blob": "cedd903a8270c1421cea2432e08148a3dfe045b7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9468,6 +9468,7 @@
       "docs/ERROR_CATALOG.md",
       "docs/ERROR_REPORTING_COVERAGE.md",
       "docs/EULA_TEMPLATE.md",
+      "docs/FAMILY_CONSISTENCY.md",
       "docs/FIELD_AUDIT_2026-12-08.md",
       "docs/FIELDS_TIGHTER_STUDY.md",
       "docs/FILE_ABBR.md",
@@ -9761,6 +9762,7 @@
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
+      "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
@@ -10325,6 +10327,7 @@
       "docs/ERROR_CATALOG.md",
       "docs/ERROR_REPORTING_COVERAGE.md",
       "docs/EULA_TEMPLATE.md",
+      "docs/FAMILY_CONSISTENCY.md",
       "docs/FIELD_AUDIT_2026-12-08.md",
       "docs/FIELDS_TIGHTER_STUDY.md",
       "docs/FILE_ABBR.md",
@@ -10618,6 +10621,7 @@
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/HrPayT.cs",
+      "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
@@ -14254,6 +14258,10 @@
       "docs/FILE_INDEX.md",
       "packaging/README.md"
     ],
+    "docs/FAMILY_CONSISTENCY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/FIELDS_TIGHTER_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -15921,6 +15929,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/InvHdrT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/InvPcT.cs": [
       "docs/FILE_ABBR.md",
