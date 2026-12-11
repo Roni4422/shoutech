@@ -28,11 +28,16 @@ public sealed record SalFlt(
     string? Customer = null,
     string? Rep = null,
     string? CostCenter = null,
-    string? Currency = null)
+    string? Currency = null,
+    string? Warehouse = null,
+    string? Material = null,
+    string? MaterialGroup = null)
 {
     public bool IsEmpty =>
         string.IsNullOrWhiteSpace(Customer) && string.IsNullOrWhiteSpace(Rep) &&
-        string.IsNullOrWhiteSpace(CostCenter) && string.IsNullOrWhiteSpace(Currency);
+        string.IsNullOrWhiteSpace(CostCenter) && string.IsNullOrWhiteSpace(Currency) &&
+        string.IsNullOrWhiteSpace(Warehouse) && string.IsNullOrWhiteSpace(Material) &&
+        string.IsNullOrWhiteSpace(MaterialGroup);
 }
 
 /// <summary>
@@ -48,12 +53,18 @@ public sealed record SalFlt(
 public sealed record PurFlt(
     string? Supplier = null,
     string? CostCenter = null,
-    string? Currency = null)
+    string? Currency = null,
+    string? Warehouse = null,
+    string? Material = null,
+    string? MaterialGroup = null)
 {
     public bool IsEmpty =>
         string.IsNullOrWhiteSpace(Supplier) &&
         string.IsNullOrWhiteSpace(CostCenter) &&
-        string.IsNullOrWhiteSpace(Currency);
+        string.IsNullOrWhiteSpace(Currency) &&
+        string.IsNullOrWhiteSpace(Warehouse) &&
+        string.IsNullOrWhiteSpace(Material) &&
+        string.IsNullOrWhiteSpace(MaterialGroup);
 }
 
 /// <summary>
@@ -106,14 +117,34 @@ public static class RptQuery
           AND ($salCurrency = '' OR COALESCE({alias}.currency_code, '') = $salCurrency)
           AND ($salRep = '' OR COALESCE({alias}.sales_rep_name, '') = $salRep
                OR EXISTS (SELECT 1 FROM sales_reps sr
-                          WHERE sr.company_id = {alias}.company_id AND sr.code = $salRep
+                          WHERE (sr.company_id = {alias}.company_id OR sr.company_id = $company) AND sr.code = $salRep
                             AND COALESCE({alias}.sales_rep_name, '') <> ''
                             AND {alias}.sales_rep_name IN (sr.name_en, sr.name_ar)))
           AND ($salCostCenter = '' OR COALESCE({alias}.cost_center, '') = $salCostCenter
                OR EXISTS (SELECT 1 FROM cost_centers cc
-                          WHERE cc.company_id = {alias}.company_id AND cc.code = $salCostCenter
+                          WHERE (cc.company_id = {alias}.company_id OR cc.company_id = $company) AND cc.code = $salCostCenter
                             AND COALESCE({alias}.cost_center, '') <> ''
                             AND {alias}.cost_center IN (cc.name_en, cc.name_ar)))
+          AND ($salWarehouse = '' OR CAST(COALESCE({alias}.warehouse_id, 0) AS TEXT) = $salWarehouse)
+          AND ($salMaterial = '' OR EXISTS (SELECT 1 FROM sales_document_lines fl
+                          WHERE fl.doc_id = {alias}.doc_id
+                            AND (LOWER(COALESCE(fl.material_code, '')) LIKE '%' || LOWER($salMaterial) || '%'
+                                 OR LOWER(COALESCE(fl.description, '')) LIKE '%' || LOWER($salMaterial) || '%')))
+          AND ($salGroup = '' OR EXISTS (SELECT 1 FROM sales_document_lines fl
+                          INNER JOIN materials fm ON (fm.company_id = {alias}.company_id OR fm.company_id = $company)
+                                                 AND fm.material_id = fl.material_id
+                          WHERE fl.doc_id = {alias}.doc_id AND COALESCE(fm.group_code, '') = $salGroup))
+        """;
+    // Material/group semantics (catalog filter matrix): on header
+    // reports the two filters SELECT documents containing a matching
+    // line (document totals stay whole); on line reports
+    // (by-material/by-group/pricing) SalLineWhere additionally sums
+    // only the matching lines. Warehouse is a header column, so it
+    // reconciles exactly across every view.
+    private static string SalLineWhere(string lineAlias, string matAlias) => $"""
+          AND ($salMaterial = '' OR LOWER(COALESCE({lineAlias}.material_code, '')) LIKE '%' || LOWER($salMaterial) || '%'
+               OR LOWER(COALESCE({lineAlias}.description, '')) LIKE '%' || LOWER($salMaterial) || '%')
+          AND ($salGroup = '' OR COALESCE({matAlias}.group_code, '') = $salGroup)
         """;
 
     /// <summary>Contract rows carry party_code + currency_code but no
@@ -129,6 +160,9 @@ public static class RptQuery
         ("$salRep", flt?.Rep?.Trim() ?? string.Empty),
         ("$salCostCenter", flt?.CostCenter?.Trim() ?? string.Empty),
         ("$salCurrency", flt?.Currency?.Trim() ?? string.Empty),
+        ("$salWarehouse", flt?.Warehouse?.Trim() ?? string.Empty),
+        ("$salMaterial", flt?.Material?.Trim() ?? string.Empty),
+        ("$salGroup", flt?.MaterialGroup?.Trim() ?? string.Empty),
     };
 
     private static (string Name, object? Value)[] WithSal(
@@ -172,6 +206,20 @@ public static class RptQuery
                           WHERE cc.company_id = $company AND cc.code = $purCostCenter
                             AND COALESCE({alias}.cost_center, '') <> ''
                             AND {alias}.cost_center IN (cc.name_en, cc.name_ar)))
+          AND ($purWarehouse = '' OR CAST(COALESCE({alias}.warehouse_id, 0) AS TEXT) = $purWarehouse)
+          AND ($purMaterial = '' OR EXISTS (SELECT 1 FROM purchase_document_lines fl
+                          WHERE fl.doc_id = {alias}.doc_id
+                            AND (LOWER(COALESCE(fl.material_code, '')) LIKE '%' || LOWER($purMaterial) || '%'
+                                 OR LOWER(COALESCE(fl.description, '')) LIKE '%' || LOWER($purMaterial) || '%')))
+          AND ($purGroup = '' OR EXISTS (SELECT 1 FROM purchase_document_lines fl
+                          INNER JOIN materials fm ON fm.company_id = $company
+                                                 AND fm.material_id = fl.material_id
+                          WHERE fl.doc_id = {alias}.doc_id AND COALESCE(fm.group_code, '') = $purGroup))
+        """;
+    private static string PurLineWhere(string lineAlias, string matAlias) => $"""
+          AND ($purMaterial = '' OR LOWER(COALESCE({lineAlias}.material_code, '')) LIKE '%' || LOWER($purMaterial) || '%'
+               OR LOWER(COALESCE({lineAlias}.description, '')) LIKE '%' || LOWER($purMaterial) || '%')
+          AND ($purGroup = '' OR COALESCE({matAlias}.group_code, '') = $purGroup)
         """;
 
     private static (string Name, object? Value)[] PurParams(PurFlt? flt) => new (string, object?)[]
@@ -179,6 +227,9 @@ public static class RptQuery
         ("$purSupplier", flt?.Supplier?.Trim() ?? string.Empty),
         ("$purCostCenter", flt?.CostCenter?.Trim() ?? string.Empty),
         ("$purCurrency", flt?.Currency?.Trim() ?? string.Empty),
+        ("$purWarehouse", flt?.Warehouse?.Trim() ?? string.Empty),
+        ("$purMaterial", flt?.Material?.Trim() ?? string.Empty),
+        ("$purGroup", flt?.MaterialGroup?.Trim() ?? string.Empty),
     };
 
     private static (string Name, object? Value)[] WithPur(
@@ -754,11 +805,18 @@ public static class RptQuery
             ("$status", status ?? string.Empty)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchaseInvoiceListAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchaseInvoiceListAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => PurchaseInvoiceListAsync(from, to, null, null, ct);
+
+    /// <summary>Purchase invoice list with the same status + filter
+    /// matrix as the sales list (posted/draft/cancelled selectable;
+    /// document-currency amounts with the Currency column).</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchaseInvoiceListAsync(
+        DateTime from, DateTime to, string? status, PurFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT d.doc_date AS DocDate,
                    d.doc_no AS DocNo,
                    d.doc_kind AS Kind,
@@ -780,12 +838,15 @@ public static class RptQuery
               AND d.doc_date >= $from
               AND d.doc_date <= $to
               AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+              AND ($status = '' OR COALESCE(d.status, 'Draft') = $status)
+            {PurWhere("d")}
             ORDER BY d.doc_date DESC, d.doc_no DESC;
             """;
-        return await QueryAsync(sql, ct,
+        return await QueryAsync(sql, ct, WithPur(flt,
             ("$company", Company),
             ("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            ("$to", to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+            ("$to", to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ("$status", status ?? string.Empty)));
     }
 
 
@@ -1676,6 +1737,15 @@ public static class RptQuery
             ORDER BY code;
             """);
 
+    public static IReadOnlyList<KeyValuePair<string, string>> MaterialGroupChoices()
+        => MasterChoices("""
+            SELECT group_code, COALESCE(group_name, ''), COALESCE(group_name_en, '')
+            FROM material_groups
+            WHERE company_id = $company
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+            ORDER BY group_code;
+            """);
+
     private static List<KeyValuePair<string, string>> MasterChoices(string sql)
     {
         DocSchema.Ensure();
@@ -1683,6 +1753,10 @@ public static class RptQuery
             sql = sql.Replace(
                 "CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')",
                 "is_deleted = FALSE AND is_active = TRUE",
+                StringComparison.Ordinal)
+                     .Replace(
+                "CAST(is_deleted AS TEXT) IN ('0', 'false')",
+                "is_deleted = FALSE",
                 StringComparison.Ordinal);
         var rows = QueryAsync(sql, CancellationToken.None, ("$company", Company))
             .GetAwaiter().GetResult();
@@ -2916,7 +2990,7 @@ public static class RptQuery
                   ON m.company_id = d.company_id AND m.material_id = l.material_id
                 WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
-                {SalWhere("d")}
+                {SalWhere("d")} {SalLineWhere("l", "m")}
                 GROUP BY COALESCE(NULLIF(m.group_code, ''), '')
             ) agg
             ORDER BY Total DESC;
@@ -3094,7 +3168,7 @@ public static class RptQuery
               ON m.company_id = $company AND m.material_id = l.material_id
             WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
-            {PurWhere("d")}
+            {PurWhere("d")} {PurLineWhere("l", "m")}
             GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
             ORDER BY Total DESC;
             """;
@@ -3211,7 +3285,7 @@ public static class RptQuery
                   ON m.company_id = $company AND m.material_id = l.material_id
                 WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
-                {PurWhere("d")}
+                {PurWhere("d")} {PurLineWhere("l", "m")}
                 GROUP BY COALESCE(NULLIF(m.group_code, ''), '')
             ) agg
             ORDER BY Total DESC;
@@ -3291,7 +3365,7 @@ public static class RptQuery
               ON m.company_id = d.company_id AND m.material_id = l.material_id
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
-            {SalWhere("d")}
+            {SalWhere("d")} {SalLineWhere("l", "m")}
             GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
             ORDER BY Total DESC;
             """;
@@ -3350,33 +3424,53 @@ public static class RptQuery
 
     // ---------------- Sales reps ----------------
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesRepMovementAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesRepMovementAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => SalesRepMovementAsync(from, to, null, ct);
+
+    /// <summary>Net posted sales by representative (spec:
+    /// representatives): SAL/POS minus SRT, base currency, so the
+    /// total reconciles with the period net. The pre-catalog version
+    /// summed every document kind gross at face value (orders and
+    /// delivery notes double-counted the same sale).</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesRepMovementAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT COALESCE(NULLIF(d.sales_rep_name, ''), '-') AS Rep,
-                   COUNT(*) AS DocCount,
-                   COALESCE(SUM(d.subtotal), 0) AS Subtotal,
-                   COALESCE(SUM(d.discount_amount), 0) AS Discount,
-                   COALESCE(SUM(d.tax_amount), 0) AS Tax,
-                   COALESCE(SUM(d.grand_total), 0) AS Total
+                   SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE 1 END) AS DocCount,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.subtotal ELSE d.subtotal END
+                                * {SalRate("d")}), 0) AS Subtotal,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.discount_amount ELSE d.discount_amount END
+                                * {SalRate("d")}), 0) AS Discount,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.tax_amount ELSE d.tax_amount END
+                                * {SalRate("d")}), 0) AS Tax,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Total
             FROM sales_documents d
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+              AND d.doc_kind IN ('SAL', 'POS', 'SRT')
               AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
             GROUP BY COALESCE(NULLIF(d.sales_rep_name, ''), '-')
             ORDER BY Total DESC;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesRepCollectionsAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesRepCollectionsAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => SalesRepCollectionsAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesRepCollectionsAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         // party_ledger carries no rep column; collections per rep are the
         // payment_allocations (025) settled against that rep's invoices.
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT COALESCE(NULLIF(d.sales_rep_name, ''), '-') AS Rep,
                    COUNT(*) AS AllocationCount,
                    COALESCE(SUM(pa.amount), 0) AS Collected
@@ -3384,11 +3478,12 @@ public static class RptQuery
             INNER JOIN sales_documents d ON d.doc_id = pa.doc_id AND d.company_id = pa.company_id
             WHERE pa.company_id = $company AND pa.doc_table = 'SALES'
               AND pa.allocated_at >= $from AND pa.allocated_at <= $to
+            {SalWhere("d")}
             GROUP BY COALESCE(NULLIF(d.sales_rep_name, ''), '-')
             ORDER BY Collected DESC;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company),
-            ("$from", FmtDate(from)), ("$to", FmtDate(to) + " 23:59:59"));
+        return await QueryAsync(sql, ct, WithSal(flt, ("$company", Company),
+            ("$from", FmtDate(from)), ("$to", FmtDate(to) + " 23:59:59")));
     }
 
     // ---------------- Manufacturing (migration 034, parallel chunk) ----------------
@@ -4048,6 +4143,408 @@ public static class RptQuery
             ("$company", Company),
             ("$from", FmtDate(from)),
             ("$to", FmtDate(to)));
+    }
+
+    // ---------------- Catalog completion (17 sales categories +
+    // purchase mirror): pricing/discount, open orders, open
+    // deliveries, collections/payments. All posted-only (orders and
+    // deliveries count when Posted; drafts/cancelled never enter),
+    // company-scoped, base-currency, shared filter fragments. -------
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesPricingAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => SalesPricingAsync(from, to, null, ct);
+
+    /// <summary>Price and discount analysis by material (spec:
+    /// pricing): gross at list line price (qty x unit_price), line
+    /// discount actually given (gross minus line subtotal), net
+    /// subtotal, discount %, weighted average and min/max unit price
+    /// actually charged. Returns net against qty/gross/discount.
+    /// Header discount_amount is not allocated to lines (no recorded
+    /// allocation basis), so Discount is the line discount only.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesPricingAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT agg.MaterialCode AS MaterialCode,
+                   agg.MaterialName AS MaterialName,
+                   agg.Unit AS Unit,
+                   agg.DocCount AS DocCount,
+                   agg.Qty AS Qty,
+                   agg.Gross AS Gross,
+                   agg.Gross - agg.Subtotal AS Discount,
+                   CASE WHEN agg.Gross = 0 THEN 0 ELSE (agg.Gross - agg.Subtotal) / agg.Gross END AS DiscountPct,
+                   agg.Subtotal AS Subtotal,
+                   CASE WHEN agg.Qty = 0 THEN 0 ELSE agg.Subtotal / agg.Qty END AS AvgPrice,
+                   agg.MinPrice AS MinPrice,
+                   agg.MaxPrice AS MaxPrice
+            FROM (
+                SELECT COALESCE(NULLIF(l.material_code, ''), '') AS MaterialCode,
+                       COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS MaterialName,
+                       COALESCE(MAX(l.unit), '') AS Unit,
+                       COUNT(DISTINCT CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE d.doc_id END) AS DocCount,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END), 0) AS Qty,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty * l.unit_price ELSE l.qty * l.unit_price END
+                                    * {SalRate("d")}), 0) AS Gross,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                    * {SalRate("d")}), 0) AS Subtotal,
+                       COALESCE(MIN(CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE l.unit_price * {SalRate("d")} END), 0) AS MinPrice,
+                       COALESCE(MAX(CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE l.unit_price * {SalRate("d")} END), 0) AS MaxPrice
+                FROM sales_document_lines l
+                INNER JOIN sales_documents d ON d.doc_id = l.doc_id
+                LEFT JOIN materials m
+                  ON m.company_id = d.company_id AND m.material_id = l.material_id
+                WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+                {SalWhere("d")} {SalLineWhere("l", "m")}
+                GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
+            ) agg
+            ORDER BY agg.Subtotal DESC;
+            """;
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasePricingAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => PurchasePricingAsync(from, to, null, ct);
+
+    /// <summary>Purchase mirror of SalesPricingAsync: price/discount
+    /// actually obtained from suppliers, by material.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasePricingAsync(
+        DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT agg.MaterialCode AS MaterialCode,
+                   agg.MaterialName AS MaterialName,
+                   agg.Unit AS Unit,
+                   agg.DocCount AS DocCount,
+                   agg.Qty AS Qty,
+                   agg.Gross AS Gross,
+                   agg.Gross - agg.Subtotal AS Discount,
+                   CASE WHEN agg.Gross = 0 THEN 0 ELSE (agg.Gross - agg.Subtotal) / agg.Gross END AS DiscountPct,
+                   agg.Subtotal AS Subtotal,
+                   CASE WHEN agg.Qty = 0 THEN 0 ELSE agg.Subtotal / agg.Qty END AS AvgPrice,
+                   agg.MinPrice AS MinPrice,
+                   agg.MaxPrice AS MaxPrice
+            FROM (
+                SELECT COALESCE(NULLIF(l.material_code, ''), '') AS MaterialCode,
+                       COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS MaterialName,
+                       COALESCE(MAX(l.unit), '') AS Unit,
+                       COUNT(DISTINCT CASE WHEN d.doc_kind = 'PRT' THEN NULL ELSE d.doc_id END) AS DocCount,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END), 0) AS Qty,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty * l.unit_price ELSE l.qty * l.unit_price END
+                                    * {PurRate("d")}), 0) AS Gross,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                    * {PurRate("d")}), 0) AS Subtotal,
+                       COALESCE(MIN(CASE WHEN d.doc_kind = 'PRT' THEN NULL ELSE l.unit_price * {PurRate("d")} END), 0) AS MinPrice,
+                       COALESCE(MAX(CASE WHEN d.doc_kind = 'PRT' THEN NULL ELSE l.unit_price * {PurRate("d")} END), 0) AS MaxPrice
+                FROM purchase_document_lines l
+                INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
+                {PurCompanyJoin("d")}
+                {PurSupplierJoin("d")}
+                LEFT JOIN materials m
+                  ON m.company_id = $company AND m.material_id = l.material_id
+                WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
+                {PurWhere("d")} {PurLineWhere("l", "m")}
+                GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
+            ) agg
+            ORDER BY agg.Subtotal DESC;
+            """;
+        return await QueryAsync(sql, ct, WithPur(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesOrdersOpenAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => SalesOrdersOpenAsync(from, to, null, null, ct);
+
+    /// <summary>Open/pending/overdue sales orders (spec: orders):
+    /// one row per Posted sales order in the period with ordered vs
+    /// delivered (linked Posted DLV lines, matched per order line)
+    /// vs remaining quantity and value at order-line prices.
+    /// state: '' all, 'Open' remaining &gt; 0, 'Overdue' open past
+    /// delivery_date, 'Completed' fully delivered.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesOrdersOpenAsync(
+        DateTime from, DateTime to, string? state, SalFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT agg.DocDate AS DocDate, agg.DocNo AS DocNo,
+                   agg.PartyCode AS PartyCode, agg.PartyName AS PartyName,
+                   agg.DeliveryDate AS DeliveryDate, agg.Status AS Status,
+                   agg.OrderedQty AS OrderedQty, agg.DeliveredQty AS DeliveredQty,
+                   agg.RemainingQty AS RemainingQty,
+                   agg.OrderedValue AS OrderedValue, agg.RemainingValue AS RemainingValue,
+                   agg.Currency AS Currency
+            FROM (
+                SELECT d.doc_date AS DocDate, d.doc_no AS DocNo,
+                       COALESCE(d.party_code, '') AS PartyCode,
+                       COALESCE(d.party_name, '') AS PartyName,
+                       d.delivery_date AS DeliveryDate, d.status AS Status,
+                       COALESCE(SUM(l.qty), 0) AS OrderedQty,
+                       COALESCE(SUM(COALESCE(del.Qty, 0)), 0) AS DeliveredQty,
+                       COALESCE(SUM(CASE WHEN l.qty > COALESCE(del.Qty, 0)
+                                         THEN l.qty - COALESCE(del.Qty, 0) ELSE 0 END), 0) AS RemainingQty,
+                       COALESCE(SUM(l.line_total * {SalRate("d")}), 0) AS OrderedValue,
+                       COALESCE(SUM(CASE WHEN l.qty > COALESCE(del.Qty, 0) AND l.qty <> 0
+                                         THEN (l.qty - COALESCE(del.Qty, 0)) * 1.0 / l.qty * l.line_total
+                                         ELSE 0 END * {SalRate("d")}), 0) AS RemainingValue,
+                       COALESCE(d.currency_code, 'SAR') AS Currency
+                FROM sales_documents d
+                INNER JOIN companies co
+                  ON co.company_code = $company
+                 AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT)
+                      OR d.company_id = co.company_code)
+                INNER JOIN sales_document_lines l ON l.doc_id = d.doc_id
+                LEFT JOIN (
+                    SELECT dl.source_doc_id AS SourceId, tl.material_id AS MaterialId,
+                           tl.line_no AS LineNo, SUM(tl.qty) AS Qty
+                    FROM document_links dl
+                    INNER JOIN sales_documents td
+                      ON td.doc_id = dl.target_doc_id AND td.doc_kind = 'DLV'
+                     AND td.status = 'Posted' AND CAST(td.is_deleted AS TEXT) IN ('0', 'false')
+                    INNER JOIN sales_document_lines tl ON tl.doc_id = td.doc_id
+                    WHERE dl.source_doc_kind = 'SO' AND dl.target_doc_kind = 'DLV'
+                    GROUP BY dl.source_doc_id, tl.material_id, tl.line_no
+                ) del ON del.SourceId = d.doc_id
+                     AND ((del.MaterialId IS NULL AND l.material_id IS NULL) OR del.MaterialId = l.material_id)
+                     AND del.LineNo = l.line_no
+                WHERE d.doc_kind = 'SO' AND d.status = 'Posted'
+                  AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+                  AND d.doc_date >= $from AND d.doc_date <= $to
+                {SalWhere("d")}
+                GROUP BY d.doc_id, d.doc_date, d.doc_no, d.party_code, d.party_name,
+                         d.delivery_date, d.status, d.currency_code
+            ) agg
+            WHERE ($state = ''
+                   OR ($state = 'Open' AND agg.RemainingQty > 0.0001)
+                   OR ($state = 'Completed' AND agg.RemainingQty <= 0.0001)
+                   OR ($state = 'Overdue' AND agg.RemainingQty > 0.0001
+                       AND agg.DeliveryDate IS NOT NULL AND agg.DeliveryDate < $today))
+            ORDER BY agg.DeliveryDate, agg.DocDate, agg.DocNo;
+            """;
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
+            ("$state", state ?? string.Empty), ("$today", FmtDate(DateTime.Today))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesDeliveriesOpenAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => SalesDeliveriesOpenAsync(from, to, null, null, ct);
+
+    /// <summary>Delivered vs invoiced quantities/value (spec:
+    /// deliveries): one row per Posted delivery note with the value
+    /// already invoiced through linked Posted sales invoices and
+    /// the uninvoiced remainder. state: ''/'Open'/'Completed'.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesDeliveriesOpenAsync(
+        DateTime from, DateTime to, string? state, SalFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT agg.DocDate AS DocDate, agg.DocNo AS DocNo,
+                   agg.PartyCode AS PartyCode, agg.PartyName AS PartyName,
+                   agg.Status AS Status,
+                   agg.DeliveredQty AS DeliveredQty, agg.DeliveredValue AS DeliveredValue,
+                   agg.InvoicedValue AS InvoicedValue,
+                   agg.DeliveredValue - agg.InvoicedValue AS RemainingValue,
+                   agg.Currency AS Currency
+            FROM (
+                SELECT d.doc_date AS DocDate, d.doc_no AS DocNo,
+                       COALESCE(d.party_code, '') AS PartyCode,
+                       COALESCE(d.party_name, '') AS PartyName,
+                       d.status AS Status,
+                       COALESCE(SUM(l.qty), 0) AS DeliveredQty,
+                       COALESCE(SUM(l.line_total * {SalRate("d")}), 0) AS DeliveredValue,
+                       COALESCE((SELECT SUM(tl.line_total * COALESCE(NULLIF(td.exchange_rate, 0), 1))
+                                 FROM document_links dl
+                                 INNER JOIN sales_documents td
+                                   ON td.doc_id = dl.target_doc_id AND td.doc_kind = 'SAL'
+                                  AND td.status = 'Posted' AND CAST(td.is_deleted AS TEXT) IN ('0', 'false')
+                                 INNER JOIN sales_document_lines tl ON tl.doc_id = td.doc_id
+                                 WHERE dl.source_doc_kind = 'DLV' AND dl.target_doc_kind = 'SAL'
+                                   AND dl.source_doc_id = d.doc_id), 0) AS InvoicedValue,
+                       COALESCE(d.currency_code, 'SAR') AS Currency
+                FROM sales_documents d
+                INNER JOIN companies co
+                  ON co.company_code = $company
+                 AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT)
+                      OR d.company_id = co.company_code)
+                INNER JOIN sales_document_lines l ON l.doc_id = d.doc_id
+                WHERE d.doc_kind = 'DLV' AND d.status = 'Posted'
+                  AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+                  AND d.doc_date >= $from AND d.doc_date <= $to
+                {SalWhere("d")}
+                GROUP BY d.doc_id, d.doc_date, d.doc_no, d.party_code, d.party_name,
+                         d.status, d.currency_code
+            ) agg
+            WHERE ($state = ''
+                   OR ($state = 'Open' AND agg.DeliveredValue - agg.InvoicedValue > 0.0001)
+                   OR ($state = 'Completed' AND agg.DeliveredValue - agg.InvoicedValue <= 0.0001))
+            ORDER BY agg.DocDate, agg.DocNo;
+            """;
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
+            ("$state", state ?? string.Empty)));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchaseOrdersOpenAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => PurchaseOrdersOpenAsync(from, to, null, null, ct);
+
+    /// <summary>Purchase mirror of SalesOrdersOpenAsync: Posted
+    /// purchase orders with ordered vs received (linked Posted RCV
+    /// lines) vs remaining quantity/value; overdue past the
+    /// required-by (delivery) date.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchaseOrdersOpenAsync(
+        DateTime from, DateTime to, string? state, PurFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT agg.DocDate AS DocDate, agg.DocNo AS DocNo,
+                   agg.PartyCode AS PartyCode, agg.PartyName AS PartyName,
+                   agg.DeliveryDate AS DeliveryDate, agg.Status AS Status,
+                   agg.OrderedQty AS OrderedQty, agg.ReceivedQty AS ReceivedQty,
+                   agg.RemainingQty AS RemainingQty,
+                   agg.OrderedValue AS OrderedValue, agg.RemainingValue AS RemainingValue,
+                   agg.Currency AS Currency
+            FROM (
+                SELECT d.doc_date AS DocDate, d.doc_no AS DocNo,
+                       COALESCE(NULLIF(d.party_code, ''), s.code, '') AS PartyCode,
+                       COALESCE(NULLIF(s.name_en, ''), s.name_ar, d.party_name, '') AS PartyName,
+                       COALESCE(CAST(d.required_by_date AS TEXT), d.delivery_date) AS DeliveryDate,
+                       d.status AS Status,
+                       COALESCE(SUM(l.qty), 0) AS OrderedQty,
+                       COALESCE(SUM(COALESCE(rec.Qty, 0)), 0) AS ReceivedQty,
+                       COALESCE(SUM(CASE WHEN l.qty > COALESCE(rec.Qty, 0)
+                                         THEN l.qty - COALESCE(rec.Qty, 0) ELSE 0 END), 0) AS RemainingQty,
+                       COALESCE(SUM(l.line_total * {PurRate("d")}), 0) AS OrderedValue,
+                       COALESCE(SUM(CASE WHEN l.qty > COALESCE(rec.Qty, 0) AND l.qty <> 0
+                                         THEN (l.qty - COALESCE(rec.Qty, 0)) * 1.0 / l.qty * l.line_total
+                                         ELSE 0 END * {PurRate("d")}), 0) AS RemainingValue,
+                       COALESCE(d.currency_code, 'SAR') AS Currency
+                FROM purchase_documents d
+                {PurCompanyJoin("d")}
+                {PurSupplierJoin("d")}
+                INNER JOIN purchase_document_lines l ON l.doc_id = d.doc_id
+                LEFT JOIN (
+                    SELECT dl.source_doc_id AS SourceId, tl.material_id AS MaterialId,
+                           tl.line_no AS LineNo, SUM(tl.qty) AS Qty
+                    FROM document_links dl
+                    INNER JOIN purchase_documents td
+                      ON td.doc_id = dl.target_doc_id AND td.doc_kind = 'RCV'
+                     AND td.status = 'Posted' AND CAST(td.is_deleted AS TEXT) IN ('0', 'false')
+                    INNER JOIN purchase_document_lines tl ON tl.doc_id = td.doc_id
+                    WHERE dl.source_doc_kind = 'PO' AND dl.target_doc_kind = 'RCV'
+                    GROUP BY dl.source_doc_id, tl.material_id, tl.line_no
+                ) rec ON rec.SourceId = d.doc_id
+                     AND ((rec.MaterialId IS NULL AND l.material_id IS NULL) OR rec.MaterialId = l.material_id)
+                     AND rec.LineNo = l.line_no
+                WHERE d.doc_kind = 'PO' AND d.status = 'Posted'
+                  AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+                  AND d.doc_date >= $from AND d.doc_date <= $to
+                {PurWhere("d")}
+                GROUP BY d.doc_id, d.doc_date, d.doc_no, d.party_code, s.code, s.name_en, s.name_ar,
+                         d.party_name, d.required_by_date, d.delivery_date, d.status, d.currency_code
+            ) agg
+            WHERE ($state = ''
+                   OR ($state = 'Open' AND agg.RemainingQty > 0.0001)
+                   OR ($state = 'Completed' AND agg.RemainingQty <= 0.0001)
+                   OR ($state = 'Overdue' AND agg.RemainingQty > 0.0001
+                       AND agg.DeliveryDate IS NOT NULL AND agg.DeliveryDate < $today))
+            ORDER BY agg.DeliveryDate, agg.DocDate, agg.DocNo;
+            """;
+        return await QueryAsync(sql, ct, WithPur(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
+            ("$state", state ?? string.Empty), ("$today", FmtDate(DateTime.Today))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CustomerCollectionsAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => CustomerCollectionsAsync(from, to, null, ct);
+
+    /// <summary>Receipts and outstanding balances (spec:
+    /// collections): per customer, invoiced and collected in the
+    /// period from the party ledger (base amounts) plus the balance
+    /// outstanding as of the period end. Customer/currency filters
+    /// apply; rep/warehouse/material have no ledger column and are
+    /// not offered on this window.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CustomerCollectionsAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        const string sql = """
+            SELECT COALESCE(c.code, CAST(pl.party_id AS TEXT)) AS PartyCode,
+                   COALESCE(NULLIF(c.name_en, ''), c.name_ar, '') AS PartyName,
+                   COALESCE(SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                     THEN COALESCE(pl.base_debit, pl.debit) ELSE 0 END), 0) AS Invoiced,
+                   COALESCE(SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                     THEN COALESCE(pl.base_credit, pl.credit) ELSE 0 END), 0) AS Collected,
+                   COALESCE(SUM(COALESCE(pl.base_debit, pl.debit) - COALESCE(pl.base_credit, pl.credit)), 0) AS Balance,
+                   CASE WHEN SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                      THEN COALESCE(pl.base_debit, pl.debit) ELSE 0 END) = 0 THEN 0
+                        ELSE SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                      THEN COALESCE(pl.base_credit, pl.credit) ELSE 0 END)
+                             / SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                        THEN COALESCE(pl.base_debit, pl.debit) ELSE 0 END) END AS CollectionPct
+            FROM party_ledger pl
+            LEFT JOIN parties c ON c.ledger_id = pl.party_id AND c.company_id = pl.company_id AND c.kind = 'C'
+            WHERE pl.company_id = $company AND pl.party_kind = 'C' AND pl.entry_date <= $to
+              AND ($salCustomer = '' OR COALESCE(c.code, '') = $salCustomer)
+              AND ($salCurrency = '' OR COALESCE(pl.currency_code, '') = $salCurrency)
+            GROUP BY pl.party_id, c.code, c.name_en, c.name_ar
+            HAVING ABS(COALESCE(SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                         THEN COALESCE(pl.base_debit, pl.debit) + COALESCE(pl.base_credit, pl.credit)
+                                         ELSE 0 END), 0)) > 0.0001
+                OR ABS(COALESCE(SUM(COALESCE(pl.base_debit, pl.debit) - COALESCE(pl.base_credit, pl.credit)), 0)) > 0.0001
+            ORDER BY Balance DESC;
+            """;
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SupplierPaymentsAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => SupplierPaymentsAsync(from, to, null, ct);
+
+    /// <summary>Purchase mirror of CustomerCollectionsAsync:
+    /// invoiced (ledger credit) and paid (ledger debit) in the
+    /// period per supplier, balance owed as of period end.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SupplierPaymentsAsync(
+        DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        const string sql = """
+            SELECT COALESCE(s.code, CAST(pl.party_id AS TEXT)) AS PartyCode,
+                   COALESCE(NULLIF(s.name_en, ''), s.name_ar, '') AS PartyName,
+                   COALESCE(SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                     THEN COALESCE(pl.base_credit, pl.credit) ELSE 0 END), 0) AS Invoiced,
+                   COALESCE(SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                     THEN COALESCE(pl.base_debit, pl.debit) ELSE 0 END), 0) AS Paid,
+                   COALESCE(SUM(COALESCE(pl.base_credit, pl.credit) - COALESCE(pl.base_debit, pl.debit)), 0) AS Balance,
+                   CASE WHEN SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                      THEN COALESCE(pl.base_credit, pl.credit) ELSE 0 END) = 0 THEN 0
+                        ELSE SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                      THEN COALESCE(pl.base_debit, pl.debit) ELSE 0 END)
+                             / SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                        THEN COALESCE(pl.base_credit, pl.credit) ELSE 0 END) END AS CollectionPct
+            FROM party_ledger pl
+            LEFT JOIN parties s ON s.ledger_id = pl.party_id AND s.company_id = pl.company_id AND s.kind = 'S'
+            WHERE pl.company_id = $company AND pl.party_kind = 'S' AND pl.entry_date <= $to
+              AND ($purSupplier = '' OR COALESCE(s.code, '') = $purSupplier)
+              AND ($purCurrency = '' OR COALESCE(pl.currency_code, '') = $purCurrency)
+            GROUP BY pl.party_id, s.code, s.name_en, s.name_ar
+            HAVING ABS(COALESCE(SUM(CASE WHEN pl.entry_date >= $from AND pl.entry_date <= $to
+                                         THEN COALESCE(pl.base_debit, pl.debit) + COALESCE(pl.base_credit, pl.credit)
+                                         ELSE 0 END), 0)) > 0.0001
+                OR ABS(COALESCE(SUM(COALESCE(pl.base_credit, pl.credit) - COALESCE(pl.base_debit, pl.debit)), 0)) > 0.0001
+            ORDER BY Balance DESC;
+            """;
+        return await QueryAsync(sql, ct, WithPur(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     private static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> QueryAsync(
