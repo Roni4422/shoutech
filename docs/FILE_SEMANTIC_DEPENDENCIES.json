@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "e479fd5a49f8f221e7d8192bc1597cf0778d584b",
+  "generated_from_commit": "68cce859f5d24c44477d1fad1c7ce5fbcd110830",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 508,
+    "csharp_files": 513,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 606764,
+    "resolved_symbol_nodes": 609802,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -322,6 +322,14 @@
       "app/Views/AppState.cs",
       "src/Dom/BarcodeTpl.cs",
       "src/Dom/ErrorCodes.cs"
+    ],
+    "app/SvcApp/BinRepo.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/Views/AppState.cs",
+      "src/Infra/BinSvc.cs"
     ],
     "app/SvcApp/CardStore.cs": [
       "App.xaml.cs",
@@ -3201,6 +3209,15 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/Warranty.cs"
     ],
+    "app/Views/WhBinWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/BinRepo.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/Views/BaseWin.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/BinSvc.cs"
+    ],
     "app/Views/WhsWin.xaml.cs": [
       "app/Common.cs",
       "app/SvcApp/AppHost.cs",
@@ -3216,6 +3233,7 @@
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/WhBinWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/VwMdl/LogWinVM.cs": [
@@ -3523,6 +3541,10 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/StkVlE.cs",
       "src/Infra/ValMt.cs"
+    ],
+    "src/Infra/BinSvc.cs": [
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "src/Infra/BomRp.cs": [
       "src/Dom/AppError.cs",
@@ -4588,6 +4610,11 @@
       "src/Infra/StkVlE.cs",
       "src/Infra/ValMt.cs"
     ],
+    "tests/Kern.Tests/WhBinT.cs": [
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/BinSvc.cs"
+    ],
     "tests/Kern.Tests/WthTxT.cs": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
@@ -5046,6 +5073,13 @@
       "src/Infra/OrdDcR.cs",
       "src/Infra/PartyLedger.cs",
       "src/Infra/RecRp.cs",
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/Program.cs"
+    ],
+    "tools/WhBinT/Program.cs": [
+      "app/SvcApp/SchMig.cs",
+      "src/Dom/AppError.cs",
+      "src/Infra/BinSvc.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
     ]
@@ -5694,6 +5728,7 @@
       "app/SvcApp/Backup.cs",
       "app/SvcApp/BatSrC.cs",
       "app/SvcApp/BcdTplSvc.cs",
+      "app/SvcApp/BinRepo.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Company.cs",
@@ -5881,6 +5916,7 @@
       "app/Views/UpdatesWin.cs",
       "app/Views/VendorPgWin.cs",
       "app/Views/WarrantyWin.cs",
+      "app/Views/WhBinWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
       "app/VwMdl/MainShVM.cs",
@@ -5899,6 +5935,7 @@
       "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Backup.cs",
+      "app/SvcApp/BinRepo.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DtExG.cs",
@@ -5995,6 +6032,9 @@
       "app/Views/OptWin.cs",
       "tools/FmtT/BarCdT.cs"
     ],
+    "app/SvcApp/BinRepo.cs": [
+      "app/Views/WhBinWin.cs"
+    ],
     "app/SvcApp/CardStore.cs": [
       "app/Views/BarWin.cs",
       "app/Views/ChqWin.cs",
@@ -6065,6 +6105,7 @@
       "app/SvcApp/Backup.cs",
       "app/SvcApp/BatSrC.cs",
       "app/SvcApp/BcdTplSvc.cs",
+      "app/SvcApp/BinRepo.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Company.cs",
@@ -6405,6 +6446,7 @@
       "app/Views/ToolsWin.cs",
       "app/Views/VendorPgWin.cs",
       "app/Views/WarrantyWin.cs",
+      "app/Views/WhBinWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
       "tests/Kern.Tests/ErrCtT.cs",
@@ -6731,6 +6773,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/BatSrC.cs",
+      "app/SvcApp/BinRepo.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DtExG.cs",
       "app/SvcApp/GroupPromotionRepo.cs",
@@ -6845,6 +6888,7 @@
       "app/Views/ToolsWin.cs",
       "app/Views/UpdatesWin.cs",
       "app/Views/WarrantyWin.cs",
+      "app/Views/WhBinWin.cs",
       "app/VwMdl/PrmWinVM.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/PosBdT.cs",
@@ -7038,7 +7082,8 @@
       "tools/StkRv/Program.cs",
       "tools/TaxPrg/Program.cs",
       "tools/Tools/Program.cs",
-      "tools/W1Tst/Program.cs"
+      "tools/W1Tst/Program.cs",
+      "tools/WhBinT/Program.cs"
     ],
     "app/SvcApp/Security.cs": [
       "app/SvcApp/DtExS.cs",
@@ -7415,6 +7460,7 @@
       "app/SvcApp/Backup.cs",
       "app/SvcApp/BatSrC.cs",
       "app/SvcApp/BcdTplSvc.cs",
+      "app/SvcApp/BinRepo.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/CoOptSvc.cs",
@@ -7668,6 +7714,7 @@
       "app/Views/ToolsWin.cs",
       "app/Views/UpdatesWin.cs",
       "app/Views/WarrantyWin.cs",
+      "app/Views/WhBinWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/MtDirTreeT.cs"
     ],
@@ -8376,6 +8423,9 @@
     "app/Views/WarrantyWin.cs": [
       "app/SvcApp/RibbonNav.cs"
     ],
+    "app/Views/WhBinWin.cs": [
+      "app/Views/WhsWin.xaml.cs"
+    ],
     "app/Views/WhsWin.xaml.cs": [
       "app/SvcApp/RibbonNav.cs",
       "app/Views/BaseWin.cs",
@@ -8919,6 +8969,7 @@
       "src/Dom/InvTotG.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/BatchSerial.cs",
+      "src/Infra/BinSvc.cs",
       "src/Infra/BomRp.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/ComDocRepo.cs",
@@ -8977,6 +9028,7 @@
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/ValEnT.cs",
+      "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
@@ -8993,7 +9045,8 @@
       "tools/Perm/Program.cs",
       "tools/PosT/Program.cs",
       "tools/Recalc/Program.cs",
-      "tools/StkRv/Program.cs"
+      "tools/StkRv/Program.cs",
+      "tools/WhBinT/Program.cs"
     ],
     "src/Dom/BarcodeTpl.cs": [
       "app/SvcApp/BcdTplSvc.cs",
@@ -9595,6 +9648,7 @@
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
       "app/Views/WarrantyWin.cs",
+      "app/Views/WhBinWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
       "app/VwMdl/MainShVM.cs",
@@ -9617,6 +9671,7 @@
       "src/Dom/InvTotG.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/BatchSerial.cs",
+      "src/Infra/BinSvc.cs",
       "src/Infra/BomRp.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/ComDocRepo.cs",
@@ -9674,6 +9729,7 @@
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/ValEnT.cs",
+      "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
@@ -9902,6 +9958,12 @@
       "tests/Kern.Tests/BtSerT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/QltGtT.cs"
+    ],
+    "src/Infra/BinSvc.cs": [
+      "app/SvcApp/BinRepo.cs",
+      "app/Views/WhBinWin.cs",
+      "tests/Kern.Tests/WhBinT.cs",
+      "tools/WhBinT/Program.cs"
     ],
     "src/Infra/BomRp.cs": [
       "app/SvcApp/AppHost.cs",
@@ -10427,7 +10489,8 @@
       "tools/StkRv/Program.cs",
       "tools/TaxPrg/Program.cs",
       "tools/Tools/Program.cs",
-      "tools/W1Tst/Program.cs"
+      "tools/W1Tst/Program.cs",
+      "tools/WhBinT/Program.cs"
     ],
     "tools/StDbConv/Program.cs": [
       "svc/Program.cs",
@@ -10459,12 +10522,13 @@
       "tools/StkRv/Program.cs",
       "tools/TaxPrg/Program.cs",
       "tools/Tools/Program.cs",
-      "tools/W1Tst/Program.cs"
+      "tools/W1Tst/Program.cs",
+      "tools/WhBinT/Program.cs"
     ]
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1184,
+    "resource_key_links": 1186,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -10472,8 +10536,8 @@
     "include_edges": 52
   },
   "project_graph": {
-    "project_files": 41,
-    "project_reference_count": 37,
+    "project_files": 42,
+    "project_reference_count": 38,
     "import_count": 0,
     "project_references": {
       "ShouTech.ERP.csproj": [
@@ -10576,6 +10640,9 @@
       ],
       "tools/W1Tst/W1Harness.csproj": [
         "ShouTech.ERP.csproj"
+      ],
+      "tools/WhBinT/WhBinHarness.csproj": [
+        "ShouTech.ERP.csproj"
       ]
     },
     "project_file_members": {
@@ -10662,7 +10729,8 @@
         "tools/StkRv/StkResvHarness.csproj",
         "tools/TaxPrg/TaxProgHarness.csproj",
         "tools/Tools/ToolsHarness.csproj",
-        "tools/W1Tst/W1Harness.csproj"
+        "tools/W1Tst/W1Harness.csproj",
+        "tools/WhBinT/WhBinHarness.csproj"
       ],
       "src/App/App.csproj": [
         "ShouTech.ERP.csproj",
@@ -10796,6 +10864,9 @@
         "Directory.Build.props"
       ],
       "tools/W1Tst/W1Harness.csproj": [
+        "Directory.Build.props"
+      ],
+      "tools/WhBinT/WhBinHarness.csproj": [
         "Directory.Build.props"
       ]
     },
