@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ba4088ae93aa83831ded6c2cceb4473dc2b16601",
+  "generated_from_commit": "0d309564a4dfa98e54a2d682078e589f1b4d2178",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1705,10 +1705,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 90191,
-      "lines": 2147,
-      "sha256": "4c6e5ec42e0f78a21d20def5767b651fb822a5b1054ca857df8bc75149b62ced",
-      "git_blob": "feed47e45fbdd9dcf6a86dc59519695d0b1cd7d9",
+      "bytes": 90296,
+      "lines": 2148,
+      "sha256": "361e5ce2c168f60899c0a34a7d727a8790e05c515e8d716b0d97d19eb71cfaff",
+      "git_blob": "7b7f8c4f44c54ab2eaf2b46dcc92166f074d1425",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2365,10 +2365,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 212064,
-      "lines": 4513,
-      "sha256": "085cf6f4480fd4b30866b29b2c5defcc59c313d82c4df4e992f126cd0d383db9",
-      "git_blob": "84025599079ab07d88dcef28a39647737f755f8e",
+      "bytes": 212156,
+      "lines": 4515,
+      "sha256": "820cb8dedd55d881157380c0e2dec2021f2ae0a2422aeaa37475b7b2e8b645d6",
+      "git_blob": "8611a9281fa68b7beaa9ece941b68a9898b1bb21",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -3287,8 +3287,8 @@
       "path": "app/Views/WhsWin.xaml",
       "bytes": 29021,
       "lines": 502,
-      "sha256": "f11ceafa346a08cc5ae14fc6e23ee157528baf7164782387335579312503e4ca",
-      "git_blob": "4f12a527f3ce187a592a66697ae06ed917651850",
+      "sha256": "caf59b3e8a2ed70ff3d8efb2a06c3d3258e684d30172fa01b463ee358ed6389c",
+      "git_blob": "977f081f7faff04e0434f2c60fa4a6de2aa2ebd4",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.WhsWin"
@@ -4114,6 +4114,16 @@
       "description": "Documentation: ShouTech ERP — EULA drafting template and decision register"
     },
     {
+      "path": "docs/FAMILY_CONSISTENCY.md",
+      "bytes": 2227,
+      "lines": 43,
+      "sha256": "7f05cf1936bdade26d032a6e009eb3087660a120f2ce304a7f5fae97bf462944",
+      "git_blob": "19426d71a5727ad5672dadee4b4dc01938366bff",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Window family consistency"
+    },
+    {
       "path": "docs/FIELD_AUDIT_2026-12-08.md",
       "bytes": 3964,
       "lines": 88,
@@ -4145,10 +4155,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 712632,
-      "lines": 16641,
-      "sha256": "dd11d6d8082a2a1e48a9f3952d33e628ff9317d9b8b4c76c50b4c1b29d88ec91",
-      "git_blob": "d126a0bd516aa3d2713236fecbea39da783f887c",
+      "bytes": 713823,
+      "lines": 16667,
+      "sha256": "05bd0eb784abcbdf7b0d66621985fa3c3ccd21479896077a7ca927834bedeefd",
+      "git_blob": "b8a47383d5e0b043bb77dfc9546709d46de2977b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4157,28 +4167,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "0e173455146bc82b7893e9604ea2f14966baccb4ae07fc4e405e14bc8ccb86a2",
-      "git_blob": "04647fea72def49d82a2677629f2a9a9db9a9d38",
+      "sha256": "c1627341f8869d4f03c0f61794ac414a6c9ca3aab2728fb3b1e3587600cd565d",
+      "git_blob": "0dea63985ece51f3f3a918830e11d51063a0c6f1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 245363,
-      "lines": 952,
-      "sha256": "0b43a29ed40c34ddd38861c901492687f92e3627c17023adefb954a7b8f40d5e",
-      "git_blob": "f061a53a144711c0ae891799fc14d110f85fa8aa",
+      "bytes": 245886,
+      "lines": 954,
+      "sha256": "7453a3b6cdef6fb132d25da41aef1a5d82bc999d2fae2b449e7a7eb51cec0eef",
+      "git_blob": "7ef8d7d2f77a8bedefb9961ccdb13003c821247f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 395528,
-      "lines": 12874,
-      "sha256": "2ad5ddb4e4e61bfdaeaca429aa68010193653ba9e199c204eeb6f13322fec47f",
-      "git_blob": "74b4364b788d974e06f0536742eaeafd4359a8f2",
+      "bytes": 395987,
+      "lines": 12888,
+      "sha256": "b6f24a9489d9bcab3a3eb052b8ce8cab0ca57d8602fd62bc6a7b6d958fa5e3dd",
+      "git_blob": "4142352cd88f7cce690e0b111634b5b04752d211",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7094,6 +7104,16 @@
       "description": "BUILD HR/Payroll (migration 065) — pins, against real migrated SQLite databases: * the pure PayrollCalculator: the design's worked case nets exactly 1213.33, % -of-gross is order-independent, employer components never touch gross/net, per-l"
     },
     {
+      "path": "tests/Kern.Tests/InvHdrT.cs",
+      "bytes": 2415,
+      "lines": 58,
+      "sha256": "4317d72ce310181683bb9c428f6ed22da1bfd15c2e650b2393b4c07d24b77a71",
+      "git_blob": "00137646c296740942f19bc57b76993d06a32374",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Owner rule (2026-12-11): every invoice kind shares the sales invoice header as the visual reference — same field order, sizes, spacing and header height. Kind-conditional fields use the empty groups of the shared rows; no kind adds a solo r"
+    },
+    {
       "path": "tests/Kern.Tests/InvPcT.cs",
       "bytes": 125457,
       "lines": 2406,
@@ -9434,6 +9454,7 @@
       "docs/COMWIN_STARTUP_STUDY.md",
       "docs/CONTEXT_SEARCH_2026-12-09.md",
       "docs/CRM_STAGE8_2026-12-08.md",
+      "docs/CUSTOMIZATION.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATWIN_ROUNDTRIP.md",
@@ -9759,6 +9780,7 @@
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/MWinResT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
+      "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
       "tests/Kern.Tests/PgChT.cs",
@@ -10289,6 +10311,7 @@
       "docs/COMWIN_STARTUP_STUDY.md",
       "docs/CONTEXT_SEARCH_2026-12-09.md",
       "docs/CRM_STAGE8_2026-12-08.md",
+      "docs/CUSTOMIZATION.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATWIN_ROUNDTRIP.md",
@@ -10614,6 +10637,7 @@
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/MWinResT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
+      "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
       "tests/Kern.Tests/PgChT.cs",
@@ -11228,6 +11252,7 @@
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/MWinResT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
+      "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
       "tests/Kern.Tests/PgChT.cs",
@@ -14143,6 +14168,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/CUSTOMIZATION.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/DATABASE_MIGRATIONS.md": [
       "DEV.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -16009,7 +16038,10 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/OptCustT.cs": [
-      "docs/CUSTOMIZATION.md"
+      "docs/CUSTOMIZATION.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/OrdChT.cs": [
       "docs/FILE_ABBR.md",
