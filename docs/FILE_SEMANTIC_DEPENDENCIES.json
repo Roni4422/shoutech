@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "8f462e3b6bd63cd9186ea806040b52c57a7ab3d7",
+  "generated_from_commit": "e479fd5a49f8f221e7d8192bc1597cf0778d584b",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 507,
+    "csharp_files": 508,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 606766,
+    "resolved_symbol_nodes": 606764,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -3506,13 +3506,17 @@
     ],
     "src/Infra/AccStR.cs": [
       "src/Dom/AppError.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/AuditTx.cs"
     ],
     "src/Infra/AstRp.cs": [
       "src/Dom/Entty/FixedAsset.cs",
       "src/Dom/Entty/GlPosting.cs",
       "src/Dom/Intfc/IMstR.cs",
       "src/Infra/GlPosting.cs"
+    ],
+    "src/Infra/AuditTx.cs": [
+      "src/Infra/PartyLedger.cs"
     ],
     "src/Infra/BatchSerial.cs": [
       "src/Dom/AppError.cs",
@@ -3705,7 +3709,8 @@
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IOpsR.cs",
       "src/Dom/InvTotG.cs",
-      "src/Infra/AccStR.cs"
+      "src/Infra/AccStR.cs",
+      "src/Infra/AuditTx.cs"
     ],
     "src/Infra/OrdDcR.cs": [
       "src/Dom/AppError.cs",
@@ -3786,7 +3791,7 @@
     "src/Infra/PurMatchRepo.cs": [
       "src/Dom/Entty/PurMtP.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
-      "src/Infra/PartyLedger.cs"
+      "src/Infra/AuditTx.cs"
     ],
     "src/Infra/PurReqWfRepo.cs": [
       "src/Dom/AppError.cs",
@@ -3827,6 +3832,7 @@
       "src/Dom/Entty/Recon.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IReconRepo.cs",
+      "src/Infra/AuditTx.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
@@ -4205,6 +4211,7 @@
     "tests/Kern.Tests/OpsSvT.cs": [
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/Entty/Operations.cs",
+      "src/Infra/AuditTx.cs",
       "src/Infra/OpsRp.cs"
     ],
     "tests/Kern.Tests/OptCustT.cs": [
@@ -9871,6 +9878,13 @@
       "app/SvcApp/AppHost.cs",
       "tests/Kern.Tests/GlPstT.cs"
     ],
+    "src/Infra/AuditTx.cs": [
+      "src/Infra/AccStR.cs",
+      "src/Infra/OpsRp.cs",
+      "src/Infra/PurMatchRepo.cs",
+      "src/Infra/RecRp.cs",
+      "tests/Kern.Tests/OpsSvT.cs"
+    ],
     "src/Infra/BatchSerial.cs": [
       "app/InvDoc.cs",
       "app/SvcApp/BatSrC.cs",
@@ -10181,6 +10195,7 @@
       "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/SrtRepo.cs",
+      "src/Infra/AuditTx.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/BudRp.cs",
       "src/Infra/ComDocRepo.cs",
@@ -10197,7 +10212,6 @@
       "src/Infra/OrdDcR.cs",
       "src/Infra/PtyCrG.cs",
       "src/Infra/PurLcR.cs",
-      "src/Infra/PurMatchRepo.cs",
       "src/Infra/QualityGate.cs",
       "src/Infra/RcrRp.cs",
       "src/Infra/RecRp.cs",

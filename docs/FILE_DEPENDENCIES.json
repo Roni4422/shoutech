@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8f462e3b6bd63cd9186ea806040b52c57a7ab3d7",
+  "generated_from_commit": "e479fd5a49f8f221e7d8192bc1597cf0778d584b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4235,40 +4235,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 722015,
-      "lines": 16857,
-      "sha256": "2a1b9cfba37a038b2c428ba304a3efc04142e1086104fec9642390ea0a609d77",
-      "git_blob": "adfac940835c30ced1defb23f8fbc0f71ce5616e",
+      "bytes": 724399,
+      "lines": 16909,
+      "sha256": "9ac1e0f4cbc23a0385db6238535e1d9a81a896df859eb9acdc7847e44972c0ed",
+      "git_blob": "87d10638cc818ee9f5230acba24f1eb81e4bc9ce",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2659,
+      "bytes": 2663,
       "lines": 59,
-      "sha256": "1a02c6ef73c5a0c148261309c7ea50bb8d79bae4f76834ebf10018b7971c37e2",
-      "git_blob": "d7683e67aeb39711e7601a52c837624276e30177",
+      "sha256": "542ae02cb25ce0aa8ce27a4dad21b5e7f00df4e49f09f9a1a210bf79f773fbd2",
+      "git_blob": "965f301ce6d4990d861e349e18f6175540cfbdca",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 248578,
-      "lines": 966,
-      "sha256": "b6f566264b2d3de771bf5b066ea863c7a9379944de60e62cdb7562856d521e49",
-      "git_blob": "d28d44c80ecd4dda001245979855b00ce1e7b124",
+      "bytes": 249542,
+      "lines": 971,
+      "sha256": "1b8479e96e2ed9821876d65fb335931aab06529c41d5334078a3b69aba6ba0a4",
+      "git_blob": "8c620f24f4c9b1becdd7591ce6f90099e378a7de",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 397973,
-      "lines": 12946,
-      "sha256": "b84a125c6c9c76b97d986dd552e57ebc28a6ef19bbb6ac9f6105620a4e6aabe7",
-      "git_blob": "b0368fc9e2febd033094040960ba5511fb0ad7ad",
+      "bytes": 399319,
+      "lines": 12989,
+      "sha256": "f34b80651c05db66dd1fa8427aff3f434ba19bf5dea6585d2bb0498296d789a5",
+      "git_blob": "fd49756b028d18511c7a80576d1838bb9814d851",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4515,10 +4515,10 @@
     },
     {
       "path": "docs/MS_REVIEW_2026-12-10.md",
-      "bytes": 15352,
-      "lines": 259,
-      "sha256": "d9abacd7caee36df6dfc971accf9f5f78ade9dbd40f4e122c5222116e8ef76da",
-      "git_blob": "1b3d881c0e7f29a57e1107c826334ffa5ac6c91c",
+      "bytes": 16890,
+      "lines": 284,
+      "sha256": "1cd6a1977e95e3dd9537c111edcdc74df3c95e70fac3c943778686c289b3c11f",
+      "git_blob": "e5be1351bef6319ea14ca2780693c33009ed54e8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft friend review checklist — 2026-12-10"
@@ -6435,10 +6435,10 @@
     },
     {
       "path": "src/Infra/AccStR.cs",
-      "bytes": 29130,
-      "lines": 387,
-      "sha256": "7a9d0c43c71d895fc7a1ff23c0625ba0db184dd86a2b0bbb0825bf78bfc23ec2",
-      "git_blob": "1d3d2e43dbec318ee57d68d60162a85520ac0110",
+      "bytes": 28701,
+      "lines": 383,
+      "sha256": "3d871c7e475751a2a9a239062176cea837eb3b8ab8dff25470cf6d6e7ecd764a",
+      "git_blob": "6424aec5aa873f4e344a1e18844d78b677e2d7b3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Creates and closes accounting structures with checks shared by SQLite and PostgreSQL."
@@ -6452,6 +6452,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Fixed Assets persistence (SQLite + PostgreSQL), following the JournalRepository patterns: parameterized SQL only, company scoping, soft deletes, single-transaction writes with rollback. Depreciation is computed by the appli"
+    },
+    {
+      "path": "src/Infra/AuditTx.cs",
+      "bytes": 3256,
+      "lines": 68,
+      "sha256": "6c14c48e035edd92f930ffd83c7c2cd1fdc036248e96f5e4ebb1b1601ddbc174",
+      "git_blob": "64c0cc06d7dbc46381ffcd343b4b903739b50692",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Database providers and infrastructure adapters",
+      "description": "The ONE in-transaction security-audit writer for the infrastructure layer (Microsoft-friend review item: audit unification). Sensitive business changes and their durable audit row commit or roll back together — there is no best-effort swall"
     },
     {
       "path": "src/Infra/BatchSerial.cs",
@@ -6705,10 +6715,10 @@
     },
     {
       "path": "src/Infra/OpsRp.cs",
-      "bytes": 122988,
-      "lines": 2166,
-      "sha256": "640e8297467bb5fc1a7825f5396da231ab48ddd9088aa2b9f772fb18406e59b6",
-      "git_blob": "e98e6f49b0a99374b1477d0205f1d203b413e073",
+      "bytes": 120526,
+      "lines": 2124,
+      "sha256": "3b5f12006cbff54ae5f083dde5e182bc338b6a627536201eca3341f375545665",
+      "git_blob": "64af4fca385ddcf331dd25a51c7592664e2cd667",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Operations persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Covers bank reconciliation marks (035), POS cash closings + support tickets (037), the out"
@@ -6785,10 +6795,10 @@
     },
     {
       "path": "src/Infra/PurMatchRepo.cs",
-      "bytes": 35736,
-      "lines": 638,
-      "sha256": "72eb78df3690a8a2e2cabe67269c9061f7e22ccd3974aabdd6c7310ef3bcd453",
-      "git_blob": "65e83a9e79fb65bdeb632ba61522aca449876986",
+      "bytes": 35187,
+      "lines": 628,
+      "sha256": "5a9feb455fa5d18dc0be52172fbe743a5b809fd5e447c232bc06821c66f894d4",
+      "git_blob": "070b377153642290534c1dc9c9a3bee5743479c5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral persistence for opt-in purchase three-way-match controls. Policy writes use optimistic version checks; evaluation releases are append-only and can target only the invoice's latest blocked evaluation."
@@ -6835,10 +6845,10 @@
     },
     {
       "path": "src/Infra/RecRp.cs",
-      "bytes": 86696,
-      "lines": 1395,
-      "sha256": "a78d5cb44998ef7b9ff56217d34f01989e48f1ab4ea3d0c0a621626f4c479aa1",
-      "git_blob": "80b14b6be9e79ae53975649fee9adf995e08d592",
+      "bytes": 86255,
+      "lines": 1389,
+      "sha256": "86c971cabd69114cf9f9719de0e054337e04dcce18fc57067fa2760aa54f0559",
+      "git_blob": "b8bfffed3bbeec2ad8c5ad364a26ad6274f6f381",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Payment Reconciliation persistence (SQLite + PostgreSQL). Model: posting a sales document writes a DEBIT to party_ledger for the customer; posting a purchase document writes a CREDIT for the supplier. Money received from a "
@@ -7405,10 +7415,10 @@
     },
     {
       "path": "tests/Kern.Tests/OpsSvT.cs",
-      "bytes": 17704,
-      "lines": 352,
-      "sha256": "65116202aec394203a66899ea52deb7e94527eea1aac6b206bb1814a3a2ae00c",
-      "git_blob": "6dc91cc6bfa082ccddaa49f39db5ede53c183e52",
+      "bytes": 19359,
+      "lines": 385,
+      "sha256": "9e516a9501967448f43217f9e27d7f0ea018968d09b5888d5dd956105d1e2075",
+      "git_blob": "0d134cafd294de6bb706178dcd9a4e807fbfd380",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk F2 operations coverage against a REAL OperationsRepository on a temp SQLite database (schema mirrors migrations 035/037 + the core journal/document tables): bank-rec mark/unmark round-trip, POS closing save + difference math, support "
@@ -9548,6 +9558,8 @@
       "dba/mig/source/163_group_promotions.sqlite.sql",
       "dba/mig/source/164_group_policy.postgresql.sql",
       "dba/mig/source/164_group_policy.sqlite.sql",
+      "dba/mig/source/165_customer_advances.postgresql.sql",
+      "dba/mig/source/165_customer_advances.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -9954,6 +9966,8 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/AdvHarness.csproj",
+      "tools/AdvT/Program.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
       "tools/audit_window_context.py",
@@ -10046,7 +10060,6 @@
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
-      "app/SvcApp/InvRepo.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/Permissions.cs",
@@ -10065,7 +10078,8 @@
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/PartyLedger.cs",
-      "tools/SqlMig/Program.cs"
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/Program.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -10416,6 +10430,8 @@
       "dba/mig/source/163_group_promotions.sqlite.sql",
       "dba/mig/source/164_group_policy.postgresql.sql",
       "dba/mig/source/164_group_policy.sqlite.sql",
+      "dba/mig/source/165_customer_advances.postgresql.sql",
+      "dba/mig/source/165_customer_advances.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10822,6 +10838,8 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/AdvHarness.csproj",
+      "tools/AdvT/Program.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
       "tools/audit_window_context.py",
@@ -11439,6 +11457,8 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/AdvHarness.csproj",
+      "tools/AdvT/Program.cs",
       "tools/BankT/BankHarness.csproj",
       "tools/BankT/Program.cs",
       "tools/BinT/BinHarness.csproj",
@@ -12602,7 +12622,6 @@
     ],
     "app/SvcApp/InvRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -14125,6 +14144,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/164_group_policy.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/165_customer_advances.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/165_customer_advances.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -16439,6 +16466,16 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tools/AdvT/AdvHarness.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/AdvT/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tools/BankT/BankHarness.csproj": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -16714,6 +16751,7 @@
     ],
     "tools/StDbConv/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
