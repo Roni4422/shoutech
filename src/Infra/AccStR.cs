@@ -241,15 +241,11 @@ public sealed class AccountingStructureRepository
                 Add(evt, "@reason", reason.Trim());
                 await evt.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
-            if (await TableExistsAsync(connection, transaction, "security_audit_log", cancellationToken).ConfigureAwait(false))
-            {
-                await using var audit = CreateCommand(connection, transaction,
-                    "INSERT INTO security_audit_log (company_id, user_id, username, event_type, details) VALUES (@company, @actor, @actor, 'PERIOD_REOPEN', @details)");
-                Add(audit, "@company", Convert.ToString(CompanyValue(period.Value.CompanyId), CultureInfo.InvariantCulture)!);
-                Add(audit, "@actor", actor.Trim());
-                Add(audit, "@details", $"Reopened fiscal period {period.Value.Name}: {reason.Trim()}");
-                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await AuditTx.WriteAsync(connection, transaction, _provider,
+                Convert.ToString(CompanyValue(period.Value.CompanyId), CultureInfo.InvariantCulture),
+                actor, "PERIOD_REOPEN",
+                $"Reopened fiscal period {period.Value.Name}: {reason.Trim()}",
+                cancellationToken).ConfigureAwait(false);
             await using var update = CreateCommand(connection, transaction,
                 "UPDATE fiscal_periods SET status='OPEN',closed_by=NULL,closed_at=NULL WHERE fiscal_period_id=@period AND status='CLOSED'");
             Add(update, "@period", periodParam);

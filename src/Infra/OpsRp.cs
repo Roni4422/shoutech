@@ -735,18 +735,10 @@ public sealed class OperationsRepository : IOperationsRepository
                 await batch.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            if (await TableExistsAsync(connection, "security_audit_log").ConfigureAwait(false))
-            {
-                await using var audit = CreateCommand(connection, transaction, """
-                    INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-                    VALUES (@company, @user, @user, 'BANK_IMPORT', @details)
-                    """);
-                Add(audit, "@company", companyId.Trim());
-                Add(audit, "@user", userId);
-                Add(audit, "@details",
-                    $"Imported bank statement file '{fileName}' ({format}, sha256 {fileHash}) into statement {statementId:D}: {imported} new, {duplicates} duplicates skipped.");
-                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await AuditTx.WriteAsync(connection, transaction, _provider,
+                companyId, userId, "BANK_IMPORT",
+                $"Imported bank statement file '{fileName}' ({format}, sha256 {fileHash}) into statement {statementId:D}: {imported} new, {duplicates} duplicates skipped.",
+                cancellationToken).ConfigureAwait(false);
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return new BankImportResult(batchId, imported, duplicates, 0, importedTotal);
@@ -1625,17 +1617,9 @@ public sealed class OperationsRepository : IOperationsRepository
             }
             var newYearId = await InsertFiscalYearAsync(connection, transaction, resolved, newStart, newEnd, dbName, cancellationToken).ConfigureAwait(false);
             await InsertYearPeriodsAsync(connection, transaction, resolved, newYearId, newStart, newEnd, cancellationToken).ConfigureAwait(false);
-            if (await TableExistsAsync(connection, "security_audit_log").ConfigureAwait(false))
-            {
-                await using var audit = CreateCommand(connection, transaction, """
-                    INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-                    VALUES (@company, @user, @user, 'FISCAL_YEAR_ROLL_FORWARD', @details)
-                    """);
-                Add(audit, "@company", resolved);
-                Add(audit, "@user", userId);
-                Add(audit, "@details", $"Period-end activation deactivated for fiscal year {last.FiscalYear}; rolled forward into {newStart.Year} ({newStart:yyyy-MM-dd} to {newEnd:yyyy-MM-dd}).");
-                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await AuditTx.WriteAsync(connection, transaction, _provider,
+                resolved, userId, "FISCAL_YEAR_ROLL_FORWARD",
+                $"Period-end activation deactivated for fiscal year {last.FiscalYear}; rolled forward into {newStart.Year} ({newStart:yyyy-MM-dd} to {newEnd:yyyy-MM-dd}).", cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -1696,7 +1680,6 @@ public sealed class OperationsRepository : IOperationsRepository
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var auditExists = await TableExistsAsync(connection, "security_audit_log").ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -1704,17 +1687,10 @@ public sealed class OperationsRepository : IOperationsRepository
             deleted += await PurgeTableAsync(connection, transaction, "sales_documents", "sales_document_lines", companyId, cancellationToken).ConfigureAwait(false);
             deleted += await PurgeTableAsync(connection, transaction, "purchase_documents", "purchase_document_lines", companyId, cancellationToken).ConfigureAwait(false);
 
-            if (auditExists && deleted > 0)
-            {
-                await using var audit = CreateCommand(connection, transaction, """
-                    INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-                    VALUES (@company, NULL, @user, 'INVOICE_COMPRESS', @details)
-                    """);
-                Add(audit, "@company", companyId.Trim());
-                Add(audit, "@user", userId);
-                Add(audit, "@details", $"Hard-deleted {deleted} soft-deleted draft document(s).");
-                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            }
+            if (deleted > 0)
+                await AuditTx.WriteAsync(connection, transaction, _provider,
+                    companyId, userId, "INVOICE_COMPRESS", $"Hard-deleted {deleted} soft-deleted draft document(s).",
+                    cancellationToken).ConfigureAwait(false);
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return deleted;
@@ -1813,7 +1789,6 @@ public sealed class OperationsRepository : IOperationsRepository
         var (docs, _) = Tables(table);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var auditExists = await TableExistsAsync(connection, "security_audit_log").ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -1831,17 +1806,9 @@ public sealed class OperationsRepository : IOperationsRepository
                 if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Document could not be reposted (missing or deleted).");
             }
-            if (auditExists)
-            {
-                await using var audit = CreateCommand(connection, transaction, """
-                    INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-                    VALUES (@company, NULL, @user, 'INVOICE_REPOST', @details)
-                    """);
-                Add(audit, "@company", companyId.Trim());
-                Add(audit, "@user", userId);
-                Add(audit, "@details", $"Reposted {table} document {totals.DocNo}: grand {totals.StoredGrand} -> {totals.ComputedGrand}.");
-                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await AuditTx.WriteAsync(connection, transaction, _provider,
+                companyId, userId, "INVOICE_REPOST", $"Reposted {table} document {totals.DocNo}: grand {totals.StoredGrand} -> {totals.ComputedGrand}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -1914,7 +1881,6 @@ public sealed class OperationsRepository : IOperationsRepository
             throw new ArgumentException("Manufacturing order number must be a whole number.", nameof(totals));
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var auditExists = await TableExistsAsync(connection, "security_audit_log").ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -1933,17 +1899,9 @@ public sealed class OperationsRepository : IOperationsRepository
                 if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Manufacturing order could not be reposted (missing or deleted).");
             }
-            if (auditExists)
-            {
-                await using var audit = CreateCommand(connection, transaction, """
-                    INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-                    VALUES (@company, NULL, @user, 'MFG_REPOST', @details)
-                    """);
-                Add(audit, "@company", companyId.Trim());
-                Add(audit, "@user", userId);
-                Add(audit, "@details", $"Reposted manufacturing order {totals.DocNo}: total cost {totals.StoredGrand} -> {totals.ComputedGrand}.");
-                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await AuditTx.WriteAsync(connection, transaction, _provider,
+                companyId, userId, "MFG_REPOST", $"Reposted manufacturing order {totals.DocNo}: total cost {totals.StoredGrand} -> {totals.ComputedGrand}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch

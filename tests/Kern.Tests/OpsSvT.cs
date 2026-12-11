@@ -251,6 +251,39 @@ public class OperationsServiceTests : IDisposable
         Assert.Equal(1L, Convert.ToInt64(await cmd.ExecuteScalarAsync()));
     }
 
+    [Fact]
+    public async Task AuditTx_ResolvesCompanyGuid_KeepsUsername_RollsBackWithTransaction()
+    {
+        var companyGuid = Guid.NewGuid();
+        Exec($"""
+            CREATE TABLE companies (company_id TEXT PRIMARY KEY, company_code TEXT NOT NULL);
+            INSERT INTO companies VALUES ('{companyGuid:D}', 'C1');
+            """);
+
+        await using var connection = new SqliteConnection($"Data Source={_path}");
+        await connection.OpenAsync();
+        await using (var tx = await connection.BeginTransactionAsync())
+        {
+            // Company CODE in, company Guid stored; a plain username is
+            // never forced into the uuid user_id column.
+            await AuditTx.WriteAsync(connection, tx, "SQLite", "C1", "admin",
+                "AUDIT_TX_TEST", "details");
+            await tx.CommitAsync();
+        }
+        await using (var tx = await connection.BeginTransactionAsync())
+        {
+            await AuditTx.WriteAsync(connection, tx, "SQLite", "C1", "admin",
+                "AUDIT_TX_ROLLBACK", "details");
+            await tx.RollbackAsync();
+        }
+
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT company_id || '|' || COALESCE(user_id, 'NULL') || '|' || username FROM security_audit_log WHERE event_type = 'AUDIT_TX_TEST'";
+        Assert.Equal($"{companyGuid:D}|NULL|admin", Convert.ToString(await cmd.ExecuteScalarAsync()));
+        cmd.CommandText = "SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'AUDIT_TX_ROLLBACK'";
+        Assert.Equal(0L, Convert.ToInt64(await cmd.ExecuteScalarAsync()));
+    }
+
     // ------------------------------------------------------------ Seeds
 
     private void Exec(string sql)
