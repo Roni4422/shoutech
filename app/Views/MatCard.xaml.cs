@@ -2247,12 +2247,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     internal static int ResolveNavigationTarget(int currentIndex, int recordCount, int offset)
-    {
-        if (recordCount <= 0) return -1;
-        if (offset == int.MinValue) return 0;
-        if (offset == int.MaxValue) return recordCount - 1;
-        return Math.Clamp(currentIndex + offset, 0, recordCount - 1);
-    }
+        => BaseWin.ResolveSerialNavigationTarget(currentIndex, recordCount, offset);
 
     private bool NavigateToIndex(int targetIndex)
     {
