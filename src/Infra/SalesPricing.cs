@@ -391,7 +391,7 @@ public sealed class SalesPriceResolver
                   AND (r.valid_from IS NULL OR r.valid_from <= @date)
                   AND (r.valid_to IS NULL OR r.valid_to >= @date)
                   AND @qty >= r.min_qty
-                ORDER BY r.priority ASC, COALESCE(r.valid_from, '') DESC, r.id
+                ORDER BY r.priority ASC, r.min_qty DESC, COALESCE(r.valid_from, '') DESC, r.id
                 LIMIT 1
                 """);
             AddKeys(groupRule);
@@ -413,9 +413,7 @@ public sealed class SalesPriceResolver
                 if (string.Equals(offerType, "GIFT", StringComparison.OrdinalIgnoreCase)
                     && groupGiftQty > 0m && !string.IsNullOrWhiteSpace(giftCode))
                 {
-                    freeQty = groupMinQty > 0m
-                        ? Math.Floor(qty / groupMinQty) * groupGiftQty
-                        : groupGiftQty;
+                    freeQty = GroupPromotionMath.GiftQuantity(qty, groupMinQty, groupGiftQty);
                     bonusItemCode = giftCode.Trim();
                     promotionId = ruleId;
                     promotionTitle = ruleTitle;
