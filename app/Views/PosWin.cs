@@ -725,7 +725,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // (walk-in sale: no party, so customer-specific rules fall
             // through to the price list / material card) — the card
             // price from ResolveMaterial is only the fallback.
-            var documentLines = _cart.Where(x => x.MaterialId is > 0)
+            var documentLines = _cart.Where(x => x.MaterialId is > 0 && x.Price > 0m)
                 .Select(x => (x.MaterialId!.Value, x.Qty))
                 .Append((material.Value.Id.GetValueOrDefault(), qtyDelta)).ToList();
             var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, qtyDelta, material.Value.Unit,
@@ -1074,7 +1074,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             return;
         var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit,
             channel: "POS",
-            documentLines: _cart.Where(x => x.MaterialId is > 0)
+            documentLines: _cart.Where(x => x.MaterialId is > 0
+                    && (x.Price > 0m || ReferenceEquals(x, line)))
                 .Select(x => (x.MaterialId!.Value, x.Qty)).ToList());
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
         if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
@@ -1246,7 +1247,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         else
         {
             // W7a: same resolver consultation as the scan path.
-            var documentLines = _cart.Where(x => x.MaterialId is > 0)
+            var documentLines = _cart.Where(x => x.MaterialId is > 0 && x.Price > 0m)
                 .Select(x => (x.MaterialId!.Value, x.Qty))
                 .Append((product.MaterialId, 1m)).ToList();
             var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit,
