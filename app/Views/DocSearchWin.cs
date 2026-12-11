@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -11,19 +12,27 @@ using ShouTech.App.Services;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
+using ShouTech.Infrastructure;
 
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Commercial document search (RS-5/RS-6): one window serves invoice,
-/// quotation and order searches from the ribbon. Filters by kind, status,
-/// free text and date range over sales_documents / purchase_documents;
-/// Open loads THE selected document into its owning window — the row's
-/// database id flows through (InvoiceWin(docId, kind) for
-/// invoices/quotations, OrdWin.LoadOrderAsync for orders); Step 9 closed
-/// the sweep defect (ORD-07 / I-8) where Open built a blank new
-/// InvoiceWin and discarded the id. Quotations can be marked Lost and
-/// converted to a sales order here (real writes through OrderService).
+/// Document search (RS-5/RS-6, search-coverage phase): one window
+/// serves invoice, quotation and order searches from the ribbon, and
+/// the Scope filter widens any of them to every document family —
+/// delivery notes, purchase receipts, stock documents, POS sales,
+/// journal vouchers, receipt/payment vouchers, cheques and attachment
+/// metadata — through the unified DocSearchService. Results are
+/// capped and paged (never unbounded), permission-filtered per kind
+/// and company-scoped; free text matches header and line text with
+/// Arabic-tolerant partial matching. Open loads THE selected
+/// document into its owning window — the row's database identity
+/// flows through (InvoiceWin(docId, kind), OrdWin.LoadOrderAsync,
+/// JrnWin/CshWin/ChqWin load-by-number, PosSalesWin preselect);
+/// Step 9 closed the sweep defect (ORD-07 / I-8) where Open built a
+/// blank new InvoiceWin and discarded the id. Quotations can be
+/// marked Lost and converted to a sales order here (real writes
+/// through OrderService).
 /// </summary>
 public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
 {
@@ -43,6 +52,11 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
     public string ModeKey => _mode.ToString();
 
     private readonly ComboBox _cmbStatus = new();
+    private readonly ComboBox _cmbScope = new();
+    private readonly Button _btnPrev = new();
+    private readonly Button _btnNext = new();
+    private int _offset;
+    private bool _hasMore;
     private readonly TextBox _txtSearch = new();
     private readonly DatePicker _dtFrom = new();
     private readonly DatePicker _dtTo = new();
@@ -80,20 +94,33 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         var toolbar = new WrapPanel();
         FlowAlign.End(toolbar);
         StyleButton(_btnSearch, "Common.Search");
+        StyleButton(_btnPrev, "DocSearch.Previous");
+        StyleButton(_btnNext, "DocSearch.Next");
         StyleButton(_btnOpen, "DocSearch.Open");
         StyleButton(_btnSetLost, "DocSearch.SetLost");
         StyleButton(_btnConvertOrder, "DocSearch.ConvertToOrder");
         StyleButton(_btnReverse, "DocSearch.Reverse");
         StyleButton(_btnEvents, "DocSearch.Events");
         StyleButton(_btnClose, "Common.Close");
-        _btnSearch.Click += async (_, _) => await SearchAsync();
+        _btnSearch.Click += async (_, _) => { _offset = 0; await SearchAsync(); };
+        _btnPrev.Click += async (_, _) =>
+        {
+            _offset = Math.Max(0, _offset - DocSearchService.DefaultLimit);
+            await SearchAsync();
+        };
+        _btnNext.Click += async (_, _) =>
+        {
+            if (!_hasMore) return;
+            _offset += DocSearchService.DefaultLimit;
+            await SearchAsync();
+        };
         _btnOpen.Click += (_, _) => OpenSelected();
         _btnSetLost.Click += async (_, _) => await SetLostAsync();
         _btnConvertOrder.Click += async (_, _) => await ConvertToOrderAsync();
         _btnReverse.Click += async (_, _) => await ReverseAsync();
         _btnEvents.Click += async (_, _) => await ShowEventsAsync();
         _btnClose.Click += (_, _) => Close();
-        foreach (var b in new[] { _btnSearch, _btnOpen, _btnSetLost, _btnConvertOrder, _btnReverse, _btnEvents, _btnClose })
+        foreach (var b in new[] { _btnSearch, _btnPrev, _btnNext, _btnOpen, _btnSetLost, _btnConvertOrder, _btnReverse, _btnEvents, _btnClose })
             toolbar.Children.Add(b);
         _btnSetLost.Visibility = _mode == DocSearchMode.Quotations ? Visibility.Visible : Visibility.Collapsed;
         _btnConvertOrder.Visibility = _mode == DocSearchMode.Quotations ? Visibility.Visible : Visibility.Collapsed;
@@ -134,10 +161,13 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         filters.Margin = new Thickness(0, 0, 0, 8);
         _cmbStatus.ItemsSource = new[] { "", CommercialDocumentStatus.Draft, CommercialDocumentStatus.Posted, CommercialDocumentStatus.Closed, CommercialDocumentStatus.Cancelled, CommercialDocumentStatus.Lost, CommercialDocumentStatus.Expired };
         _cmbStatus.SelectedIndex = 0;
-        AddFormField(filters, 0, 0, "DocSearch.Status", _cmbStatus);
+        BuildScopeItems();
+        _cmbScope.SelectedIndex = 0;
+        AddFormField(filters, 0, 0, "DocSearch.Scope", _cmbScope);
         AddFormField(filters, 0, 1, "DocSearch.Search", _txtSearch);
-        AddFormField(filters, 0, 2, "DocSearch.From", _dtFrom);
-        AddFormField(filters, 0, 3, "DocSearch.To", _dtTo);
+        AddFormField(filters, 0, 2, "DocSearch.Status", _cmbStatus);
+        AddFormField(filters, 0, 3, "DocSearch.From", _dtFrom);
+        AddFormField(filters, 1, 3, "DocSearch.To", _dtTo);
         Grid.SetRow(filters, 0);
         body.Children.Add(filters);
 
@@ -171,6 +201,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.Columns.Add(TextCol(nameof(DocRow.TotalText), 110));
         _grid.Columns.Add(TextCol(nameof(DocRow.StatusText), 100));
         _grid.Columns.Add(TextCol(nameof(DocRow.DeliveryText), 110));
+        _grid.Columns.Add(TextCol(nameof(DocRow.DetailText), 220));
         _grid.MouseDoubleClick += (_, _) => OpenSelected();
         Grid.SetRow(_grid, 1);
         body.Children.Add(_grid);
@@ -209,7 +240,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
     /// before a document context existed) — the reader matches either.</summary>
     private async Task ShowEventsAsync()
     {
-        if (_grid.SelectedItem is not DocRow row) return;
+        if (_grid.SelectedItem is not DocRow row || row.DocId <= 0) return;
         try
         {
             var cs = DatabaseRuntime.GetConnectionString();
@@ -255,40 +286,71 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         await SearchAsync();
     }
 
-    private (CommercialDocSide Side, string? Kind)[] Queries()
+    /// <summary>Scope choices: this window's own search, every
+    /// document family, or one kind. Kind codes are
+    /// DocSearchService.Catalog codes; null = all kinds.</summary>
+    private sealed record ScopeItem(string LabelKey, string[]? Kinds)
     {
-        return _mode switch
+        public override string ToString() => T(LabelKey);
+    }
+
+    private string[] ModeKinds() => _mode switch
+    {
+        DocSearchMode.Invoices => new[]
         {
-            DocSearchMode.Invoices => new[]
-            {
-                (CommercialDocSide.Sales, (string?)CommercialDocKinds.SalesInvoice),
-                (CommercialDocSide.Purchase, (string?)CommercialDocKinds.PurchaseInvoice),
-                (CommercialDocSide.Sales, (string?)"SRT"),
-                (CommercialDocSide.Purchase, (string?)"PRT")
-            },
-            DocSearchMode.Quotations => new[]
-            {
-                (CommercialDocSide.Sales, (string?)CommercialDocKinds.SalesQuotation)
-            },
-            _ => new[]
-            {
-                (CommercialDocSide.Sales, (string?)CommercialDocKinds.SalesOrder),
-                (CommercialDocSide.Purchase, (string?)CommercialDocKinds.PurchaseOrder)
-            }
+            DocSearchService.Kinds.SalesInvoice, DocSearchService.Kinds.PurchaseInvoice,
+            DocSearchService.Kinds.SalesReturn, DocSearchService.Kinds.PurchaseReturn,
+            DocSearchService.Kinds.PosSale, DocSearchService.Kinds.DeliveryNote,
+            DocSearchService.Kinds.PurchaseReceipt
+        },
+        DocSearchMode.Quotations => new[] { DocSearchService.Kinds.SalesQuotation },
+        _ => new[] { DocSearchService.Kinds.SalesOrder, DocSearchService.Kinds.PurchaseOrder }
+    };
+
+    private void BuildScopeItems()
+    {
+        var selected = _cmbScope.SelectedIndex;
+        var items = new List<ScopeItem>
+        {
+            new("DocSearch.ScopeMode", ModeKinds()),
+            new("DocSearch.ScopeAll", null)
         };
+        foreach (var kind in DocSearchService.Catalog)
+            items.Add(new ScopeItem(kind.LabelKey, new[] { kind.Code }));
+        _cmbScope.ItemsSource = items;
+        _cmbScope.SelectedIndex = selected >= 0 && selected < items.Count ? selected : 0;
+    }
+
+    /// <summary>Kinds the signed-in user may view, from the DOC
+    /// matrix / generic family keys. DocSearchService never queries
+    /// a kind outside this set, so search cannot leak documents the
+    /// user has no right to see — not even through counts.</summary>
+    private static HashSet<string> AllowedKinds()
+    {
+        var allowed = new HashSet<string>();
+        foreach (var kind in DocSearchService.Catalog)
+        {
+            var canView = kind.DocPermissionKey is { } docKey
+                ? AppHost.Permissions.HasDoc(docKey, kind.GenericPermissionKey)
+                : AppHost.Permissions.Has(kind.GenericPermissionKey);
+            if (canView)
+                allowed.Add(kind.Code);
+        }
+        return allowed;
     }
 
     private async Task SearchAsync()
     {
         _rows.Clear();
-        if (AppHost.Orders is null || _companyId == Guid.Empty)
+        var connectionString = DatabaseRuntime.GetConnectionString();
+        if (_companyId == Guid.Empty || string.IsNullOrWhiteSpace(connectionString))
         {
             _lblStatus.Text = T("OrderDoc.ServiceUnavailable");
             return;
         }
         try
         {
-            if (_mode == DocSearchMode.Quotations)
+            if (_mode == DocSearchMode.Quotations && AppHost.Orders is not null)
             {
                 // Listing quotations first sweeps Posted quotations whose
                 // validity has passed into Expired, so the schedule never
@@ -304,33 +366,54 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, sweepEx, "DocSearchWin.ExpireQuotations");
                 }
             }
-            var status = _cmbStatus.SelectedItem as string;
-            var from = _dtFrom.SelectedDate is { } f ? DateOnly.FromDateTime(f) : (DateOnly?)null;
-            var to = _dtTo.SelectedDate is { } t ? DateOnly.FromDateTime(t) : (DateOnly?)null;
-            var search = string.IsNullOrWhiteSpace(_txtSearch.Text) ? null : _txtSearch.Text.Trim();
-            foreach (var (side, kind) in Queries())
+            var scope = (_cmbScope.SelectedItem as ScopeItem)?.Kinds;
+            var allowed = AllowedKinds();
+            if (scope is not null)
+                allowed.IntersectWith(scope);
+            var service = new DocSearchService(
+                DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite", connectionString);
+            var page = await service.SearchAsync(new DocSearchService.Request(
+                _companyId, allowed,
+                Query: string.IsNullOrWhiteSpace(_txtSearch.Text) ? null : _txtSearch.Text.Trim(),
+                Status: _cmbStatus.SelectedItem as string,
+                From: _dtFrom.SelectedDate is { } f ? DateOnly.FromDateTime(f) : null,
+                To: _dtTo.SelectedDate is { } t ? DateOnly.FromDateTime(t) : null,
+                Limit: DocSearchService.DefaultLimit,
+                Offset: _offset));
+            foreach (var doc in page.Rows)
             {
-                // The search schedule shows every matching document — no row cap.
-                var docs = await AppHost.Orders.SearchAsync(side, _companyId, kind,
-                    string.IsNullOrEmpty(status) ? null : status, search, from, to, int.MaxValue);
-                foreach (var doc in docs)
+                _rows.Add(new DocRow
                 {
-                    _rows.Add(new DocRow
-                    {
-                        DocId = doc.DocId,
-                        Side = side,
-                        DocKind = doc.DocKind,
-                        DocNo = doc.DocNo,
-                        KindText = doc.DocKind,
-                        DateText = doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        PartyText = string.IsNullOrWhiteSpace(doc.PartyCode) ? doc.PartyName ?? "" : $"{doc.PartyCode} - {doc.PartyName}",
-                        TotalText = doc.GrandTotal.ToString("N2", CultureInfo.InvariantCulture),
-                        StatusText = doc.Status,
-                        DeliveryText = (doc.DeliveryDate ?? doc.ValidTill)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? ""
-                    });
-                }
+                    DocId = doc.DocId ?? 0,
+                    Side = IsPurchaseKind(doc.OwnerKind ?? doc.Kind)
+                        ? CommercialDocSide.Purchase
+                        : CommercialDocSide.Sales,
+                    DocKind = doc.OwnerKind ?? doc.Kind,
+                    Kind = doc.Kind,
+                    RefId = doc.RefId,
+                    OwnerKind = doc.OwnerKind,
+                    DocNo = LangDirSv.WesternDigits(doc.DocNo),
+                    KindText = KindLabel(doc.Kind),
+                    DateText = doc.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
+                    PartyText = doc.Party,
+                    TotalText = doc.Total.ToString("N2", CultureInfo.InvariantCulture),
+                    StatusText = doc.Status,
+                    DeliveryText = "",
+                    DetailText = doc.Detail
+                });
             }
-            _lblStatus.Text = $"{T("DocSearch.Results")}: {_rows.Count}";
+            _hasMore = page.HasMore;
+            _btnPrev.IsEnabled = _offset > 0;
+            _btnNext.IsEnabled = _hasMore;
+            var note = Tf("DocSearch.PageNote",
+                _rows.Count.ToString(CultureInfo.InvariantCulture),
+                page.MatchedInScan.ToString(CultureInfo.InvariantCulture));
+            if (page.ScanTruncated)
+                note += " · " + Tf("DocSearch.ScanNote",
+                    DocSearchService.ScanCapPerSource.ToString(CultureInfo.InvariantCulture));
+            else if (page.HasMore)
+                note += " · " + T("DocSearch.MoreNote");
+            _lblStatus.Text = $"{T("DocSearch.Results")}: {note}";
         }
         catch (Exception ex)
         {
@@ -338,6 +421,18 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             _lblStatus.Text = ex.Message;
         }
     }
+
+    private static bool IsPurchaseKind(string kind) => kind is
+        DocSearchService.Kinds.PurchaseInvoice or DocSearchService.Kinds.PurchaseReturn
+        or DocSearchService.Kinds.PurchaseOrder or DocSearchService.Kinds.PurchaseReceipt
+        or DocSearchService.Kinds.StockIn or DocSearchService.Kinds.StockOut
+        or DocSearchService.Kinds.StockTransfer or DocSearchService.Kinds.OpeningStock
+        or DocSearchService.Kinds.InventoryCount;
+
+    private static string KindLabel(string kind)
+        => DocSearchService.Catalog.FirstOrDefault(k => k.Code == kind) is { } info
+            ? T(info.LabelKey)
+            : kind;
 
     // Global Information Window provider (INFO_WINDOW_STUDY): the
     // selected search result as a document reference.
@@ -353,58 +448,124 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_grid.SelectedItem is not DocRow row) return;
         try
         {
-            if (row.DocKind is CommercialDocKinds.SalesOrder or CommercialDocKinds.PurchaseOrder)
-            {
-                var ord = new OrdWin(row.DocKind == CommercialDocKinds.SalesOrder ? OrdKind.Sales : OrdKind.Purchase)
-                { Owner = this };
-                ord.Show();
-                _ = ord.LoadOrderAsync(row.DocId);
-                return;
-            }
-            // Step 9 (ORD-07 / I-8): the selected document's id flows
-            // into InvoiceWin's loading constructor — the window shows
-            // THAT document, loaded from the database. Kinds with no
-            // InvoiceWin surface (chain delivery/receipt notes) refuse
-            // honestly instead of falling through to a blank sales
-            // invoice, which is what the old switch did for every
-            // unmapped kind.
-            var invoiceKind = row.DocKind switch
-            {
-                CommercialDocKinds.SalesInvoice => (InvDocKind?)InvDocKind.SalesInvoice,
-                CommercialDocKinds.PurchaseInvoice => (InvDocKind?)InvDocKind.PurchaseInvoice,
-                CommercialDocKinds.SalesQuotation => (InvDocKind?)InvDocKind.Quotation,
-                "SRT" => (InvDocKind?)InvDocKind.SalesReturn,
-                "PRT" => (InvDocKind?)InvDocKind.PurchaseReturn,
-                _ => null
-            };
-            if (invoiceKind is null)
-            {
-                AppHost.Errors.Report(ErrorCodes.NavigationFailed,
-                    new InvalidOperationException($"Document kind '{row.DocKind}' cannot be opened from search."),
-                    "DocSearchWin.OpenSelected");
-                _lblStatus.Text = $"{T("DocSearch.OpenUnsupported")}: {row.DocNo}";
-                return;
-            }
-            var win = new InvoiceWin(row.DocId, invoiceKind.Value) { Owner = this };
-            if (win.LoadedDocumentId != row.DocId)
-            {
-                // Defensive: the loading constructor already throws
-                // when the document is missing, so this can only trip
-                // if a future load path regresses to a blank fallback.
-                win.Close();
-                AppHost.Errors.Report(ErrorCodes.NavigationFailed,
-                    new InvalidOperationException($"Document {row.DocId} did not load into the invoice window."),
-                    "DocSearchWin.OpenSelected");
-                _lblStatus.Text = $"{T("DocSearch.OpenUnsupported")}: {row.DocNo}";
-                return;
-            }
-            win.Show();
+            OpenRow(row.Kind, row.DocId, row.DocNo, row.OwnerKind);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "DocSearchWin.OpenSelected");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
+    }
+
+    /// <summary>Opens THE selected document in its owning window.
+    /// Attachments open their owner document; delivery notes and
+    /// purchase receipts open read-only in the order window (their
+    /// chain family window); POS sales land on the session-sales
+    /// window with the bill selected.</summary>
+    private void OpenRow(string kind, long docId, string docNo, string? ownerKind)
+    {
+        switch (kind)
+        {
+            case DocSearchService.Kinds.AttachmentSales:
+            case DocSearchService.Kinds.AttachmentPurchase:
+                if (ownerKind is not null)
+                    OpenRow(ownerKind, docId, docNo, null);
+                return;
+            case DocSearchService.Kinds.SalesOrder:
+            case DocSearchService.Kinds.DeliveryNote:
+            {
+                var ord = new OrdWin(OrdKind.Sales) { Owner = this };
+                ord.Show();
+                _ = ord.LoadOrderAsync(docId);
+                return;
+            }
+            case DocSearchService.Kinds.PurchaseOrder:
+            case DocSearchService.Kinds.PurchaseReceipt:
+            {
+                var ord = new OrdWin(OrdKind.Purchase) { Owner = this };
+                ord.Show();
+                _ = ord.LoadOrderAsync(docId);
+                return;
+            }
+            case DocSearchService.Kinds.PosSale:
+            {
+                var pos = new PosSalesWin(docId) { Owner = this };
+                pos.Show();
+                return;
+            }
+            case DocSearchService.Kinds.Journal:
+            {
+                if (AppHost.Journal is null || AppHost.JournalStore is null)
+                    throw new InvalidOperationException(T("OrderDoc.ServiceUnavailable"));
+                var jrn = new JrnWin(AppHost.Journal, AppHost.JournalStore) { Owner = this };
+                jrn.Show();
+                _ = jrn.LoadByNumberAsync(docNo);
+                return;
+            }
+            case DocSearchService.Kinds.ReceiptVoucher:
+            case DocSearchService.Kinds.PaymentVoucher:
+            {
+                if (AppHost.Journal is null || AppHost.JournalStore is null)
+                    throw new InvalidOperationException(T("OrderDoc.ServiceUnavailable"));
+                var csh = new CshWin(
+                    kind == DocSearchService.Kinds.ReceiptVoucher ? CshKind.Receipt : CshKind.Payment,
+                    AppHost.Journal, AppHost.JournalStore) { Owner = this };
+                csh.Show();
+                _ = csh.LoadByNumberAsync(docNo);
+                return;
+            }
+            case DocSearchService.Kinds.ChequeIn:
+            case DocSearchService.Kinds.ChequeOut:
+            {
+                var chq = new ChqWin(
+                    kind == DocSearchService.Kinds.ChequeIn ? ChqKind.Incoming : ChqKind.Outgoing)
+                    { Owner = this };
+                chq.Show();
+                _ = chq.LoadByBatchNumberAsync(docNo);
+                return;
+            }
+        }
+        // Invoice family (incl. stock documents): the selected
+        // document's id flows into InvoiceWin's loading constructor —
+        // the window shows THAT document, loaded from the database.
+        // Kinds with no InvoiceWin surface refuse honestly instead of
+        // falling through to a blank sales invoice.
+        var invoiceKind = kind switch
+        {
+            DocSearchService.Kinds.SalesInvoice => (InvDocKind?)InvDocKind.SalesInvoice,
+            DocSearchService.Kinds.PurchaseInvoice => (InvDocKind?)InvDocKind.PurchaseInvoice,
+            DocSearchService.Kinds.SalesQuotation => (InvDocKind?)InvDocKind.Quotation,
+            DocSearchService.Kinds.SalesReturn => (InvDocKind?)InvDocKind.SalesReturn,
+            DocSearchService.Kinds.PurchaseReturn => (InvDocKind?)InvDocKind.PurchaseReturn,
+            DocSearchService.Kinds.StockIn => (InvDocKind?)InvDocKind.StockIn,
+            DocSearchService.Kinds.StockOut => (InvDocKind?)InvDocKind.StockOut,
+            DocSearchService.Kinds.StockTransfer => (InvDocKind?)InvDocKind.StockTransfer,
+            DocSearchService.Kinds.OpeningStock => (InvDocKind?)InvDocKind.OpeningStock,
+            DocSearchService.Kinds.InventoryCount => (InvDocKind?)InvDocKind.InventoryCount,
+            _ => null
+        };
+        if (invoiceKind is null)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                new InvalidOperationException($"Document kind '{kind}' cannot be opened from search."),
+                "DocSearchWin.OpenSelected");
+            _lblStatus.Text = $"{T("DocSearch.OpenUnsupported")}: {docNo}";
+            return;
+        }
+        var win = new InvoiceWin(docId, invoiceKind.Value) { Owner = this };
+        if (win.LoadedDocumentId != docId)
+        {
+            // Defensive: the loading constructor already throws when
+            // the document is missing, so this can only trip if a
+            // future load path regresses to a blank fallback.
+            win.Close();
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                new InvalidOperationException($"Document {docId} did not load into the invoice window."),
+                "DocSearchWin.OpenSelected");
+            _lblStatus.Text = $"{T("DocSearch.OpenUnsupported")}: {docNo}";
+            return;
+        }
+        win.Show();
     }
 
     /// <summary>
@@ -416,7 +577,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
     /// </summary>
     private async Task ConvertToOrderAsync()
     {
-        if (_grid.SelectedItem is not DocRow row || AppHost.Orders is null) return;
+        if (_grid.SelectedItem is not DocRow row || AppHost.Orders is null ||
+            row.Kind != DocSearchService.Kinds.SalesQuotation) return;
         if (!AppHost.Permissions.Has(PermCat.Sales.QuotationConvert))
         {
             MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -455,7 +617,14 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
     private async Task ReverseAsync()
     {
         if (_grid.SelectedItem is not DocRow row ||
-            row.StatusText != CommercialDocumentStatus.Posted)
+            row.StatusText != CommercialDocumentStatus.Posted ||
+            row.Kind is not (DocSearchService.Kinds.SalesInvoice
+                or DocSearchService.Kinds.SalesReturn
+                or DocSearchService.Kinds.PurchaseReturn
+                or DocSearchService.Kinds.StockIn or DocSearchService.Kinds.StockOut
+                or DocSearchService.Kinds.StockTransfer
+                or DocSearchService.Kinds.OpeningStock
+                or DocSearchService.Kinds.InventoryCount))
             return;
         var isPurchaseReturn = row.Side == CommercialDocSide.Purchase && row.DocKind == "PRT";
         var isStockDocument = row.Side == CommercialDocSide.Purchase &&
@@ -592,7 +761,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private async Task SetLostAsync()
     {
-        if (_grid.SelectedItem is not DocRow row || AppHost.Orders is null) return;
+        if (_grid.SelectedItem is not DocRow row || AppHost.Orders is null ||
+            row.Kind != DocSearchService.Kinds.SalesQuotation) return;
         if (!AppHost.Permissions.Has(PermCat.Sales.QuotationConvert))
         {
             MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -620,7 +790,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             DocSearchMode.Quotations => T("DocSearch.TitleQuotations"),
             _ => T("DocSearch.TitleOrders")
         };
-        if (_grid.Columns.Count >= 7)
+        BuildScopeItems();
+        if (_grid.Columns.Count >= 8)
         {
             _grid.Columns[0].Header = T("OrderDoc.OrderNo");
             _grid.Columns[1].Header = T("DocSearch.Kind");
@@ -629,6 +800,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             _grid.Columns[4].Header = T("Invoice.Total");
             _grid.Columns[5].Header = T("OrderDoc.Status");
             _grid.Columns[6].Header = T("OrderDoc.DeliveryDate");
+            _grid.Columns[7].Header = T("DocSearch.Detail");
         }
         if (_eventsGrid.Columns.Count >= 4)
         {
@@ -674,6 +846,9 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         public long DocId { get; set; }
         public CommercialDocSide Side { get; set; }
         public string DocKind { get; set; } = "";
+        public string Kind { get; set; } = "";
+        public string RefId { get; set; } = "";
+        public string? OwnerKind { get; set; }
         public string DocNo { get; set; } = "";
         public string KindText { get; set; } = "";
         public string DateText { get; set; } = "";
@@ -681,5 +856,6 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         public string TotalText { get; set; } = "";
         public string StatusText { get; set; } = "";
         public string DeliveryText { get; set; } = "";
+        public string DetailText { get; set; } = "";
     }
 }

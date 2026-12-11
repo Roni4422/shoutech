@@ -18,6 +18,7 @@
     <Compile Include="..\..\svc\WebSig.cs" Link="WebhookSigner.cs" Condition="'$(DatabaseOnly)' != 'true'" />
     <Compile Remove="**\*.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="OpsSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="DocSrchT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MntT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
