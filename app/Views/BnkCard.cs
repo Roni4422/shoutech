@@ -38,13 +38,14 @@ public sealed class BnkCard : BaseWin
     private readonly Button _btnDelete = new();
 
     private Guid? _loadedId;
+    private CardSerialNavigator<Bank>? _nav;
 
     public BnkCard()
     {
         Width = 650;
-        Height = 415;
+        Height = 441;
         MinWidth = 620;
-        MinHeight = 380;
+        MinHeight = 406;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
@@ -59,7 +60,9 @@ public sealed class BnkCard : BaseWin
         {
             MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             Close();
+            return;
         }
+        _ = _nav?.RefreshAsync();
     }
 
     /// <summary>Loads the bank with the given code into the card.</summary>
@@ -151,6 +154,14 @@ public sealed class BnkCard : BaseWin
         AddFormElement(form, 3, 2, _chkActive);
         AddFormField(form, 4, 0, "MasterCards.Notes", _txtNotes, spanPairs: 3);
 
+        _nav = CreateCardNavigator<Bank>(
+            async () => AppHost.MasterCards is { } service
+                ? await service.GetBanksAsync(CurrentCompanyCode)
+                : throw new InvalidOperationException(T("MasterCards.ServiceUnavailable")),
+            bank => bank.Id, bank => bank.Code, () => _loadedId,
+            async bank => { ShowBank(bank); await RefreshBalanceAsync(); });
+        DockPanel.SetDock(_nav.Bar, Dock.Top);
+        root.Children.Add(_nav.Bar);
         root.Children.Add(form);
         Content = root;
     }
@@ -168,6 +179,7 @@ public sealed class BnkCard : BaseWin
         _txtGlAcc.Text = bank.GlAccountCode ?? string.Empty;
         _txtNotes.Text = bank.Notes ?? string.Empty;
         _chkActive.IsChecked = bank.IsActive;
+        _ = _nav?.RefreshAsync();
     }
 
     private async Task RefreshBalanceAsync()
@@ -208,6 +220,7 @@ public sealed class BnkCard : BaseWin
             _loadedId = bank.Id;
             MessageBox.Show(this, T("BankCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshBalanceAsync();
+            _ = _nav?.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -251,6 +264,7 @@ public sealed class BnkCard : BaseWin
         _txtNotes.Text = string.Empty;
         _chkActive.IsChecked = true;
         _lblBal.Text = $"{T("BankCard.Balance")}: 0.00 {UsrPref.Load().CurrencyCode}";
+        _ = _nav?.RefreshAsync();
     }
 
     protected override void ApplyLocalizedText()
@@ -263,7 +277,9 @@ public sealed class BnkCard : BaseWin
     private static void RefreshLocalizedContent(DependencyObject? parent)
     {
         if (parent == null) return;
-        if (parent is Button button && button.Tag is string bKey)
+        // Nav-arrow buttons carry a localization key as Tag too, but
+        // their content is the central chevron, never text.
+        if (parent is Button button && button.Tag is string bKey && NavArrowOffset(bKey) is null)
             button.Content = T(bKey);
         if (parent is TextBlock tb && tb.Tag is string tKey)
             tb.Text = T(tKey);

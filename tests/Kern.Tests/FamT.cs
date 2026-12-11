@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
+using ShouTech.App.Views;
 using Xunit;
 
 namespace Kern.Tests;
@@ -52,6 +53,86 @@ public sealed class FamT
             Assert.Contains("\"Common.Save\"", text);
             Assert.Contains("\"Invoice.Print\"", text);
         }
+    }
+
+    // Owner rule (2026-12-11): every card carries the serial
+    // navigator/search-only number bar with a last+1 preview on a
+    // new card, like the material/account/category/warehouse cards.
+    // The code-built cards must wire the central BaseWin navigator
+    // (which builds the shared CreateRecordNumberBar strip) rather
+    // than copying arrows locally, refresh it on New/Load/Save, and
+    // keep the localization refresh from overwriting the chevrons.
+    [Fact]
+    public void CodeBuiltCardsHaveSerialNavigator()
+    {
+        var root = FindRepoRoot();
+        var cards = new[]
+        {
+            ("CstCard.cs", "CreateCardNavigator<Party>"),
+            ("BnkCard.cs", "CreateCardNavigator<Bank>"),
+            ("CcCard.cs", "CreateCardNavigator<CostCenter>"),
+            ("CurCard.cs", "CreateCardNavigator<Currency>"),
+            ("RepCard.cs", "CreateCardNavigator<SalesRep>")
+        };
+        foreach (var (file, wiring) in cards)
+        {
+            var text = File.ReadAllText(Path.Combine(root, "app", "Views", file));
+            Assert.Contains(wiring, text);
+            Assert.Contains("DockPanel.SetDock(_nav.Bar, Dock.Top)", text);
+            // Refresh on open/New, show, and save keeps the serial
+            // (loaded position or last+1 preview) truthful.
+            Assert.True(Regex.Matches(text, @"_nav\?\.RefreshAsync\(\)").Count >= 4,
+                $"{file}: navigator refresh missing on a New/Load/Save path");
+            Assert.Contains("NavArrowOffset(bKey) is null", text);
+            // No locally copied arrow strip: the central bar owns it.
+            Assert.DoesNotContain("CreateNavArrowButton", text);
+            Assert.DoesNotContain("AttachSerialSearch", text);
+        }
+
+        var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("CreateRecordNumberBar(\n                _serialBox,", baseWin);
+        Assert.Contains("ResolveSerialNavigationTarget(index, rows.Count, offset)", baseWin);
+        Assert.Contains("ResolveNextSerialNumber(", baseWin);
+        Assert.Contains("ErrorCodes.NavigationFailed", baseWin);
+        Assert.Contains("T(\"RecordNavigation.NotFound\")", baseWin);
+    }
+
+    [Fact]
+    public void CardSerialIndex_LoadedPositionOrNewPastLast()
+    {
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        var rows = new[] { (Id: a, Code: "A1"), (Id: b, Code: "B2") };
+        Assert.Equal(0, BaseWin.ResolveCardSerialIndex(rows, a, r => r.Id));
+        Assert.Equal(1, BaseWin.ResolveCardSerialIndex(rows, b, r => r.Id));
+        // New card (nothing loaded) sits past the last record, so the
+        // bar previews last + 1 and Previous reaches the last record.
+        Assert.Equal(2, BaseWin.ResolveCardSerialIndex(rows, null, r => r.Id));
+        Assert.Equal(2, BaseWin.ResolveCardSerialIndex(rows, Guid.NewGuid(), r => r.Id));
+        Assert.Equal(0, BaseWin.ResolveCardSerialIndex(
+            Array.Empty<(Guid Id, string Code)>(), null, r => r.Id));
+    }
+
+    [Fact]
+    public void CardSerialSearch_TypedPositionOrCodeFetches()
+    {
+        var rows = new[]
+        {
+            (Id: Guid.NewGuid(), Code: "USD"),
+            (Id: Guid.NewGuid(), Code: "99"),
+            (Id: Guid.NewGuid(), Code: "SAR")
+        };
+        // The displayed serial is the one-based position in code order.
+        Assert.Equal(0, BaseWin.FindCardSerialIndex(rows, "1", r => r.Code));
+        Assert.Equal(2, BaseWin.FindCardSerialIndex(rows, "3", r => r.Code));
+        // Arabic-Indic digits normalize to Western before searching.
+        Assert.Equal(1, BaseWin.FindCardSerialIndex(rows, "\u0662", r => r.Code));
+        // An exact code fetches too, case-insensitively; a numeric
+        // code outside the position range still resolves by code.
+        Assert.Equal(0, BaseWin.FindCardSerialIndex(rows, "usd", r => r.Code));
+        Assert.Equal(1, BaseWin.FindCardSerialIndex(rows, "99", r => r.Code));
+        Assert.Equal(-1, BaseWin.FindCardSerialIndex(rows, "EUR", r => r.Code));
+        Assert.Equal(-1, BaseWin.FindCardSerialIndex(rows, " ", r => r.Code));
     }
 
     private static string FindRepoRoot()
