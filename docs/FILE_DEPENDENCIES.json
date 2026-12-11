@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "06c45933b19ff718b7357d2ac8811794a29b2c0d",
+  "generated_from_commit": "a5a162fadadf08218f557dc9e97dc84db4e228ae",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3495,10 +3495,10 @@
     },
     {
       "path": "dba/mig/postgresql/pos_tax.sql",
-      "bytes": 53670,
-      "lines": 889,
-      "sha256": "874d05b165f39779ef87eaca0befcee674927cb270a882faaf46991497d8033f",
-      "git_blob": "8e8c85e428076b0dcb3947cb7df5b6a912e08cd9",
+      "bytes": 53669,
+      "lines": 888,
+      "sha256": "369925464b9fecb567f4cf7e9f1f049457cd1a3c41c751e1509db026f7d4fa16",
+      "git_blob": "13deb2034bc924dd1da19e6bd07cb4f3b1d3975d",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3615,10 +3615,10 @@
     },
     {
       "path": "dba/mig/sqlite/pos_tax.sql",
-      "bytes": 59325,
-      "lines": 1007,
-      "sha256": "cc5fcd74c8dc4c1d7b9aa1ee613bd8bc46b72d9ad8e1a5e178f8f4d14238fa0e",
-      "git_blob": "184d296e987fb5f5aac4c563469fc4793209cbe9",
+      "bytes": 59324,
+      "lines": 1006,
+      "sha256": "a274ff442004070705199cb640279abcf6579bab3587b15f62f9b0f97745bb94",
+      "git_blob": "3b5b0c94648f7e3bdba0c1ee24c5b3b6875f3c0b",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716073,
       "lines": 16715,
-      "sha256": "3ad970c0f2456bff9de9087420e03bb84e1de4d755651e4a18141b8281156cc5",
-      "git_blob": "ca076b5a77ed0b2dd632e6d8485f454869d6ce01",
+      "sha256": "f66908f04e2b2eb56868d9cae5427c20f4aa0213e3e6e030b53d44231a73eee1",
+      "git_blob": "5797936326897707f94628bccde5c666d741c9f5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "6bab55e9d3b8e9e6d8683bf7859fd9988b959b2e82f64d6c287a58549eeb5f42",
-      "git_blob": "a394b8cda6cbff08004de60cc549aa5d790a64a4",
+      "sha256": "5cb17df192a2c7933f8b9c7013b36a272aeebca71574d9bf6ad162738225ac74",
+      "git_blob": "65f858e7315f059398eac698311e5650ff9df6de",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246602,
       "lines": 958,
-      "sha256": "26537d6992fe5642c246843a35f6b7e2edc314ea5d89731b509f2b2dc678882c",
-      "git_blob": "8f716d1aa86612fa88eb73a6f0cf9dc4fc79ccdb",
+      "sha256": "b71fd0885f8d7c808657ea323ac06c64d122e4f24db7f7aabba778eec2332a41",
+      "git_blob": "4fff523711cea3a2aea6b19d8454adb5faba4a5b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396850,
       "lines": 12912,
-      "sha256": "012370dbe54f00022affe262b63eecabe423f99ec017e57e730afc463f30fba5",
-      "git_blob": "0633a1cfc6b02e765cd982605c6cd016199a582f",
+      "sha256": "8c1b93e18180cca41a8c75a565b297fd56fd6a929f71009157ac79e7df60815c",
+      "git_blob": "7fce0078e814fc1f6b5ce6416283d8cf88ad44b7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
