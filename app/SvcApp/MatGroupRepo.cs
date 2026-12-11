@@ -122,12 +122,15 @@ public static class MatGroupRepo
             {
                 using var lookup = connection.CreateCommand();
                 lookup.Transaction = transaction;
-                lookup.CommandText = """
+                var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
+                    ? "is_deleted = FALSE"
+                    : "COALESCE(is_deleted, 0) = 0";
+                lookup.CommandText = $"""
                     SELECT group_id
                     FROM material_groups
                     WHERE company_id = @company
                       AND group_code = @groupCode
-                      AND COALESCE(is_deleted, 0) = 0
+                      AND {activeGroupPredicate}
                       AND LOWER(COALESCE(status, 'Active')) = 'active'
                     LIMIT 1;
                     """;
