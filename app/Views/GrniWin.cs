@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
@@ -258,4 +259,114 @@ public sealed class GrniWin : RptBase
     private static bool Contains(IReadOnlyDictionary<string, object?> row, string key, string search)
         => Convert.ToString(row.GetValueOrDefault(key), CultureInfo.InvariantCulture)
             ?.Contains(search, StringComparison.OrdinalIgnoreCase) == true;
+}
+
+/// <summary>
+/// GRNI period-end closings (P1): the saved/approved tie-outs frozen
+/// by <see cref="GrniClose"/>. Save computes the closing for the
+/// From/Period-end boundary in the filter bar (same boundary contract
+/// as the GRNI detail window) and stores it as a Draft; Approve locks
+/// the selected Draft. Saving needs PURCH.GRNI.MANAGE, approving
+/// PURCH.GRNI.APPROVE (migration 174 seeds); opening the window is
+/// gated on PURCH.REPORTS.VIEW by RptNav like the purchase catalog.
+/// </summary>
+public sealed class GrniCloseWin : RptBase
+{
+    protected override RptDef BuildDefinition() => new()
+    {
+        ReportKey = "Purchasing.GrniClosings",
+        TitleTextKey = "Reports.GrniClosings",
+        Columns = new RptCol[]
+        {
+            new() { Key = "ClosingId", HeaderTextKey = "Reports.Col.ClosingId", Type = RptColType.WholeNumber, Width = 80, VisibleByDefault = false },
+            new() { Key = "PeriodEnd", HeaderTextKey = "Reports.Col.PeriodEnd", Type = RptColType.Date, Width = 105 },
+            new() { Key = "FromDate", HeaderTextKey = "Reports.Filter.DateFrom", Type = RptColType.Date, Width = 105 },
+            new() { Key = "OpenReceiptBase", HeaderTextKey = "Reports.Col.OpenReceiptBase", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "GlBalanceBase", HeaderTextKey = "Reports.Col.GrniGlBalanceCompany", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "DifferenceBase", HeaderTextKey = "Reports.Col.GrniDifferenceCompany", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "OpenLineCount", HeaderTextKey = "Reports.Col.OpenLineCount", Type = RptColType.WholeNumber, Width = 95 },
+            new() { Key = "Status", HeaderTextKey = "Reports.Col.Status", Type = RptColType.Text, Width = 95 },
+            new() { Key = "Note", HeaderTextKey = "Reports.Col.Note", Type = RptColType.Text, Width = 180 },
+            new() { Key = "CreatedBy", HeaderTextKey = "Reports.Col.CreatedBy", Type = RptColType.Text, Width = 115 },
+            new() { Key = "CreatedAt", HeaderTextKey = "Reports.Col.CreatedAt", Type = RptColType.DateTime, Width = 140 },
+            new() { Key = "ApprovedBy", HeaderTextKey = "Reports.Col.ApprovedBy", Type = RptColType.Text, Width = 115 },
+            new() { Key = "ApprovedAt", HeaderTextKey = "Reports.Col.ApprovedAt", Type = RptColType.DateTime, Width = 140 },
+        },
+        Filters = new RptFlt[]
+        {
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom },
+            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.PeriodEndAsOf", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "Note", LabelTextKey = "Reports.Col.Note", Kind = RptFltKind.Text },
+        }
+    };
+
+    protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
+    {
+        var asOf = filters.GetDateOr("AsOf", DateTime.Today).Date;
+        // The list shows every closing up to the period-end boundary;
+        // the From filter bounds the boundary a Save will freeze, not
+        // the list, so earlier closings stay visible for approval.
+        var raw = await GrniClose.ListAsync(DateTime.MinValue, asOf, ct);
+        var def = BuildDefinition();
+        var rows = RptWinUtil.Map(raw, def.Columns);
+        return new RptData { Columns = def.Columns, Rows = rows };
+    }
+
+    protected override IReadOnlyList<ReportAction> BuildExtraActions() => new ReportAction[]
+    {
+        new("Reports.GrniSaveClosing", SaveClosingAsync),
+        new("Reports.GrniApproveClosing", ApproveClosingAsync),
+    };
+
+    private async Task SaveClosingAsync()
+    {
+        if (!AppHost.Permissions.Has(PermCat.Purchasing.GrniManage))
+        {
+            ShowInfo("OrderDoc.PermissionDenied");
+            return;
+        }
+        var filters = CurrentFilters();
+        var asOf = filters.GetDateOr("AsOf", DateTime.Today).Date;
+        var from = filters.GetDate("From")?.Date;
+        try
+        {
+            await GrniClose.SaveDraftAsync(from, asOf, filters.GetString("Note"), CurrentUserId, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "GrniCloseWin.SaveClosingAsync");
+            System.Windows.MessageBox.Show(this, ex.Message, Title,
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+            return;
+        }
+        await RefreshReportAsync();
+    }
+
+    private async Task ApproveClosingAsync()
+    {
+        if (!AppHost.Permissions.Has(PermCat.Purchasing.GrniApprove))
+        {
+            ShowInfo("OrderDoc.PermissionDenied");
+            return;
+        }
+        if (SelectedRow is not { } row ||
+            !long.TryParse(Convert.ToString(row.GetValueOrDefault("ClosingId"),
+                System.Globalization.CultureInfo.InvariantCulture), out var closingId))
+        {
+            ShowInfo("Reports.GrniSelectClosing");
+            return;
+        }
+        try
+        {
+            await GrniClose.ApproveAsync(closingId, CurrentUserId, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "GrniCloseWin.ApproveClosingAsync");
+            System.Windows.MessageBox.Show(this, ex.Message, Title,
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+            return;
+        }
+        await RefreshReportAsync();
+    }
 }

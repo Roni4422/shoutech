@@ -222,6 +222,22 @@ public static class RptNav
                 Show(new SerialMoveWin(), owner); return true;
             case "Reports.NewCustomers":
                 Show(new NewCustWin(), owner); return true;
+            case "Reports.PurchasesBySupplier":
+                OpenPurchasesBySupplier(owner); return true;
+            case "Reports.PurchasesByMaterial":
+                OpenPurchasesByMaterial(owner); return true;
+            case "Reports.PurchasesByPeriod":
+                OpenPurchasesByPeriod(owner); return true;
+            case "Reports.PurchasesByWarehouse":
+                OpenPurchasesByWarehouse(owner); return true;
+            case "Reports.PurchasesByGroup":
+                OpenPurchasesByGroup(owner); return true;
+            case "Reports.PurchaseReturns":
+                OpenPurchaseReturns(owner); return true;
+            case "Reports.GrniClosings":
+                OpenGrniClosings(owner); return true;
+            case "Reports.SalesByMaterial":
+                OpenSalesByMaterial(owner); return true;
             case "Reports.CurrencyBalances":
                 Show(new CurrencyBalWin(), owner); return true;
             case "Reports.Statistics":
@@ -350,6 +366,46 @@ public static class RptNav
         }
         Show(new SalExceptWin(), owner);
     }
+    // Purchase catalog (P1) gates on PURCH.REPORTS.VIEW, checked here
+    // so a denied user never sees the window flash open (the
+    // OpenSalesByGroup pattern).
+    private static bool PurchaseReportAllowed(Window? owner)
+    {
+        if (AppHost.Permissions.Has(PermCat.Purchasing.ReportsView))
+            return true;
+        MessageBox.Show(owner,
+            AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
+            "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    public static void OpenPurchasesBySupplier(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new PurBySupWin(), owner); }
+    public static void OpenPurchasesByMaterial(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new PurByMatWin(), owner); }
+    public static void OpenPurchasesByPeriod(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new PurPeriodWin(), owner); }
+    public static void OpenPurchasesByWarehouse(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new PurByWhWin(), owner); }
+    public static void OpenPurchasesByGroup(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new PurByGroupWin(), owner); }
+    public static void OpenPurchaseReturns(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new PurReturnsWin(), owner); }
+    public static void OpenGrniClosings(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new GrniCloseWin(), owner); }
+
+    public static void OpenSalesByMaterial(Window? owner = null)
+    {
+        if (!AppHost.Permissions.Has(PermCat.Sales.ReportsView))
+        {
+            MessageBox.Show(owner,
+                AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
+                "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Show(new SalByMatWin(), owner);
+    }
+
     public static void OpenSupplierAging(Window? owner = null) => Show(new SupAgingWin(), owner);
     public static void OpenItemProfitability(Window? owner = null) => Show(new ItemProfitWin(), owner);
     public static void OpenStockAdjustment(Window? owner = null) => Show(new StkAdjRptWin(), owner);
