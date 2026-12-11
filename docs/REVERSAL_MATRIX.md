@@ -98,8 +98,8 @@ draft linked is intentionally unretryable, see Atomicity):
 | Document | Reversal | Mechanism / guards |
 |---|---|---|
 | Stock in ENT / Stock out EXT / Opening OPN | **Yes, guarded** | `InvRepo.ReverseStockDocument` (via `ReversePostedInvoice`): linked compensating EXT/ENT document, original stays Posted, stock mirrored per original movement at its exact `cost_amount` (engine `IssueCostAmount` / `ReceiptCostAmount`), batch/serial allocations pinned from the original movement, `document_reversals` Completed + Reversed event, no GL/party ledger. Blocked: not Posted / already reversed / incomplete movement history (INV-6021); reversing a generated reversal, linked QC inspection, exact-cost residue at zero quantity (INV-6022); consumed/reserved stock blocks through the engine/allocator. UI: InvoiceWin + DocSearchWin reverse (INV.STOCK.ADJUST). One transaction. |
-| Stock transfer TRN | **No (gap)** | Dedicated two-sided engine; workaround is a reverse transfer document (unlinked). Batch/serial allocations copy from source movement on the original only. |
-| Inventory count CNT | **No (gap)** | Dedicated count engine; workaround is a new count. No reversal of the count adjustment movements. |
+| Stock transfer TRN | **Yes, guarded** | `InvRepo.ReverseStockDocument` (via `ReversePostedInvoice`): linked compensating TRN with source/destination swapped, original stays Posted, both legs mirrored per original movement at exact `cost_amount` (issue out of the destination first), batch/serial allocations pinned from each leg, own engine document number + `stock_posting_operations` receipt, `document_reversals` Completed + Reversed event, no GL/party ledger. Movements are identified through the durable posting receipt (`INV:StockTransfer:<id>`, `journal_doc_no` fallback); a document with neither link is refused. Blocked: not Posted / already reversed / reversing a generated reversal / linked QC / legs not covering lines at the header warehouses or leg costs unequal (INV-6021/6022); inactive warehouse, closed reversal period, and downstream consumption/reservation at the destination block through the engine. UI: InvoiceWin + DocSearchWin reverse (INV.STOCK.TRANSFER, enforced in the service layer when the session predicate is supplied). One transaction. |
+| Inventory count CNT | **Yes, guarded** | Same workflow: linked compensating CNT carrying the original counted lines, original stays Posted, the count's delta movements mirrored per movement at exact `cost_amount` (never a re-count, so downstream movements are not wiped), batch/serial allocations pinned, own engine document number + operation receipt, `document_reversals` + Reversed event, no GL/party ledger. Movements identified through the posting receipt (`INV:InventoryCount:<id>`); no receipt = refused. A zero-delta count reverses with no movements. Blocked: as TRN, plus a delta movement outside the count warehouse or more than one per material; surplus consumed/reserved since the count blocks through the engine. UI: InvoiceWin + DocSearchWin reverse (INV.STOCK.ADJUST, service-layer enforced). One transaction. |
 | Stock revaluation / recalc | Partial | `StkRecalcSvc` posts adjustment pairs per run; a later run supersedes, there is no per-run reversal document. |
 | Material movement (single) | No | Movements are append-only; correction is always a document-level compensating movement. |
 
@@ -115,7 +115,7 @@ draft linked is intentionally unretryable, see Atomicity):
 | Cheque clear/endorse/deposit | No | No un-clear/un-endorse transition; bounce is the only post-clearing correction for incoming cheques. | — |
 | Landed cost voucher | Yes | `PurLcR.ReverseAsync`: reversal voucher with stored allocation split replayed exactly, original Cancelled. | One transaction |
 | Bank reconciliation marks / statement lines | Partial | Unmark/unmatch/remove-line operations; no reversal document (no GL of their own). | One transaction each |
-| Fixed asset depreciation | **No (gap)** | `PostDepreciationAsync` posts accumulated depreciation; no reversal/unpost of a depreciation run. Correct via journal reversal only, which desyncs the asset card's accumulated figure. | — |
+| Fixed asset depreciation | **Yes, guarded** | `AssetService.ReverseDepreciationAsync` → `AssetRepository.ReverseDepreciationAsync`: linked compensating journal mirroring the original AST-DEP entry's stored lines exactly (`GlPosting.ReverseInTransaction`, original marked Reversed, `reversal_of_entry_id` link, mandatory reason in the journal audit trail). The GL-derived accumulated figure nets, so the asset card and a later re-post see the reversal. Only the LATEST live run may reverse (later runs are increments over it — LIFO); already-reversed / reversal entries / another asset's entry and Disposed assets are refused; a closed original period blocks like any journal reversal. UI: AssetWin Reverse Depreciation button with mandatory-reason prompt (AST.ASSET.UPDATE, enforced in AssetService when wired with the session predicate). | One transaction |
 | Period close / year close | Partial | Reopen period with reason exists; year-close reversal is not a compensating-document flow. | One transaction |
 
 ### Operations
@@ -134,7 +134,8 @@ draft linked is intentionally unretryable, see Atomicity):
 ## Atomicity — honest state
 
 - **Single-transaction reversals**: journal, chain DLV/SAL, purchase
-  receipt RCV/RCR, stock ENT/EXT/OPN, landed cost,
+  receipt RCV/RCR, stock ENT/EXT/OPN/TRN/CNT, asset depreciation
+  run, landed cost,
   advance unallocation, manufacturing cancel, payroll run, commitment
   cancel. A crash mid-way rolls back everything.
 - **Multi-transaction reversals**: native invoice-family reversal
@@ -163,18 +164,22 @@ draft linked is intentionally unretryable, see Atomicity):
 
 ## Remaining gaps (priority order)
 
-1. Stock transfer TRN and inventory count CNT reversals as linked
-   compensating documents at original movement cost (batch/serial
-   mirror), instead of unlinked opposite documents / bin neutralize.
-   (ENT/EXT/OPN closed: see the stock-documents row above. Note the
-   opening-stock report still counts the original OPN; the reversal
-   EXT nets stock quantity/value, it does not rewrite opening.)
+1. TRN/CNT documents posted before the durable
+   `stock_posting_operations` receipt existed (and, for CNT, with no
+   other movement link) cannot be reversed by the linked workflow —
+   their engine movements cannot be identified safely; they still
+   need a manual opposite document. Direct WhsWin transfer/count
+   postings have no document to reverse and are likewise outside
+   this workflow. (ENT/EXT/OPN/TRN/CNT otherwise closed: see the
+   stock-documents rows above. Note the opening-stock report still
+   counts the original OPN; the reversal EXT nets stock
+   quantity/value, it does not rewrite opening.)
 2. SRT reversal guards above: POS-sourced, DLV-sourced, no-invoice,
    damaged/quarantine, batch/serial-tracked, discounted/FX allocations.
 3. Invoice-family reversal crash window (3) recovery (resume finalize
    from Pending + posted reversal doc) and crash-injection tests for it
    and for cheque transitions.
-4. Cleared-cheque reversal, asset depreciation unpost, PRT
+4. Cleared-cheque reversal, PRT
    stays-Posted/report-netting inconsistency, commission generation for
    a reversed SAL if entries were never generated before reversal,
    e-invoice submission of the SRT re-invoice is a manual user step

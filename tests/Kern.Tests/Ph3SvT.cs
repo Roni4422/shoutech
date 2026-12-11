@@ -193,6 +193,8 @@ public class Phase3ServiceTests
         }
         public Task<string?> PostDepreciationAsync(string companyId, Guid assetId, decimal accumulatedDepreciation, DateOnly asOf, string userId, CancellationToken cancellationToken = default)
             => Task.FromResult<string?>(null);
+        public Task<string> ReverseDepreciationAsync(string companyId, Guid assetId, Guid? journalEntryId, string reason, string userId, CancellationToken cancellationToken = default)
+            => Task.FromResult(string.Empty);
     }
 
     private sealed class FakeProjectRepository : IProjectRepository

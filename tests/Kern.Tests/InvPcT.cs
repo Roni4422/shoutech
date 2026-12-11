@@ -1853,6 +1853,214 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, InvDocKind.InventoryCount)!.Status);
     }
 
+    // ------------------------------------------------------------ TRN/CNT reversal (P1)
+
+    private static void AddSecondWarehouse(TestDb db)
+    {
+        using var connection = new SqliteConnection(db.ConnectionString);
+        connection.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 0);";
+        cmd.ExecuteNonQuery();
+    }
+
+    private static decimal WarehouseQty(TestDb db, long warehouseId)
+        => Scalar(db, $"SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = {warehouseId} AND material_id = 42;");
+
+    private static decimal WarehouseValue(TestDb db, long warehouseId)
+        => Scalar(db, $"SELECT COALESCE(stock_value, 0) FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = {warehouseId} AND material_id = 42;");
+
+    [Fact]
+    public async Task StockTransferReversal_SwapsWarehouses_AndNetsQuantityAndValue()
+    {
+        using var db = await SeededAsync();
+        AddSecondWarehouse(db);
+        var doc = BuildDoc(InvDocKind.StockTransfer, null, "", qty: 3m, price: 10m,
+            taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        doc.TargetWarehouseId = 2;
+        doc.TargetWarehouseName = "Second";
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+        Assert.Equal(997m, WarehouseQty(db, 1));
+        Assert.Equal(3m, WarehouseQty(db, 2));
+        Assert.Equal(120m, WarehouseValue(db, 2)); // 3 at the seed rate 40
+
+        // The service layer enforces the transfer key when the
+        // session predicate is supplied.
+        var denied = Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.StockTransfer, "Wrong destination", Actor, _ => false));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
+        Assert.Equal(3m, WarehouseQty(db, 2));
+
+        var reversalId = InvRepo.ReversePostedInvoice(
+            doc.DocId, InvDocKind.StockTransfer, "Wrong destination", Actor, _ => true);
+
+        Assert.Equal(1000m, WarehouseQty(db, 1));
+        Assert.Equal(0m, WarehouseQty(db, 2));
+        Assert.Equal(40000m, WarehouseValue(db, 1));
+        Assert.Equal(0m, WarehouseValue(db, 2));
+        var reversal = InvRepo.Load(reversalId, InvDocKind.StockTransfer);
+        Assert.NotNull(reversal);
+        Assert.Equal(InvDocStatus.Posted, reversal!.Status);
+        Assert.Equal(2, reversal.WarehouseId);
+        Assert.Equal(1, reversal.TargetWarehouseId);
+        Assert.Equal(doc.DocId, reversal.OriginalDocId);
+        Assert.Equal(doc.DocNo, reversal.OriginalDocNo);
+        Assert.StartsWith("TRF-", reversal.JournalDocNo);
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, InvDocKind.StockTransfer)!.Status);
+        // Both movement pairs net to zero quantity and cost, and the
+        // compensating transfer recorded its own operation receipt.
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM stock_posting_operations WHERE operation_key = 'INV:StockTransfer:{reversalId}' AND document_no = '{reversal.JournalDocNo}';"));
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'StockTransfer' AND original_doc_id = {doc.DocId} AND reversal_doc_kind = 'StockTransfer' AND reversal_doc_id = {reversalId} AND status = 'Completed' AND reason = 'Wrong destination' AND actor = '{Actor}';"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_id IN ('{doc.DocId}', '{reversalId}');"));
+
+        var again = Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.StockTransfer, "Again", Actor));
+        Assert.Equal(ErrorCodes.StockDocumentNotReversible, again.Code);
+        var reverseReversal = Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            reversalId, InvDocKind.StockTransfer, "Undo the undo", Actor));
+        Assert.Equal(ErrorCodes.StockDocumentReversalBlocked, reverseReversal.Code);
+        Assert.Equal(1000m, WarehouseQty(db, 1));
+    }
+
+    [Fact]
+    public async Task StockTransferReversal_WhenDestinationConsumed_BlocksAndRollsBack()
+    {
+        using var db = await SeededAsync();
+        AddSecondWarehouse(db);
+        var doc = BuildDoc(InvDocKind.StockTransfer, null, "", qty: 3m, price: 10m,
+            taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        doc.TargetWarehouseId = 2;
+        doc.TargetWarehouseName = "Second";
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+        // Consume 2 of the 3 at the destination (downstream use).
+        var consume = BuildDoc(InvDocKind.StockOut, null, "", qty: 2m, price: 0m,
+            taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        consume.WarehouseId = 2;
+        consume.Lines[0].WarehouseId = 2;
+        InvRepo.SaveDraft(consume);
+        InvRepo.Post(consume.DocId, consume.Kind, Actor);
+        Assert.Equal(1m, WarehouseQty(db, 2));
+
+        Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.StockTransfer, "Wrong destination", Actor));
+
+        Assert.Equal(997m, WarehouseQty(db, 1));
+        Assert.Equal(1m, WarehouseQty(db, 2));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {doc.DocId};"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM purchase_documents WHERE original_doc_id = {doc.DocId};"));
+    }
+
+    [Fact]
+    public async Task InventoryCountReversal_SurplusAndShortage_NetQuantityAndValue()
+    {
+        using var db = await SeededAsync();
+
+        // Surplus: counted 1003 against book 1000 (+3 at the balance
+        // rate 40 = +120), then reversed back to the book position.
+        var surplus = BuildDoc(InvDocKind.InventoryCount, null, "", qty: 1003m, price: 10m,
+            taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(surplus);
+        InvRepo.Post(surplus.DocId, surplus.Kind, Actor);
+        Assert.Equal(1003m, StockQty(db));
+        Assert.Equal(40120m, StockValue(db));
+
+        var denied = Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            surplus.DocId, InvDocKind.InventoryCount, "Counted the wrong shelf", Actor, _ => false));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
+
+        var surplusReversalId = InvRepo.ReversePostedInvoice(
+            surplus.DocId, InvDocKind.InventoryCount, "Counted the wrong shelf", Actor, _ => true);
+        Assert.Equal(1000m, StockQty(db));
+        Assert.Equal(40000m, StockValue(db));
+        var surplusReversal = InvRepo.Load(surplusReversalId, InvDocKind.InventoryCount);
+        Assert.NotNull(surplusReversal);
+        Assert.Equal(InvDocStatus.Posted, surplusReversal!.Status);
+        Assert.Equal(surplus.DocId, surplusReversal.OriginalDocId);
+        Assert.StartsWith("CNT-", surplusReversal.JournalDocNo);
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM stock_posting_operations WHERE operation_key = 'INV:InventoryCount:{surplusReversalId}' AND document_no = '{surplusReversal.JournalDocNo}';"));
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'InventoryCount' AND original_doc_id = {surplus.DocId} AND reversal_doc_id = {surplusReversalId} AND status = 'Completed' AND reason = 'Counted the wrong shelf';"));
+        var again = Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            surplus.DocId, InvDocKind.InventoryCount, "Again", Actor));
+        Assert.Equal(ErrorCodes.StockDocumentNotReversible, again.Code);
+        var reverseReversal = Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            surplusReversalId, InvDocKind.InventoryCount, "Undo the undo", Actor));
+        Assert.Equal(ErrorCodes.StockDocumentReversalBlocked, reverseReversal.Code);
+
+        // Shortage: counted 997 against book 1000 (-3), reversed by
+        // receiving the exact delta back at its exact cost.
+        var shortage = BuildDoc(InvDocKind.InventoryCount, null, "", qty: 997m, price: 10m,
+            taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(shortage);
+        InvRepo.Post(shortage.DocId, shortage.Kind, Actor);
+        Assert.Equal(997m, StockQty(db));
+        Assert.Equal(39880m, StockValue(db));
+
+        InvRepo.ReverseStockDocument(
+            shortage.DocId, InvDocKind.InventoryCount, "Missed a pallet", Actor);
+        Assert.Equal(1000m, StockQty(db));
+        Assert.Equal(40000m, StockValue(db));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
+    }
+
+    [Fact]
+    public async Task InventoryCountReversal_WhenSurplusConsumed_BlocksAndRollsBack()
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(InvDocKind.InventoryCount, null, "", qty: 1003m, price: 10m,
+            taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+        var consume = BuildDoc(InvDocKind.StockOut, null, "", qty: 1002m, price: 0m,
+            taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(consume);
+        InvRepo.Post(consume.DocId, consume.Kind, Actor);
+        Assert.Equal(1m, StockQty(db));
+
+        Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.InventoryCount, "Counted the wrong shelf", Actor));
+
+        Assert.Equal(1m, StockQty(db));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {doc.DocId};"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM purchase_documents WHERE original_doc_id = {doc.DocId};"));
+    }
+
+    [Fact]
+    public async Task InventoryCountReversal_ZeroDelta_RecordsLinkedReversalWithoutMovements()
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(InvDocKind.InventoryCount, null, "", qty: 1000m, price: 10m,
+            taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+        Assert.Equal(1000m, StockQty(db));
+
+        var reversalId = InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.InventoryCount, "Count sheet duplicated", Actor);
+
+        Assert.Equal(1000m, StockQty(db));
+        Assert.Equal(40000m, StockValue(db));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
+        Assert.Equal(InvDocStatus.Posted,
+            InvRepo.Load(reversalId, InvDocKind.InventoryCount)!.Status);
+    }
+
     [Fact]
     public void PostingPolicy_MatrixIsAsDesigned()
     {

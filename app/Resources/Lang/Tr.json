@@ -3186,7 +3186,10 @@
     "ServiceUnavailable": "Sabit kıymet hizmeti kullanılamıyor (veritabanı bağlantısı yok).",
     "PostDepreciation": "Amortismanı Deftere İşle",
     "DepreciationPosted": "Amortisman genel muhasebe defterine işlendi: {0}",
-    "DepreciationNone": "Bu varlık için işlenecek yeni amortisman yok."
+    "DepreciationNone": "Bu varlık için işlenecek yeni amortisman yok.",
+    "ReverseDepreciation": "Amortismanı Ters Kaydet",
+    "ReverseDepreciationReason": "Ters kayıt nedeni (zorunlu)",
+    "DepreciationReversed": "Amortisman genel muhasebe defterinde ters kaydedildi: {0}"
   },
   "MasterCards": {
     "Active": "Aktif",

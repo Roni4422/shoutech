@@ -1389,7 +1389,7 @@
     "code": "INV-6021",
     "name": "StockDocumentNotReversible",
     "message": "Stok belgesi '{0}' ters çevrilemez.",
-    "hint": "Yalnızca eksiksiz hareket geçmişine sahip, onaylanmış bir stok giriş, stok çıkış veya açılış stok belgesi bir kez ters çevrilebilir."
+    "hint": "Yalnızca eksiksiz hareket geçmişine sahip, onaylanmış bir stok giriş, stok çıkış, açılış stok, stok transferi veya stok sayımı belgesi bir kez ters çevrilebilir."
   },
   "INV-6022": {
     "code": "INV-6022",

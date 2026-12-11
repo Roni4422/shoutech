@@ -3258,7 +3258,10 @@
     "ServiceUnavailable": "Fixed assets service is unavailable (no database connection).",
     "PostDepreciation": "Post Depreciation",
     "DepreciationPosted": "Depreciation posted to the general ledger: {0}",
-    "DepreciationNone": "No new depreciation to post for this asset."
+    "DepreciationNone": "No new depreciation to post for this asset.",
+    "ReverseDepreciation": "Reverse Depreciation",
+    "ReverseDepreciationReason": "Reversal reason (required)",
+    "DepreciationReversed": "Depreciation reversed in the general ledger: {0}"
   },
   "MasterCards": {
     "Active": "Active",
