@@ -70,7 +70,7 @@ public interface IMasterCardRepository
     Task SoftDeletePartyBranchAsync(string companyId, Guid id, string userId, CancellationToken cancellationToken = default);
 
     /// <summary>Posts the party's ONE opening balance (GL journal Dr/Cr
-    /// party control vs retained earnings 32 + the party_ledger row +
+    /// party control vs retained earnings 2104 + the party_ledger row +
     /// the marker on the party) in a single transaction. A second
     /// opening while the marker exists is refused.</summary>
     Task<string> PostPartyOpeningBalanceAsync(string companyId, string kind, string code, decimal signedAmount, DateOnly openingDate, string currencyCode, string userId, CancellationToken cancellationToken = default);

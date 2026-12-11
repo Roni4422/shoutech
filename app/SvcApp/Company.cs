@@ -2959,7 +2959,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
                         ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
-                        ("type", AccRepo.AccountTypeForCode(row.Code)),
+                        ("type", row.AccountType),
                         ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
                 }
                 foreach (var row in seedRows)
@@ -2986,10 +2986,11 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// resolved through the template's id map; names fall back across
         /// languages so the NOT NULL name columns are always satisfied;
         /// posting_mode uses the canonical English tokens ('Postable' /
-        /// 'Summary') the application reads. Duplicate template codes are
-        /// seeded once.
+        /// 'Summary') the application reads, and account_type is the
+        /// template's own type normalized to the canonical vocabulary.
+        /// Duplicate template codes are seeded once.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode)>
+        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3000,7 +3001,23 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     codeById[account.Id] = code;
             }
 
-            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode)>();
+            // The template's own type is authoritative (2101/2104 equity,
+            // 301/302 revenue, 401/402 + 501-523 expense, 1190 contra
+            // asset): normalize it to the canonical vocabulary and carry
+            // it through seeding. Deriving the type from the code's first
+            // digit mistyped all of those. A template row with a missing
+            // or unknown type inherits its parent's template type; the
+            // code-root derivation is the last resort only.
+            var typeByCode = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var account in template.Accounts)
+            {
+                var code = (account.Code ?? string.Empty).Trim();
+                var type = AccRepo.NormalizeAccountType(account.Type);
+                if (code.Length > 0 && type is not null && !typeByCode.ContainsKey(code))
+                    typeByCode[code] = type;
+            }
+
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
@@ -3019,9 +3036,23 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 var nameAr = TemplateAccountName(account, "ar")
                              ?? TemplateAccountName(account, "en") ?? code;
 
+                var accountType = AccRepo.NormalizeAccountType(account.Type)
+                    ?? (parentCode is not null && typeByCode.TryGetValue(parentCode, out var parentType)
+                        ? parentType
+                        : AccRepo.AccountTypeForCode(code));
                 rows.Add((code, parentCode, nameAr, nameEn,
-                    account.Posting ? "Postable" : "Summary"));
+                    account.Posting ? "Postable" : "Summary", accountType));
             }
+
+            // Retained Earnings (2104) is the opening-balance equity
+            // counterpart and must exist in every seeded chart. Templates
+            // that carry the equity group (21) without 2104 — the empty
+            // template — gain it here, because migration 175 (which seeds
+            // it into pre-existing companies) has already run by the time
+            // a new company is seeded.
+            if (seen.Contains("21") && !seen.Contains("2104"))
+                rows.Add(("2104", "21", "الأرباح المحتجزة", "Retained Earnings",
+                    "Postable", "EQUITY"));
 
             return rows;
         }
@@ -3067,7 +3098,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 cmd.Parameters.Add("@Code", NpgsqlDbType.Varchar).Value = row.Code;
                 cmd.Parameters.Add("@NameAr", NpgsqlDbType.Varchar).Value = row.NameAr;
                 cmd.Parameters.Add("@NameEn", NpgsqlDbType.Varchar).Value = row.NameEn;
-                cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = AccRepo.AccountTypeForCode(row.Code);
+                cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = row.AccountType;
                 cmd.Parameters.Add("@Postable", NpgsqlDbType.Boolean).Value =
                     !string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
                 await cmd.ExecuteNonQueryAsync();

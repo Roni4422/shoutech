@@ -1391,6 +1391,14 @@
       ],
       "content": "9BEC8B4A6B7F1C2008A598A2C6FB9F6BC94D2B7DBF87421F508A2E8996AF3B6A",
       "id": "174_purchase_grni_closing.sql"
+    },
+    "175_coa_account_type_repair.sql": {
+      "accepted": [
+        "2D683F6658523101F61B5A671804F79CF6EB98F91BE45CF43687D3F54D4F6605",
+        "9953F9ACB5CA390709042D54F374C4DAA54E435BEF9E3BE9A4D1308B62997F19"
+      ],
+      "content": "2D683F6658523101F61B5A671804F79CF6EB98F91BE45CF43687D3F54D4F6605",
+      "id": "175_coa_account_type_repair.sql"
     }
   },
   "sqlite": {
@@ -2749,6 +2757,14 @@
       ],
       "content": "E8A8102D5DF9D9261FB2B2F45A7F127B791E858B5C7963E9413843FD1F80A735",
       "id": "174_purchase_grni_closing.sql"
+    },
+    "175_coa_account_type_repair.sql": {
+      "accepted": [
+        "0675F5FC2C7B014888BE37B62253C312354E234C1F8AC8D79CC8BC67D5EB5341",
+        "227B41E9FA09994D47E435EE60BB173967B9D6B3FBC031095E1D20B44B7CA9A7"
+      ],
+      "content": "227B41E9FA09994D47E435EE60BB173967B9D6B3FBC031095E1D20B44B7CA9A7",
+      "id": "175_coa_account_type_repair.sql"
     }
   }
 }

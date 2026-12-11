@@ -696,11 +696,11 @@ public sealed class PartyUnificationTests
         Assert.Equal(750m, loaded!.OpeningBalanceAmount);
         Assert.Equal(journalId, loaded.OpeningJournalId);
 
-        // GL: receivable debited 750, retained earnings (32) credited 750.
+        // GL: receivable debited 750, retained earnings (2104) credited 750.
         Assert.Equal(750m, ExecScalar(db,
             "SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '1201';"));
         Assert.Equal(-750m, ExecScalar(db,
-            "SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '32';"));
+            "SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '2104';"));
 
         // A second opening is blocked.
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -731,14 +731,16 @@ public sealed class PartyUnificationTests
     /// does not carry, through the same AccRepo path the seed uses.</summary>
     private static void EnsureW8Accounts()
     {
-        foreach (var (code, name) in new[]
+        foreach (var (code, name, type) in new[]
         {
-            ("305", "Sales Discounts"), ("306", "Other Income"), ("509", "Foreign Exchange Losses")
+            ("305", "Sales Discounts", "REVENUE"), ("306", "Other Income", "REVENUE"),
+            ("509", "Foreign Exchange Losses", "EXPENSE")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(
                 string.Empty, code, null, name, name, "Postable", "Active", "Low", "Unspecified",
-                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m,
+                AccountType: type),
                 renumberDescendants: false);
         }
     }
@@ -959,17 +961,18 @@ public sealed class PartyUnificationTests
         var structure = new AccountingStructureRepository("SQLite", connectionString);
         await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
 
-        foreach (var (code, name) in new[]
+        foreach (var (code, name, type) in new[]
         {
-            ("131", "Cash"), ("1201", "Receivable"), ("1203", "Inventory"),
-            ("1216", "Advances to Suppliers"),
-            ("2201", "Payable"), ("2206", "Customer Advances"),
-            ("301", "Sales"), ("401", "COGS"), ("32", "Retained Earnings")
+            ("131", "Cash", "ASSET"), ("1201", "Receivable", "ASSET"), ("1203", "Inventory", "ASSET"),
+            ("1216", "Advances to Suppliers", "ASSET"),
+            ("2201", "Payable", "LIABILITY"), ("2206", "Customer Advances", "LIABILITY"),
+            ("301", "Sales", "REVENUE"), ("401", "COGS", "EXPENSE"), ("2104", "Retained Earnings", "EQUITY")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(
                 string.Empty, code, null, name, name, "Postable", "Active", "Low", "Unspecified",
-                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m,
+                AccountType: type),
                 renumberDescendants: false);
         }
 

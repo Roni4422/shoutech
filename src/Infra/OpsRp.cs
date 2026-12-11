@@ -1418,28 +1418,55 @@ public sealed class OperationsRepository : IOperationsRepository
         }
     }
 
+    /// <summary>
+    /// Year-end closure through the ONE checked engine
+    /// (AccountingStructureRepository.CloseFiscalYearAsync — the same
+    /// delegation pattern ClosePeriodAsync uses): all 12 monthly periods
+    /// closed/locked, no draft journals in the year, every posted
+    /// journal balanced, and revenue/expense balances cleared by a
+    /// posted closing entry, all enforced inside the engine's
+    /// transaction before is_closed flips. This repository only proves
+    /// the year belongs to the caller's company first (the engine keys
+    /// by fiscal_year_id alone) and clears is_current afterwards, which
+    /// the engine does not touch. There is no closing-entry generator
+    /// yet, so a year with uncleared P&amp;L balances is refused with the
+    /// engine's message instead of being silently locked.
+    /// </summary>
     public async Task CloseFiscalYearAsync(string companyId, long fiscalYearId, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
-        await using var connection = CreateConnection();
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var resolved = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
-        var hasClosedCols = await ColumnExistsAsync(connection, "fiscal_years", "closed_by").ConfigureAwait(false);
-        var extra = hasClosedCols ? $", closed_by = @user, closed_at = {NowExpr}" : string.Empty;
-        await using var cmd = CreateCommand(connection, null, $"""
-            UPDATE fiscal_years SET is_closed = @closed, is_current = @current {extra}
-            WHERE fiscal_year_id = @id AND (company_id = @company OR CAST(company_id AS TEXT) = @resolved)
-              AND is_closed = @open
-            """);
-        Add(cmd, "@closed", Bool(true));
-        Add(cmd, "@current", Bool(false));
-        Add(cmd, "@open", Bool(false));
-        Add(cmd, "@user", userId);
-        Add(cmd, "@id", fiscalYearId);
-        Add(cmd, "@company", companyId.Trim());
-        Add(cmd, "@resolved", resolved);
-        if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Fiscal year was not found or is already closed.");
+        if (fiscalYearId <= 0)
+            throw new ArgumentException("Fiscal year is required.", nameof(fiscalYearId));
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("A user is required.", nameof(userId));
+        await using (var connection = CreateConnection())
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            var resolved = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
+            await using var cmd = CreateCommand(connection, null, """
+                SELECT CAST(company_id AS TEXT), is_closed FROM fiscal_years
+                WHERE fiscal_year_id = @id
+                """);
+            Add(cmd, "@id", fiscalYearId);
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException("Fiscal year was not found or is already closed.");
+            var owner = ReadString(reader, 0) ?? string.Empty;
+            if (!string.Equals(owner, resolved, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(owner, companyId.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Fiscal year does not belong to the current company.");
+            if (ReadBool(reader, 1))
+                throw new InvalidOperationException("Fiscal year was not found or is already closed.");
+        }
+        var engine = new AccountingStructureRepository(_provider, _connectionString);
+        await engine.CloseFiscalYearAsync(fiscalYearId, userId.Trim(), cancellationToken).ConfigureAwait(false);
+        await using var clear = CreateConnection();
+        await clear.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var update = CreateCommand(clear, null,
+            "UPDATE fiscal_years SET is_current = @current WHERE fiscal_year_id = @id");
+        Add(update, "@current", Bool(false));
+        Add(update, "@id", fiscalYearId);
+        await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // ------------------------------------------------------------ Compression
