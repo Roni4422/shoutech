@@ -289,12 +289,16 @@
                     <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,7">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Text="Materials in Selected Group" loc:LocProps.Key="CatWin.GroupMaterialsTitle"
                                        FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
                                        Foreground="{DynamicResource AccentDark}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TxtMaterialsCount" Grid.Column="1" FontSize="{DynamicResource FontSize10_5}"
+                            <TextBlock x:Name="TxtMaterialsCount" Grid.Column="1" Margin="8,0"
+                                       FontSize="{DynamicResource FontSize10_5}"
                                        Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                            <Button x:Name="BtnOffers" Grid.Column="2" Content="Promotions"
+                                    loc:LocProps.Key="CatWin.GroupPromotions"
+                                    Click="BtnOffers_Click" MinWidth="104" Padding="8,3"/>
                         </Grid>
                     </Border>
                     <DataGrid x:Name="DgMaterials" AutoGenerateColumns="False" CanUserAddRows="False"
