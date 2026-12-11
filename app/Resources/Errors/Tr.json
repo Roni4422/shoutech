@@ -1529,6 +1529,7 @@
     "message": "'{0}' deposu her stok hareketi icin hucre ister.",
     "hint": "Hucre secin veya depo kartindan hucre zorunlulugunu kapatin."
   },
+<<<<<<< HEAD
   "ARC-8601": {
     "code": "ARC-8601",
     "name": "LegalHoldBlocksPurge",
@@ -1564,5 +1565,18 @@
     "name": "ArchivePermissionDenied",
     "message": "Bu arşiv veya yasal saklama işlemi için yetkiniz yok.",
     "hint": "Yöneticiden belge arşiv yetkisi isteyin."
+=======
+  "INV-6029": {
+    "code": "INV-6029",
+    "name": "BinReserved",
+    "message": "'{0}' hucresindeki miktar baska bir belge icin rezerve edilmistir ve alinamaz.",
+    "hint": "Serbest hucre miktarindan alin veya once rezervasyonu serbest birakin."
+  },
+  "INV-6030": {
+    "code": "INV-6030",
+    "name": "BinReservationInvalid",
+    "message": "Hucre rezervasyonu gecersiz: {0}",
+    "hint": "Bir sahip, stoklanabilir bir malzeme ve pozitif miktar belirtin."
+>>>>>>> p1-bins
   }
 }

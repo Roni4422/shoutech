@@ -42,10 +42,12 @@ public static class BinRepo
     /// Bin effects of a posting document, inside the posting
     /// transaction (friend-review bin integration): receipts put away
     /// into the suggested bin (material/category/group rule, else
-    /// default), issues pick directed from the fullest bins first,
-    /// splitting across bins when needed. Warehouses without bins are
-    /// untouched unless bin-mandatory, which refuses the posting.
-    /// Service/non-stock lines never touch bins.
+    /// default), carrying the line's batch/expiry capture into FEFO
+    /// lots (migration 171); issues pick directed FEFO across bins
+    /// (earliest expiry first, untracked last), never taking quantity
+    /// held by another document's bin reservation. Warehouses without
+    /// bins are untouched unless bin-mandatory, which refuses the
+    /// posting. Service/non-stock lines never touch bins.
     /// </summary>
     public static void ApplyPostingEffects(
         DbConnection connection, DbTransaction transaction, string provider,
@@ -77,35 +79,39 @@ public static class BinRepo
                     connection, transaction, provider, company, wh, materialId, line.Qty)
                     .GetAwaiter().GetResult();
                 var binId = suggestion?.BinId ?? bins[0].BinId;
-                WarehouseBins.PutAwayAsync(connection, transaction, provider, company,
-                    wh, binId, materialId, line.Qty, doc.DocNo, actor).GetAwaiter().GetResult();
+                // Batch capture quantities are in the line's unit, the
+                // same basis as the bin quantity here; each allocation
+                // lands in its own FEFO lot, any remainder untracked.
+                var allocated = 0m;
+                foreach (var batch in line.BatchAllocations)
+                {
+                    if (batch.Qty <= 0m || allocated >= line.Qty) continue;
+                    var take = Math.Min(batch.Qty, line.Qty - allocated);
+                    WarehouseBins.PutAwayAsync(connection, transaction, provider, company,
+                        wh, binId, materialId, take, doc.DocNo, actor,
+                        batch.BatchNo, batch.ExpiryDate).GetAwaiter().GetResult();
+                    allocated += take;
+                }
+                if (allocated < line.Qty)
+                    WarehouseBins.PutAwayAsync(connection, transaction, provider, company,
+                        wh, binId, materialId, line.Qty - allocated, doc.DocNo, actor)
+                        .GetAwaiter().GetResult();
             }
             else
             {
-                var remaining = line.Qty;
-                var balances = new List<(long BinId, decimal Qty)>();
-                foreach (var bin in bins)
-                {
-                    var qty = WarehouseBins.BinBalanceAsync(
-                        connection, transaction, provider, company, bin.BinId, materialId)
-                        .GetAwaiter().GetResult();
-                    if (qty > 0m) balances.Add((bin.BinId, qty));
-                }
-                balances.Sort((a, b) => b.Qty.CompareTo(a.Qty));
-                foreach (var (binId, qty) in balances)
-                {
-                    if (remaining <= 0m) break;
-                    var take = Math.Min(remaining, qty);
-                    WarehouseBins.PickAsync(connection, transaction, provider, company,
-                        wh, binId, materialId, take, doc.DocNo, actor).GetAwaiter().GetResult();
-                    remaining -= take;
-                }
-                if (remaining > 0m)
+                // FEFO directed pick; quantity held by a sales order's
+                // bin reservation is not taken by this document.
+                var pick = WarehouseBins.DirectedPickAsync(
+                    connection, transaction, provider, company, wh, materialId,
+                    line.Qty, doc.DocNo, actor, requireFull: false)
+                    .GetAwaiter().GetResult();
+                if (pick.ShortfallQty > 0m)
                     WarehouseBins.RequireBinIfMandatoryAsync(
                         connection, transaction, provider, company, wh, null)
                         .GetAwaiter().GetResult();
                 // Non-mandatory warehouse: the shortfall stays un-binned
-                // (legacy stock received before bins existed).
+                // (legacy stock received before bins existed, or stock
+                // held by another document's bin reservation).
             }
         }
     }

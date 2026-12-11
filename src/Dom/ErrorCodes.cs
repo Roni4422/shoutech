@@ -174,6 +174,12 @@ public static class ErrorCodes
     public const string PutawayRuleInvalid = "INV-6026";
     public const string InTransitStateInvalid = "INV-6027";
     public const string BinMandatory = "INV-6028";
+    // Bin FEFO lots / bin-level reservation (migration 171): 6029 =
+    // the requested bin quantity is held by another owner and is not
+    // pickable; 6030 = the bin reservation request itself is invalid
+    // (no owner, non-positive quantity, storage unavailable).
+    public const string BinReserved = "INV-6029";
+    public const string BinReservationInvalid = "INV-6030";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";
