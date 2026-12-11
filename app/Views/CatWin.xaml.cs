@@ -541,13 +541,24 @@ namespace ShouTech.App.Views
                 ShowCard(idx);
             else if (_current is not null)
                 SelectTreeNode(_current.Id);
+            RefreshMaterialsGrid();
             else
                 ClearTreeSelection();
+            RefreshMaterialsGrid();
         }
 
         // ================================================================
         //  Card rendering
         // ================================================================
+        private void RefreshMaterialsGrid()
+        {
+            var materials = _current is null
+                ? new List<MatRepo.CatMatRec>()
+                : MaterialsOf(_current.Code).ToList();
+            DgMaterials.ItemsSource = materials;
+            TxtMaterialsCount.Text = materials.Count.ToString(CultureInfo.InvariantCulture);
+        }
+
         private void ShowCard(int index)
         {
             if (_items.Count == 0)
