@@ -936,9 +936,7 @@
     "RequiredField": "This field is required",
     "SaveSuccess": "Saved successfully",
     "PurchaseRequisitions": "Purchase requisitions",
-    "LandedCosts": "Landed costs",
-    "StatusCartRestored": "Unfinished sale restored."
-  },
+    "LandedCosts": "Landed costs"  },
   "Notifications": {
     "BackupCreated": "Backup created successfully.",
     "ChangesSaved": "Changes saved successfully.",
@@ -1225,7 +1223,8 @@
     "ZPointsRefunded": "Points refunded",
     "ZReportKind": "Report kind",
     "ClearSaleConfirm": "Clear all items from this sale?",
-    "CustomerCodeTip": "Customer code (blank = walk-in)"
+    "CustomerCodeTip": "Customer code (blank = walk-in)",
+    "StatusCartRestored": "Unfinished sale restored."
   },
   "Permissions": {
     "Cancel": "Cancel",
