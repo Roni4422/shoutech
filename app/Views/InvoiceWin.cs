@@ -1964,6 +1964,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         if (_doc.Status != InvDocStatus.Draft || _grid.SelectedItem is not LineVm source) return;
         var copy = LineVm.FromLine(source.ToLine());
+        // A duplicated row inherits the user's manual discount, not the
+        // effective value that may currently include an automatic offer.
+        copy.ManualDiscountPct = source.ManualDiscountPct;
         var index = _lines.IndexOf(source);
         _lines.Insert(index + 1, copy);
         RefreshSalesPricing(copy);
