@@ -133,14 +133,14 @@ public sealed class SalesReturnWin : BaseWin
         // can follow the mode (invoice no. vs delivery no.).
         _sourceLabel.VerticalAlignment = VerticalAlignment.Center;
         _sourceLabel.TextWrapping = TextWrapping.Wrap;
-        _sourceLabel.Margin = new Thickness(0, 0, 2, 2);
+        _sourceLabel.Margin = new Thickness(0, 0, 0, 1);
         _sourceLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         Grid.SetRow(_sourceLabel, 0);
         Grid.SetColumn(_sourceLabel, 2);
         form.Children.Add(_sourceLabel);
         Grid.SetRow(_invoiceNo, 0);
         Grid.SetColumn(_invoiceNo, 3);
-        _invoiceNo.Margin = new Thickness(0, 0, 2, 2);
+        _invoiceNo.Margin = new Thickness(0, 0, 0, 1);
         form.Children.Add(_invoiceNo);
         // Row 1: reason picker (master) + refund method (G18).
         F2Ui.AddField(_labels, form, 1, 0, "SalesReturn.Reason", _reasonPicker);
