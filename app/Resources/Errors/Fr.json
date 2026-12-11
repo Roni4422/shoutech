@@ -1593,5 +1593,53 @@
     "name": "BinReservationInvalid",
     "message": "Reservation d'emplacement invalide : {0}",
     "hint": "Nommez un proprietaire, un article stockable et une quantite positive."
+  },
+  "APR-8701": {
+    "code": "APR-8701",
+    "name": "ApprovalRequired",
+    "message": "Le document '{0}' nécessite une approbation avant comptabilisation.",
+    "hint": "Soumettez le document à approbation et attendez les approbateurs requis."
+  },
+  "APR-8702": {
+    "code": "APR-8702",
+    "name": "ApprovalAlreadyPending",
+    "message": "Le document '{0}' a déjà une demande d'approbation en attente.",
+    "hint": "Attendez la décision sur la demande en cours, ou modifiez le document pour l'invalider."
+  },
+  "APR-8703": {
+    "code": "APR-8703",
+    "name": "ApprovalSelfDecision",
+    "message": "Le document '{0}' ne peut pas être décidé par son créateur ou son demandeur.",
+    "hint": "Demandez à un autre approbateur de décider cette demande."
+  },
+  "APR-8704": {
+    "code": "APR-8704",
+    "name": "ApprovalStepNotYours",
+    "message": "Cette étape d'approbation ne vous est pas assignée, ou l'autorisation vous manque.",
+    "hint": "Vérifiez l'assignation de l'étape, le rôle, l'autorisation ou la délégation."
+  },
+  "APR-8705": {
+    "code": "APR-8705",
+    "name": "ApprovalExpired",
+    "message": "La demande d'approbation de '{0}' a expiré avant une décision.",
+    "hint": "Soumettez à nouveau le document à approbation."
+  },
+  "APR-8706": {
+    "code": "APR-8706",
+    "name": "ApprovalLimitExceeded",
+    "message": "Le montant dépasse la limite d'autorité de cet approbateur.",
+    "hint": "Escaladez vers un approbateur dont la limite couvre le montant."
+  },
+  "APR-8707": {
+    "code": "APR-8707",
+    "name": "ApprovalPolicyInvalid",
+    "message": "La politique d'approbation ou la demande est invalide : {0}",
+    "hint": "Corrigez les étapes, les tranches de montants ou la fenêtre de délégation."
+  },
+  "APR-8708": {
+    "code": "APR-8708",
+    "name": "ApprovalRequestStateInvalid",
+    "message": "L'état de la demande d'approbation ne permet pas cette opération.",
+    "hint": "Actualisez la boîte d'approbation et vérifiez l'état de la demande."
   }
 }

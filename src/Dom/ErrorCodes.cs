@@ -477,4 +477,24 @@ public static class ErrorCodes
     public const string LegalHoldReasonRequired = "ARC-8605";
     // The user lacks the archive / legal-hold permission.
     public const string ArchivePermissionDenied = "ARC-8606";
+
+    // ---- APR 8701-8799 (unified approval engine, migration 176) -------
+    // Posting gate: an enabled policy tier applies and no approved
+    // request covers this document at its current amount.
+    public const string ApprovalRequired = "APR-8701";
+    // A pending request already exists for the document.
+    public const string ApprovalAlreadyPending = "APR-8702";
+    // Segregation of duties: creator/submitter may not decide.
+    public const string ApprovalSelfDecision = "APR-8703";
+    // The deciding user does not satisfy the current step (named
+    // approver / role / permission, delegation included).
+    public const string ApprovalStepNotYours = "APR-8704";
+    // The request expired before a decision was taken.
+    public const string ApprovalExpired = "APR-8705";
+    // The amount exceeds the current approver's authority limit.
+    public const string ApprovalLimitExceeded = "APR-8706";
+    // Policy definition is invalid (steps, tiers, delegation window).
+    public const string ApprovalPolicyInvalid = "APR-8707";
+    // Request state does not allow the operation.
+    public const string ApprovalRequestStateInvalid = "APR-8708";
 }

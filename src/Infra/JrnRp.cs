@@ -553,13 +553,16 @@ public sealed partial class JournalRepository : IJournalRepository
         try
         {
             int status;
+            string? storedDocNo = null;
             await using (var header = CreateCommand(connection, transaction,
-                "SELECT company_id, status FROM journal_entries WHERE journal_entry_id = @id"))
+                "SELECT company_id, status, document_number FROM journal_entries WHERE journal_entry_id = @id"))
             {
                 Add(header, "@id", FormatGuid(journalEntryId));
                 await using var reader = await header.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     throw new InvalidOperationException("Journal entry was not found.");
+                storedDocNo = reader.IsDBNull(2) ? null
+                    : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture);
                 var storedCompany = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
                 if (!Guid.TryParse(storedCompany, out var storedCompanyId) || storedCompanyId != companyId)
                     throw new InvalidOperationException("The journal entry does not belong to the requested company.");
@@ -667,6 +670,17 @@ public sealed partial class JournalRepository : IJournalRepository
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
+            // Edit-after-approval (migration 176): editing the draft
+            // voids any pending/approved approval for it, in this
+            // transaction. Series from the stored source number.
+            {
+                var dashAt = storedDocNo?.IndexOf('-') ?? -1;
+                var series = dashAt > 0 ? storedDocNo![..dashAt] : "JV";
+                await ApprSvc.InvalidateAsync(connection, transaction, _provider,
+                    companyId.ToString("D"), ApprKinds.FromJournalSeries(series),
+                    journalEntryId.ToString("D"), storedDocNo, userId,
+                    cancellationToken).ConfigureAwait(false);
+            }
             await AddAuditAsync(connection, transaction, journalEntryId, 4, userId, "Draft updated", cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -693,6 +707,7 @@ public sealed partial class JournalRepository : IJournalRepository
         try
         {
             DateOnly entryDate;
+            decimal apprDebit = 0m;
             string entryCurrency = "SAR";
             decimal entryRate = 1m;
             string storedPeriodId;
@@ -735,6 +750,7 @@ public sealed partial class JournalRepository : IJournalRepository
                 var credit = Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture);
                 if (count < 2 || debit <= 0 || debit != credit)
                     throw new InvalidOperationException("Only a balanced journal entry with at least two lines can be posted.");
+                apprDebit = debit;
             }
 
             // Step 7 (J-5): balance must ALSO hold in base currency.
@@ -827,6 +843,28 @@ public sealed partial class JournalRepository : IJournalRepository
             sourceSeries = dash > 0 ? sourceDocumentNumber[..dash] : null;
             if (sourceSeries is not ("JV" or "RCV" or "PAY"))
                 throw new InvalidOperationException("A manual journal or cash voucher must have a valid JV, RCV, or PAY source number before posting.");
+            // Unified approval gate (migration 176): JRN for manual
+            // journals, PAY for payment vouchers, RCV for receipt
+            // vouchers. No enabled policy tier = posting unchanged.
+            // Amount judged in base currency (stored base debit when
+            // present, else debit x header rate).
+            {
+                var baseDebit = apprDebit * (entryRate > 0m ? entryRate : 1m);
+                if (PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "base_debit"))
+                {
+                    await using var baseCmd = CreateCommand(connection, transaction,
+                        "SELECT COALESCE(SUM(base_debit), 0) FROM journal_entry_lines WHERE journal_entry_id = @id");
+                    Add(baseCmd, "@id", FormatGuid(journalEntryId));
+                    var storedBase = Convert.ToDecimal(
+                        await baseCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                        CultureInfo.InvariantCulture);
+                    if (storedBase > 0m) baseDebit = storedBase;
+                }
+                await ApprSvc.GateAsync(connection, transaction, _provider,
+                    companyId.ToString("D"), ApprKinds.FromJournalSeries(sourceSeries),
+                    journalEntryId.ToString("D"), sourceDocumentNumber,
+                    baseDebit, userId, cancellationToken).ConfigureAwait(false);
+            }
             var centralNumber = SequenceAllocator.AllocateJournalNumber(
                 connection, transaction, _provider == "PostgreSQL", companyId, storedPeriodId);
             await using (var update = CreateCommand(connection, transaction, """
