@@ -1360,7 +1360,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             var button = new Button
             {
-                Tag = delta,
+                Tag = key,
+                CommandParameter = delta,
                 ToolTip = T(key),
                 Focusable = true
             };
@@ -1448,7 +1449,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         foreach (var button in _navButtons)
         {
-            var delta = button.Tag is int value ? value : 0;
+            var delta = button.CommandParameter is int value ? value : 0;
             button.IsEnabled = IsNavigationButtonEnabled(
                 delta, hasPrevious, hasNext, _doc.DocId <= 0);
         }
@@ -4300,19 +4301,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         foreach (var button in _navButtons)
         {
-            var key = button.Tag is int delta ? delta switch
-            {
-                int.MinValue => "Common.First",
-                -10 => "RecordNavigation.PreviousTen",
-                -1 => "RecordNavigation.PreviousOne",
-                1 => "RecordNavigation.NextOne",
-                10 => "RecordNavigation.NextTen",
-                int.MaxValue => "Common.Last",
-                _ => "RecordNavigation.Title"
-            } : "RecordNavigation.Title";
+            var key = button.Tag as string ?? "RecordNavigation.Title";
+            var navDelta = button.CommandParameter is int value ? value : 0;
             button.ToolTip = T(key);
             System.Windows.Automation.AutomationProperties.SetName(button, T(key));
-            if (button.Content is System.Windows.Shapes.Path path && button.Tag is int navDelta)
+            if (button.Content is System.Windows.Shapes.Path path)
             {
                 var pointRight = (navDelta < 0) == (FlowDirection == FlowDirection.RightToLeft);
                 path.RenderTransformOrigin = new Point(0.5, 0.5);
