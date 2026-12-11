@@ -1401,9 +1401,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// </summary>
     private void ApplyDocNoDirection()
     {
-        var rtl = ShellContext.IsRtl;
+        var rtl = FlowDirection == FlowDirection.RightToLeft;
         if (_docNoHost is not null)
+        {
+            _docNoHost.FlowDirection = FlowDirection;
             _docNoHost.HorizontalAlignment = rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        }
     }
 
     protected override void OnLanguageChanged() => ApplyDocNoDirection();
