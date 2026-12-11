@@ -59,11 +59,18 @@ public static class MatGroupRepo
         var company = RequireCompany();
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT group_id, material_id
-            FROM material_group_items
-            WHERE company_id = @company
-            ORDER BY group_id, material_id;
+        var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+            ? "m.is_deleted = FALSE"
+            : "COALESCE(m.is_deleted, 0) = 0";
+        command.CommandText = $"""
+            SELECT gi.group_id, gi.material_id
+            FROM material_group_items gi
+            INNER JOIN materials m
+                ON m.company_id = gi.company_id
+               AND m.material_id = gi.material_id
+            WHERE gi.company_id = @company
+              AND {activeMaterialPredicate}
+            ORDER BY gi.group_id, gi.material_id;
             """;
         Add(command, "@company", company);
 
@@ -85,12 +92,19 @@ public static class MatGroupRepo
         var company = RequireCompany();
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT material_id
-            FROM material_group_items
-            WHERE company_id = @company
-              AND group_id = @groupId
-            ORDER BY material_id;
+        var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+            ? "m.is_deleted = FALSE"
+            : "COALESCE(m.is_deleted, 0) = 0";
+        command.CommandText = $"""
+            SELECT gi.material_id
+            FROM material_group_items gi
+            INNER JOIN materials m
+                ON m.company_id = gi.company_id
+               AND m.material_id = gi.material_id
+            WHERE gi.company_id = @company
+              AND gi.group_id = @groupId
+              AND {activeMaterialPredicate}
+            ORDER BY gi.material_id;
             """;
         Add(command, "@company", company);
         Add(command, "@groupId", groupId);
@@ -138,10 +152,20 @@ public static class MatGroupRepo
             using (var delete = connection.CreateCommand())
             {
                 delete.Transaction = transaction;
-                delete.CommandText = """
+                // Preserve links to soft-deleted materials so restoring a
+                // material restores its group membership as well.
+                var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+                    ? "is_deleted = FALSE"
+                    : "COALESCE(is_deleted, 0) = 0";
+                delete.CommandText = $"""
                     DELETE FROM material_group_items
                     WHERE company_id = @company
-                      AND group_id = @groupId;
+                      AND group_id = @groupId
+                      AND material_id IN (
+                          SELECT material_id FROM materials
+                          WHERE company_id = @company
+                            AND {activeMaterialPredicate}
+                      );
                     """;
                 Add(delete, "@company", company);
                 Add(delete, "@groupId", groupId);
