@@ -2409,7 +2409,8 @@
     "ApplyPriceScope": "Bu fiyat tüm fatura satırlarına uygulansın mı? Yalnızca seçili satıra uygulamak için Hayır'ı seçin.",
     "PriceApplied": "Fiyat {0} satıra uygulandı; {1} satır için eşleşen fiyat bulunamadı.",
     "PriceSale": "Satış fiyatı",
-    "CreditRequiresParty": "Kredili satış faturasını kaydetmeden önce bir müşteri seçin."
+    "CreditRequiresParty": "Kredili satış faturasını kaydetmeden önce bir müşteri seçin.",
+    "EInvoiceSubmitted": "gönderim sürüyor / sonuç bilinmiyor"
   },
   "CompanyWizard": {
     "Title": {
@@ -3237,7 +3238,17 @@
     "DepreciationNone": "Bu varlık için işlenecek yeni amortisman yok.",
     "ReverseDepreciation": "Amortismanı Ters Kaydet",
     "ReverseDepreciationReason": "Ters kayıt nedeni (zorunlu)",
-    "DepreciationReversed": "Amortisman genel muhasebe defterinde ters kaydedildi: {0}"
+    "DepreciationReversed": "Amortisman genel muhasebe defterinde ters kaydedildi: {0}",
+    "PostAcquisition": "Edinimi İşle",
+    "AcquisitionPosted": "Edinim genel muhasebe defterine işlendi: {0}",
+    "Dispose": "Elden Çıkar",
+    "DisposalPosted": "Elden çıkarma genel muhasebe defterine işlendi: {0}",
+    "ReversePosting": "Kaydı Ters Çevir",
+    "PostingReversed": "Kayıt genel muhasebe defterinde ters çevrildi: {0}",
+    "AcquisitionAccount": "Edinim hesabı",
+    "DisposalProceeds": "Elden çıkarma bedeli",
+    "DisposalAccount": "Bedel hesabı",
+    "DisposeConfirm": "Bu varlık elden çıkarılsın mı? Bugüne kadar amortisman ve elden çıkarma kaydı işlenecek."
   },
   "MasterCards": {
     "Active": "Aktif",

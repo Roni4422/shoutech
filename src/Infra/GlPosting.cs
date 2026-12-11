@@ -81,6 +81,14 @@ public static class GlAccounts
     // templates for new ones.
     public const string WithholdingPayable = "2215";
     public const string DepreciationExpense = "505";
+    // Gain on Disposal of Assets: carried by most COA templates
+    // (simple/profit-centers charts lack it). Asset disposal resolves
+    // it with TryResolveAccount and falls back to Other Income (306)
+    // for a gain and Miscellaneous Expenses (518) for a loss; a loss
+    // debits this same account when it exists (net gain/loss on
+    // disposal presentation — no template carries a loss account).
+    public const string GainOnDisposal = "307";
+    public const string MiscellaneousExpenses = "518";
     // Manufacturing (Build 058): carried by the industrial / job-orders /
     // continuous-inventory templates. The staged manufacturing posting
     // resolves each with TryResolveAccount and falls back to Inventory

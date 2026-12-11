@@ -1423,6 +1423,14 @@
       ],
       "content": "8A998F42BC1B6723981871AFED1DEC8B7523013243CE6C8671B6EAF5C1A5466D",
       "id": "178_bank_cheque_integrity.sql"
+    },
+    "179_fixed_assets_gl_einvoice_guard.sql": {
+      "accepted": [
+        "7AE01FAF9F7F3546CD41E2D80B1C7CB19C5B8E98C60349D2DCBD9E1DFCBC0AD2",
+        "8FFCBD10585A9F8BD3F6AAB9165064178B4221F8754B361DC183C64960AA270E"
+      ],
+      "content": "7AE01FAF9F7F3546CD41E2D80B1C7CB19C5B8E98C60349D2DCBD9E1DFCBC0AD2",
+      "id": "179_fixed_assets_gl_einvoice_guard.sql"
     }
   },
   "sqlite": {
@@ -2813,6 +2821,14 @@
       ],
       "content": "ECA9FC0963AB7245A75EBBA0A6F62BB6D64510E32E6A08B13B93AA71F1A945B9",
       "id": "178_bank_cheque_integrity.sql"
+    },
+    "179_fixed_assets_gl_einvoice_guard.sql": {
+      "accepted": [
+        "6338B152FE32D911C1D9F887A74B1995449989A51CCA73FBB64B0B782B4696C9",
+        "D5041691E93BB2DA07F796DDD9CDAB188C73A3B9CCEE2EA36E0DFABC8E831AD3"
+      ],
+      "content": "D5041691E93BB2DA07F796DDD9CDAB188C73A3B9CCEE2EA36E0DFABC8E831AD3",
+      "id": "179_fixed_assets_gl_einvoice_guard.sql"
     }
   }
 }
