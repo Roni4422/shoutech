@@ -175,7 +175,8 @@ public static class InvRepo
             .Where(line => line.MaterialId is > 0)
             .Select(line => (MaterialId: line.MaterialId!.Value, Qty: line.Qty))
             .ToArray();
-        var channel = doc.Kind == InvDocKind.PosSale ? "POS" : "INVOICE";
+        var channel = doc.Kind == InvDocKind.PosSale || !string.IsNullOrWhiteSpace(doc.PosIdempotencyKey)
+            ? "POS" : "INVOICE";
         var expanded = SalesPriceResolver.Default.ExpandBonusLines(
             connection, tx, provider, Company, doc.PartyCode, drafts,
             doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
