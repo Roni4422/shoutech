@@ -27,6 +27,16 @@ public sealed class GroupPromotionMathTests
         Assert.Equal(2m, GroupPromotionMath.GiftQuantity(100m, 0m, 2m));
     }
 
+    [Theory]
+    [InlineData("Bonus item (Bonus)", true)]
+    [InlineData("Gift item (Promotion: Summer Offer)", true)]
+    [InlineData("Regular material", false)]
+    [InlineData("", false)]
+    public void IsGeneratedGiftDescription_RecognizesPersistedGiftMarkers(string description, bool expected)
+    {
+        Assert.Equal(expected, GroupPromotionMath.IsGeneratedGiftDescription(description));
+    }
+
     [Fact]
     public void GiftQuantity_RejectsNegativeRuleValues()
     {
