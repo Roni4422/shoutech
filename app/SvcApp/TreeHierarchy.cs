@@ -27,6 +27,14 @@ public static class TreeHierarchy
         if (a.Length == 0 || b.Length == 0)
             return a.Length.CompareTo(b.Length);
 
+        // Standalone numeric codes are the top-level sequence. Keep them
+        // ahead of hierarchical codes such as 01-2, then apply natural
+        // numeric ordering within each family.
+        var leftNumeric = a.All(char.IsDigit);
+        var rightNumeric = b.All(char.IsDigit);
+        if (leftNumeric != rightNumeric)
+            return leftNumeric ? -1 : 1;
+
         var i = 0;
         var j = 0;
         while (i < a.Length && j < b.Length)
