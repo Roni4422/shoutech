@@ -357,15 +357,79 @@ public sealed class SalesPriceResolver
             }
         }
 
-        // ---- BXGY -------------------------------------------------------
+        // ---- Material-card BXGY ----------------------------------------
         var freeQty = bonusBuyQty > 0m && bonusQty > 0m && qty >= bonusBuyQty
             ? Math.Floor(qty / bonusBuyQty) * bonusQty
             : 0m;
 
+        // ---- Group promotions ------------------------------------------
+        // One active group rule wins by explicit priority, then newest
+        // validity start. The same material can belong to multiple groups;
+        // only one group promotion is selected, and promotions never stack
+        // on top of customer/material discounts.
+        string? promotionId = null;
+        string? promotionTitle = null;
+        if (matId > 0
+            && PartyLedger.TableExists(connection, transaction, provider, "group_promotion_rules")
+            && PartyLedger.TableExists(connection, transaction, provider, "material_group_items"))
+        {
+            var activeGroupRule = isPg ? "r.is_active = TRUE" : "r.is_active = 1";
+            var notDeletedGroupRule = isPg ? "r.is_deleted = FALSE" : "r.is_deleted = 0";
+            using var groupRule = Create($"""
+                SELECT r.id, r.title, r.offer_type, r.discount_pct,
+                       r.gift_material_code, r.gift_qty
+                FROM group_promotion_rules r
+                INNER JOIN material_group_items gi
+                    ON gi.company_id = r.company_id
+                   AND gi.group_id = r.group_id
+                   AND gi.material_id = @materialId
+                WHERE r.company_id IN ({inList})
+                  AND {activeGroupRule}
+                  AND {notDeletedGroupRule}
+                  AND (r.customer_code IS NULL OR TRIM(r.customer_code) = '' OR r.customer_code = @party)
+                  AND (r.valid_from IS NULL OR r.valid_from <= @date)
+                  AND (r.valid_to IS NULL OR r.valid_to >= @date)
+                  AND @qty >= r.min_qty
+                ORDER BY r.priority ASC, COALESCE(r.valid_from, '') DESC, r.id
+                LIMIT 1
+                """);
+            AddKeys(groupRule);
+            Add(groupRule, "@materialId", matId);
+            Add(groupRule, "@party", partyCode?.Trim() ?? string.Empty);
+            Add(groupRule, "@date", date);
+            Add(groupRule, "@qty", qty);
+            using var groupReader = groupRule.ExecuteReader();
+            if (groupReader.Read())
+            {
+                var ruleId = Convert.ToString(groupReader.GetValue(0), CultureInfo.InvariantCulture);
+                var ruleTitle = Convert.ToString(groupReader.GetValue(1), CultureInfo.InvariantCulture);
+                var offerType = Convert.ToString(groupReader.GetValue(2), CultureInfo.InvariantCulture);
+                var groupDiscount = groupReader.IsDBNull(3) ? 0m : Convert.ToDecimal(groupReader.GetValue(3), CultureInfo.InvariantCulture);
+                var giftCode = groupReader.IsDBNull(4) ? null : Convert.ToString(groupReader.GetValue(4), CultureInfo.InvariantCulture);
+                var groupGiftQty = groupReader.IsDBNull(5) ? 0m : Convert.ToDecimal(groupReader.GetValue(5), CultureInfo.InvariantCulture);
+
+                if (string.Equals(offerType, "GIFT", StringComparison.OrdinalIgnoreCase)
+                    && groupGiftQty > 0m && !string.IsNullOrWhiteSpace(giftCode))
+                {
+                    freeQty = groupGiftQty;
+                    bonusItemCode = giftCode.Trim();
+                    promotionId = ruleId;
+                    promotionTitle = ruleTitle;
+                }
+                else if (string.Equals(offerType, "DISCOUNT", StringComparison.OrdinalIgnoreCase)
+                    && groupDiscount > discount)
+                {
+                    discount = groupDiscount;
+                    promotionId = ruleId;
+                    promotionTitle = ruleTitle;
+                }
+            }
+        }
+
         return new PriceResolution(
             price ?? 0m, source, discount, freeQty,
             string.IsNullOrWhiteSpace(bonusItemCode) ? null : bonusItemCode.Trim(),
-            tier);
+            tier, promotionId, promotionTitle);
     }
 
     /// <summary>
