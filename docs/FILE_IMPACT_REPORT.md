@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `47d424df6945db477e5b0749e63a09e83418cd3c`
+Generated from commit: `c60e2cf1db9bc1f69d33694e570973170baa1649`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -14,11 +14,11 @@ This report ranks files by the number of distinct tracked source files that refe
 | `src/Dom/AppError.cs` | 157 |
 | `app/Views/BaseWin.cs` | 133 |
 | `app/SvcApp/Permissions.cs` | 132 |
-| `app/Views/AppState.cs` | 117 |
+| `app/Views/AppState.cs` | 118 |
 | `app/Views/F2WinUi.cs` | 105 |
 | `app/SvcApp/VisuId.cs` | 84 |
 | `app/AppConfig.cs` | 77 |
-| `app/SvcApp/Data.cs` | 67 |
+| `app/SvcApp/Data.cs` | 68 |
 | `app/SvcApp/Auth.cs` | 66 |
 | `app/SvcApp/Localization.cs` | 62 |
 | `app/SvcApp/DlgSvc.cs` | 60 |
@@ -35,9 +35,9 @@ This report ranks files by the number of distinct tracked source files that refe
 | `src/Infra/AccStR.cs` | 32 |
 | `app/SvcApp/Inventory.cs` | 30 |
 | `src/Dom/Entty/MasterCards.cs` | 30 |
+| `src/Infra/PartyLedger.cs` | 30 |
 | `app/SvcApp/InvRepo.cs` | 29 |
 | `tools/SqlMig/Program.cs` | 29 |
-| `tools/StDbConv/Program.cs` | 29 |
 
 ## Project and service wiring
 
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 503 C# files, 30 XAML files and 25 native C/C++ files; 4084 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 504 C# files, 30 XAML files and 25 native C/C++ files; 4090 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.
