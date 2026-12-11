@@ -96,7 +96,9 @@ namespace Kern.Tests
                 var digits = await service.SearchAsync(
                     new DocSearchService.Request(CompanyA, AllKinds(), Query: "SAL-١"));
                 Assert.Contains(digits.Rows, r => r.DocNo == "SAL-1");
-                Assert.All(digits.Rows, r => Assert.DoesNotContain("١", r.DocNo));
+                Assert.All(digits.Rows, r => Assert.False(
+                    r.DocNo.Any(ch => (ch >= '\u0660' && ch <= '\u0669') || (ch >= '\u06F0' && ch <= '\u06F9')),
+                    $"Document number contains a non-Western digit: {r.DocNo}"));
             }
             finally { cleanup(); }
         }
