@@ -928,6 +928,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 {
                     _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
                     _customerName.Text = Local("CustomerOutsideTerminalGroup", "This customer is outside the terminal's customer group.");
+                    RepriceCart();
                     return;
                 }
             }
@@ -937,6 +938,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.ResolveCustomerGroupScope");
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("CustomerOutsideTerminalGroup", "This customer is outside the terminal's customer group.");
+            RepriceCart();
             return;
         }
         _partyId = found.Value.Id; _partyCode = code; _partyName = found.Value.Name;
