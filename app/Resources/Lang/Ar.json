@@ -248,9 +248,7 @@
     "MaterialMoveCompleted": "تم نقل حركات المادة بنجاح. عدد السجلات: {0}",
     "MaterialDiscounts": "حسومات المواد",
     "PurchaseRequisitions": "طلبات الشراء",
-    "LandedCosts": "التكاليف الإضافية",
-    "StatusCartRestored": "تمت استعادة البيع غير المكتمل."
-  },
+    "LandedCosts": "التكاليف الإضافية"  },
   "Accounts": {
     "Title": "الحسابات",
     "ChartOfAccounts": "دليل الحسابات",
@@ -589,7 +587,8 @@
     "ZPointsRefunded": "النقاط المرجعة",
     "ZReportKind": "نوع التقرير",
     "ClearSaleConfirm": "مسح كل مواد هذا البيع؟",
-    "CustomerCodeTip": "رمز الزبون (فارغ = زبون نقدي)"
+    "CustomerCodeTip": "رمز الزبون (فارغ = زبون نقدي)",
+    "StatusCartRestored": "تمت استعادة البيع غير المكتمل."
   },
   "Orders": {
     "RecurringSchedules": "الجداول المتكررة",
