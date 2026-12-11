@@ -2066,7 +2066,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // transaction fails, retrying Save must update this record, not duplicate it.
             _isNew = false;
             _currentId = saved.Id;
-            MatGroupRepo.SetMaterialGroup(saved.Id, record.GroupCode);
+            MatGroupRepo.SetMaterialGroup(saved.Id, _loaded?.GroupCode, record.GroupCode);
             MatRepo.EnsureUnitNames(new[] { record.Unit1, record.Unit2, record.Unit3, record.Unit4, record.Unit5 });
 
             _isNew = false;
