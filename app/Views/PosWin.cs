@@ -242,7 +242,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
         if (e.Key == Key.F2) { _scan.Focus(); _scan.SelectAll(); e.Handled = true; }
         else if (e.Key == Key.Delete && _grid.SelectedItem is PosLine selected)
-        { _cart.Remove(selected); UpdateTotals(); e.Handled = true; }
+        { _cart.Remove(selected); RefreshCartPricing(); UpdateTotals(); e.Handled = true; }
         else if (e.Key == Key.Escape && _cart.Count > 0)
         {
             if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
@@ -322,7 +322,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             if (!AppHost.Permissions.Has(PermCat.Pos.ItemDelete))
             { SetStatus(Local("StatusItemDeleteDenied", "Removing a cart line needs the POS item-delete permission."), true); return; }
-            if (_grid.SelectedItem is PosLine line) { _cart.Remove(line); UpdateTotals(); }
+            if (_grid.SelectedItem is PosLine line) { _cart.Remove(line); RefreshCartPricing(); UpdateTotals(); }
             _scan.Focus();
         };
         // The Phenix information-window button: opens the global
@@ -370,7 +370,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 if (e.Column.DisplayIndex == 5)
                     edited.ManualDiscountPct = edited.DiscountPct;
                 if (e.Column.DisplayIndex is 3 or 5)
-                    ApplyResolvedPricing(edited);
+                    RefreshCartPricing();
             }
             ClampDiscountValues();
             UpdateTotals();
@@ -738,8 +738,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         // A GROUP policy can qualify previously entered cart lines when a new
         // member is scanned; refresh every line before recalculating the total.
-        foreach (var cartLine in _cart.ToArray())
-            ApplyResolvedPricing(cartLine);
+        RefreshCartPricing();
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale."); _scan.Focus();
         _ = RefreshLineStockAsync(existing, material.Value.Id, code);
     }
@@ -1071,6 +1070,15 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.Items.Refresh();
     }
 
+    private void RefreshCartPricing()
+    {
+        // Mixed-group thresholds are document-wide. Re-resolve every line
+        // after quantity edits or removals so no stale automatic discount
+        // remains on a line whose group no longer qualifies.
+        foreach (var cartLine in _cart.ToArray())
+            ApplyResolvedPricing(cartLine);
+    }
+
     private void ApplyResolvedPricing(PosLine line)
     {
         if (line.MaterialId is not long materialId || materialId <= 0
@@ -1265,8 +1273,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         // Re-evaluate the whole cart: a newly added group member can make
         // earlier lines eligible for the same mixed-group discount.
-        foreach (var cartLine in _cart.ToArray())
-            ApplyResolvedPricing(cartLine);
+        RefreshCartPricing();
         UpdateTotals();
         SetStatus($"Added {product.Name} to the sale.");
         _scan.Focus();
@@ -1604,6 +1611,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var next = line.Qty + delta;
         if (next <= 0) { _cart.Remove(line); }
         else line.Qty = next;
+        RefreshCartPricing();
         UpdateTotals();
     }
 
