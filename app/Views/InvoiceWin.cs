@@ -1946,6 +1946,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         if (_doc.Status != InvDocStatus.Draft || _grid.SelectedItem is not LineVm line) return;
         _lines.Remove(line);
+        RefreshSalesPricing();
         RefreshTotals();
     }
 
@@ -1955,6 +1956,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var copy = LineVm.FromLine(source.ToLine());
         var index = _lines.IndexOf(source);
         _lines.Insert(index + 1, copy);
+        RefreshSalesPricing(copy);
         _grid.SelectedItem = copy;
         _grid.CurrentCell = new DataGridCellInfo(copy, _descColumn);
         RefreshTotals();
