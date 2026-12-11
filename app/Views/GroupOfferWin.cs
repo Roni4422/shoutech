@@ -47,7 +47,7 @@ public sealed class GroupOfferWin : BaseWin
 
     public GroupOfferWin(long groupId, string groupName)
     {
-        if (groupId <= 0) throw new ArgumentOutOfRangeException(nameof(groupId));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(groupId);
         _groupId = groupId;
         _groupName = groupName ?? string.Empty;
         Title = T("GroupPromotions.Title");
@@ -238,7 +238,7 @@ public sealed class GroupOfferWin : BaseWin
                 giftText = _giftMaterial.Text.Trim();
             var giftCode = _materials.FirstOrDefault(m =>
                 string.Equals(m.Code, giftText, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(m.Name, giftText, StringComparison.CurrentCultureIgnoreCase))?.Code;
+                string.Equals(m.Name, giftText, StringComparison.OrdinalIgnoreCase))?.Code;
             var row = new GroupPromotionRepo.PromotionRec(
                 _editingId ?? Guid.NewGuid().ToString("N"), _groupId, _title.Text.Trim(),
                 type, type == "DISCOUNT" ? discount : 0m, minQty,
