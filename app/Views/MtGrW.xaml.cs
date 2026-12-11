@@ -18,7 +18,7 @@ namespace ShouTech.App.Views;
 public partial class MatGroupWin : BaseWin
 {
     protected override string? ScheduleTintName => "Honey";
-    protected override string[] EssentialActionKeys => new[] { "MatGroupWin.New", "MatGroupWin.Save", "MatGroupWin.Refresh", "MatGroupWin.Close" };
+    protected override string[] EssentialActionKeys => new[] { "MatGroupWin.New", "MatGroupWin.Save", "MatGroupWin.Refresh", "MatGroupWin.Promotions", "MatGroupWin.Close" };
     private readonly ObservableCollection<GroupMaterialRow> _rows = new();
     private readonly ObservableCollection<GroupOption> _groups = new();
     private bool _isNewGroup;
@@ -49,6 +49,9 @@ public partial class MatGroupWin : BaseWin
         BtnClearVisible.Content = L("ClearVisible", "Clear visible");
         BtnNew.Content = L("New", "New");
         BtnManageGroups.Content = L("ManageGroups", "Manage group cards");
+        BtnPromotions.Content = L("Promotions", "Promotions & conditions");
+        BtnPromotions.ToolTip = L("PromotionsHint", "Define the rules applied when this group is used in sales invoices or POS.");
+        UpdatePromotionButtonState();
         BtnRefresh.Content = L("Refresh", "Refresh");
         BtnSave.Content = L("Save", "Save");
         BtnClose.Content = L("Close", "Close");
@@ -176,6 +179,7 @@ public partial class MatGroupWin : BaseWin
 
         if (GridGroups.SelectedItem is GroupOption option)
             LoadGroupMaterials(option.Id);
+        UpdatePromotionButtonState();
     }
 
     private static string ResolveGroupName(MatRepo.MatGroupRec group)
@@ -271,6 +275,7 @@ public partial class MatGroupWin : BaseWin
         _isNewGroup = false;
         TxtGroupName.Text = group.Name;
         LoadGroupMaterials(group.Id);
+        UpdatePromotionButtonState();
     }
 
     private void BtnNew_Click(object sender, RoutedEventArgs e)
@@ -287,6 +292,7 @@ public partial class MatGroupWin : BaseWin
         LoadGroupMaterials(0);
         TxtStatus.Text = L("NewHint", "Enter the group name, select its materials, then Save.");
         TxtGroupName.Focus();
+        UpdatePromotionButtonState();
     }
 
     private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
@@ -321,6 +327,35 @@ public partial class MatGroupWin : BaseWin
         };
         window.ShowDialog();
         ReloadGroups((GridGroups.SelectedItem as GroupOption)?.Id);
+    }
+
+    private void BtnPromotions_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridGroups.SelectedItem is not GroupOption group || group.Id <= 0)
+            return;
+        if (!AppHost.Permissions.Require(PermCat.Sales.PromotionManage, "SALES"))
+        {
+            ShowWarn(L("PromotionPermission", "You do not have permission to manage sales promotions."));
+            UpdatePromotionButtonState();
+            return;
+        }
+
+        var window = new GroupOfferWin(group.Id, group.Name)
+        {
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
+        window.ShowDialog();
+    }
+
+    private void UpdatePromotionButtonState()
+    {
+        if (BtnPromotions is null)
+            return;
+        BtnPromotions.IsEnabled = !_isNewGroup
+            && GridGroups.SelectedItem is GroupOption selected
+            && selected.Id > 0
+            && AppHost.Permissions.Has(PermCat.Sales.PromotionManage);
     }
 
     private void BtnRefresh_Click(object sender, RoutedEventArgs e)
