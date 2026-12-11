@@ -1374,19 +1374,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// The read-only invoice-number field with its record-navigation
-    /// chevrons (owner arrow spec 2026-12-01): three arrows on each
-    /// side — step 1 (single chevron), step 10 (double chevron) and
-    /// first/last (chevron-with-bar) — drawn from the central
-    /// NavChevron geometries and mirrored with FlowDirection.
+    /// Builds the invoice-number field with the shared six-button
+    /// record navigator. Glyphs and direction are supplied by the
+    /// central BaseWin navigator used by record cards and vouchers.
     /// </summary>
     private Grid BuildDocNoField()
     {
-        // Fixed compact width anchored to the end side: six arrows
-        // plus the number cannot fit one star field at the first-open
-        // cap, so the host extends into row 1's empty middle instead
-        // of clipping at the window edge.
-        var host = new Grid { Width = 214 };
+        // Six shared navigation buttons and the document number occupy
+        // the header's end side; the width accounts for the shared button size.
+        var host = new Grid { Width = 272 };
         _docNoHost = host;
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1424,11 +1420,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// Anchors the invoice-number strip to the header's end side and
-    /// points its chevrons with the reading direction, resolved from
-    /// the central shell context (ShellContext.IsRtl). Runs at build
-    /// and on every live language switch, so the strip mirrors with
-    /// the rest of the header instead of keeping its build-time side.
+    /// Anchors the invoice-number strip to the form edge opposite the
+    /// active reading direction. Button glyphs are supplied by the central
+    /// BaseWin navigator and follow the window direction.
     /// </summary>
     private void ApplyDocNoDirection()
     {
@@ -2545,12 +2539,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             var resolution = TaxSvc.ResolveSalesPrice(
                 _doc.PartyCode, line.MaterialId, line.MaterialCode,
-                ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode);
-            if (resolution is not null && resolution.Price > 0)
+                ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode, _doc.DocDate);
+            if (resolution is not null)
             {
-                price = resolution.Price;
-                if (resolution.DiscountPct > ParseDec(line.DiscountPctText, 0))
-                    line.DiscountPctText = resolution.DiscountPct.ToString("0.##", CultureInfo.InvariantCulture);
+                if (resolution.Price > 0)
+                    price = resolution.Price;
+                line.DiscountPctText = Math.Max(line.ManualDiscountPct, resolution.DiscountPct)
+                    .ToString("0.##", CultureInfo.InvariantCulture);
             }
         }
         if (price <= 0 && ParseDec(line.UnitPriceText, 0) > 0)
@@ -2634,6 +2629,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.TaxRate = selectedTax?.Rate ?? 0m;
                     line.TaxCalculationMode = selectedTax?.CalculationMode ?? "Exclusive";
                 }
+                if (ReferenceEquals(e.Column, _discountColumn))
+                    line.ManualDiscountPct = ParseDec(line.DiscountPctText, 0);
 
                 // Company file options: price behavior on unit
                 // change — scale by the equivalent factor, else
@@ -2676,21 +2673,23 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 // party tier -> tier column -> material card); the
                 // provenance shows in the status line, and the automatic
                 // discount % from discount_rules is applied when higher.
-                if (_doc.IsSalesSide && !string.IsNullOrWhiteSpace(line.MaterialCode)
-                    && ParseDec(line.UnitPriceText, 0) == 0)
+                if (_doc.IsSalesSide && !string.IsNullOrWhiteSpace(line.MaterialCode))
                 {
                     line.MaterialId = CardStore.ResolveMaterial(line.MaterialCode)?.Id ?? line.MaterialId;
                     var resolution = TaxSvc.ResolveSalesPrice(
                         _doc.PartyCode, line.MaterialId, line.MaterialCode,
-                        ParseDec(line.QtyText, 1), line.Unit, _doc.CurrencyCode);
-                    if (resolution is not null && resolution.Price > 0)
+                        ParseDec(line.QtyText, 1), line.Unit, _doc.CurrencyCode, _doc.DocDate);
+                    if (resolution is not null)
                     {
-                        line.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
-                        if (resolution.DiscountPct > ParseDec(line.DiscountPctText, 0))
-                            line.DiscountPctText = resolution.DiscountPct.ToString("0.##", CultureInfo.InvariantCulture);
-                        _lblStatus.Text = Tf("Pricing.Resolved", "Price {0} from {1}")
-                            .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
-                            .Replace("{1}", resolution.Source);
+                        if (ParseDec(line.UnitPriceText, 0) == 0 && resolution.Price > 0)
+                        {
+                            line.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
+                            _lblStatus.Text = Tf("Pricing.Resolved", "Price {0} from {1}")
+                                .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
+                                .Replace("{1}", resolution.Source);
+                        }
+                        var effectiveDiscount = Math.Max(line.ManualDiscountPct, resolution.DiscountPct);
+                        line.DiscountPctText = effectiveDiscount.ToString("0.##", CultureInfo.InvariantCulture);
                     }
                 }
 
@@ -4376,6 +4375,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         private string _qtyText = "1";
         private string _unitPriceText = "0";
         private string _discountPctText = "0";
+        public decimal ManualDiscountPct { get; set; }
         private string _taxRateText = "0";
         private string _taxCode = string.Empty;
         private string _warehouseName = string.Empty;
@@ -4494,6 +4494,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             QtyText = line.Qty.ToString("0.###", CultureInfo.InvariantCulture),
             UnitPriceText = line.UnitPrice.ToString("0.####", CultureInfo.InvariantCulture),
             DiscountPctText = line.DiscountPct.ToString("0.##", CultureInfo.InvariantCulture),
+            ManualDiscountPct = line.DiscountPct,
             TaxCode = line.TaxCode,
             TaxCalculationMode = line.TaxCalculationMode,
             TaxRateText = line.TaxRate.ToString("0.##", CultureInfo.InvariantCulture),

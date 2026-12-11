@@ -29,6 +29,23 @@ namespace ShouTech.App.Views
     /// styles (DataTriggers bound to Window.FlowDirection). No content-based
     /// direction switching is performed in this file.
     /// </summary>
+    public sealed class MaterialLookupOption
+    {
+        public long Id { get; init; }
+        public string Name { get; init; } = string.Empty;
+        public string Code { get; init; } = string.Empty;
+    }
+
+    public sealed class MaterialGroupRow
+    {
+        public long? MaterialId { get; set; }
+        public string MaterialName { get; set; } = string.Empty;
+        public string Code { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string GroupCode { get; set; } = string.Empty;
+        public bool IsEntry => !MaterialId.HasValue;
+    }
+
     public partial class CatWin : BaseWin
     {
         // Error catalog codes (CAT-xxx)
@@ -41,6 +58,8 @@ namespace ShouTech.App.Views
 
         private readonly List<MatRepo.MatGroupRec> _items = new();
         private readonly List<MatRepo.CatMatRec> _materials = new();
+        private readonly System.Collections.ObjectModel.ObservableCollection<MaterialGroupRow> _materialRows = new();
+        private readonly List<MaterialLookupOption> _materialSuggestions = new();
         private Dictionary<string, List<MatRepo.CatMatRec>> _materialsByCategory =
             new(StringComparer.OrdinalIgnoreCase);
         private readonly List<MatRepo.WarehouseRec> _warehouses = new();
@@ -61,6 +80,8 @@ namespace ShouTech.App.Views
         private string? _newParentCode;
 
         /// <summary>Localized string under CatWin.* with English fallback.</summary>
+        public IReadOnlyList<MaterialLookupOption> MaterialSuggestions => _materialSuggestions;
+
         private static string L(string key, string fallback)
             => Loc.Get("CatWin." + key, fallback);
 
@@ -359,6 +380,14 @@ namespace ShouTech.App.Views
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.LoadCategoryMaterials");
             }
 
+            _materialSuggestions.Clear();
+            _materialSuggestions.AddRange(_materials.Select(m => new MaterialLookupOption
+            {
+                Id = m.Id,
+                Name = m.Name,
+                Code = m.Code
+            }));
+
             _materialsByCategory = new Dictionary<string, List<MatRepo.CatMatRec>>(
                 StringComparer.OrdinalIgnoreCase);
             foreach (var material in _materials)
@@ -540,14 +569,119 @@ namespace ShouTech.App.Views
             if (idx >= 0 && ConfirmDiscardEdits())
                 ShowCard(idx);
             else if (_current is not null)
+            {
                 SelectTreeNode(_current.Id);
+                RefreshMaterialsGrid();
+            }
             else
+            {
                 ClearTreeSelection();
+                RefreshMaterialsGrid();
+            }
         }
 
         // ================================================================
         //  Card rendering
         // ================================================================
+        private void RefreshMaterialsGrid()
+        {
+            _materialRows.Clear();
+            if (_current is not null)
+            {
+                var memberIds = MatGroupRepo.LoadMemberIds(_current.Id);
+                foreach (var material in _materials.Where(m => memberIds.Contains(m.Id)))
+                {
+                    _materialRows.Add(new MaterialGroupRow
+                    {
+                        MaterialId = material.Id,
+                        MaterialName = material.Name,
+                        Code = material.Code,
+                        Category = material.Category ?? string.Empty,
+                        GroupCode = material.GroupCode ?? string.Empty
+                    });
+                }
+                _materialRows.Add(new MaterialGroupRow());
+            }
+            DgMaterials.ItemsSource = _materialRows;
+            TxtMaterialsCount.Text = _materialRows.Count(r => r.MaterialId.HasValue)
+                .ToString(CultureInfo.InvariantCulture);
+        }
+
+        private void MaterialPicker_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (sender is ComboBox picker && picker.IsEditable)
+                picker.IsDropDownOpen = true;
+        }
+
+        private void BtnOffers_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current is null || _isNew || _current.Id <= 0)
+            {
+                ShowToast(false,
+                    L("SaveGroupBeforeOffers", "Save the material group before defining its promotions."),
+                    ErrSaveFailed);
+                return;
+            }
+            if (!AppHost.Permissions.Has(PermCat.Sales.PromotionManage))
+            {
+                ShowToast(false, T("GroupPromotions.PermissionDenied"), ErrSaveFailed);
+                return;
+            }
+
+            try
+            {
+                var window = new GroupOfferWin(_current.Id, _current.Name)
+                {
+                    Owner = this
+                };
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.BtnOffers_Click");
+                ShowToast(false, L("PromotionsOpenFailed", "Could not open group promotions."), ErrSaveFailed, ex.Message);
+            }
+        }
+
+        private void MaterialPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isLoading || _isBusy || _current is null || sender is not ComboBox picker ||
+                picker.SelectedValue is not long materialId || materialId <= 0 ||
+                picker.DataContext is not MaterialGroupRow row)
+                return;
+
+            try
+            {
+                var selected = _materials.FirstOrDefault(m => m.Id == materialId);
+                if (selected is null)
+                    return;
+
+                if (_materialRows.Any(r => r.MaterialId == materialId && !ReferenceEquals(r, row)))
+                {
+                    ShowToast(false, L("MaterialAlreadyLinked", "This material is already linked to the selected group."), ErrSaveFailed);
+                    row.MaterialId = null;
+                    picker.SelectedValue = null;
+                    return;
+                }
+
+                row.MaterialName = selected.Name;
+                row.Code = selected.Code;
+                row.Category = selected.Category ?? string.Empty;
+                row.GroupCode = selected.GroupCode ?? string.Empty;
+                var ids = _materialRows.Where(r => r.MaterialId.HasValue).Select(r => r.MaterialId!.Value).Append(materialId);
+                MatGroupRepo.SaveMembers(_current.Id, ids);
+                if (_materialRows.All(r => r.MaterialId.HasValue))
+                    _materialRows.Add(new MaterialGroupRow());
+                TxtMaterialsCount.Text = _materialRows.Count(r => r.MaterialId.HasValue).ToString(CultureInfo.InvariantCulture);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.MaterialPicker_SelectionChanged");
+                ShowToast(false, L("MaterialLinkFailed", "Could not link the material to this group."), ErrSaveFailed, ex.Message);
+                RefreshMaterialsGrid();
+            }
+        }
+
         private void ShowCard(int index)
         {
             if (_items.Count == 0)

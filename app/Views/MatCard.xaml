@@ -699,13 +699,25 @@
                                        loc:LocProps.Key="MatCard.Group"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
-                            <ComboBox x:Name="CmbGroup"
-                                      Grid.Row="1"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FieldCombo}"
-                                      IsEditable="True"
-                                      Margin="0,3,12,3"
-                                      SelectionChanged="Group_SelectionChanged"/>
+                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,3,12,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TxtGroupName"
+                                         Style="{StaticResource FieldBox}"
+                                         IsReadOnly="True"
+                                         loc:LocProps.ToolTipKey="MatCard.GroupSearchHint"/>
+                                <Button Grid.Column="1"
+                                        Width="34"
+                                        Margin="4,0,0,0"
+                                        Padding="0"
+                                        Content="&#xE721;"
+                                        FontFamily="Segoe MDL2 Assets"
+                                        Click="GroupSearch_Click"
+                                        loc:LocProps.ToolTipKey="MatCard.SearchGroup"
+                                        AutomationProperties.Name="Search material groups"/>
+                            </Grid>
 
 
                             <!-- Type -->
@@ -1978,19 +1990,7 @@
                 </Grid.ColumnDefinitions>
 
 
-                <!-- Primary material action -->
-
-                <StackPanel Grid.Column="0"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center">
-
-                    <Button x:Name="BtnEdit"
-                            Content="Edit Material"
-                            loc:LocProps.Key="MatCard.EditMaterial"
-                            Style="{StaticResource FootBtn}"
-                            Click="Edit_Click"/>
-
-                </StackPanel>
+                <!-- The material actions are kept together on the right. -->
 
 
                 <!-- Status -->
@@ -2043,6 +2043,12 @@
                             Style="{StaticResource FootBtn}"
                             Click="New_Click"/>
 
+                    <Button x:Name="BtnEdit"
+                            Content="Edit Material"
+                            loc:LocProps.Key="MatCard.EditMaterial"
+                            Style="{StaticResource FootBtn}"
+                            Click="Edit_Click"/>
+
                     <Button x:Name="BtnSave"
                             Content="Save"
                             loc:LocProps.Key="Buttons.Save"
@@ -2061,16 +2067,6 @@
                             loc:LocProps.Key="Buttons.Delete"
                             Style="{StaticResource FootBtn}"
                             Click="Delete_Click"/>
-
-                    <Button x:Name="BtnExcelExport"
-                            Content="Excel Export"
-                            Style="{StaticResource FootBtn}"
-                            Click="ExcelExport_Click"/>
-
-                    <Button x:Name="BtnExcelImport"
-                            Content="Excel Import"
-                            Style="{StaticResource FootBtn}"
-                            Click="ExcelImport_Click"/>
 
                     <Button x:Name="BtnClose"
                             Content="Close"

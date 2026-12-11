@@ -504,6 +504,7 @@ namespace ShouTech.App.Services
             public const string CreditOverride = "SALES.CREDIT.OVERRIDE";
 
             public const string DiscountOverride = "SALES.DISCOUNT.OVERRIDE";
+            public const string PromotionManage = "SALES.PROMOTION.MANAGE";
 
             public const string InvoiceRepost = "SALES.INVOICE.REPOST";
 

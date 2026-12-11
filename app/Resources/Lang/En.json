@@ -248,7 +248,10 @@
     "ErrorCode": "Error code: {0}",
     "CreateFailed": "Could not create the item.",
     "Parent": "Parent Category",
-    "NoParent": "(No parent)"
+    "NoParent": "(No parent)",
+    "GroupPromotions": "Promotions",
+    "SaveGroupBeforeOffers": "Save the material group before defining its promotions.",
+    "PromotionsOpenFailed": "Could not open group promotions."
   },
   "Common": {
     "Close": "Close",
@@ -6412,5 +6415,34 @@
     "Party": "Party",
     "Total": "Total",
     "Status": "Status"
+  },
+  "GroupPromotions": {
+    "Title": "Material Group Promotions",
+    "GroupPrefix": "Selected group:",
+    "PermissionDenied": "You do not have permission to manage sales promotions.",
+    "Name": "Promotion name",
+    "Type": "Offer type",
+    "Discount": "Discount",
+    "Gift": "Free gift",
+    "Priority": "Priority",
+    "DiscountPct": "Discount (%)",
+    "MinQty": "Minimum quantity per line",
+    "Customer": "Customer code (optional)",
+    "GiftMaterial": "Gift material",
+    "GiftQty": "Gift quantity",
+    "Validity": "Valid from / to",
+    "Active": "Active",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Saved": "Promotion saved.",
+    "SaveFailed": "Could not save promotion.",
+    "LoadFailed": "Could not load promotions.",
+    "Enabled": "Promotion enabled.",
+    "Disabled": "Promotion disabled.",
+    "TierHint": "Each saved rule is one quantity tier. Create several rules with the same priority to define increasing slabs; the highest eligible minimum quantity wins. Quantity is checked per material line.",
+    "InvalidPriority": "Priority must be a whole number from 1 to 9999.",
+    "Archive": "Archive",
+    "ArchiveConfirm": "Archive this promotion? It will be hidden from active promotions but retained in the database.",
+    "Archived": "Promotion archived."
   }
 }

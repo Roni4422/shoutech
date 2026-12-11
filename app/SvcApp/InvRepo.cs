@@ -174,7 +174,8 @@ public static class InvRepo
             l.MaterialId, l.MaterialCode, l.Description, l.Unit, l.Qty, l.UnitPrice,
             l.DiscountPct, l.TaxRate, l.WarehouseId, l.LineNo)).ToList();
         var expanded = SalesPriceResolver.Default.ExpandBonusLines(
-            connection, tx, provider, Company, doc.PartyCode, drafts);
+            connection, tx, provider, Company, doc.PartyCode, drafts,
+            doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         // ExpandBonusLines keeps the surviving originals first (in
         // order) and appends the free lines; rebuild the doc lines from
         // the surviving originals plus the appended companions.
@@ -184,8 +185,10 @@ public static class InvRepo
             .Select(l => l.MaterialId!.Value));
         foreach (var line in doc.Lines)
         {
-            if (line.UnitPrice == 0m && line.MaterialId is > 0 && paidMaterials.Contains(line.MaterialId.Value))
-                continue; // regenerated below
+            if (line.UnitPrice == 0m
+                && ((line.MaterialId is > 0 && paidMaterials.Contains(line.MaterialId.Value))
+                    || GroupPromotionMath.IsGeneratedGiftDescription(line.Description)))
+                continue; // generated gift companions are regenerated below
             surviving.Add(line);
         }
         foreach (var free in expanded.Skip(surviving.Count))
@@ -213,7 +216,9 @@ public static class InvRepo
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
         SalesPriceGuard.Validate(connection, tx, provider, Company, doc.KindCode, doc.DocNo, docId,
             doc.Lines.Select(l => new PriceGuardLine(
-                l.LineNo, l.MaterialId, l.MaterialCode, l.Qty, l.UnitPrice, l.DiscountPct)).ToList(),
+                l.LineNo, l.MaterialId, l.MaterialCode, l.Qty, l.UnitPrice, l.DiscountPct,
+                IsBonusFree: l.UnitPrice == 0m &&
+                    GroupPromotionMath.IsGeneratedGiftDescription(l.Description))).ToList(),
             CurrentPriceOverride());
     }
 
@@ -502,13 +507,15 @@ public static class InvRepo
 
         EnsureUniqueSupplierInvoiceReference(connection, tx, doc);
 
-        // W7a (sales invoices only): BXGY free lines are earned at
-        // save, and the price/margin/discount guard validates the
-        // lines before anything is written (SAL-7018/7019/7020).
-        if (isSales && doc.Kind == InvDocKind.SalesInvoice)
+        // Group/material gifts are expanded for both sales invoices
+        // and POS sales at the native save boundary. The sales-invoice
+        // price guard remains specific to invoice entry; POS applies its
+        // own cashier/supervisor discount authority.
+        if (isSales && (doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale))
         {
             ExpandBonusLines(connection, tx, doc);
-            ValidateSalesPrices(connection, tx, doc, doc.DocId > 0 ? doc.DocId : null);
+            if (doc.Kind == InvDocKind.SalesInvoice)
+                ValidateSalesPrices(connection, tx, doc, doc.DocId > 0 ? doc.DocId : null);
         }
 
         // Central tax-system governance: resolve the document system

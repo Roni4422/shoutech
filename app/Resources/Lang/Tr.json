@@ -2125,7 +2125,10 @@
     "ErrorCode": "Hata kodu: {0}",
     "CreateFailed": "Stok oluşturulamadı.",
     "Parent": "Üst Kategori",
-    "NoParent": "(Üst kategori yok)"
+    "NoParent": "(Üst kategori yok)",
+    "GroupPromotions": "Promosyonlar",
+    "SaveGroupBeforeOffers": "Promosyon tanımlamadan önce malzeme grubunu kaydedin.",
+    "PromotionsOpenFailed": "Grup promosyonları açılamadı."
   },
   "WhsWin": {
     "Title": "Depo Kartı",
@@ -6424,5 +6427,34 @@
     "Party": "Taraf",
     "Total": "Toplam",
     "Status": "Durum"
+  },
+  "GroupPromotions": {
+    "Title": "Malzeme Grubu Promosyonları",
+    "GroupPrefix": "Seçili grup:",
+    "PermissionDenied": "Satış promosyonlarını yönetme izniniz yok.",
+    "Name": "Promosyon adı",
+    "Type": "Teklif türü",
+    "Discount": "İndirim",
+    "Gift": "Ücretsiz hediye",
+    "Priority": "Öncelik",
+    "DiscountPct": "İndirim (%)",
+    "MinQty": "Satır başına minimum miktar",
+    "Customer": "Müşteri kodu (isteğe bağlı)",
+    "GiftMaterial": "Hediye malzeme",
+    "GiftQty": "Hediye miktarı",
+    "Validity": "Başlangıç / bitiş",
+    "Active": "Etkin",
+    "Enable": "Etkinleştir",
+    "Disable": "Devre dışı bırak",
+    "Saved": "Promosyon kaydedildi.",
+    "SaveFailed": "Promosyon kaydedilemedi.",
+    "LoadFailed": "Promosyonlar yüklenemedi.",
+    "Enabled": "Promosyon etkinleştirildi.",
+    "Disabled": "Promosyon devre dışı bırakıldı.",
+    "TierHint": "Kaydedilen her kural bir miktar kademesidir. Artan kademeler için aynı öncelikte birden fazla kural oluşturun; karşılanan en yüksek minimum miktar seçilir. Miktar her malzeme satırı için ayrı değerlendirilir.",
+    "InvalidPriority": "Öncelik 1 ile 9999 arasında bir tam sayı olmalıdır.",
+    "Archive": "Arşivle",
+    "ArchiveConfirm": "Bu promosyon arşivlensin mi? Etkin promosyonlardan gizlenir ancak veritabanında saklanır.",
+    "Archived": "Promosyon arşivlendi."
   }
 }

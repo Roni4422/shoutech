@@ -331,8 +331,10 @@ public partial class MatGroupWin : BaseWin
                     var record = MatRepo.LoadGroups().FirstOrDefault(item => item.Id == groupId);
                     if (record is not null)
                     {
-                        record.Name = groupName;
-                        record.NameEn = groupName;
+                        if ((App.CurrentLanguageCode ?? "en").StartsWith("ar", StringComparison.OrdinalIgnoreCase))
+                            record.Name = groupName;
+                        else
+                            record.NameEn = groupName;
                         MatRepo.SaveGroup(record, false);
                     }
                 }
