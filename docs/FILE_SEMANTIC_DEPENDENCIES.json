@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "31c2d73fb818bbc65fd54b00941e01359d276271",
+  "generated_from_commit": "daf94ebd2a52abcf2b8addb19c37ae22f9909201",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 503,
+    "csharp_files": 506,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 599792,
+    "resolved_symbol_nodes": 603103,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -537,6 +537,15 @@
     "app/SvcApp/GridSortBehavior.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
+    "app/SvcApp/GroupPromotionRepo.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/InfoSvc.cs": [
@@ -1423,10 +1432,13 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/MatGroupRepo.cs",
+      "app/SvcApp/Permissions.cs",
       "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/GroupOfferWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/CcCard.cs": [
@@ -1886,6 +1898,15 @@
       "app/Views/BaseWin.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptWinUtil.cs"
+    ],
+    "app/Views/GroupOfferWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
+      "app/SvcApp/Inventory.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/Views/BaseWin.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/GrpMgW.cs": [
       "app/SvcApp/AppHost.cs",
@@ -4042,6 +4063,9 @@
       "src/Infra/ComDocRepo.cs",
       "src/Infra/OrdDcR.cs"
     ],
+    "tests/Kern.Tests/GroupPromotionMathTests.cs": [
+      "src/Dom/Entty/Pricing.cs"
+    ],
     "tests/Kern.Tests/HrPayT.cs": [
       "app/SvcApp/SchMig.cs",
       "src/Dom/AppError.cs",
@@ -5658,6 +5682,7 @@
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/InvRepo.cs",
@@ -5742,6 +5767,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HelpWin.cs",
       "app/Views/HrAtW.cs",
@@ -5848,6 +5874,7 @@
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -6015,6 +6042,7 @@
       "app/SvcApp/DocSchema.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/EinvSvc.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvRepo.cs",
@@ -6221,6 +6249,7 @@
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/InvRepo.cs",
@@ -6288,6 +6317,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrOrgWins.cs",
@@ -6395,6 +6425,9 @@
       "app/Views/RptGrV.xaml.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs"
     ],
+    "app/SvcApp/GroupPromotionRepo.cs": [
+      "app/Views/GroupOfferWin.cs"
+    ],
     "app/SvcApp/InfoSvc.cs": [
       "app/GrdTbB.cs",
       "app/SvcApp/VisuId.cs",
@@ -6424,6 +6457,7 @@
       "app/Views/BarWin.cs",
       "app/Views/BcdGenWin.cs",
       "app/Views/CatWin.xaml.cs",
+      "app/Views/GroupOfferWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
@@ -6625,6 +6659,7 @@
       "tests/Kern.Tests/LookupSearchTests.cs"
     ],
     "app/SvcApp/MatGroupRepo.cs": [
+      "app/Views/CatWin.xaml.cs",
       "app/Views/MtGrW.xaml.cs"
     ],
     "app/SvcApp/ModuleMap.cs": [
@@ -6667,6 +6702,7 @@
       "app/SvcApp/BatSrC.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DtExG.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/RptNav.cs",
@@ -6686,6 +6722,7 @@
       "app/Views/BnkCard.cs",
       "app/Views/BomWin.cs",
       "app/Views/BudgetWin.cs",
+      "app/Views/CatWin.xaml.cs",
       "app/Views/CcCard.cs",
       "app/Views/CcListWin.cs",
       "app/Views/ChqListWin.cs",
@@ -6709,6 +6746,7 @@
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HelpWin.cs",
       "app/Views/HrAtW.cs",
@@ -7355,6 +7393,7 @@
       "app/SvcApp/EinvSvc.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -7515,6 +7554,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
+      "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HelpWin.cs",
       "app/Views/HrAtW.cs",
@@ -7882,6 +7922,9 @@
     ],
     "app/Views/GrniWin.cs": [
       "app/SvcApp/RptNav.cs"
+    ],
+    "app/Views/GroupOfferWin.cs": [
+      "app/Views/CatWin.xaml.cs"
     ],
     "app/Views/GrpMgW.cs": [
       "app/SvcApp/RibbonNav.cs"
@@ -9263,6 +9306,7 @@
       "src/Infra/ComDocRepo.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/SalesPricing.cs",
+      "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs"
     ],
@@ -9382,6 +9426,7 @@
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
@@ -9454,6 +9499,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HrEmW.cs",
       "app/Views/HrOrgWins.cs",
@@ -10360,7 +10406,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1178,
+    "resource_key_links": 1184,
     "source_path_links": 0
   },
   "native_metrics": {
