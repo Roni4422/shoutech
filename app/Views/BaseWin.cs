@@ -851,10 +851,10 @@ public abstract class BaseWin : Window
     }
 
     /// <summary>
-    /// Builds the shared compact record-number strip for data-entry windows.
-    /// Order is fixed physically: next 10, next 1, number, previous 1, previous 10.
-    /// Navigation and typed-number fetch are delegated to the owning
-    /// window; this class owns the UI contract.
+    /// Builds the shared record-number strip for data-entry windows.
+    /// The number is flanked by first, previous 10, previous 1,
+    /// next 1, next 10, and last controls. Navigation and typed-number
+    /// lookup are delegated to the owning window; this class owns the UI contract.
     /// </summary>
     protected StackPanel CreateRecordNumberBar(
         TextBox numberBox,
