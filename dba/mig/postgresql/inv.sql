@@ -819,3 +819,25 @@ INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_ADMINISTRATOR', 'ROLE_USER') AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('INV.BIN.VIEW', 'INV.BIN.MANAGE') ON CONFLICT DO NOTHING;
+-- @shoutech-migration 167_legacy_material_groups.sql 55B8BCA3CECFEC98A9FCE6D7DE64257061F2E2296FC32F07C136FDF5028066BC 0AFF894DBE5EF9FA83438819769BCF50268C24905CDF3BF366A0085353C73FC4 0AFF894DBE5EF9FA83438819769BCF50268C24905CDF3BF366A0085353C73FC4 0AFF894DBE5EF9FA83438819769BCF50268C24905CDF3BF366A0085353C73FC4
+-- 167 - Legacy material group codes become real groups (PostgreSQL).
+INSERT INTO material_groups (company_id, group_code, group_name, group_name_en, status, is_deleted, created_by, created_at)
+SELECT DISTINCT m.company_id, TRIM(m.group_code), TRIM(m.group_code), TRIM(m.group_code), 'Active', 0, 'migration-167', CURRENT_TIMESTAMP::text
+FROM materials m
+WHERE COALESCE(TRIM(m.group_code), '') <> ''
+  AND COALESCE(m.is_deleted, 0) = 0
+  AND NOT EXISTS (
+      SELECT 1 FROM material_groups g
+      WHERE g.company_id = m.company_id
+        AND g.group_code = TRIM(m.group_code)
+        AND COALESCE(g.is_deleted, 0) = 0);
+INSERT INTO material_group_items (company_id, group_id, material_id, created_at, created_by)
+SELECT m.company_id, g.group_id, m.material_id, CURRENT_TIMESTAMP, 'migration-167'
+FROM materials m
+INNER JOIN material_groups g
+    ON g.company_id = m.company_id
+   AND g.group_code = TRIM(m.group_code)
+WHERE COALESCE(TRIM(m.group_code), '') <> ''
+  AND COALESCE(m.is_deleted, 0) = 0
+  AND COALESCE(g.is_deleted, 0) = 0
+ON CONFLICT (company_id, group_id, material_id) DO NOTHING;

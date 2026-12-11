@@ -995,3 +995,28 @@ UPDATE permissions SET group_code='INVENTORY',feature_code='BIN',operation_code=
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_ADMINISTRATOR', 'ROLE_USER') AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('INV.BIN.VIEW', 'INV.BIN.MANAGE');
+-- @shoutech-migration 167_legacy_material_groups.sql 2EC6FF831DAC40389C374B77B008880C87B283C736CAB33043CFA5DBAEF919DD BA69EDEE38870354AD02DD90B6CC445298EF4B3D9C04D3F2E9AD9F3038F8501B BA69EDEE38870354AD02DD90B6CC445298EF4B3D9C04D3F2E9AD9F3038F8501B BA69EDEE38870354AD02DD90B6CC445298EF4B3D9C04D3F2E9AD9F3038F8501B
+-- 167 - Legacy material group codes become real groups (SQLite).
+-- Materials saved before group membership sync could carry a free-text
+-- group_code with no material_groups row; saving such a material now
+-- (correctly) requires the group to exist. Backfill one Active group
+-- per distinct legacy code and link membership, idempotently.
+INSERT INTO material_groups (company_id, group_code, group_name, group_name_en, status, is_deleted, created_by, created_at)
+SELECT DISTINCT m.company_id, TRIM(m.group_code), TRIM(m.group_code), TRIM(m.group_code), 'Active', 0, 'migration-167', CURRENT_TIMESTAMP
+FROM materials m
+WHERE COALESCE(TRIM(m.group_code), '') <> ''
+  AND COALESCE(m.is_deleted, 0) = 0
+  AND NOT EXISTS (
+      SELECT 1 FROM material_groups g
+      WHERE g.company_id = m.company_id
+        AND g.group_code = TRIM(m.group_code)
+        AND COALESCE(g.is_deleted, 0) = 0);
+INSERT OR IGNORE INTO material_group_items (company_id, group_id, material_id, created_at, created_by)
+SELECT m.company_id, g.group_id, m.material_id, CURRENT_TIMESTAMP, 'migration-167'
+FROM materials m
+INNER JOIN material_groups g
+    ON g.company_id = m.company_id
+   AND g.group_code = TRIM(m.group_code)
+WHERE COALESCE(TRIM(m.group_code), '') <> ''
+  AND COALESCE(m.is_deleted, 0) = 0
+  AND COALESCE(g.is_deleted, 0) = 0;

@@ -723,6 +723,27 @@ public sealed class StockRecalculationService
         }
 
         var state = new ValuationState();
+        // A balance imported/seeded without movement history is an
+        // opening position, not an error to erase: replay starts from
+        // (recorded balance - recorded movement net) so recalculation
+        // restates valuation without zeroing real opening stock.
+        var openingQty = qtyBefore - movements.Sum(m => m.QtyIn - m.QtyOut);
+        var openingValue = balanceBefore - movements.Sum(m => m.CostAmount);
+        if (openingQty != 0m || openingValue != 0m)
+        {
+            state.Quantity = openingQty;
+            state.Value = openingValue;
+            if (ValuationMath.UsesLayers(method) && openingQty != 0m)
+                state.Layers.Add(new CostLayerState
+                {
+                    LayerId = 0,
+                    LayerDate = movements[0].Date,
+                    QtyIn = Math.Max(openingQty, 0m),
+                    QtyRemaining = openingQty,
+                    UnitCost = openingQty != 0m
+                        ? ValuationMath.RoundRate(openingValue / openingQty) : 0m
+                });
+        }
         // Replayed issue rates per document (for linked returns).
         var issueRateByDoc = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var replayed = 0;

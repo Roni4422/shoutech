@@ -173,6 +173,7 @@ public sealed class PartyUnificationTests
             $"INSERT INTO purchase_documents (company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, grand_total, paid_amount, status) VALUES ('{CompanyCode}', 'PUR', 'PUR-SUP-1', '2026-03-01', {supplier.LedgerId}, 'Settlement Supplier', 'SAR', 1000, 0, 'Posted'); SELECT last_insert_rowid();");
         Exec(db,
             $"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_id, doc_no, entry_date, debit, credit, currency_code) VALUES ('{CompanyCode}', 'S', {supplier.LedgerId}, 'PUR', {purchaseId}, 'PUR-SUP-1', '2026-03-01', 0, 1000, 'SAR');");
+        SeedPassEvaluation(db, purchaseId);
 
         var journalRepo = new JournalRepository("SQLite", db.ConnectionString);
         var journal = new JournalService(journalRepo);
@@ -252,8 +253,19 @@ public sealed class PartyUnificationTests
     }
 
     private static long InsertPurchaseDoc(TestDb db, string kind, string docNo, long partyId, string partyName, decimal total)
-        => (long)ExecScalar(db,
+    {
+        var id = (long)ExecScalar(db,
             $"INSERT INTO purchase_documents (company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, grand_total, paid_amount, status) VALUES ('{CompanyCode}', '{kind}', '{docNo}', '2026-03-01', {partyId}, '{partyName}', 'SAR', {total.ToString(CultureInfo.InvariantCulture)}, 0, 'Posted'); SELECT last_insert_rowid();");
+        // Raw fixture rows bypass invoice posting, which is where the
+        // mandatory three-way evaluation is written; seed the Pass
+        // evaluation a posted, matched invoice would carry.
+        if (kind == "PUR") SeedPassEvaluation(db, id);
+        return id;
+    }
+
+    private static void SeedPassEvaluation(TestDb db, long invoiceId)
+        => Exec(db,
+            $"INSERT INTO purchase_match_evaluations (evaluation_id, company_code, invoice_doc_id, evaluation_version, policy_version, decision, reason_codes_json, policy_snapshot_json, result_snapshot_json, evaluated_by) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', {invoiceId}, 1, 1, 'Pass', '[]', '{{}}', '{{}}', '{Actor}');");
 
     private void LinkPoToInvoice(TestDb db, long poId, long invoiceId)
         => Exec(db,
@@ -499,7 +511,7 @@ public sealed class PartyUnificationTests
         Assert.Equal(1m, ExecScalar(db,
             $"SELECT COUNT(*) FROM customer_advance_refunds WHERE company_id = '{CompanyCode}' AND advance_ledger_id = {advance.LedgerId} AND amount = 400 AND status = 'Posted' AND journal_entry_id = '{refundJournalId:D}' AND refunded_by = '{Actor}';"));
         Assert.Equal(1m, ExecScalar(db,
-            $"SELECT COUNT(*) FROM security_audit_log WHERE company_id = '{CompanyCode}' AND event_type = 'CUSTOMER_ADVANCE_REFUND';"));
+            $"SELECT COUNT(*) FROM security_audit_log a JOIN companies c ON CAST(c.company_id AS TEXT) = CAST(a.company_id AS TEXT) WHERE c.company_code = '{CompanyCode}' AND a.event_type = 'CUSTOMER_ADVANCE_REFUND';"));
         Assert.Empty(await recon.GetPaymentsAsync(CompanyCode, "C"));
 
         // While consumed/refunded, the advance voucher cannot reverse.

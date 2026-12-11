@@ -179,7 +179,7 @@ public sealed class MaterialDirectoryTreeTests
         var baseWin = Read("app", "Views", "BaseWin.cs");
         Assert.Contains("LangDirSv.WesternDigits(numberBox.Text", baseWin);
         Assert.Contains("numberBox.IsReadOnly = false;", baseWin);
-        Assert.Contains("numberBox.Text = LangDirSv.WesternDigits(currentNumber());", baseWin);
+        Assert.Contains("numberBox.Text = LangDirSv.WesternDigits(currentNumber()?.Trim());", baseWin);
         Assert.Contains("AttachSerialSearch(numberBox, fetchByNumber, currentNumber);", baseWin);
 
         var serialWindows = new[]
