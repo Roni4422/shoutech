@@ -26,7 +26,9 @@ public sealed record PriceResolution(
     decimal DiscountPct,
     decimal BonusFreeQty,
     string? BonusMaterialCode,
-    string? PriceTier);
+    string? PriceTier,
+    string? PromotionId = null,
+    string? PromotionTitle = null);
 
 /// <summary>One document line as the price guard sees it.</summary>
 public sealed record PriceGuardLine(
