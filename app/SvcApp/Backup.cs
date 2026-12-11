@@ -2272,12 +2272,11 @@ internal static class SteiSvc
             // on Windows an open pool would keep the file locked.
             try
             {
-                using var probe = new SqliteConnection(
-                    new SqliteConnectionStringBuilder
-                    {
-                        DataSource = Path.Combine(directory, "drill.db")
-                    }.ToString());
-                SqliteConnection.ClearPool(probe);
+                // Pooled handles were opened under several connection
+                // strings (migrator, restore engine, integrity probe);
+                // clearing one pool by a reconstructed string misses
+                // the others and Windows keeps drill.db locked.
+                SqliteConnection.ClearAllPools();
             }
             catch (Exception ex)
             {
@@ -2285,7 +2284,7 @@ internal static class SteiSvc
                     "Backup.TryDeleteDrillDirectory");
             }
 
-            for (var attempt = 0; attempt < 5; attempt++)
+            for (var attempt = 0; attempt < 10; attempt++)
             {
                 try
                 {
@@ -2295,13 +2294,14 @@ internal static class SteiSvc
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    if (attempt == 4)
+                    if (attempt == 9)
                     {
                         AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
                             "Backup.TryDeleteDrillDirectory");
                         return false;
                     }
-                    Thread.Sleep(100 * (attempt + 1));
+                    SqliteConnection.ClearAllPools();
+                    Thread.Sleep(200 * (attempt + 1));
                 }
             }
             return !Directory.Exists(directory);

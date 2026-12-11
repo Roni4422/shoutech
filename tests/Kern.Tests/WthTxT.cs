@@ -61,6 +61,9 @@ public sealed class WithholdingTaxTests
         var docId = PostManual(db, supplier, 10000m, 15m, CompanyCode + "-VAT15", "WHT5");
         var paymentId = WritePayment(db, supplier.LedgerId, 11500m);
 
+        // Stock invoice without receipt is payment-blocked by design;
+        // another auditor releases it before settlement is allocated.
+        Exec(db, $"INSERT INTO purchase_match_overrides (override_id, company_code, invoice_doc_id, evaluation_id, previous_decision, released_by, release_reason) SELECT '{Guid.NewGuid():D}', '{CompanyCode}', {docId}, evaluation_id, 'Blocked', 'other-auditor', 'Withholding settlement approved' FROM purchase_match_evaluations WHERE company_code='{CompanyCode}' AND invoice_doc_id={docId} ORDER BY evaluation_version DESC LIMIT 1;");
         var recon = new ReconciliationRepository("SQLite", db.ConnectionString);
         var open = Assert.Single(await recon.GetOpenDocumentsAsync(CompanyCode, "S"), r => r.DocId == docId);
         Assert.Equal(11000m, open.OpenAmount);

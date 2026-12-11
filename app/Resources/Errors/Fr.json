@@ -1492,5 +1492,41 @@
     "code": "ONL-8506",
     "name": "BackupUploadFailed",
     "message": "Le téléversement quotidien de la sauvegarde n'a pas pu être terminé."
+  },
+  "INV-6023": {
+    "code": "INV-6023",
+    "name": "BinInvalid",
+    "message": "L'emplacement '{0}' est introuvable, inactif ou appartient a un autre entrepot.",
+    "hint": "Choisissez un emplacement actif de cet entrepot, ou creez-le d'abord."
+  },
+  "INV-6024": {
+    "code": "INV-6024",
+    "name": "BinStockInsufficient",
+    "message": "L'emplacement '{0}' ne contient pas assez de cet article.",
+    "hint": "Verifiez le solde de l'emplacement, ou choisissez-en un autre."
+  },
+  "INV-6025": {
+    "code": "INV-6025",
+    "name": "BinCapacityExceeded",
+    "message": "La capacite de l'emplacement '{0}' serait depassee.",
+    "hint": "Choisissez un autre emplacement, ou augmentez sa capacite."
+  },
+  "INV-6026": {
+    "code": "INV-6026",
+    "name": "PutawayRuleInvalid",
+    "message": "Regle de rangement invalide : {0}",
+    "hint": "Indiquez un article, une categorie ou un groupe et un emplacement actif."
+  },
+  "INV-6027": {
+    "code": "INV-6027",
+    "name": "InTransitStateInvalid",
+    "message": "Le transit '{0}' ne peut pas changer d'etat maintenant.",
+    "hint": "Seules les marchandises expediees peuvent etre recues ou annulees, dans la quantite expediee."
+  },
+  "INV-6028": {
+    "code": "INV-6028",
+    "name": "BinMandatory",
+    "message": "L'entrepot '{0}' exige un emplacement pour chaque mouvement.",
+    "hint": "Choisissez un emplacement, ou desactivez l'obligation sur la fiche entrepot."
   }
 }

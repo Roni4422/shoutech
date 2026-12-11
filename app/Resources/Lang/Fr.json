@@ -6474,5 +6474,28 @@
     "Concurrency": "Avec autres remises",
     "ConcurrencyBest": "Meilleure remise",
     "ConcurrencyExclusive": "Règle du groupe exclusive"
+  },
+  "WarehouseBins": {
+    "Title": "Emplacements d'entrepot",
+    "WarehousePrefix": "Entrepot :",
+    "PermissionDenied": "Vous n'avez pas la permission de gerer les emplacements.",
+    "BinCode": "Code emplacement",
+    "Zone": "Zone",
+    "Aisle": "Allee",
+    "Rack": "Rayonnage",
+    "Shelf": "Etagere",
+    "Capacity": "Capacite",
+    "Default": "Emplacement par defaut",
+    "Active": "Actif",
+    "Saved": "Emplacement enregistre.",
+    "SaveFailed": "Impossible d'enregistrer l'emplacement.",
+    "LoadFailed": "Impossible de charger les emplacements.",
+    "Hint": "Les emplacements sont un decoupage optionnel de cet entrepot. Les regles de rangement y dirigent les articles ; les marchandises en transit restent propriete mais invendables jusqu'a reception.",
+    "OpenBins": "Emplacements",
+    "InTransit": "Marchandises en transit",
+    "Document": "Document",
+    "Qty": "Quantite",
+    "Received": "Recu",
+    "Status": "Statut"
   }
 }

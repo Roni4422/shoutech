@@ -491,6 +491,10 @@
                             Style="{DynamicResource VisuSecondaryButtonStyle}"
                             MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
                             Click="Delete_Click" IsEnabled="False"/>
+                    <Button x:Name="BtnBins"
+                            Style="{DynamicResource VisuSecondaryButtonStyle}"
+                            MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
+                            Click="Bins_Click"/>
                     <Button x:Name="BtnClose"
                             Style="{DynamicResource VisuSecondaryButtonStyle}"
                             MinWidth="{StaticResource ButtonMinWidth}"

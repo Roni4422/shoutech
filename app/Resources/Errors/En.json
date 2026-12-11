@@ -1492,5 +1492,41 @@
     "code": "ONL-8506",
     "name": "BackupUploadFailed",
     "message": "The daily backup upload could not be completed."
+  },
+  "INV-6023": {
+    "code": "INV-6023",
+    "name": "BinInvalid",
+    "message": "Warehouse bin '{0}' is missing, inactive, or belongs to another warehouse.",
+    "hint": "Choose an active bin of this warehouse, or create it first."
+  },
+  "INV-6024": {
+    "code": "INV-6024",
+    "name": "BinStockInsufficient",
+    "message": "Bin '{0}' does not hold enough of this material.",
+    "hint": "Check the bin balance, or pick from another bin."
+  },
+  "INV-6025": {
+    "code": "INV-6025",
+    "name": "BinCapacityExceeded",
+    "message": "Bin '{0}' capacity would be exceeded.",
+    "hint": "Choose another bin, or raise the bin capacity."
+  },
+  "INV-6026": {
+    "code": "INV-6026",
+    "name": "PutawayRuleInvalid",
+    "message": "Putaway rule is invalid: {0}",
+    "hint": "Name a material, category, or group and an active bin of the warehouse."
+  },
+  "INV-6027": {
+    "code": "INV-6027",
+    "name": "InTransitStateInvalid",
+    "message": "Goods-in-transit '{0}' cannot change state now.",
+    "hint": "Only shipped goods can be received or cancelled, up to the shipped quantity."
+  },
+  "INV-6028": {
+    "code": "INV-6028",
+    "name": "BinMandatory",
+    "message": "Warehouse '{0}' requires a bin for every stock movement.",
+    "hint": "Choose a bin, or turn off bin-mandatory on the warehouse card."
   }
 }

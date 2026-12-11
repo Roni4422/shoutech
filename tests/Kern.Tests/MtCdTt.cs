@@ -407,7 +407,7 @@ namespace Kern.Tests
                     .GetMethod("EnsureSchema", BindingFlags.Public | BindingFlags.Static)!
                     .Invoke(null, null);
 
-                foreach (var categoryCode in new[] { "CAT-9", "01", "02", "1", "10" })
+                foreach (var categoryCode in new[] { "CAT-9", "01", "02", "1", "10", "GRP-1" })
                 {
                     MatRepo.SaveGroup(new MatRepo.MatGroupRec
                     {

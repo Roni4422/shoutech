@@ -219,4 +219,5 @@ UpdatesWin	BaseWin	central
 VendorPgWin	Window	manual	
 WarrantyWin	BaseWin	central	
 WcWin	BaseWin	central	
+WhBinWin	BaseWin	central	
 WhsWin	BaseWin	central	
