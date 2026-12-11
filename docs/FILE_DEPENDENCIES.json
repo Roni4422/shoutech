@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9ea6b211335d983fab45065cf24093271d138dcb",
+  "generated_from_commit": "94e5c64cd5c491632ad78240517dccb1770aa8f2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2505,10 +2505,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 111264,
-      "lines": 2679,
-      "sha256": "c5396d6f655f40549021fc4a78cb3b7d6824faa52ea7b74af639ee8158b60780",
-      "git_blob": "9ae880325fadab8020b744afcb897ab75f2ea1e2",
+      "bytes": 111115,
+      "lines": 2674,
+      "sha256": "997eaff1740a70791acff44c4bb55333920cd31a3f110fd913bba7db48426e83",
+      "git_blob": "33908b61d4b3176430af78f050aa846eb4ceef0c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "aa16543a3bae2fffea125f2094ac53c020995022cf15df7072dbd1c3d53af56f",
-      "git_blob": "780d849c8f148b558424828715b553dd111588d6",
+      "sha256": "6292131f49df1f60cfdd04c062c868633d6620be06c6e290ce104dd91bf21065",
+      "git_blob": "9c307035a3a66d11f868c1ffa900e57768f954d2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "909d91368e94fe0c1f1dd16234bafb927bd737a7f8050219b65010379bc622df",
-      "git_blob": "8d7d369f49463ae3c04c51680efb62d8f62796b0",
+      "sha256": "d8eb98bb0161dc5c47a7db82a83a1882742315941cec1778661ca945e5b25db8",
+      "git_blob": "77f1583e7db61d92f84ad09692edaf15c3b35f1c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "16432491df3be35af2e8eb4fe233f3cf764e296a7799796b85bdd800a05f98e6",
-      "git_blob": "80cd77339cf24e93ebd838c65d9055ff0ace80cf",
+      "sha256": "7a3a9b6eb543b40c534fb7a638a0e4494baa0c8f246dd27e591491d336af4a04",
+      "git_blob": "44b1d8e4a7e97581ea8ca50bad08b8d5e452cafe",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397485,
       "lines": 12932,
-      "sha256": "ffff2d8dc4372cf385eb76213adde3a7c140e235a6a7319b9d7dc20a67318904",
-      "git_blob": "71fc8232af24bfdbf909a5e1c2b0bb2b4bf100a0",
+      "sha256": "e1d37ef57ba81daa3a082f972d6c4f014d1d42439913cd56ae6ae48c642c04ef",
+      "git_blob": "bcfe847000195a9b8541470d1b01d058bf5fd0cf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7285,10 +7285,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 10829,
-      "lines": 248,
-      "sha256": "2c63e56b8852eeab30912ffd9f4dbcd97fbc42a550558232f4d6442df3d95bfe",
-      "git_blob": "5b8bb476324ddf0850ce3eea3da34b907c5f4d13",
+      "bytes": 10965,
+      "lines": 252,
+      "sha256": "aac7570cac050f45e8e52ca461e9fe274a7d67c0b9b58cc768acb5d5be654786",
+      "git_blob": "d6699637581b6e9d75965958b9a20298e258df2f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
