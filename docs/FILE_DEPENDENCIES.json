@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1ed8255df27108ba4c35f43803026e7662ab020b",
+  "generated_from_commit": "f1a858a4db7389436204cde881b29321e892fbe0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1745,10 +1745,10 @@
     },
     {
       "path": "app/Views/BankRecWin.cs",
-      "bytes": 43029,
-      "lines": 884,
-      "sha256": "bb08fb54272149c7a33c16b1bb40f02a859b3a8783c7df3ee3d67c552780a52a",
-      "git_blob": "6148fa762c6541d0c28e856d70d46fc1fec1eea0",
+      "bytes": 43017,
+      "lines": 885,
+      "sha256": "73084a20a24592c7d673874f94341af03397d492d85464627cf58acdd5122370",
+      "git_blob": "4d9107caa6a612dc970923c93b1a3ce099cfe5e1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Bank Reconciliation window (RS-9, rebuilt in Step 8): a REAL two-sided reconciliation. The book side is the account's posted journal lines; the bank side is a persisted bank statement (migration 063: bank_statements + bank_statement_lines) "
@@ -4585,10 +4585,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 770323,
-      "lines": 17911,
-      "sha256": "2da20fd2e8174a843bd9afa9e2ef1994fd206cb166eea0b473ceaa4223ec6607",
-      "git_blob": "3baddb32a50534c42164ad810b9e37232f916bc8",
+      "bytes": 777324,
+      "lines": 18055,
+      "sha256": "3eb7a90c5f2fdae5f9de0202a09d5fab5064e36a44b5746c526e59af163456cb",
+      "git_blob": "8fa5bf7a4505d83cdff17474df7e4efa428cb937",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,28 +4597,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "ee5b448c284e53beca0a06a51cd607ab1cf07feb54ec772c4ef79b175dd61a99",
-      "git_blob": "e2ac0afef876ce06db7e79109fdbd66a4629478f",
+      "sha256": "fb728181c52c54a3b5b436010a32192c4e4d80734c613f2713bb8153574d3cc6",
+      "git_blob": "e6b72d33df3afe9ff8a3b48626d0ce28e21a27b2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 266232,
-      "lines": 1030,
-      "sha256": "49fdec52ef1421c36a15a367273b53eab31dd5c75b4f31b045e7a52f02cd770b",
-      "git_blob": "21f30a01602c77642b5244410abeb18e21468f9d",
+      "bytes": 269135,
+      "lines": 1041,
+      "sha256": "1058420f76d449e34f460138deab0ca520710be11146286d6f354fc270d48f78",
+      "git_blob": "3e531d6484de605d1c2d97b131203d747f7cb43c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 414135,
-      "lines": 13476,
-      "sha256": "a69c684428cb7d3c06d1d22ef455960a9522045f696f4369c55449d4a2d1dfc3",
-      "git_blob": "f589999836ed0e103d965dbf0098317292cd0da9",
+      "bytes": 419873,
+      "lines": 13650,
+      "sha256": "83cbf4d98f549f00c2b74d7c431f448c01c6fba9ba1b764a05ce5a91bbf618c3",
+      "git_blob": "945de3ad1277218b28e1b0a3f5d482626c698503",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5275,10 +5275,10 @@
     },
     {
       "path": "docs/rtl_audit.tsv",
-      "bytes": 6822,
-      "lines": 223,
-      "sha256": "b4b8a2dced7f45f6b271f87da99c66f6a5d875966f0b486f627961d41fd988e8",
-      "git_blob": "191c513ba4ec50999caff882a75602df8c43cbdc",
+      "bytes": 7351,
+      "lines": 240,
+      "sha256": "625d4ff0d6e469a32e641212c66ad6d1b9d76724c929ade95d4c2a5094ff4b0c",
+      "git_blob": "23b5e4d792ba48ffdb0da57a0ae221b05672fe85",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -10250,6 +10250,14 @@
       "dba/mig/source/176_unified_approval.sqlite.sql",
       "dba/mig/source/177_coa_account_type_repair.postgresql.sql",
       "dba/mig/source/177_coa_account_type_repair.sqlite.sql",
+      "dba/mig/source/178_bank_cheque_integrity.postgresql.sql",
+      "dba/mig/source/178_bank_cheque_integrity.sqlite.sql",
+      "dba/mig/source/179_fixed_assets_gl_einvoice_guard.postgresql.sql",
+      "dba/mig/source/179_fixed_assets_gl_einvoice_guard.sqlite.sql",
+      "dba/mig/source/180_pos_drawer_gl.postgresql.sql",
+      "dba/mig/source/180_pos_drawer_gl.sqlite.sql",
+      "dba/mig/source/182_supplier_advances_refund.postgresql.sql",
+      "dba/mig/source/182_supplier_advances_refund.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10597,6 +10605,7 @@
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -10647,6 +10656,8 @@
       "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/Ph3SvT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
@@ -11178,6 +11189,14 @@
       "dba/mig/source/176_unified_approval.sqlite.sql",
       "dba/mig/source/177_coa_account_type_repair.postgresql.sql",
       "dba/mig/source/177_coa_account_type_repair.sqlite.sql",
+      "dba/mig/source/178_bank_cheque_integrity.postgresql.sql",
+      "dba/mig/source/178_bank_cheque_integrity.sqlite.sql",
+      "dba/mig/source/179_fixed_assets_gl_einvoice_guard.postgresql.sql",
+      "dba/mig/source/179_fixed_assets_gl_einvoice_guard.sqlite.sql",
+      "dba/mig/source/180_pos_drawer_gl.postgresql.sql",
+      "dba/mig/source/180_pos_drawer_gl.sqlite.sql",
+      "dba/mig/source/182_supplier_advances_refund.postgresql.sql",
+      "dba/mig/source/182_supplier_advances_refund.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11525,6 +11544,7 @@
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -11575,6 +11595,8 @@
       "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/Ph3SvT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
@@ -12178,6 +12200,7 @@
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -12227,6 +12250,8 @@
       "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/Ph3SvT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
@@ -15099,6 +15124,38 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/178_bank_cheque_integrity.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/178_bank_cheque_integrity.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/179_fixed_assets_gl_einvoice_guard.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/179_fixed_assets_gl_einvoice_guard.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/180_pos_drawer_gl.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/180_pos_drawer_gl.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/182_supplier_advances_refund.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/182_supplier_advances_refund.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -17049,6 +17106,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tools/ApprT/Program.cs"
     ],
+    "tests/Kern.Tests/AstBkpT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/AudChainT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -17338,6 +17400,16 @@
     ],
     "tests/Kern.Tests/OrdSvT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/P1BkT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/P1OrdT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
