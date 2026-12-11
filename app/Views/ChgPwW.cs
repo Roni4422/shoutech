@@ -19,8 +19,9 @@ namespace ShouTech.App.Views;
 /// defaults to a four-character minimum and can be strengthened by the
 /// administrator), PwdHash.Verify for the current password and PwdHash.Create
 /// for the new one. It covers both credential stores AuthServ authenticates against:
-/// the database users table first, then the local company-administrator
-/// record (CoLocalStore). The change is audited (security_audit_log via
+/// the local company-administrator record first, then the database users
+/// table, matching AuthServ.LoginAsync credential precedence. The change is
+/// audited (security_audit_log via
 /// SecurityAuditLog + AppHost.Audit). Passwords are never logged.
 /// </summary>
 public sealed class ChangePasswordWin : BaseWin
@@ -119,9 +120,11 @@ public sealed class ChangePasswordWin : BaseWin
             _changeButton.IsEnabled = false;
             try
             {
-                var changed = await ChangeDatabasePasswordAsync(username, current, next).ConfigureAwait(true);
+                // Keep the same credential-store precedence as AuthServ.LoginAsync:
+                // local company administrator first, then the company database user.
+                var changed = await ChangeLocalAdminPasswordAsync(username, current, next).ConfigureAwait(true);
                 if (!changed)
-                    changed = await ChangeLocalAdminPasswordAsync(username, current, next).ConfigureAwait(true);
+                    changed = await ChangeDatabasePasswordAsync(username, current, next).ConfigureAwait(true);
                 if (!changed)
                     throw new InvalidOperationException(T("ChangePassword.CurrentIncorrect"));
             }
