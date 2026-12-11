@@ -24,7 +24,7 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Width="100" Binding="{Binding Code}"/>
                 <DataGridTextColumn Width="*" Binding="{Binding DisplayName}"/>
-                <DataGridTextColumn Width="120" Binding="{Binding ParentCode}"/>
+                <DataGridTextColumn Width="120" Binding="{Binding ParentName}"/>
                 <DataGridTextColumn Width="110" Binding="{Binding MemberCount}"/>
             </DataGrid.Columns>
         </DataGrid>
