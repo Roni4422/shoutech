@@ -74,9 +74,13 @@ public static class QualityGate
         if (!PartyLedger.TableExists(connection, transaction, prov, "quality_inspections"))
             return new QcProfile(false, false, null, null, materialId.ToString(CultureInfo.InvariantCulture));
         var hasOutgoing = PartyLedger.ColumnExists(connection, transaction, prov, "materials", "qc_outgoing_required");
+        // quality_check_required is BOOLEAN on PostgreSQL, INTEGER on
+        // SQLite: COALESCE(bool, 0) crashes on PG, so the fallback literal
+        // is provider-correct. qc_outgoing_required is INTEGER on both.
+        var qcFallback = isPg ? "FALSE" : "0";
         var cols = hasOutgoing
-            ? "code, COALESCE(quality_check_required, 0), COALESCE(qc_outgoing_required, 0), qc_template_in_id, qc_template_out_id"
-            : "code, COALESCE(quality_check_required, 0), 0, NULL, NULL";
+            ? $"code, COALESCE(quality_check_required, {qcFallback}), COALESCE(qc_outgoing_required, 0), qc_template_in_id, qc_template_out_id"
+            : $"code, COALESCE(quality_check_required, {qcFallback}), 0, NULL, NULL";
         foreach (var scoped in new[] { true, false })
         {
             using var cmd = GlPosting.CreateCommand(connection, transaction, scoped

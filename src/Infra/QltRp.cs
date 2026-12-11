@@ -305,7 +305,7 @@ public sealed class QualityRepository : IQualityRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT material_id, code, name, COALESCE(quality_check_required, 0),
+            SELECT material_id, code, name, COALESCE(quality_check_required, {FalseValue}),
                    COALESCE(qc_outgoing_required, 0), qc_template_in_id, qc_template_out_id
             FROM materials WHERE company_id = @c AND {NotDeleted} ORDER BY code
             """);

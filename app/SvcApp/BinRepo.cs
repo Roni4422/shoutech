@@ -63,7 +63,13 @@ public static class BinRepo
             if (line.MaterialId is not long materialId || line.Qty <= 0m) continue;
             var warehouseId = (long?)(line.WarehouseId ?? doc.WarehouseId);
             if (warehouseId is not long wh) continue;
-            if (!IsStockable(connection, transaction, materialId)) continue;
+            if (!IsStockable(connection, transaction, provider, materialId)) continue;
+            // Bins hold BASE-unit quantity, exactly like stock balances:
+            // a line entered in another unit moves qty x equivalent(unit)
+            // (the StkPost rule), and its batch captures restate the same.
+            var equivalent = StkPost.ResolveUnitEquivalent(
+                connection, transaction, company, materialId, line.Unit);
+            var baseQty = line.Qty * equivalent;
             var bins = WarehouseBins.ListBinsAsync(connection, transaction, provider, company, wh)
                 .GetAwaiter().GetResult();
             if (bins.Count == 0)
@@ -76,25 +82,25 @@ public static class BinRepo
             if (inbound)
             {
                 var suggestion = WarehouseBins.SuggestBinAsync(
-                    connection, transaction, provider, company, wh, materialId, line.Qty)
+                    connection, transaction, provider, company, wh, materialId, baseQty)
                     .GetAwaiter().GetResult();
                 var binId = suggestion?.BinId ?? bins[0].BinId;
-                // Batch capture quantities are in the line's unit, the
-                // same basis as the bin quantity here; each allocation
+                // Batch captures are in the line's unit; restate each to
+                // base units with the line's equivalent. Each allocation
                 // lands in its own FEFO lot, any remainder untracked.
                 var allocated = 0m;
                 foreach (var batch in line.BatchAllocations)
                 {
-                    if (batch.Qty <= 0m || allocated >= line.Qty) continue;
-                    var take = Math.Min(batch.Qty, line.Qty - allocated);
+                    if (batch.Qty <= 0m || allocated >= baseQty) continue;
+                    var take = Math.Min(batch.Qty * equivalent, baseQty - allocated);
                     WarehouseBins.PutAwayAsync(connection, transaction, provider, company,
                         wh, binId, materialId, take, doc.DocNo, actor,
                         batch.BatchNo, batch.ExpiryDate).GetAwaiter().GetResult();
                     allocated += take;
                 }
-                if (allocated < line.Qty)
+                if (allocated < baseQty)
                     WarehouseBins.PutAwayAsync(connection, transaction, provider, company,
-                        wh, binId, materialId, line.Qty - allocated, doc.DocNo, actor)
+                        wh, binId, materialId, baseQty - allocated, doc.DocNo, actor)
                         .GetAwaiter().GetResult();
             }
             else
@@ -103,7 +109,7 @@ public static class BinRepo
                 // bin reservation is not taken by this document.
                 var pick = WarehouseBins.DirectedPickAsync(
                     connection, transaction, provider, company, wh, materialId,
-                    line.Qty, doc.DocNo, actor, requireFull: false)
+                    baseQty, doc.DocNo, actor, requireFull: false)
                     .GetAwaiter().GetResult();
                 if (pick.ShortfallQty > 0m)
                     WarehouseBins.RequireBinIfMandatoryAsync(
@@ -116,12 +122,16 @@ public static class BinRepo
         }
     }
 
-    private static bool IsStockable(DbConnection connection, DbTransaction transaction, long materialId)
+    private static bool IsStockable(DbConnection connection, DbTransaction transaction, string provider, long materialId)
     {
+        // is_service / is_stocked are BOOLEAN on PostgreSQL, INTEGER on
+        // SQLite: COALESCE(bool, 0/1) crashes on PG.
+        var isPg = provider.Trim().ToLowerInvariant() is "postgres" or "postgresql" or "npgsql";
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText =
-            "SELECT COALESCE(is_service, 0), COALESCE(is_stocked, 1) FROM materials WHERE material_id = @m";
+        command.CommandText = isPg
+            ? "SELECT COALESCE(is_service, FALSE), COALESCE(is_stocked, TRUE) FROM materials WHERE material_id = @m"
+            : "SELECT COALESCE(is_service, 0), COALESCE(is_stocked, 1) FROM materials WHERE material_id = @m";
         var parameter = command.CreateParameter();
         parameter.ParameterName = "@m";
         parameter.Value = materialId;
