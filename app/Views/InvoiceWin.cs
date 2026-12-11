@@ -1360,7 +1360,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             var button = new Button
             {
-                Tag = key,
+                Tag = delta,
                 ToolTip = T(key),
                 Focusable = true
             };
@@ -1449,9 +1449,20 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         foreach (var button in _navButtons)
         {
             var delta = button.Tag is int value ? value : 0;
-            button.IsEnabled = delta < 0 ? hasPrevious : hasNext;
+            button.IsEnabled = IsNavigationButtonEnabled(
+                delta, hasPrevious, hasNext, _doc.DocId <= 0);
         }
     }
+
+    internal static bool IsNavigationButtonEnabled(
+        int delta, bool hasPrevious, bool hasNext, bool isNewDocument)
+        => delta switch
+        {
+            int.MinValue or -10 or -1 => hasPrevious,
+            1 or 10 => hasNext,
+            int.MaxValue => isNewDocument ? hasPrevious : hasNext,
+            _ => false
+        };
 
     private string CurrentSerialNumber()
         => _doc.DocId > 0
