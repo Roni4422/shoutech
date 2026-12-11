@@ -147,7 +147,9 @@ def main():
                 or any(part in excluded_dirs for part in source.parts)):
             continue
         for line_no, line in enumerate(read(source).splitlines(), 1):
-            if line.lstrip().startswith(("<<<<<<< ", "=======", ">>>>>>> ")):
+            stripped = line.lstrip()
+            if (stripped.startswith(("<<<<<<< ", ">>>>>>> "))
+                    or re.fullmatch(r"={7}", stripped.rstrip())):
                 failures.append(
                     f"{source.relative_to(ROOT)}:{line_no}: unresolved merge conflict marker")
 
