@@ -1223,13 +1223,14 @@ internal static class MatRepo
             // predicate provider-neutral; INTEGER = FALSE is invalid in PostgreSQL.
             using var lookup = connection.CreateCommand();
             lookup.Transaction = transaction;
-            lookup.CommandText = """
+            var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
+            lookup.CommandText = $"""
                 SELECT group_id, status
                 FROM material_groups
                 WHERE company_id = $company
                   AND group_code = $groupCode
                   AND COALESCE(is_deleted, 0) = 0
-                ORDER BY group_id;
+                ORDER BY group_id{lockClause};
                 """;
             Add(lookup, "$company", company);
             Add(lookup, "$groupCode", groupCode);
@@ -3552,7 +3553,8 @@ internal static class MatRepo
 		using (var lookup = conn.CreateCommand())
 		{
 			lookup.Transaction = transaction;
-			lookup.CommandText = "SELECT group_code FROM material_groups WHERE company_id = $co AND group_id = $id AND COALESCE(is_deleted, 0) = 0";
+			var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
+			lookup.CommandText = $"SELECT group_code FROM material_groups WHERE company_id = $co AND group_id = $id AND COALESCE(is_deleted, 0) = 0{lockClause}";
 			Add(lookup, "$co", companyCode);
 			Add(lookup, "$id", id);
 			groupCode = lookup.ExecuteScalar()?.ToString();
