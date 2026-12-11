@@ -3151,7 +3151,10 @@
     "GroupName": "Group name",
     "Materials": "Materials",
     "EnterName": "Enter the group name first.",
-    "NewHint": "Enter the group name, select its materials, then Save."
+    "NewHint": "Enter the group name, select its materials, then Save.",
+    "Promotions": "Promotions & conditions",
+    "PromotionsHint": "Define rules applied when this group is used in sales invoices or POS.",
+    "PromotionPermission": "You do not have permission to manage sales promotions."
   },
   "PaymentReconciliation": {
     "Currency": "Currency",
