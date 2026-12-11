@@ -178,6 +178,38 @@ public static class GroupPromotionRepo
         }
     }
 
+    public static void Archive(string id, long groupId)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            throw new ArgumentException("A promotion identifier is required.", nameof(id));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(groupId);
+        if (!AppHost.Permissions.Require(PermCat.Sales.PromotionManage, "SALES"))
+            throw new UnauthorizedAccessException("Sales promotion management permission is required.");
+
+        var company = RequireCompany();
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE group_promotion_rules
+            SET is_active = @inactive, is_deleted = @deleted,
+                updated_by = @actor, updated_at = @stamp
+            WHERE company_id = @company AND group_id = @group
+              AND id = @id AND is_deleted = @notDeleted;
+            """;
+        Add(command, "@inactive", DatabaseRuntime.IsPostgreSql() ? false : 0);
+        Add(command, "@deleted", DatabaseRuntime.IsPostgreSql() ? true : 1);
+        Add(command, "@actor", AppState.CurrentUser?.Username ?? string.Empty);
+        Add(command, "@stamp", DatabaseRuntime.IsPostgreSql()
+            ? DateTimeOffset.UtcNow
+            : DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        Add(command, "@company", company);
+        Add(command, "@group", groupId);
+        Add(command, "@id", id.Trim());
+        Add(command, "@notDeleted", DatabaseRuntime.IsPostgreSql() ? false : 0);
+        if (command.ExecuteNonQuery() != 1)
+            throw new InvalidOperationException("The promotion is no longer available to archive.");
+    }
+
     private static decimal Dec(DbDataReader reader, int ordinal)
         => reader.IsDBNull(ordinal) ? 0m : Convert.ToDecimal(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
 
