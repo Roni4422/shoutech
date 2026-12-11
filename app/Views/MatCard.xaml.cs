@@ -173,6 +173,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private List<MatRepo.MatRec> _cache = new();
     private List<MatCategoryOption> _categoryOptions = new();
     private List<MatComboOption> _groupOptions = new();
+    private HashSet<string> _activeGroupCodes = new(StringComparer.OrdinalIgnoreCase);
     private string? _selectedGroupCode;
     private List<string> _unitSuggestions = new();
     private int _index = -1;
@@ -819,19 +820,24 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         preferredValue ??= _selectedGroupCode;
         _groupOptions = new List<MatComboOption>();
+        _activeGroupCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
             var language = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
             foreach (var item in MatRepo.LoadGroups() ?? new List<MatRepo.MatGroupRec>())
             {
-                if (item == null || item.IsDeleted || !string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(item.Code))
+                if (item == null || item.IsDeleted || string.IsNullOrWhiteSpace(item.Code))
                     continue;
                 var name = language == "ar"
                     ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
                     : (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn);
                 if (string.IsNullOrWhiteSpace(name))
                     continue;
-                _groupOptions.Add(new MatComboOption(item.Code.Trim(), name.Trim()));
+                var code = item.Code.Trim();
+                var active = string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase);
+                if (active) _activeGroupCodes.Add(code);
+                var display = active ? name.Trim() : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
+                _groupOptions.Add(new MatComboOption(code, display));
             }
         }
         catch (Exception ex)
@@ -863,7 +869,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         try
         {
-            var options = _groupOptions.ToList();
+            var options = _groupOptions.Where(item => _activeGroupCodes.Contains(item.Key)).ToList();
             var dialog = new Window
             {
                 Title = L("MatCard.SelectMaterialGroup", "Select material group"),
@@ -2066,7 +2072,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // transaction fails, retrying Save must update this record, not duplicate it.
             _isNew = false;
             _currentId = saved.Id;
-            MatGroupRepo.SetMaterialGroup(saved.Id, _loaded?.GroupCode, record.GroupCode);
             MatRepo.EnsureUnitNames(new[] { record.Unit1, record.Unit2, record.Unit3, record.Unit4, record.Unit5 });
 
             _isNew = false;
