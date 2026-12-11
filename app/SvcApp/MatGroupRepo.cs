@@ -28,9 +28,7 @@ public static class MatGroupRepo
         var company = RequireCompany();
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
-        var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
-            ? "is_deleted = FALSE"
-            : "COALESCE(is_deleted, 0) = 0";
+        const string activeGroupPredicate = "COALESCE(is_deleted, 0) = 0";
         command.CommandText = $"""
             SELECT group_id, group_code, group_name, group_name_en, parent_code, status
             FROM material_groups
@@ -142,9 +140,7 @@ public static class MatGroupRepo
             {
                 groupCheck.Transaction = transaction;
                 var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
-                var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
-                    ? "is_deleted = FALSE"
-                    : "COALESCE(is_deleted, 0) = 0";
+                const string activeGroupPredicate = "COALESCE(is_deleted, 0) = 0";
                 groupCheck.CommandText = $"""
                     SELECT group_id
                     FROM material_groups
