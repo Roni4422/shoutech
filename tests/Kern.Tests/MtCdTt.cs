@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Microsoft.Data.Sqlite;
 using ShouTech.App;
@@ -210,6 +211,38 @@ namespace Kern.Tests
             MatRepo.Save(changed, isNew: false);
 
             Assert.Empty(MatGroupRepo.LoadMembership().Where(item => item.MaterialId == material.Id));
+        }
+
+        [Fact]
+        public void SoftDeletedMaterial_KeepsItsGroupLinkAndPreventsGroupDeletion()
+        {
+            using var ctx = CreateContext();
+
+            var material = MatRepo.Save(FullyPopulated("MG-DELETED-001"), isNew: true);
+            var group = MatRepo.LoadGroups().Single(item => item.Code == "GRP-1");
+            MatRepo.SoftDelete(material.Id);
+
+            // The group editor only shows active materials. Saving its visible
+            // selection must not erase links belonging to items in the recycle bin.
+            MatGroupRepo.SaveMembers(group.Id, Array.Empty<long>());
+            Assert.Empty(MatGroupRepo.LoadMembership().Where(item => item.MaterialId == material.Id));
+
+            using (var connection = new SqliteConnection($"Data Source={ctx.DatabasePath};"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = """
+                    SELECT COUNT(*)
+                    FROM material_group_items
+                    WHERE company_id = $company AND group_id = $group AND material_id = $material;
+                    """;
+                command.Parameters.AddWithValue("$company", Company);
+                command.Parameters.AddWithValue("$group", group.Id);
+                command.Parameters.AddWithValue("$material", material.Id);
+                Assert.Equal(1L, Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            Assert.Throws<InvalidOperationException>(() => MatRepo.SoftDeleteGroup(group.Id));
         }
 
         [Fact]
