@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "24b032f4b5b95efc001899acaa0a0527ffc60f60",
+  "generated_from_commit": "dc01c290c80cf1992c95fa7d8492a92deef67ca5",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/MatGroupRepo.cs",
-      "bytes": 10803,
-      "lines": 253,
-      "sha256": "603100d0de132e128991dd2f0c470665d89b255517a4f66bec108f91d59851cc",
-      "git_blob": "2929c5a30cab5b72e831fca58faafb4140a78bce",
+      "bytes": 10954,
+      "lines": 255,
+      "sha256": "03c36e7903fe8ef0401a5d1f53aa029bbd820cfe5b5b19c0d8f17ccace24c5e5",
+      "git_blob": "4cfded87ec48018f2979ab0a8afd44f5349b2143",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "All material groups of the current company. This is the method MatDirWin's group loading always expected — it did not exist, so the directory's Groups mode silently rendered nothing (the call went through reflection and found no method). Th"
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "69ffe9f00aa7e6f8b39f834d1be0be97d9c458f7cdfa39b9dd7f0832215fc898",
-      "git_blob": "d98522ad537db2e4a69ff1584522560ccc1501e8",
+      "sha256": "32ea497cf458c2fdbb0f756c5833eab26eeddcb9a657ed810a6498448a04ae08",
+      "git_blob": "8b6358bd1b6a5c300f858bea164f7373f8c14faa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "9b7052efa8e9e3999d2574a5b47fbc6e376e08f719265cfecc2d05509c8698cd",
-      "git_blob": "7a5289bb274ff12d07c735447ae9261ae10d712b",
+      "sha256": "0e417c818ae02406524842acb242608c1bfadd5fd222f826ba7c051a253e39f8",
+      "git_blob": "280d61dd93aa6179fe7a6dfa5417e6f19d1df77e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "ce18398f5619abc52d2634f30dd8de0ede20f664ef0e9bfca6ee3f6be7d821ec",
-      "git_blob": "b761b4b1c1d0623c7bfda7f242f78def43d93b62",
+      "sha256": "6309df8ab67185c1e2e30c7246e1db1223a3835a1db49efa9e00747bec5e1920",
+      "git_blob": "d5fbedba31a7cd0b0d29c2eec3a5d6912351dfc2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397418,
       "lines": 12930,
-      "sha256": "2fd8118263776b9c416717500617f7d8d1b50bb516cf80ca4c1ef7428000f6f8",
-      "git_blob": "313d00740bc72759608bab950a47efb552d93901",
+      "sha256": "52d0451dd177e3d0d8f1f5645c37754d4206a9f1c81f2544d28cf9fe56291388",
+      "git_blob": "48cb12d4693e0ac4e15c6fa523fa98ece482f4cf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
