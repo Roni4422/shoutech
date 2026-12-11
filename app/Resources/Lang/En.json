@@ -936,7 +936,8 @@
     "RequiredField": "This field is required",
     "SaveSuccess": "Saved successfully",
     "PurchaseRequisitions": "Purchase requisitions",
-    "LandedCosts": "Landed costs"
+    "LandedCosts": "Landed costs",
+    "StatusCartRestored": "Unfinished sale restored."
   },
   "Notifications": {
     "BackupCreated": "Backup created successfully.",
