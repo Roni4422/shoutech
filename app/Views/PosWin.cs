@@ -53,6 +53,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
     };
     private readonly ObservableCollection<PosLine> _cart = new();
+    private PosLine? _discountEditLine;
+    private decimal _discountEditOriginal;
     private readonly DataGrid _grid = new() { AutoGenerateColumns = false, CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.Column, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow };
     private readonly TextBlock _subtotal = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Foreground = Ink };
     private readonly TextBlock _tax = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Foreground = Ink };
@@ -363,12 +365,25 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.Columns.Add(new DataGridTextColumn { Header = "DISC %", Binding = new System.Windows.Data.Binding(nameof(PosLine.DiscountPct)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N2" }, Width = 70, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "TAX", Binding = new System.Windows.Data.Binding(nameof(PosLine.TaxAmount)) { StringFormat = "N2" }, IsReadOnly = true, Width = 80, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "LINE TOTAL", Binding = new System.Windows.Data.Binding(nameof(PosLine.Total)) { StringFormat = "N2" }, IsReadOnly = true, Width = 100, ElementStyle = numericStyle });
+        _grid.BeginningEdit += (_, e) =>
+        {
+            if (e.Column.DisplayIndex == 5 && e.Row.Item is PosLine editingLine)
+            {
+                _discountEditLine = editingLine;
+                _discountEditOriginal = editingLine.DiscountPct;
+            }
+        };
         _grid.CellEditEnding += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
         {
             if (e.Row.Item is PosLine edited)
             {
                 if (e.Column.DisplayIndex == 5)
-                    edited.ManualDiscountPct = edited.DiscountPct;
+                {
+                    if (ReferenceEquals(_discountEditLine, edited)
+                        && edited.DiscountPct != _discountEditOriginal)
+                        edited.ManualDiscountPct = edited.DiscountPct;
+                    _discountEditLine = null;
+                }
                 if (e.Column.DisplayIndex is 3 or 5)
                     RefreshCartPricing();
             }
