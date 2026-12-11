@@ -507,7 +507,7 @@ public static class InvRepo
         // and POS sales at the native save boundary. The sales-invoice
         // price guard remains specific to invoice entry; POS applies its
         // own cashier/supervisor discount authority.
-        if (isSales && doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale)
+        if (isSales && (doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale))
         {
             ExpandBonusLines(connection, tx, doc);
             if (doc.Kind == InvDocKind.SalesInvoice)
