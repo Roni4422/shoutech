@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6d2885f8ebcdff6a91da866950a6980fc86ef64e",
+  "generated_from_commit": "01e0da17ccec19e09d9946842cf7d10b846e11c5",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1845,10 +1845,10 @@
     },
     {
       "path": "app/Views/BnkCard.cs",
-      "bytes": 12562,
-      "lines": 304,
-      "sha256": "2fbc0b879f891ee0edff72a4c08d604ec3d1772725d7f73b8c7fabcd3d59209e",
-      "git_blob": "dbbab899df994730a6a1d99968ae54e3da8f867f",
+      "bytes": 12472,
+      "lines": 300,
+      "sha256": "f29d32023588e7104f336f1736a9ba07033fd96480f573114e672e0765285152",
+      "git_blob": "a00da1cc2edf52f969516ab56984b2a64207754d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Bank account card (ribbon chunk B): fully persisted through . Load by code, save (insert/update), delete, and a live balance computed from the linked GL account's posted journal lines. Actions live in the bottom command bar."
@@ -1915,10 +1915,10 @@
     },
     {
       "path": "app/Views/CcCard.cs",
-      "bytes": 14346,
-      "lines": 366,
-      "sha256": "5310912cd1179ee69d698a74508aae431b17f4728ddbfced84a4f923f6b097ea",
-      "git_blob": "7049aea9d73e68d5cb084b46c0e708c96e0ff10c",
+      "bytes": 14256,
+      "lines": 362,
+      "sha256": "599c8b947f11ee841627aaac9da6698972b35f3345ae12e796f38bec2bed4583",
+      "git_blob": "4f0f71b135f64c3a54139d49b09326a1bb4de129",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cost center card (ribbon chunk B): fully persisted through . Load by code, save (insert/update), guarded delete, parent lookup from the company's cost centers, and live debit/credit/balance from posted journal lines. Actions live in the Exp"
@@ -2155,20 +2155,20 @@
     },
     {
       "path": "app/Views/CstCard.cs",
-      "bytes": 44116,
-      "lines": 883,
-      "sha256": "07b7557f9ddc3867d3a74aa312569564c24c962f7cb14fb764bfc0f9ff865a72",
-      "git_blob": "2d285a5639f0a0da6a3194260c748216d3ff7537",
+      "bytes": 44026,
+      "lines": 879,
+      "sha256": "4966714fb3c5b3552ee94e79a8ca0e3bfcf73868f0a2c2028612edd4847026f0",
+      "git_blob": "8d553fae27556bd081ccd8b40f0a799417920db6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer/supplier card (ribbon chunk B): fully persisted to the parties table through . The parameterless constructor defaults to Customer (the existing RptNav routing for both cards); or selects Supplier. Group lookup comes from party_grou"
     },
     {
       "path": "app/Views/CurCard.cs",
-      "bytes": 20159,
-      "lines": 448,
-      "sha256": "3a8f4c3ec54dcbb8a6d121900d78f2c41b3cb20596d800506231fe8f67a5b94f",
-      "git_blob": "4278b491f84dbc09e1a0d78e50a12a972b19f6cb",
+      "bytes": 20069,
+      "lines": 444,
+      "sha256": "fc980520bef5223be47e35210b8f9d585be3b19f63eea61378e3b01800a34d9a",
+      "git_blob": "0145b759a89be65e5353533b31f1a941ea38e342",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Currency card (ribbon chunk B): the currency master is persisted through , and the rate grid is the real dated history from currency_rates (newest first). Add Rate saves a dated rate row; the company base currency rate is enforced as 1."
@@ -4475,10 +4475,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 764405,
-      "lines": 17769,
-      "sha256": "14955a6d1d3278731bf2657bb6fa834942172d6831961d029cab78ef4e2881ad",
-      "git_blob": "fcd34a8f2c9b780c606597ee81aabf77a5775656",
+      "bytes": 767584,
+      "lines": 17861,
+      "sha256": "4d79100d0a50f79c4e66a5597ecc881b234df6c928c3ecf0cf2198ab3f0e4830",
+      "git_blob": "6ee5c44fea65ee54f1c22f0e09453a5cf30bc776",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "7dd6bbf057a0b5a08af7a506e9e9f0da482dc5ac9daf9167df66373686d51735",
-      "git_blob": "9d343c5e281b006226a22421b3eef9b0d4035da6",
+      "sha256": "c9c5d7b1d7e4b5b1bb0d54e2063d19b1f9d7ce25b551a6ffe018385cc172e536",
+      "git_blob": "529493e93c83859457797e3b5a895fdd7462c7df",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 264773,
       "lines": 1025,
-      "sha256": "7ea292b1258c2cddf86448c9335e3077446b55ae8f4f2bd10f9d897d81ff59fb",
-      "git_blob": "612ba24f61109dab7159103d23a0efc1e12f9623",
+      "sha256": "62f5a8815537df8ad44d251c58bc667c71c31243832999c590aa3afecb0de5c1",
+      "git_blob": "ae82b2ccd258014466669dcb166c62fb295b8a1a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4507,8 +4507,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 413043,
       "lines": 13442,
-      "sha256": "3b651e1db0c050a9c608038c548d661c69e6ee7b855099520ace638dba9d3314",
-      "git_blob": "cb545dc1497af074dac4d7f11a6c4d3abb66e8fa",
+      "sha256": "86e1a5dd53ed353ccd8866d6005effaebbd482d42e379e5fe4c2945c99e9e8fb",
+      "git_blob": "8829d87e175ef87b3e4292660b1f329b2486ecae",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7485,10 +7485,10 @@
     },
     {
       "path": "tests/Kern.Tests/DocSrchT.cs",
-      "bytes": 18484,
-      "lines": 342,
-      "sha256": "06a0ffd6109603a1c65d5f98910d46a6f364fddbb48d77cd35b111dc89cf920d",
-      "git_blob": "1f61661ef7dd08d7c180e6c72054f5c662e48abb",
+      "bytes": 18625,
+      "lines": 343,
+      "sha256": "40a15b8c8f6262ea0f5266fcf18505339fc8c6746284437a7d5adbf6bc5d3837",
+      "git_blob": "a2307f97f9e85e2fefb275e2ee2ed7f36870f38e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Document search coverage: the unified DocSearchService behind DocSearchWin must find every document family (commercial invoices/returns/quotations/orders, delivery notes, purchase receipts, stock documents, POS sales, journals, receipt/paym"
@@ -9035,10 +9035,10 @@
     },
     {
       "path": "tools/verify_screenfit.py",
-      "bytes": 11383,
-      "lines": 273,
-      "sha256": "22bf16dff43dfe0606742f61409d7c12ea246360764158fe5c09d83b2d522809",
-      "git_blob": "f4d2bfa9adb627f53943ad51c38f7986dfc814c9",
+      "bytes": 12234,
+      "lines": 289,
+      "sha256": "39ebef9fcb61b5310783f1e1cfcd424b8d86c8ec47e922dc79300638179b21f8",
+      "git_blob": "88403817e3d3fb78dec2e890a313fc7c82202664",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
