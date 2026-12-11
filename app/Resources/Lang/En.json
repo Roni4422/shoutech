@@ -6462,5 +6462,28 @@
     "Concurrency": "With other discounts",
     "ConcurrencyBest": "Best discount wins",
     "ConcurrencyExclusive": "Group rule exclusive"
+  },
+  "WarehouseBins": {
+    "Title": "Warehouse Bins",
+    "WarehousePrefix": "Warehouse:",
+    "PermissionDenied": "You do not have permission to manage warehouse bins.",
+    "BinCode": "Bin code",
+    "Zone": "Zone",
+    "Aisle": "Aisle",
+    "Rack": "Rack",
+    "Shelf": "Shelf",
+    "Capacity": "Capacity qty",
+    "Default": "Default bin",
+    "Active": "Active",
+    "Saved": "Bin saved.",
+    "SaveFailed": "Could not save bin.",
+    "LoadFailed": "Could not load bins.",
+    "Hint": "Bins are optional sub-locations inside this warehouse. Putaway rules route materials to bins; goods in transit stay owned but unsellable until received.",
+    "OpenBins": "Bins",
+    "InTransit": "Goods in transit",
+    "Document": "Document",
+    "Qty": "Quantity",
+    "Received": "Received",
+    "Status": "Status"
   }
 }

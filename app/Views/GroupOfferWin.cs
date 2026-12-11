@@ -212,12 +212,15 @@ public sealed class GroupOfferWin : BaseWin
 
     private static void FillCombo(ComboBox combo, params (string Tag, string Key)[] items)
     {
+        // Choice-only policy combos: the saved value is the selected
+        // tag, never free text (fldcheck write-only suspect fix).
+        combo.IsEditable = false;
         foreach (var (tag, key) in items)
             combo.Items.Add(new ComboBoxItem { Content = T(key), Tag = tag });
         combo.SelectedIndex = 0;
     }
 
-    private static string TagOf(ComboBox combo, string fallback)
+    private static string SelectedTag(ComboBox combo, string fallback)
         => (combo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? fallback;
 
     private static void SelectTag(ComboBox combo, string tag)
@@ -300,7 +303,7 @@ public sealed class GroupOfferWin : BaseWin
                 _from.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 _to.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 priority, _active.IsChecked == true,
-                TagOf(_channel, "ALL"), TagOf(_qtyMode, "LINE"), TagOf(_concurrency, "BEST"));
+                SelectedTag(_channel, "ALL"), SelectedTag(_qtyMode, "LINE"), SelectedTag(_concurrency, "BEST"));
             GroupPromotionRepo.Save(row);
             RefreshRows();
             _grid.SelectedItem = _rows.FirstOrDefault(x => x.Id == row.Id);

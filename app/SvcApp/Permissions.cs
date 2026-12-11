@@ -252,6 +252,9 @@ namespace ShouTech.App.Services
             public const string WarehouseUpdate = "INV.WAREHOUSE.UPDATE";
             public const string WarehouseDelete = "INV.WAREHOUSE.DELETE";
 
+            public const string BinView = "INV.BIN.VIEW";
+            public const string BinManage = "INV.BIN.MANAGE";
+
             public const string StockView = "INV.STOCK.VIEW";
             public const string StockTransfer = "INV.STOCK.TRANSFER";
             public const string StockAdjust = "INV.STOCK.ADJUST";

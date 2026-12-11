@@ -1492,5 +1492,41 @@
     "code": "ONL-8506",
     "name": "BackupUploadFailed",
     "message": "Günlük yedek yüklemesi tamamlanamadı."
+  },
+  "INV-6023": {
+    "code": "INV-6023",
+    "name": "BinInvalid",
+    "message": "Depo hucresi '{0}' yok, pasif veya baska bir depoya ait.",
+    "hint": "Bu deponun aktif bir hucresini secin veya once olusturun."
+  },
+  "INV-6024": {
+    "code": "INV-6024",
+    "name": "BinStockInsufficient",
+    "message": "'{0}' hucresinde bu malzemeden yeterli yok.",
+    "hint": "Hucre bakiyesini kontrol edin veya baska hucre secin."
+  },
+  "INV-6025": {
+    "code": "INV-6025",
+    "name": "BinCapacityExceeded",
+    "message": "'{0}' hucresinin kapasitesi asilir.",
+    "hint": "Baska hucre secin veya kapasiteyi artirin."
+  },
+  "INV-6026": {
+    "code": "INV-6026",
+    "name": "PutawayRuleInvalid",
+    "message": "Yerlestirme kurali gecersiz: {0}",
+    "hint": "Malzeme, kategori veya grup ve aktif bir hucre belirtin."
+  },
+  "INV-6027": {
+    "code": "INV-6027",
+    "name": "InTransitStateInvalid",
+    "message": "Yoldaki mal '{0}' simdi durum degistiremez.",
+    "hint": "Yalnizca gonderilen mal, gonderilen miktara kadar teslim alinabilir veya iptal edilebilir."
+  },
+  "INV-6028": {
+    "code": "INV-6028",
+    "name": "BinMandatory",
+    "message": "'{0}' deposu her stok hareketi icin hucre ister.",
+    "hint": "Hucre secin veya depo kartindan hucre zorunlulugunu kapatin."
   }
 }

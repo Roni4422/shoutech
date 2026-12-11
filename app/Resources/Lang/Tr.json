@@ -6474,5 +6474,28 @@
     "Concurrency": "Diğer indirimlerle",
     "ConcurrencyBest": "En iyi indirim",
     "ConcurrencyExclusive": "Grup kuralı münhasır"
+  },
+  "WarehouseBins": {
+    "Title": "Depo Hucreleri",
+    "WarehousePrefix": "Depo:",
+    "PermissionDenied": "Depo hucrelerini yonetme yetkiniz yok.",
+    "BinCode": "Hucre kodu",
+    "Zone": "Bolge",
+    "Aisle": "Koridor",
+    "Rack": "Raf",
+    "Shelf": "Kat",
+    "Capacity": "Kapasite",
+    "Default": "Varsayilan hucre",
+    "Active": "Aktif",
+    "Saved": "Hucre kaydedildi.",
+    "SaveFailed": "Hucre kaydedilemedi.",
+    "LoadFailed": "Hucreler yuklenemedi.",
+    "Hint": "Hucreler bu depo icinde istege bagli alt konumlandir. Yerlestirme kurallari malzemeleri hucrelere yonlendirir; yoldaki mal teslim alinana kadar satilamaz.",
+    "OpenBins": "Hucreler",
+    "InTransit": "Yoldaki mal",
+    "Document": "Belge",
+    "Qty": "Miktar",
+    "Received": "Teslim alinan",
+    "Status": "Durum"
   }
 }

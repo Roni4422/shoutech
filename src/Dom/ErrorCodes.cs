@@ -164,6 +164,16 @@ public static class ErrorCodes
     // a reversal, exact-cost residue at zero quantity).
     public const string StockDocumentNotReversible = "INV-6021";
     public const string StockDocumentReversalBlocked = "INV-6022";
+    // Warehouse bins / putaway / goods in transit (migration 166):
+    // 6023 bin missing/inactive/foreign warehouse, 6024 bin balance
+    // insufficient, 6025 bin capacity exceeded, 6026 putaway rule
+    // invalid, 6027 in-transit state invalid, 6028 bin mandatory.
+    public const string BinInvalid = "INV-6023";
+    public const string BinStockInsufficient = "INV-6024";
+    public const string BinCapacityExceeded = "INV-6025";
+    public const string PutawayRuleInvalid = "INV-6026";
+    public const string InTransitStateInvalid = "INV-6027";
+    public const string BinMandatory = "INV-6028";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";

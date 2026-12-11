@@ -86,6 +86,7 @@ namespace ShouTech.App.Views
             SafeSet(BtnEdit,   T("WhsWin.Edit"));
             SafeSet(BtnSave,   T("WhsWin.Save"));
             SafeSet(BtnDelete, T("WhsWin.Delete"));
+            SafeSet(BtnBins,   T("WarehouseBins.OpenBins"));
             SafeSet(BtnClose,  T("WhsWin.Close"));
 
             if (CtxEdit != null)        CtxEdit.Header        = T("WhsWin.CtxEdit");
@@ -1577,6 +1578,12 @@ namespace ShouTech.App.Views
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+        private void Bins_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current == null || _isNew) return;
+            new WhBinWin(_current.Id, _current.Name ?? string.Empty) { Owner = this }.ShowDialog();
+        }
 
         // -----------------------------------------------------------------
         // Status / Mode / Position
