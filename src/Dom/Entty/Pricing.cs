@@ -30,6 +30,23 @@ public sealed record PriceResolution(
     string? PromotionId = null,
     string? PromotionTitle = null);
 
+/// <summary>Deterministic quantity-to-gift calculation shared by promotion resolution and tests.</summary>
+public static class GroupPromotionMath
+{
+    public static decimal GiftQuantity(decimal qualifyingQuantity, decimal minimumQuantity, decimal giftQuantity)
+    {
+        if (minimumQuantity < 0m || giftQuantity < 0m)
+            throw new ArgumentOutOfRangeException(nameof(minimumQuantity), "Promotion quantities cannot be negative.");
+        if (qualifyingQuantity <= 0m || giftQuantity == 0m)
+            return 0m;
+        if (minimumQuantity == 0m)
+            return giftQuantity;
+        if (qualifyingQuantity < minimumQuantity)
+            return 0m;
+        return decimal.Floor(qualifyingQuantity / minimumQuantity) * giftQuantity;
+    }
+}
+
 /// <summary>One document line as the price guard sees it.</summary>
 public sealed record PriceGuardLine(
     int LineNo,
