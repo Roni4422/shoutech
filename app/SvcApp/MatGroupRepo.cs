@@ -28,11 +28,14 @@ public static class MatGroupRepo
         var company = RequireCompany();
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
+            ? "is_deleted = FALSE"
+            : "COALESCE(is_deleted, 0) = 0";
+        command.CommandText = $"""
             SELECT group_id, group_code, group_name, group_name_en, parent_code, status
             FROM material_groups
             WHERE company_id = @company
-              AND COALESCE(is_deleted, 0) = 0
+              AND {activeGroupPredicate}
             ORDER BY group_code;
             """;
         Add(command, "@company", company);
