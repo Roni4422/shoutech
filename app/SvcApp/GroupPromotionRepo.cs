@@ -89,14 +89,17 @@ public static class GroupPromotionRepo
                 groupCheck.Transaction = transaction;
                 var groupNotDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
                 groupCheck.CommandText = $"""
-                    SELECT COUNT(*) FROM material_groups
+                    SELECT status FROM material_groups
                     WHERE company_id = @company AND group_id = @group
                       AND {groupNotDeleted};
                     """;
                 Add(groupCheck, "@company", company);
                 Add(groupCheck, "@group", rule.GroupId);
-                if (Convert.ToInt32(groupCheck.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
+                var groupStatus = Convert.ToString(groupCheck.ExecuteScalar(), CultureInfo.InvariantCulture);
+                if (string.IsNullOrWhiteSpace(groupStatus))
                     throw new InvalidOperationException("The selected material group is unavailable.");
+                if (rule.IsActive && !string.Equals(groupStatus, "Active", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Promotions can only be enabled for an active material group.");
             }
 
             if (rule.OfferType == "GIFT")
