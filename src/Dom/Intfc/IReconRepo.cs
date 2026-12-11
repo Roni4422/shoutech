@@ -129,6 +129,15 @@ public interface IChequeRepository
     /// historical (pre-Step-8) batch entry shared by siblings — such an
     /// entry must never be reversed for a single cheque.</summary>
     Task<int> CountByJournalEntryAsync(string companyId, Guid journalEntryId, CancellationToken cancellationToken = default);
+
+    /// <summary>Executes a cheque bounce atomically in ONE transaction:
+    /// status CAS (expected -> Bounced, bounce fields persisted), the
+    /// optional issue-entry reversal (with its party-ledger mirror),
+    /// every planned GL entry (compensating / collected clawback /
+    /// fees) through GlPosting, and the CHEQUE_BOUNCE audit row. Any
+    /// failure rolls the whole bounce back. Company isolation is
+    /// re-checked inside the transaction.</summary>
+    Task BounceAtomicAsync(string companyId, Cheque cheque, ChequeBouncePlan plan, string userId, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IBudgetRepository.cs ----

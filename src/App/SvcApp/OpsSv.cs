@@ -115,8 +115,21 @@ public sealed class OperationsService
 
     // ------------------------------------------------------------ Bank statements (063)
 
-    public async Task<Guid> SaveBankStatementAsync(string companyId, BankStatement statement, string userId, CancellationToken ct = default)
+    /// <summary>Service-layer permission gate for bank-reconciliation
+    /// writes: the window checks BANK.RECONCILIATION.EXECUTE through
+    /// the audited permission path; a direct service caller without
+    /// that authorization is refused here too, so a closed/matched
+    /// statement can never change unaudited.</summary>
+    private static void RequireBankExecute(bool authorized)
     {
+        if (!authorized)
+            throw new AppError(ErrorCodes.PermissionDenied,
+                "Bank reconciliation changes require the BANK.RECONCILIATION.EXECUTE permission.");
+    }
+
+    public async Task<Guid> SaveBankStatementAsync(string companyId, BankStatement statement, string userId, bool executeAuthorized = false, CancellationToken ct = default)
+    {
+        RequireBankExecute(executeAuthorized);
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(statement);
         if (string.IsNullOrWhiteSpace(statement.AccountCode))
@@ -124,6 +137,15 @@ public sealed class OperationsService
         if (statement.PeriodFrom is { } from && statement.PeriodTo is { } to && to < from)
             throw new InvalidOperationException("The statement period end cannot precede its start.");
         statement.AccountCode = statement.AccountCode.Trim();
+        // A closed statement is immutable and Save can never reopen
+        // one by smuggling a status: status is forced Open here and
+        // the repository CAS re-checks the stored status.
+        statement.Status = BankStatementStatuses.Open;
+        var existing = await _repository.GetBankStatementAsync(companyId, statement.Id, ct).ConfigureAwait(false);
+        if (existing is not null && existing.Status != BankStatementStatuses.Open)
+            throw new AppError(ErrorCodes.BankStatementClosed,
+                $"Bank statement '{statement.Id:D}' is closed and can no longer be changed. Reopen it with the BANK.RECONCILIATION.REOPEN permission and a recorded reason first.",
+                statement.Id.ToString("D"));
         await _repository.SaveBankStatementAsync(companyId, statement, RequireUser(userId), ct).ConfigureAwait(false);
         return statement.Id;
     }
@@ -141,8 +163,9 @@ public sealed class OperationsService
         return _repository.GetBankStatementAsync(RequireCompany(companyId), statementId, ct);
     }
 
-    public async Task<Guid> AddBankStatementLineAsync(string companyId, BankStatementLine line, string userId, CancellationToken ct = default)
+    public async Task<Guid> AddBankStatementLineAsync(string companyId, BankStatementLine line, string userId, bool executeAuthorized = false, CancellationToken ct = default)
     {
+        RequireBankExecute(executeAuthorized);
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(line);
         if (line.StatementId == Guid.Empty)
@@ -161,8 +184,9 @@ public sealed class OperationsService
         return _repository.GetBankStatementLinesAsync(RequireCompany(companyId), statementId, ct);
     }
 
-    public Task RemoveBankStatementLineAsync(string companyId, Guid lineId, string userId, CancellationToken ct = default)
+    public Task RemoveBankStatementLineAsync(string companyId, Guid lineId, string userId, bool executeAuthorized = false, CancellationToken ct = default)
     {
+        RequireBankExecute(executeAuthorized);
         if (lineId == Guid.Empty) throw new ArgumentException("Statement line is required.", nameof(lineId));
         return _repository.RemoveBankStatementLineAsync(RequireCompany(companyId), lineId, RequireUser(userId), ct);
     }
@@ -172,8 +196,9 @@ public sealed class OperationsService
     /// exactly the discrepancy the Difference exists to surface; a
     /// genuinely different bank amount stays unmatched until the book
     /// side is corrected or an adjustment entry is posted.</summary>
-    public async Task MatchBankLineAsync(string companyId, BankStatementLine statementLine, BankJournalLineRow bookLine, Guid statementId, string userId, CancellationToken ct = default)
+    public async Task MatchBankLineAsync(string companyId, BankStatementLine statementLine, BankJournalLineRow bookLine, Guid statementId, string userId, bool executeAuthorized = false, CancellationToken ct = default)
     {
+        RequireBankExecute(executeAuthorized);
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(statementLine);
         ArgumentNullException.ThrowIfNull(bookLine);
@@ -181,12 +206,20 @@ public sealed class OperationsService
             throw new AppError(ErrorCodes.StatementLineAlreadyMatched,
                 "The statement line is already matched to a book line; unmatch it first.", statementLine.Id.ToString("D"));
         if (bookLine.IsCleared)
-            throw new InvalidOperationException("The book line is already cleared by another statement line or mark.");
+            throw new AppError(ErrorCodes.BookLineAlreadyMatched,
+                $"Book line '{bookLine.LineKey}' is already matched to a statement line and cannot be matched again. Unmatch it first; a match is never moved silently.",
+                bookLine.LineKey);
         if (statementLine.Amount != bookLine.Amount)
             throw new InvalidOperationException(
                 $"Statement amount {statementLine.Amount} does not equal the book line amount {bookLine.Amount}; only equal amounts can be matched.");
         var statement = await _repository.GetBankStatementAsync(companyId, statementId, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Bank statement was not found for this company.");
+        if (statement.Status != BankStatementStatuses.Open)
+            throw new AppError(ErrorCodes.BankStatementClosed,
+                $"Bank statement '{statementId:D}' is closed and can no longer be changed. Reopen it with the BANK.RECONCILIATION.REOPEN permission and a recorded reason first.",
+                statementId.ToString("D"));
+        if (statementLine.StatementId != Guid.Empty && statementLine.StatementId != statementId)
+            throw new InvalidOperationException("The statement line does not belong to this statement.");
         var mark = new BankReconciliationMark
         {
             JournalEntryId = bookLine.EntryId,
@@ -201,8 +234,9 @@ public sealed class OperationsService
         await _repository.MatchBankLineAsync(companyId, statementLine.Id, mark, RequireUser(userId), ct).ConfigureAwait(false);
     }
 
-    public Task UnmatchBankLineAsync(string companyId, Guid statementLineId, string userId, CancellationToken ct = default)
+    public Task UnmatchBankLineAsync(string companyId, Guid statementLineId, string userId, bool executeAuthorized = false, CancellationToken ct = default)
     {
+        RequireBankExecute(executeAuthorized);
         if (statementLineId == Guid.Empty) throw new ArgumentException("Statement line is required.", nameof(statementLineId));
         return _repository.UnmatchBankLineAsync(RequireCompany(companyId), statementLineId, RequireUser(userId), ct);
     }
@@ -210,8 +244,9 @@ public sealed class OperationsService
     /// <summary>Closes a statement once it fully reconciles: the
     /// difference must be exactly zero (ACC-5016 otherwise) — a
     /// statement that still disagrees with the books stays open.</summary>
-    public async Task CloseBankStatementAsync(string companyId, Guid statementId, string userId, CancellationToken ct = default)
+    public async Task CloseBankStatementAsync(string companyId, Guid statementId, string userId, bool executeAuthorized = false, CancellationToken ct = default)
     {
+        RequireBankExecute(executeAuthorized);
         RequireCompany(companyId);
         if (statementId == Guid.Empty) throw new ArgumentException("Statement is required.", nameof(statementId));
         var statement = await _repository.GetBankStatementAsync(companyId, statementId, ct).ConfigureAwait(false)
@@ -226,6 +261,29 @@ public sealed class OperationsService
                 $"The statement cannot be closed: its difference is {totals.Difference}, not zero. Match the remaining statement movement first.",
                 statementId.ToString("D"));
         await _repository.CloseBankStatementAsync(companyId, statementId, RequireUser(userId), ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Reopens a closed statement — the ONLY way it becomes
+    /// editable again. Gated on BANK.RECONCILIATION.REOPEN (separate
+    /// from execute, seeded to administrators by migration 178) and a
+    /// recorded reason written to the audit row in the same
+    /// transaction as the status change.</summary>
+    public async Task ReopenBankStatementAsync(string companyId, Guid statementId, string userId, string? reason, bool reopenAuthorized = false, CancellationToken ct = default)
+    {
+        if (!reopenAuthorized)
+            throw new AppError(ErrorCodes.PermissionDenied,
+                "Reopening a closed bank statement requires the BANK.RECONCILIATION.REOPEN permission.");
+        RequireCompany(companyId);
+        if (statementId == Guid.Empty) throw new ArgumentException("Statement is required.", nameof(statementId));
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new AppError(ErrorCodes.BankStatementReopenReasonRequired,
+                $"Reopening bank statement '{statementId:D}' requires a recorded reason.",
+                statementId.ToString("D"));
+        var statement = await _repository.GetBankStatementAsync(companyId, statementId, ct).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Bank statement was not found for this company.");
+        if (statement.Status != BankStatementStatuses.Closed)
+            throw new InvalidOperationException("Bank statement is not closed.");
+        await _repository.ReopenBankStatementAsync(companyId, statementId, RequireUser(userId), reason.Trim(), ct).ConfigureAwait(false);
     }
 
     // ------------------------------------------------------------ Bank import (141)
@@ -269,8 +327,9 @@ public sealed class OperationsService
     /// and counted. Import creates no journal entries and no marks.</summary>
     public async Task<BankImportResult> ImportBankStatementAsync(
         string companyId, Guid statementId, string fileName, byte[] content,
-        string userId, BankImportMapping? mapping = null, CancellationToken ct = default)
+        string userId, BankImportMapping? mapping = null, bool executeAuthorized = false, CancellationToken ct = default)
     {
+        RequireBankExecute(executeAuthorized);
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(content);
         await RequireImportTargetAsync(companyId, statementId, ct).ConfigureAwait(false);
@@ -346,8 +405,9 @@ public sealed class OperationsService
     /// validates is skipped and reported in the failure count.</summary>
     public async Task<(int Matched, int Failed)> ConfirmBankMatchesAsync(
         string companyId, Guid statementId, IReadOnlyList<BankMatchSuggestion> selected,
-        string userId, CancellationToken ct = default)
+        string userId, bool executeAuthorized = false, CancellationToken ct = default)
     {
+        RequireBankExecute(executeAuthorized);
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(selected);
         var matched = 0;
@@ -367,7 +427,7 @@ public sealed class OperationsService
                     failed++;
                     continue;
                 }
-                await MatchBankLineAsync(companyId, line, book, statementId, userId, ct).ConfigureAwait(false);
+                await MatchBankLineAsync(companyId, line, book, statementId, userId, executeAuthorized, ct).ConfigureAwait(false);
                 matched++;
             }
             catch (Exception ex) when (ex is AppError or InvalidOperationException)
@@ -415,8 +475,9 @@ public sealed class OperationsService
             ? Math.Abs(lineDate.DayNumber - bookDate.DayNumber)
             : int.MaxValue;
 
-    public async Task SaveBankMarksAsync(string companyId, IReadOnlyList<BankReconciliationMark> marks, string userId, CancellationToken ct = default)
+    public async Task SaveBankMarksAsync(string companyId, IReadOnlyList<BankReconciliationMark> marks, string userId, bool executeAuthorized = false, CancellationToken ct = default)
     {
+        RequireBankExecute(executeAuthorized);
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(marks);
         foreach (var mark in marks)
@@ -429,8 +490,9 @@ public sealed class OperationsService
         await _repository.SaveBankMarksAsync(companyId, marks, RequireUser(userId), ct).ConfigureAwait(false);
     }
 
-    public Task UnmarkBankLinesAsync(string companyId, IReadOnlyList<string> lineKeys, string userId, CancellationToken ct = default)
+    public Task UnmarkBankLinesAsync(string companyId, IReadOnlyList<string> lineKeys, string userId, bool executeAuthorized = false, CancellationToken ct = default)
     {
+        RequireBankExecute(executeAuthorized);
         ArgumentNullException.ThrowIfNull(lineKeys);
         if (lineKeys.Count == 0)
             throw new InvalidOperationException("Select at least one cleared line to unmark.");

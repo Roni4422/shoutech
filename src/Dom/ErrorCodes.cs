@@ -122,6 +122,15 @@ public static class ErrorCodes
     // account total; stock entry/exit documents are exempt because they
     // create no journal voucher.
     public const string InvoiceTotalNotPositive = "ACC-5032";
+    // P1 bank/cheque integrity: a closed bank statement is immutable
+    // (reopen is a separate permissioned, audited transition), a book
+    // line already matched to one statement line can never be stolen
+    // by another, and a collected-cheque bounce needs its clearance
+    // GL present before the clawback can post.
+    public const string BankStatementClosed = "ACC-5033";
+    public const string BookLineAlreadyMatched = "ACC-5034";
+    public const string ChequeBounceInvalid = "ACC-5035";
+    public const string BankStatementReopenReasonRequired = "ACC-5036";
 
     // ---- INV 6000-6999 -------------------------------------------------
     public const string InventoryOperationFailed = "INV-6001";

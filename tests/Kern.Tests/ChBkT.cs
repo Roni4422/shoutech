@@ -69,7 +69,7 @@ public class ChequeBankRecStep8Tests
         Assert.Equal(600m, db.AccountNetDebit(Portfolio));
         Assert.Equal(-600m, db.AccountNetDebit(Party));
 
-        await service.BounceAsync(CompanyCode, ids[1], new DateOnly(2026, 11, 20), "Insufficient funds", 10m, Actor);
+        await service.BounceAsync(CompanyCode, ids[1], new DateOnly(2026, 11, 20), "Insufficient funds", 10m, Actor, bounceAuthorized: true);
 
         // Only cheque #2's entry was reversed; the siblings' entries
         // are still posted and their statuses are untouched.
@@ -143,7 +143,7 @@ public class ChequeBankRecStep8Tests
         await db.ChequeRepo().InsertBatchAsync(CompanyCode, new List<Cheque> { first, second }, Actor);
 
         var service = db.Cheques();
-        await service.BounceAsync(CompanyCode, first.Id, new DateOnly(2026, 11, 21), "Bounced", 0m, Actor);
+        await service.BounceAsync(CompanyCode, first.Id, new DateOnly(2026, 11, 21), "Bounced", 0m, Actor, bounceAuthorized: true);
 
         // The shared entry is STILL POSTED (never reversed), a
         // per-cheque CHQ-BOUNCE compensation of exactly 200 exists,
@@ -185,7 +185,7 @@ public class ChequeBankRecStep8Tests
             OpeningBalance = 0m,
             ClosingBalance = 1050m // the bank shows 50 the books lack
         };
-        await ops.SaveBankStatementAsync(CompanyCode, statement, Actor);
+        await ops.SaveBankStatementAsync(CompanyCode, statement, Actor, executeAuthorized: true);
         foreach (var amount in new[] { 600m, 400m, 50m })
         {
             await ops.AddBankStatementLineAsync(CompanyCode, new BankStatementLine
@@ -193,7 +193,7 @@ public class ChequeBankRecStep8Tests
                 StatementId = statement.Id, AccountCode = Bank,
                 LineDate = new DateOnly(2026, 11, 15), Amount = amount,
                 Description = $"Statement movement {amount}"
-            }, Actor);
+            }, Actor, executeAuthorized: true);
         }
 
         var bookLines = await ops.GetBankJournalLinesAsync(CompanyCode, Bank);
@@ -222,7 +222,7 @@ public class ChequeBankRecStep8Tests
         // refuses to close (ACC-5016).
         Assert.Equal(50m, totals.Difference);
         var closeError = await Assert.ThrowsAsync<AppError>(() =>
-            ops.CloseBankStatementAsync(CompanyCode, statement.Id, Actor));
+            ops.CloseBankStatementAsync(CompanyCode, statement.Id, Actor, executeAuthorized: true));
         Assert.Equal(ErrorCodes.BankStatementNotReconciled, closeError.Code);
 
         // Post the missing book entry (the bank's 50), match it, and
@@ -244,7 +244,7 @@ public class ChequeBankRecStep8Tests
         Assert.Equal(0m, totals.Difference);
         Assert.Equal(0m, totals.UnmatchedStatementTotal);
 
-        await ops.CloseBankStatementAsync(CompanyCode, statement.Id, Actor);
+        await ops.CloseBankStatementAsync(CompanyCode, statement.Id, Actor, executeAuthorized: true);
         Assert.Equal(BankStatementStatuses.Closed,
             (await ops.GetBankStatementAsync(CompanyCode, statement.Id))!.Status);
     }
@@ -287,7 +287,7 @@ public class ChequeBankRecStep8Tests
     {
         var sl = statementLines.Single(l => l.Amount == amount && !l.IsMatched);
         var bl = bookLines.Single(l => l.Amount == amount && !l.IsCleared);
-        await ops.MatchBankLineAsync(CompanyCode, sl, bl, statement.Id, Actor);
+        await ops.MatchBankLineAsync(CompanyCode, sl, bl, statement.Id, Actor, executeAuthorized: true);
     }
 
     private static Cheque NewCheque(string no, decimal amount) => new()

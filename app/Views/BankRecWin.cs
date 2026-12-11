@@ -78,6 +78,7 @@ public sealed class BankRecWin : BaseWin
     private readonly Button _matchButton = new();
     private readonly Button _unmatchButton = new();
     private readonly Button _closeStatementButton = new();
+    private readonly Button _reopenStatementButton = new();
     private readonly Button _importButton = new();
     private readonly Button _suggestButton = new();
     private readonly Button _confirmButton = new();
@@ -125,6 +126,7 @@ public sealed class BankRecWin : BaseWin
         F2Ui.StyleButton(_matchButton, "BankRec.Match");
         F2Ui.StyleButton(_unmatchButton, "BankRec.Unmatch");
         F2Ui.StyleButton(_closeStatementButton, "BankRec.CloseStatement");
+        F2Ui.StyleButton(_reopenStatementButton, "BankRec.ReopenStatement");
         F2Ui.StyleButton(_importButton, "BankRec.Import");
         F2Ui.StyleButton(_suggestButton, "BankRec.SuggestMatches");
         F2Ui.StyleButton(_confirmButton, "BankRec.ConfirmMatches");
@@ -138,13 +140,14 @@ public sealed class BankRecWin : BaseWin
         _matchButton.Click += async (_, _) => await MatchAsync();
         _unmatchButton.Click += async (_, _) => await UnmatchAsync();
         _closeStatementButton.Click += async (_, _) => await CloseStatementAsync();
+        _reopenStatementButton.Click += async (_, _) => await ReopenStatementAsync();
         _importButton.Click += async (_, _) => await ImportAsync();
         _suggestButton.Click += async (_, _) => await SuggestAsync();
         _confirmButton.Click += async (_, _) => await ConfirmSuggestionsAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
         root.Children.Add(F2Ui.BottomBar(_markButton, _unmarkButton, _saveStatementButton, _addLineButton,
-            _removeLineButton, _matchButton, _unmatchButton, _closeStatementButton, _importButton,
+            _removeLineButton, _matchButton, _unmatchButton, _closeStatementButton, _reopenStatementButton, _importButton,
             _suggestButton, _confirmButton, _refreshButton, _closeButton));
 
         var totalsBorder = new Border
@@ -246,7 +249,7 @@ public sealed class BankRecWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("BankRec.Title");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _markButton, _unmarkButton, _saveStatementButton, _addLineButton, _removeLineButton, _matchButton, _unmatchButton, _closeStatementButton, _importButton, _suggestButton, _confirmButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _markButton, _unmarkButton, _saveStatementButton, _addLineButton, _removeLineButton, _matchButton, _unmatchButton, _closeStatementButton, _reopenStatementButton, _importButton, _suggestButton, _confirmButton, _refreshButton, _closeButton }, T);
         foreach (var (column, key) in _statementHeaders)
             column.Header = T(key);
         UpdateTotals();
@@ -362,7 +365,7 @@ public sealed class BankRecWin : BaseWin
             statement.PeriodTo = statement.StatementDate;
             statement.OpeningBalance = opening;
             statement.ClosingBalance = closing;
-            await _service!.SaveBankStatementAsync(CurrentCompanyCode, statement, CurrentUserId);
+            await _service!.SaveBankStatementAsync(CurrentCompanyCode, statement, CurrentUserId, executeAuthorized: true);
             MessageBox.Show(this, T("BankRec.StatementSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }
@@ -388,7 +391,7 @@ public sealed class BankRecWin : BaseWin
                 Reference = F2Ui.NullIfBlank(_lineRef.Text),
                 Description = F2Ui.NullIfBlank(_lineDesc.Text),
                 Amount = amount
-            }, CurrentUserId);
+            }, CurrentUserId, executeAuthorized: true);
             _lineRef.Text = string.Empty;
             _lineDesc.Text = string.Empty;
             _lineAmount.Text = string.Empty;
@@ -404,7 +407,7 @@ public sealed class BankRecWin : BaseWin
             RequireExecute();
             if (_statementGrid.SelectedItem is not StatementLineRow row)
                 throw new InvalidOperationException(T("BankRec.SelectStatementLine"));
-            await _service!.RemoveBankStatementLineAsync(CurrentCompanyCode, row.Id, CurrentUserId);
+            await _service!.RemoveBankStatementLineAsync(CurrentCompanyCode, row.Id, CurrentUserId, executeAuthorized: true);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("RemoveStatementLine", ex); }
@@ -428,7 +431,7 @@ public sealed class BankRecWin : BaseWin
             var freshBookLines = await _service.GetBankJournalLinesAsync(CurrentCompanyCode, AccountCode);
             var freshBookLine = freshBookLines.FirstOrDefault(l => l.LineKey == bookLine.LineKey)
                 ?? throw new InvalidOperationException(T("BankRec.SelectBookLine"));
-            await _service.MatchBankLineAsync(CurrentCompanyCode, statementLine, freshBookLine, _statement.Id, CurrentUserId);
+            await _service.MatchBankLineAsync(CurrentCompanyCode, statementLine, freshBookLine, _statement.Id, CurrentUserId, executeAuthorized: true);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Match", ex); }
@@ -441,7 +444,7 @@ public sealed class BankRecWin : BaseWin
             RequireExecute();
             if (_statementGrid.SelectedItem is not StatementLineRow row)
                 throw new InvalidOperationException(T("BankRec.SelectStatementLine"));
-            await _service!.UnmatchBankLineAsync(CurrentCompanyCode, row.Id, CurrentUserId);
+            await _service!.UnmatchBankLineAsync(CurrentCompanyCode, row.Id, CurrentUserId, executeAuthorized: true);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Unmatch", ex); }
@@ -454,11 +457,32 @@ public sealed class BankRecWin : BaseWin
             RequireExecute();
             if (_statement is null)
                 throw new InvalidOperationException(T("BankRec.StatementRequired"));
-            await _service!.CloseBankStatementAsync(CurrentCompanyCode, _statement.Id, CurrentUserId);
+            await _service!.CloseBankStatementAsync(CurrentCompanyCode, _statement.Id, CurrentUserId, executeAuthorized: true);
             MessageBox.Show(this, T("BankRec.StatementSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("CloseStatement", ex); }
+    }
+
+    private async Task ReopenStatementAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("BankRec.ServiceUnavailable"));
+            if (!AppHost.Permissions.Has(PermCat.Banking.ReconciliationReopen))
+                throw new InvalidOperationException(T("BankRec.PermissionDenied"));
+            if (_statement is null)
+                throw new InvalidOperationException(T("BankRec.StatementRequired"));
+            var input = PromptDialog.Show(this, T("BankRec.ReopenStatement"),
+                (T("BankRec.ReopenReason"), string.Empty));
+            if (input is null) return;
+            await _service.ReopenBankStatementAsync(CurrentCompanyCode, _statement.Id, CurrentUserId,
+                input[0], reopenAuthorized: true);
+            MessageBox.Show(this, T("BankRec.StatementSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex) { ReportFailure("ReopenStatement", ex); }
     }
 
     private async Task MarkAsync()
@@ -482,7 +506,7 @@ public sealed class BankRecWin : BaseWin
                 .ToList();
             if (marks.Count == 0)
                 throw new InvalidOperationException(T("BankRec.NothingToMark"));
-            await _service!.SaveBankMarksAsync(CurrentCompanyCode, marks, CurrentUserId);
+            await _service!.SaveBankMarksAsync(CurrentCompanyCode, marks, CurrentUserId, executeAuthorized: true);
             MessageBox.Show(this, T("BankRec.Marked"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }
@@ -497,7 +521,7 @@ public sealed class BankRecWin : BaseWin
             var keys = _lines.Where(l => l.Selected && l.IsCleared).Select(l => l.LineKey).ToList();
             if (keys.Count == 0)
                 throw new InvalidOperationException(T("BankRec.NothingToUnmark"));
-            await _service!.UnmarkBankLinesAsync(CurrentCompanyCode, keys, CurrentUserId);
+            await _service!.UnmarkBankLinesAsync(CurrentCompanyCode, keys, CurrentUserId, executeAuthorized: true);
             MessageBox.Show(this, T("BankRec.Unmarked"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }
@@ -581,7 +605,7 @@ public sealed class BankRecWin : BaseWin
                 .ToList();
             if (selected.Count == 0)
                 throw new InvalidOperationException(T("BankRec.NoSuggestions"));
-            var (matched, _) = await _service!.ConfirmBankMatchesAsync(CurrentCompanyCode, _statement.Id, selected, CurrentUserId);
+            var (matched, _) = await _service!.ConfirmBankMatchesAsync(CurrentCompanyCode, _statement.Id, selected, CurrentUserId, executeAuthorized: true);
             MessageBox.Show(this,
                 T("BankRec.MatchesConfirmed").Replace("{0}", matched.ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal),
                 Title, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -603,6 +627,41 @@ public sealed class BankRecWin : BaseWin
         MessageBox.Show(this, $"[{definition.Code}] {exception.Message}", Title,
             MessageBoxButton.OK, MessageBoxImage.Error);
     }
+    private static class PromptDialog
+    {
+        public static string[]? Show(Window owner, string title, params (string Label, string Value)[] fields)
+        {
+            var dialog = new Window
+            {
+                Title = title,
+                Width = 420,
+                SizeToContent = SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = owner,
+                FlowDirection = owner.FlowDirection,
+                ResizeMode = ResizeMode.NoResize
+            };
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            var boxes = new List<TextBox>();
+            foreach (var (label, value) in fields)
+            {
+                panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 4) });
+                var box = new TextBox { Text = value, Margin = new Thickness(0, 0, 0, 10) };
+                boxes.Add(box);
+                panel.Children.Add(box);
+            }
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var ok = new Button { Content = "OK", MinWidth = 84, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
+            var cancel = new Button { Content = "Cancel", MinWidth = 84, IsCancel = true };
+            ok.Click += (_, _) => dialog.DialogResult = true;
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
+            return dialog.ShowDialog() == true ? boxes.Select(b => b.Text.Trim()).ToArray() : null;
+        }
+    }
+
 }
 
 /// <summary>
@@ -805,7 +864,7 @@ public sealed class BankImportWin : BaseWin
         try
         {
             var mapping = _preview?.Format == "CSV" ? CurrentMapping() : null;
-            Result = await _service.ImportBankStatementAsync(_companyCode, _statementId, _fileName, _content, _userId, mapping);
+            Result = await _service.ImportBankStatementAsync(_companyCode, _statementId, _fileName, _content, _userId, mapping, executeAuthorized: AppHost.Permissions.Has(PermCat.Banking.ReconciliationExecute));
             DialogResult = true;
             Close();
         }

@@ -3664,6 +3664,8 @@
     "Match": "Rapprocher",
     "Unmatch": "Annuler le rapprochement",
     "CloseStatement": "Clôturer le relevé",
+    "ReopenStatement": "Rouvrir le relevé",
+    "ReopenReason": "Motif de réouverture (journal d'audit)",
     "StatementSaved": "Relevé bancaire enregistré.",
     "Matched": "Rapproché",
     "Description": "Description",

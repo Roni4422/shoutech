@@ -1408,6 +1408,30 @@
     "message": "Invoice '{0}' total {1} must be greater than zero. A cash or credit invoice cannot be saved or posted with a zero or negative account total.",
     "hint": "Increase the invoice lines or reduce the header discount so the invoice total is greater than zero. Stock entry and exit documents are exempt."
   },
+  "ACC-5033": {
+    "code": "ACC-5033",
+    "name": "BankStatementClosed",
+    "message": "Bank statement '{0}' is closed and can no longer be changed.",
+    "hint": "Reopen the statement with the bank-reconciliation reopen permission and a recorded reason, then make the change."
+  },
+  "ACC-5034": {
+    "code": "ACC-5034",
+    "name": "BookLineAlreadyMatched",
+    "message": "Book line '{0}' is already matched to a statement line and cannot be matched again.",
+    "hint": "Unmatch the book line from its current statement line first; a match is never moved silently."
+  },
+  "ACC-5035": {
+    "code": "ACC-5035",
+    "name": "ChequeBounceInvalid",
+    "message": "Cheque '{0}' cannot bounce: {1}",
+    "hint": "Check the cheque status, clearance entry and bounce date, then retry."
+  },
+  "ACC-5036": {
+    "code": "ACC-5036",
+    "name": "BankStatementReopenReasonRequired",
+    "message": "Reopening bank statement '{0}' requires a recorded reason.",
+    "hint": "Enter why the closed statement must change; the reason is written to the audit log."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateMaterialName",

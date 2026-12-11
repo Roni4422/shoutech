@@ -3809,6 +3809,8 @@
     "Match": "مطابقة",
     "Unmatch": "إلغاء المطابقة",
     "CloseStatement": "إقفال الكشف",
+    "ReopenStatement": "إعادة فتح الكشف",
+    "ReopenReason": "سبب إعادة الفتح (يُسجل في التدقيق)",
     "StatementSaved": "تم حفظ كشف الحساب البنكي.",
     "Matched": "مطابق",
     "Description": "البيان",

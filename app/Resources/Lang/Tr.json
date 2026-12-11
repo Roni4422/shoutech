@@ -3664,6 +3664,8 @@
     "Match": "Eşleştir",
     "Unmatch": "Eşleştirmeyi Kaldır",
     "CloseStatement": "Ekstreyi Kapat",
+    "ReopenStatement": "Ekstreyi Yeniden Aç",
+    "ReopenReason": "Yeniden açma gerekçesi (denetim kaydı)",
     "StatementSaved": "Banka ekstresi kaydedildi.",
     "Matched": "Eşleşti",
     "Description": "Açıklama",

@@ -739,6 +739,12 @@ namespace ShouTech.App.Services
             public const string ReconciliationExecute =
                 "BANK.RECONCILIATION.EXECUTE";
 
+            /// <summary>Reopening a closed statement (migration 178,
+            /// administrators only): separate from execute so closing
+            /// is a real control, not a reversible toggle.</summary>
+            public const string ReconciliationReopen =
+                "BANK.RECONCILIATION.REOPEN";
+
             public const string BalanceView = "BANK.BALANCE.VIEW";
             public const string ForecastView = "BANK.FORECAST.VIEW";
         }

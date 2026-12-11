@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Npgsql;
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 
@@ -103,6 +104,10 @@ public sealed class ChequeRepository : IChequeRepository
                 Bind(insert, companyId, cheque, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "CHEQUE_SAVE",
+                $"Saved {cheques.Count} {cheques[0].Direction} cheque(s) for company {companyId.Trim()}: {string.Join(", ", cheques.Select(c => c.ChequeNo))}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -160,6 +165,10 @@ public sealed class ChequeRepository : IChequeRepository
             Add(update, "@expected", expectedStatus);
             if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                 throw new InvalidOperationException("Cheque could not be updated (missing, deleted, or status changed).");
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "CHEQUE_" + cheque.Status.ToUpperInvariant(),
+                $"Cheque {cheque.ChequeNo} ({cheque.Direction}) {expectedStatus} -> {cheque.Status} for company {companyId.Trim()}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -247,6 +256,105 @@ public sealed class ChequeRepository : IChequeRepository
         Add(command, "@company", companyId.Trim());
         Add(command, "@journal", journalEntryId.ToString("D"));
         return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Atomic bounce (P1): status CAS + optional issue-entry
+    /// reversal (party-ledger mirror inside GlPosting) + planned GL
+    /// entries + audit row in ONE transaction. A collected cheque's
+    /// posted CHQ-CLEAR entry is re-verified inside the transaction;
+    /// without it the clawback would credit a bank that never
+    /// received the money, so the bounce is refused whole.</summary>
+    public async Task BounceAtomicAsync(string companyId, Cheque cheque, ChequeBouncePlan plan, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(cheque);
+        ArgumentNullException.ThrowIfNull(plan);
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new InvalidOperationException("A current user is required for audited writes.");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // Re-read the stored row inside the transaction: company
+            // isolation + status/direction/amount are the database's
+            // truth, never the caller's possibly stale copy.
+            string? currentStatus = null, direction = null;
+            await using (var check = CreateCommand(connection, transaction,
+                $"SELECT status, direction FROM cheques WHERE company_id = @company AND id = @id AND {NotDeleted}"))
+            {
+                Add(check, "@company", companyId.Trim());
+                Add(check, "@id", FormatGuid(cheque.Id));
+                await using var reader = await check.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    currentStatus = ReadString(reader, 0);
+                    direction = ReadString(reader, 1);
+                }
+            }
+            if (currentStatus is null)
+                throw new InvalidOperationException("Cheque was not found for this company.");
+            if (!string.Equals(direction, ChequeDirections.In, StringComparison.Ordinal))
+                throw new AppError(ErrorCodes.ChequeBounceInvalid,
+                    $"Cheque '{cheque.ChequeNo}' cannot bounce: only incoming cheques bounce.",
+                    cheque.ChequeNo, "outgoing cheque");
+            if (!string.Equals(currentStatus, plan.ExpectedStatus, StringComparison.Ordinal))
+                throw new InvalidOperationException(
+                    $"Cheque status changed: expected '{plan.ExpectedStatus}' but the stored status is '{currentStatus}'. Refresh and retry.");
+
+            if (plan.ExpectedStatus == ChequeStatuses.Cleared)
+            {
+                // Collected: the clearance GL must exist (posted,
+                // this company, this cheque) before clawing back.
+                var hasJournal = PartyLedger.TableExists(connection, transaction, _provider, "journal_entries");
+                await using var clearCheck = CreateCommand(connection, transaction,
+                    "SELECT COUNT(*) FROM journal_entries WHERE company_id = @company AND source_doc_type = @type AND source_doc_id = @source AND reversal_of_entry_id IS NULL AND status = 1");
+                Add(clearCheck, "@company", FormatGuid(plan.CompanyGuid));
+                Add(clearCheck, "@type", ChequeSourceTypes.Clear);
+                Add(clearCheck, "@source", cheque.Id.ToString("D"));
+                if (!hasJournal || Convert.ToInt64(await clearCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 1)
+                    throw new AppError(ErrorCodes.ChequeBounceInvalid,
+                        $"Cheque '{cheque.ChequeNo}' cannot bounce: it is marked collected but has no posted clearance entry, so there is no bank credit to claw back.",
+                        cheque.ChequeNo, "no posted clearance entry");
+            }
+
+            // Status CAS first: a concurrent transition loses here and
+            // its GL never posts.
+            await using (var update = CreateCommand(connection, transaction,
+                $"UPDATE cheques SET status = @status, bounce_date = @bounceDate, bounce_reason = @bounceReason, " +
+                $"fees_amount = @fees, updated_by = @user, updated_at = {NowExpr} " +
+                $"WHERE company_id = @company AND id = @id AND status = @expected AND {NotDeleted}"))
+            {
+                Add(update, "@status", ChequeStatuses.Bounced);
+                Add(update, "@bounceDate", (object?)FormatDate(cheque.BounceDate) ?? DBNull.Value);
+                Add(update, "@bounceReason", (object?)NullIfBlank(cheque.BounceReason) ?? DBNull.Value);
+                Add(update, "@fees", cheque.FeesAmount);
+                Add(update, "@user", userId);
+                Add(update, "@company", companyId.Trim());
+                Add(update, "@id", FormatGuid(cheque.Id));
+                Add(update, "@expected", plan.ExpectedStatus);
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Cheque could not be updated (missing, deleted, or status changed).");
+            }
+
+            if (plan.ReverseEntryId is Guid reverseId)
+                GlPosting.ReverseInTransaction(connection, transaction, _provider, reverseId, userId, plan.ReversalDetails);
+            foreach (var entry in plan.Entries)
+                GlPosting.PostInTransaction(connection, transaction, _provider, entry, userId);
+
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "CHEQUE_BOUNCE",
+                $"Cheque {cheque.ChequeNo} bounced from {plan.ExpectedStatus} for company {companyId.Trim()}" +
+                (cheque.FeesAmount > 0 ? $", fees {cheque.FeesAmount}" : string.Empty) +
+                (string.IsNullOrWhiteSpace(cheque.BounceReason) ? "." : $": {cheque.BounceReason}"),
+                cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 
     private static Cheque ReadCheque(DbDataReader reader) => new()

@@ -1408,6 +1408,30 @@
     "message": "'{0}' faturasının {1} olan toplamı sıfırdan büyük olmalıdır. Nakit veya vadeli fatura sıfır ya da negatif hesap toplamıyla kaydedilemez veya işlenemez.",
     "hint": "Fatura toplamı sıfırdan büyük olacak şekilde satırları artırın veya başlık indirimini azaltın. Stok giriş ve çıkış belgeleri muaftır."
   },
+  "ACC-5033": {
+    "code": "ACC-5033",
+    "name": "BankStatementClosed",
+    "message": "Banka ekstresi '{0}' kapatıldı ve artık değiştirilemez.",
+    "hint": "Ekstreyi banka mutabakatı yeniden açma yetkisi ve kayıtlı bir gerekçeyle yeniden açın, sonra değişikliği yapın."
+  },
+  "ACC-5034": {
+    "code": "ACC-5034",
+    "name": "BookLineAlreadyMatched",
+    "message": "Defter satırı '{0}' zaten bir ekstre satırıyla eşleştirildi ve tekrar eşleştirilemez.",
+    "hint": "Önce defter satırının mevcut eşleştirmesini kaldırın; eşleştirme asla sessizce taşınmaz."
+  },
+  "ACC-5035": {
+    "code": "ACC-5035",
+    "name": "ChequeBounceInvalid",
+    "message": "'{0}' çeki karşılıksız çıkamaz: {1}",
+    "hint": "Çek durumunu, tahsilat kaydını ve karşılıksız tarihini kontrol edip tekrar deneyin."
+  },
+  "ACC-5036": {
+    "code": "ACC-5036",
+    "name": "BankStatementReopenReasonRequired",
+    "message": "Banka ekstresinin '{0}' yeniden açılması kayıtlı bir gerekçe gerektirir.",
+    "hint": "Kapalı ekstrenin neden değişmesi gerektiğini girin; gerekçe denetim günlüğüne yazılır."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateMaterialName",

@@ -207,6 +207,21 @@ public sealed class OperationsRepository : IOperationsRepository
         {
             foreach (var mark in marks)
             {
+                // A bare mark must never steal/overwrite a statement
+                // match (P1): if the book line's mark is linked to a
+                // statement line, refuse whole — unmatching goes
+                // through that (open) statement only.
+                await using (var steal = CreateCommand(connection, transaction,
+                    "SELECT statement_line_id FROM bank_reconciliation_marks WHERE company_id = @company AND journal_line_key = @key"))
+                {
+                    Add(steal, "@company", companyId.Trim());
+                    Add(steal, "@key", mark.JournalLineKey);
+                    var linked = await steal.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                    if (linked is not null and not DBNull && !string.IsNullOrWhiteSpace(Convert.ToString(linked, CultureInfo.InvariantCulture)))
+                        throw new AppError(ErrorCodes.BookLineAlreadyMatched,
+                            $"Book line '{mark.JournalLineKey}' is already matched to a statement line and cannot be matched again. Unmatch it from its statement first.",
+                            mark.JournalLineKey);
+                }
                 await using var cmd = CreateCommand(connection, transaction, """
                     INSERT INTO bank_reconciliation_marks
                         (id, company_id, journal_entry_id, journal_line_key, account_code, statement_date, statement_ref, cleared_amount, is_cleared, created_by)
@@ -232,6 +247,9 @@ public sealed class OperationsRepository : IOperationsRepository
                 Add(cmd, "@user", userId);
                 await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "BANK_MARK", $"Marked {marks.Count} book line(s) cleared for company {companyId.Trim()}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -252,12 +270,28 @@ public sealed class OperationsRepository : IOperationsRepository
         {
             foreach (var key in lineKeys)
             {
+                // Statement-linked marks are removed only by
+                // unmatching on their (open) statement — a bare
+                // unmark must not break a closed statement's match.
+                await using (var linked = CreateCommand(connection, transaction,
+                    "SELECT COUNT(*) FROM bank_reconciliation_marks WHERE company_id = @company AND journal_line_key = @key AND statement_line_id IS NOT NULL"))
+                {
+                    Add(linked, "@company", companyId.Trim());
+                    Add(linked, "@key", key);
+                    if (Convert.ToInt64(await linked.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                        throw new AppError(ErrorCodes.BookLineAlreadyMatched,
+                            $"Book line '{key}' is matched to a statement line; unmatch it from its statement instead of unmarking it here.",
+                            key);
+                }
                 await using var cmd = CreateCommand(connection, transaction,
-                    "DELETE FROM bank_reconciliation_marks WHERE company_id = @company AND journal_line_key = @key");
+                    "DELETE FROM bank_reconciliation_marks WHERE company_id = @company AND journal_line_key = @key AND statement_line_id IS NULL");
                 Add(cmd, "@company", companyId.Trim());
                 Add(cmd, "@key", key);
                 await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "BANK_UNMARK", $"Unmarked {lineKeys.Count} book line(s) for company {companyId.Trim()}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -278,19 +312,38 @@ public sealed class OperationsRepository : IOperationsRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // Closed statements are immutable (P1): the update only
+            // lands on an OPEN stored row, and status is never taken
+            // from the caller (Save cannot reopen). A stored row that
+            // exists but is not Open is refused, not re-inserted.
             await using (var update = CreateCommand(connection, transaction, """
                 UPDATE bank_statements SET account_code = @code, statement_date = @sdate, statement_ref = @sref,
                     period_from = @from, period_to = @to, opening_balance = @opening, closing_balance = @closing,
-                    status = @status, updated_by = @user, updated_at = CURRENT_TIMESTAMP
-                WHERE company_id = @company AND id = @id AND is_deleted = 0
+                    updated_by = @user, updated_at = CURRENT_TIMESTAMP
+                WHERE company_id = @company AND id = @id AND status = 'Open' AND is_deleted = 0
                 """))
             {
                 BindStatement(update, companyId, statement, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1)
                 {
+                    await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                        "BANK_STATEMENT_SAVE",
+                        $"Saved bank statement {statement.Id:D} ({statement.AccountCode.Trim()}, {statement.StatementDate:yyyy-MM-dd}) for company {companyId.Trim()}.",
+                        cancellationToken).ConfigureAwait(false);
                     await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                     return statement.Id;
                 }
+            }
+            await using (var exists = CreateCommand(connection, transaction,
+                "SELECT status FROM bank_statements WHERE company_id = @company AND id = @id AND is_deleted = 0"))
+            {
+                Add(exists, "@company", companyId.Trim());
+                Add(exists, "@id", FormatGuid(statement.Id));
+                var stored = await exists.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (stored is not null and not DBNull)
+                    throw new AppError(ErrorCodes.BankStatementClosed,
+                        $"Bank statement '{statement.Id:D}' is closed and can no longer be changed. Reopen it with the BANK.RECONCILIATION.REOPEN permission and a recorded reason first.",
+                        statement.Id.ToString("D"));
             }
             await using var insert = CreateCommand(connection, transaction, """
                 INSERT INTO bank_statements
@@ -300,6 +353,10 @@ public sealed class OperationsRepository : IOperationsRepository
                 """);
             BindStatement(insert, companyId, statement, userId);
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "BANK_STATEMENT_SAVE",
+                $"Created bank statement {statement.Id:D} ({statement.AccountCode.Trim()}, {statement.StatementDate:yyyy-MM-dd}) for company {companyId.Trim()}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return statement.Id;
         }
@@ -321,7 +378,7 @@ public sealed class OperationsRepository : IOperationsRepository
         Add(command, "@to", (object?)statement.PeriodTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? DBNull.Value);
         Add(command, "@opening", statement.OpeningBalance);
         Add(command, "@closing", statement.ClosingBalance);
-        Add(command, "@status", string.IsNullOrWhiteSpace(statement.Status) ? BankStatementStatuses.Open : statement.Status);
+        Add(command, "@status", BankStatementStatuses.Open);
         Add(command, "@user", userId);
     }
 
@@ -397,6 +454,10 @@ public sealed class OperationsRepository : IOperationsRepository
             Add(cmd, "@amount", line.Amount);
             Add(cmd, "@user", userId);
             await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "BANK_STATEMENT_LINE_ADD",
+                $"Added statement line {line.Id:D} ({line.Amount}) to statement {line.StatementId:D} for company {companyId.Trim()}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return line.Id;
         }
@@ -447,15 +508,42 @@ public sealed class OperationsRepository : IOperationsRepository
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = CreateCommand(connection, null, """
-            UPDATE bank_statement_lines SET is_deleted = 1, updated_by = @user, updated_at = CURRENT_TIMESTAMP
-            WHERE company_id = @company AND id = @id AND is_deleted = 0 AND matched_journal_line_key IS NULL
-            """);
-        Add(cmd, "@company", companyId.Trim());
-        Add(cmd, "@id", FormatGuid(lineId));
-        Add(cmd, "@user", userId);
-        if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Statement line was not found, already removed, or is matched (unmatch it first).");
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            Guid statementId;
+            await using (var check = CreateCommand(connection, transaction,
+                "SELECT CAST(statement_id AS TEXT) FROM bank_statement_lines WHERE company_id = @company AND id = @id AND is_deleted = 0"))
+            {
+                Add(check, "@company", companyId.Trim());
+                Add(check, "@id", FormatGuid(lineId));
+                var value = await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (value is null or DBNull)
+                    throw new InvalidOperationException("Statement line was not found for this company.");
+                statementId = Guid.Parse(Convert.ToString(value, CultureInfo.InvariantCulture)!);
+            }
+            // Closed statement lines are immutable too (P1).
+            await EnsureStatementOpenAsync(connection, transaction, companyId, statementId, cancellationToken).ConfigureAwait(false);
+            await using var cmd = CreateCommand(connection, transaction, """
+                UPDATE bank_statement_lines SET is_deleted = {(IsPg ? "true" : "1")}, updated_by = @user, updated_at = CURRENT_TIMESTAMP
+                WHERE company_id = @company AND id = @id AND is_deleted = 0 AND matched_journal_line_key IS NULL
+                """);
+            Add(cmd, "@company", companyId.Trim());
+            Add(cmd, "@id", FormatGuid(lineId));
+            Add(cmd, "@user", userId);
+            if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Statement line was not found, already removed, or is matched (unmatch it first).");
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "BANK_STATEMENT_LINE_REMOVE",
+                $"Removed statement line {lineId:D} from statement {statementId:D} for company {companyId.Trim()}.",
+                cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 
     public async Task MatchBankLineAsync(string companyId, Guid statementLineId, BankReconciliationMark mark, string userId, CancellationToken cancellationToken = default)
@@ -489,19 +577,38 @@ public sealed class OperationsRepository : IOperationsRepository
                     "The statement line is already matched to a book line; unmatch it first.", statementLineId.ToString("D"));
             await EnsureStatementOpenAsync(connection, transaction, companyId, statementId, cancellationToken).ConfigureAwait(false);
 
+            // Match stealing guard (P1), re-checked INSIDE the
+            // transaction (the service's IsCleared is a stale read):
+            // the book line must have NO existing mark and NO other
+            // statement line may already claim it. The insert below
+            // is a plain INSERT — the old ON CONFLICT upsert silently
+            // moved another statement's match to this one. The
+            // unique index of migration 178 is the second line.
+            await using (var steal = CreateCommand(connection, transaction,
+                "SELECT COUNT(*) FROM bank_reconciliation_marks WHERE company_id = @company AND journal_line_key = @key"))
+            {
+                Add(steal, "@company", companyId.Trim());
+                Add(steal, "@key", mark.JournalLineKey);
+                if (Convert.ToInt64(await steal.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                    throw new AppError(ErrorCodes.BookLineAlreadyMatched,
+                        $"Book line '{mark.JournalLineKey}' is already matched to a statement line and cannot be matched again. Unmatch it first; a match is never moved silently.",
+                        mark.JournalLineKey);
+            }
+            await using (var claim = CreateCommand(connection, transaction,
+                "SELECT COUNT(*) FROM bank_statement_lines WHERE company_id = @company AND matched_journal_line_key = @key AND is_deleted = 0"))
+            {
+                Add(claim, "@company", companyId.Trim());
+                Add(claim, "@key", mark.JournalLineKey);
+                if (Convert.ToInt64(await claim.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                    throw new AppError(ErrorCodes.BookLineAlreadyMatched,
+                        $"Book line '{mark.JournalLineKey}' is already matched to a statement line and cannot be matched again. Unmatch it first; a match is never moved silently.",
+                        mark.JournalLineKey);
+            }
+
             await using (var upsert = CreateCommand(connection, transaction, """
                 INSERT INTO bank_reconciliation_marks
                     (id, company_id, journal_entry_id, journal_line_key, account_code, statement_date, statement_ref, cleared_amount, is_cleared, statement_id, statement_line_id, created_by)
                 VALUES (@id, @company, @entry, @key, @code, @sdate, @sref, @amount, 1, @statement, @sline, @user)
-                ON CONFLICT (company_id, journal_line_key) DO UPDATE SET
-                    statement_date = EXCLUDED.statement_date,
-                    statement_ref = EXCLUDED.statement_ref,
-                    cleared_amount = EXCLUDED.cleared_amount,
-                    is_cleared = 1,
-                    statement_id = EXCLUDED.statement_id,
-                    statement_line_id = EXCLUDED.statement_line_id,
-                    updated_by = EXCLUDED.created_by,
-                    updated_at = CURRENT_TIMESTAMP
                 """))
             {
                 Add(upsert, "@id", FormatGuid(mark.Id));
@@ -528,6 +635,10 @@ public sealed class OperationsRepository : IOperationsRepository
             Add(link, "@id", FormatGuid(statementLineId));
             if (await link.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                 throw new InvalidOperationException("Statement line changed while matching; refresh and retry.");
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "BANK_MATCH",
+                $"Matched statement line {statementLineId:D} of statement {statementId:D} to book line {mark.JournalLineKey} ({mark.ClearedAmount}) for company {companyId.Trim()}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -581,6 +692,10 @@ public sealed class OperationsRepository : IOperationsRepository
             Add(unlink, "@id", FormatGuid(statementLineId));
             if (await unlink.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                 throw new InvalidOperationException("Statement line changed while unmatching; refresh and retry.");
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "BANK_UNMATCH",
+                $"Unmatched statement line {statementLineId:D} of statement {statementId:D} from book line {matchedKey} for company {companyId.Trim()}.",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -595,15 +710,63 @@ public sealed class OperationsRepository : IOperationsRepository
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = CreateCommand(connection, null, """
-            UPDATE bank_statements SET status = 'Closed', updated_by = @user, updated_at = CURRENT_TIMESTAMP
-            WHERE company_id = @company AND id = @id AND status = 'Open' AND is_deleted = 0
-            """);
-        Add(cmd, "@company", companyId.Trim());
-        Add(cmd, "@id", FormatGuid(statementId));
-        Add(cmd, "@user", userId);
-        if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Statement was not found or is already closed.");
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var cmd = CreateCommand(connection, transaction, """
+                UPDATE bank_statements SET status = 'Closed', updated_by = @user, updated_at = CURRENT_TIMESTAMP
+                WHERE company_id = @company AND id = @id AND status = 'Open' AND is_deleted = 0
+                """);
+            Add(cmd, "@company", companyId.Trim());
+            Add(cmd, "@id", FormatGuid(statementId));
+            Add(cmd, "@user", userId);
+            if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Statement was not found or is already closed.");
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "BANK_STATEMENT_CLOSE",
+                $"Closed bank statement {statementId:D} for company {companyId.Trim()}.",
+                cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public async Task ReopenBankStatementAsync(string companyId, Guid statementId, string userId, string reason, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new AppError(ErrorCodes.BankStatementReopenReasonRequired,
+                $"Reopening bank statement '{statementId:D}' requires a recorded reason.",
+                statementId.ToString("D"));
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var cmd = CreateCommand(connection, transaction, """
+                UPDATE bank_statements SET status = 'Open', updated_by = @user, updated_at = CURRENT_TIMESTAMP
+                WHERE company_id = @company AND id = @id AND status = 'Closed' AND is_deleted = 0
+                """);
+            Add(cmd, "@company", companyId.Trim());
+            Add(cmd, "@id", FormatGuid(statementId));
+            Add(cmd, "@user", userId);
+            if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Statement was not found or is not closed.");
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "BANK_STATEMENT_REOPEN",
+                $"Reopened bank statement {statementId:D} for company {companyId.Trim()}: {reason.Trim()}",
+                cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 
     private async Task EnsureStatementOpenAsync(DbConnection connection, DbTransaction transaction, string companyId, Guid statementId, CancellationToken ct)
@@ -616,7 +779,9 @@ public sealed class OperationsRepository : IOperationsRepository
         if (status is null or DBNull)
             throw new InvalidOperationException("Bank statement was not found for this company.");
         if (!string.Equals(Convert.ToString(status, CultureInfo.InvariantCulture), BankStatementStatuses.Open, StringComparison.Ordinal))
-            throw new InvalidOperationException("Bank statement is closed; its lines can no longer change.");
+            throw new AppError(ErrorCodes.BankStatementClosed,
+                $"Bank statement '{statementId:D}' is closed and can no longer be changed. Reopen it with the BANK.RECONCILIATION.REOPEN permission and a recorded reason first.",
+                statementId.ToString("D"));
     }
 
     // ------------------------------------------------------------ Bank import (141)
