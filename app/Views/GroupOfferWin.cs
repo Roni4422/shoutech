@@ -285,7 +285,7 @@ public sealed class GroupOfferWin : BaseWin
         _giftQty.IsEnabled = gift;
     }
 
-    private void ApplyLocalizedText()
+    protected override void ApplyLocalizedText()
     {
         Title = T("GroupPromotions.Title");
         _groupHeader.Text = T("GroupPromotions.GroupPrefix") + " " + _groupName;
