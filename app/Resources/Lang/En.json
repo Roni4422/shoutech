@@ -3636,7 +3636,9 @@
     "Failed": "Failed",
     "All": "All",
     "Queued": "Queued",
-    "Sent": "Sent"
+    "Sent": "Sent",
+    "SyncNow": "Sync now",
+    "Synced": "Sent {0} message(s)."
   },
   "BatchSerial": {
     "Title": "Batch / Serial Capture",
@@ -5731,7 +5733,8 @@
     "DefaultPayment.Checks": "Checks",
     "DefaultDueDays": "Default due days (0 = none)",
     "DefaultSalesRep": "Default sales rep",
-    "DefaultCostCenter": "Default cost center"
+    "DefaultCostCenter": "Default cost center",
+    "PosSyncUrl": "POS sync endpoint (HTTPS, empty = local only)"
   },
   "Print": {
     "Tel": "Tel",

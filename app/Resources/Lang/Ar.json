@@ -3777,7 +3777,9 @@
     "Failed": "فاشلة",
     "All": "الكل",
     "Queued": "في الانتظار",
-    "Sent": "مُرسلة"
+    "Sent": "مُرسلة",
+    "SyncNow": "مزامنة الآن",
+    "Synced": "تم إرسال {0} رسالة."
   },
   "BatchSerial": {
     "Title": "إدخال الدفعة / الرقم التسلسلي",
@@ -5873,7 +5875,8 @@
     "DefaultPayment.Checks": "شيكات",
     "DefaultDueDays": "أيام الاستحقاق الافتراضية (0 = بلا)",
     "DefaultSalesRep": "المندوب الافتراضي",
-    "DefaultCostCenter": "مركز التكلفة الافتراضي"
+    "DefaultCostCenter": "مركز التكلفة الافتراضي",
+    "PosSyncUrl": "رابط مزامنة نقاط البيع (HTTPS، فارغ = محلي فقط)"
   },
   "Print": {
     "Tel": "هاتف",

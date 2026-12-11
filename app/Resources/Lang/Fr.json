@@ -3632,7 +3632,9 @@
     "Failed": "En échec",
     "All": "Tous",
     "Queued": "En file",
-    "Sent": "Envoyés"
+    "Sent": "Envoyés",
+    "SyncNow": "Synchroniser",
+    "Synced": "{0} message(s) envoyé(s)."
   },
   "BatchSerial": {
     "Title": "Saisie lot / série",
@@ -5731,7 +5733,8 @@
     "DefaultPayment.Checks": "Chèques",
     "DefaultDueDays": "Jours d’échéance par défaut (0 = aucun)",
     "DefaultSalesRep": "Commercial par défaut",
-    "DefaultCostCenter": "Centre de coûts par défaut"
+    "DefaultCostCenter": "Centre de coûts par défaut",
+    "PosSyncUrl": "Point de terminaison de synchronisation POS (HTTPS, vide = local uniquement)"
   },
   "Print": {
     "Tel": "Tél",

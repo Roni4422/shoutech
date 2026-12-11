@@ -45,7 +45,7 @@ public static class CoOptSvc
                        scrap_expense_account_code, scrap_warehouse_code,
                        default_warehouse_name, default_currency_code,
                        default_payment_kind, default_due_days,
-                       default_sales_rep_name, default_cost_center
+                       default_sales_rep_name, default_cost_center, pos_sync_url
                 FROM company_options WHERE company_id = @company;
                 """;
             Add(command, "@company", company);
@@ -78,7 +78,8 @@ public static class CoOptSvc
                 TextOrNull(reader.GetValue(18)),
                 Int(reader.GetValue(19)),
                 TextOrNull(reader.GetValue(20)),
-                TextOrNull(reader.GetValue(21)));
+                TextOrNull(reader.GetValue(21)),
+                TextOrNull(reader.GetValue(22)));
             _cachedCompany = company;
             return _cached;
         }
@@ -107,14 +108,14 @@ public static class CoOptSvc
                  scrap_expense_account_code, scrap_warehouse_code,
                  default_warehouse_name, default_currency_code,
                  default_payment_kind, default_due_days,
-                 default_sales_rep_name, default_cost_center,
+                 default_sales_rep_name, default_cost_center, pos_sync_url,
                  updated_by, updated_at)
             VALUES
                 (@company, @lock, @grace, @enforce, @reqwh, @reqexp, @reqcat, @reqcc,
                  @dupname, @fifo, @group, @restore, @scale,
                  @scrapMode, @scrapPct, @scrapAccount, @scrapWarehouse,
                  @defWarehouse, @defCurrency, @defPayment, @defDueDays,
-                 @defSalesRep, @defCostCenter, @actor, CURRENT_TIMESTAMP)
+                 @defSalesRep, @defCostCenter, @posSyncUrl, @actor, CURRENT_TIMESTAMP)
             ON CONFLICT(company_id) DO UPDATE SET
                 ops_lock_date = excluded.ops_lock_date,
                 ops_lock_grace_days = excluded.ops_lock_grace_days,
@@ -138,6 +139,7 @@ public static class CoOptSvc
                 default_due_days = excluded.default_due_days,
                 default_sales_rep_name = excluded.default_sales_rep_name,
                 default_cost_center = excluded.default_cost_center,
+                pos_sync_url = excluded.pos_sync_url,
                 updated_by = excluded.updated_by,
                 updated_at = CURRENT_TIMESTAMP;
             """;
@@ -164,6 +166,7 @@ public static class CoOptSvc
         Add(command, "@defDueDays", Math.Clamp(rec.DefaultDueDays, 0, 3650));
         Add(command, "@defSalesRep", NullIfBlank(rec.DefaultSalesRepName));
         Add(command, "@defCostCenter", NullIfBlank(rec.DefaultCostCenter));
+        Add(command, "@posSyncUrl", NormalizePosSyncUrl(rec.PosSyncUrl));
         Add(command, "@actor", actor);
         command.ExecuteNonQuery();
         _cached = rec;
@@ -207,6 +210,17 @@ public static class CoOptSvc
         "Checks" => "Checks",
         _ => null
     };
+
+    private static string? NormalizePosSyncUrl(string? value)
+    {
+        var url = NullIfBlank(value);
+        if (url is null) return null;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException(
+                "POS sync endpoint must be an absolute HTTPS URL.");
+        return uri.ToString();
+    }
 
     private static string? NullIfBlank(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

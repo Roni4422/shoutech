@@ -248,6 +248,7 @@ public sealed class OptWin : BaseWin
     // Company entry defaults (migration 162): applied to every
     // new invoice; blank keeps the program/user default.
     private readonly TextBox _txtDefWarehouse = new();
+    private readonly TextBox _txtPosSyncUrl = new();
     private readonly TextBox _txtDefCurrency = new();
     private readonly ComboBox _cmbDefPayment = new();
     private readonly TextBox _txtDefDueDays = new();
@@ -460,6 +461,7 @@ public sealed class OptWin : BaseWin
         AddField(company, "Options.DefaultDueDays", _txtDefDueDays);
         AddField(company, "Options.DefaultSalesRep", _txtDefSalesRep);
         AddField(company, "Options.DefaultCostCenter", _txtDefCostCenter);
+        AddField(company, "Options.PosSyncUrl", _txtPosSyncUrl);
         AddCheck(company, _chkSalesApproval, "Options.SalesApprovalRequired");
         AddCheck(company, _chkReturnApproval, "Options.ReturnApprovalRequired");
 
@@ -772,6 +774,7 @@ public sealed class OptWin : BaseWin
         _txtDefDueDays.Text = options.DefaultDueDays.ToString(CultureInfo.InvariantCulture);
         _txtDefSalesRep.Text = options.DefaultSalesRepName ?? string.Empty;
         _txtDefCostCenter.Text = options.DefaultCostCenter ?? string.Empty;
+        _txtPosSyncUrl.Text = options.PosSyncUrl ?? string.Empty;
     }
 
     private bool SaveCompanyOptions()
@@ -830,7 +833,8 @@ public sealed class OptWin : BaseWin
             SelectedTag(_cmbDefPayment),
             dueDays,
             string.IsNullOrWhiteSpace(_txtDefSalesRep.Text) ? null : _txtDefSalesRep.Text.Trim(),
-            string.IsNullOrWhiteSpace(_txtDefCostCenter.Text) ? null : _txtDefCostCenter.Text.Trim());
+            string.IsNullOrWhiteSpace(_txtDefCostCenter.Text) ? null : _txtDefCostCenter.Text.Trim(),
+            string.IsNullOrWhiteSpace(_txtPosSyncUrl.Text) ? null : _txtPosSyncUrl.Text.Trim());
         try
         {
             CoOptSvc.Save(options, AppState.CurrentUser?.Username ?? Environment.UserName);

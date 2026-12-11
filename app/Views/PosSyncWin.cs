@@ -29,6 +29,7 @@ public sealed class PosSyncWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly ComboBox _statusFilter = new();
     private readonly Button _retryButton = new();
+    private readonly Button _syncButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -60,12 +61,14 @@ public sealed class PosSyncWin : BaseWin
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_retryButton, "PosSync.Retry");
+        F2Ui.StyleButton(_syncButton, "PosSync.SyncNow");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _retryButton.Click += async (_, _) => await RetryAsync();
+        _syncButton.Click += async (_, _) => await SyncNowAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_retryButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_syncButton, _retryButton, _refreshButton, _closeButton));
 
         // Status filter strip (R5): All / Queued / Sent / Failed
         // over the loaded outbox rows.
@@ -102,7 +105,7 @@ public sealed class PosSyncWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("PosSync.Title");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _retryButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _syncButton, _retryButton, _refreshButton, _closeButton }, T);
         foreach (ComboBoxItem item in _statusFilter.Items)
         {
             item.Content = (item.Tag as string) switch
@@ -154,6 +157,22 @@ public sealed class PosSyncWin : BaseWin
             if (r.Status == "FAILED")
                 failed++;
         _statusBar.Text = $"{_rows.Count} · {T("PosSync.Failed")}: {failed}";
+    }
+
+    private async Task SyncNowAsync()
+    {
+        try
+        {
+            var sent = await PosSyncEngine.ProcessDueAsync();
+            MessageBox.Show(this, string.Format(T("PosSync.Synced"), sent), Title,
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSyncWin.SyncNowAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private async Task RetryAsync()
