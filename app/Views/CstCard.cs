@@ -88,6 +88,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
 
     private readonly List<PartyGroup> _groups = new();
     private Guid? _loadedId;
+    private CardSerialNavigator<Party>? _nav;
     private bool _childrenLoaded;
     private string _loadedCode = string.Empty;
     private string _partyKind = PartyKinds.Customer;
@@ -123,9 +124,9 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     {
         _partyKind = isSupplier ? PartyKinds.Supplier : PartyKinds.Customer;
         Width = 740;
-        Height = 505;
+        Height = 531;
         MinWidth = 660;
-        MinHeight = 360;
+        MinHeight = 386;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
@@ -143,6 +144,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             return;
         }
         await RefreshGroupsAsync();
+        _ = _nav?.RefreshAsync();
     }
 
     /// <summary>Loads a party by kind + code into the card (used by PartyManagerWin).</summary>
@@ -318,6 +320,21 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _btnAddBranch.Click += (_, _) => _branches.Add(new PartyBranch { PartyId = _loadedId ?? Guid.Empty });
         _btnDelBranch.Click += (_, _) => { if (_gridBranches.SelectedItem is PartyBranch b) _branches.Remove(b); };
 
+        // Serial list is scoped to this card's party kind, so the
+        // customer and supplier cards number their own records.
+        _nav = CreateCardNavigator<Party>(
+            async () => AppHost.MasterCards is { } service
+                ? await service.GetPartiesAsync(CurrentCompanyCode, PartyKind)
+                : throw new InvalidOperationException(T("MasterCards.ServiceUnavailable")),
+            party => party.Id, party => party.Code, () => _loadedId,
+            async party =>
+            {
+                await RefreshGroupsAsync();
+                ShowParty(party);
+                await RefreshBalanceAsync();
+            });
+        DockPanel.SetDock(_nav.Bar, Dock.Top);
+        root.Children.Add(_nav.Bar);
         root.Children.Add(tabs);
         Content = root;
 
@@ -427,6 +444,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 if (group.Id == party.PartyGroupId.Value)
                     _cbGroup.SelectedItem = group;
         }
+        _ = _nav?.RefreshAsync();
     }
 
     private async Task LoadChildrenAsync(Guid partyId)
@@ -599,6 +617,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             }
             MessageBox.Show(this, T("CustCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshBalanceAsync();
+            _ = _nav?.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -777,6 +796,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _addresses.Clear();
         _branches.Clear();
         UpdateBalances(0, 0);
+        _ = _nav?.RefreshAsync();
         _ = PrefillNextCodeAsync();
     }
 
@@ -813,7 +833,9 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     private static void RefreshLocalizedContent(DependencyObject? parent)
     {
         if (parent == null) return;
-        if (parent is Button button && button.Tag is string bKey)
+        // Nav-arrow buttons carry a localization key as Tag too, but
+        // their content is the central chevron, never text.
+        if (parent is Button button && button.Tag is string bKey && NavArrowOffset(bKey) is null)
             button.Content = T(bKey);
         if (parent is TextBlock tb && tb.Tag is string tKey)
             tb.Text = T(tKey);

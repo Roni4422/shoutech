@@ -32,15 +32,34 @@ family template locally with different sizes or spacing.
   `EssentialActionKeys` (New, Save, purpose verbs, Print) so the
   generic overflow can no longer bury Post/Reverse/Deposit/Clear;
   guard test `FamT.VoucherWindowsDeclareEssentialActions`.
+- Cards (2026-12-11): the code-built cards (customer/supplier,
+  bank, cost center, currency, sales rep) now carry the serial
+  navigator like material/account/category/warehouse. Identity on
+  these cards is a user code, not a stored numeric serial, so —
+  the account card's model — the serial is the record's one-based
+  position in code order: the window opens as New previewing
+  last + 1, typing a position or an exact code fetches that
+  record, and first/prev-10/prev/next/next-10/last walk the same
+  list (customer and supplier number separately by party kind).
+  One central mechanism: `BaseWin.CreateCardNavigator` builds the
+  shared `CreateRecordNumberBar` strip (search-only box at the
+  reading-direction end, Western digits, catalog-reported
+  failures); the serial box is never read on save, so each card's
+  code field stays the persisted identity. Guard tests
+  `FamT.CodeBuiltCardsHaveSerialNavigator`,
+  `FamT.CardSerialIndex_LoadedPositionOrNewPastLast`,
+  `FamT.CardSerialSearch_TypedPositionOrCodeFetches`. Windows
+  visual/RTL proof remains owed.
 
 ## Open conflicts (honest gaps, not yet closed)
 
-- Cards: code-built cards (customer/supplier, bank, cost center,
-  currency, sales rep) have no serial navigator/search-only number
-  bar and no last+1 preview, unlike material/account/category/
-  warehouse cards. Button sets/order and footer chrome differ;
-  some cards lack Close. Tint is declared but invisible where a
+- Cards: serial navigators closed 2026-12-11 (see Verified).
+  Still open: button sets/order and footer chrome differ; some
+  cards lack Close. Tint is declared but invisible where a
   card has no table; category/warehouse trees are untinted.
+  Navigator lists come from the master-card list queries, which
+  cap at 1000 rows in code order, so positions beyond that cap
+  are not reachable by serial until the cap is revisited.
 - Vouchers: entry windows (journal/cash/cheque) still differ in
   serial placement (cheque inline in header vs record-bar row),
   header field positions/row counts, button order, footer stack, and

@@ -512,6 +512,10 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesReturns" Label="Sales returns" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.ContractFulfillment" Label="Contract fulfillment" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SerialMovement" Label="Serial movement" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesPricing" Label="Price and discount analysis" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesOrdersOpen" Label="Open sales orders" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesDeliveriesOpen" Label="Open deliveries" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.CustomerCollections" Label="Customer collections" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ReportsPurchases" Header="Purchases">
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesBySupplier" Label="Purchases by supplier" Click="OnRibbonButtonClick"/>
@@ -521,6 +525,9 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByGroup" Label="Purchases by material group" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchaseReturns" Label="Purchase returns" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.GrniClosings" Label="GRNI closings" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasePricing" Label="Purchase price analysis" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchaseOrdersOpen" Label="Open purchase orders" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SupplierPayments" Label="Supplier payments" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ReportsReports" Header="Other">
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.Statistics" Label="Statistics" Click="OnRibbonButtonClick"/>

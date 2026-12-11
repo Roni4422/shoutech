@@ -764,6 +764,17 @@ public static class InvRepo
             }
         }
 
+        // Edit-after-approval (migration 176): re-saving an existing
+        // purchase-invoice draft voids its pending/approved approval
+        // in this transaction; a fresh submit is required to post.
+        if (doc.DocId > 0 && doc.Kind == InvDocKind.PurchaseInvoice)
+            ApprSvc.InvalidateAsync(connection, tx,
+                DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite", Company,
+                ApprKinds.PurchaseInvoice,
+                docId.ToString(CultureInfo.InvariantCulture), doc.DocNo,
+                AppState.CurrentUser?.Username ?? Environment.UserName)
+                .GetAwaiter().GetResult();
+
         tx.Commit();
         doc.DocId = docId;
         doc.Status = InvDocStatus.Draft;
@@ -1102,6 +1113,17 @@ public static class InvRepo
         // SAL-7016 contract the chain repository enforces.
         if (isSales && kind is InvDocKind.SalesInvoice or InvDocKind.Quotation)
             EnsureSalesApprovalGate(connection, tx, docId, doc.DocNo);
+
+        // Unified approval gate (migration 176): purchase invoices
+        // post only with an approved request when the company enables
+        // a PUR policy tier covering the base-currency total. No
+        // policy = posting unchanged.
+        if (kind == InvDocKind.PurchaseInvoice)
+            ApprSvc.GateAsync(connection, tx, postProvider, Company,
+                ApprKinds.PurchaseInvoice,
+                docId.ToString(CultureInfo.InvariantCulture), doc.DocNo,
+                doc.PostingTotal * (doc.ExchangeRate > 0m ? doc.ExchangeRate : 1m),
+                userId).GetAwaiter().GetResult();
 
         // Kind guard (Step 5, sweep I-2): the effects a kind may have are
         // defined ONCE in InvPostingPolicy and enforced here, at the

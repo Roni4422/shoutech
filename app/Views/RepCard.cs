@@ -37,6 +37,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
 
     private readonly List<SalesRepGroup> _groups = new();
     private Guid? _loadedId;
+    private CardSerialNavigator<SalesRep>? _nav;
 
     // Global Information Window provider (INFO_WINDOW_STUDY): the
     // card's loaded sales rep, resolved by code.
@@ -50,9 +51,9 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     public RepCard()
     {
         Width = 650;
-        Height = 360;
+        Height = 386;
         MinWidth = 640;
-        MinHeight = 320;
+        MinHeight = 346;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
@@ -70,6 +71,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
             return;
         }
         await RefreshGroupsAsync();
+        _ = _nav?.RefreshAsync();
     }
 
     /// <summary>Loads the sales rep with the given code into the card.</summary>
@@ -158,6 +160,14 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _chkActive.Tag = "MasterCards.Active";
         AddFormElement(form, 2, 2, _chkActive);
 
+        _nav = CreateCardNavigator<SalesRep>(
+            async () => AppHost.MasterCards is { } service
+                ? await service.GetSalesRepsAsync(CurrentCompanyCode)
+                : throw new InvalidOperationException(T("MasterCards.ServiceUnavailable")),
+            rep => rep.Id, rep => rep.Code, () => _loadedId,
+            async rep => { await RefreshGroupsAsync(); ShowRep(rep); });
+        DockPanel.SetDock(_nav.Bar, Dock.Top);
+        root.Children.Add(_nav.Bar);
         root.Children.Add(form);
         Content = root;
     }
@@ -201,6 +211,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
                     _cbGroup.SelectedItem = group;
         }
         UpdateSummary(rep.TargetAmount, rep.CommissionPct);
+        _ = _nav?.RefreshAsync();
     }
 
     private async Task SaveAsync()
@@ -228,6 +239,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
             _loadedId = rep.Id;
             UpdateSummary(rep.TargetAmount, rep.CommissionPct);
             MessageBox.Show(this, T("SalesRepCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            _ = _nav?.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -269,6 +281,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _cbGroup.SelectedItem = null;
         _chkActive.IsChecked = true;
         UpdateSummary(0, 0);
+        _ = _nav?.RefreshAsync();
     }
 
     private void UpdateSummary(decimal target, decimal commissionPct)
@@ -286,7 +299,9 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     private static void RefreshLocalizedContent(DependencyObject? parent)
     {
         if (parent == null) return;
-        if (parent is Button button && button.Tag is string bKey)
+        // Nav-arrow buttons carry a localization key as Tag too, but
+        // their content is the central chevron, never text.
+        if (parent is Button button && button.Tag is string bKey && NavArrowOffset(bKey) is null)
             button.Content = T(bKey);
         if (parent is TextBlock tb && tb.Tag is string tKey)
             tb.Text = T(tKey);

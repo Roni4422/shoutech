@@ -568,6 +568,33 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             if (status != CommercialDocumentStatus.Draft)
                 throw new InvalidOperationException($"Only draft orders can be posted; this document is '{status}'.");
 
+            // Unified approval gate (migration 176): purchase orders
+            // post only with an approved request when a PO policy tier
+            // covers the base-currency total. No policy = unchanged.
+            if (side == CommercialDocSide.Purchase && kind == CommercialDocKinds.PurchaseOrder)
+            {
+                string? poNo = null;
+                decimal poTotal = 0m, poRate = 0m;
+                await using (var head = CreateCommand(connection, transaction,
+                    $"SELECT doc_no, grand_total, exchange_rate FROM {docs} WHERE doc_id = @doc AND is_deleted = 0"))
+                {
+                    Add(head, "@doc", docId);
+                    await using var hr = await head.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                    if (await hr.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        poNo = hr.GetString(0);
+                        poTotal = Convert.ToDecimal(hr.GetValue(1), CultureInfo.InvariantCulture);
+                        poRate = Convert.ToDecimal(hr.GetValue(2), CultureInfo.InvariantCulture);
+                    }
+                }
+                if (poNo is not null)
+                    await ApprSvc.GateAsync(connection, transaction, _provider,
+                        companyText, ApprKinds.PurchaseOrder,
+                        docId.ToString(CultureInfo.InvariantCulture), poNo,
+                        poTotal * (poRate > 0m ? poRate : 1m),
+                        userId, cancellationToken).ConfigureAwait(false);
+            }
+
             if (side == CommercialDocSide.Sales)
             {
                 // Approval gate (W23, migration 098): only when the company
@@ -2685,6 +2712,20 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             var carriedDiscount = decimal.Round(order.DiscountAmount * carryRatio, 2);
             var carriedExtra = decimal.Round(order.ExtraAmount * carryRatio, 2);
             var grandTotal = decimal.Round(invoiceSubtotal - carriedDiscount + invoiceTax + carriedExtra, 2);
+
+            // Unified approval gate (migration 176): a chain purchase
+            // invoice is born Posted, so the gate runs before it is
+            // inserted. It is keyed by invoice number (NO:<docNo>)
+            // because no doc_id exists yet; with a PUR policy enabled
+            // the invoice must be approved under that key first (the
+            // manual InvRepo path keys by doc_id). No policy = the
+            // conversion behaves exactly as before.
+            if (side == CommercialDocSide.Purchase)
+                await ApprSvc.GateAsync(connection, transaction, _provider,
+                    order.CompanyId.ToString("D"), ApprKinds.PurchaseInvoice,
+                    "NO:" + invoiceDocNo.Trim(), invoiceDocNo.Trim(),
+                    grandTotal * (order.ExchangeRate > 0m ? order.ExchangeRate : 1m),
+                    userId, cancellationToken).ConfigureAwait(false);
 
             var invoiceDraft = new CommercialDocumentDraft(
                 order.CompanyId, invoiceKind, invoiceDocNo.Trim(), invoiceDate,

@@ -41,6 +41,7 @@ public sealed class CcCard : BaseWin
 
     private readonly List<CostCenter> _parents = new();
     private Guid? _loadedId;
+    private CardSerialNavigator<CostCenter>? _nav;
     private Guid? _presetParentId;
 
     /// <summary>When set before the window loads, the new card starts under this parent cost center.</summary>
@@ -53,9 +54,9 @@ public sealed class CcCard : BaseWin
     public CcCard()
     {
         Width = 630;
-        Height = 390;
+        Height = 416;
         MinWidth = 620;
-        MinHeight = 360;
+        MinHeight = 386;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
@@ -75,6 +76,7 @@ public sealed class CcCard : BaseWin
         await RefreshParentsAsync();
         if (_presetParentId.HasValue)
             SelectParent(_presetParentId.Value);
+        _ = _nav?.RefreshAsync();
     }
 
     /// <summary>Loads the cost center with the given code into the card (used by CcListWin).</summary>
@@ -172,6 +174,19 @@ public sealed class CcCard : BaseWin
         AddFormElement(form, 2, 1, _chkActive);
         AddFormField(form, 3, 0, "CostCenter.Notes", _txtNotes, spanPairs: 3);
 
+        _nav = CreateCardNavigator<CostCenter>(
+            async () => AppHost.MasterCards is { } service
+                ? await service.GetCostCentersAsync(CurrentCompanyCode)
+                : throw new InvalidOperationException(T("MasterCards.ServiceUnavailable")),
+            center => center.Id, center => center.Code, () => _loadedId,
+            async center =>
+            {
+                await RefreshParentsAsync();
+                ShowCenter(center);
+                await RefreshBalanceAsync();
+            });
+        DockPanel.SetDock(_nav.Bar, Dock.Top);
+        root.Children.Add(_nav.Bar);
         root.Children.Add(form);
         Content = root;
     }
@@ -217,6 +232,7 @@ public sealed class CcCard : BaseWin
         _cbParent.SelectedItem = null;
         if (center.ParentId.HasValue)
             SelectParent(center.ParentId.Value);
+        _ = _nav?.RefreshAsync();
     }
 
     private async Task RefreshBalanceAsync()
@@ -256,6 +272,7 @@ public sealed class CcCard : BaseWin
             MessageBox.Show(this, T("CostCenter.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshParentsAsync();
             await RefreshBalanceAsync();
+            _ = _nav?.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -298,6 +315,7 @@ public sealed class CcCard : BaseWin
         _chkActive.IsChecked = true;
         _cbParent.SelectedItem = null;
         UpdateBalances(0, 0);
+        _ = _nav?.RefreshAsync();
     }
 
     private void UpdateBalances(decimal debit, decimal credit)
@@ -320,7 +338,9 @@ public sealed class CcCard : BaseWin
     private static void RefreshLocalizedContent(DependencyObject? parent)
     {
         if (parent == null) return;
-        if (parent is Button button && button.Tag is string bKey)
+        // Nav-arrow buttons carry a localization key as Tag too, but
+        // their content is the central chevron, never text.
+        if (parent is Button button && button.Tag is string bKey && NavArrowOffset(bKey) is null)
             button.Content = T(bKey);
         if (parent is TextBlock tb && tb.Tag is string tKey)
             tb.Text = T(tKey);

@@ -207,17 +207,25 @@ public static class RptNav
             case "Inventory.ShortageList":
                 OpenShortageList(owner); return true;
             case "Reports.SalesByPeriod":
-                Show(new SalPeriodWin(), owner); return true;
+                OpenSalesReport(owner, () => new SalPeriodWin()); return true;
             case "Reports.SalesByCustomer":
-                Show(new SalByCustWin(), owner); return true;
+                OpenSalesReport(owner, () => new SalByCustWin()); return true;
             case "Reports.SalesByWarehouse":
-                Show(new SalByWhWin(), owner); return true;
+                OpenSalesReport(owner, () => new SalByWhWin()); return true;
             case "Reports.SalesByGroup":
                 OpenSalesByGroup(owner); return true;
             case "Reports.SalesReturns":
-                Show(new SalReturnsWin(), owner); return true;
+                OpenSalesReport(owner, () => new SalReturnsWin()); return true;
             case "Reports.ContractFulfillment":
-                Show(new ContractFulWin(), owner); return true;
+                OpenSalesReport(owner, () => new ContractFulWin()); return true;
+            case "Reports.SalesPricing":
+                OpenSalesReport(owner, () => new SalPricingWin()); return true;
+            case "Reports.SalesOrdersOpen":
+                OpenSalesReport(owner, () => new SalOrdersWin()); return true;
+            case "Reports.SalesDeliveriesOpen":
+                OpenSalesReport(owner, () => new SalDeliveriesWin()); return true;
+            case "Reports.CustomerCollections":
+                OpenSalesReport(owner, () => new CustCollectionsWin()); return true;
             case "Reports.SerialMovement":
                 Show(new SerialMoveWin(), owner); return true;
             case "Reports.NewCustomers":
@@ -236,6 +244,12 @@ public static class RptNav
                 OpenPurchaseReturns(owner); return true;
             case "Reports.GrniClosings":
                 OpenGrniClosings(owner); return true;
+            case "Reports.PurchasePricing":
+                OpenPurchasePricing(owner); return true;
+            case "Reports.PurchaseOrdersOpen":
+                OpenPurchaseOrdersOpen(owner); return true;
+            case "Reports.SupplierPayments":
+                OpenSupplierPayments(owner); return true;
             case "Reports.SalesByMaterial":
                 OpenSalesByMaterial(owner); return true;
             case "Reports.CurrencyBalances":
@@ -341,19 +355,29 @@ public static class RptNav
         Show(new CrmFunnelWin(), owner);
     }
 
-    // Sales by material group (S2-R1) gates on SALES.REPORTS.VIEW,
-    // checked here so a denied user never sees the window flash open.
-    public static void OpenSalesByGroup(Window? owner = null)
+    // Sales catalog gates on SALES.REPORTS.VIEW, checked here so a
+    // denied user never sees the window flash open.
+    private static bool SalesReportAllowed(Window? owner)
     {
-        if (!AppHost.Permissions.Has(PermCat.Sales.ReportsView))
-        {
-            MessageBox.Show(owner,
-                AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
-                "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        Show(new SalByGroupWin(), owner);
+        if (AppHost.Permissions.Has(PermCat.Sales.ReportsView))
+            return true;
+        MessageBox.Show(owner,
+            AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
+            "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
     }
+
+    public static void OpenSalesReport(Window? owner, Func<Window> create)
+    { if (SalesReportAllowed(owner)) Show(create(), owner); }
+
+    public static void OpenSalesByGroup(Window? owner = null)
+        => OpenSalesReport(owner, () => new SalByGroupWin());
+
+    public static void OpenRepMovement(Window? owner = null)
+        => OpenSalesReport(owner, () => new RepMovementWin());
+
+    public static void OpenRepCollections(Window? owner = null)
+        => OpenSalesReport(owner, () => new RepCollectionsWin());
 
     public static void OpenSalesChainExceptions(Window? owner = null)
     {
@@ -395,16 +419,14 @@ public static class RptNav
     { if (PurchaseReportAllowed(owner)) Show(new GrniCloseWin(), owner); }
 
     public static void OpenSalesByMaterial(Window? owner = null)
-    {
-        if (!AppHost.Permissions.Has(PermCat.Sales.ReportsView))
-        {
-            MessageBox.Show(owner,
-                AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
-                "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        Show(new SalByMatWin(), owner);
-    }
+        => OpenSalesReport(owner, () => new SalByMatWin());
+
+    public static void OpenPurchasePricing(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new PurPricingWin(), owner); }
+    public static void OpenPurchaseOrdersOpen(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new PurOrdersWin(), owner); }
+    public static void OpenSupplierPayments(Window? owner = null)
+    { if (PurchaseReportAllowed(owner)) Show(new SupPaymentsWin(), owner); }
 
     public static void OpenSupplierAging(Window? owner = null) => Show(new SupAgingWin(), owner);
     public static void OpenItemProfitability(Window? owner = null) => Show(new ItemProfitWin(), owner);

@@ -184,8 +184,21 @@ public sealed class CustStmtWin : RptBase
         {
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new()
+            {
+                Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice,
+                Choices = new[]
+                {
+                    new KeyValuePair<string, string>("", "Reports.Filter.All"),
+                    new KeyValuePair<string, string>("Posted", "Reports.DocStatusPosted"),
+                    new KeyValuePair<string, string>("Draft", "Reports.DocStatusDraft"),
+                    new KeyValuePair<string, string>("Cancelled", "Reports.DocStatusCancelled"),
+                }
+            },
+        }.Concat(PurRptUtil.PurchaseFilters()).Concat(new RptFlt[]
+        {
             new() { Key = "Search", LabelTextKey = "Reports.Filter.Search", Kind = RptFltKind.Text },
-        }
+        }).ToArray()
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
@@ -568,7 +581,7 @@ public sealed class PurListWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.PurchaseInvoiceListAsync(from, to, ct);
+        var raw = await RptQuery.PurchaseInvoiceListAsync(from, to, filters.GetString("Status"), PurRptUtil.PurFltFrom(filters), ct);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
             ["DocDate"] = r.GetValueOrDefault("DocDate"),
@@ -621,18 +634,14 @@ public sealed class RepCollectionsWin : RptBase
             new() { Key = "AllocationCount", HeaderTextKey = "Reports.Col.Count", Type = RptColType.WholeNumber, Width = 110 },
             new() { Key = "Collected", HeaderTextKey = "Reports.Col.Collected", Type = RptColType.Money, Width = 140 }
         },
-        Filters = new RptFlt[]
-        {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
-        }
+        Filters = SalRptUtil.DateAndSalesFilters()
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.SalesRepCollectionsAsync(from, to, ct);
+        var raw = await RptQuery.SalesRepCollectionsAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -661,18 +670,14 @@ public sealed class RepMovementWin : RptBase
             new() { Key = "Tax", HeaderTextKey = "Reports.Col.Tax", Type = RptColType.Money, Width = 110 },
             new() { Key = "Total", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 130 }
         },
-        Filters = new RptFlt[]
-        {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
-        }
+        Filters = SalRptUtil.DateAndSalesFilters()
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.SalesRepMovementAsync(from, to, ct);
+        var raw = await RptQuery.SalesRepMovementAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -721,6 +726,9 @@ public sealed class SalListWin : RptBase
             },
             new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
             new() { Key = "Rep", LabelTextKey = "Reports.Filter.Rep", Kind = RptFltKind.Rep },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
+            new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
+            new() { Key = "MaterialGroup", LabelTextKey = "Reports.Filter.MaterialGroup", Kind = RptFltKind.MaterialGroup },
             new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
         }

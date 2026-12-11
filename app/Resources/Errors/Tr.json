@@ -1593,5 +1593,53 @@
     "name": "BinReservationInvalid",
     "message": "Hucre rezervasyonu gecersiz: {0}",
     "hint": "Bir sahip, stoklanabilir bir malzeme ve pozitif miktar belirtin."
+  },
+  "APR-8701": {
+    "code": "APR-8701",
+    "name": "ApprovalRequired",
+    "message": "'{0}' belgesi, muhasebeleştirmeden önce onay gerektirir.",
+    "hint": "Belgeyi onaya gönderin ve gerekli onaylayıcıları bekleyin."
+  },
+  "APR-8702": {
+    "code": "APR-8702",
+    "name": "ApprovalAlreadyPending",
+    "message": "'{0}' belgesinin zaten bekleyen bir onay talebi var.",
+    "hint": "Bekleyen talebin karara bağlanmasını bekleyin veya geçersiz kılmak için belgeyi düzenleyin."
+  },
+  "APR-8703": {
+    "code": "APR-8703",
+    "name": "ApprovalSelfDecision",
+    "message": "'{0}' belgesine oluşturan veya gönderen kişi karar veremez.",
+    "hint": "Bu talebe başka bir onaylayıcının karar vermesini isteyin."
+  },
+  "APR-8704": {
+    "code": "APR-8704",
+    "name": "ApprovalStepNotYours",
+    "message": "Bu onay adımı size atanmamış veya yetkisi sizde yok.",
+    "hint": "Politika adımı atamasını, rolü, yetkiyi veya vekâleti kontrol edin."
+  },
+  "APR-8705": {
+    "code": "APR-8705",
+    "name": "ApprovalExpired",
+    "message": "'{0}' onay talebi karardan önce süresi doldu.",
+    "hint": "Belgeyi yeniden onaya gönderin."
+  },
+  "APR-8706": {
+    "code": "APR-8706",
+    "name": "ApprovalLimitExceeded",
+    "message": "Tutar, bu onaylayıcının yetki sınırını aşıyor.",
+    "hint": "Tutarı kapsayan sınırına sahip bir onaylayıcıya yükseltin."
+  },
+  "APR-8707": {
+    "code": "APR-8707",
+    "name": "ApprovalPolicyInvalid",
+    "message": "Onay politikası veya talebi geçersiz: {0}",
+    "hint": "Adımları, tutar kademelerini veya vekâlet aralığını düzeltin."
+  },
+  "APR-8708": {
+    "code": "APR-8708",
+    "name": "ApprovalRequestStateInvalid",
+    "message": "Onay talebi durumu bu işleme izin vermiyor.",
+    "hint": "Onay kutusunu yenileyin ve talep durumunu kontrol edin."
   }
 }

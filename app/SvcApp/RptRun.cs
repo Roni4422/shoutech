@@ -27,7 +27,13 @@ public static class RptRun
         // custom-report designer and scheduled reports run them too.
         "PurchasesBySupplier", "PurchasesByMaterial", "PurchasesByPeriod",
         "PurchasesByWarehouse", "PurchasesByGroup", "PurchaseReturns",
-        "SalesByMaterial", "GrniClosings"
+        "SalesByMaterial", "GrniClosings",
+        // Catalog completion: the remaining 17-category sales
+        // reports + purchase mirror, same registry/execution path.
+        "SalesByPeriod", "SalesByRep", "SalesRepCollections",
+        "ContractFulfillment", "PosPerformance", "SalesPricing",
+        "SalesOrdersOpen", "SalesDeliveriesOpen", "CustomerCollections",
+        "PurchasePricing", "PurchaseOrdersOpen", "SupplierPayments"
     };
 
     public static bool IsSource(string? key)
@@ -74,6 +80,18 @@ public static class RptRun
             "PurchaseReturns" => await RptQuery.PurchaseReturnsAsync(from, to, ct),
             "SalesByMaterial" => await RptQuery.SalesByMaterialAsync(from, to, ct),
             "GrniClosings" => await GrniClose.ListAsync(from, to, ct),
+            "SalesByPeriod" => await RptQuery.SalesByPeriodAsync(from, to, "Month", ct),
+            "SalesByRep" => await RptQuery.SalesRepMovementAsync(from, to, ct),
+            "SalesRepCollections" => await RptQuery.SalesRepCollectionsAsync(from, to, ct),
+            "ContractFulfillment" => await RptQuery.ContractFulfillmentAsync(from, to, ct),
+            "PosPerformance" => await RptQuery.PosPerformanceAsync(from, to, null, null, ct),
+            "SalesPricing" => await RptQuery.SalesPricingAsync(from, to, ct),
+            "SalesOrdersOpen" => await RptQuery.SalesOrdersOpenAsync(from, to, "Open", null, ct),
+            "SalesDeliveriesOpen" => await RptQuery.SalesDeliveriesOpenAsync(from, to, "Open", null, ct),
+            "CustomerCollections" => await RptQuery.CustomerCollectionsAsync(from, to, ct),
+            "PurchasePricing" => await RptQuery.PurchasePricingAsync(from, to, ct),
+            "PurchaseOrdersOpen" => await RptQuery.PurchaseOrdersOpenAsync(from, to, "Open", null, ct),
+            "SupplierPayments" => await RptQuery.SupplierPaymentsAsync(from, to, ct),
             _ => null
         };
     }

@@ -106,6 +106,12 @@ public sealed class OrdWin : BaseWin, IWindowMode
     private long? _partyId;
     private string _taxProgramCode = string.Empty;
     private string _status = CommercialDocumentStatus.Draft;
+
+    // DocSearch may open a delivery note (DLV) or purchase receipt
+    // (RCV) here for viewing; such a foreign kind is read-only so
+    // Save/Post can never rewrite it as an order.
+    private string? _loadedKind;
+    private bool IsOwnKind => _loadedKind is null || _loadedKind == DocKindCode;
     private string? _cancelReason;
     private Guid _companyId;
     private bool _loading;
@@ -507,7 +513,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             }));
     }
 
-    private bool IsEditable => _status == CommercialDocumentStatus.Draft;
+    private bool IsEditable => IsOwnKind && _status == CommercialDocumentStatus.Draft;
 
     private void ResolveParty()
     {
@@ -716,6 +722,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         try
         {
             _docId = null;
+            _loadedKind = null;
             _partyId = null;
             _taxProgramCode = TaxSvc.GetDefaultProgramCode();
             _status = CommercialDocumentStatus.Draft;
@@ -772,6 +779,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 ? TaxSvc.GetDefaultProgramCode()
                 : doc.TaxProgramCode;
             _status = doc.Status;
+            _loadedKind = doc.DocKind;
             _approvalState = doc.ApprovalState;
             _cancelReason = doc.CancelReason;
             _storedDocNo = LangDirSv.WesternDigits(doc.DocNo);
@@ -1952,11 +1960,11 @@ public sealed class OrdWin : BaseWin, IWindowMode
         _btnSave.IsEnabled = editable;
         var postPermission = _kind == OrdKind.Sales ? PermKey.SalesPost : PermKey.PurchPost;
         _btnPost.IsEnabled = editable && _docId is not null && HasDocPermission("POST", postPermission);
-        _btnConvert.IsEnabled = !IsRfq && !_isConverting && !_isReceiving && _status == CommercialDocumentStatus.Posted;
-        _btnReceipt.IsEnabled = !_isReceiving && !_isConverting && _kind == OrdKind.Purchase && _status == CommercialDocumentStatus.Posted && _docId is not null;
-        _btnClose.IsEnabled = _status == CommercialDocumentStatus.Posted;
-        _btnCancel.IsEnabled = _status is CommercialDocumentStatus.Draft or CommercialDocumentStatus.Posted;
-        _btnDelete.IsEnabled = _docId is not null && _status is CommercialDocumentStatus.Draft or CommercialDocumentStatus.Posted;
+        _btnConvert.IsEnabled = IsOwnKind && !IsRfq && !_isConverting && !_isReceiving && _status == CommercialDocumentStatus.Posted;
+        _btnReceipt.IsEnabled = IsOwnKind && !_isReceiving && !_isConverting && _kind == OrdKind.Purchase && _status == CommercialDocumentStatus.Posted && _docId is not null;
+        _btnClose.IsEnabled = IsOwnKind && _status == CommercialDocumentStatus.Posted;
+        _btnCancel.IsEnabled = IsOwnKind && _status is CommercialDocumentStatus.Draft or CommercialDocumentStatus.Posted;
+        _btnDelete.IsEnabled = IsOwnKind && _docId is not null && _status is CommercialDocumentStatus.Draft or CommercialDocumentStatus.Posted;
         // P6: Amend is offered exactly for a cancelled purchase order.
         _btnAmend.IsEnabled = _kind == OrdKind.Purchase && _status == CommercialDocumentStatus.Cancelled && _docId is not null;
         _btnInvitations.IsEnabled = IsRfq && _docId is not null;

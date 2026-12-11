@@ -50,8 +50,13 @@ public sealed class PosSalesWin : BaseWin
     private IReadOnlyList<PosSession> _sessions = new List<PosSession>();
     private List<SaleRow> _rows = new();
 
-    public PosSalesWin()
+    // DocSearch open: land on this POS document's session with the
+    // bill selected, instead of the newest open session.
+    private readonly long? _preselectDocId;
+
+    public PosSalesWin(long? preselectDocId = null)
     {
+        _preselectDocId = preselectDocId;
         Width = 980;
         Height = 620;
         MinWidth = 660;
@@ -143,8 +148,12 @@ public sealed class PosSalesWin : BaseWin
             var selectedId = SelectedSession?.Id;
             _session.ItemsSource = _sessions;
             _session.DisplayMemberPath = nameof(PosSession.DisplayName);
+            var preselectSessionId = _preselectDocId is { } docId
+                ? SessionIdForDocument(docId)
+                : null;
             _session.SelectedItem =
-                _sessions.FirstOrDefault(s => s.Id == selectedId)
+                _sessions.FirstOrDefault(s => s.Id == preselectSessionId)
+                ?? _sessions.FirstOrDefault(s => s.Id == selectedId)
                 ?? _sessions.FirstOrDefault(s => s.Status == PosSessionStatuses.Open)
                 ?? (_sessions.Count > 0 ? _sessions[0] : null);
             if (_session.SelectedItem is null)
@@ -166,6 +175,15 @@ public sealed class PosSalesWin : BaseWin
             _rows = session is null ? new List<SaleRow>() : LoadSales(session.Id);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _rows;
+            if (_preselectDocId is { } preselectId)
+            {
+                var row = _rows.FirstOrDefault(r => r.DocId == preselectId);
+                if (row is not null)
+                {
+                    _grid.SelectedItem = row;
+                    _grid.ScrollIntoView(row);
+                }
+            }
 
             var sales = _rows.Where(r => r.Kind == "POS").Sum(r => r.Total);
             var returns = _rows.Where(r => r.Kind == "SRT").Sum(r => r.Total);
@@ -307,6 +325,30 @@ public sealed class PosSalesWin : BaseWin
             });
         }
         return result;
+    }
+
+    private static Guid? SessionIdForDocument(long docId)
+    {
+        try
+        {
+            using var connection = OpenConnection();
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                "SELECT pos_session_id FROM sales_documents WHERE doc_id = @doc AND company_id = @company";
+            Add(command, "@doc", docId);
+            Add(command, "@company", AppState.CurrentCompanyCode ?? string.Empty);
+            var value = command.ExecuteScalar();
+            return value is null or DBNull
+                ? null
+                : Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out var id)
+                    ? id
+                    : null;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSalesWin.SessionIdForDocument");
+            return null;
+        }
     }
 
     private static DbConnection OpenConnection()

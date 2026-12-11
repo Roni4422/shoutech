@@ -45,13 +45,14 @@ public sealed class CurCard : BaseWin
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
 
     private Guid? _loadedId;
+    private CardSerialNavigator<Currency>? _nav;
 
     public CurCard()
     {
         Width = 775;
-        Height = 450;
+        Height = 476;
         MinWidth = 660;
-        MinHeight = 360;
+        MinHeight = 386;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
@@ -66,7 +67,9 @@ public sealed class CurCard : BaseWin
         {
             MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             Close();
+            return;
         }
+        _ = _nav?.RefreshAsync();
     }
 
     /// <summary>Loads the currency with the given code, including its rate history.</summary>
@@ -185,6 +188,14 @@ public sealed class CurCard : BaseWin
         Grid.SetColumn(_grid, 2);
         gridRoot.Children.Add(_grid);
 
+        _nav = CreateCardNavigator<Currency>(
+            async () => AppHost.MasterCards is { } service
+                ? await service.GetCurrenciesAsync(CurrentCompanyCode)
+                : throw new InvalidOperationException(T("MasterCards.ServiceUnavailable")),
+            currency => currency.Id, currency => currency.Code, () => _loadedId,
+            async currency => { ShowCurrency(currency); await RefreshRatesAsync(); });
+        DockPanel.SetDock(_nav.Bar, Dock.Top);
+        root.Children.Add(_nav.Bar);
         root.Children.Add(gridRoot);
         Content = root;
     }
@@ -198,6 +209,7 @@ public sealed class CurCard : BaseWin
         _txtSymbol.Text = currency.Symbol ?? string.Empty;
         _txtFraction.Text = currency.FractionName ?? string.Empty;
         _chkActive.IsChecked = currency.IsActive;
+        _ = _nav?.RefreshAsync();
     }
 
     private async Task RefreshRatesAsync()
@@ -267,6 +279,7 @@ public sealed class CurCard : BaseWin
                 await RefreshRatesAsync();
             }
             MessageBox.Show(this, T("CurrencyCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            _ = _nav?.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -346,6 +359,7 @@ public sealed class CurCard : BaseWin
         _rateDate.SelectedDate = DateTime.Today;
         _chkActive.IsChecked = true;
         _rates.Clear();
+        _ = _nav?.RefreshAsync();
     }
 
     protected override void ApplyLocalizedText()
@@ -360,7 +374,9 @@ public sealed class CurCard : BaseWin
     private static void RefreshLocalizedContent(DependencyObject? parent)
     {
         if (parent == null) return;
-        if (parent is Button button && button.Tag is string bKey)
+        // Nav-arrow buttons carry a localization key as Tag too, but
+        // their content is the central chevron, never text.
+        if (parent is Button button && button.Tag is string bKey && NavArrowOffset(bKey) is null)
             button.Content = T(bKey);
         if (parent is TextBlock tb && tb.Tag is string tKey)
             tb.Text = T(tKey);

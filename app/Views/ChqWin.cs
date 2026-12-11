@@ -127,6 +127,11 @@ public sealed class ChqWin : BaseWin, IWindowMode
 
     public ChqKind Kind => _kind;
 
+    /// <summary>DocSearch open: load THE cheque batch carrying this
+    /// voucher number (batch_doc_no).</summary>
+    public Task<bool> LoadByBatchNumberAsync(string batchDocNo)
+        => FetchTypedBatchNumberAsync(LangDirSv.WesternDigits(batchDocNo.Trim()));
+
     /// <summary>Step 11 router identity (IWindowMode) — the (type, kind)
     /// key the Step-8 ShowCheque dedupe applied locally; the central
     /// WindowActivator now applies it to every mode-ful window.</summary>

@@ -128,6 +128,11 @@ public sealed class CshWin : BaseWin, IWindowMode
         Loaded += OnLoaded;
     }
 
+    /// <summary>DocSearch open: load THE receipt/payment voucher
+    /// carrying this number (RCV-… / PAY-… source number).</summary>
+    public Task<bool> LoadByNumberAsync(string documentNumber)
+        => LoadVoucherAsync(documentNumber, suppressNotFound: false, confirmDiscard: false);
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (!AppHost.Permissions.Has(PermCat.Vouchers.View))

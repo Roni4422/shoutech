@@ -1593,5 +1593,53 @@
     "name": "BinReservationInvalid",
     "message": "Bin reservation is invalid: {0}",
     "hint": "Name an owner, a stockable material and a positive quantity."
+  },
+  "APR-8701": {
+    "code": "APR-8701",
+    "name": "ApprovalRequired",
+    "message": "Document '{0}' requires approval before posting.",
+    "hint": "Submit the document for approval and wait for the required approvers."
+  },
+  "APR-8702": {
+    "code": "APR-8702",
+    "name": "ApprovalAlreadyPending",
+    "message": "Document '{0}' already has a pending approval request.",
+    "hint": "Wait for the pending request to be decided, or edit the document to invalidate it."
+  },
+  "APR-8703": {
+    "code": "APR-8703",
+    "name": "ApprovalSelfDecision",
+    "message": "Document '{0}' cannot be decided by its creator or submitter.",
+    "hint": "Ask a different approver to decide this request."
+  },
+  "APR-8704": {
+    "code": "APR-8704",
+    "name": "ApprovalStepNotYours",
+    "message": "This approval step is not assigned to you, or you lack its permission.",
+    "hint": "Check the policy step assignment, role, permission, or delegation."
+  },
+  "APR-8705": {
+    "code": "APR-8705",
+    "name": "ApprovalExpired",
+    "message": "The approval request for '{0}' expired before a decision.",
+    "hint": "Submit the document for approval again."
+  },
+  "APR-8706": {
+    "code": "APR-8706",
+    "name": "ApprovalLimitExceeded",
+    "message": "The amount exceeds this approver's authority limit.",
+    "hint": "Escalate to an approver whose limit covers the amount."
+  },
+  "APR-8707": {
+    "code": "APR-8707",
+    "name": "ApprovalPolicyInvalid",
+    "message": "The approval policy or request is invalid: {0}",
+    "hint": "Correct the steps, amount tiers, or delegation window."
+  },
+  "APR-8708": {
+    "code": "APR-8708",
+    "name": "ApprovalRequestStateInvalid",
+    "message": "The approval request state does not allow this operation.",
+    "hint": "Refresh the approval inbox and check the request status."
   }
 }

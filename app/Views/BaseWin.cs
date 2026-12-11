@@ -922,6 +922,194 @@ public abstract class BaseWin : Window
         return bar;
     }
 
+    /// <summary>
+    /// Index of the loaded card record in code order, or one past the
+    /// last record (the blank new record) when nothing saved is loaded
+    /// or the loaded record no longer exists in the list.
+    /// </summary>
+    internal static int ResolveCardSerialIndex<T>(
+        IReadOnlyList<T> rows, Guid? loadedId, Func<T, Guid> idOf)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(idOf);
+        if (loadedId is Guid id)
+            for (var i = 0; i < rows.Count; i++)
+                if (idOf(rows[i]) == id)
+                    return i;
+        return rows.Count;
+    }
+
+    /// <summary>
+    /// Typed serial search for code-keyed cards: a one-based position
+    /// in code order wins first (the serial the bar displays), then an
+    /// exact record code, so typing either fetches the record.
+    /// Returns -1 when nothing matches.
+    /// </summary>
+    internal static int FindCardSerialIndex<T>(
+        IReadOnlyList<T> rows, string typed, Func<T, string> codeOf)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(codeOf);
+        var text = LangDirSv.WesternDigits(typed?.Trim());
+        if (int.TryParse(text, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out var number)
+            && number >= 1 && number <= rows.Count)
+            return number - 1;
+        for (var i = 0; i < rows.Count; i++)
+            if (string.Equals(LangDirSv.WesternDigits(codeOf(rows[i])?.Trim()),
+                    text, StringComparison.OrdinalIgnoreCase))
+                return i;
+        return -1;
+    }
+
+    /// <summary>
+    /// Serial navigator for code-built master cards whose identity is
+    /// a user code, not a stored numeric serial (customer/supplier,
+    /// bank, cost center, currency, sales rep — the account card's
+    /// model): the serial is the record's one-based position in code
+    /// order, a new card previews last position + 1, typing a
+    /// position or an exact code fetches that record, and the arrows
+    /// walk the same list. The bar itself is the central
+    /// <see cref="CreateRecordNumberBar"/> strip (search-only box,
+    /// first/prev-10/prev/next/next-10/last, group pinned to the
+    /// reading-direction end); the serial box is never read on save,
+    /// so the card's own code field stays the persisted identity.
+    /// The owning card supplies the row list, identity/code accessors,
+    /// its loaded id, and how to show a row; call
+    /// <see cref="CardSerialNavigator{T}.RefreshAsync"/> after New,
+    /// Load, Save, and Delete so the preview stays truthful.
+    /// </summary>
+    protected CardSerialNavigator<T> CreateCardNavigator<T>(
+        Func<Task<IReadOnlyList<T>>> loadRows,
+        Func<T, Guid> idOf,
+        Func<T, string> codeOf,
+        Func<Guid?> loadedId,
+        Func<T, Task> showRow)
+        => new(this, loadRows, idOf, codeOf, loadedId, showRow);
+
+    protected sealed class CardSerialNavigator<T>
+    {
+        private readonly BaseWin _owner;
+        private readonly Func<Task<IReadOnlyList<T>>> _loadRows;
+        private readonly Func<T, Guid> _idOf;
+        private readonly Func<T, string> _codeOf;
+        private readonly Func<Guid?> _loadedId;
+        private readonly Func<T, Task> _showRow;
+        private readonly TextBox _serialBox = new();
+        private string _currentSerial = string.Empty;
+        private int _refreshSeq;
+
+        internal CardSerialNavigator(
+            BaseWin owner,
+            Func<Task<IReadOnlyList<T>>> loadRows,
+            Func<T, Guid> idOf,
+            Func<T, string> codeOf,
+            Func<Guid?> loadedId,
+            Func<T, Task> showRow)
+        {
+            _owner = owner ?? throw new ArgumentNullException(nameof(owner));
+            _loadRows = loadRows ?? throw new ArgumentNullException(nameof(loadRows));
+            _idOf = idOf ?? throw new ArgumentNullException(nameof(idOf));
+            _codeOf = codeOf ?? throw new ArgumentNullException(nameof(codeOf));
+            _loadedId = loadedId ?? throw new ArgumentNullException(nameof(loadedId));
+            _showRow = showRow ?? throw new ArgumentNullException(nameof(showRow));
+            Bar = _owner.CreateRecordNumberBar(
+                _serialBox,
+                offset => { _ = NavigateAsync(offset); },
+                FetchTypedAsync,
+                () => _currentSerial);
+            Bar.Margin = new Thickness(0, 0, 0, 4);
+        }
+
+        /// <summary>The central record-number strip to dock at the top
+        /// of the card, above the form.</summary>
+        public StackPanel Bar { get; }
+
+        /// <summary>Recomputes the displayed serial from the saved
+        /// list: the loaded record's position, or last + 1 on a new
+        /// card. Failures are catalog-reported and leave the previous
+        /// serial in place rather than fabricating a number.</summary>
+        public async Task RefreshAsync()
+        {
+            var seq = ++_refreshSeq;
+            try
+            {
+                var rows = await _loadRows();
+                if (seq != _refreshSeq)
+                    return;
+                var index = ResolveCardSerialIndex(rows, _loadedId(), _idOf);
+                _currentSerial = index < rows.Count
+                    ? (index + 1).ToString(CultureInfo.InvariantCulture)
+                    : ResolveNextSerialNumber(
+                            Enumerable.Range(1, rows.Count).Select(x => (long)x))
+                        .ToString(CultureInfo.InvariantCulture);
+                _serialBox.Text = _currentSerial;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex,
+                    $"{_owner.GetType().Name}.CardNavigator.Refresh");
+            }
+        }
+
+        private async Task NavigateAsync(int offset)
+        {
+            try
+            {
+                var rows = await _loadRows();
+                if (rows.Count == 0)
+                {
+                    await RefreshAsync();
+                    return;
+                }
+                var index = ResolveCardSerialIndex(rows, _loadedId(), _idOf);
+                var target = ResolveSerialNavigationTarget(index, rows.Count, offset);
+                // Next from the blank new record (target == count)
+                // stays on the new card; landing on the loaded
+                // record itself only re-syncs the serial.
+                if (target >= 0 && target < rows.Count
+                    && _loadedId() != _idOf(rows[target]))
+                    await _showRow(rows[target]);
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex,
+                    $"{_owner.GetType().Name}.CardNavigator.Navigate");
+                _serialBox.Text = _currentSerial;
+            }
+        }
+
+        private async Task<bool> FetchTypedAsync(string typed)
+        {
+            try
+            {
+                var rows = await _loadRows();
+                var index = FindCardSerialIndex(rows, typed, _codeOf);
+                if (index < 0)
+                {
+                    AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                        new InvalidOperationException(
+                            $"No card record carries number {typed}."),
+                        $"{_owner.GetType().Name}.CardNavigator.FetchTyped");
+                    DlgSvc.Warning(_owner, T("RecordNavigation.NotFound"),
+                        T("RecordNavigation.Title"));
+                    return false;
+                }
+                if (_loadedId() != _idOf(rows[index]))
+                    await _showRow(rows[index]);
+                await RefreshAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex,
+                    $"{_owner.GetType().Name}.CardNavigator.FetchTyped");
+                return false;
+            }
+        }
+    }
+
     /// <summary>The one navigation-arrow shape for every window:
     /// central NavChevron geometries (single = step 1, double =
     /// step 10, chevron-with-bar = first/last), 22px button,
