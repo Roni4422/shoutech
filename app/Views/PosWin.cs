@@ -725,7 +725,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // (walk-in sale: no party, so customer-specific rules fall
             // through to the price list / material card) — the card
             // price from ResolveMaterial is only the fallback.
-            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, qtyDelta, material.Value.Unit);
+            var documentLines = _cart.Where(x => x.MaterialId is > 0)
+                .Select(x => (x.MaterialId!.Value, x.Qty))
+                .Append((material.Value.Id.GetValueOrDefault(), qtyDelta)).ToList();
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, qtyDelta, material.Value.Unit,
+                channel: "POS", documentLines: documentLines);
             var tax = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
                 ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
                 : TaxSvc.ResolveRateForMaterial(material.Value.TaxRate, taxProgram, DateTime.Today);
@@ -1068,9 +1072,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (line.MaterialId is not long materialId || materialId <= 0
             || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
             return;
-        // Keep the v3 pricing contract; POS group-channel and mixed-cart
-        // evaluation are handled in the dedicated promotion-engine phase.
-        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit);
+        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit,
+            channel: "POS",
+            documentLines: _cart.Where(x => x.MaterialId is > 0)
+                .Select(x => (x.MaterialId!.Value, x.Qty)).ToList());
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
         if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
             line.Price = resolution.Price;
@@ -1241,7 +1246,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         else
         {
             // W7a: same resolver consultation as the scan path.
-            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit);
+            var documentLines = _cart.Where(x => x.MaterialId is > 0)
+                .Select(x => (x.MaterialId!.Value, x.Qty))
+                .Append((product.MaterialId, 1m)).ToList();
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit,
+                channel: "POS", documentLines: documentLines);
             var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
             _cart.Add(new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty });
         }
