@@ -2508,6 +2508,35 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             .Select(x => (x.MaterialId!.Value, ParseDec(x.QtyText, 0)))
             .ToList();
 
+    private void RefreshSalesPricing(LineVm? statusLine = null)
+    {
+        if (!_doc.IsSalesSide)
+            return;
+        foreach (var pricingLine in _lines.Where(x => !string.IsNullOrWhiteSpace(x.MaterialCode)))
+        {
+            pricingLine.MaterialId = CardStore.ResolveMaterial(pricingLine.MaterialCode)?.Id
+                ?? pricingLine.MaterialId;
+            var resolution = TaxSvc.ResolveSalesPrice(
+                _doc.PartyCode, pricingLine.MaterialId, pricingLine.MaterialCode,
+                ParseDec(pricingLine.QtyText, 1), pricingLine.Unit, _doc.CurrencyCode, _doc.DocDate,
+                "INVOICE", DocumentGroupLines(pricingLine));
+            if (resolution is null)
+                continue;
+            if (ParseDec(pricingLine.UnitPriceText, 0) == 0 && resolution.Price > 0)
+            {
+                pricingLine.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
+                if (ReferenceEquals(pricingLine, statusLine))
+                {
+                    _lblStatus.Text = Tf("Pricing.Resolved", "Price {0} from {1}")
+                        .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
+                        .Replace("{1}", resolution.Source);
+                }
+            }
+            var effectiveDiscount = Math.Max(pricingLine.ManualDiscountPct, resolution.DiscountPct);
+            pricingLine.DiscountPctText = effectiveDiscount.ToString("0.##", CultureInfo.InvariantCulture);
+        }
+    }
+
     private void ApplyInvoiceUnit(LineVm line, InvoiceUnitOption selected)
     {
         var oldUnit = line.Unit;
@@ -2650,35 +2679,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.PreviousUnit = line.Unit;
                 }
 
-                // Re-evaluate every sales line after a line edit. A quantity
-                // change can make the whole material group eligible, so the
-                // discount must refresh on earlier as well as current lines.
-                if (_doc.IsSalesSide)
-                {
-                    foreach (var pricingLine in _lines.Where(x => !string.IsNullOrWhiteSpace(x.MaterialCode)))
-                    {
-                        pricingLine.MaterialId = CardStore.ResolveMaterial(pricingLine.MaterialCode)?.Id
-                            ?? pricingLine.MaterialId;
-                        var resolution = TaxSvc.ResolveSalesPrice(
-                            _doc.PartyCode, pricingLine.MaterialId, pricingLine.MaterialCode,
-                            ParseDec(pricingLine.QtyText, 1), pricingLine.Unit, _doc.CurrencyCode, _doc.DocDate,
-                            "INVOICE", DocumentGroupLines(pricingLine));
-                        if (resolution is null)
-                            continue;
-                        if (ParseDec(pricingLine.UnitPriceText, 0) == 0 && resolution.Price > 0)
-                        {
-                            pricingLine.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
-                            if (ReferenceEquals(pricingLine, line))
-                            {
-                                _lblStatus.Text = Tf("Pricing.Resolved", "Price {0} from {1}")
-                                    .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
-                                    .Replace("{1}", resolution.Source);
-                            }
-                        }
-                        var effectiveDiscount = Math.Max(pricingLine.ManualDiscountPct, resolution.DiscountPct);
-                        pricingLine.DiscountPctText = effectiveDiscount.ToString("0.##", CultureInfo.InvariantCulture);
-                    }
-                }
+                RefreshSalesPricing(line);
 
                 line.NotifyTotals();
                 RefreshTotals();
@@ -2751,6 +2752,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_doc.PaymentMethod == InvPaymentMethod.Credit)
             _txtPartyAccount.Text = name;
         PublishInfoSelection();
+        RefreshSalesPricing();
+        RefreshTotals();
     }
 
     /// <summary>Opens the party search window (the customer field's
