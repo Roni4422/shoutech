@@ -365,8 +365,9 @@ public sealed class SalesPriceResolver
         // ---- Group promotions ------------------------------------------
         // One active group rule wins by explicit priority, then newest
         // validity start. The same material can belong to multiple groups;
-        // only one group promotion is selected, and promotions never stack
-        // on top of customer/material discounts.
+        // only one group rule is selected. A group discount competes with
+        // customer/material discounts using the best percentage; a gift
+        // may accompany an independently eligible price discount.
         string? promotionId = null;
         string? promotionTitle = null;
         if (matId > 0
@@ -377,7 +378,7 @@ public sealed class SalesPriceResolver
             var notDeletedGroupRule = isPg ? "r.is_deleted = FALSE" : "r.is_deleted = 0";
             using var groupRule = Create($"""
                 SELECT r.id, r.title, r.offer_type, r.discount_pct,
-                       r.gift_material_code, r.gift_qty
+                       r.gift_material_code, r.gift_qty, r.min_qty
                 FROM group_promotion_rules r
                 INNER JOIN material_group_items gi
                     ON gi.company_id = r.company_id
@@ -407,11 +408,14 @@ public sealed class SalesPriceResolver
                 var groupDiscount = groupReader.IsDBNull(3) ? 0m : Convert.ToDecimal(groupReader.GetValue(3), CultureInfo.InvariantCulture);
                 var giftCode = groupReader.IsDBNull(4) ? null : Convert.ToString(groupReader.GetValue(4), CultureInfo.InvariantCulture);
                 var groupGiftQty = groupReader.IsDBNull(5) ? 0m : Convert.ToDecimal(groupReader.GetValue(5), CultureInfo.InvariantCulture);
+                var groupMinQty = groupReader.IsDBNull(6) ? 0m : Convert.ToDecimal(groupReader.GetValue(6), CultureInfo.InvariantCulture);
 
                 if (string.Equals(offerType, "GIFT", StringComparison.OrdinalIgnoreCase)
                     && groupGiftQty > 0m && !string.IsNullOrWhiteSpace(giftCode))
                 {
-                    freeQty = groupGiftQty;
+                    freeQty = groupMinQty > 0m
+                        ? Math.Floor(qty / groupMinQty) * groupGiftQty
+                        : groupGiftQty;
                     bonusItemCode = giftCode.Trim();
                     promotionId = ruleId;
                     promotionTitle = ruleTitle;
