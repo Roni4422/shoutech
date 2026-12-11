@@ -687,7 +687,9 @@ public sealed class SalesPriceResolver
             .Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
             .Select(l => l.MaterialId!.Value));
         var kept = lines
-            .Where(l => !(l.UnitPrice == 0m && l.MaterialId is > 0 && paidMaterials.Contains(l.MaterialId.Value)))
+            .Where(l => !(l.UnitPrice == 0m
+                && ((l.MaterialId is > 0 && paidMaterials.Contains(l.MaterialId.Value))
+                    || GroupPromotionMath.IsGeneratedGiftDescription(l.Description))))
             .ToList();
         var result = new List<CommercialLineDraft>(kept);
         foreach (var line in kept)
