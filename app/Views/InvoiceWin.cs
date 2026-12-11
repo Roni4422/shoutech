@@ -2521,7 +2521,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 ParseDec(pricingLine.QtyText, 1), pricingLine.Unit, _doc.CurrencyCode, _doc.DocDate,
                 "INVOICE", DocumentGroupLines(pricingLine));
             if (resolution is null)
+            {
+                // A group threshold or customer/channel rule may stop matching
+                // after edits. Remove the previous automatic discount while
+                // retaining any manually entered discount.
+                pricingLine.DiscountPctText = pricingLine.ManualDiscountPct
+                    .ToString("0.##", CultureInfo.InvariantCulture);
                 continue;
+            }
             if (ParseDec(pricingLine.UnitPriceText, 0) == 0 && resolution.Price > 0)
             {
                 pricingLine.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
