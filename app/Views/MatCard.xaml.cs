@@ -497,13 +497,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private void UpdateNavigationArrows()
     {
-        var rtl = IsRtl;
-        BtnNavFirst.Content = rtl ? "▶|" : "|◀";
-        BtnNavPrev.Content = rtl ? "▶" : "◀";
-        BtnNavPrevTen.Content = rtl ? "▶▶" : "◀◀";
-        BtnNavNext.Content = rtl ? "◀" : "▶";
-        BtnNavNextTen.Content = rtl ? "◀◀" : "▶▶";
-        BtnNavLast.Content = rtl ? "|◀" : "▶|";
+        // Glyphs are owned exclusively by RecordNavButtonStyle.
+        // Keep this method responsible only for navigation availability.
 
         // A new card sits one position past the last saved record.
         // Its arrows must still reach the saved records: first,
