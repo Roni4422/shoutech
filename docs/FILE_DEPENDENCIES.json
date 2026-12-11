@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b8a6f1a04d9f3870ff3d225e88a1e9889b650231",
+  "generated_from_commit": "07e4e120a939187a30f487014ac7cc948d04d927",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4435,10 +4435,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 748355,
-      "lines": 17431,
-      "sha256": "d4c3b987f3971c6f1fdd24c4e2b6908afebb8cadcab312a4a3f32cae6ee23e23",
-      "git_blob": "7750cafa49d98be9d90c9ef35731a59497e36e8d",
+      "bytes": 744687,
+      "lines": 17331,
+      "sha256": "0c45540881e1aaa6874821707e38d3ba48ecba2048c1cbb15339b3ed3bcd859d",
+      "git_blob": "a968488deb661037cd452d32270fcff42bd9e5ef",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4447,28 +4447,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "14394210c1e2d613ed32463cc97fd640ace5c9903fecb6146991341a473e091c",
-      "git_blob": "9b61c69be232a8798f189434ae5a7b1b7171320a",
+      "sha256": "443aa65c088b10b2deb1e15fc4a1567e2e4d03d4536196567d4f41103b13877e",
+      "git_blob": "db4f9b8e39cbe57327cb635f9eba42338faee498",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 258099,
+      "bytes": 258092,
       "lines": 1001,
-      "sha256": "f01f72d68d2415dcd97a0c76e7b2257cbe9cae7011be3599924619d1c5966749",
-      "git_blob": "08e788c96e313b9b6523985245b3c8be90c5f3f5",
+      "sha256": "b1edd8d0296d344e56b5cb7829125134834c630cd0ec11c710903201a2b29dea",
+      "git_blob": "d50cd17e7e1f828f9341b5ed2e0d662a4744e6b6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 407051,
-      "lines": 13246,
-      "sha256": "f10bd3c7b47b795f2c23b7a9224d512262c2945d58e72b15729e8cc096adf503",
-      "git_blob": "65857098f359939d0a1108a32126bafda09b5a70",
+      "bytes": 402684,
+      "lines": 13104,
+      "sha256": "68a7209ff94a00c9e7f9800e00dabb60f75e8c12332ed86524b9663deeb7d113",
+      "git_blob": "22a8644abcb3084fb8d40d01c975fef1e4104d9a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11392,7 +11392,6 @@
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
       "app/SvcApp/DlgSvc.cs",
-      "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/DocSchema.cs",
       "app/SvcApp/DsgFlS.cs",
@@ -11408,7 +11407,6 @@
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
-      "app/SvcApp/GrniClose.cs",
       "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
@@ -11538,7 +11536,6 @@
       "app/Views/HelpWin.cs",
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
-      "app/Views/HrEosWin.cs",
       "app/Views/HrLeaveWin.cs",
       "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
@@ -11598,7 +11595,6 @@
       "app/Views/PurLdW.cs",
       "app/Views/PurMtW.cs",
       "app/Views/PurRcR.cs",
-      "app/Views/PurRpt.cs",
       "app/Views/PurRqW.cs",
       "app/Views/PurRtW.cs",
       "app/Views/QcAlertWin.cs",
@@ -11783,7 +11779,6 @@
       "src/Infra/DbChk.cs",
       "src/Infra/DbHlth.cs",
       "src/Infra/DefRp.cs",
-      "src/Infra/DocArc.cs",
       "src/Infra/DocAttRepo.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
@@ -11835,7 +11830,6 @@
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DefSvT.cs",
-      "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/DtSegT.cs",
       "tests/Kern.Tests/EinvT.cs",
@@ -11881,7 +11875,6 @@
       "tests/Kern.Tests/ProtPackT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
-      "tests/Kern.Tests/PurRptT.cs",
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
@@ -12993,8 +12986,7 @@
     ],
     "app/SvcApp/DocArcSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_INDEX.md"
     ],
     "app/SvcApp/DocBinSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -13079,8 +13071,7 @@
     ],
     "app/SvcApp/GrniClose.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_INDEX.md"
     ],
     "app/SvcApp/GroupPromotionRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -13841,8 +13832,7 @@
     ],
     "app/Views/HrEosWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_INDEX.md"
     ],
     "app/Views/HrLeaveWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14225,8 +14215,7 @@
     ],
     "app/Views/PurRpt.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_INDEX.md"
     ],
     "app/Views/PurRqW.cs": [
       "docs/FILE_ABBR.md",
@@ -16351,8 +16340,7 @@
     ],
     "src/Infra/DocArc.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_INDEX.md"
     ],
     "src/Infra/DocAttRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16667,8 +16655,7 @@
     ],
     "tests/Kern.Tests/DocArcT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/DtExT.cs": [
       "docs/FILE_ABBR.md",
@@ -16944,7 +16931,6 @@
     "tests/Kern.Tests/PurRptT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/P1_PURCHASE_REPORTS.md"
     ],
     "tests/Kern.Tests/PurRqT.cs": [
