@@ -183,7 +183,8 @@ public class RouterMfgStep11Tests
         Assert.Equal(0.25m, await UnitEquivalents.ResolveAsync(con, tx, Company, 1, "g250", default));
         Assert.Equal(1m, await UnitEquivalents.ResolveAsync(con, tx, Company, 1, "KG", default));
         Assert.Equal(12m, await UnitEquivalents.ResolveAsync(con, tx, Company, 2, "DOZEN", default));
-        Assert.Equal(1m, await UnitEquivalents.ResolveAsync(con, tx, Company, 1, "crate", default));
+        await Assert.ThrowsAsync<ShouTech.Domain.AppError>(
+            () => UnitEquivalents.ResolveAsync(con, tx, Company, 1, "crate", default));
         Assert.Equal(1m, await UnitEquivalents.ResolveAsync(con, tx, Company, 1, null, default));
         var (baseQty, baseCost) = UnitEquivalents.ToBase(4m, 2.5m, 0.25m);
         Assert.Equal(1m, baseQty);
