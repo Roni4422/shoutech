@@ -1037,7 +1037,7 @@ UPDATE chart_of_accounts SET name_ar = 'عمالة الإشراف بالمصنع
 UPDATE chart_of_accounts SET name_ar = 'مرافق وطاقة المصنع' WHERE account_code = '522' AND account_name = 'Factory Utilities and Energy' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'إهلاك معدات التصنيع' WHERE account_code = '523' AND account_name = 'Manufacturing Equipment Depreciation' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'الحسابات الختامية' WHERE account_code = '6' AND account_name = 'Closing Accounts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
--- @shoutech-migration 169_split_1215_supplier_advances.sql F2F8BF4EEF3B8ADEDA6FAEE4C0DFCCA048CDA4416B6E5129D43399A1EA636E67 E011FEBB31F6ADB79E8C4C09E9AC57258200FF700693A5A6A5F67A44A21AE0CF E011FEBB31F6ADB79E8C4C09E9AC57258200FF700693A5A6A5F67A44A21AE0CF E011FEBB31F6ADB79E8C4C09E9AC57258200FF700693A5A6A5F67A44A21AE0CF
+-- @shoutech-migration 169_split_1215_supplier_advances.sql D72B77069B73BE7DA5F491E6FD1DC3E743601BCA55CBCB139E9801B384F69F4B 66D7525789021A5B3E02F927AFB37DA8EF793A53BB379A7B3FFA2B0B0A18730A F2F8BF4EEF3B8ADEDA6FAEE4C0DFCCA048CDA4416B6E5129D43399A1EA636E67 E011FEBB31F6ADB79E8C4C09E9AC57258200FF700693A5A6A5F67A44A21AE0CF 66D7525789021A5B3E02F927AFB37DA8EF793A53BB379A7B3FFA2B0B0A18730A
 -- 169 - Split account 1215 (PostgreSQL): 1215 is Stock Delivered But Not
 -- Billed only; supplier advances move to 1216. Historical journal lines
 -- identifiable as supplier advances (advance voucher journals and advance
@@ -1059,12 +1059,12 @@ ON CONFLICT (company_id, account_code) DO NOTHING;
 UPDATE journal_entry_lines l
 SET account_id = n.account_id
 FROM journal_entries je, chart_of_accounts n, chart_of_accounts o
-WHERE je.journal_entry_id = l.journal_entry_id
+WHERE je.journal_entry_id::text = l.journal_entry_id::text
   AND n.company_id = je.company_id AND n.account_code = '1216'
   AND o.company_id = je.company_id AND o.account_code = '1215'
   AND l.account_id = o.account_id
-  AND l.journal_entry_id IN (
-      SELECT journal_entry_id FROM voucher_party_links WHERE is_advance = TRUE AND party_kind = 'S'
+  AND l.journal_entry_id::text IN (
+      SELECT journal_entry_id::text FROM voucher_party_links WHERE is_advance = TRUE AND party_kind = 'S'
       UNION
       SELECT clearing_journal_id FROM payment_allocations
        WHERE source_kind = 'ADVANCE' AND party_kind = 'S' AND clearing_journal_id IS NOT NULL);
