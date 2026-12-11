@@ -73,6 +73,12 @@ public sealed class ProtPackTests
         foreach (var binary in new[] { "ShouTech.ERP.exe", "ShouTech.ERP.dll", "Domain.dll", "App.dll", "Infra.dll" })
             Assert.Contains(binary, build, StringComparison.Ordinal);
 
+        // The audit fails closed on a readable file type nobody
+        // classified, so a future loose data file cannot ship plain
+        // merely because its extension was not on the pack list.
+        var packTool = File.ReadAllText(Path.Combine(root, "tools", "ProtPack", "Program.cs"));
+        Assert.Contains("unclassified readable file ships", packTool, StringComparison.Ordinal);
+
         var installer = File.ReadAllText(Path.Combine(root, "packaging", "ShouTech.iss"));
         // Upgrades delete legacy plaintext so it cannot survive
         // beside the encrypted pack.
