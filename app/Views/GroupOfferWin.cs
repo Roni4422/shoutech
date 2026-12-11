@@ -173,7 +173,7 @@ public sealed class GroupOfferWin : BaseWin
         panel.Children.Add(_groupHeader);
         _hint.TextWrapping = TextWrapping.Wrap;
         _hint.Margin = new Thickness(0, 0, 0, 8);
-        _hint.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
+        _hint.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         DockPanel.SetDock(_hint, Dock.Top);
         panel.Children.Add(_hint);
         panel.Children.Add(body);
