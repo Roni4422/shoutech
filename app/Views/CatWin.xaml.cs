@@ -29,6 +29,13 @@ namespace ShouTech.App.Views
     /// styles (DataTriggers bound to Window.FlowDirection). No content-based
     /// direction switching is performed in this file.
     /// </summary>
+    public sealed class MaterialLookupOption
+    {
+        public long Id { get; init; }
+        public string Name { get; init; } = string.Empty;
+        public string Code { get; init; } = string.Empty;
+    }
+
     public sealed class MaterialGroupRow
     {
         public long? MaterialId { get; set; }
@@ -52,6 +59,7 @@ namespace ShouTech.App.Views
         private readonly List<MatRepo.MatGroupRec> _items = new();
         private readonly List<MatRepo.CatMatRec> _materials = new();
         private readonly System.Collections.ObjectModel.ObservableCollection<MaterialGroupRow> _materialRows = new();
+        private readonly List<MaterialLookupOption> _materialSuggestions = new();
         private Dictionary<string, List<MatRepo.CatMatRec>> _materialsByCategory =
             new(StringComparer.OrdinalIgnoreCase);
         private readonly List<MatRepo.WarehouseRec> _warehouses = new();
@@ -72,7 +80,7 @@ namespace ShouTech.App.Views
         private string? _newParentCode;
 
         /// <summary>Localized string under CatWin.* with English fallback.</summary>
-        public IReadOnlyList<MatRepo.CatMatRec> MaterialSuggestions => _materials;
+        public IReadOnlyList<MaterialLookupOption> MaterialSuggestions => _materialSuggestions;
 
         private static string L(string key, string fallback)
             => Loc.Get("CatWin." + key, fallback);
@@ -371,6 +379,14 @@ namespace ShouTech.App.Views
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.LoadCategoryMaterials");
             }
+
+            _materialSuggestions.Clear();
+            _materialSuggestions.AddRange(_materials.Select(m => new MaterialLookupOption
+            {
+                Id = m.Id,
+                Name = m.Name,
+                Code = m.Code
+            }));
 
             _materialsByCategory = new Dictionary<string, List<MatRepo.CatMatRec>>(
                 StringComparer.OrdinalIgnoreCase);
