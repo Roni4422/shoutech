@@ -125,6 +125,12 @@ static int Audit(string root)
             problems.Add($"forbidden file ships: {relative}");
         else if (IsProtectable(relative))
             problems.Add($"plaintext program data ships (must be in {ProtPack.PackFileName}): {relative}");
+        else if (Classify(relative) == "other readable file")
+            // Fail closed: a file type nobody classified (a loose
+            // .tsv/.png/.dat added tomorrow) must not ship readable
+            // just because the pack list did not know its extension.
+            // Classify it in Classify/IsProtectable first.
+            problems.Add($"unclassified readable file ships: {relative}");
         else if (IsReadableText(relative))
             ScanForSecrets(relative, File.ReadAllBytes(Full(root, relative)), problems);
     }
