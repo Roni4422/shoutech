@@ -248,7 +248,8 @@
     "MaterialMoveCompleted": "تم نقل حركات المادة بنجاح. عدد السجلات: {0}",
     "MaterialDiscounts": "حسومات المواد",
     "PurchaseRequisitions": "طلبات الشراء",
-    "LandedCosts": "التكاليف الإضافية"
+    "LandedCosts": "التكاليف الإضافية",
+    "StatusCartRestored": "تمت استعادة البيع غير المكتمل."
   },
   "Accounts": {
     "Title": "الحسابات",
