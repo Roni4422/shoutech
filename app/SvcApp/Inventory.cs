@@ -1392,7 +1392,10 @@ internal static class MatRepo
             using (var oldGroupCommand = connection.CreateCommand())
             {
                 oldGroupCommand.Transaction = transaction;
-                oldGroupCommand.CommandText = "SELECT group_code FROM materials WHERE company_id=$company AND material_id=$id AND COALESCE(is_deleted, 0)=0";
+                var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+                    ? "is_deleted = FALSE"
+                    : "COALESCE(is_deleted, 0) = 0";
+                oldGroupCommand.CommandText = $"SELECT group_code FROM materials WHERE company_id=$company AND material_id=$id AND {activeMaterialPredicate}";
                 Add(oldGroupCommand, "$company", AppState.CurrentCompanyCode ?? string.Empty);
                 Add(oldGroupCommand, "$id", value.Id);
                 previousGroupCode = oldGroupCommand.ExecuteScalar()?.ToString();
