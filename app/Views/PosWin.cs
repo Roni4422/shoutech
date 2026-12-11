@@ -1068,10 +1068,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (line.MaterialId is not long materialId || materialId <= 0
             || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
             return;
-        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit,
-            channel: "POS",
-            documentLines: _cart.Where(x => x.MaterialId is > 0)
-                .Select(x => (x.MaterialId!.Value, x.Qty)).ToList());
+        // Keep the v3 pricing contract; POS group-channel and mixed-cart
+        // evaluation are handled in the dedicated promotion-engine phase.
+        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit);
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
         if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
             line.Price = resolution.Price;
