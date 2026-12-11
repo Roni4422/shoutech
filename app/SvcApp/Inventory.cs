@@ -3561,6 +3561,7 @@ internal static class MatRepo
 			guard.CommandText = $"""
 				SELECT (SELECT COUNT(*) FROM material_groups WHERE company_id = $co AND CAST(parent_code AS TEXT) = $code AND COALESCE(is_deleted, 0) = 0)
 				     + (SELECT COUNT(*) FROM materials WHERE company_id = $co AND (group_code = $code OR category = $code) AND {activeMaterialPredicate})
+				     + (SELECT COUNT(*) FROM material_group_items WHERE company_id = $co AND group_id = $id)
 				""";
 			Add(guard, "$co", companyCode);
 			Add(guard, "$code", groupCode);
