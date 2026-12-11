@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e479fd5a49f8f221e7d8192bc1597cf0778d584b",
+  "generated_from_commit": "605f62cda20e965a36707ef9e55e3580ca92a7cd",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -468,7 +468,7 @@
       "bytes": 78221,
       "lines": 1532,
       "sha256": "1f72d9412c565be1a7ed41844bd456ecc6fa005011c8eaaf77f04d590c53c006",
-      "git_blob": "67d1a32cc1c9c3be871d8681537b72fc7a823da9",
+      "git_blob": "9ace1ca0c022e0f6e1078f27d6db4bb819aadfed",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -478,7 +478,7 @@
       "bytes": 63088,
       "lines": 1532,
       "sha256": "91621f8093315ab02bd53027eb3c90dddb2aa97416cde05f9eea06abb00b7e6e",
-      "git_blob": "189d367293f56bb9581309fd7e7b01a9243a631d",
+      "git_blob": "7c1a4a4bc850c5646e95f2b78acab4cea4c3a24e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -498,7 +498,7 @@
       "bytes": 70305,
       "lines": 1532,
       "sha256": "87526b84d51a73d118bab50c1fe290f12b0be33f84010e5961547466d0a7411c",
-      "git_blob": "cc15e61c4b6752c5c39ed6a91406e28793a1c2e6",
+      "git_blob": "984160b7395e6ec6f9b67299c17178f03504bf19",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -508,7 +508,7 @@
       "bytes": 65073,
       "lines": 1532,
       "sha256": "904f956b5245789a47873edfb20926f3d525cfcb6a41d849fa56995dcf116036",
-      "git_blob": "adf86ef34b29a6826aa800d18d8a3344fe978832",
+      "git_blob": "09f138b4cd053b15f661724e6ba8857f35e0cf49",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -568,7 +568,7 @@
       "bytes": 359699,
       "lines": 6631,
       "sha256": "3524d87bd36ac5537e2816a003f9766fd1969d231989c7c7075043476ba1db93",
-      "git_blob": "d50cfdf2af23b09c34b6f498ff5ac6a4eae8c763",
+      "git_blob": "36e8b70e52b57e6d9b9211609230224092057797",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -578,7 +578,7 @@
       "bytes": 268031,
       "lines": 6489,
       "sha256": "94c81aecdeeeab76432874059137569b278ea8c7bbfb75a4171380928281fcab",
-      "git_blob": "12ed1b29e528668bdcf882d4118b727c3962b8de",
+      "git_blob": "c57f2a387461d119e26dc8978d27be300f36c250",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -588,7 +588,7 @@
       "bytes": 298636,
       "lines": 6501,
       "sha256": "3c75f8e1fa804589f4f6837a7a672ff89111823f28e1f22efb35955c49d52b0f",
-      "git_blob": "fda5871a720a8fa9a2e66d6b2bf24bc941133a9f",
+      "git_blob": "65d9710fa84f167c091c7b887e46a4238e598aa4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -598,7 +598,7 @@
       "bytes": 281067,
       "lines": 6501,
       "sha256": "dc3271d98d717d773f64e9bbf52185cccca675be698f94505fc37c7eb06818b2",
-      "git_blob": "c5aad70bbb05ee07db4014cd114cf98419816bdb",
+      "git_blob": "a054dffe3fc7b62127b860f5a5947eef305a0341",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 121433,
+      "bytes": 121525,
       "lines": 2519,
-      "sha256": "8179f9576f3d8487b312119e41b74d0e23aa778b0dd737ad41c150d47fd446b2",
-      "git_blob": "29486ea530a83325196251c488fccf780a008168",
+      "sha256": "18cf0b8506988f2e62fa804c12930d0eff6d14d935ee59571400e09961bd6f09",
+      "git_blob": "a4ec53fc444b9391ad1e4842b676407e8f658b01",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -782,6 +782,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Store for the composite barcode template (migration 126; docs/OPTWIN_SECTIONS.md §3.4). One row per company; Load returns the ACTIVE template only, so the scan consumers (TaxSvc.ParseScan) see \"no template\" whenever parsing is off or unconf"
+    },
+    {
+      "path": "app/SvcApp/BinRepo.cs",
+      "bytes": 3115,
+      "lines": 78,
+      "sha256": "499a599373347703da3e7dfbf77b590031a8368dede506d4155703a35a8d78c9",
+      "git_blob": "87e2cd452a5b33f1fea281a59f13634579865d09",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "App-layer entry to warehouse bins / putaway / goods in transit (migration 166). All rules live centrally in ; this repo only binds the live company database, the actor and the permission gate, in one transaction."
     },
     {
       "path": "app/SvcApp/CardStore.cs",
@@ -1168,7 +1178,7 @@
       "bytes": 153054,
       "lines": 3000,
       "sha256": "153d5242458744b8b883c327e6f09afccecdf2979a3f6a1172354105a5da0feb",
-      "git_blob": "3ce64a62185aeaa3b3d7b5b48c09501358b2c2fe",
+      "git_blob": "5f4b77edf8ee3d7c40515da29da82a15b521a80c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Permission keys used across the system. Keep values stable after release."
@@ -2248,7 +2258,7 @@
       "bytes": 18841,
       "lines": 423,
       "sha256": "20570a480dc0b4f97f03c60a8b594f2c71c032a65d90d011e115fe4eda7816cc",
-      "git_blob": "52c02f44c058d60f2bf16664a22d317b44202e82",
+      "git_blob": "8702ed798ff88c3f253c1dcbf6ddaa329c932d05",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Maintains promotions owned by one material group. The group is the qualifying set; a gift can be a different material. Rules are disabled by default and only become active after the user explicitly enables them."
@@ -3304,11 +3314,21 @@
       "description": "Warranty window (sales Level 3, migration 105, workstream W10) — one window for the whole after-sales warranty pillar: * Warranties: the register of warranties (one per sold serial, derived from the migration-054 serial records). Actions: \""
     },
     {
+      "path": "app/Views/WhBinWin.cs",
+      "bytes": 11003,
+      "lines": 257,
+      "sha256": "c0c31d200180179d870d0639aab78e6de6afe95eb7a501d63d21bdb7fd5aaba7",
+      "git_blob": "0d0f44a9fc1acecb5147ea72421ec57ca12fc995",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Warehouse bins for one warehouse (migration 166): optional sub-locations (zone/aisle/rack/shelf/bin) with capacity and a default bin, plus the open goods-in-transit list. Family shape matches the other card windows: form on top, schedule be"
+    },
+    {
       "path": "app/Views/WhsWin.xaml",
       "bytes": 28780,
       "lines": 506,
       "sha256": "6b67dbb7ddeae0c3ed4dfaa5b8ce23abb13b8fc03649a3e78be4e8e2675f71e1",
-      "git_blob": "977f081f7faff04e0434f2c60fa4a6de2aa2ebd4",
+      "git_blob": "426c6f4e2e31aedeaeccb9e2db05b333b6a705b7",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.WhsWin"
@@ -3318,7 +3338,7 @@
       "bytes": 101819,
       "lines": 2324,
       "sha256": "6ca9d93b38e5208537a97ac1cd609ec7e8d99caee801f2783e457415b9ff19d5",
-      "git_blob": "0955c270ad6791cbcb8e87cfee0061ead603e769",
+      "git_blob": "2ffd2cc687f02dba90562ed95eed3eea09fd238e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -3438,7 +3458,7 @@
       "bytes": 118032,
       "lines": 2640,
       "sha256": "83211ab9e2bd9e3e88981bef1ee112f7f86c6493915a4a4b2cfe18e012ff6503",
-      "git_blob": "1d438c7909e06494c0053eeaf5c5c0c8480aeb81",
+      "git_blob": "275999c132bc9b11cba4a6f93e0a6ea88824c3df",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3475,10 +3495,10 @@
     },
     {
       "path": "dba/mig/postgresql/inv.sql",
-      "bytes": 48760,
-      "lines": 821,
-      "sha256": "63aefc7889c691345d608c37542e60e4408e8445f7af47ecdbc6d37ed1084496",
-      "git_blob": "2be8b2dcafd7c5cc0959738434710ea3db76068a",
+      "bytes": 50172,
+      "lines": 843,
+      "sha256": "e828154f9b263198a397f133080b25f99fdc341c8f22da5ed0f61fe481ec6e31",
+      "git_blob": "7d79abf5d3a5a630b1bccfcea02ba105d86733e0",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3604,6 +3624,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/166_warehouse_bins.postgresql.sql",
+      "bytes": 5736,
+      "lines": 111,
+      "sha256": "f142cff269db74d2ce8c56390b6543677c7989833fc3dd69171349f4936992e4",
+      "git_blob": "09ece883ab01c5af19323a0abc76b037ca869aec",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/166_warehouse_bins.sqlite.sql",
+      "bytes": 6249,
+      "lines": 123,
+      "sha256": "c101a742c98ff8a07afa00e6e98fba32c98fb4105eb069564ccef621c6fb2a93",
+      "git_blob": "b7bd50013c1a71d916ebff1100d4d41480237f44",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 108334,
       "lines": 1461,
@@ -3635,10 +3675,10 @@
     },
     {
       "path": "dba/mig/sqlite/inv.sql",
-      "bytes": 57881,
-      "lines": 997,
-      "sha256": "cb406dc1d961858232a66e5713dd8de590c95ef1d571107b42fe8e6375cf7e8f",
-      "git_blob": "8a39d6f0184a9e28619a596cdc46463ccac7a4e2",
+      "bytes": 59509,
+      "lines": 1022,
+      "sha256": "e510bb19f8b9b2791c146cb3d60046599bc5588c85c403dc143e9f541f8e4386",
+      "git_blob": "e534b6cadd72dbc9478f1e1d5f4b0e85ce27628b",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4235,10 +4275,30 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 707490,
-      "lines": 16909,
-      "sha256": "54a5fc0e5f88cc11586858d303054df42cfb574ba5d7e039b517a05e7fa0c904",
-      "git_blob": "87d10638cc818ee9f5230acba24f1eb81e4bc9ce",
+      "bytes": 709148,
+      "lines": 16947,
+      "sha256": "4e8403c97fe5627e68d9880c1cdc114bd9258271b321e801bd1fa7c8afbe708b",
+      "git_blob": "bd9b623e15c5c009d4addbe78d2ea2e17b1e3bce",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 709148,
+      "lines": 16947,
+      "sha256": "4e8403c97fe5627e68d9880c1cdc114bd9258271b321e801bd1fa7c8afbe708b",
+      "git_blob": "bd9b623e15c5c009d4addbe78d2ea2e17b1e3bce",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 709148,
+      "lines": 16947,
+      "sha256": "4e8403c97fe5627e68d9880c1cdc114bd9258271b321e801bd1fa7c8afbe708b",
+      "git_blob": "bd9b623e15c5c009d4addbe78d2ea2e17b1e3bce",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,28 +4307,48 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2604,
       "lines": 59,
-      "sha256": "28cba24f15e3a22a04ed6e91471a31f1e438d0ddc0350d37128b32c19015b1b6",
-      "git_blob": "965f301ce6d4990d861e349e18f6175540cfbdca",
+      "sha256": "e688f080d4b910ba1b9756e59394281e739462fcdcb60f2e01964b1dfe3965f4",
+      "git_blob": "88a7d9743528d105c68a4d1db7aa1607afa114d4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 248571,
-      "lines": 971,
-      "sha256": "264d6c3d0d3d5c32b51be4704be434d1479577e21e49d7d33fca25002cbc3d0e",
-      "git_blob": "8c620f24f4c9b1becdd7591ce6f90099e378a7de",
+      "bytes": 248972,
+      "lines": 972,
+      "sha256": "82146a3a3a20e3dc02d14b169f99c5274fcd8950a31b58cfca05aff000af9e1a",
+      "git_blob": "49c0c16f4c91af827f74c9154054d3a23d55cb02",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 248972,
+      "lines": 972,
+      "sha256": "82146a3a3a20e3dc02d14b169f99c5274fcd8950a31b58cfca05aff000af9e1a",
+      "git_blob": "49c0c16f4c91af827f74c9154054d3a23d55cb02",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 248972,
+      "lines": 972,
+      "sha256": "82146a3a3a20e3dc02d14b169f99c5274fcd8950a31b58cfca05aff000af9e1a",
+      "git_blob": "49c0c16f4c91af827f74c9154054d3a23d55cb02",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 386330,
-      "lines": 12989,
-      "sha256": "52822aeea83fd51d9e4f5f4e5c9d0fcf6ab431d0de4267cee7cf2a94c9b456f1",
-      "git_blob": "fd49756b028d18511c7a80576d1838bb9814d851",
+      "bytes": 386703,
+      "lines": 13003,
+      "sha256": "3c1acb584b262fbd919408796aa3767b9810aa477aa05e0aed0eebe5db5e298a",
+      "git_blob": "d04b6a2f5f88ce3385a8c1e34af339cfef4edd16",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4518,7 +4598,7 @@
       "bytes": 17869,
       "lines": 304,
       "sha256": "09bba22dac533ab5aad80ad5b90ceb1a9835a72a8e653c7178a7df5d2861cc2a",
-      "git_blob": "e5be1351bef6319ea14ca2780693c33009ed54e8",
+      "git_blob": "b21999a3e378fdbdd0126bf5ca29fcb5150f32bd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft friend review checklist — 2026-12-10"
@@ -4888,7 +4968,7 @@
       "bytes": 6599,
       "lines": 223,
       "sha256": "4164f35fc29e22912821be981988a0c4aa7182a6457920e2e2deddbfe1ac2ef4",
-      "git_blob": "29c765559e532554a0d12f2044160977c1901cc5",
+      "git_blob": "191c513ba4ec50999caff882a75602df8c43cbdc",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -5202,6 +5282,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Voucher and journal standards (ShouTech)"
+    },
+    {
+      "path": "docs/WAREHOUSE_BINS.md",
+      "bytes": 3347,
+      "lines": 43,
+      "sha256": "7a7b08c64df429a7d8f9969cdbbbc302d453d7a3d1e5edcc136df37c2a6d0ef0",
+      "git_blob": "61e9412461a6d121d785ac7faf390e3a6ebbf967",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Warehouse bins, putaway, goods in transit — comparison and choice"
     },
     {
       "path": "docs/WINDOW_PROPORTIONS.md",
@@ -6318,7 +6408,7 @@
       "bytes": 26590,
       "lines": 453,
       "sha256": "173b8d0e4f20d1482a871e798709718e560b76c287ce43c9b159289ac4f3e334",
-      "git_blob": "391da9016c66cd375e46050bfa158573268d0bc6",
+      "git_blob": "2fd54b92f7d23b8fab587d60b9433882d219bf92",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
@@ -6472,6 +6562,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "One batch slice of a movement, as captured on a document line or proposed by the FEFO/FIFO auto-allocator. Quantities are always in the material's BASE unit (the unit stock is kept in)."
+    },
+    {
+      "path": "src/Infra/BinSvc.cs",
+      "bytes": 35685,
+      "lines": 575,
+      "sha256": "e5b32811e3298fb1ab11efd0b26b7452701323f45a38cf47400b74ace701446a",
+      "git_blob": "3734a1aca94d09f51432002f0322df8332d0af43",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Database providers and infrastructure adapters",
+      "description": "Warehouse bins, putaway rules and goods in transit (migration 166, Microsoft-friend review item 5). Compared Dynamics 365 Business Central (bins optional per location, bin-mandatory tier, in-transit buffer that cannot be sold), ERPNext (put"
     },
     {
       "path": "src/Infra/BomRp.cs",
@@ -6875,10 +6975,10 @@
     },
     {
       "path": "src/Infra/StkRecalcSvc.cs",
-      "bytes": 56126,
-      "lines": 1090,
-      "sha256": "1cd366b41025f870d2c96577b631149f587be497c23c23313fcc3d6ced6fe4c5",
-      "git_blob": "51ca8efbe17b499b82a8cc5fd1ac3ac6ad9d38b4",
+      "bytes": 57184,
+      "lines": 1111,
+      "sha256": "5798630bf9d7c88e658a202204e6e9ae2fdf73d324f7bdbfe788c10ea716ed74",
+      "git_blob": "4b46e61a2c5c5754d034116c57eca08036a87639",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Recalculate Costs (Fix Phase Step 6, Phase B design section 1, owner decision V2: posting-order valuation + on-demand recalculation, the Al-Ameen regenerate-costs / ERPNext repost pattern made manual and visible). Replays material_stock_mov"
@@ -7375,20 +7475,20 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 21869,
+      "bytes": 21878,
       "lines": 513,
-      "sha256": "ddfd87123eb39546a5725f3d1668384e27fe17faff8983114acd75ed0a913b7e",
-      "git_blob": "25e47b5e5358f3d726bb3417ad86a7a8de6c3d38",
+      "sha256": "358fdf345556cfa8d2f658932064d07fc19bf0af4b60a7b4c93376c563efe52f",
+      "git_blob": "79efcc2b2de8f78ca42eba2894dce76de69deedf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 12921,
+      "bytes": 12929,
       "lines": 285,
-      "sha256": "ac2f652530cff6f7240d4f32793066e44c9d59c516ce09742baf1f933d02f190",
-      "git_blob": "a8f5e327d66c1e2a76433eca290f314ecbbf13b7",
+      "sha256": "1bf3dd5a9dadee928a404c0863d23d4e2e1dbb059a23a568e62b84804225a3b3",
+      "git_blob": "98a79492d6281c360199d7a23bafd7e588a87b88",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
@@ -7525,9 +7625,9 @@
     },
     {
       "path": "tests/Kern.Tests/ProtPackT.cs",
-      "bytes": 5364,
-      "lines": 117,
-      "sha256": "85ce4e93998289bfcf7be278ed7bec9e7572a19724bc0a937bc12f395482c104",
+      "bytes": 5758,
+      "lines": 123,
+      "sha256": "d2b128a07c463721bf9d2eb06def348ea9d4d2bbddd6d4af36fbab519ce4e34c",
       "git_blob": "fcc93d9f2c3ea48801ac8eda882987ba139c8018",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
@@ -7545,10 +7645,10 @@
     },
     {
       "path": "tests/Kern.Tests/PtyUnT.cs",
-      "bytes": 59998,
-      "lines": 1010,
-      "sha256": "3d55cfa0ae40c1cd7289973816336b00bdadff6ac98a48b9298da2adc7d37d25",
-      "git_blob": "adc763cfc4f8b69ebfb855b51cc1f9d889f0e07c",
+      "bytes": 60842,
+      "lines": 1022,
+      "sha256": "2b193aaa8a9f0525a8e78f68483177ac30a9cede8435fddad262957c01fac73a",
+      "git_blob": "4538667d56eaed40b8231dba9b5fe7dfda7779ee",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 4 (party unification + settlement chain, migration 061): - a customer created in the card's store (parties) resolves in the operational invoice lookup (TaxSvc) — the scenario that failed while two party masters existed (sweep"
@@ -7744,11 +7844,21 @@
       "description": "Fix Phase Step 6 — valuation unification (Phase B migration 053). Pins, against real migrated SQLite databases: * the pure ValuationMath invariants (weighted average, FIFO/LIFO layer order, residue absorption, negative-layer settlement); * "
     },
     {
+      "path": "tests/Kern.Tests/WhBinT.cs",
+      "bytes": 9366,
+      "lines": 162,
+      "sha256": "777d4ae92aa38375d81bed38c4864b054618ce09c60b494829991a374a3e8e9c",
+      "git_blob": "3a8ab7c6be006b320a2f60e50c7550b8da864db1",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Warehouse bins / putaway / goods in transit (migration 166, Microsoft-friend review item 5): specificity order, capacity and balance guards, service-material refusal, in-transit lifecycle, bin-mandatory gate. Schema mirrors migration 166 on"
+    },
+    {
       "path": "tests/Kern.Tests/WthTxT.cs",
-      "bytes": 23757,
-      "lines": 359,
-      "sha256": "61b1433bdcf7b7bd24087f904baabe585814e373161ece7385d932486a85ba86",
-      "git_blob": "be6c30c6d65de012dcc39c2242e3a2de39b0e150",
+      "bytes": 24333,
+      "lines": 362,
+      "sha256": "5bd479ca3d43dd7cafc7f52f4013cbdfeaca5e87b5f7a66c0c03f5ed5b4c114a",
+      "git_blob": "cff2633c8e7c297efc9627e946b77e8595c4ef02",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "W1 — Withholding tax / TDS (migration 114). The same scenarios are EXECUTED headlessly on Linux by tools/W1Harness (36/36 PASS, see docs/PURCHASE_CYCLE_COMPLETION.md §4 W1); these facts are the Windows-suite mirror (execution owed on Window"
@@ -8275,9 +8385,9 @@
     },
     {
       "path": "tools/ProtPack/Program.cs",
-      "bytes": 14481,
-      "lines": 333,
-      "sha256": "b4c5bc00152bf238068c621a7c8df41fd3bffb452a179ce15111ac7c19afe537",
+      "bytes": 14884,
+      "lines": 339,
+      "sha256": "12c14f817bdca89ac6f690251f91604a08c85663e575016231b93bd45f733dcc",
       "git_blob": "82a1eeda6ddb220a2fc176c62ea68fc473fce99d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
@@ -8582,6 +8692,26 @@
       "role": ".NET project/build configuration",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": ".NET build configuration for assembly W1Harness, target net10.0-windows"
+    },
+    {
+      "path": "tools/WhBinT/Program.cs",
+      "bytes": 10111,
+      "lines": 148,
+      "sha256": "02c58988ab823b1e5aa4c1e464cc5492eab4ce61ae7f7840d509680014c0cc7e",
+      "git_blob": "b11544633094281c89f6734ba1fca4fa38860c40",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "C# implementation; no XML summary or top-level type declaration detected"
+    },
+    {
+      "path": "tools/WhBinT/WhBinHarness.csproj",
+      "bytes": 1035,
+      "lines": 25,
+      "sha256": "20cce4198827ee5b12675caaf590527f664c6f8513f5f9019d70585440e76fcc",
+      "git_blob": "ae884afbb77e90788b1df013e3f9901913d3bd37",
+      "role": ".NET project/build configuration",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": ".NET build configuration for assembly WhBinHarness, target net10.0-windows"
     }
   ],
   "explicit_path_dependencies": {
@@ -9837,6 +9967,7 @@
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
+      "src/Infra/AuditTx.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/BomRp.cs",
       "src/Infra/BudgetGuard.cs",
@@ -10709,6 +10840,7 @@
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
+      "src/Infra/AuditTx.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/BomRp.cs",
       "src/Infra/BudgetGuard.cs",
@@ -11331,6 +11463,7 @@
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
+      "src/Infra/AuditTx.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/BomRp.cs",
       "src/Infra/BudgetGuard.cs",
@@ -11764,6 +11897,9 @@
     "docs/VOUCHER_STANDARDS.md": [
       "docs/DOCUMENT_NUMBERING.md",
       "src/Infra/GlPosting.cs"
+    ],
+    "docs/WAREHOUSE_BINS.md": [
+      "src/Infra/BinSvc.cs"
     ],
     "docs/WINDOW_PROPORTIONS.md": [
       "tools/audit_window_context.py"
@@ -15704,10 +15840,18 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "src/Infra/AuditTx.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "src/Infra/BatchSerial.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "src/Infra/BinSvc.cs": [
+      "docs/WAREHOUSE_BINS.md"
     ],
     "src/Infra/BomRp.cs": [
       "docs/FILE_ABBR.md",
