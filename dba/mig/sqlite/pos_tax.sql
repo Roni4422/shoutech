@@ -1004,4 +1004,3 @@ CREATE TABLE IF NOT EXISTS pos_cart_draft_lines (
 );
 CREATE INDEX IF NOT EXISTS ix_pos_cart_draft_lines_draft
     ON pos_cart_draft_lines(draft_id, line_no);
-
