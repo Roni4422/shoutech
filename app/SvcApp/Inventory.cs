@@ -1378,7 +1378,7 @@ internal static class MatRepo
             idCmd.Transaction = transaction;
             idCmd.CommandText = DatabaseRuntime.IsPostgreSql() ? "SELECT currval(pg_get_serial_sequence('materials','material_id'))" : "SELECT last_insert_rowid()";
             value.Id = Convert.ToInt64(idCmd.ExecuteScalar(), CultureInfo.InvariantCulture);
-            SyncMaterialGroupMembership(connection, transaction, value, previousGroupCode);
+            SyncMaterialGroupMembership(connection, transaction, value);
             SaveChildren(connection, transaction, value);
             transaction.Commit();
             return value;
@@ -1442,7 +1442,7 @@ internal static class MatRepo
             using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_extra_barcodes WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
             using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_price_list WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
             using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_suppliers WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
-            SyncMaterialGroupMembership(connection, transaction, value);
+            SyncMaterialGroupMembership(connection, transaction, value, previousGroupCode);
             SaveChildren(connection, transaction, value);
             // W7a: record the price changes captured above.
             {
