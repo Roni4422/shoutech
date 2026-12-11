@@ -6408,7 +6408,7 @@
     "LoadFailed": "Could not load promotions.",
     "Enabled": "Promotion enabled.",
     "Disabled": "Promotion disabled.",
-    "TierHint": "Each saved rule is one quantity tier. Create several rules with the same priority to define increasing slabs; the highest eligible minimum quantity wins. Quantity is checked per material line.",
+    "TierHint": "Choose the sales channel (all, invoice, or POS), quantity basis (per line or total across group materials), and discount concurrency. GROUP adds entered quantities without unit conversion; use it only when group materials have compatible units. Rules are selected by priority and the highest eligible quantity threshold.",
     "InvalidPriority": "Priority must be a whole number from 1 to 9999.",
     "Archive": "Archive",
     "ArchiveConfirm": "Archive this promotion? It will be hidden from active promotions but retained in the database.",
