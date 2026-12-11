@@ -1450,5 +1450,11 @@
     "code": "ONL-8506",
     "name": "BackupUploadFailed",
     "message": "Le téléversement quotidien de la sauvegarde n'a pas pu être terminé."
+  },
+  "POS-1020": {
+    "code": "POS-1020",
+    "name": "PosIdempotencyConflict",
+    "message": "La tentative d'encaissement POS entre en conflit avec une tentative antérieure : {0}",
+    "hint": "Réessayez la même vente pour obtenir le document d'origine, ou videz le panier pour commencer une nouvelle vente."
   }
 }
