@@ -90,6 +90,13 @@ public sealed class HrStructureWin : BaseWin
     private readonly Button _slabDeleteButton = new();
     private readonly ComboBox _divisorMode = new();
     private readonly TextBox _customDivisor = new();
+    private readonly TextBox _eosTier1Years = new();
+    private readonly TextBox _eosTier1Days = new();
+    private readonly TextBox _eosTier2Days = new();
+    private readonly ComboBox _eosWageBasis = new();
+    private readonly TextBox _eosExpenseAccount = new();
+    private readonly TextBox _eosPayableAccount = new();
+    private readonly TextBlock _eosHint = new();
     private readonly Button _settingsSaveButton = new();
 
     private Guid? _selectedComponentId;
@@ -111,6 +118,8 @@ public sealed class HrStructureWin : BaseWin
         _lineSlab.DisplayMemberPath = nameof(HrTaxSlabTable.DisplayName);
         _divisorMode.ItemsSource = HrDivisorModes.All;
         _divisorMode.SelectedItem = HrDivisorModes.Fixed30;
+        _eosWageBasis.ItemsSource = HrEosWageBases.All;
+        _eosWageBasis.SelectedItem = HrEosWageBases.BaseSalary;
         _lineComponent.DisplayMemberPath = nameof(HrSalaryComponent.DisplayName);
         _assignDesignation.DisplayMemberPath = nameof(HrDesignation.DisplayName);
         _assignStructure.DisplayMemberPath = nameof(HrSalaryStructure.DisplayName);
@@ -262,11 +271,21 @@ public sealed class HrStructureWin : BaseWin
         _slabsHeader.FontWeight = FontWeights.SemiBold;
         DockPanel.SetDock(_slabsHeader, Dock.Top);
         slabPanel.Children.Add(_slabsHeader);
-        var settingsBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+        var settingsBar = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         _divisorMode.MinWidth = 150;
         _customDivisor.MinWidth = 70; _customDivisor.Margin = new Thickness(8, 0, 0, 0);
+        foreach (var box in new[] { _eosTier1Years, _eosTier1Days, _eosTier2Days, _eosExpenseAccount, _eosPayableAccount })
+        {
+            box.MinWidth = 70; box.Margin = new Thickness(8, 0, 0, 0);
+        }
+        _eosWageBasis.MinWidth = 130; _eosWageBasis.Margin = new Thickness(8, 0, 0, 0);
+        _eosHint.Margin = new Thickness(8, 0, 0, 0);
+        _eosHint.VerticalAlignment = VerticalAlignment.Center;
         settingsBar.Children.Add(_divisorMode); settingsBar.Children.Add(_customDivisor);
-        settingsBar.Children.Add(_settingsSaveButton);
+        settingsBar.Children.Add(_eosTier1Years); settingsBar.Children.Add(_eosTier1Days);
+        settingsBar.Children.Add(_eosTier2Days); settingsBar.Children.Add(_eosWageBasis);
+        settingsBar.Children.Add(_eosExpenseAccount); settingsBar.Children.Add(_eosPayableAccount);
+        settingsBar.Children.Add(_settingsSaveButton); settingsBar.Children.Add(_eosHint);
         DockPanel.SetDock(settingsBar, Dock.Bottom);
         slabPanel.Children.Add(settingsBar);
         var slabBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
@@ -339,6 +358,13 @@ public sealed class HrStructureWin : BaseWin
         _structuresHeader.Text = T("Hr.Structures");
         _assignmentsHeader.Text = T("Hr.Assignments");
         _slabsHeader.Text = T("Hr.SlabTables");
+        _eosTier1Years.ToolTip = T("Hr.EosTier1Years");
+        _eosTier1Days.ToolTip = T("Hr.EosTier1Days");
+        _eosTier2Days.ToolTip = T("Hr.EosTier2Days");
+        _eosWageBasis.ToolTip = T("Hr.EosWageBasis");
+        _eosExpenseAccount.ToolTip = T("Hr.EosExpenseAccount");
+        _eosPayableAccount.ToolTip = T("Hr.EosPayableAccount");
+        _eosHint.Text = T("Hr.EosSettingsHint");
         foreach (var (column, key) in _headers) column.Header = T(key);
         foreach (var b in new[] { _compSaveButton, _compDeleteButton, _lineAddButton, _lineRemoveButton, _structSaveButton, _structDeleteButton, _assignButton, _deactivateButton, _bandAddButton, _bandRemoveButton, _slabSaveButton, _slabDeleteButton, _settingsSaveButton, _refreshButton, _closeButton })
             if (b.Tag is string key) b.Content = T(key);
@@ -367,6 +393,14 @@ public sealed class HrStructureWin : BaseWin
             var settings = await _service.GetPayrollSettingsAsync(CurrentCompanyCode);
             _divisorMode.SelectedItem = settings.DivisorMode;
             _customDivisor.Text = settings.CustomDivisor.ToString(CultureInfo.InvariantCulture);
+            var firstTier = settings.EosTiers.OrderBy(t => t.FromYears).FirstOrDefault();
+            var lastTier = settings.EosTiers.OrderBy(t => t.FromYears).LastOrDefault();
+            _eosTier1Years.Text = (firstTier?.ToYears ?? 0m).ToString(CultureInfo.InvariantCulture);
+            _eosTier1Days.Text = (firstTier?.DaysPerYear ?? 0m).ToString(CultureInfo.InvariantCulture);
+            _eosTier2Days.Text = (lastTier?.DaysPerYear ?? 0m).ToString(CultureInfo.InvariantCulture);
+            _eosWageBasis.SelectedItem = settings.EosWageBasis;
+            _eosExpenseAccount.Text = settings.EosExpenseAccount;
+            _eosPayableAccount.Text = settings.EosPayableAccount;
             var assignments = await _service.GetAssignmentsAsync(CurrentCompanyCode);
             _assignmentsGrid.ItemsSource = null;
             _assignmentsGrid.ItemsSource = assignments.Where(a => a.DesignationId is not null).ToList();
@@ -591,10 +625,25 @@ public sealed class HrStructureWin : BaseWin
         {
             if (_service is null) throw new InvalidOperationException(T("Hr.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Hr.PayrollEdit)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
+            var tier1Years = ParseDecimal(_eosTier1Years.Text);
+            var tiers = tier1Years > 0
+                ? new List<HrEosTier>
+                {
+                    new() { FromYears = 0m, ToYears = tier1Years, DaysPerYear = ParseDecimal(_eosTier1Days.Text) },
+                    new() { FromYears = tier1Years, ToYears = null, DaysPerYear = ParseDecimal(_eosTier2Days.Text) }
+                }
+                : new List<HrEosTier>
+                {
+                    new() { FromYears = 0m, ToYears = null, DaysPerYear = ParseDecimal(_eosTier2Days.Text) }
+                };
             await _service.SavePayrollSettingsAsync(CurrentCompanyCode, new HrPayrollSettings
             {
                 DivisorMode = _divisorMode.SelectedItem as string ?? HrDivisorModes.Fixed30,
-                CustomDivisor = ParseDecimal(_customDivisor.Text)
+                CustomDivisor = ParseDecimal(_customDivisor.Text),
+                EosTiers = tiers,
+                EosWageBasis = _eosWageBasis.SelectedItem as string ?? HrEosWageBases.BaseSalary,
+                EosExpenseAccount = _eosExpenseAccount.Text.Trim(),
+                EosPayableAccount = _eosPayableAccount.Text.Trim()
             }, CurrentUserId);
             _statusBar.Text = T("Hr.Saved");
             await RefreshAsync();

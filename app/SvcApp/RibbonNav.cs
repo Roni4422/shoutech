@@ -70,6 +70,7 @@ public static class RibbonNav
             case "HR.Structures": Show(new HrStructureWin(), owner); return true;
             case "HR.Payroll": Show(new HrPayrollWin(), owner); return true;
             case "HR.Loans": Show(new HrLoanWin(), owner); return true;
+            case "HR.FinalSettlement": Show(new HrEosWin(), owner); return true;
             case "HR.PayrollSummary": Show(new HrPayrollSummaryWin(), owner); return true;
             case "HR.PayslipReport": Show(new HrPayslipWin(), owner); return true;
             case "HR.AttendanceSummary": Show(new HrAttendanceSummaryWin(), owner); return true;

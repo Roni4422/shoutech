@@ -663,6 +663,18 @@
     "message": "Employee '{0}' already has approved leave overlapping this period.",
     "hint": "Cancel or move one of the overlapping leave applications first."
   },
+  "HR-1017": {
+    "code": "HR-1017",
+    "name": "HrSettlementInvalid",
+    "message": "The final settlement is invalid: {0}",
+    "hint": "Check the employee, termination date, EOS factor and amounts."
+  },
+  "HR-1018": {
+    "code": "HR-1018",
+    "name": "HrSettlementStateInvalid",
+    "message": "The final settlement cannot change state: {0}",
+    "hint": "Refresh the settlement; a posted settlement is reversed, never edited, and stale drafts must be recreated."
+  },
   "POS-1001": {
     "code": "POS-1001",
     "name": "PosNoOpenSession",

@@ -398,6 +398,11 @@ namespace ShouTech.App.Services
             // is sensitive and seeded to the administrator role only.
             public const string LoanView = "HR.LOAN.VIEW";
             public const string LoanEdit = "HR.LOAN.EDIT";
+            // P1 final settlement (migration 173): draft edit and
+            // posting/reversal are separate sensitive permissions.
+            public const string SettlementView = "HR.SETTLEMENT.VIEW";
+            public const string SettlementEdit = "HR.SETTLEMENT.EDIT";
+            public const string SettlementPost = "HR.SETTLEMENT.POST";
         }
 
         public static class Crm

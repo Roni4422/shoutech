@@ -4541,7 +4541,8 @@
     "GroupAttendanceLeave": "Attendance & Leave",
     "GroupPayroll": "Payroll",
     "GroupReports": "Reports",
-    "Loans": "Loans & advances"
+    "Loans": "Loans & advances",
+    "FinalSettlement": "Final settlement"
   },
   "Hr": {
     "EmployeesTitle": "Employees",
@@ -4748,7 +4749,29 @@
     "PaymentAccount": "Payment account",
     "Disburse": "Disburse",
     "CancelLoan": "Cancel loan",
-    "LoanStatusLine": "{0} · outstanding {1} · journal {2}"
+    "LoanStatusLine": "{0} · outstanding {1} · journal {2}",
+    "SettlementTitle": "End of Service & Final Settlement",
+    "SettlementNo": "Settlement no.",
+    "EosAmount": "EOS amount",
+    "LeaveEncashment": "Leave encashment",
+    "UnpaidSalary": "Unpaid salary",
+    "OtherEarnings": "Other earnings",
+    "OtherDeductions": "Other deductions",
+    "OtherDeductionAccount": "Other deductions account",
+    "LoanDeductions": "Loan deductions",
+    "NetSettlement": "Net settlement",
+    "ServiceYears": "Service years",
+    "EosFactor": "EOS factor %",
+    "CreateDraft": "Create draft",
+    "DeleteDraft": "Delete draft",
+    "SettlementStatusLine": "{0} · EOS {1} · leave {2} · unpaid {3} · loans {4} · net {5} · journal {6}",
+    "EosTier1Years": "EOS first tier years",
+    "EosTier1Days": "EOS days/year (first tier)",
+    "EosTier2Days": "EOS days/year (after)",
+    "EosWageBasis": "EOS wage basis",
+    "EosExpenseAccount": "EOS expense account",
+    "EosPayableAccount": "EOS payable account",
+    "EosSettingsHint": "EOS tiers are company-configured; the default is not legal advice."
   },
   "RecordNavigation": {
     "Number": "No.",

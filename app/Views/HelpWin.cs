@@ -103,6 +103,7 @@ public sealed class HelpWin : BaseWin
             ["HrLeaveWin"] = "Human resources and payroll in detail",
             ["HrLeaveBalanceWin"] = "Human resources and payroll in detail",
             ["HrLoanWin"] = "Human resources and payroll in detail",
+            ["HrEosWin"] = "Human resources and payroll in detail",
             ["HrPayrollWin"] = "Human resources and payroll in detail",
             ["HrPayrollSummaryWin"] = "Human resources and payroll in detail",
             ["HrPayslipWin"] = "Human resources and payroll in detail",

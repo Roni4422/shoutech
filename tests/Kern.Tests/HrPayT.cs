@@ -438,6 +438,167 @@ public class HrPayrollTests
         Assert.Equal(ErrorCodes.HrLeaveOverlap, overlap.Code);
     }
 
+
+    // ------------------------------------------------------------------
+    // End-of-service / final settlement (migration 173)
+    // ------------------------------------------------------------------
+
+    [Fact]
+    public void Eos_DefaultTiers_ExactYears_Factor_AndTierValidation()
+    {
+        // Default tiers 15d/yr first 5y then 30d/yr; wage 3000/30=100/day.
+        var five = EosCalculator.Calculate(new DateOnly(2021, 1, 1), new DateOnly(2026, 1, 1),
+            3000m, 30m, HrEosTier.Defaults());
+        Assert.Equal(5m, five.ServiceYears);
+        Assert.Equal(75m, five.EntitledDays);
+        Assert.Equal(7500m, five.Amount);
+        var seven = EosCalculator.Calculate(new DateOnly(2019, 1, 1), new DateOnly(2026, 1, 1),
+            3000m, 30m, HrEosTier.Defaults(), factorPercent: 50m);
+        Assert.Equal(135m, seven.EntitledDays); // 75 + 2*30
+        Assert.Equal(6750m, seven.Amount);      // half factor
+        Assert.Equal(1m, EosCalculator.ServiceYears(new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1)));
+        Assert.NotNull(HrEosTier.Validate(new List<HrEosTier>
+        {
+            new() { FromYears = 0m, ToYears = 5m, DaysPerYear = 15m },
+            new() { FromYears = 6m, ToYears = null, DaysPerYear = 30m } // gap year 5-6
+        }));
+        Assert.Null(HrEosTier.Validate(HrEosTier.Defaults()));
+    }
+
+    [Fact]
+    public async Task Settlement_EosLeaveUnpaidMinusLoan_PostsGl_SettlesLoan_ConsumesLeave_ReversalRestores()
+    {
+        using var db = await SeededAsync();
+        var repo = new HrRepository("SQLite", db.ConnectionString);
+        var employee = FullEmployee("E-001", null, null);
+        employee.HireDate = "2020-01-01";
+        employee.BaseSalary = 3000m;
+        await repo.SaveEmployeeAsync(Company, employee, Actor);
+
+        var annual = (await repo.GetLeaveTypesAsync(Company)).Single(t => t.Code == "ANNUAL");
+        await repo.AllocateLeaveAsync(Company, employee.Id, annual.Id, 2026, 30m, Actor);
+        var leave = new HrLeaveApplication
+        {
+            EmployeeId = employee.Id, LeaveTypeId = annual.Id,
+            FromDate = "2026-02-02", ToDate = "2026-02-06"
+        };
+        await repo.SaveLeaveApplicationAsync(Company, leave, Actor);
+        await repo.ApproveLeaveAsync(Company, leave.Id, allowOverride: false, Actor);
+
+        var loan = new HrEmployeeLoan
+        {
+            LoanNo = "LN-EOS", EmployeeId = employee.Id, Kind = HrLoanKinds.Advance,
+            Principal = 500m, InstallmentAmount = 500m,
+            DisbursementDate = "2026-02-15", FirstRecoveryDate = "2026-04-01",
+            ReceivableAccount = "1206", PaymentAccount = "131", CurrencyCode = "SAR"
+        };
+        await repo.CreateLoanAsync(Company, loan, Actor);
+
+        // Service 2020-01-01..2026-03-15 = 6.2y -> 75 + 1.2*30 = 111 days x 100 = 11100.
+        // Leave 25d x 100 = 2500; unpaid 1-15 Mar = 15d x 100 = 1500; loan -500.
+        var draft = await repo.CreateSettlementAsync(Company, new HrFinalSettlement
+        {
+            EmployeeId = employee.Id, TerminationDate = "2026-03-15",
+            TerminationReason = "End of contract", EosFactorPercent = 100m
+        }, Actor);
+        Assert.Equal(HrSettlementStatuses.Draft, draft.Status);
+        Assert.Equal(6.2m, draft.ServiceYears);
+        Assert.Equal(11100m, draft.EosAmount);
+        Assert.Equal(2500m, draft.LeaveAmount);
+        Assert.Equal(1500m, draft.UnpaidSalaryAmount);
+        Assert.Equal(500m, draft.LoanDeductions);
+        Assert.Equal(14600m, draft.NetAmount);
+
+        var duplicate = await Assert.ThrowsAsync<AppError>(() => repo.CreateSettlementAsync(Company,
+            new HrFinalSettlement { EmployeeId = employee.Id, TerminationDate = "2026-03-15" }, Actor));
+        Assert.Equal(ErrorCodes.HrSettlementStateInvalid, duplicate.Code);
+
+        var doc = await repo.PostSettlementAsync(Company, draft.Id, Actor);
+        Assert.StartsWith("JRN-", doc);
+        Assert.Equal(15100m, GlNet(db, "HR-EOS", draft.Id, "501"));
+        Assert.Equal(-500m, GlNet(db, "HR-EOS", draft.Id, "1206"));
+        Assert.Equal(-14600m, GlNet(db, "HR-EOS", draft.Id, "2204"));
+        var terminated = await repo.GetEmployeeAsync(Company, employee.Id);
+        Assert.Equal(HrEmployeeStatuses.Terminated, terminated!.Status);
+        Assert.Equal("2026-03-15", terminated.TerminationDate);
+        Assert.Equal(HrLoanStatuses.Settled, Assert.Single(await repo.GetLoansAsync(Company)).Status);
+        Assert.Equal(0m, Assert.Single(await repo.GetLeaveBalancesAsync(Company, 2026)).Balance);
+        var repost = await Assert.ThrowsAsync<AppError>(() => repo.PostSettlementAsync(Company, draft.Id, Actor));
+        Assert.Equal(ErrorCodes.HrSettlementStateInvalid, repost.Code);
+
+        await repo.ReverseSettlementAsync(Company, draft.Id, Actor);
+        Assert.Equal(0m, GlNet(db, "HR-EOS", draft.Id, "501", includeReversed: true));
+        Assert.Equal(0m, GlNet(db, "HR-EOS", draft.Id, "2204", includeReversed: true));
+        var restored = await repo.GetEmployeeAsync(Company, employee.Id);
+        Assert.Equal(HrEmployeeStatuses.Active, restored!.Status);
+        var reopenedLoan = Assert.Single(await repo.GetLoansAsync(Company));
+        Assert.Equal(HrLoanStatuses.Active, reopenedLoan.Status);
+        Assert.Equal(500m, reopenedLoan.Outstanding);
+        Assert.Equal(25m, Assert.Single(await repo.GetLeaveBalancesAsync(Company, 2026)).Balance);
+        Assert.Equal(HrSettlementStatuses.Reversed,
+            Assert.Single(await repo.GetSettlementsAsync(Company)).Status);
+
+        // A corrected settlement can be created and posted after reversal.
+        var corrected = await repo.CreateSettlementAsync(Company, new HrFinalSettlement
+        {
+            EmployeeId = employee.Id, TerminationDate = "2026-03-15", EosFactorPercent = 100m
+        }, Actor);
+        Assert.Equal(14600m, corrected.NetAmount);
+        await repo.PostSettlementAsync(Company, corrected.Id, Actor);
+        Assert.Equal(HrEmployeeStatuses.Terminated, (await repo.GetEmployeeAsync(Company, employee.Id))!.Status);
+    }
+
+    [Fact]
+    public async Task Settlement_NegativeNet_DebitsPayable_AndCustomTiersPersist()
+    {
+        using var db = await SeededAsync();
+        var repo = new HrRepository("SQLite", db.ConnectionString);
+
+        await repo.SavePayrollSettingsAsync(Company, new HrPayrollSettings
+        {
+            EosTiers = new List<HrEosTier>
+            {
+                new() { FromYears = 0m, ToYears = 2m, DaysPerYear = 10m },
+                new() { FromYears = 2m, ToYears = null, DaysPerYear = 20m }
+            },
+            EosWageBasis = HrEosWageBases.BaseSalary,
+            EosExpenseAccount = "501", EosPayableAccount = "2204"
+        }, Actor);
+        var settings = await repo.GetPayrollSettingsAsync(Company);
+        Assert.Equal(2, settings.EosTiers.Count);
+        Assert.Equal(20m, settings.EosTiers[1].DaysPerYear);
+        var badTiers = await Assert.ThrowsAsync<AppError>(() => repo.SavePayrollSettingsAsync(Company,
+            new HrPayrollSettings
+            {
+                EosTiers = new List<HrEosTier> { new() { FromYears = 1m, ToYears = null, DaysPerYear = 10m } }
+            }, Actor));
+        Assert.Equal(ErrorCodes.HrPayrollSettingsInvalid, badTiers.Code);
+
+        var employee = FullEmployee("E-009", null, null);
+        employee.HireDate = "2026-02-01";
+        employee.BaseSalary = 1000m;
+        await repo.SaveEmployeeAsync(Company, employee, Actor);
+        var loan = new HrEmployeeLoan
+        {
+            LoanNo = "LN-BIG", EmployeeId = employee.Id, Kind = HrLoanKinds.Loan,
+            Principal = 5000m, InstallmentAmount = 500m,
+            DisbursementDate = "2026-02-05", FirstRecoveryDate = "2026-03-01",
+            ReceivableAccount = "1206", PaymentAccount = "131", CurrencyCode = "SAR"
+        };
+        await repo.CreateLoanAsync(Company, loan, Actor);
+
+        var draft = await repo.CreateSettlementAsync(Company, new HrFinalSettlement
+        {
+            EmployeeId = employee.Id, TerminationDate = "2026-02-10"
+        }, Actor);
+        Assert.True(draft.NetAmount < 0, $"net was {draft.NetAmount}");
+        await repo.PostSettlementAsync(Company, draft.Id, Actor);
+        // Employee owes the company: payable is debited by |net|.
+        Assert.Equal(-draft.NetAmount, GlNet(db, "HR-EOS", draft.Id, "2204"));
+        Assert.Equal(-5000m, GlNet(db, "HR-EOS", draft.Id, "1206"));
+        Assert.Equal(HrLoanStatuses.Settled, Assert.Single(await repo.GetLoansAsync(Company)).Status);
+    }
+
     // ------------------------------------------------------------------
     // Fixtures + helpers
     // ------------------------------------------------------------------
