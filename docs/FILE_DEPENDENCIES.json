@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9850ddb4de55e821823db17aaede4b733022f172",
+  "generated_from_commit": "33f76c3d3a610079fc770465b99f1d4f342de162",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 170357,
-      "lines": 3534,
-      "sha256": "722661bd6296a45924d75ed9bb48310a044a87a152c90b2dae19ecabd5da5da3",
-      "git_blob": "01d375420b841dd1d6ea7cb94efcb9a6cccd8379",
+      "bytes": 174390,
+      "lines": 3604,
+      "sha256": "92688c6423406339ce31d01ab267c1b7cae6069db7d5903ea74149d1c27819b3",
+      "git_blob": "696792520c5fa03eef83d1b81c6113232ff228a5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/MatGroupRepo.cs",
-      "bytes": 14622,
-      "lines": 333,
-      "sha256": "218dd658df2414b4b4c0637a8a0b8d7b85a20d149a4fa4437caf3711d588d956",
-      "git_blob": "188bef8c07dd1953448a683ce70bcb35b3337245",
+      "bytes": 10803,
+      "lines": 253,
+      "sha256": "6a4a11907f1deb49b83a5f4958628e4253e895c6682ed73315a77f786bcc4cde",
+      "git_blob": "4acfa8836dec550d553d9a859c0644d6a77e50b6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "All material groups of the current company. This is the method MatDirWin's group loading always expected — it did not exist, so the directory's Groups mode silently rendered nothing (the call went through reflection and found no method). Th"
@@ -2495,10 +2495,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 110900,
-      "lines": 2674,
-      "sha256": "8c6f3b83091991773751c058423dad3a4e7b6d9d17f37512f08c3e47a3aab640",
-      "git_blob": "0dffb0d390011a3ff970320893dae2e895ab4b05",
+      "bytes": 111264,
+      "lines": 2679,
+      "sha256": "c5396d6f655f40549021fc4a78cb3b7d6824faa52ea7b74af639ee8158b60780",
+      "git_blob": "9ae880325fadab8020b744afcb897ab75f2ea1e2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -2595,20 +2595,20 @@
     },
     {
       "path": "app/Views/MtGrW.xaml",
-      "bytes": 5510,
-      "lines": 61,
-      "sha256": "32cc631606361272577d019c43f2c18dc8bec30661751c377c64a355eb997a8c",
-      "git_blob": "ff818d16f7fe2b216caff626b8bbe4f187a46180",
+      "bytes": 5592,
+      "lines": 62,
+      "sha256": "bc98b68278050f88445709aa02f50bee53fb58d208cfdddf118941db576c3fc4",
+      "git_blob": "7505e49d244242772958aa479399a42cf319b4d4",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatGroupWin"
     },
     {
       "path": "app/Views/MtGrW.xaml.cs",
-      "bytes": 15458,
-      "lines": 423,
-      "sha256": "49a3a0d719dd155f5961251b700904b00d979b4177631d6846ba2c355e4c358d",
-      "git_blob": "13632215d7c4a70e6b599b202ef5a934f7d7bcc9",
+      "bytes": 18173,
+      "lines": 474,
+      "sha256": "c0bf0a6af2052cf0110119a942fa02c1f9ff3786161767464ffb95c4b0141c7e",
+      "git_blob": "5725767120fa584ceed6bc4b4cea175cea22f165",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
@@ -4165,10 +4165,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 714879,
-      "lines": 16689,
-      "sha256": "d5390d94f726c98d6f73871a75d9cbbf27a2232552b65491e87674f2aa1d7f85",
-      "git_blob": "d059b7139c26e79fff05a0cb82d2c712b6142658",
+      "bytes": 715217,
+      "lines": 16697,
+      "sha256": "ea6adf2d0db6081f302ea2d4f977afd1a48a94a1732646c7af74b352065f2c6e",
+      "git_blob": "a915633f20d2c33b4e83dc5bdb3ae04ec8770937",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4177,28 +4177,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "0b5ce0c96953a5b2ee3bd63ebc3a2dd046ddf650cd4247eb8510c0470907a176",
-      "git_blob": "2fc1c9fa2b9d19b8c20d64ddcdf1baf6efe81fdd",
+      "sha256": "7fc537b2229eedc34b81c597decdf41e36afb41f2eaf57bae4695ca1960cb337",
+      "git_blob": "ea61920d1dad8ebb9cf92f6e71e33795ac867c9c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 246253,
+      "bytes": 246254,
       "lines": 957,
-      "sha256": "c893370108870e665153c2c28e1208145e1f65236d6c383a6e7d0f79f5ede26b",
-      "git_blob": "9885949a0b7e7337801517ffe29f6e2ad0ddb65b",
+      "sha256": "f77f9500c36a157b223a6ce5854af13535e2409f3b01bf12c457b26677b35f99",
+      "git_blob": "cb63e82615870f1d6d6e87fd8db3ab8d773bb72d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 396157,
-      "lines": 12890,
-      "sha256": "192cbd510e12febdf3e68da4245375e62f3afaa52507893aa8490b08a3df9218",
-      "git_blob": "eacb383930440aaa8605d1e5e882951722e91b54",
+      "bytes": 396230,
+      "lines": 12892,
+      "sha256": "87857c23e2378f4ca5a0c1bd6f4741bca2bb984285477a17bded55fa5cf9c715",
+      "git_blob": "3b3cd3ce996686ef738c98696b6a30c3a1b01ec5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7265,10 +7265,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 22382,
-      "lines": 513,
-      "sha256": "846992dc2e32081ab43d66c59422272d164ed7388548ae0703605ad25a55229f",
-      "git_blob": "25e47b5e5358f3d726bb3417ad86a7a8de6c3d38",
+      "bytes": 25822,
+      "lines": 583,
+      "sha256": "e0c17f67c1419ef7725cb968b6e6390b7affddc9c9184bce970f7ef9ce49f226",
+      "git_blob": "9c037074fbaa43df7ed14734fba3d56802df98eb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
