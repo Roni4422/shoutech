@@ -622,6 +622,11 @@ namespace ShouTech.App.Views
                     ErrSaveFailed);
                 return;
             }
+            if (!AppHost.Permissions.Has(PermCat.Sales.PromotionManage))
+            {
+                ShowToast(false, T("GroupPromotions.PermissionDenied"), ErrSaveFailed);
+                return;
+            }
 
             try
             {
