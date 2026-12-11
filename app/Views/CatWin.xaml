@@ -320,7 +320,7 @@
                                     <DataTemplate>
                                         <ComboBox IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
                                                   TextSearch.TextPath="Name"
-                                                  ItemsSource="{Binding MaterialSuggestions, Source={x:Reference RootWindow}}"
+                                                  ItemsSource="{Binding MaterialSuggestions, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                                                   DisplayMemberPath="Name" SelectedValuePath="Id"
                                                   SelectedValue="{Binding MaterialId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                   SelectionChanged="MaterialPicker_SelectionChanged"
