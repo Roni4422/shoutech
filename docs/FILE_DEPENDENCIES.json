@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "042f9fc7c7315dc7dc9a4abc02f251ffa07700b1",
+  "generated_from_commit": "e76f66741c1c95153b1aecde66ce4b1a8c85a7b6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -465,20 +465,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 75554,
-      "lines": 1460,
-      "sha256": "9d972f7e98051dfc37170e58b23a95d7053c4451b7524277d980188a4b1e34cb",
-      "git_blob": "288f4cebacc3e98e70930e027770c89099fd73fc",
+      "bytes": 75877,
+      "lines": 1466,
+      "sha256": "94db8058adfe6f823bd14dc56e693d4cac852aa6f011713b78631e55f78c339f",
+      "git_blob": "3d68a54bc3cf8499d7414554a01dbafc5bd9b7c8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 61309,
-      "lines": 1460,
-      "sha256": "66fd4367f8e3efdaf5fa335a379a970c7245bb8bf78db22ae6661243cb5ddd11",
-      "git_blob": "859d848f5d07ad3d1497aaca9562e5d61ba3dfaf",
+      "bytes": 61576,
+      "lines": 1466,
+      "sha256": "40d6839f5bdd7ad27cd17b7b237c64cea5ddd2f36c76eb28a82dd77bd9e1deb0",
+      "git_blob": "1b827b8f226e5c740cdb469d04aa297db0ed808b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -495,20 +495,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 68191,
-      "lines": 1460,
-      "sha256": "c3b698ab4ad1f1b45c333763f1de7ee57ba561e003f8f35818aa7578e9e15bc4",
-      "git_blob": "abf9845613c40dcb2eeacb02befce1b9b7f6456b",
+      "bytes": 68499,
+      "lines": 1466,
+      "sha256": "fe002620f2fd2bb64b2edf22f1a342a608cb802f9bee33b13148df5f9ad78bcd",
+      "git_blob": "ee9ec308750c34c53f1bd38eff2766164d429b12",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 63242,
-      "lines": 1460,
-      "sha256": "6b4217256bf9d6857c30670cbd08eaa58237da016fe94a11b1dd9cb027c98d2b",
-      "git_blob": "bd1f1a7fbf603d9abb0055e645f2dffb3d0bdcd4",
+      "bytes": 63530,
+      "lines": 1466,
+      "sha256": "3134705e9745279a61a954d9991420bf7c450027d4cbd904c825f2bb952507fb",
+      "git_blob": "a80fa8b70b71a52250d742f444390ba343696e86",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1405,10 +1405,10 @@
     },
     {
       "path": "app/SvcApp/StkPost.cs",
-      "bytes": 67283,
-      "lines": 1365,
-      "sha256": "198a9f5055bcb72e515e6724337a21a86b15bbfaa8845d05c30854bce7d04c95",
-      "git_blob": "a95207bab44def41259358ee447bd4f8049c20b0",
+      "bytes": 66903,
+      "lines": 1356,
+      "sha256": "1aaf87a62dd61bc62aa47b8a87bbe13ebefadd6b2987cc949a53c74a1f6d5730",
+      "git_blob": "20f0e95c477141613e60112c24f23ba7874f0d1a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posts inventory effects for commercial documents. Sales: qty out; Sales return: qty in; Purchase: qty in; Purchase return: qty out. Updates the material stock ledger and appends movement audit rows."
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "abe5ae4c2ef7be905a528ab4084c6c53d794662461e6c66957ad004b5757d204",
-      "git_blob": "df78c2056d718eec968d4223b4b45d7638333018",
+      "sha256": "6f28954f870dd46e39a0591342b26088583a54facd73e5c0268b17f6b1f6a6ea",
+      "git_blob": "03fe1d7375eedbc0ef9252f6d609e87dab26289b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "76e30f9dad3bcab3c78f4e1726b519579fd1a6b1926c704b3f78817fd5000cf3",
-      "git_blob": "531eb1f75cbb4b491e21aed11ad12ad6f5875edc",
+      "sha256": "6fbee85b9a9a03cdd117edc0531df1b76ce52869c2ea44ae2742d1cbe4bf1d7a",
+      "git_blob": "44724ff3a6f0676d3acb950990a10fa3d2ef4217",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,18 +4197,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "c10eaf2243f583dd4704de3b89a2f3a40ae4a48281ec8d404951002c214f6795",
-      "git_blob": "650bb3843f5c952cd02b9a2b4f83cf403d20cd7c",
+      "sha256": "ff0c755ae2bf946a3b0adba52f690a6d33b6c29fc2f8397324512dbfe23e8270",
+      "git_blob": "9157bdf0cc8f7c3a59ccf1e867430464a0df3a54",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 396917,
-      "lines": 12914,
-      "sha256": "27480de7d952c26e77d007aa5d66e4bfe99d7128f789b60cbd83082f07fe65ba",
-      "git_blob": "102b7c5054cb08a8f3f6fa60b5d16a2ae39463ba",
+      "bytes": 397065,
+      "lines": 12918,
+      "sha256": "d86294920cd29e323f2d1ab806071bfbd904c9bc2816fe0583188c4a05bbad0b",
+      "git_blob": "eb9d3a61b2775e385baa48c8a4b42509257d9dc0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6235,10 +6235,10 @@
     },
     {
       "path": "src/Dom/ErrorCodes.cs",
-      "bytes": 25034,
-      "lines": 422,
-      "sha256": "1829bfdfad621dca0d81d19110df04b486903807e32b5c1d71771ac43e6196c0",
-      "git_blob": "fbf588c7d388824e49129eb704ca3126f1d46b9f",
+      "bytes": 25235,
+      "lines": 425,
+      "sha256": "75f3f8b008107d0f0b0f2cbddb0b623fda68f0595eb835383b995ab05dae50b6",
+      "git_blob": "0efb7de2c14c7d1e95a87c9dceadecdea65cc702",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
@@ -6815,10 +6815,10 @@
     },
     {
       "path": "src/Infra/UntEq.cs",
-      "bytes": 6999,
-      "lines": 153,
-      "sha256": "e25eb44138acb31c392016f38b45b8b451d9979b32491781a06eefedfc3f5167",
-      "git_blob": "d4aefecd8a56c4e9d2055faccb8c186c9ea8d304",
+      "bytes": 7428,
+      "lines": 166,
+      "sha256": "35a3a7bb6dfa8d28e688e17d2956069f0666a9775ea6520e8b1c2855ef06649e",
+      "git_blob": "38617e220bcc17e0df1ccabc8c48fa6257791647",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "THE unit-equivalent resolution for the infrastructure layer (Fix Phase Step 11). Stock is kept in the material's FIRST (base) unit; a quantity expressed in another unit moves qty × equivalent(chosen unit), and a unit price quoted per chosen"
@@ -7605,10 +7605,10 @@
     },
     {
       "path": "tests/Kern.Tests/UntPsT.cs",
-      "bytes": 18611,
+      "bytes": 18612,
       "lines": 402,
-      "sha256": "5d6f27554ba9a2609f38ee6a45bf9b712c6f669ce7fe6d7215477405d1640bb5",
-      "git_blob": "9db6e3eb9ecf7dc1d1cc7cd25a2a5791577ed0cf",
+      "sha256": "b1e218d50b8ebca9eb246c31bf77784315f984a01b1a600be037fe6ea28ed3e9",
+      "git_blob": "0d69b76d9bfaddcb53b90686826b49e2adddb62f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Unit-equivalent posting facts (owner definition, 2026-11-17): stock is kept in the material's first (base) unit; a document line entered in another unit moves qty x equivalent(that unit). The material below is stocked in kg (base, equivalen"

@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "042f9fc7c7315dc7dc9a4abc02f251ffa07700b1",
+  "generated_from_commit": "e76f66741c1c95153b1aecde66ce4b1a8c85a7b6",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 504,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 595759,
+    "resolved_symbol_nodes": 595767,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1035,7 +1035,8 @@
       "src/Infra/BatchSerial.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/QualityGate.cs",
-      "src/Infra/StkVlE.cs"
+      "src/Infra/StkVlE.cs",
+      "src/Infra/UntEq.cs"
     ],
     "app/SvcApp/TaxSvc.cs": [
       "app/SvcApp/AppHost.cs",
@@ -3857,6 +3858,10 @@
       "src/Infra/LdCAl.cs",
       "src/Infra/ValMt.cs"
     ],
+    "src/Infra/UntEq.cs": [
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "src/Infra/Warranty.cs": [
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
@@ -4548,7 +4553,9 @@
       "app/AppConfig.cs",
       "app/InvDoc.cs",
       "app/SvcApp/StkPost.cs",
-      "app/Views/AppState.cs"
+      "app/Views/AppState.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "tests/Kern.Tests/UsrPfT.cs": [
       "app/SvcApp/Localization.cs",
@@ -8898,6 +8905,7 @@
       "src/Infra/StkRecalcSvc.cs",
       "src/Infra/StkResv.cs",
       "src/Infra/StkVlE.cs",
+      "src/Infra/UntEq.cs",
       "src/Infra/Warranty.cs",
       "src/Infra/Withholding.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -8925,6 +8933,7 @@
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/Unt1.cs",
+      "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/BankT/Program.cs",
@@ -9592,6 +9601,7 @@
       "src/Infra/StkRecalcSvc.cs",
       "src/Infra/StkResv.cs",
       "src/Infra/StkVlE.cs",
+      "src/Infra/UntEq.cs",
       "src/Infra/Warranty.cs",
       "src/Infra/Withholding.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -9618,6 +9628,7 @@
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/Unt1.cs",
+      "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/BankT/Program.cs",
@@ -10271,6 +10282,7 @@
       "tools/StkRv/Program.cs"
     ],
     "src/Infra/UntEq.cs": [
+      "app/SvcApp/StkPost.cs",
       "src/Infra/BomRp.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/MfgOdR.cs",
