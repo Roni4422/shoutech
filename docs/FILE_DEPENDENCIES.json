@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b2a5a13e399a449eb5ff6175c0c029c5df20d6f0",
+  "generated_from_commit": "fbe63c740a5acbebf9c745168f423b0f7b826d41",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2235,10 +2235,10 @@
     },
     {
       "path": "app/Views/GroupOfferWin.cs",
-      "bytes": 14992,
+      "bytes": 14990,
       "lines": 339,
-      "sha256": "f9d9b3acb93593908cefa1d58ed726645cf75f5e6b206ad37fac030bcda3903f",
-      "git_blob": "b79217c903761a660856fd974063bab245835aca",
+      "sha256": "c3a60d489ab2e13350e542cebfbd6934a09b0448e2661f634607861b7d96a47c",
+      "git_blob": "27af421fae405692bbec53138b9f2b75916cf7c3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Maintains promotions owned by one material group. The group is the qualifying set; a gift can be a different material. Rules are disabled by default and only become active after the user explicitly enables them."
@@ -4167,8 +4167,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 714377,
       "lines": 16679,
-      "sha256": "52edbf363b23b8b57008d2594636e072c69cdfbd1c261a94ba5bf94b855c18ea",
-      "git_blob": "4589fc039103f5efab09de0b590a21b0bcd088ab",
+      "sha256": "046a41f133cc189e498fb01c1a4010d0701d53c0592e36b935ac012a5ce8215e",
+      "git_blob": "81b2849fd388f02df3a59c6f49f126352829639c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "392ea5bde8ffe3737fefc7f34e765e5626c959ac6ecf28541304c45f1c1345f4",
-      "git_blob": "2940dc6b118b3449af1096123021de160ab594fb",
+      "sha256": "299584d4f4a42ad26911126e493ba8684a488b607f184afcee3db08ae85bf153",
+      "git_blob": "8715175f27b6512a0d9191221957d527d07f25e1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246007,
       "lines": 956,
-      "sha256": "364ec7e4974c45f342ff330b1bf1941f5d57dc5843e352fff08afe90d9f22332",
-      "git_blob": "a202e41ca9947ffb42e4af62a7e7bcdc31468144",
+      "sha256": "b4ae9f06ed064ccfeec52ba11de41f4f5be338c0c5f94baa5c5d3e84cc020d05",
+      "git_blob": "0f75ad999a4ecb200938d56051d378eb61dbc73f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 395936,
       "lines": 12884,
-      "sha256": "1583f374af70df9b35b54cce1b53c4594c8f0277d8221212f142c05978144d88",
-      "git_blob": "4f3af3663b5843f5f21c8f2292608e0960279190",
+      "sha256": "50e9dd9d5994f3a6bef3a9394e27cdd9c0be45deddee4bac1ef9d1df8ad56da8",
+      "git_blob": "8d69d7df1c769f7f467f2a6c7c279964ed51870c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
