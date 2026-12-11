@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "c3e06d62ea545afffc027be342e261fd808ad18f",
+  "generated_from_commit": "240b6ebeecdda1322932983ba61451bfd009af78",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 506,
+    "csharp_files": 507,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 605170,
+    "resolved_symbol_nodes": 606766,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -3738,7 +3738,8 @@
     "src/Infra/PartyLedger.cs": [
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs",
-      "src/Infra/FxRates.cs"
+      "src/Infra/FxRates.cs",
+      "src/Infra/GlPosting.cs"
     ],
     "src/Infra/PlnRp.cs": [
       "src/Dom/AppError.cs",
@@ -3822,6 +3823,7 @@
     "src/Infra/RecRp.cs": [
       "src/Dom/AppError.cs",
       "src/Dom/Entty/GlPosting.cs",
+      "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/Entty/Recon.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IReconRepo.cs",
@@ -4597,6 +4599,23 @@
       "src/Infra/OrdDcR.cs",
       "src/Infra/PartyLedger.cs",
       "src/Infra/RecRp.cs"
+    ],
+    "tools/AdvT/Program.cs": [
+      "app/AppConfig.cs",
+      "app/SvcApp/SchMig.cs",
+      "app/Views/AppState.cs",
+      "src/App/SvcApp/JrnSv.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/Entty/JournalEntry.cs",
+      "src/Dom/Entty/MasterCards.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/AccStR.cs",
+      "src/Infra/JrnCsD.cs",
+      "src/Infra/JrnRp.cs",
+      "src/Infra/MstCdR.cs",
+      "src/Infra/RecRp.cs",
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/Program.cs"
     ],
     "tools/BankT/Program.cs": [
       "app/SvcApp/SchMig.cs",
@@ -5380,6 +5399,7 @@
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
@@ -6986,6 +7006,7 @@
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
@@ -7478,6 +7499,7 @@
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
@@ -8659,6 +8681,7 @@
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/Unt1.cs",
+      "tools/AdvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/Info/Program.cs",
       "tools/W1Tst/Program.cs"
@@ -8948,6 +8971,7 @@
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
@@ -9175,6 +9199,7 @@
       "src/Infra/MstCdR.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PtyCrG.cs",
+      "src/Infra/RecRp.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/GlPstT.cs",
@@ -9183,7 +9208,8 @@
       "tests/Kern.Tests/OrdSvT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
-      "tests/Kern.Tests/Unt1.cs"
+      "tests/Kern.Tests/Unt1.cs",
+      "tools/AdvT/Program.cs"
     ],
     "src/Dom/Entty/MaintReport.cs": [
       "src/App/SvcApp/OpsSv.cs",
@@ -9215,6 +9241,7 @@
       "tests/Kern.Tests/OrdSvT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/Info/Program.cs",
@@ -9641,6 +9668,7 @@
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/CrmT/Program.cs",
       "tools/EinvT/Program.cs",
@@ -9823,6 +9851,7 @@
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/EinvT/Program.cs",
@@ -9979,6 +10008,7 @@
       "src/Infra/MfgOpR.cs",
       "src/Infra/MstCdR.cs",
       "src/Infra/OrdDcR.cs",
+      "src/Infra/PartyLedger.cs",
       "src/Infra/PurLcR.cs",
       "src/Infra/PurReqWfRepo.cs",
       "src/Infra/QltRp.cs",
@@ -10020,6 +10050,7 @@
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/Unt1.cs",
+      "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/FinT/Program.cs",
@@ -10060,6 +10091,7 @@
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/Unt1.cs",
+      "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/FinT/Program.cs",
@@ -10105,6 +10137,7 @@
       "tests/Kern.Tests/OrdSvT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/Info/Program.cs",
@@ -10241,6 +10274,7 @@
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tools/AdvT/Program.cs",
       "tools/P2pT/Program.cs",
       "tools/W1Tst/Program.cs"
     ],
@@ -10351,6 +10385,7 @@
     ],
     "tools/SqlMig/Program.cs": [
       "svc/Program.cs",
+      "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
@@ -10382,6 +10417,7 @@
     ],
     "tools/StDbConv/Program.cs": [
       "svc/Program.cs",
+      "tools/AdvT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
@@ -10422,8 +10458,8 @@
     "include_edges": 52
   },
   "project_graph": {
-    "project_files": 40,
-    "project_reference_count": 36,
+    "project_files": 41,
+    "project_reference_count": 37,
     "import_count": 0,
     "project_references": {
       "ShouTech.ERP.csproj": [
@@ -10442,6 +10478,9 @@
         "src/App/App.csproj",
         "src/Infra/Infra.csproj",
         "tools/SqlMig/SqlMigrator.csproj"
+      ],
+      "tools/AdvT/AdvHarness.csproj": [
+        "ShouTech.ERP.csproj"
       ],
       "tools/BankT/BankHarness.csproj": [
         "ShouTech.ERP.csproj"
@@ -10584,6 +10623,7 @@
     "reverse_project_dependents": {
       "ShouTech.ERP.csproj": [
         "tests/Kern.Tests/Kern.Tests.csproj",
+        "tools/AdvT/AdvHarness.csproj",
         "tools/BankT/BankHarness.csproj",
         "tools/BinT/BinHarness.csproj",
         "tools/CrmT/CrmServiceHarness.csproj",
@@ -10649,6 +10689,9 @@
         "Directory.Build.props"
       ],
       "tests/Kern.Tests/Kern.Tests.csproj": [
+        "Directory.Build.props"
+      ],
+      "tools/AdvT/AdvHarness.csproj": [
         "Directory.Build.props"
       ],
       "tools/BankT/BankHarness.csproj": [
