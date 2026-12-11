@@ -17,7 +17,7 @@ public sealed class GroupPromotionMathTests
     public void GiftQuantity_UsesCompleteThresholdMultiples(
         int qualifyingQuantity, int minimumQuantity, int giftQuantity, int expected)
     {
-        Assert.Equal(expected,
+        Assert.Equal((decimal)expected,
             GroupPromotionMath.GiftQuantity(qualifyingQuantity, minimumQuantity, giftQuantity));
     }
 
