@@ -172,7 +172,8 @@ public static class InvRepo
             l.MaterialId, l.MaterialCode, l.Description, l.Unit, l.Qty, l.UnitPrice,
             l.DiscountPct, l.TaxRate, l.WarehouseId, l.LineNo)).ToList();
         var expanded = SalesPriceResolver.Default.ExpandBonusLines(
-            connection, tx, provider, Company, doc.PartyCode, drafts);
+            connection, tx, provider, Company, doc.PartyCode, drafts,
+            doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         // ExpandBonusLines keeps the surviving originals first (in
         // order) and appends the free lines; rebuild the doc lines from
         // the surviving originals plus the appended companions.
