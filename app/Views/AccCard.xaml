@@ -96,25 +96,25 @@
                     </Style>
                 </StackPanel.Style>
                 <Button x:Name="BtnFirst" Tag="Common.First" Style="{StaticResource RecordNavButtonStyle}" Click="First_Click" loc:LocProps.ToolTipKey="Common.First"/>
-                </Button>
+                
 
                 <Button x:Name="BtnPreviousTen" Tag="RecordNavigation.PreviousTen" Style="{StaticResource RecordNavButtonStyle}" Click="PreviousTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
 
                 <Button x:Name="BtnPrevious" Tag="RecordNavigation.PreviousOne" Style="{StaticResource RecordNavButtonStyle}" Click="Previous_Click" loc:LocProps.ToolTipKey="Common.Prev"/>
-                </Button>
+                
 
                 <TextBox x:Name="TxtSerial" Width="{StaticResource FieldWidthShort}"
                          FontSize="{DynamicResource FontSize16}" FontWeight="SemiBold" TextAlignment="Center"
                          VerticalContentAlignment="Center"
                          Background="{DynamicResource BackgroundBrush}" loc:LocProps.ToolTipKey="AccCard.SerialToolTip"/>
 
-                <Button x:Name="BtnNextTen" Tag="RecordNavigation.NextTen" Style="{StaticResource RecordNavButtonStyle}" Click="NextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
-
                 <Button x:Name="BtnNext" Tag="RecordNavigation.NextOne" Style="{StaticResource RecordNavButtonStyle}" Click="Next_Click" loc:LocProps.ToolTipKey="Common.Next"/>
-                </Button>
+
+                <Button x:Name="BtnNextTen" Tag="RecordNavigation.NextTen" Style="{StaticResource RecordNavButtonStyle}" Click="NextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
+                
 
                 <Button x:Name="BtnLast" Tag="Common.Last" Style="{StaticResource RecordNavButtonStyle}" Click="Last_Click" loc:LocProps.ToolTipKey="Common.Last"/>
-                </Button>
+                
             </StackPanel>
         </Grid>
         <local:AccCardPanel x:Name="CardPanel" Grid.Row="1" Grid.RowSpan="2"/>
