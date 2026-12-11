@@ -383,7 +383,7 @@ public sealed class SalesPriceResolver
             using var groupRule = Create($"""
                 SELECT r.id, r.title, r.offer_type, r.discount_pct,
                        r.gift_material_code, r.gift_qty, r.min_qty,
-                       r.group_id, r.channel, r.qty_mode, r.concurrency
+                       r.company_id, r.group_id, r.channel, r.qty_mode, r.concurrency
                 FROM group_promotion_rules r
                 INNER JOIN material_groups mg
                     ON mg.company_id = r.company_id
@@ -409,7 +409,7 @@ public sealed class SalesPriceResolver
             Add(groupRule, "@date", date);
             Add(groupRule, "@channel", string.IsNullOrWhiteSpace(channel) ? "ALL" : channel.Trim().ToUpperInvariant());
             var candidates = new List<(string? Id, string? Title, string? Type, decimal Discount,
-                string? GiftCode, decimal GiftQty, decimal MinQty, long GroupId,
+                string? GiftCode, decimal GiftQty, decimal MinQty, string CompanyId, long GroupId,
                 string QtyMode, string Concurrency)>();
             using (var groupReader = groupRule.ExecuteReader())
             {
@@ -423,9 +423,10 @@ public sealed class SalesPriceResolver
                         groupReader.IsDBNull(4) ? null : Convert.ToString(groupReader.GetValue(4), CultureInfo.InvariantCulture),
                         groupReader.IsDBNull(5) ? 0m : Convert.ToDecimal(groupReader.GetValue(5), CultureInfo.InvariantCulture),
                         groupReader.IsDBNull(6) ? 0m : Convert.ToDecimal(groupReader.GetValue(6), CultureInfo.InvariantCulture),
-                        Convert.ToInt64(groupReader.GetValue(7), CultureInfo.InvariantCulture),
-                        Convert.ToString(groupReader.GetValue(9), CultureInfo.InvariantCulture) ?? "LINE",
-                        Convert.ToString(groupReader.GetValue(10), CultureInfo.InvariantCulture) ?? "BEST"));
+                        Convert.ToString(groupReader.GetValue(7), CultureInfo.InvariantCulture) ?? string.Empty,
+                        Convert.ToInt64(groupReader.GetValue(8), CultureInfo.InvariantCulture),
+                        Convert.ToString(groupReader.GetValue(10), CultureInfo.InvariantCulture) ?? "LINE",
+                        Convert.ToString(groupReader.GetValue(11), CultureInfo.InvariantCulture) ?? "BEST"));
                 }
             }
             // Central group policy (membership / conditions / caller are
@@ -444,9 +445,9 @@ public sealed class SalesPriceResolver
                     var memberIds = new HashSet<long>();
                     using var members = Create($"""
                         SELECT material_id FROM material_group_items
-                        WHERE company_id IN ({inList}) AND group_id = @groupId
+                        WHERE company_id = @ruleCompany AND group_id = @groupId
                         """);
-                    AddKeys(members);
+                    Add(members, "@ruleCompany", rule.CompanyId);
                     Add(members, "@groupId", rule.GroupId);
                     using var memberReader = members.ExecuteReader();
                     while (memberReader.Read())
