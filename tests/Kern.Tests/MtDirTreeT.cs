@@ -223,6 +223,50 @@ public sealed class MaterialDirectoryTreeTests
         }
     }
 
+
+    [Fact]
+    public void MaterialCardGroupClearPreservesIndependentGroupMemberships()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+
+        var inventory = File.ReadAllText(Path.Combine(dir!.FullName, "app", "SvcApp", "Inventory.cs"));
+        var clearStart = inventory.IndexOf("if (string.IsNullOrWhiteSpace(groupCode))", StringComparison.Ordinal);
+        var clearEnd = inventory.IndexOf("// The card owns one primary group.", clearStart, StringComparison.Ordinal);
+        Assert.True(clearStart >= 0 && clearEnd > clearStart);
+
+        var clearBlock = inventory[clearStart..clearEnd];
+        Assert.Contains("previousGroupCode", clearBlock);
+        Assert.Contains("AND group_id IN", clearBlock);
+        Assert.Contains("group_code = $previousGroup", clearBlock);
+        Assert.DoesNotContain("DELETE FROM material_group_items\n                WHERE company_id = $company AND material_id = $material;", clearBlock);
+    }
+
+    [Fact]
+    public void MaterialGroupSelectionDoesNotDriveMaterialCodeSequence()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+
+        var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
+        var setGroupStart = code.IndexOf("public void SetNewGroup(", StringComparison.Ordinal);
+        var setGroupEnd = code.IndexOf("private void RefreshNewMaterialCodePreview()", setGroupStart, StringComparison.Ordinal);
+        Assert.True(setGroupStart >= 0 && setGroupEnd > setGroupStart);
+        Assert.DoesNotContain("RefreshNewMaterialCodePreview();", code[setGroupStart..setGroupEnd]);
+
+        var previewStart = setGroupEnd;
+        var previewEnd = code.IndexOf("// ================================================================", previewStart, StringComparison.Ordinal);
+        Assert.True(previewEnd > previewStart);
+        var previewBlock = code[previewStart..previewEnd];
+        Assert.Contains("GetComboKey(CmbCategory)", previewBlock);
+        Assert.Contains("MatRepo.PreviewCodeForCategory(categoryCode)", previewBlock);
+        Assert.DoesNotContain("GetSelectedGroupCode()", previewBlock);
+    }
+
     [Fact]
     public void MaterialsDirectoryIsTreeOnlyAndCategoryCardIsSeparate()
     {
