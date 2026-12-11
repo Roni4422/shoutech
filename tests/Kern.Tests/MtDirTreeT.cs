@@ -241,7 +241,7 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("previousGroupCode", clearBlock);
         Assert.Contains("AND group_id IN", clearBlock);
         Assert.Contains("group_code = $previousGroup", clearBlock);
-        Assert.DoesNotContain("DELETE FROM material_group_items\n                WHERE company_id = $company AND material_id = $material;", clearBlock);
+        Assert.DoesNotContain("WHERE company_id = $company AND material_id = $material", clearBlock);
     }
 
     [Fact]
