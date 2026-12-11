@@ -81,7 +81,7 @@ public sealed class MWinResT
                 Assert.Equal(factsSide, facts.HorizontalAlignment);
                 stage = "dashboard ribbon dropdown reset";
                 dashboard.SetRibbonDropDownOffset(0);
-                Assert.True(clock.RenderTransform?.Value.IsIdentity == true);
+                Assert.True(clock.RenderTransform == null || clock.RenderTransform.Value.IsIdentity);
             }
             catch (Exception ex)
             {
