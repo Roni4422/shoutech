@@ -2501,9 +2501,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             ApplyInvoiceUnit(line, selectedUnit);
     }
 
-    private System.Collections.Generic.List<(long MaterialId, decimal Qty)> DocumentGroupLines()
+    private System.Collections.Generic.List<(long MaterialId, decimal Qty)> DocumentGroupLines(LineVm? currentLine = null)
         => _lines.Where(x => x.MaterialId is > 0
-                && ParseDec(x.UnitPriceText, 0m) > 0m
+                && (ParseDec(x.UnitPriceText, 0m) > 0m || ReferenceEquals(x, currentLine))
                 && !GroupPromotionMath.IsGeneratedGiftDescription(x.Description))
             .Select(x => (x.MaterialId!.Value, ParseDec(x.QtyText, 0)))
             .ToList();
@@ -2522,7 +2522,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var resolution = TaxSvc.ResolveSalesPrice(
                 _doc.PartyCode, line.MaterialId, line.MaterialCode,
                 ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode, _doc.DocDate,
-                "INVOICE", DocumentGroupLines());
+                "INVOICE", DocumentGroupLines(line));
             if (resolution is not null)
             {
                 if (resolution.Price > 0)
@@ -2662,7 +2662,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     var resolution = TaxSvc.ResolveSalesPrice(
                         _doc.PartyCode, line.MaterialId, line.MaterialCode,
                         ParseDec(line.QtyText, 1), line.Unit, _doc.CurrencyCode, _doc.DocDate,
-                        "INVOICE", DocumentGroupLines());
+                        "INVOICE", DocumentGroupLines(line));
                     if (resolution is not null)
                     {
                         if (ParseDec(line.UnitPriceText, 0) == 0 && resolution.Price > 0)
