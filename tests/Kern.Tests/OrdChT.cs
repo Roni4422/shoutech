@@ -355,6 +355,15 @@ namespace Kern.Tests
                     new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) }, Actor);
                 Assert.True(secondReceiptId > 0);
                 Assert.Equal(105m, BalanceQty(connectionString, 42));
+
+                // The cancelled first receipt must not block invoicing
+                // against its posted replacement.
+                var (invoiceId, _) = await service.CreatePurchaseInvoiceAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 4),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) }, Actor);
+                var invoice = await orders.FindByIdAsync(CommercialDocSide.Purchase, invoiceId);
+                Assert.Equal(CommercialDocumentStatus.Posted, invoice!.Status);
+                Assert.Equal(100m, (await service.GetProgressAsync(CommercialDocSide.Purchase, orderId)).PerBilled);
             }
             finally
             {

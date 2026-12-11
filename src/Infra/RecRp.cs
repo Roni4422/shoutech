@@ -64,7 +64,16 @@ namespace ShouTech.Infrastructure;
 ///   difference is stored on the allocation row (fx_amount).
 /// - The allocation journal exists ONLY when a discount or an FX
 ///   difference is non-zero; a plain single-currency allocation writes
-///   no journal, exactly as before W8.
+///   no journal, exactly as before W8. Realized FX also arises when
+///   payment and document share a currency but were booked at different
+///   rates (priced only from rates actually stored on the two rows, or
+///   rate 1 for the base currency — never an invented master rate).
+/// - The discount/FX control legs are mirrored into party_ledger in
+///   the same transaction (doc_kind DSC / FXR, journal-linked to the
+///   allocation journal), so the party balance moves exactly with the
+///   control account; reversing that journal — advance unallocation or
+///   payment-voucher reversal — mirrors the rows back through
+///   PartyLedger.MirrorForJournalReversal.
 /// - Every successful allocation writes an Allocated row to
 ///   sau_document_events (migration 103) in the same transaction.
 /// </summary>
@@ -83,7 +92,10 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         _connectionString = connectionString;
     }
 
-    private string NotDeleted => _provider == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
+    // sales/purchase_documents.is_deleted is INTEGER on BOTH providers
+    // (vch.sql), unlike materials' BOOLEAN: "= false" crashes on PG.
+    // The CAST form also tolerates a boolean column if one ever lands.
+    private string NotDeleted => "CAST(is_deleted AS TEXT) IN ('0', 'false')";
 
     /// <summary>Predicate on party_ledger alias <c>l</c>: an SRT credit
     /// note is an allocation source only while its sales return is
@@ -92,7 +104,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
     /// marker). Non-SRT rows pass untouched.</summary>
     private string ActiveCreditNotePredicate(DbConnection connection, DbTransaction? transaction)
     {
-        var notDeleted = _provider == "PostgreSQL" ? "d.is_deleted = false" : "d.is_deleted = 0";
+        var notDeleted = "CAST(d.is_deleted AS TEXT) IN ('0', 'false')";
         var notReversed = PartyLedger.TableExists(connection, transaction, _provider, "document_reversals")
             ? """
               AND NOT EXISTS (
@@ -289,19 +301,34 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         return result;
     }
 
-    public async Task<Guid> AllocateAsync(string companyId, string partyKind, long paymentLedgerId, string docTable, long docId, decimal amount, string userId, string? note = null, decimal discountAmount = 0m, decimal? docAmount = null, CancellationToken cancellationToken = default)
+    /// <summary>The one allocation-input validation, shared by the single
+    /// and batch entry points (and re-run by the core): party kind and
+    /// document table must agree, and every amount must be positive in
+    /// the sense a settlement allows (a zero payment only with a
+    /// positive discount). Direct repository callers get exactly the
+    /// guards the service layer applies — the batch path used to skip
+    /// them entirely.</summary>
+    private static void ValidateAllocation(string partyKind, string docTable, long docId,
+        decimal amount, decimal discountAmount, decimal? docAmount)
     {
-        RequireCompany(companyId);
         RequirePartyKind(partyKind);
         var expectedDocTable = PartyKindToDocTable(partyKind);
         if (!string.Equals(docTable, expectedDocTable, StringComparison.Ordinal))
             throw new InvalidOperationException($"Documents of table '{docTable}' cannot be reconciled against party kind '{partyKind}'.");
+        if (docId <= 0)
+            throw new InvalidOperationException("A document is required for allocation.");
         if (amount < 0 || (amount == 0 && discountAmount <= 0))
             throw new InvalidOperationException("Allocation amount must be greater than zero.");
         if (discountAmount < 0)
             throw new InvalidOperationException("Settlement discount cannot be negative.");
         if (docAmount is <= 0)
             throw new InvalidOperationException("Document allocation amount must be greater than zero.");
+    }
+
+    public async Task<Guid> AllocateAsync(string companyId, string partyKind, long paymentLedgerId, string docTable, long docId, decimal amount, string userId, string? note = null, decimal discountAmount = 0m, decimal? docAmount = null, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ValidateAllocation(partyKind, docTable, docId, amount, discountAmount, docAmount);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -326,6 +353,14 @@ public sealed class ReconciliationRepository : IReconciliationRepository
     {
         RequireCompany(companyId);
         RequirePartyKind(partyKind);
+        if (plan is null || plan.Count == 0)
+            throw new InvalidOperationException("An allocation plan is required.");
+        // Every row is validated BEFORE the transaction opens, so a bad
+        // row late in the plan can never leave earlier rows half-applied
+        // to be rolled back (and direct callers cannot bypass the
+        // single-allocation guards through the batch door).
+        foreach (var row in plan)
+            ValidateAllocation(partyKind, row.DocTable, row.DocId, row.Amount, row.DiscountAmount, row.DocAmount);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -344,6 +379,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
 
     private async Task<Guid> AllocateCoreAsync(DbConnection connection, DbTransaction transaction, string companyId, string partyKind, long paymentLedgerId, string docTable, long docId, decimal amount, string userId, string? note, decimal discountAmount, decimal? docAmount, CancellationToken cancellationToken)
     {
+        ValidateAllocation(partyKind, docTable, docId, amount, discountAmount, docAmount);
         var table = DocumentTable(docTable);
         var invoiceKindFilter = docTable == "SALES" ? "doc_kind IN ('SAL', 'POS')" : "doc_kind = 'PUR'";
         {
@@ -763,7 +799,31 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             // Migration 165: the discount/FX journal is named on the
             // allocation row so its reversal mirrors it exactly.
             string? allocationJournalId = null;
-            if (discountAmount > 0 || crossCurrency)
+            // Same-currency realized FX: payment and document in one
+            // currency, booked at different rates (invoice USD @3.75,
+            // receipt USD @3.60) — the base difference is realized at
+            // allocation exactly as in the cross-currency case. Priced
+            // ONLY from rates stored on the two rows (document rate,
+            // payment base ratio / stored rate) or rate 1 when the
+            // currency is the company base; when either rate is unknown
+            // the old no-FX behavior stands rather than inventing a
+            // master rate the documents were never booked at.
+            var baseCurrencyByCode = FxRates.ResolveBaseCurrencyByCode(
+                connection, transaction, _provider, companyId.Trim());
+            decimal? knownDocRate = docStoredRate > 0 ? docStoredRate
+                : baseCurrencyByCode is not null
+                    && string.Equals(documentCurrency.Trim(), baseCurrencyByCode, StringComparison.OrdinalIgnoreCase)
+                    ? 1m : null;
+            decimal? knownPayRate = paymentBaseSide is decimal storedBaseSide && paymentAmount > 0
+                ? storedBaseSide / paymentAmount
+                : paymentStoredRate > 0 ? paymentStoredRate
+                : baseCurrencyByCode is not null
+                    && string.Equals(paymentCurrency.Trim(), baseCurrencyByCode, StringComparison.OrdinalIgnoreCase)
+                    ? 1m : null;
+            var sameCurrencyFx = !crossCurrency && amount > 0
+                && knownDocRate is decimal kd && knownPayRate is decimal kp
+                && Math.Abs(FxRates.ToBase(settledDoc, kd) - FxRates.ToBase(amount, kp)) > Tolerance;
+            if (discountAmount > 0 || crossCurrency || sameCurrencyFx)
             {
                 // The GL world keys by company Guid: the resolved
                 // document company key (legacy document rows may store
@@ -772,7 +832,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 var docFx = FxRates.Resolve(connection, transaction, _provider,
                     companyGuid, documentCurrency, allocationDate, docStoredRate);
                 discountBase = discountAmount > 0 ? FxRates.ToBase(discountAmount, docFx.Rate) : 0m;
-                if (crossCurrency)
+                if (crossCurrency || sameCurrencyFx)
                 {
                     decimal payRate;
                     if (paymentBaseSide is decimal storedBase && paymentAmount > 0)
@@ -838,6 +898,52 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                             baseCurrency ?? documentCurrency.Trim(), 1m, lines),
                         userId);
                     allocationJournalId = allocationJournal.JournalEntryId.ToString("D");
+
+                    // Party-ledger mirror of the control legs, in THIS
+                    // transaction and journal-linked to the allocation
+                    // journal: without it the GL control account settled
+                    // but the party balance still showed the discount /
+                    // FX part as owed. Reversing the allocation journal
+                    // (advance unallocation, payment-voucher reversal)
+                    // mirrors these rows back via
+                    // PartyLedger.MirrorForJournalReversal. DSC/FXR are
+                    // deliberately not payment kinds, so they are never
+                    // allocatable and never trigger voucher unallocation.
+                    var mirrorDate = allocationDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    if (discountBase > 0)
+                    {
+                        var (dDebit, dCredit) = PartyLedger.SettlementSides(partyKind, discountAmount);
+                        var (dBaseDebit, dBaseCredit) = PartyLedger.SettlementSides(partyKind, discountBase);
+                        PartyLedger.WriteEntry(connection, transaction, _provider,
+                            companyId.Trim(), partyKind, paymentParty,
+                            "DSC", docId, docNo, mirrorDate,
+                            dDebit, dCredit, documentCurrency.Trim(),
+                            $"Settlement discount on allocation {allocationIdForJournal:D} for {docNo}",
+                            allocationJournalId,
+                            exchangeRate: docFx.Rate,
+                            baseDebit: dBaseDebit, baseCredit: dBaseCredit);
+                    }
+                    if (Math.Abs(fxBase) > Tolerance)
+                    {
+                        // Mirror the FX control leg exactly: credit on a
+                        // loss, debit on a gain (see the journal above).
+                        // Denominated in base currency — the nominal
+                        // document/payment amounts already net in their
+                        // own currency; only the base difference remains.
+                        var fxIsLoss = partyKind == "C" ? fxBase > 0 : fxBase < 0;
+                        var fxMagnitude = Math.Abs(fxBase);
+                        PartyLedger.WriteEntry(connection, transaction, _provider,
+                            companyId.Trim(), partyKind, paymentParty,
+                            "FXR", docId, docNo, mirrorDate,
+                            fxIsLoss ? 0m : fxMagnitude,
+                            fxIsLoss ? fxMagnitude : 0m,
+                            baseCurrency ?? documentCurrency.Trim(),
+                            $"Realized FX on allocation {allocationIdForJournal:D} for {docNo}",
+                            allocationJournalId,
+                            exchangeRate: 1m,
+                            baseDebit: fxIsLoss ? 0m : fxMagnitude,
+                            baseCredit: fxIsLoss ? fxMagnitude : 0m);
+                    }
                 }
             }
 
