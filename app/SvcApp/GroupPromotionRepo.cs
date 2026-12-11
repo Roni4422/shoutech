@@ -87,7 +87,7 @@ public static class GroupPromotionRepo
             using (var groupCheck = connection.CreateCommand())
             {
                 groupCheck.Transaction = transaction;
-                var groupNotDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
+                const string groupNotDeleted = "COALESCE(is_deleted, 0) = 0";
                 groupCheck.CommandText = $"""
                     SELECT status FROM material_groups
                     WHERE company_id = @company AND group_id = @group
