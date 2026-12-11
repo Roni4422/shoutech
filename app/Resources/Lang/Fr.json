@@ -3079,7 +3079,10 @@
     "GroupName": "Nom du groupe",
     "Materials": "Articles",
     "EnterName": "Saisissez d’abord le nom du groupe.",
-    "NewHint": "Saisissez le nom du groupe, sélectionnez ses articles, puis enregistrez."
+    "NewHint": "Saisissez le nom du groupe, sélectionnez ses articles, puis enregistrez.",
+    "Promotions": "Promotions et conditions",
+    "PromotionsHint": "Définissez les règles appliquées lorsque ce groupe est utilisé dans les factures de vente ou le point de vente.",
+    "PromotionPermission": "Vous n’avez pas l’autorisation de gérer les promotions commerciales."
   },
   "PaymentReconciliation": {
     "Currency": "Devise",
