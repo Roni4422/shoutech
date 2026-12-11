@@ -65,3 +65,13 @@ integration into `reduce latest`, then sync to `reduce` + CI. `v3` not merged;
 `reduce-v2` untouched.
 
 Merged into reduce-latest 2026-12-11: COA repair migration renumbered 175 -> 177 at merge (175 is audit hash chain, 176 unified approval); report company dual-key fix combined with catalog filter matrix.
+
+## P1 round merged 2026-12-11
+Bank/cheque (178), assets/backup/ZATCA (179, renumbered at merge),
+order/POS/commission (180), purchase/manufacturing/HR/warranty/legal
+hold (182). Combined build app + Kern.Tests 0/0; migcheck 347 OK.
+Remaining named gaps: other cheque transitions atomicity, ZATCA
+unknown-outcome operator UI, native invoice reversal commission
+clawback, drawer clearing reconciliation, warranty repair parts,
+GRNI header terms booking decision, legal-hold exhaustive surfaces.
+Windows/PostgreSQL live proof owed.

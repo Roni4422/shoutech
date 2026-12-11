@@ -118,7 +118,6 @@ public static class GlAccounts
     // account 1217 until the float source is reconciled. Seeded by
     // migration 180 into existing companies and carried by the COA
     // templates for new ones.
-    public const string MiscellaneousExpenses = "518";
     public const string PosDrawerClearing = "1217";
 }
 
