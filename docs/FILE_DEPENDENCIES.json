@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f79b38e989397e19d2dd6b0977078d8d91f21aee",
+  "generated_from_commit": "c71f95ed0ce51cd10c49a0d6b3f53956a0bf1cad",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -465,20 +465,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 83014,
-      "lines": 1597,
-      "sha256": "a07eb0178e132e7392a6e6f2cf5f617741c90ba85d9a34d3df675ba59ed4fedb",
-      "git_blob": "7586f5a46c7e0c75e9d85aebb9786400e565894d",
+      "bytes": 85237,
+      "lines": 1645,
+      "sha256": "263f97428c495fcfc7779ce908277bf4a5ce26a247ed44d388f0be0034873fc3",
+      "git_blob": "385999dfbbb9b42f1c3e675bc9f3693f3ee8b11f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 67317,
-      "lines": 1597,
-      "sha256": "a202daa76d33f9a53ecd7e4283be61a6d7c5b599061c7c45b10b2528d0b5df9e",
-      "git_blob": "a8b3749e5a21de6210e9f16b9a2873fee7af6b24",
+      "bytes": 69199,
+      "lines": 1645,
+      "sha256": "ea16390a204a5a890badedd480926e2cbb1fcf3f8d9173a1fcc812a6363512bd",
+      "git_blob": "f8c0dd4394b69898b8644f42881cc4dbdfa3748d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -495,20 +495,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 74813,
-      "lines": 1597,
-      "sha256": "3626413b56aafb87da651d07fdf1a441152f60315e384072701ecdfc361f43b2",
-      "git_blob": "7bcc9c735e7e37189b3412784dc81bafc3847adc",
+      "bytes": 76890,
+      "lines": 1645,
+      "sha256": "53089c9c8df1cf98ae8028a15e7c4b2f317757a4e5e0d3dd4ad987cdc5a0c3b7",
+      "git_blob": "b754bdb8b65f94e2ab8a89883ec2d2a9253b61a7",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 69242,
-      "lines": 1597,
-      "sha256": "dcf8f86811be0cac1e8919ed4a76e1b73a7f7d94bff2a22cb89cb40f06ea1833",
-      "git_blob": "72eb852de46a0703a5b27be52991f567bb7c593a",
+      "bytes": 71145,
+      "lines": 1645,
+      "sha256": "1003c18528b04381999ed204a3ca3abc7d1a2b38571ef08643de83ee9a3d8e18",
+      "git_blob": "663c4e0c6c237936412f85f823235c23576ce2ab",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 370551,
-      "lines": 6695,
-      "sha256": "0a1457fea6c18c4d7384567570adbf5f02a65cb6a83efada9bb022090d74dc22",
-      "git_blob": "a8b1b0bc37b8669587862c1be837588f621796d6",
+      "bytes": 375400,
+      "lines": 6794,
+      "sha256": "e8cfddecd2c4a871aaf791723657809e092bcf51a7d65e2272f38e3a7223c7df",
+      "git_blob": "2ba7c812f4782a7571cdd501fa644b5fb208ae62",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 277622,
-      "lines": 6553,
-      "sha256": "7442ec7239cc5c61383dde32db34174dee97b7bd020b8fd2bd606ac953291082",
-      "git_blob": "3fa3f1cea238d72212aa9dfe4890886cefd75da5",
+      "bytes": 281460,
+      "lines": 6652,
+      "sha256": "dc10a58e5563c13d8e30554c4945d1cb43bf42f2906b7ed5afc5db52c6f1b22e",
+      "git_blob": "1ddefce3acd6fdfcd55cbf56fc916f95a24fd30e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 308511,
-      "lines": 6565,
-      "sha256": "0fed2b6c60c7b7ed4550438a3699d3b2a10bd1b31332742bc1b0b31a3883c3ae",
-      "git_blob": "c39102f045376e38d519f3d5d38fcebaeedee19e",
+      "bytes": 312776,
+      "lines": 6664,
+      "sha256": "6bf5b7dee829606cdf98315b40734a2af4a0d5d88257302029701dad19b7133e",
+      "git_blob": "da8c9b864eb0ed80eefe7b9ee3a8e86bf32eb813",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 290787,
-      "lines": 6565,
-      "sha256": "16b83443a09bcae786a8d4fe187968a36d92a242f0ac6d5ec8af9e619a0dcae1",
-      "git_blob": "5b858b6b0c473c71afe1a2ce7634531d5c4fb052",
+      "bytes": 294749,
+      "lines": 6664,
+      "sha256": "8a2f0863aa9bd58566f5492a0e52b3d92655155410789e26f073a7475fd28ad7",
+      "git_blob": "d619de92d0533595e15991ff16e156130303fa3b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1085,10 +1085,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 444200,
-      "lines": 7671,
-      "sha256": "cba20a3814873a7162b8705433fa51b3556d3cc15bb5b33b83c373c758b8a439",
-      "git_blob": "2451aced71969ca8de57548d567a6adeaed91920",
+      "bytes": 445478,
+      "lines": 7693,
+      "sha256": "5c1faaa8ca50d434b916bea3398d987904b371fd84f1632adde198d295bd7d31",
+      "git_blob": "ad7079a5a55b8e2fc9976dc87e101d4438d0b336",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -1315,40 +1315,40 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 23770,
+      "bytes": 23762,
       "lines": 370,
-      "sha256": "ed47fae7bda69b3da398922ec4d5e54723ca3ef012353b9f0f61318c667ea122",
-      "git_blob": "36cf951c190a9c677d33a5511ce2f1f140bc6b78",
+      "sha256": "bb4222d9c87899f42f12b28e6b040be2a1a747de0d3d2388627b55bdef02b262",
+      "git_blob": "e232c49c6d6fa7867a61a76cd0610193001be1b8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 234265,
-      "lines": 4116,
-      "sha256": "51b8221476d036ea461cda8981a9e3ea110a797233752957909bc0f03aca9149",
-      "git_blob": "9cd56ea1fcbb883e845907294844c42c006b8d4e",
+      "bytes": 267131,
+      "lines": 4613,
+      "sha256": "f862778f017dbb9fe4ad8db21b0302ab8af0beb1034b7151082f80fe4097547a",
+      "git_blob": "cfee9765bea336d29b1a48009ef0fedeba26201d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
     },
     {
       "path": "app/SvcApp/RptNav.cs",
-      "bytes": 23490,
-      "lines": 419,
-      "sha256": "795b62e3df0a2f228bb8346852ee6a46915a5e71d0e475c5e664f83fc7fe47fe",
-      "git_blob": "f2f8259a2904750ca65ffd0d4abf9bf4dd081729",
+      "bytes": 24967,
+      "lines": 441,
+      "sha256": "c4b3e91adfc8881d3d5e568aa88ee76b6b4c68b43d0d9408df59d5d29f30dc0b",
+      "git_blob": "0a61d64885ac58a9140467c4ee7f6758f637a155",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central launcher for standard reports and commercial documents. Maps ribbon/menu localization keys to concrete windows."
     },
     {
       "path": "app/SvcApp/RptRun.cs",
-      "bytes": 6545,
-      "lines": 130,
-      "sha256": "82f816b98d13259509c02d11b6d72acdbf2602bf9220b71780f94a1c507e61bb",
-      "git_blob": "7df048743c1d180181e9cacc9310f7fe9278e8a3",
+      "bytes": 8058,
+      "lines": 148,
+      "sha256": "0c0d87d84205d3a081661863d47b81563f9e871a4129814e6b8ebe0010db7017",
+      "git_blob": "c194dfebfed56a375c140e666fe2fa176a613b6f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Headless report-source runner shared by the custom-report designer and scheduled reports. One registry, one execution path: a source that runs in the designer runs identically on a schedule."
@@ -1714,6 +1714,16 @@
       "description": "Free local AI assistant window: natural-language question, computed answer from current-company data, interactive bar dashboard with drill-down values, and Approve/Reject for proposals. Approval only stamps the audit trace; posting stays in"
     },
     {
+      "path": "app/Views/ApprWin.cs",
+      "bytes": 22585,
+      "lines": 466,
+      "sha256": "5a4ebc3957469dbfb1e8d3dcf6267f405496c594b1bbb2fad9b640accbb038b0",
+      "git_blob": "f0558edff173d3cba78306bb668f4e7dc937b4a4",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Unified approval window (migration 176): pending inbox with approve/reject, per-kind policy editor (amount tiers, sequential steps, escalation/expiry), time-boxed delegations, and a submit form for documents whose window has no submit butto"
+    },
+    {
       "path": "app/Views/AppState.cs",
       "bytes": 2735,
       "lines": 76,
@@ -1755,10 +1765,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 90599,
-      "lines": 2156,
-      "sha256": "b0fc033f9cb5c3a2b9d785fce7b99173154077e18f5c5f77e1a232f08d654329",
-      "git_blob": "1ea12be3a326965586a21eb3ca102a54a89343b8",
+      "bytes": 98921,
+      "lines": 2344,
+      "sha256": "87191425b090d869827b7b10d4814d24b07c9e8a51e2a1d9a3543ab6a1e1cbc1",
+      "git_blob": "b08ee19d5ca7fe6a18ec8f5c9816f4edefa2716e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1835,10 +1845,10 @@
     },
     {
       "path": "app/Views/BnkCard.cs",
-      "bytes": 11603,
-      "lines": 284,
-      "sha256": "a31b7b2748368dfddd449885f6ed982669f3a67d884654a5956378b43847b656",
-      "git_blob": "0f82ec5d33cb1fe824e8343468cbf7c3961ea0ef",
+      "bytes": 12472,
+      "lines": 300,
+      "sha256": "10a51e4ab695b61ebaf842fbd4e4b23955f2640ed6e216db4755c1c091b1078b",
+      "git_blob": "5151c48061191ed2561ab40f7125d3c690a5a5d8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Bank account card (ribbon chunk B): fully persisted through . Load by code, save (insert/update), delete, and a live balance computed from the linked GL account's posted journal lines. Actions live in the bottom command bar."
@@ -1905,10 +1915,10 @@
     },
     {
       "path": "app/Views/CcCard.cs",
-      "bytes": 13270,
-      "lines": 342,
-      "sha256": "7fcb99a6e1bae9aa3f2a197ca3b00690a1dc7a68ebf14dca96c1709c3182a862",
-      "git_blob": "d882c102fe855a5bbca9d3a1894a20b6f37eb395",
+      "bytes": 14256,
+      "lines": 362,
+      "sha256": "1912f4305d5b7981e57e22ed250422af5280ff33323c269eceadfd1c9a5f4ce8",
+      "git_blob": "e6e11470700d0330eb011dec4ec083578f104727",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cost center card (ribbon chunk B): fully persisted through . Load by code, save (insert/update), guarded delete, parent lookup from the company's cost centers, and live debit/credit/balance from posted journal lines. Actions live in the Exp"
@@ -1955,10 +1965,10 @@
     },
     {
       "path": "app/Views/ChqWin.cs",
-      "bytes": 43430,
-      "lines": 921,
-      "sha256": "667e6226169eda111e68a72f4ae09901ea4afa6ec9e45faa56f3afcb0c680602",
-      "git_blob": "0d5d1e385abfc311edd1b9142ae04f56d6d19d85",
+      "bytes": 43701,
+      "lines": 926,
+      "sha256": "612667729b6f638497d5e2b0323db5ebb90a53dccef775cc367e8efd202c1cd4",
+      "git_blob": "9226e4df017495fba1fd6990e7e4622b2656d14e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque batch window (RS-4): each grid row is an individual cheque sharing the header context (date, portfolio/box account, currency). Save inserts the batch and posts ONE receipt/payment journal entry PER CHEQUE through ChequeService (Step "
@@ -2135,30 +2145,30 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 65001,
-      "lines": 1344,
-      "sha256": "472192882fdde68303c73c2d51f8aed1eb25c07ea51c63cf77faef81cd452b49",
-      "git_blob": "5b185c6da8d3770646ea927f2206e07c97a6e2ae",
+      "bytes": 65303,
+      "lines": 1349,
+      "sha256": "b45d112bafb00da8545251ae558b0c2836b852ac4be964e25a6d8ef81ee5891a",
+      "git_blob": "34ffd0e7b8b70942abbf27974bd9f2cefd165905",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
     },
     {
       "path": "app/Views/CstCard.cs",
-      "bytes": 42917,
-      "lines": 857,
-      "sha256": "b049a0273f198706024f9489b31c31ae2a495d92f2ca437263622b868267bf88",
-      "git_blob": "2cc0bf3534b39a7f795627efb4021adae67b0866",
+      "bytes": 44026,
+      "lines": 879,
+      "sha256": "8284dcc6ca832415697d9e55bba81b6de0adf569f683bef86a57712fe1bc271c",
+      "git_blob": "cd4b91c7a8d9045ed91d652f06227ccba2dd2b31",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer/supplier card (ribbon chunk B): fully persisted to the parties table through . The parameterless constructor defaults to Customer (the existing RptNav routing for both cards); or selects Supplier. Group lookup comes from party_grou"
     },
     {
       "path": "app/Views/CurCard.cs",
-      "bytes": 19161,
-      "lines": 428,
-      "sha256": "2d6a407342bc066e1dd232769985430681574eb75b40aec33436cdce76a7001e",
-      "git_blob": "d80f710164cd39a443dfa00f5346dec80bf450a6",
+      "bytes": 20069,
+      "lines": 444,
+      "sha256": "3e03231094f3f6a2144432cd76a19b8412c540dd867aba33fe41a3a4112dc9b7",
+      "git_blob": "ddd5f1b88a04169c3a434e671ca39e5fbbae020f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Currency card (ribbon chunk B): the currency master is persisted through , and the rate grid is the real dated history from currency_rates (newest first). Add Rate saves a dated rate row; the company base currency rate is enforced as 1."
@@ -2235,13 +2245,13 @@
     },
     {
       "path": "app/Views/DocSearchWin.cs",
-      "bytes": 32059,
-      "lines": 685,
-      "sha256": "70830a81d175ad4aefc94a77c5e614edd2cd01823be894814692c78eb8eb4934",
-      "git_blob": "a89cacb82383d07a15e49d4c6d04a0487cd3dab8",
+      "bytes": 40324,
+      "lines": 861,
+      "sha256": "2ec8176499e0d44726d77a7ca35a57745165cc08850051d81871254d7ea40dca",
+      "git_blob": "cf08c87931e4f6395490169190fbafc4d9c34414",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Commercial document search (RS-5/RS-6): one window serves invoice, quotation and order searches from the ribbon. Filters by kind, status, free text and date range over sales_documents / purchase_documents; Open loads THE selected document i"
+      "description": "Document search (RS-5/RS-6, search-coverage phase): one window serves invoice, quotation and order searches from the ribbon, and the Scope filter widens any of them to every document family — delivery notes, purchase receipts, stock documen"
     },
     {
       "path": "app/Views/EulaWin.cs",
@@ -2445,10 +2455,10 @@
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 61223,
-      "lines": 1340,
-      "sha256": "5e64d88f9a7bfc6147a5513b7e25324e448f331835e25d33036baa51c0ac770b",
-      "git_blob": "3ebe10ecdd6039cb3d9d883f865e96a5ae44a995",
+      "bytes": 61500,
+      "lines": 1345,
+      "sha256": "e9b760d619fe64fb5e77f05ddb1056fd1b4bb061560a6f3374ec872d64cc02ad",
+      "git_blob": "9e2e1cd740e0965645c170392068017cb1fe87b5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -2675,10 +2685,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 82466,
-      "lines": 974,
-      "sha256": "48893b38c3311e421fb52ab4ec87582c2adecaf4e5d1cbf48d38a225c9de4714",
-      "git_blob": "c4b67ee429bbc89f8a1c4576778a3e8c8d0590c8",
+      "bytes": 83510,
+      "lines": 981,
+      "sha256": "aec4c7c0f464e7a5909032b222fdcfc680eea9ac9713a8b96a75dd3f499d9016",
+      "git_blob": "3e4586387d16a852cd6c41944574178bc12ff5e1",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -2695,10 +2705,10 @@
     },
     {
       "path": "app/Views/OptWin.cs",
-      "bytes": 100615,
-      "lines": 2008,
-      "sha256": "f160bd1ef7e3cceebd5cff6586ac94c31d3275104abced96c0cf801405a3890e",
-      "git_blob": "a46281afc1851ebd0922842dca6ba80eb04befa0",
+      "bytes": 101138,
+      "lines": 2018,
+      "sha256": "1e8f7b57177a3fa07b68175ee9906a779e340175c42460bb45bdf00547a01371",
+      "git_blob": "8f562ad8a458d855da80e1059e794e8f91e2d652",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Options window (services phase B1): the Al-Ameen-style single options surface over the per-user preferences (UsrPref) that were previously scattered across the shell menus and startup dialogs. Every field edits the stored preference and per"
@@ -2715,10 +2725,10 @@
     },
     {
       "path": "app/Views/OrdWin.cs",
-      "bytes": 105533,
-      "lines": 2256,
-      "sha256": "67b0c009c6005ff1d9da68501ddd7cba5140183a99a506ab98a7b2cce9679c5e",
-      "git_blob": "203151dfbc74d1b50267a1c8a66a6d124a80f1a1",
+      "bytes": 105991,
+      "lines": 2264,
+      "sha256": "a1d56f230b60a28b0ea0488067e6fd63a0e4c7d57ee655bba40d3ab55fcdf7a0",
+      "git_blob": "e069aba11c1e2694b330b4dd8188a909ce06ff6f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Sales / purchase order window (RS-5). Orders are commitment documents on the commercial-document engine (sales_documents / purchase_documents): they post no GL and no stock. Save/Post/Close/Cancel persist through OrderService; Convert creat"
@@ -2785,10 +2795,10 @@
     },
     {
       "path": "app/Views/PosSalesWin.cs",
-      "bytes": 15068,
-      "lines": 331,
-      "sha256": "6e7d05d1f81dcc27b6d384ff3ae1f15f8f76ac9570522ba1eb8b35c926c97e4b",
-      "git_blob": "e3e639ef6e0e5a935487b5430dfdadde1d56a596",
+      "bytes": 16818,
+      "lines": 373,
+      "sha256": "184ed6f747227f8ac03e270b5498fc69597bd16282aaf208e05c0a5d1395a2d6",
+      "git_blob": "a7ec28068a19d166e71bb776c72c66aff0b67605",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The session's sales (POS family P3, owner workstream 2026-11-24): every document a POS session sold or returned — sales_documents linked by pos_session_id (migration 066) — with the tender split per bill, session totals, receipt REPRINT thr"
@@ -2945,10 +2955,10 @@
     },
     {
       "path": "app/Views/PurRpt.cs",
-      "bytes": 15192,
-      "lines": 261,
-      "sha256": "5620bd24ddd5daf3dcf82d370ce58323107378291abb37e8eab6e0364ce5b17e",
-      "git_blob": "3646a5078499486c09aef29a0886ed40501f849c",
+      "bytes": 23294,
+      "lines": 377,
+      "sha256": "0f229a4820303cfcff26d6f40702924b93d252b418ac143ef874eea51b0760ac",
+      "git_blob": "5d01299b0f0d38aa78e3e6e99a03abe060c2211f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Drill: open the row supplier's statement pre-filtered to that supplier (SupStatementWin.InitialSearch)."
@@ -3015,10 +3025,10 @@
     },
     {
       "path": "app/Views/RepCard.cs",
-      "bytes": 12675,
-      "lines": 318,
-      "sha256": "ec2168513a031b23961282ef3df01159b0d8c334b44ae3d69a9a0eb660955e7a",
-      "git_blob": "98d48f84c207596ca4070251d995dd94ca0a85a1",
+      "bytes": 13527,
+      "lines": 333,
+      "sha256": "a4d5870c2ccba7fefb7e3f5dddb8dabcef053de5409bfb27fd2baa775851160c",
+      "git_blob": "fc58c08ed20143ca4df509900ea5e78ae0a732f0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Sales representative card (ribbon chunk B): fully persisted through — code, names, phone, commission %, target amount and group (from sales_rep_groups). Load by code, save (insert/update), delete. Bottom command bar."
@@ -3075,10 +3085,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 38242,
+      "bytes": 38214,
       "lines": 907,
-      "sha256": "d0b782b72688c638719365639c6d01fd43ac4190cbf654b067e021d951f36e38",
-      "git_blob": "133f54b3d1267e5b0d4eb61cdfaae7004200e299",
+      "sha256": "0c4f915f249b7d007e89196067fcc6a568ee8c65f926525af0780a0b1b79db4b",
+      "git_blob": "9ae58d24c6189b7702158eacf6cd41c8e0d6c760",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3165,10 +3175,10 @@
     },
     {
       "path": "app/Views/SalRpt.cs",
-      "bytes": 18031,
-      "lines": 314,
-      "sha256": "c44be805c81ab54ffc13410c618b9ed95bbc31ed865f2c11fb69fc9f61cb5583",
-      "git_blob": "09f7eb3b81ce9bab728320f76c552ae7082ca1d3",
+      "bytes": 29637,
+      "lines": 488,
+      "sha256": "3cdcce82e9f01894b74a2c9b3e0d19f42a76f03904a24210af75a702245f42a2",
+      "git_blob": "b229be18e8364f086ee2d750c60db344e61ce3b9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Contract rows carry no rep/cost-center columns, so that window offers only the two filters it can honour."
@@ -3245,10 +3255,10 @@
     },
     {
       "path": "app/Views/SupAgingWin.cs",
-      "bytes": 56739,
-      "lines": 1019,
-      "sha256": "ee70fac3d6f64398742240522362feda5e348265f1dfdbc15a233fd5d8e67ed5",
-      "git_blob": "524287dd5086bdd43f13f73fd52e4d228b618e89",
+      "bytes": 57294,
+      "lines": 1027,
+      "sha256": "9c77ff04b066631fb85ce07a7e8a15c3c14431e52599e0ebf35f465675969637",
+      "git_blob": "b99aa510073d0bea6d311c9583e6ea4941ff9626",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per customer: invoiced vs collected from the party ledger, with collection percentage."
@@ -3505,10 +3515,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 126610,
-      "lines": 2770,
-      "sha256": "0dbbda95d3768d70dd9344b19146a4555b48c04c785655ba95c4c804be9a14fe",
-      "git_blob": "57e4f45fb5ec55d1b4b09ea878f1fe205c6b6491",
+      "bytes": 127316,
+      "lines": 2786,
+      "sha256": "5e6e33b3249a201b32538fdf8ff1cc3e3684689f7f1e40cf5877e0f7ef5eacbf",
+      "git_blob": "98c58e49075f2abf404897ef2bcf9a8b67134733",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3595,10 +3605,10 @@
     },
     {
       "path": "dba/mig/postgresql/sys.sql",
-      "bytes": 362125,
-      "lines": 2353,
-      "sha256": "26a39099154ce2307c4d503598ee43036934fa97f0f10709bd219632079c651a",
-      "git_blob": "950520559496025fee19d1605a26b5289c9ac1ab",
+      "bytes": 369970,
+      "lines": 2472,
+      "sha256": "bbf29ddfaf9d678a42ebdab708b956ac7af50c487365fcc66208728b3f3153a9",
+      "git_blob": "feac9f63beae1df6a62d41d76e0091fe1b259645",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3794,6 +3804,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/176_unified_approval.postgresql.sql",
+      "bytes": 7537,
+      "lines": 118,
+      "sha256": "a65aa8043802403af0cef28a9805cde267547b8f43cf281bb8fae247afd92877",
+      "git_blob": "89597aa790c69a658619c73f3fde698682cd5276",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/176_unified_approval.sqlite.sql",
+      "bytes": 7413,
+      "lines": 121,
+      "sha256": "350167b8100bec0351f25c25193c1bba2b06f4916fbfff3cca45abe28999e6ad",
+      "git_blob": "6de4189a2206d14275d28c162eeadfff8a1f80b2",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 111023,
       "lines": 1500,
@@ -3875,10 +3905,10 @@
     },
     {
       "path": "dba/mig/sqlite/sys.sql",
-      "bytes": 334611,
-      "lines": 2635,
-      "sha256": "fdf1a4b013ad9c9fc9378bf8b004b590acd9ffea99d115c21232354657dca522",
-      "git_blob": "55991a50ca58755a9d85b93b157c3a22c943c5e2",
+      "bytes": 342332,
+      "lines": 2757,
+      "sha256": "05b8a260c8cb9c22425ebf5d1d4a420550dc76ab975c3e8670c4bbc9632bd739",
+      "git_blob": "7a3eb102bd8bef861e188225ddd6edc07b1ffe9c",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4092,6 +4122,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Report Analysis (pivot + charts) — 2026-12-09"
+    },
+    {
+      "path": "docs/APPROVAL_ENGINE.md",
+      "bytes": 4311,
+      "lines": 82,
+      "sha256": "286a14662d2314fac0f2c4447c5cc71ecd2e0dc645e59cce7bb3f09020933024",
+      "git_blob": "3920e5079423b5f2b6af0017bb2401099b3232d1",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Unified Approval Engine (migration 176)"
     },
     {
       "path": "docs/ARCHITECTURE.md",
@@ -4365,10 +4405,10 @@
     },
     {
       "path": "docs/ERROR_CATALOG.md",
-      "bytes": 52552,
-      "lines": 399,
-      "sha256": "49f78590f8290aea1831f63abf609258e3b4e76ad7cf0fb1cc86747bba03b11c",
-      "git_blob": "a8d0f9373e8ca35b96c161de61c5a40051dbf73f",
+      "bytes": 53587,
+      "lines": 407,
+      "sha256": "b28649d0a867e41c508fc1b9e7ef51e24fad11be9c337fa762ffa332132f140d",
+      "git_blob": "7b09704a3b743320d6a579525c58c033ba621de8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Error Catalog (the index)"
@@ -4395,10 +4435,10 @@
     },
     {
       "path": "docs/FAMILY_CONSISTENCY.md",
-      "bytes": 3645,
-      "lines": 66,
-      "sha256": "9539dd84999c64cb27720b4eb92775c6801154efcb1b07c8babdf1b36be4ac0d",
-      "git_blob": "e2e58e73f7347882e08e7a677fd6bb27ec7f2258",
+      "bytes": 4787,
+      "lines": 85,
+      "sha256": "dc233e6f86632ed504df1518f316b96bee8fcdb82fc4b2704f946816236c512c",
+      "git_blob": "5eacc0103fff079947aa55f4ebaa0c8e32dd48d8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window family consistency"
@@ -4435,10 +4475,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 753787,
-      "lines": 17545,
-      "sha256": "b1e2a005f7fd3558749dd2b0940d8b877fcb2af15b698225a5ec065c56a8a5cb",
-      "git_blob": "3585498a64ca9a2f40e1c017b8ff28db4cceaef2",
+      "bytes": 756375,
+      "lines": 17619,
+      "sha256": "9e9e20a4bd5d63d7d52035c0f0242f5970f221ec759881a92e113c785f9b18fc",
+      "git_blob": "8c09f9c4437e0842ecc8d6cef3669963e14ed138",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4447,28 +4487,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "6aac969cf1c22fa3f36438f2a0e0ca0c066b776d92d0889277e42b89d0ab3307",
-      "git_blob": "31d65c1b7de687a2575c2930c8118208dd95371b",
+      "sha256": "4b0a4d95879205845dc94a1fad496dd415e8b9e95d056b82c9b9cdf6bf9231cd",
+      "git_blob": "bc5a217b414d1346f216818b04f63e9993613e23",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 260564,
+      "bytes": 260539,
       "lines": 1011,
-      "sha256": "2914d3036a844ff7b91711578fcf7ac347cd566ade38c8ca8b510a43ef82e2ef",
-      "git_blob": "997f4fbe14f2226b547a10197e11bdaefe406854",
+      "sha256": "073d00cfc8040677091dce19beebd3b1bdc0746b80052109160b4489e78df0f0",
+      "git_blob": "da3140baee0545d8e12f22cac6b49d3ed81cd1fa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 408752,
-      "lines": 13301,
-      "sha256": "b0d9b79987ddcdf4dbbc0be49d4b29a03e30d502eaf5febff90917fe42d54f29",
-      "git_blob": "477f820c646f5ab0895336c1cd0c18dd5cd0d4d3",
+      "bytes": 408820,
+      "lines": 13303,
+      "sha256": "d1d09639d0944632ea27192ffa16129f0ddd08c58c93644c080f9b12e2f06083",
+      "git_blob": "f48d252004b1b56ae0892b099990af27e9cfa36c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4725,10 +4765,10 @@
     },
     {
       "path": "docs/MS_REVIEW_2026-12-10.md",
-      "bytes": 23059,
-      "lines": 385,
-      "sha256": "ccc8a9bffc6cb065472bfeeefb80c6802e2e8184bb9f8493ed64e5881e3492a7",
-      "git_blob": "fec856736cb5d1d4181c5fa2eabd96d9838863e2",
+      "bytes": 25082,
+      "lines": 418,
+      "sha256": "9c3abadcd04b82baed9af8543207e49ac714dbede50393c742d3b1ae32423814",
+      "git_blob": "881f2c07a933e2928df4eadddf795f0e73825068",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft friend review checklist — 2026-12-10"
@@ -5042,6 +5082,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Stage 12 — Database, backup, performance, release readiness (2026-12-08)"
+    },
+    {
+      "path": "docs/REPORTS_CATALOG_2026-12-11.md",
+      "bytes": 6591,
+      "lines": 106,
+      "sha256": "8a6695c1e738b48187460029c6371381c96396131befa67e42724cea91eaff0a",
+      "git_blob": "e299f74daf67d3b771037d8f5c4e39cda3d86de8",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Reports catalog completion (2026-12-11)"
     },
     {
       "path": "docs/REPORTS_STAGE9_2026-12-08.md",
@@ -6184,6 +6234,16 @@
       "description": ".NET build configuration for assembly Domain, target net10.0"
     },
     {
+      "path": "src/Dom/Entty/Appr.cs",
+      "bytes": 4807,
+      "lines": 132,
+      "sha256": "e92f8e0a99d0a6903f83efba844e22e5902deb40112a845dbd5317856f6f4a52",
+      "git_blob": "3543b2d338570ddc2751fa9f7260bf89a2038640",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Business entities, value objects, enums and domain contracts",
+      "description": "Unified approval engine vocabulary (migration 176). One policy per (company, document kind) replaces the fragmented per-feature gates: purchase requisition chains and the optional sales approval keep their native workflows, while every othe"
+    },
+    {
       "path": "src/Dom/Entty/Bom.cs",
       "bytes": 5096,
       "lines": 107,
@@ -6555,10 +6615,10 @@
     },
     {
       "path": "src/Dom/ErrorCodes.cs",
-      "bytes": 28743,
-      "lines": 480,
-      "sha256": "a7fc418daca0d6cd9653534e44597c82c96608d591a2b7d7f95a65cf882dfd37",
-      "git_blob": "41de5b27b618a2b6342ed84afd5e516d7d167498",
+      "bytes": 29931,
+      "lines": 500,
+      "sha256": "5101212bfcb3b892b0e856dfa2a808190a3339bd081f9a74f2d6de03cbd16597",
+      "git_blob": "4f54a4e641cee9b8ed754597dd97e7551b9efcad",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
@@ -6682,6 +6742,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Creates and closes accounting structures with checks shared by SQLite and PostgreSQL."
+    },
+    {
+      "path": "src/Infra/ApprSvc.cs",
+      "bytes": 52353,
+      "lines": 948,
+      "sha256": "4ecbad9eb691ee64176b182e7a90cef7992eaca35b5a5bcf1f9489ceedb1ccd2",
+      "git_blob": "588b2356406846cda9656e10a44cf86a60662a67",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Database providers and infrastructure adapters",
+      "description": "Unified approval engine (migration 176): one policy service for every document kind, modelled on Dynamics 365 Business Central approval workflows (amount limits, sequential approver chains, delegation) and ERPNext workflows, adapted as Shou"
     },
     {
       "path": "src/Infra/AstRp.cs",
@@ -6874,6 +6944,16 @@
       "description": "Event types recorded in sau_document_events (migration 103). The set mirrors the table's CHECK constraint exactly."
     },
     {
+      "path": "src/Infra/DocSrch.cs",
+      "bytes": 40786,
+      "lines": 775,
+      "sha256": "74c10e2d12bd760bf64a00c76d8daf3d1e849e446ef326312446969e6b10b92c",
+      "git_blob": "4ed12637ee67c403008b050a669c10749b07e83d",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Database providers and infrastructure adapters",
+      "description": "Unified document search behind DocSearchWin (search-coverage phase). Extends the original commercial-document-only search (invoices, returns, quotations, orders through OrderDocumentRepository.ListAsync) to every document family the program"
+    },
+    {
       "path": "src/Infra/FxRates.cs",
       "bytes": 12974,
       "lines": 239,
@@ -6925,10 +7005,10 @@
     },
     {
       "path": "src/Infra/JrnRp.cs",
-      "bytes": 86955,
-      "lines": 1324,
-      "sha256": "508c6ba988f64b6f64588091f711fa1f6c4851a7d972f373a340ac3dfefa329e",
-      "git_blob": "a09d507741cdc93f9c25b37fe246e18a3e4bfdd3",
+      "bytes": 89382,
+      "lines": 1362,
+      "sha256": "fd84657e91d76612079f1c8680a68014406dec926abd867f7852dc1e97e61d21",
+      "git_blob": "1a5c83693503f57a1f98e618e68935c532f6d2f7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral journal persistence for the supported SQLite and PostgreSQL engines."
@@ -6995,10 +7075,10 @@
     },
     {
       "path": "src/Infra/OrdDcR.cs",
-      "bytes": 304403,
-      "lines": 4751,
-      "sha256": "7adae1b655cdee009291519654ded4ab45aa341757db5c3f74b38fba7db89c05",
-      "git_blob": "de3ae0a19804a505aaa69c766eb432336465e8e8",
+      "bytes": 306931,
+      "lines": 4792,
+      "sha256": "d1ba3bbf94d80450dda60aea2ad307797ea9f4467d6f85ea6b95eb049c055d0b",
+      "git_blob": "47c7b61a47724a639e4dd1913b4b743290945d31",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral order persistence over the commercial document engine (SQLite + PostgreSQL). Mirrors CommercialDocumentRepository conventions: parameterized SQL only, company scoping, computed totals, and single-transaction writes. Table n"
@@ -7274,6 +7354,16 @@
       "description": "Declares AiSvcTests"
     },
     {
+      "path": "tests/Kern.Tests/ApprT.cs",
+      "bytes": 11293,
+      "lines": 223,
+      "sha256": "4b4036d3d892a69cde8d9482b85a038bebc791ea210a9d9c97675ee85bf37d44",
+      "git_blob": "c3b02438b9f0d19ccda05f5fb13e89bf3e3074d1",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Unified approval engine (migration 176): default-off gate, amount tiers with sequential steps, segregation of duties, permission/role/delegation checks, edit invalidation, expiry and escalation, against a fully migrated SQLite database."
+    },
+    {
       "path": "tests/Kern.Tests/AudChainT.cs",
       "bytes": 4453,
       "lines": 111,
@@ -7394,6 +7484,16 @@
       "description": "Document archiving, retention policy and legal hold (migration 170): archive state for invoices/vouchers/journals, hold blocks purge and binning, retention floor blocks purge until reached, eligibility lists and the archive sweep consume th"
     },
     {
+      "path": "tests/Kern.Tests/DocSrchT.cs",
+      "bytes": 18312,
+      "lines": 340,
+      "sha256": "bc69ca09ee87cd3afffb56e5274c245427e6e695970dd7988261615e7756b851",
+      "git_blob": "023533baff675bb810a53dfe073544a4cac356d8",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Document search coverage: the unified DocSearchService behind DocSearchWin must find every document family (commercial invoices/returns/quotations/orders, delivery notes, purchase receipts, stock documents, POS sales, journals, receipt/paym"
+    },
+    {
       "path": "tests/Kern.Tests/DtExT.cs",
       "bytes": 26893,
       "lines": 544,
@@ -7455,10 +7555,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 2664,
-      "lines": 64,
-      "sha256": "6b4f8e2edad31def1fa966a39b77b6df9b12cf5b3b25eac8846039507a83c690",
-      "git_blob": "3287aabbade0db6d52882f61da74df0440c53196",
+      "bytes": 6916,
+      "lines": 145,
+      "sha256": "504a8a96b9d766f3363308d7e09fdfca8c067b6e4464bd802e1b0a80acb80ffa",
+      "git_blob": "512f8dfbdabb803f000e480e605a9de6d85c6e8b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
@@ -7565,10 +7665,10 @@
     },
     {
       "path": "tests/Kern.Tests/Kern.Tests.csproj",
-      "bytes": 2623,
-      "lines": 44,
-      "sha256": "e8e3e7694857077186ba78b50a40ff2b0f4b6f4b5359fa4621046d0f6f53ac64",
-      "git_blob": "a8062483764c2ac1571820c7c081016c4cef5d93",
+      "bytes": 2702,
+      "lines": 45,
+      "sha256": "254608c12880f5310ff1da0741a0df60ed51a24463bd0e33fababb2d7e8b880b",
+      "git_blob": "7caf5dfef584c37d904585f79af55ce481fc3b4b",
       "role": ".NET project/build configuration",
       "area": "Automated regression, contract and integration tests",
       "description": ".NET project/build configuration"
@@ -7904,6 +8004,16 @@
       "description": "Fix Phase Step 1 — RBAC regression coverage. Pins the three defects from the acceptance sweep (shell-admin-security.md P-1/P-4/P-5): * PermServ.LoadForUserAsync resolved permissions with a CROSS JOIN that ignored role_permissions — every us"
     },
     {
+      "path": "tests/Kern.Tests/RptCatT.cs",
+      "bytes": 19731,
+      "lines": 262,
+      "sha256": "a4a064ffe73d20aa7936c55f3f72dc9753e0f39c874b28740abd9dc64c64b05a",
+      "git_blob": "f2b57b29330a95e8bbfeff0a886e6bf969ce520b",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Reports catalog completion (17 sales categories + purchase mirror) against a real migrated SQLite database: * by-rep total reconciles with the period net (posted SAL/POS minus SRT, base currency; orders/deliveries never double-count); * pri"
+    },
+    {
       "path": "tests/Kern.Tests/RptFrmT.cs",
       "bytes": 3350,
       "lines": 93,
@@ -8099,6 +8209,26 @@
       "lines": 172,
       "sha256": "f5e3c8d3c15a473326c1dd2bf7d055a160388e65c4e17be5890361c602297087",
       "git_blob": "3853f7d6f6d0d7b6574e514f5698855228527946",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "C# implementation; no XML summary or top-level type declaration detected"
+    },
+    {
+      "path": "tools/ApprT/ApprHarness.csproj",
+      "bytes": 845,
+      "lines": 22,
+      "sha256": "682400f2997f003fdf49b6a71d740b9b7d2d554666c9ba8956c18eddeecfbaa5",
+      "git_blob": "1d195d0ab0b534eb67eef7ef5411be2e960c62ec",
+      "role": ".NET project/build configuration",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": ".NET build configuration for assembly ApprHarness, target net10.0-windows"
+    },
+    {
+      "path": "tools/ApprT/Program.cs",
+      "bytes": 12215,
+      "lines": 236,
+      "sha256": "97af6594971ca03dc54cee2c8b3f2d7ca790137b348b86f3c3381fa3d11dadba",
+      "git_blob": "f62ac0cea6189bcf6a6bffca888c9730f4bfb5d6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -9282,6 +9412,9 @@
       "dba/mig/checksums.json",
       "docs/SALE_READINESS.md",
       "tools/migcheck.py"
+    ],
+    "docs/APPROVAL_ENGINE.md": [
+      "src/Dom/Entty/Appr.cs"
     ],
     "docs/ARCHITECTURE.md": [
       "cfg/appset.json",
@@ -12123,6 +12256,10 @@
       "tools/devfence.py",
       "tools/engcheck.py"
     ],
+    "docs/REPORTS_CATALOG_2026-12-11.md": [
+      "tests/Kern.Tests/RptCatT.cs",
+      "tools/errcheck.py"
+    ],
     "docs/REPORTS_STAGE9_2026-12-08.md": [
       "app/Views/HelpWin.cs",
       "docs/REDUCE_PLAN.md",
@@ -12565,6 +12702,9 @@
     ],
     "tests/Kern.Tests/WthTxT.cs": [
       "docs/PURCHASE_CYCLE_COMPLETION.md"
+    ],
+    "tools/ApprT/Program.cs": [
+      "tests/Kern.Tests/ApprT.cs"
     ],
     "tools/LicT/LicHarness.csproj": [
       "docs/DEMO_TRIAL_STUDY.md",
@@ -16034,6 +16174,9 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "src/Dom/Entty/Appr.cs": [
+      "docs/APPROVAL_ENGINE.md"
+    ],
     "src/Dom/Entty/Bom.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -16646,6 +16789,9 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/ApprT.cs": [
+      "tools/ApprT/Program.cs"
+    ],
     "tests/Kern.Tests/AudChainT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -17014,6 +17160,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/RptCatT.cs": [
+      "docs/REPORTS_CATALOG_2026-12-11.md"
     ],
     "tests/Kern.Tests/RptFrmT.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17549,6 +17698,7 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/OPTIONS_STAGE10_2026-12-08.md",
+      "docs/REPORTS_CATALOG_2026-12-11.md",
       "docs/REPORTS_STAGE9_2026-12-08.md"
     ],
     "tools/fldcheck.py": [
