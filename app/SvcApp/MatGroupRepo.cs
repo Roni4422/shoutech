@@ -157,7 +157,7 @@ public static class MatGroupRepo
                 delete.Transaction = transaction;
                 // Preserve links to soft-deleted materials so restoring a
                 // material restores its group membership as well.
-                var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+                var deleteMaterialPredicate = DatabaseRuntime.IsPostgreSql()
                     ? "is_deleted = FALSE"
                     : "COALESCE(is_deleted, 0) = 0";
                 delete.CommandText = $"""
@@ -167,7 +167,7 @@ public static class MatGroupRepo
                       AND material_id IN (
                           SELECT material_id FROM materials
                           WHERE company_id = @company
-                            AND {activeMaterialPredicate}
+                            AND {deleteMaterialPredicate}
                       );
                     """;
                 Add(delete, "@company", company);
