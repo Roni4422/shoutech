@@ -946,3 +946,62 @@ ALTER TABLE pos_session_expenses
 ALTER TABLE pos_terminals ADD COLUMN entry_password_hash TEXT;
 -- @if-column-missing pos_terminals.entry_password_salt
 ALTER TABLE pos_terminals ADD COLUMN entry_password_salt TEXT;
+-- @shoutech-migration 159_pos_idempotency_cart_draft.sql 3480BC8A5F44EF5B4946EB60CE62F050ADD0E9CEA9794B258A61E954EE153F0E 35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678 35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678 35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678
+-- 159 - POS sale idempotency + cart draft recovery (SQLite).
+-- sales_documents.pos_idempotency_key: one checkout attempt carries
+-- one client-generated key for its whole life (cart draft -> draft
+-- document -> posted sale). The partial unique index makes a retry
+-- of the same attempt resolve to the SAME document instead of
+-- posting a second sale; NULL keys (every non-POS document and all
+-- pre-159 rows) never collide.
+-- pos_cart_drafts(+lines): the till's unfinished cart, persisted
+-- per company/terminal/cashier so a crash, power cut or window
+-- close restores the sale in progress on reopen. Distinct from
+-- pos_held_bills (a deliberate park): exactly one live draft per
+-- till+cashier, overwritten as the cart changes, deleted when the
+-- sale posts, is held, or is cleared.
+-- @if-column-missing sales_documents.pos_idempotency_key
+ALTER TABLE sales_documents ADD COLUMN pos_idempotency_key TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_sales_documents_pos_idempotency
+    ON sales_documents(company_id, pos_idempotency_key)
+    WHERE pos_idempotency_key IS NOT NULL AND is_deleted = 0;
+
+CREATE TABLE IF NOT EXISTS pos_cart_drafts (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    terminal_code TEXT NOT NULL,
+    cashier TEXT NOT NULL DEFAULT '',
+    idempotency_key TEXT NOT NULL,
+    party_id INTEGER,
+    party_code TEXT,
+    party_name TEXT,
+    currency_code TEXT NOT NULL DEFAULT 'SAR',
+    bill_discount REAL NOT NULL DEFAULT 0,
+    payment_method_code TEXT,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_by TEXT,
+    updated_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pos_cart_drafts_till
+    ON pos_cart_drafts(company_id, terminal_code, cashier) WHERE is_deleted = 0;
+
+CREATE TABLE IF NOT EXISTS pos_cart_draft_lines (
+    id TEXT PRIMARY KEY,
+    draft_id TEXT NOT NULL REFERENCES pos_cart_drafts(id),
+    line_no INTEGER NOT NULL,
+    material_id INTEGER,
+    material_code TEXT,
+    description TEXT NOT NULL DEFAULT '',
+    unit TEXT,
+    qty REAL NOT NULL DEFAULT 0,
+    unit_price REAL NOT NULL DEFAULT 0,
+    discount_pct REAL NOT NULL DEFAULT 0,
+    tax_rate REAL NOT NULL DEFAULT 0,
+    tax_code TEXT,
+    tax_calculation_mode TEXT NOT NULL DEFAULT 'Exclusive'
+);
+CREATE INDEX IF NOT EXISTS ix_pos_cart_draft_lines_draft
+    ON pos_cart_draft_lines(draft_id, line_no);
+
