@@ -2398,7 +2398,8 @@
     "EInvoiceRejected": "rejected",
     "EInvoiceFailed": "failed",
     "EInvoiceGenerated": "generated",
-    "CreditRequiresParty": "Select a customer before saving a credit sales invoice."
+    "CreditRequiresParty": "Select a customer before saving a credit sales invoice.",
+    "EInvoiceSubmitted": "submission in flight / outcome unknown"
   },
   "Vouchers": {
     "PermissionDenied": "You do not have permission for this action.",
@@ -3309,7 +3310,17 @@
     "DepreciationNone": "No new depreciation to post for this asset.",
     "ReverseDepreciation": "Reverse Depreciation",
     "ReverseDepreciationReason": "Reversal reason (required)",
-    "DepreciationReversed": "Depreciation reversed in the general ledger: {0}"
+    "DepreciationReversed": "Depreciation reversed in the general ledger: {0}",
+    "PostAcquisition": "Post Acquisition",
+    "AcquisitionPosted": "Acquisition posted to the general ledger: {0}",
+    "Dispose": "Dispose",
+    "DisposalPosted": "Disposal posted to the general ledger: {0}",
+    "ReversePosting": "Reverse Posting",
+    "PostingReversed": "Posting reversed in the general ledger: {0}",
+    "AcquisitionAccount": "Acquisition account",
+    "DisposalProceeds": "Disposal proceeds",
+    "DisposalAccount": "Proceeds account",
+    "DisposeConfirm": "Dispose this asset? Depreciation to today and the disposal journal will post."
   },
   "MasterCards": {
     "Active": "Active",

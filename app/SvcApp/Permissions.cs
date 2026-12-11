@@ -347,6 +347,9 @@ namespace ShouTech.App.Services
             public const string TaxView = "ACC.TAX.VIEW";
             public const string TaxManage = "ACC.TAX.MANAGE";
             public const string TaxReportView = "ACC.TAX.REPORT.VIEW";
+            // E-invoice generation/submission to the authority
+            // (migration 178, sensitive).
+            public const string EinvoiceSubmit = "ACC.EINVOICE.SUBMIT";
         }
 
         // =====================================================================
@@ -452,6 +455,9 @@ namespace ShouTech.App.Services
             public const string Create = "AST.ASSET.CREATE";
             public const string Update = "AST.ASSET.UPDATE";
             public const string Delete = "AST.ASSET.DELETE";
+            // Acquisition/disposal GL posting + reversals
+            // (migration 178, sensitive).
+            public const string Post = "AST.ASSET.POST";
         }
 
         // =====================================================================

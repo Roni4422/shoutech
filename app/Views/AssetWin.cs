@@ -55,6 +55,12 @@ public sealed class AssetWin : BaseWin
     private readonly Button _deleteButton = new();
     private readonly Button _postDepButton = new();
     private readonly Button _reverseDepButton = new();
+    private readonly Button _acquireButton = new();
+    private readonly Button _disposeButton = new();
+    private readonly Button _reversePostingButton = new();
+    private readonly TextBox _acquisitionAccount = new();
+    private readonly TextBox _disposalProceeds = new();
+    private readonly TextBox _disposalAccount = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -103,6 +109,9 @@ public sealed class AssetWin : BaseWin
         StyleButton(_deleteButton, "Common.Delete");
         StyleButton(_postDepButton, "Assets.PostDepreciation");
         StyleButton(_reverseDepButton, "Assets.ReverseDepreciation");
+        StyleButton(_acquireButton, "Assets.PostAcquisition");
+        StyleButton(_disposeButton, "Assets.Dispose");
+        StyleButton(_reversePostingButton, "Assets.ReversePosting");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
@@ -110,9 +119,12 @@ public sealed class AssetWin : BaseWin
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _postDepButton.Click += async (_, _) => await PostDepreciationAsync();
         _reverseDepButton.Click += async (_, _) => await ReverseDepreciationAsync();
+        _acquireButton.Click += async (_, _) => await PostAcquisitionAsync();
+        _disposeButton.Click += async (_, _) => await DisposeAsync();
+        _reversePostingButton.Click += async (_, _) => await ReversePostingAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _acquireButton, _disposeButton, _reversePostingButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -172,11 +184,14 @@ public sealed class AssetWin : BaseWin
         AddFormField(_labels, editor, 10, 0, "Assets.Accumulated", _accumulated);
         AddFormField(_labels, editor, 11, 0, "Assets.BookValue", _bookValue);
         AddFormField(_labels, editor, 12, 0, "Assets.Notes", _notes);
+        AddFormField(_labels, editor, 13, 0, "Assets.AcquisitionAccount", _acquisitionAccount);
+        AddFormField(_labels, editor, 14, 0, "Assets.DisposalProceeds", _disposalProceeds);
+        AddFormField(_labels, editor, 15, 0, "Assets.DisposalAccount", _disposalAccount);
         _accumulated.IsReadOnly = true;
         _bookValue.IsReadOnly = true;
         _method.ItemsSource = DepreciationMethods.All;
         _method.SelectedItem = DepreciationMethods.StraightLine;
-        _status.ItemsSource = AssetStatuses.All;
+        _status.ItemsSource = new[] { AssetStatuses.Active, AssetStatuses.FullyDepreciated };
         _status.SelectedItem = AssetStatuses.Active;
         _purchase.SelectedDate = DateTime.Today;
         var editorScroll = new ScrollViewer { Content = editor, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -213,7 +228,7 @@ public sealed class AssetWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _acquireButton, _disposeButton, _reversePostingButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -256,7 +271,15 @@ public sealed class AssetWin : BaseWin
         _life.Text = asset.UsefulLifeYears.ToString(CultureInfo.InvariantCulture);
         _method.SelectedItem = asset.DepreciationMethod;
         _location.Text = asset.Location ?? string.Empty;
+        // A disposed asset shows its status but Disposed is never a
+        // save-time choice: it is reached only via Dispose.
+        _status.ItemsSource = asset.Status == AssetStatuses.Disposed
+            ? AssetStatuses.All
+            : new[] { AssetStatuses.Active, AssetStatuses.FullyDepreciated };
         _status.SelectedItem = asset.Status;
+        _acquisitionAccount.Text = asset.AcquisitionAccountCode ?? string.Empty;
+        _disposalProceeds.Text = asset.DisposalProceeds?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        _disposalAccount.Text = asset.DisposalAccountCode ?? string.Empty;
         _notes.Text = asset.Notes ?? string.Empty;
         var today = DateOnly.FromDateTime(DateTime.Today);
         _accumulated.Text = AssetService.AccumulatedDepreciation(asset, today).ToString("N2", CultureInfo.CurrentCulture);
@@ -356,6 +379,90 @@ public sealed class AssetWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ReverseDepreciationAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Posts the selected asset's acquisition journal
+    /// (Dr fixed assets / Cr the acquisition-account field: payable,
+    /// cash, bank, or opening equity) through AssetService.</summary>
+    private async Task PostAcquisitionAsync()
+    {
+        try
+        {
+            if (_service is null || !_selectedId.HasValue)
+                return;
+            if (!AppHost.Permissions.Has(PermCat.Assets.Post))
+                throw new InvalidOperationException(T("Assets.PermissionDenied"));
+            var journalNo = await _service.PostAcquisitionAsync(
+                CurrentCompanyCode, _selectedId.Value, _acquisitionAccount.Text.Trim(), CurrentUserId);
+            MessageBox.Show(this,
+                T("Assets.AcquisitionPosted").Replace("{0}", journalNo, StringComparison.Ordinal),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.PostAcquisitionAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Disposes the selected asset today for the proceeds
+    /// in the editor fields; depreciation to today and the disposal
+    /// journal post in one transaction through AssetService.</summary>
+    private async Task DisposeAsync()
+    {
+        try
+        {
+            if (_service is null || !_selectedId.HasValue)
+                return;
+            if (!AppHost.Permissions.Has(PermCat.Assets.Post))
+                throw new InvalidOperationException(T("Assets.PermissionDenied"));
+            if (MessageBox.Show(this, T("Assets.DisposeConfirm"), Title,
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+            var journalNo = await _service.DisposeAsync(
+                CurrentCompanyCode, _selectedId.Value, DateOnly.FromDateTime(DateTime.Today),
+                ParseDecimal(_disposalProceeds.Text), _disposalAccount.Text.Trim(), CurrentUserId);
+            MessageBox.Show(this,
+                T("Assets.DisposalPosted").Replace("{0}", journalNo, StringComparison.Ordinal),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.DisposeAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Reverses the standing disposal (disposed asset) or
+    /// acquisition (active asset) journal, with the mandatory
+    /// reason recorded in the journal audit trail.</summary>
+    private async Task ReversePostingAsync()
+    {
+        try
+        {
+            if (_service is null || !_selectedId.HasValue)
+                return;
+            if (!AppHost.Permissions.Has(PermCat.Assets.Post))
+                throw new InvalidOperationException(T("Assets.PermissionDenied"));
+            var asset = _assets.FirstOrDefault(a => a.Id == _selectedId.Value);
+            var reason = PromptReason();
+            if (string.IsNullOrWhiteSpace(reason))
+                return;
+            var journalNo = asset?.DisposalJournalId is not null
+                ? await _service.ReverseDisposalAsync(CurrentCompanyCode, _selectedId.Value, reason, CurrentUserId)
+                : await _service.ReverseAcquisitionAsync(CurrentCompanyCode, _selectedId.Value, reason, CurrentUserId);
+            MessageBox.Show(this,
+                T("Assets.PostingReversed").Replace("{0}", journalNo, StringComparison.Ordinal),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ReversePostingAsync");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

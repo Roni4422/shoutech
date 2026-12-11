@@ -168,6 +168,37 @@ public interface IAssetRepository
     /// <paramref name="journalEntryId"/> null means that latest run.
     /// A mandatory reason is recorded in the journal audit trail.</summary>
     Task<string> ReverseDepreciationAsync(string companyId, Guid assetId, Guid? journalEntryId, string reason, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Posts the acquisition journal (Dr fixed assets /
+    /// Cr <paramref name="counterpartAccountCode"/>) at the asset's
+    /// cost and purchase date in one transaction with the register
+    /// update and audit row. Refused when an acquisition already
+    /// stands, the asset is disposed, or cost is not positive.
+    /// Returns the journal document number.</summary>
+    Task<string> PostAcquisitionAsync(string companyId, Guid assetId, string counterpartAccountCode, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reverses the standing acquisition journal as a linked
+    /// compensating entry and clears the acquisition state, in one
+    /// transaction. Refused while depreciation or a disposal stands
+    /// on the asset (reverse those first). Mandatory reason.</summary>
+    Task<string> ReverseAcquisitionAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Disposes the asset: first posts any unposted
+    /// depreciation increment to <paramref name="disposalDate"/>,
+    /// then the disposal journal (Dr accumulated depreciation,
+    /// Dr proceeds account, Dr loss / Cr fixed assets at cost,
+    /// Cr gain) and flips the register to Disposed — all in one
+    /// transaction. <paramref name="accumulatedDepreciation"/> is the
+    /// computed accumulated figure at the disposal date.
+    /// Returns the disposal journal document number.</summary>
+    Task<string> DisposeAsync(string companyId, Guid assetId, DateOnly disposalDate, decimal proceeds, string proceedsAccountCode, decimal accumulatedDepreciation, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reverses the standing disposal journal as a linked
+    /// compensating entry, restores the asset to Active and clears
+    /// the disposal state, in one transaction. The depreciation
+    /// posted up to the disposal date stays posted (it was real);
+    /// reverse it separately if needed. Mandatory reason.</summary>
+    Task<string> ReverseDisposalAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IProjectRepository.cs ----

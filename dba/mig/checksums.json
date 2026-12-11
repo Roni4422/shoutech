@@ -1415,6 +1415,14 @@
       ],
       "content": "2D683F6658523101F61B5A671804F79CF6EB98F91BE45CF43687D3F54D4F6605",
       "id": "177_coa_account_type_repair.sql"
+    },
+    "178_fixed_assets_gl_einvoice_guard.sql": {
+      "accepted": [
+        "D2F358E75246ACF89145FB3D8C901CDF6E86139B1C92EFD0CD1BDD10E5A686E5",
+        "DD413A2F47861F8F675677C4A39BBDA5E95BD4F21A4DB1494CA7FBA9E60F2029"
+      ],
+      "content": "DD413A2F47861F8F675677C4A39BBDA5E95BD4F21A4DB1494CA7FBA9E60F2029",
+      "id": "178_fixed_assets_gl_einvoice_guard.sql"
     }
   },
   "sqlite": {
@@ -2797,6 +2805,14 @@
       ],
       "content": "06697D22FF823579F735DB91049E2CC6676EDF6AFC907FDDCA4FCB9C97951FC5",
       "id": "177_coa_account_type_repair.sql"
+    },
+    "178_fixed_assets_gl_einvoice_guard.sql": {
+      "accepted": [
+        "D57B1B4CCF85FAC1866A1110F4AA8F6FAF2004F0905F07DA0883631F3F1A11A5",
+        "DB0994D4AF5782A4CEB4A576B6A0180B2B3DAE7227191B281EB8C50D28404092"
+      ],
+      "content": "D57B1B4CCF85FAC1866A1110F4AA8F6FAF2004F0905F07DA0883631F3F1A11A5",
+      "id": "178_fixed_assets_gl_einvoice_guard.sql"
     }
   }
 }

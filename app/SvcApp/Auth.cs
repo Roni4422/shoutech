@@ -619,6 +619,12 @@ public static class SecurityAuditLog
     public const string PosEntryPasswordCleared = "POS_ENTRY_PASSWORD_CLEARED";
     public const string PosDirectLogin = "POS_DIRECT_LOGIN";
     public const string EulaAccepted = "EULA_ACCEPTED";
+    public const string EinvoiceConfigSaved = "EINVOICE_CONFIG_SAVED";
+    public const string EinvoiceGenerated = "EINVOICE_GENERATED";
+    public const string EinvoiceSubmitClaimed = "EINVOICE_SUBMIT_CLAIMED";
+    public const string EinvoiceSubmitted = "EINVOICE_SUBMITTED";
+    public const string EinvoiceOutcomeUnknown = "EINVOICE_OUTCOME_UNKNOWN";
+    public const string EinvoiceOnboarding = "EINVOICE_ONBOARDING";
 
     /// <summary>
     /// Synchronous best-effort audit entry for synchronous business services.

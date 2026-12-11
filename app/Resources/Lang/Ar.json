@@ -2539,7 +2539,8 @@
     "EInvoiceRejected": "مرفوضة",
     "EInvoiceFailed": "فشلت",
     "EInvoiceGenerated": "تم إنشاؤها",
-    "CreditRequiresParty": "يجب تحديد عميل قبل حفظ فاتورة المبيعات الآجلة."
+    "CreditRequiresParty": "يجب تحديد عميل قبل حفظ فاتورة المبيعات الآجلة.",
+    "EInvoiceSubmitted": "الإرسال جارٍ / النتيجة غير معروفة"
   },
   "Vouchers": {
     "PermissionDenied": "ليس لديك صلاحية لهذا الإجراء.",
@@ -3450,7 +3451,17 @@
     "DepreciationNone": "لا يوجد إهلاك جديد لترحيله لهذا الأصل.",
     "ReverseDepreciation": "عكس الإهلاك",
     "ReverseDepreciationReason": "سبب العكس (إلزامي)",
-    "DepreciationReversed": "تم عكس الإهلاك في دفتر الأستاذ العام: {0}"
+    "DepreciationReversed": "تم عكس الإهلاك في دفتر الأستاذ العام: {0}",
+    "PostAcquisition": "ترحيل الاقتناء",
+    "AcquisitionPosted": "تم ترحيل الاقتناء إلى دفتر الأستاذ العام: {0}",
+    "Dispose": "استبعاد",
+    "DisposalPosted": "تم ترحيل الاستبعاد إلى دفتر الأستاذ العام: {0}",
+    "ReversePosting": "عكس الترحيل",
+    "PostingReversed": "تم عكس الترحيل في دفتر الأستاذ العام: {0}",
+    "AcquisitionAccount": "حساب الاقتناء",
+    "DisposalProceeds": "حصيلة الاستبعاد",
+    "DisposalAccount": "حساب الحصيلة",
+    "DisposeConfirm": "استبعاد هذا الأصل؟ سيتم ترحيل الإهلاك حتى اليوم وقيد الاستبعاد."
   },
   "MasterCards": {
     "Active": "نشط",

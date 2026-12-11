@@ -179,6 +179,35 @@ public static class EinvSvc
 
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
 
+    private static void RequireSubmitPermission()
+    {
+        if (!AppHost.Permissions.Has(PermCat.Accounting.EinvoiceSubmit))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{PermCat.Accounting.EinvoiceSubmit}' permission.",
+                PermCat.Accounting.EinvoiceSubmit);
+    }
+
+    private static void RequireConfigPermission()
+    {
+        if (!AppHost.Permissions.Has(PermCat.Accounting.TaxManage))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{PermCat.Accounting.TaxManage}' permission.",
+                PermCat.Accounting.TaxManage);
+    }
+
+    private static void Audit(string eventType, string details, string userId)
+        => SecurityAuditLog.Write(Company, userId, userId, eventType, details);
+
+    /// <summary>Write transaction that serializes chain/claim
+    /// updates: BEGIN IMMEDIATE on SQLite (the deferred default lets
+    /// two generators read the same ICV/PIH before either writes),
+    /// plain transaction on PostgreSQL where the chain row lock
+    /// (SELECT ... FOR UPDATE in ReadChain) does the serializing.</summary>
+    private static DbTransaction BeginWriteTransaction(DbConnection connection)
+        => connection is SqliteConnection sqlite
+            ? sqlite.BeginTransaction(deferred: false)
+            : connection.BeginTransaction();
+
     // ------------------------------------------------------------ config
 
     public static EinvConfig? LoadConfig()
@@ -204,6 +233,17 @@ public static class EinvSvc
     }
 
     public static void SaveConfig(EinvConfig config, string userId)
+    {
+        RequireConfigPermission();
+        SaveConfigCore(config, userId);
+        // Never audit the cert reference value beyond its presence:
+        // it names secret material in the secure store.
+        Audit(SecurityAuditLog.EinvoiceConfigSaved,
+            $"country={config.CountryCode} environment={config.Environment} enabled={config.Enabled} csidStatus={config.CsidStatus} certRefSet={!string.IsNullOrWhiteSpace(config.CertRef)}",
+            userId);
+    }
+
+    private static void SaveConfigCore(EinvConfig config, string userId)
     {
         using var connection = Open()
             ?? throw new AppError(ErrorCodes.DatabaseConnectionFailed, "Database connection failed.");
@@ -314,6 +354,7 @@ public static class EinvSvc
     /// </summary>
     public static EinvRecord Generate(long docId, InvDocKind kind, string userId)
     {
+        RequireSubmitPermission();
         var config = LoadConfig();
         if (config is null || !config.Enabled)
             throw new AppError(ErrorCodes.EinvoiceNotConfigured,
@@ -338,11 +379,6 @@ public static class EinvSvc
             throw new AppError(ErrorCodes.EinvoiceCurrencyUnsupported,
                 "E-invoicing requires invoices in {0}.", requiredCurrency);
 
-        var existing = LatestRecord(docId, kind);
-        if (existing is { Status: "cleared" or "reported" })
-            throw new AppError(ErrorCodes.EinvoiceAlreadySubmitted,
-                "This invoice already has a cleared or reported e-invoice.");
-
         var seller = SellerParty(config);
         var buyer = BuyerParty(doc, country);
         var uuid = Guid.NewGuid().ToString("D");
@@ -350,8 +386,39 @@ public static class EinvSvc
 
         using var connection = Open()
             ?? throw new AppError(ErrorCodes.DatabaseConnectionFailed, "Database connection failed.");
-        using var tx = connection.BeginTransaction();
+        using var tx = BeginWriteTransaction(connection);
         var key = CompanyKey(connection, tx);
+        if (DatabaseRuntime.IsPostgreSql())
+        {
+            // Serialize generation per company even before the chain
+            // row exists for ReadChain to lock.
+            using var lockCmd = connection.CreateCommand();
+            lockCmd.Transaction = tx;
+            lockCmd.CommandText = "SELECT pg_advisory_xact_lock(hashtext($company));";
+            Add(lockCmd, "$company", "einvoice:" + key);
+            lockCmd.ExecuteScalar();
+        }
+
+        // Duplicate guard INSIDE the write transaction (it was a
+        // pre-transaction read, so two concurrent generations could
+        // both pass and fork the ICV/PIH chain): a cleared, reported
+        // or in-flight (submitted) e-invoice for this document
+        // blocks generating another.
+        using (var dup = connection.CreateCommand())
+        {
+            dup.Transaction = tx;
+            dup.CommandText = """
+                SELECT COUNT(*) FROM einvoice_submissions
+                WHERE company_id = $company AND doc_kind = $kind AND doc_id = $doc
+                  AND status IN ('submitted', 'cleared', 'reported');
+                """;
+            Add(dup, "$company", key);
+            Add(dup, "$kind", KindCode(kind));
+            Add(dup, "$doc", docId);
+            if (Convert.ToInt64(dup.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+                throw new AppError(ErrorCodes.EinvoiceAlreadySubmitted,
+                    "This invoice already has a cleared or reported e-invoice.");
+        }
 
         EinvDocument generated;
         long icv = 0;
@@ -373,6 +440,9 @@ public static class EinvSvc
         var recordId = InsertRecord(connection, tx, key, doc, kind, country,
             config.Environment, generated, status, userId);
         tx.Commit();
+        Audit(SecurityAuditLog.EinvoiceGenerated,
+            $"doc={doc.DocNo} kind={KindCode(kind)} country={country} environment={config.Environment} status={status} icv={icv} uuid={uuid}",
+            userId);
 
         if (!generated.IsValid)
         {
@@ -400,6 +470,7 @@ public static class EinvSvc
     /// </summary>
     public static async Task<EinvRecord> SubmitSaudiAsync(long submissionId, string userId)
     {
+        RequireSubmitPermission();
         var config = LoadConfig();
         if (config is null || !config.Enabled)
             throw new AppError(ErrorCodes.EinvoiceNotConfigured,
@@ -410,6 +481,9 @@ public static class EinvSvc
         if (record.Status is "cleared" or "reported")
             throw new AppError(ErrorCodes.EinvoiceAlreadySubmitted,
                 "This invoice already has a cleared or reported e-invoice.");
+        if (record.Status is "submitted")
+            throw new AppError(ErrorCodes.EinvoiceAlreadySubmitted,
+                "This e-invoice submission is already in flight or its outcome is unknown; check the authority portal before any resubmission.");
 
         var csid = Secrets.LoadCsid(config.CertRef);
         var certificate = Secrets.LoadCertificate(config.CertRef);
@@ -456,6 +530,20 @@ public static class EinvSvc
             invoice = Convert.ToBase64String(Encoding.UTF8.GetBytes(finalXml))
         });
 
+        // Idempotency claim (migration 178): atomically flip this
+        // record to 'submitted' — only from a claimable status and
+        // only while no other record for the same document is
+        // submitted/cleared/reported (partial unique index backs the
+        // in-flight half on both providers). Whoever loses the claim
+        // never reaches the authority, so a double click, a second
+        // window, or a retry cannot clear the same invoice twice.
+        if (!TryClaimSubmission(submissionId, userId))
+            throw new AppError(ErrorCodes.EinvoiceAlreadySubmitted,
+                "This invoice already has a cleared or reported e-invoice.");
+        Audit(SecurityAuditLog.EinvoiceSubmitClaimed,
+            $"doc={record.DocNo} kind={record.DocKind} submission={submissionId} standard={isStandard} environment={config.Environment}",
+            userId);
+
         string responseText;
         int httpStatus;
         try
@@ -472,14 +560,26 @@ public static class EinvSvc
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            UpdateRecord(submissionId, "failed", null, ex.Message, ErrorCodes.EinvoiceSubmissionFailed, finalXml, qr);
+            // The request may have reached ZATCA and cleared before
+            // the response was lost. Marking this 'failed' (the old
+            // behavior) invited a retry that could clear the same
+            // invoice a second time, so the record stays 'submitted'
+            // (outcome unknown): the claim guard blocks resubmission
+            // until an operator reconciles it against the portal.
+            Audit(SecurityAuditLog.EinvoiceOutcomeUnknown,
+                $"doc={record.DocNo} submission={submissionId} error={ex.GetType().Name}",
+                userId);
             throw new AppError(ErrorCodes.EinvoiceSubmissionFailed,
-                "The e-invoice submission failed: {0}", ex, ex.Message);
+                "The e-invoice submission failed: {0}", ex,
+                ex.Message + " The outcome is unknown; the submission stays claimed and must be reconciled with the authority before any resubmission.");
         }
 
         var outcome = ParseZatcaOutcome(responseText, isStandard);
         UpdateRecord(submissionId, outcome.Status, httpStatus, responseText,
             outcome.Status == "rejected" ? ErrorCodes.EinvoiceRejected : string.Empty, finalXml, qr);
+        Audit(SecurityAuditLog.EinvoiceSubmitted,
+            $"doc={record.DocNo} submission={submissionId} status={outcome.Status} http={httpStatus}",
+            userId);
         if (outcome.Status == "rejected")
             throw new AppError(ErrorCodes.EinvoiceRejected,
                 "The tax authority rejected the e-invoice: {0}", outcome.Detail);
@@ -525,6 +625,7 @@ public static class EinvSvc
     /// </summary>
     public static string BuildOnboardingCsr(EinvConfig config, string serialNumber, string solutionName)
     {
+        RequireSubmitPermission();
         using var ecdsa = ECDsa.Create(ECCurve.CreateFromOid(new Oid("1.3.132.0.10")));
         // ZATCA CSR subject: CN = asset tracking number, O = legal
         // name, OU = branch, organizationIdentifier (2.5.4.97) = VAT
@@ -569,6 +670,7 @@ public static class EinvSvc
     public static async Task<string> RequestComplianceCsidAsync(
         EinvConfig config, string csrBase64, string otp, string userId)
     {
+        RequireSubmitPermission();
         using var http = CreateHttp();
         using var request = new HttpRequestMessage(HttpMethod.Post,
             EnvironmentBaseUrl(config.Environment) + "/compliance");
@@ -582,6 +684,8 @@ public static class EinvSvc
             throw new AppError(ErrorCodes.EinvoiceSubmissionFailed,
                 "The e-invoice submission failed: {0}", text);
         PersistCsid(config, text, "compliance", userId);
+        Audit(SecurityAuditLog.EinvoiceOnboarding,
+            $"step=compliance environment={config.Environment}", userId);
         return text;
     }
 
@@ -591,6 +695,7 @@ public static class EinvSvc
     public static async Task<string> RequestProductionCsidAsync(
         EinvConfig config, string complianceRequestId, string userId)
     {
+        RequireSubmitPermission();
         var csid = Secrets.LoadCsid(CertRefOf(config))
             ?? throw new AppError(ErrorCodes.EinvoiceOnboardingRequired,
                 "E-invoice onboarding (CSID) is required before submission.");
@@ -609,6 +714,8 @@ public static class EinvSvc
             throw new AppError(ErrorCodes.EinvoiceSubmissionFailed,
                 "The e-invoice submission failed: {0}", text);
         PersistCsid(config, text, "production", userId);
+        Audit(SecurityAuditLog.EinvoiceOnboarding,
+            $"step=production environment={config.Environment}", userId);
         return text;
     }
 
@@ -654,7 +761,7 @@ public static class EinvSvc
                 AppHost.Errors.Report(ErrorCodes.EinvoiceSigningUnavailable, ex, "EinvSvc.PersistCsid");
             }
         }
-        SaveConfig(config with { CsidStatus = status, CertRef = certRef }, userId);
+        SaveConfigCore(config with { CsidStatus = status, CertRef = certRef }, userId);
     }
 
     private static string? FirstString(JsonElement root, params string[] names)
@@ -689,8 +796,11 @@ public static class EinvSvc
         using var connection = Open();
         if (connection is null) return null;
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = $"SELECT {RecordColumns} FROM einvoice_submissions WHERE submission_id = $id;";
+        // Company-scoped: a submission id from another company must
+        // read as not-found, never as this company's record.
+        cmd.CommandText = $"SELECT {RecordColumns} FROM einvoice_submissions WHERE submission_id = $id AND company_id = $company;";
         Add(cmd, "$id", submissionId);
+        Add(cmd, "$company", CompanyKey(connection));
         using var reader = cmd.ExecuteReader();
         return reader.Read() ? ReadRecord(reader) : null;
     }
@@ -752,6 +862,55 @@ public static class EinvSvc
         return Convert.ToInt64(idCmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
+
+    /// <summary>
+    /// Atomic submission claim: one UPDATE flips the record to
+    /// 'submitted' only from a claimable status and only while no
+    /// sibling record for the same document is in flight or already
+    /// cleared/reported. The partial unique index
+    /// ux_einvoice_one_submitted (migration 178) makes the in-flight
+    /// half hold under concurrency on PostgreSQL, where two claims
+    /// on different rows could otherwise both pass the NOT EXISTS.
+    /// A lost claim (0 rows or the unique index) returns false and
+    /// the caller never calls the authority.
+    /// </summary>
+    private static bool TryClaimSubmission(long submissionId, string userId)
+    {
+        using var connection = Open()
+            ?? throw new AppError(ErrorCodes.DatabaseConnectionFailed, "Database connection failed.");
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            UPDATE einvoice_submissions
+            SET status = 'submitted', submitted_at = $now, submitted_by = $user
+            WHERE submission_id = $id AND company_id = $company
+              AND status IN ('generated', 'validated', 'failed', 'rejected')
+              AND NOT EXISTS (
+                  SELECT 1 FROM einvoice_submissions other
+                  WHERE other.company_id = einvoice_submissions.company_id
+                    AND other.doc_kind = einvoice_submissions.doc_kind
+                    AND other.doc_id = einvoice_submissions.doc_id
+                    AND other.submission_id <> einvoice_submissions.submission_id
+                    AND other.status IN ('submitted', 'cleared', 'reported'));
+            """;
+        Add(cmd, "$now", DateTime.UtcNow);
+        Add(cmd, "$user", userId);
+        Add(cmd, "$id", submissionId);
+        Add(cmd, "$company", CompanyKey(connection));
+        try
+        {
+            return cmd.ExecuteNonQuery() == 1;
+        }
+        catch (Exception ex) when (IsUniqueViolation(ex))
+        {
+            return false;
+        }
+    }
+
+    private static bool IsUniqueViolation(Exception ex)
+        => ex is PostgresException { SqlState: "23505" }
+           || ex is SqliteException { SqliteErrorCode: 19 }
+           || ex.Message.Contains("UNIQUE constraint failed", StringComparison.OrdinalIgnoreCase);
+
     private static void UpdateRecord(long submissionId, string status, int? httpStatus,
         string responseText, string errorCode, string xml, string qr)
     {
@@ -763,8 +922,9 @@ public static class EinvSvc
             SET status = $status, http_status = $http, response_text = $response,
                 error_code = $error, xml_text = $xml, qr_payload = $qr,
                 submitted_at = $now
-            WHERE submission_id = $id;
+            WHERE submission_id = $id AND company_id = $company;
             """;
+        Add(cmd, "$company", CompanyKey(connection));
         Add(cmd, "$status", status);
         Add(cmd, "$http", httpStatus);
         Add(cmd, "$response", responseText);
@@ -782,7 +942,9 @@ public static class EinvSvc
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
-        cmd.CommandText = "SELECT last_icv, last_hash FROM einvoice_chain WHERE company_id = $company;";
+        cmd.CommandText = DatabaseRuntime.IsPostgreSql()
+            ? "SELECT last_icv, last_hash FROM einvoice_chain WHERE company_id = $company FOR UPDATE;"
+            : "SELECT last_icv, last_hash FROM einvoice_chain WHERE company_id = $company;";
         Add(cmd, "$company", key);
         using var reader = cmd.ExecuteReader();
         if (!reader.Read()) return (0, EinvXml.FirstPih);

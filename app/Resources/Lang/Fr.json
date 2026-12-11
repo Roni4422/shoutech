@@ -2409,7 +2409,8 @@
     "ApplyPriceScope": "Appliquer ce prix à toutes les lignes de la facture ? Choisissez Non pour l'appliquer uniquement à la ligne sélectionnée.",
     "PriceApplied": "Prix appliqué à {0} ligne(s) ; aucun prix correspondant trouvé pour {1} ligne(s).",
     "PriceSale": "Prix de vente",
-    "CreditRequiresParty": "Sélectionnez un client avant d'enregistrer une facture de vente à crédit."
+    "CreditRequiresParty": "Sélectionnez un client avant d'enregistrer une facture de vente à crédit.",
+    "EInvoiceSubmitted": "envoi en cours / résultat inconnu"
   },
   "CompanyWizard": {
     "Title": {
@@ -3237,7 +3238,17 @@
     "DepreciationNone": "Aucun nouvel amortissement à comptabiliser pour cet actif.",
     "ReverseDepreciation": "Contre-passer l'amortissement",
     "ReverseDepreciationReason": "Motif de la contre-passation (obligatoire)",
-    "DepreciationReversed": "Amortissement contre-passé au grand livre : {0}"
+    "DepreciationReversed": "Amortissement contre-passé au grand livre : {0}",
+    "PostAcquisition": "Comptabiliser l'acquisition",
+    "AcquisitionPosted": "Acquisition comptabilisée au grand livre : {0}",
+    "Dispose": "Céder",
+    "DisposalPosted": "Cession comptabilisée au grand livre : {0}",
+    "ReversePosting": "Contre-passer",
+    "PostingReversed": "Écriture contre-passée au grand livre : {0}",
+    "AcquisitionAccount": "Compte d'acquisition",
+    "DisposalProceeds": "Produit de cession",
+    "DisposalAccount": "Compte du produit",
+    "DisposeConfirm": "Céder cet actif ? L'amortissement jusqu'à aujourd'hui et l'écriture de cession seront comptabilisés."
   },
   "MasterCards": {
     "Active": "Actif",
