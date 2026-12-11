@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "4a56f70f33f8f163566f9a1926634958e466a079",
+  "generated_from_commit": "ba4088ae93aa83831ded6c2cceb4473dc2b16601",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 501,
+    "csharp_files": 502,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 597197,
+    "resolved_symbol_nodes": 598072,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1490,6 +1490,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PrnPg.cs",
+      "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinAct.cs",
       "app/UsrPref.cs",
@@ -2416,6 +2417,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/TaxSvc.cs",
+      "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinAct.cs",
       "app/UsrPref.cs",
@@ -2739,6 +2741,7 @@
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/TreeHierarchy.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/PurAtW.cs",
@@ -4171,6 +4174,11 @@
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/Entty/Operations.cs",
       "src/Infra/OpsRp.cs"
+    ],
+    "tests/Kern.Tests/OptCustT.cs": [
+      "app/UsrPref.cs",
+      "app/Views/MatCard.xaml.cs",
+      "src/Dom/WarnRules.cs"
     ],
     "tests/Kern.Tests/OrdChT.cs": [
       "app/AppConfig.cs",
@@ -7046,7 +7054,10 @@
     ],
     "app/SvcApp/TreeHierarchy.cs": [
       "app/Views/CatWin.xaml.cs",
+      "app/Views/ChqWin.cs",
       "app/Views/MtDrW.xaml.cs",
+      "app/Views/OrdWin.cs",
+      "app/Views/PurRqW.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs"
     ],
     "app/SvcApp/Trial.cs": [
@@ -7299,6 +7310,7 @@
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
+      "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UsrPfT.cs"
@@ -7992,7 +8004,8 @@
       "app/Views/MWin.xaml.cs",
       "app/Views/PosWin.cs",
       "tests/Kern.Tests/InvUntT.cs",
-      "tests/Kern.Tests/MtDirTreeT.cs"
+      "tests/Kern.Tests/MtDirTreeT.cs",
+      "tests/Kern.Tests/OptCustT.cs"
     ],
     "app/Views/MatMoveWin.cs": [
       "app/SvcApp/RibbonNav.cs",
@@ -9735,6 +9748,7 @@
       "app/Views/JrnWin.cs",
       "app/Views/OptWin.cs",
       "src/Infra/GlPosting.cs",
+      "tests/Kern.Tests/OptCustT.cs",
       "tools/FmtT/WarnChecks.cs"
     ],
     "src/Infra/AccStR.cs": [
