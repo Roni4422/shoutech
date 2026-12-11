@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a2f9f2a27e8add9fccd0f0719f3d47e8e1f424ca",
+  "generated_from_commit": "85d7ed593da5bf2ed0467abadc0c57933f6cc078",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 5583,
+      "bytes": 5636,
       "lines": 135,
-      "sha256": "dcc12bb48241929319df1416f386cb02ff4645bbe34fe02e60c594ca4568a88c",
-      "git_blob": "e535318fffceeed2a8a01ce9e4be78ee19a179e4",
+      "sha256": "79d8f72882d0ef32e23ba61c3d8ae945bebdd1522d4318c252fe57ae4a9a0d9b",
+      "git_blob": "fd8df86a894ae7b0841a0880138060848b91e166",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -2755,10 +2755,10 @@
     },
     {
       "path": "app/Views/PosSyncWin.cs",
-      "bytes": 7649,
+      "bytes": 7669,
       "lines": 179,
-      "sha256": "3484218bf1bd666c21015a488924018baa3d6af0f8aaaaf8d6bc645070b988c9",
-      "git_blob": "4b14cc4cd6017c0a940464d1e1145cab9184dcc8",
+      "sha256": "04cecd0467af718181e78b80c41a5e569ef66899160760a014e569e348e897ec",
+      "git_blob": "f6e852166da36f52245c6de98c3e036b2c598194",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS sync / outbox window: a real viewer over outbound_messages (migration 006) — channel, recipient, subject, status, attempts, last error and schedule. Retry performs a real write: a FAILED row is reset to QUEUED with attempts cleared so t"
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "f3735ae2b0744a303473b3ecfb193860fbae71f4abc175faf304213c7aba0797",
-      "git_blob": "429223c1aea4a3096369ff305cbbe9e3cc49045a",
+      "sha256": "5b20596cf26602180c8c88f3c42a1de7583059c22955539a4b9d02e6e61cc001",
+      "git_blob": "1b854c0b88aed41dd88f3b0e7d9c772273b1853c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "35d67fc5086e9eeac58b26d1af4f8fdee32f7cf3b35ec2253a37973ab43d9c5e",
-      "git_blob": "4f246dcd366ea252232f77cb1d73e47d78ae5d37",
+      "sha256": "0a6c8c15593e7110d8f70e39bb6e0e2ff595d8e11e4ab2ec0d19c035f16c652c",
+      "git_blob": "2e1692fdbd000590d4748d10c3541f91fc9ba18a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "b9437309d43c74a4a0c8c18aea261500971302da66c24dc9126b28f661072193",
-      "git_blob": "132fe332cc340a77c8e68e397aedc92884d1184b",
+      "sha256": "efbd4105468f0bbc9c9f974130caf15d4567ee0655d66bcd9ca05b5fb490643f",
+      "git_blob": "e3211e01364d6ff9f8e014e581d5647440532943",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397418,
       "lines": 12930,
-      "sha256": "58ed8a360e3b29b8746f6245035c92a306262b8d2a1a4bfce4cd79a46fcfc020",
-      "git_blob": "ae9660098a6d64e1f18fff7b9a7ca7c96ce510b9",
+      "sha256": "9071c3e2553b299a0c70a5abacb83b1e630b9be2f6e044368ac5231f3931ae1d",
+      "git_blob": "3419c5dc2cc3b18d74795f49466ff1377ef459bb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5725,10 +5725,10 @@
     },
     {
       "path": "src/App/SvcApp/OpsSv.cs",
-      "bytes": 39821,
-      "lines": 689,
-      "sha256": "276265a5f301d8272168c266c2720127a6df2dce6989a06d7ae37a60ce8aa914",
-      "git_blob": "34937768de4ba1bf4694b4ed014add2c8c826560",
+      "bytes": 39898,
+      "lines": 690,
+      "sha256": "a4ce877ec044862953b54fe0d6782a711e47f5a829f179f98eec9245e560fdcf",
+      "git_blob": "868f9681643f2d76c8c49512e3e5a94ceb61cd39",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Operations service: bank reconciliation marks, POS cash closings, outbox retry, audit viewers, fiscal roll-over, invoice compression, document repost and support tickets. All invariants are validated here before the repository is touched; m"
@@ -6285,10 +6285,10 @@
     },
     {
       "path": "src/Dom/Intfc/IOpsR.cs",
-      "bytes": 40634,
+      "bytes": 40652,
       "lines": 561,
-      "sha256": "810c23ab877d69cb140809d5510011bd6e3096f0837ecd0375d2827a0b50e7d2",
-      "git_blob": "4fa120255b07843d5b62046193afa18833f88bbb",
+      "sha256": "b388a0ee79112edb8fb2e9ee103b46b85344c981395c64ffc4874f01caa4cf84",
+      "git_blob": "563aca5f42d17d6992a7e7135f51027eeb0fcd7e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Persistence contract for the Operations module (ribbon completion pass): bank reconciliation marks, POS cash closings, outbox viewer, audit viewers, fiscal roll-over, invoice compression, document repost and support tickets. Implemented pro"
@@ -6625,10 +6625,10 @@
     },
     {
       "path": "src/Infra/OpsRp.cs",
-      "bytes": 122988,
-      "lines": 2166,
-      "sha256": "640e8297467bb5fc1a7825f5396da231ab48ddd9088aa2b9f772fb18406e59b6",
-      "git_blob": "e98e6f49b0a99374b1477d0205f1d203b413e073",
+      "bytes": 123473,
+      "lines": 2172,
+      "sha256": "12ad72273a591a150c045d6f92a2d6341134dd59b96aa9b463445a32d15bca6f",
+      "git_blob": "b4fbf06381948655dab01474ee25edce322ac144",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Operations persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Covers bank reconciliation marks (035), POS cash closings + support tickets (037), the out"
@@ -7315,10 +7315,10 @@
     },
     {
       "path": "tests/Kern.Tests/OpsSvT.cs",
-      "bytes": 17704,
-      "lines": 352,
-      "sha256": "65116202aec394203a66899ea52deb7e94527eea1aac6b206bb1814a3a2ae00c",
-      "git_blob": "6dc91cc6bfa082ccddaa49f39db5ede53c183e52",
+      "bytes": 20213,
+      "lines": 400,
+      "sha256": "d444a5fe3a7484c80855483523b3f81cf2b903c3397457e66162c09d4721b2d0",
+      "git_blob": "8f2bbdf49f8e76c0f51dee99ae8163760df9a757",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk F2 operations coverage against a REAL OperationsRepository on a temp SQLite database (schema mirrors migrations 035/037 + the core journal/document tables): bank-rec mark/unmark round-trip, POS closing save + difference math, support "
