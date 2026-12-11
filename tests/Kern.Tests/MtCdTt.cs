@@ -176,6 +176,43 @@ namespace Kern.Tests
         }
 
         [Fact]
+        public void MaterialGroupMembership_CardChangesPreserveOtherGroupsAndClearAllWhenUnset()
+        {
+            using var ctx = CreateContext();
+
+            var material = MatRepo.Save(FullyPopulated("MG-MEM-001"), isNew: true);
+            var groups = MatRepo.LoadGroups();
+            var secondaryGroup = groups.Single(group => group.Code == "02");
+            var nextPrimaryGroup = groups.Single(group => group.Code == "01");
+            var originalPrimaryGroup = groups.Single(group => group.Code == "GRP-1");
+
+            // The group manager may add an additional membership independently.
+            MatGroupRepo.SaveMembers(secondaryGroup.Id, new[] { material.Id });
+
+            var changed = MatRepo.LoadById(material.Id)!;
+            changed.GroupCode = nextPrimaryGroup.Code;
+            MatRepo.Save(changed, isNew: false);
+
+            var memberships = MatGroupRepo.LoadMembership()
+                .Where(item => item.MaterialId == material.Id)
+                .Select(item => item.GroupId)
+                .OrderBy(id => id)
+                .ToArray();
+
+            Assert.Contains(nextPrimaryGroup.Id, memberships);
+            Assert.Contains(secondaryGroup.Id, memberships);
+            Assert.DoesNotContain(originalPrimaryGroup.Id, memberships);
+            Assert.Equal(memberships.Length, memberships.Distinct().Count());
+
+            // An empty card group is an explicit request to ungroup the material.
+            changed = MatRepo.LoadById(material.Id)!;
+            changed.GroupCode = null;
+            MatRepo.Save(changed, isNew: false);
+
+            Assert.Empty(MatGroupRepo.LoadMembership().Where(item => item.MaterialId == material.Id));
+        }
+
+        [Fact]
         public void CategoryCodePreview_UsesOnlyTheSelectedCategoryAndAllocatesWithinIt()
         {
             using var ctx = CreateContext();
@@ -407,7 +444,7 @@ namespace Kern.Tests
                     .GetMethod("EnsureSchema", BindingFlags.Public | BindingFlags.Static)!
                     .Invoke(null, null);
 
-                foreach (var categoryCode in new[] { "CAT-9", "01", "02", "1", "10" })
+                foreach (var categoryCode in new[] { "CAT-9", "GRP-1", "01", "02", "1", "10" })
                 {
                     MatRepo.SaveGroup(new MatRepo.MatGroupRec
                     {
