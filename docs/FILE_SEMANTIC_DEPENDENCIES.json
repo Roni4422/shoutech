@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "85d7ed593da5bf2ed0467abadc0c57933f6cc078",
+  "generated_from_commit": "36d8eb83248fc80df562c6568deb24bf619c5f24",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 504,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 595820,
+    "resolved_symbol_nodes": 595867,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4436,6 +4436,7 @@
       "app/Views/MtDrW.xaml.cs",
       "app/Views/PriceListWin.cs",
       "src/App/SvcApp/MfgOdS.cs",
+      "src/Dom/AppError.cs",
       "src/Dom/Entty/MfgOrder.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/MfgOdR.cs",
@@ -8928,6 +8929,7 @@
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
+      "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalePhT.cs",
       "tests/Kern.Tests/SalPsT.cs",

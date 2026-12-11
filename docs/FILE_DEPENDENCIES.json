@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "85d7ed593da5bf2ed0467abadc0c57933f6cc078",
+  "generated_from_commit": "36d8eb83248fc80df562c6568deb24bf619c5f24",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 5636,
-      "lines": 135,
-      "sha256": "79d8f72882d0ef32e23ba61c3d8ae945bebdd1522d4318c252fe57ae4a9a0d9b",
-      "git_blob": "fd8df86a894ae7b0841a0880138060848b91e166",
+      "bytes": 6290,
+      "lines": 140,
+      "sha256": "a40b830e31626195b45f868d1e9d3a7fe5c5401dc7a05bdd31f5b1ec6e4d500f",
+      "git_blob": "c42725e39c722ba1c1d27207b1097c8365df9598",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -1435,10 +1435,10 @@
     },
     {
       "path": "app/SvcApp/TreeHierarchy.cs",
-      "bytes": 4250,
-      "lines": 115,
-      "sha256": "4aa39d2cb67b4bff52c5d57c382f3b702b497f57f593e6380d90500f816b5910",
-      "git_blob": "8c24305f1b8c111eb8e1b554fadd94b4c438d53c",
+      "bytes": 4630,
+      "lines": 123,
+      "sha256": "dc97c2fedb9dffe78d7ddee7b04ace6a0ce2048ee9da82c831ce46454a64af74",
+      "git_blob": "40b5992847fc1edc56a67e349b82ca98dddbffdf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Builds a safe parent-link forest for directory trees. Invalid parent references and cycle-closing edges are left unattached so every group remains reachable from a root node."
@@ -1715,10 +1715,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 85436,
-      "lines": 2036,
-      "sha256": "e6b881e9b001da63376e8a06fd626bfb8139b513992059ed618766282914a47d",
-      "git_blob": "d9a85e15fb2d5000cf818421ccda391dfe81a54e",
+      "bytes": 85718,
+      "lines": 2040,
+      "sha256": "160014e126046391c20ce4d94d055ff4b3f8ca75d9790ad1ef82fb6f0a7e6933",
+      "git_blob": "da59b24174c7ed5d750156fbc1e94942efa79756",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "5b20596cf26602180c8c88f3c42a1de7583059c22955539a4b9d02e6e61cc001",
-      "git_blob": "1b854c0b88aed41dd88f3b0e7d9c772273b1853c",
+      "sha256": "14011c002aeed316548a80be0c544c069b2d148af973d9e1f2d147a0358a6f08",
+      "git_blob": "f1c6e29601f77fb4cbc5706cf62092fcace7d395",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "0a6c8c15593e7110d8f70e39bb6e0e2ff595d8e11e4ab2ec0d19c035f16c652c",
-      "git_blob": "2e1692fdbd000590d4748d10c3541f91fc9ba18a",
+      "sha256": "08e05a7a04ed7a040b9a01e2e977c52f062dbaccb9263e877931b1e9ef582e23",
+      "git_blob": "330f99db745b7c553d206b852ae8f91a4d938394",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "efbd4105468f0bbc9c9f974130caf15d4567ee0655d66bcd9ca05b5fb490643f",
-      "git_blob": "e3211e01364d6ff9f8e014e581d5647440532943",
+      "sha256": "6f2017134c774afdd97c0a8996d278b726e4980490bc11fdd0d5a2e6603f2ca9",
+      "git_blob": "bca8f55645020a49bbd406277ff4ad2a28d43de0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397418,
       "lines": 12930,
-      "sha256": "9071c3e2553b299a0c70a5abacb83b1e630b9be2f6e044368ac5231f3931ae1d",
-      "git_blob": "3419c5dc2cc3b18d74795f49466ff1377ef459bb",
+      "sha256": "f9644938732aa8e7ab3906a9e70cfcb1ee8b751621da816d50780394f00259d9",
+      "git_blob": "ee89b808996cbf026baf8588af4dd35e4d200d7d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7285,10 +7285,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 10098,
-      "lines": 236,
-      "sha256": "7692855c483fde6540c92f05a1934bf4f68fb5a52465651b78e97f7c41167c95",
-      "git_blob": "9a87c360a67c9a61249ff367c84e1ebf0cf9bfd1",
+      "bytes": 10559,
+      "lines": 242,
+      "sha256": "cbd5de2308b9c99b40868bdb209d8d82b1bd6079a01678d3c4d68065b92aab6c",
+      "git_blob": "d20475ab2df57a351f51e9bed5f6d3bce7c5a07c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
@@ -7305,10 +7305,10 @@
     },
     {
       "path": "tests/Kern.Tests/MWinResT.cs",
-      "bytes": 4139,
+      "bytes": 4191,
       "lines": 100,
-      "sha256": "268a789de65def74e2778456a6ff20c62066f37bd1b1422682e1f28bbeaf9a28",
-      "git_blob": "bf649f52cd7679e48fab0878939533de08ea72a0",
+      "sha256": "b7d4b1785446782e924fa21f5054bcfb626162c90c749339262660b282e8181f",
+      "git_blob": "347a9a90444506c80e3986f6bdbd0bf2f4a5688a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Regression for the 2026-12-10 Windows crash after a successful login: opening the main window threw \"Set property 'System.Windows.Setter.Value' threw an exception. Line number '54' and line position '37'\" because the ribbon tab-header templ"
@@ -7485,10 +7485,10 @@
     },
     {
       "path": "tests/Kern.Tests/RtrMfT.cs",
-      "bytes": 17188,
-      "lines": 322,
-      "sha256": "b8d7eb61ee98260dae6e27332dd50ef4cedc068b8e420ed63e6c9519b249f60c",
-      "git_blob": "67c58e20f6f9dd340ab3dd022fb9886e54b400d3",
+      "bytes": 17236,
+      "lines": 323,
+      "sha256": "e1012286d07ab95950b19fcc4f0af6986f2201a32eeb855e87b47fac363a106b",
+      "git_blob": "8beaedf3e1524ebc28a11b27a639b3c08c3821de",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 11 — router mode-stickiness (sweep S-2/S-3), manufacturing report crashes (MFG-1/MFG-4) and manufacturing unit equivalents (MFG-2). Pins: * the router policy core: window identity is (type, ModeKey) — requesting mode B while "
