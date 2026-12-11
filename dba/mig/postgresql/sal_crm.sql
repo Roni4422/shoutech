@@ -1154,3 +1154,33 @@ INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'CRM.SERVICE.VIEW'
 ON CONFLICT DO NOTHING;
+-- @shoutech-migration 159_group_promotions.sql 8B8EE69196554C4D0506554A4B0349BECC2989EE4A8AD4B6CA222B913F9AF1C6 74C79395DDA0F64167AFC4DB53CC9EC0B99667069675A0CCB72352D6C30EDA4F 74C79395DDA0F64167AFC4DB53CC9EC0B99667069675A0CCB72352D6C30EDA4F 74C79395DDA0F64167AFC4DB53CC9EC0B99667069675A0CCB72352D6C30EDA4F
+-- Group-scoped sales promotions. Rules are independent of material card prices.
+CREATE TABLE IF NOT EXISTS group_promotion_rules (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    group_id BIGINT NOT NULL,
+    title TEXT NOT NULL,
+    offer_type TEXT NOT NULL CHECK (offer_type IN ('DISCOUNT','GIFT')),
+    discount_pct NUMERIC NOT NULL DEFAULT 0 CHECK (discount_pct >= 0 AND discount_pct <= 100),
+    min_qty NUMERIC NOT NULL DEFAULT 0 CHECK (min_qty >= 0),
+    gift_material_code TEXT,
+    gift_qty NUMERIC NOT NULL DEFAULT 0 CHECK (gift_qty >= 0),
+    customer_code TEXT,
+    valid_from DATE,
+    valid_to DATE,
+    priority INTEGER NOT NULL DEFAULT 100,
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ,
+    CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_from <= valid_to),
+    CHECK ((offer_type = 'DISCOUNT' AND discount_pct > 0 AND gift_qty = 0)
+        OR (offer_type = 'GIFT' AND gift_material_code IS NOT NULL AND gift_material_code <> '' AND gift_qty > 0 AND discount_pct = 0))
+);
+CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_match
+    ON group_promotion_rules(company_id, group_id, is_active, is_deleted, priority, valid_from, valid_to);
+CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
+    ON group_promotion_rules(company_id, customer_code, is_active, is_deleted);
