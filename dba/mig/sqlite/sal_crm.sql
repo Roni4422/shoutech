@@ -1471,7 +1471,7 @@ WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'CRM.SERVICE.VIEW';
--- @shoutech-migration 159_group_promotions.sql 22D4F36A559E9328A5B28EFE719BE2D2F19D61219130B732E607298E92EA76EB E5A78DA3D48555716927C08E970D6049080C7DC48C058BDAC5671235481A8952 E5A78DA3D48555716927C08E970D6049080C7DC48C058BDAC5671235481A8952 E5A78DA3D48555716927C08E970D6049080C7DC48C058BDAC5671235481A8952
+-- @shoutech-migration 159_group_promotions.sql CDD2F5ED5876C1E019562A43689C558DA6F4C811B2061D268D3ADF44BFFB851B BD34300E2775F81D29CDF72ECCF6CD959F127290EF49E932C4FD592C435A6458 BD34300E2775F81D29CDF72ECCF6CD959F127290EF49E932C4FD592C435A6458 BD34300E2775F81D29CDF72ECCF6CD959F127290EF49E932C4FD592C435A6458
 -- Group-scoped sales promotions. Rules are independent of material card prices.
 CREATE TABLE IF NOT EXISTS group_promotion_rules (
     id TEXT PRIMARY KEY,
@@ -1501,3 +1501,7 @@ CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_match
     ON group_promotion_rules(company_id, group_id, is_active, is_deleted, priority, valid_from, valid_to);
 CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
     ON group_promotion_rules(company_id, customer_code, is_active, is_deleted);
+
+INSERT INTO permissions (permission_code, permission_name, is_active)
+VALUES ('SALES.PROMOTION.MANAGE', 'Manage sales promotions', 1)
+ON CONFLICT (permission_code) DO UPDATE SET permission_name = EXCLUDED.permission_name, is_active = EXCLUDED.is_active;
