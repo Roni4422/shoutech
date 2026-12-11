@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "7f045b7cf60f4cdce4ae8319f631112d0e6a224f",
+  "generated_from_commit": "edab02c2ec33d0bc899cb1204bdd28387f317c89",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 515,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 610571,
+    "resolved_symbol_nodes": 610806,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -324,6 +324,7 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/BinRepo.cs": [
+      "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
@@ -607,6 +608,7 @@
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/BinRepo.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DocSchema.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -5531,6 +5533,7 @@
     "app/InvDoc.cs": [
       "app/DocDesign.cs",
       "app/SvcApp/BatSrC.cs",
+      "app/SvcApp/BinRepo.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/EinvSvc.cs",
       "app/SvcApp/EinvXml.cs",
@@ -6046,6 +6049,7 @@
       "tools/FmtT/BarCdT.cs"
     ],
     "app/SvcApp/BinRepo.cs": [
+      "app/SvcApp/InvRepo.cs",
       "app/Views/WhBinWin.cs"
     ],
     "app/SvcApp/CardStore.cs": [
