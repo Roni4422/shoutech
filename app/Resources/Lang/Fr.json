@@ -6420,7 +6420,7 @@
     "LoadFailed": "Impossible de charger les promotions.",
     "Enabled": "Promotion activée.",
     "Disabled": "Promotion désactivée.",
-    "TierHint": "Chaque règle enregistrée représente un palier de quantité. Créez plusieurs règles avec la même priorité pour définir des paliers croissants ; le seuil minimal admissible le plus élevé est retenu. La quantité est vérifiée par ligne d’article.",
+    "TierHint": "Choisissez le canal de vente (tous, facture ou POS), la base de quantité (par ligne ou total des articles du groupe) et la coexistence des remises. GROUP additionne les quantités saisies sans conversion d’unités ; utilisez-le uniquement avec des unités compatibles. Les règles sont choisies selon la priorité et le seuil admissible le plus élevé.",
     "InvalidPriority": "La priorité doit être un nombre entier compris entre 1 et 9999.",
     "Archive": "Archiver",
     "ArchiveConfirm": "Archiver cette promotion ? Elle sera masquée des promotions actives mais conservée dans la base de données.",
