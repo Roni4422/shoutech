@@ -1154,7 +1154,7 @@ INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'CRM.SERVICE.VIEW'
 ON CONFLICT DO NOTHING;
--- @shoutech-migration 159_group_promotions.sql 8B8EE69196554C4D0506554A4B0349BECC2989EE4A8AD4B6CA222B913F9AF1C6 74C79395DDA0F64167AFC4DB53CC9EC0B99667069675A0CCB72352D6C30EDA4F 74C79395DDA0F64167AFC4DB53CC9EC0B99667069675A0CCB72352D6C30EDA4F 74C79395DDA0F64167AFC4DB53CC9EC0B99667069675A0CCB72352D6C30EDA4F
+-- @shoutech-migration 159_group_promotions.sql B81C01B96999899DCC9F09FC907027A033EF2E04CB2FB134FA5454CA5DB342A5 7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20 7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20 7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20
 -- Group-scoped sales promotions. Rules are independent of material card prices.
 CREATE TABLE IF NOT EXISTS group_promotion_rules (
     id TEXT PRIMARY KEY,
@@ -1167,8 +1167,8 @@ CREATE TABLE IF NOT EXISTS group_promotion_rules (
     gift_material_code TEXT,
     gift_qty NUMERIC NOT NULL DEFAULT 0 CHECK (gift_qty >= 0),
     customer_code TEXT,
-    valid_from DATE,
-    valid_to DATE,
+    valid_from TEXT,
+    valid_to TEXT,
     priority INTEGER NOT NULL DEFAULT 100,
     is_active BOOLEAN NOT NULL DEFAULT FALSE,
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
@@ -1184,3 +1184,7 @@ CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_match
     ON group_promotion_rules(company_id, group_id, is_active, is_deleted, priority, valid_from, valid_to);
 CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
     ON group_promotion_rules(company_id, customer_code, is_active, is_deleted);
+
+INSERT INTO permissions (permission_code, permission_name, is_active)
+VALUES ('SALES.PROMOTION.MANAGE', 'Manage sales promotions', TRUE)
+ON CONFLICT (permission_code) DO UPDATE SET permission_name = EXCLUDED.permission_name, is_active = EXCLUDED.is_active;
