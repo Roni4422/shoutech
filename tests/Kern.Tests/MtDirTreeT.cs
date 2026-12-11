@@ -134,7 +134,9 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("_index = _cache.Count;", code);
         var normalizedCode = code.Replace("\r\n", "\n", StringComparison.Ordinal);
         var editStart = normalizedCode.IndexOf("SetEditMode(true);", StringComparison.Ordinal);
-        var navAfterEdit = normalizedCode.IndexOf("UpdateNav();", editStart, StringComparison.Ordinal);
+        var navAfterEdit = editStart < 0
+            ? -1
+            : normalizedCode.IndexOf("UpdateNav();", editStart, StringComparison.Ordinal);
         Assert.True(editStart >= 0 && navAfterEdit > editStart, "New material setup must enable editing before refreshing navigation.");
         Assert.Contains("BtnNavPrev.IsEnabled = canPrevious;", code);
         Assert.Contains("BtnNavNext.IsEnabled = canNext;", code);
