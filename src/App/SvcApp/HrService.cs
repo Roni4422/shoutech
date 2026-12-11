@@ -416,6 +416,45 @@ public sealed class HrService
         return _repository.CancelLoanAsync(RequireCompany(companyId), loanId, RequireUser(userId), cancellationToken);
     }
 
+    // ---- End-of-service / final settlement (migration 173) --------------------------
+    public Task<IReadOnlyList<HrFinalSettlement>> GetSettlementsAsync(string companyId, CancellationToken cancellationToken = default)
+        => _repository.GetSettlementsAsync(RequireCompany(companyId), cancellationToken);
+
+    /// <summary>Draft creation is gated on HR.SETTLEMENT.EDIT in the
+    /// window; posting/reversal on HR.SETTLEMENT.POST. Amounts are
+    /// computed by the repository from settings tiers and stored data.</summary>
+    public Task<HrFinalSettlement> CreateSettlementAsync(string companyId, HrFinalSettlement settlement, string userId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settlement);
+        if (settlement.EmployeeId == Guid.Empty)
+            throw new AppError(ErrorCodes.HrSettlementInvalid, "A final settlement requires an employee.");
+        if (!IsDate(settlement.TerminationDate))
+            throw new AppError(ErrorCodes.HrSettlementInvalid, "A valid termination date is required.");
+        if (settlement.EosFactorPercent < 0 || settlement.EosFactorPercent > 100)
+            throw new AppError(ErrorCodes.HrSettlementInvalid, "The EOS factor percent must be between 0 and 100.");
+        if (settlement.OtherEarnings < 0 || settlement.OtherDeductions < 0)
+            throw new AppError(ErrorCodes.HrSettlementInvalid, "Other earnings/deductions cannot be negative.");
+        return _repository.CreateSettlementAsync(RequireCompany(companyId), settlement, RequireUser(userId), cancellationToken);
+    }
+
+    public Task<string> PostSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default)
+    {
+        if (settlementId == Guid.Empty) throw new ArgumentException("Settlement is required.", nameof(settlementId));
+        return _repository.PostSettlementAsync(RequireCompany(companyId), settlementId, RequireUser(userId), cancellationToken);
+    }
+
+    public Task<string> ReverseSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default)
+    {
+        if (settlementId == Guid.Empty) throw new ArgumentException("Settlement is required.", nameof(settlementId));
+        return _repository.ReverseSettlementAsync(RequireCompany(companyId), settlementId, RequireUser(userId), cancellationToken);
+    }
+
+    public Task DeleteDraftSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default)
+    {
+        if (settlementId == Guid.Empty) throw new ArgumentException("Settlement is required.", nameof(settlementId));
+        return _repository.DeleteDraftSettlementAsync(RequireCompany(companyId), settlementId, RequireUser(userId), cancellationToken);
+    }
+
     // ---- Formula engine (migration 148) ----------------------------------------------
     public Task<HrPayrollSettings> GetPayrollSettingsAsync(string companyId, CancellationToken cancellationToken = default)
         => _repository.GetPayrollSettingsAsync(RequireCompany(companyId), cancellationToken);

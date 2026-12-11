@@ -4584,7 +4584,8 @@
     "GroupAttendanceLeave": "Presence et conges",
     "GroupPayroll": "Paie",
     "GroupReports": "Rapports",
-    "Loans": "Prets & avances"
+    "Loans": "Prets & avances",
+    "FinalSettlement": "Solde final"
   },
   "Hr": {
     "EmployeesTitle": "Employes",
@@ -4791,7 +4792,29 @@
     "PaymentAccount": "Compte de paiement",
     "Disburse": "Verser",
     "CancelLoan": "Annuler le pret",
-    "LoanStatusLine": "{0} · restant {1} · journal {2}"
+    "LoanStatusLine": "{0} · restant {1} · journal {2}",
+    "SettlementTitle": "Indemnite de fin de service et solde final",
+    "SettlementNo": "N° solde",
+    "EosAmount": "Montant indemnite",
+    "LeaveEncashment": "Conges non pris",
+    "UnpaidSalary": "Salaire impaye",
+    "OtherEarnings": "Autres gains",
+    "OtherDeductions": "Autres deductions",
+    "OtherDeductionAccount": "Compte autres deductions",
+    "LoanDeductions": "Deductions prets",
+    "NetSettlement": "Solde net",
+    "ServiceYears": "Annees de service",
+    "EosFactor": "Facteur indemnite %",
+    "CreateDraft": "Creer brouillon",
+    "DeleteDraft": "Supprimer brouillon",
+    "SettlementStatusLine": "{0} · indemnite {1} · conges {2} · salaire {3} · prets {4} · net {5} · journal {6}",
+    "EosTier1Years": "Annees 1er palier",
+    "EosTier1Days": "Jours/an (1er palier)",
+    "EosTier2Days": "Jours/an (apres)",
+    "EosWageBasis": "Base salaire indemnite",
+    "EosExpenseAccount": "Compte charge indemnite",
+    "EosPayableAccount": "Compte payable indemnite",
+    "EosSettingsHint": "Les paliers sont configures par l'entreprise; le defaut n'est pas un avis juridique."
   },
   "TaxSetup": {
     "Title": "Configuration fiscale",

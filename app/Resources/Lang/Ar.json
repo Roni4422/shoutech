@@ -4714,7 +4714,8 @@
     "GroupAttendanceLeave": "الحضور والإجازات",
     "GroupPayroll": "الرواتب",
     "GroupReports": "التقارير",
-    "Loans": "السلف والقروض"
+    "Loans": "السلف والقروض",
+    "FinalSettlement": "التسوية النهائية"
   },
   "Hr": {
     "EmployeesTitle": "الموظفون",
@@ -4921,7 +4922,29 @@
     "PaymentAccount": "حساب الدفع",
     "Disburse": "صرف",
     "CancelLoan": "إلغاء السلفة",
-    "LoanStatusLine": "{0} · المتبقي {1} · القيد {2}"
+    "LoanStatusLine": "{0} · المتبقي {1} · القيد {2}",
+    "SettlementTitle": "مكافأة نهاية الخدمة والتسوية النهائية",
+    "SettlementNo": "رقم التسوية",
+    "EosAmount": "مبلغ نهاية الخدمة",
+    "LeaveEncashment": "بدل الإجازات",
+    "UnpaidSalary": "الراتب غير المدفوع",
+    "OtherEarnings": "مستحقات أخرى",
+    "OtherDeductions": "خصومات أخرى",
+    "OtherDeductionAccount": "حساب الخصومات الأخرى",
+    "LoanDeductions": "خصم السلف والقروض",
+    "NetSettlement": "صافي التسوية",
+    "ServiceYears": "سنوات الخدمة",
+    "EosFactor": "نسبة نهاية الخدمة %",
+    "CreateDraft": "إنشاء مسودة",
+    "DeleteDraft": "حذف المسودة",
+    "SettlementStatusLine": "{0} · نهاية خدمة {1} · إجازات {2} · راتب {3} · سلف {4} · صافي {5} · قيد {6}",
+    "EosTier1Years": "سنوات الشريحة الأولى",
+    "EosTier1Days": "أيام/سنة (الشريحة الأولى)",
+    "EosTier2Days": "أيام/سنة (بعدها)",
+    "EosWageBasis": "أساس أجر نهاية الخدمة",
+    "EosExpenseAccount": "حساب مصروف نهاية الخدمة",
+    "EosPayableAccount": "حساب مستحقات نهاية الخدمة",
+    "EosSettingsHint": "شرائح نهاية الخدمة تُضبط حسب الشركة؛ الافتراضي ليس استشارة قانونية."
   },
   "RecordNavigation": {
     "Number": "الرقم",

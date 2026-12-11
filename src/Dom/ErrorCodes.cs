@@ -279,6 +279,9 @@ public static class ErrorCodes
     // Stage 7 employee loans/advances + leave overlap guard (migration 152).
     public const string HrLoanInvalid = "HR-1015";
     public const string HrLeaveOverlap = "HR-1016";
+    // P1 end-of-service / final settlement (migration 173).
+    public const string HrSettlementInvalid = "HR-1017";
+    public const string HrSettlementStateInvalid = "HR-1018";
 
     // ---- PUR 1001-1999 (purchase requisition completion, migration 107) --
     // The purchasing workflow module takes its own prefix block, like

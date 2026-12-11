@@ -4584,7 +4584,8 @@
     "GroupAttendanceLeave": "Devam ve izin",
     "GroupPayroll": "Bordro",
     "GroupReports": "Raporlar",
-    "Loans": "Avans & krediler"
+    "Loans": "Avans & krediler",
+    "FinalSettlement": "Son hesaplasma"
   },
   "Hr": {
     "EmployeesTitle": "Calisanlar",
@@ -4791,7 +4792,29 @@
     "PaymentAccount": "Odeme hesabi",
     "Disburse": "Ode",
     "CancelLoan": "Krediyi iptal et",
-    "LoanStatusLine": "{0} · kalan {1} · yevmiye {2}"
+    "LoanStatusLine": "{0} · kalan {1} · yevmiye {2}",
+    "SettlementTitle": "Kidem Tazminati ve Son Hesaplasma",
+    "SettlementNo": "Hesaplasma no.",
+    "EosAmount": "Kidem tutari",
+    "LeaveEncashment": "Kullanilmayan izin",
+    "UnpaidSalary": "Odenmemis maas",
+    "OtherEarnings": "Diger kazanc",
+    "OtherDeductions": "Diger kesintiler",
+    "OtherDeductionAccount": "Diger kesinti hesabi",
+    "LoanDeductions": "Avans kesintisi",
+    "NetSettlement": "Net hesaplasma",
+    "ServiceYears": "Hizmet yili",
+    "EosFactor": "Kidem orani %",
+    "CreateDraft": "Taslak olustur",
+    "DeleteDraft": "Taslagi sil",
+    "SettlementStatusLine": "{0} · kidem {1} · izin {2} · maas {3} · avans {4} · net {5} · yevmiye {6}",
+    "EosTier1Years": "Ilk kademe yili",
+    "EosTier1Days": "Gun/yil (ilk kademe)",
+    "EosTier2Days": "Gun/yil (sonrasi)",
+    "EosWageBasis": "Kidem ucret esasi",
+    "EosExpenseAccount": "Kidem gider hesabi",
+    "EosPayableAccount": "Kidem borc hesabi",
+    "EosSettingsHint": "Kademeler sirketce ayarlanir; varsayilan hukuki tavsiye degildir."
   },
   "TaxSetup": {
     "Title": "Vergi Yapılandırması",

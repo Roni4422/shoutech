@@ -1376,6 +1376,14 @@
       "content": "C8B29EA5A336F49E3AD7086EF9E0CEB91DC47E33563D67F3C879D8BB998FC0D9",
       "id": "171_bin_fefo_reservation.sql"
     },
+    "173_hr_final_settlement.sql": {
+      "accepted": [
+        "3624FBC7AA1874B41E677C8B6BED44CB5CB2D4F08C38CCBA5D017346CF753BFB",
+        "432BC09DC777BA29A1FC38175DF75087962705D566AFDF6587BC7148B665C2D6"
+      ],
+      "content": "432BC09DC777BA29A1FC38175DF75087962705D566AFDF6587BC7148B665C2D6",
+      "id": "173_hr_final_settlement.sql"
+    },
     "174_purchase_grni_closing.sql": {
       "accepted": [
         "2BA4F30A558CD92D825E5DAF2CBCED823F40AC62983CBB42E29B97F2A07A5521",
@@ -2725,6 +2733,14 @@
       ],
       "content": "A50276092D6090709F82B6FC323DF1C3391BB0A8E816A6DADD7E8F885B0A46B9",
       "id": "171_bin_fefo_reservation.sql"
+    },
+    "173_hr_final_settlement.sql": {
+      "accepted": [
+        "0AD98E83B80566D89157D533084E329BF9CD4AEA6E8D03C53F3609AF9853F0D3",
+        "FF9810CF62AC4258A5B1BBCA686A4FAF37E13072E954F519AF1701F8F26A076D"
+      ],
+      "content": "0AD98E83B80566D89157D533084E329BF9CD4AEA6E8D03C53F3609AF9853F0D3",
+      "id": "173_hr_final_settlement.sql"
     },
     "174_purchase_grni_closing.sql": {
       "accepted": [

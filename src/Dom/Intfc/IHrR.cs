@@ -103,6 +103,26 @@ public interface IHrRepository
     /// disbursement journal. Returns the reversal document number.</summary>
     Task<string> CancelLoanAsync(string companyId, Guid loanId, string userId, CancellationToken cancellationToken = default);
 
+    // ---- End-of-service / final settlement (migration 173) -----------------------------
+    Task<IReadOnlyList<HrFinalSettlement>> GetSettlementsAsync(string companyId, CancellationToken cancellationToken = default);
+    /// <summary>Computes and stores a DRAFT final settlement snapshot
+    /// (EOS tiers from payroll settings + unused paid leave + unpaid
+    /// final-period salary - outstanding loans/advances). The caller
+    /// supplies employee, termination date/reason, EOS factor percent
+    /// and other earnings/deductions; every computed amount is the
+    /// repository's. One live (Draft/Posted) settlement per employee.</summary>
+    Task<HrFinalSettlement> CreateSettlementAsync(string companyId, HrFinalSettlement settlement, string userId, CancellationToken cancellationToken = default);
+    /// <summary>Posts a Draft settlement in ONE transaction: GL
+    /// through GlPosting, loan recoveries (loans settle), paid-leave
+    /// balances consumed, employee terminated. Returns journal doc no.</summary>
+    Task<string> PostSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default);
+    /// <summary>Reverses a Posted settlement: GL reversal, recoveries
+    /// marked Reversed (loans re-open), leave restored, employee
+    /// status restored. Returns the reversal journal doc no.</summary>
+    Task<string> ReverseSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default);
+    /// <summary>Deletes a Draft settlement (never posted, no GL).</summary>
+    Task DeleteDraftSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default);
+
     // ---- Reports ---------------------------------------------------------------------
     Task<IReadOnlyList<HrPayrollDeptRow>> GetPayrollSummaryByDeptAsync(string companyId, Guid runId, CancellationToken cancellationToken = default);
 

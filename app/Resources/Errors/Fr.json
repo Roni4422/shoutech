@@ -663,6 +663,18 @@
     "message": "L employe '{0}' a deja un conge approuve chevauchant cette periode.",
     "hint": "Annulez ou deplacez d abord un des conges chevauchants."
   },
+  "HR-1017": {
+    "code": "HR-1017",
+    "name": "HrSettlementInvalid",
+    "message": "Le solde de tout compte est invalide : {0}",
+    "hint": "Verifiez l'employe, la date de fin, le facteur d'indemnite et les montants."
+  },
+  "HR-1018": {
+    "code": "HR-1018",
+    "name": "HrSettlementStateInvalid",
+    "message": "Le solde de tout compte ne peut pas changer d'etat : {0}",
+    "hint": "Actualisez le solde ; un solde comptabilise est contre-passe, jamais modifie."
+  },
   "POS-1001": {
     "code": "POS-1001",
     "name": "PosNoOpenSession",

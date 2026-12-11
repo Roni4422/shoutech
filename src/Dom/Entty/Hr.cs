@@ -552,6 +552,33 @@ public sealed class HrPayrollSettings
     public string DivisorMode { get; set; } = HrDivisorModes.Fixed30;
     public decimal CustomDivisor { get; set; } = PayrollCalculator.PeriodDivisor;
 
+    /// <summary>End-of-service tiers (migration 173). The default is a
+    /// common Arab labour pattern — half a month (15 days) of wage per
+    /// service year for the first five years, a full month (30 days)
+    /// per year thereafter — stored as company DATA so each company
+    /// configures its own law/policy. It is a configurable default,
+    /// not legal advice; no country's law is hardcoded as truth.</summary>
+    public List<HrEosTier> EosTiers { get; set; } = HrEosTier.Defaults();
+    /// <summary>Monthly wage the EOS/leave-encashment daily rate is
+    /// derived from: contractual base, or the last final payslip gross.</summary>
+    public string EosWageBasis { get; set; } = HrEosWageBases.BaseSalary;
+    /// <summary>Dr account for EOS / leave encashment / final salary.</summary>
+    public string EosExpenseAccount { get; set; } = HrGlAccounts.SalaryExpense;
+    /// <summary>Cr account the net final settlement is payable through.</summary>
+    public string EosPayableAccount { get; set; } = HrGlAccounts.SalariesPayable;
+
+    /// <summary>Structural EOS-settings validation; error or null.</summary>
+    public string? ValidateEos()
+    {
+        if (!HrEosWageBases.All.Contains(EosWageBasis.Trim()))
+            return $"Unknown EOS wage basis '{EosWageBasis}'.";
+        if (string.IsNullOrWhiteSpace(EosExpenseAccount)) return "An EOS expense account is required.";
+        if (string.IsNullOrWhiteSpace(EosPayableAccount)) return "An EOS payable account is required.";
+        if (string.Equals(EosExpenseAccount.Trim(), EosPayableAccount.Trim(), StringComparison.Ordinal))
+            return "The EOS expense and payable accounts must differ.";
+        return HrEosTier.Validate(EosTiers);
+    }
+
     /// <summary>The divisor for one period. CalendarDays is the real
     /// month length; Custom must be positive (validated on save).</summary>
     public decimal DivisorFor(int year, int month) => DivisorMode switch
@@ -560,6 +587,203 @@ public sealed class HrPayrollSettings
         HrDivisorModes.Custom => CustomDivisor > 0 ? CustomDivisor : PayrollCalculator.PeriodDivisor,
         _ => PayrollCalculator.PeriodDivisor
     };
+}
+
+
+/// <summary>EOS wage-basis choices (migration 173).</summary>
+public static class HrEosWageBases
+{
+    public const string BaseSalary = "BaseSalary";
+    public const string LastGross = "LastGross";
+    public static readonly IReadOnlyList<string> All = new[] { BaseSalary, LastGross };
+}
+
+/// <summary>One end-of-service tier: service years in
+/// [FromYears, ToYears) earn DaysPerYear days of wage per year
+/// (pro-rated for part years). ToYears null = open-ended (last tier).
+/// Tiers are company data (migration 173); the shipped default is a
+/// common Arab pattern (15 days/year for the first 5 years, then
+/// 30 days/year) and is explicitly configurable, not legal advice.</summary>
+public sealed class HrEosTier
+{
+    public decimal FromYears { get; set; }
+    public decimal? ToYears { get; set; }
+    public decimal DaysPerYear { get; set; }
+
+    public static List<HrEosTier> Defaults() => new()
+    {
+        new() { FromYears = 0m, ToYears = 5m, DaysPerYear = 15m },
+        new() { FromYears = 5m, ToYears = null, DaysPerYear = 30m }
+    };
+
+    /// <summary>Tiers must start at 0, be contiguous and ascending,
+    /// carry non-negative days, and only the last may be open-ended —
+    /// so every service year falls in exactly one tier.</summary>
+    public static string? Validate(IReadOnlyList<HrEosTier>? tiers)
+    {
+        if (tiers is null || tiers.Count == 0) return "At least one EOS tier is required.";
+        var ordered = tiers.OrderBy(t => t.FromYears).ToList();
+        if (ordered[0].FromYears != 0m) return "The first EOS tier must start at 0 years.";
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            var tier = ordered[i];
+            if (tier.DaysPerYear < 0 || tier.DaysPerYear > 366)
+                return "EOS tier days per year must be between 0 and 366.";
+            if (tier.ToYears is decimal to && to <= tier.FromYears)
+                return "An EOS tier's To years must exceed its From years.";
+            if (tier.ToYears is null && i != ordered.Count - 1)
+                return "Only the last EOS tier may be open-ended.";
+            if (i > 0)
+            {
+                if (ordered[i - 1].ToYears is not decimal prevTo)
+                    return "Only the last EOS tier may be open-ended.";
+                if (tier.FromYears != prevTo)
+                    return "EOS tiers must be contiguous (each From equals the previous To).";
+            }
+        }
+        if (ordered[^1].ToYears is not null)
+            return "The last EOS tier must be open-ended so long service is covered.";
+        return null;
+    }
+}
+
+/// <summary>
+/// The end-of-service calculation — PURE, like PayrollCalculator.
+/// Service length is anniversary-based: whole years plus the remaining
+/// days over the days in that anniversary year, so a hire-to-same-date
+/// span is exactly N years regardless of leap years. Each tier earns
+/// DaysPerYear x (service years falling inside it); the total days are
+/// paid at monthlyWage / divisor and scaled by the settlement's EOS
+/// factor percent (100 = full entitlement; a company applying e.g. a
+/// resignation fraction enters it explicitly — the factor is data on
+/// the settlement document, never a hidden rule).
+/// </summary>
+public static class EosCalculator
+{
+    public sealed record Result(
+        decimal ServiceYears, decimal EntitledDays, decimal DailyRate, decimal Amount);
+
+    public static decimal ServiceYears(DateOnly hireDate, DateOnly terminationDate)
+    {
+        if (terminationDate < hireDate)
+            throw new ArgumentOutOfRangeException(nameof(terminationDate),
+                "Termination cannot precede the hire date.");
+        var whole = terminationDate.Year - hireDate.Year;
+        if (hireDate.AddYears(whole) > terminationDate) whole--;
+        var anniversary = hireDate.AddYears(whole);
+        var nextAnniversary = hireDate.AddYears(whole + 1);
+        var remainderDays = terminationDate.DayNumber - anniversary.DayNumber;
+        var yearDays = nextAnniversary.DayNumber - anniversary.DayNumber;
+        return whole + (decimal)remainderDays / yearDays;
+    }
+
+    public static Result Calculate(
+        DateOnly hireDate, DateOnly terminationDate, decimal monthlyWage,
+        decimal divisor, IReadOnlyList<HrEosTier> tiers, decimal factorPercent = 100m)
+    {
+        if (monthlyWage < 0) throw new ArgumentOutOfRangeException(nameof(monthlyWage));
+        if (divisor <= 0) throw new ArgumentOutOfRangeException(nameof(divisor));
+        if (factorPercent < 0 || factorPercent > 100)
+            throw new ArgumentOutOfRangeException(nameof(factorPercent));
+        if (HrEosTier.Validate(tiers) is string error)
+            throw new ArgumentException(error, nameof(tiers));
+        var years = ServiceYears(hireDate, terminationDate);
+        var days = 0m;
+        foreach (var tier in tiers.OrderBy(t => t.FromYears))
+        {
+            var top = tier.ToYears is decimal to ? Math.Min(years, to) : years;
+            var inside = top - tier.FromYears;
+            if (inside > 0) days += inside * tier.DaysPerYear;
+        }
+        var dailyRate = monthlyWage / divisor;
+        var amount = PayrollCalculator.Round(days * dailyRate * factorPercent / 100m);
+        return new Result(
+            decimal.Round(years, 4, MidpointRounding.AwayFromZero),
+            decimal.Round(days, 4, MidpointRounding.AwayFromZero),
+            PayrollCalculator.Round(dailyRate), amount);
+    }
+}
+
+/// <summary>Final-settlement lifecycle (migration 173). Draft is a
+/// computed snapshot awaiting posting; Posted has its GL journal,
+/// loan recoveries and leave consumption; Reversed is terminal (the
+/// journal is reversed, recoveries/leave restored, employee status
+/// restored) — a corrected settlement is a new document.</summary>
+public static class HrSettlementStatuses
+{
+    public const string Draft = "Draft";
+    public const string Posted = "Posted";
+    public const string Reversed = "Reversed";
+    public static readonly IReadOnlyList<string> All = new[] { Draft, Posted, Reversed };
+}
+
+/// <summary>One loan deducted in full by a final settlement (snapshot).</summary>
+public sealed class HrSettlementLoanLine
+{
+    public Guid LoanId { get; set; }
+    public string LoanNo { get; set; } = string.Empty;
+    public string ReceivableAccount { get; set; } = HrGlAccounts.EmployeeAdvances;
+    public decimal Amount { get; set; }
+}
+
+/// <summary>One paid-leave type encashed by a final settlement
+/// (snapshot; posting consumes the balance, reversal restores it).</summary>
+public sealed class HrSettlementLeaveLine
+{
+    public Guid LeaveTypeId { get; set; }
+    public string LeaveTypeCode { get; set; } = string.Empty;
+    public int Year { get; set; }
+    public decimal Days { get; set; }
+    public decimal Amount { get; set; }
+}
+
+/// <summary>
+/// A final settlement (migration 173): EOS + unused paid-leave
+/// encashment + unpaid final-period salary + other earnings, less
+/// outstanding loans/advances in full and other deductions. Every
+/// input (wage, divisor, tiers via entitled days, factor, accounts)
+/// is snapshotted on the document so it stays reproducible after
+/// settings change. Net may be negative (employee owes the company);
+/// posting then debits the payable account instead of crediting it.
+/// </summary>
+public sealed class HrFinalSettlement
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string SettlementNo { get; set; } = string.Empty;
+    public Guid EmployeeId { get; set; }
+    public string? EmployeeCode { get; set; }
+    public string? EmployeeName { get; set; }
+    public string HireDate { get; set; } = string.Empty;
+    public string TerminationDate { get; set; } = string.Empty;
+    public string? TerminationReason { get; set; }
+    public string PreviousStatus { get; set; } = HrEmployeeStatuses.Active;
+    public decimal ServiceYears { get; set; }
+    public decimal MonthlyWage { get; set; }
+    public string WageBasis { get; set; } = HrEosWageBases.BaseSalary;
+    public decimal Divisor { get; set; } = PayrollCalculator.PeriodDivisor;
+    public decimal EosFactorPercent { get; set; } = 100m;
+    public decimal EosDays { get; set; }
+    public decimal EosAmount { get; set; }
+    public decimal LeaveDays { get; set; }
+    public decimal LeaveAmount { get; set; }
+    public decimal UnpaidSalaryDays { get; set; }
+    public decimal UnpaidSalaryAmount { get; set; }
+    public decimal OtherEarnings { get; set; }
+    public decimal LoanDeductions { get; set; }
+    public decimal OtherDeductions { get; set; }
+    public string? OtherDeductionAccount { get; set; }
+    public decimal NetAmount { get; set; }
+    public string ExpenseAccount { get; set; } = HrGlAccounts.SalaryExpense;
+    public string PayableAccount { get; set; } = HrGlAccounts.SalariesPayable;
+    public string CurrencyCode { get; set; } = "SAR";
+    public string Status { get; set; } = HrSettlementStatuses.Draft;
+    public string? JournalDocNo { get; set; }
+    public string? ReversedJournalDocNo { get; set; }
+    public string? Notes { get; set; }
+    public string? PostedBy { get; set; }
+    public string? PostedAt { get; set; }
+    public List<HrSettlementLoanLine> LoanLines { get; set; } = new();
+    public List<HrSettlementLeaveLine> LeaveLines { get; set; } = new();
 }
 
 /// <summary>One bank-payment row for a posted run (net pay to the

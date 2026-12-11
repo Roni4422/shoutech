@@ -663,6 +663,18 @@
     "message": "Calisan '{0}' icin bu donemle cakisan onayli izin zaten var.",
     "hint": "Once cakisan izinlerden birini iptal edin veya tasiyin."
   },
+  "HR-1017": {
+    "code": "HR-1017",
+    "name": "HrSettlementInvalid",
+    "message": "Son hesaplasma gecersiz: {0}",
+    "hint": "Calisani, isten ayrilma tarihini, kidem oranini ve tutarlari kontrol edin."
+  },
+  "HR-1018": {
+    "code": "HR-1018",
+    "name": "HrSettlementStateInvalid",
+    "message": "Son hesaplasmanin durumu degistirilemez: {0}",
+    "hint": "Hesaplasmayi yenileyin; muhasebelesmis hesaplasma ters kayitla iptal edilir, duzenlenmez."
+  },
   "POS-1001": {
     "code": "POS-1001",
     "name": "PosNoOpenSession",
