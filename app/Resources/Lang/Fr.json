@@ -247,7 +247,8 @@
     "MaterialMoveCompleted": "Historique transféré. Enregistrements : {0}",
     "MaterialDiscounts": "Remises sur les Matières",
     "PurchaseRequisitions": "Demandes d’achat",
-    "LandedCosts": "Coûts d’approche"
+    "LandedCosts": "Coûts d’approche",
+    "StatusCartRestored": "Vente inachevée restaurée."
   },
   "Accounts": {
     "Title": "Comptes",
