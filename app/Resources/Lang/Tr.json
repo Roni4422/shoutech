@@ -6420,7 +6420,7 @@
     "LoadFailed": "Promosyonlar yüklenemedi.",
     "Enabled": "Promosyon etkinleştirildi.",
     "Disabled": "Promosyon devre dışı bırakıldı.",
-    "TierHint": "Kaydedilen her kural bir miktar kademesidir. Artan kademeler için aynı öncelikte birden fazla kural oluşturun; karşılanan en yüksek minimum miktar seçilir. Miktar her malzeme satırı için ayrı değerlendirilir.",
+    "TierHint": "Satış kanalını (tümü, fatura veya POS), miktar esasını (satır başına veya grup malzemelerinin toplamı) ve indirim çakışma kuralını seçin. GROUP, girilen miktarları birim dönüşümü yapmadan toplar; yalnızca uyumlu birimlere sahip grup malzemelerinde kullanın. Kurallar önceliğe ve karşılanan en yüksek miktar eşiğine göre seçilir.",
     "InvalidPriority": "Öncelik 1 ile 9999 arasında bir tam sayı olmalıdır.",
     "Archive": "Arşivle",
     "ArchiveConfirm": "Bu promosyon arşivlensin mi? Etkin promosyonlardan gizlenir ancak veritabanında saklanır.",
