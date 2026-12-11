@@ -2566,6 +2566,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 line.DiscountPctText = Math.Max(line.ManualDiscountPct, resolution.DiscountPct)
                     .ToString("0.##", CultureInfo.InvariantCulture);
             }
+            else
+            {
+                line.DiscountPctText = line.ManualDiscountPct
+                    .ToString("0.##", CultureInfo.InvariantCulture);
+            }
         }
         if (price <= 0 && ParseDec(line.UnitPriceText, 0) > 0)
             price = ParseDec(line.UnitPriceText, 0) * selected.Factor / oldFactor;
