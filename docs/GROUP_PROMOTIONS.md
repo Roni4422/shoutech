@@ -16,7 +16,7 @@ Rules are disabled by default. The manager can enable or disable a saved rule wi
 ## Resolution behavior
 
 1. A material qualifies through its explicit `material_group_items` membership in the selected company.
-2. Only active, non-deleted rules whose validity dates match are considered.
+2. Only active, non-deleted rules whose validity dates match are considered, and the owning material group must itself be active and not deleted.
 3. A customer-restricted rule requires the matching customer code.
 4. If a material belongs to multiple groups, one group rule wins: lowest numeric priority first, then the highest qualifying minimum quantity, then the latest validity start, then rule ID.
 5. Group percentage discounts compete with existing customer/material discount percentages; the highest percentage is used rather than adding percentages together.
