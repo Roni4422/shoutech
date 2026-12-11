@@ -2252,7 +2252,10 @@
     "ErrorCode": "رقم الخطأ: {0}",
     "CreateFailed": "تعذر إنشاء الصنف.",
     "Parent": "الفئة الأصل",
-    "NoParent": "(بدون أصل)"
+    "NoParent": "(بدون أصل)",
+    "GroupPromotions": "العروض",
+    "SaveGroupBeforeOffers": "احفظ مجموعة المواد قبل تعريف عروضها.",
+    "PromotionsOpenFailed": "تعذر فتح عروض مجموعة المواد."
   },
   "WhsWin": {
     "Title": "بطاقة المستودع",
@@ -6518,5 +6521,29 @@
     "Party": "الطرف",
     "Total": "الإجمالي",
     "Status": "الحالة"
+  },
+  "GroupPromotions": {
+    "Title": "عروض مجموعة المواد",
+    "GroupPrefix": "المجموعة المحددة:",
+    "PermissionDenied": "ليست لديك صلاحية إدارة عروض المبيعات.",
+    "Name": "اسم العرض",
+    "Type": "نوع العرض",
+    "Discount": "خصم",
+    "Gift": "هدية مجانية",
+    "Priority": "الأولوية",
+    "DiscountPct": "نسبة الخصم (%)",
+    "MinQty": "الكمية الدنيا",
+    "Customer": "رمز العميل (اختياري)",
+    "GiftMaterial": "المادة الهدية",
+    "GiftQty": "كمية الهدية",
+    "Validity": "من تاريخ / إلى تاريخ",
+    "Active": "فعال",
+    "Enable": "تفعيل",
+    "Disable": "إيقاف",
+    "Saved": "تم حفظ العرض.",
+    "SaveFailed": "تعذر حفظ العرض.",
+    "LoadFailed": "تعذر تحميل العروض.",
+    "Enabled": "تم تفعيل العرض.",
+    "Disabled": "تم إيقاف العرض."
   }
 }
