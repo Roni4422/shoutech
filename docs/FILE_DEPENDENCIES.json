@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "96eab2e3b33d81f720cfc291fd755f15bbc3824a",
+  "generated_from_commit": "29091c2b354d43b600674b8307c4ce2b81cca30c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3465,20 +3465,20 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 122858,
-      "lines": 2688,
-      "sha256": "399c4a8d8387d1c6e38726cc7d652abfd423ac594bdec9b78f855d7868edaf5b",
-      "git_blob": "79c4d8eb6eca436e5286d2e74c4b2aeec36b445e",
+      "bytes": 123012,
+      "lines": 2690,
+      "sha256": "a12fc5058e1231a16d8130db6c9cd9fba0a3cf26341c6f9d58022f4fd080c0cd",
+      "git_blob": "256412e05d2702e871333de90de128495b4855c5",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "dba/mig/postgresql/acc.sql",
-      "bytes": 86141,
+      "bytes": 86230,
       "lines": 1074,
-      "sha256": "30476258c904a4ed591b7aac30929f3ea0819e234cb1fd3a0ff5b4e7d281ce7e",
-      "git_blob": "c59ed0acf4787cc46ee742f4956584b20e4cd83a",
+      "sha256": "fb74f459eb6c271a4ca58a9c7495db6200dd1af36374bb36a52d8ce335a0f062",
+      "git_blob": "4d170fc76b8ab4656dce914f9b567eab4351073d",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4287,8 +4287,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 735295,
       "lines": 17151,
-      "sha256": "d66e85849ac790b3f53773fe77ae650bf96ab7536d366cbd276ab595f87d158c",
-      "git_blob": "b7a6d580a70e7ece3cd2dc368c4b89c551729069",
+      "sha256": "c2de94d9dd18f60ffb08acf428f32ab7c3eedbf052023eb5eaff3658f13b8d96",
+      "git_blob": "14c461b17047877badaddd3d51490349e977fd65",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4297,8 +4297,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "11f83ca15b4654cfd421d8f65c4f7d003c3c3e3d92b1aa1cfd8b46e4f4cba187",
-      "git_blob": "4efa1c20e5699fc44e3dcbb0bdd2cf49067c8004",
+      "sha256": "bfce0814832b9769809b81bcb18ab72d0563cbadb5a94a9411587d90609c6eef",
+      "git_blob": "9d93aa134f0fe1016fd3a813579c3a0c1849c0a7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4307,18 +4307,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 253317,
       "lines": 984,
-      "sha256": "e886045ce03ee3b39a4f5b66b22d60caec96758099743c99128fd6be069b58d6",
-      "git_blob": "d061b4f4925968c1db8668838e235c779da78a84",
+      "sha256": "e37f42b6442320dee888f13e4a0fdafaef220d6206c09d4e354b4118ba01c6c6",
+      "git_blob": "f80a516a375220eb47710962e64b5d0f494513fa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 402554,
-      "lines": 13100,
-      "sha256": "4191c759315d05ac64d551e84d8ba9bcaf769e816305954ea333dfaa45bad8f8",
-      "git_blob": "f97fe80bdebca58399f8f21e8c9c010e63fbb136",
+      "bytes": 402684,
+      "lines": 13104,
+      "sha256": "dda1a180f3eb0487f3bcefe1847e28a0844f2a88a999713efd16edc0512d2ba5",
+      "git_blob": "5bc390e3ee89dfd68999f9060cedfb023cd2f9c6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
