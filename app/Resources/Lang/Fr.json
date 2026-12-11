@@ -3082,7 +3082,8 @@
     "NewHint": "Saisissez le nom du groupe, sélectionnez ses articles, puis enregistrez.",
     "Promotions": "Promotions et conditions",
     "PromotionsHint": "Définissez les règles appliquées lorsque ce groupe est utilisé dans les factures de vente ou le point de vente.",
-    "PromotionPermission": "Vous n’avez pas l’autorisation de gérer les promotions commerciales."
+    "PromotionPermission": "Vous n’avez pas l’autorisation de gérer les promotions commerciales.",
+    "SaveMembershipBeforePromotions": "Enregistrez les modifications des membres du groupe avant de définir les promotions."
   },
   "PaymentReconciliation": {
     "Currency": "Devise",
