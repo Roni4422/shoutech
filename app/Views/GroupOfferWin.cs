@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -20,6 +21,8 @@ public sealed class GroupOfferWin : BaseWin
     private readonly long _groupId;
     private readonly string _groupName;
     private readonly ObservableCollection<GroupPromotionRepo.PromotionRec> _rows = new();
+    private readonly List<(TextBlock Label, string Key)> _labels = new();
+    private readonly TextBlock _groupHeader = new();
     private readonly System.Collections.Generic.List<MatRepo.CatMatRec> _materials = new();
     private readonly DataGrid _grid = new();
     private readonly TextBox _title = new();
@@ -103,16 +106,16 @@ public sealed class GroupOfferWin : BaseWin
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
         var form = CreateFormGrid(3);
-        AddFormField(form, 0, 0, "GroupPromotions.Name", _title);
+        AddFormField(_labels, form, 0, 0, "GroupPromotions.Name", _title);
         _type.Items.Add(new ComboBoxItem { Content = T("GroupPromotions.Discount"), Tag = "DISCOUNT" });
         _type.Items.Add(new ComboBoxItem { Content = T("GroupPromotions.Gift"), Tag = "GIFT" });
         _type.SelectedIndex = 0;
-        AddFormField(form, 0, 1, "GroupPromotions.Type", _type);
-        AddFormField(form, 0, 2, "GroupPromotions.Priority", _priority);
+        AddFormField(_labels, form, 0, 1, "GroupPromotions.Type", _type);
+        AddFormField(_labels, form, 0, 2, "GroupPromotions.Priority", _priority);
 
-        AddFormField(form, 1, 0, "GroupPromotions.DiscountPct", _discount);
-        AddFormField(form, 1, 1, "GroupPromotions.MinQty", _minQty);
-        AddFormField(form, 1, 2, "GroupPromotions.Customer", _customer);
+        AddFormField(_labels, form, 1, 0, "GroupPromotions.DiscountPct", _discount);
+        AddFormField(_labels, form, 1, 1, "GroupPromotions.MinQty", _minQty);
+        AddFormField(_labels, form, 1, 2, "GroupPromotions.Customer", _customer);
 
         _materials.AddRange(MatRepo.LoadCategoryMaterials());
         _giftMaterial.ItemsSource = _materials;
@@ -120,15 +123,15 @@ public sealed class GroupOfferWin : BaseWin
         _giftMaterial.SelectedValuePath = "Code";
         _giftMaterial.IsEditable = true;
         _giftMaterial.IsTextSearchEnabled = true;
-        AddFormField(form, 2, 0, "GroupPromotions.GiftMaterial", _giftMaterial);
-        AddFormField(form, 2, 1, "GroupPromotions.GiftQty", _giftQty);
+        AddFormField(_labels, form, 2, 0, "GroupPromotions.GiftMaterial", _giftMaterial);
+        AddFormField(_labels, form, 2, 1, "GroupPromotions.GiftQty", _giftQty);
 
         var datePanel = new StackPanel { Orientation = Orientation.Horizontal };
         datePanel.Children.Add(_from);
         datePanel.Children.Add(_to);
-        AddFormField(form, 2, 2, "GroupPromotions.Validity", datePanel);
+        AddFormField(_labels, form, 2, 2, "GroupPromotions.Validity", datePanel);
 
-        AddFormField(form, 3, 0, "GroupPromotions.Active", _active);
+        AddFormField(_labels, form, 3, 0, "GroupPromotions.Active", _active);
         Grid.SetRow(form, 0);
         body.Children.Add(form);
 
@@ -157,15 +160,11 @@ public sealed class GroupOfferWin : BaseWin
         Grid.SetRow(_grid, 1);
         body.Children.Add(_grid);
 
-        var header = new TextBlock
-        {
-            Text = T("GroupPromotions.GroupPrefix") + " " + _groupName,
-            FontWeight = FontWeights.SemiBold,
-            Margin = new Thickness(0, 0, 0, 8)
-        };
+        _groupHeader.FontWeight = FontWeights.SemiBold;
+        _groupHeader.Margin = new Thickness(0, 0, 0, 8);
         var panel = new DockPanel();
-        DockPanel.SetDock(header, Dock.Top);
-        panel.Children.Add(header);
+        DockPanel.SetDock(_groupHeader, Dock.Top);
+        panel.Children.Add(_groupHeader);
         panel.Children.Add(body);
         root.Children.Add(panel);
         Content = root;
@@ -289,6 +288,16 @@ public sealed class GroupOfferWin : BaseWin
     private void ApplyLocalizedText()
     {
         Title = T("GroupPromotions.Title");
+        _groupHeader.Text = T("GroupPromotions.GroupPrefix") + " " + _groupName;
+        foreach (var (label, key) in _labels) label.Text = T(key);
+        if (_type.Items.Count >= 2)
+        {
+            ((ComboBoxItem)_type.Items[0]).Content = T("GroupPromotions.Discount");
+            ((ComboBoxItem)_type.Items[1]).Content = T("GroupPromotions.Gift");
+        }
+        var headers = new[] { "Name", "Type", "DiscountPct", "MinQty", "GiftMaterial", "GiftQty", "Priority", "Active" };
+        for (var i = 0; i < Math.Min(headers.Length, _grid.Columns.Count); i++)
+            _grid.Columns[i].Header = T("GroupPromotions." + headers[i]);
         _new.Content = T("Common.New");
         _save.Content = T("Common.Save");
         _enable.Content = T("GroupPromotions.Enable");
