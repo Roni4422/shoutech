@@ -38,7 +38,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         // BaseWin clamps the opening size to the work area and the body
         // scrolls at the minimum instead of clipping.
         Title=T("PurchaseRequisition.Title");Width=1024;Height=680;MinWidth=660;MinHeight=372;
-        _lines.ItemsSource=_lineRows;_approvals.ItemsSource=_approvalRows;BuildUi();AttachSerialSearch(_number,FetchTypedNumberAsync,CurrentSerialNumber);Loaded+=async(_,_)=>await InitializeAsync();
+        _lines.ItemsSource=_lineRows;_approvals.ItemsSource=_approvalRows;BuildUi();Loaded+=async(_,_)=>await InitializeAsync();
     }
     private async Task InitializeAsync()
     {
@@ -62,7 +62,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         bottomBar.Children.Add(statusBar);bottomBar.Children.Add(toolbar);DockPanel.SetDock(bottomBar,Dock.Bottom);root.Children.Add(bottomBar);
         var body=new Grid();body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(2,GridUnitType.Star)});body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
         var header=new Grid{Margin=new Thickness(0,0,0,1)};for(int i=0;i<4;i++)header.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});for(int i=0;i<3;i++)header.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
-        AddField(header,0,0,"PurchaseRequisition.Number",_number);AddField(header,1,0,"PurchaseRequisition.Date",_date);AddField(header,2,0,"PurchaseRequisition.Department",_department);AddField(header,3,0,"PurchaseRequisition.Currency",_currency);AddField(header,0,1,"PurchaseRequisition.ExchangeRate",_rate);AddField(header,1,1,"PurchaseRequisition.Warehouse",_warehouse);AddField(header,2,1,"PurchaseRequisition.Notes",_notes);AddField(header,3,1,"PurchaseRequisition.Approvers",_approvers);AddField(header,0,2,"PurchaseRequisition.RequiredDate",_requiredBy);AddField(header,1,2,"PurchaseRequisition.RequestType",_requestType);Grid.SetRow(header,0);body.Children.Add(header);
+        var recordNumberBar=CreateRecordNumberBar(_number,delta=>_ = NavigateRecordsAsync(delta),FetchTypedNumberAsync,CurrentSerialNumber);AddField(header,0,0,"PurchaseRequisition.Number",recordNumberBar);AddField(header,1,0,"PurchaseRequisition.Date",_date);AddField(header,2,0,"PurchaseRequisition.Department",_department);AddField(header,3,0,"PurchaseRequisition.Currency",_currency);AddField(header,0,1,"PurchaseRequisition.ExchangeRate",_rate);AddField(header,1,1,"PurchaseRequisition.Warehouse",_warehouse);AddField(header,2,1,"PurchaseRequisition.Notes",_notes);AddField(header,3,1,"PurchaseRequisition.Approvers",_approvers);AddField(header,0,2,"PurchaseRequisition.RequiredDate",_requiredBy);AddField(header,1,2,"PurchaseRequisition.RequestType",_requestType);Grid.SetRow(header,0);body.Children.Add(header);
         ConfigureGrid(_lines);AddCol(_lines,"PurchaseRequisition.LineNo",nameof(LineVm.LineNo),55,numeric:true);AddCol(_lines,"PurchaseRequisition.MaterialId",nameof(LineVm.MaterialId),85,numeric:true);AddCol(_lines,"PurchaseRequisition.MaterialCode",nameof(LineVm.MaterialCode),100);AddCol(_lines,"PurchaseRequisition.Description",nameof(LineVm.Description),2);AddCol(_lines,"PurchaseRequisition.Unit",nameof(LineVm.Unit),65);AddCol(_lines,"PurchaseRequisition.Quantity",nameof(LineVm.Quantity),85,numeric:true);AddCol(_lines,"PurchaseRequisition.EstimatedPrice",nameof(LineVm.EstimatedPrice),110,numeric:true);AddCol(_lines,"PurchaseRequisition.ConvertQuantity",nameof(LineVm.ConvertQuantity),110,numeric:true);Grid.SetRow(_lines,1);body.Children.Add(_lines);
         var decision=new Grid{Margin=new Thickness(0,2,0,2)};decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(2,GridUnitType.Star)});decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});AddField(decision,0,0,"PurchaseRequisition.Reason",_reason);AddField(decision,1,0,"PurchaseRequisition.SupplierId",_supplierId);AddField(decision,2,0,"PurchaseRequisition.SupplierName",_supplierName);Grid.SetRow(decision,2);body.Children.Add(decision);
         ConfigureGrid(_approvals);AddCol(_approvals,"PurchaseRequisition.Round",nameof(ApprovalVm.RoundNo),55,numeric:true);AddCol(_approvals,"PurchaseRequisition.ApprovalStep",nameof(ApprovalVm.StepNo),65,numeric:true);AddCol(_approvals,"PurchaseRequisition.Approver",nameof(ApprovalVm.Approver),150);AddCol(_approvals,"PurchaseRequisition.ApprovalStatus",nameof(ApprovalVm.Status),100);AddCol(_approvals,"PurchaseRequisition.ApprovalReason",nameof(ApprovalVm.Reason),2);Grid.SetRow(_approvals,3);body.Children.Add(_approvals);
@@ -143,6 +143,49 @@ public sealed class PurchaseRequisitionWin : BaseWin
     private string CaptureEditState()=>string.Join("\u001f",_department.Text,_warehouse.Text,_notes.Text,_approvers.Text,_reason.Text,_supplierId.Text,_supplierName.Text,_currency.Text,_rate.Text,string.Join("\u001e",_lineRows.Select(x=>$"{x.MaterialId}|{x.MaterialCode}|{x.Description}|{x.Unit}|{x.Quantity}|{x.EstimatedPrice}")));
     private bool ConfirmDiscardEdits()=>string.Equals(_editSnapshot,CaptureEditState(),StringComparison.Ordinal)||DlgSvc.ConfirmDestructive(this,T("RecordNavigation.DiscardChanges"),T("RecordNavigation.Title"),"Common.Discard","Discard");
     private static IEnumerable<string> TypedNumberCandidates(string typed){yield return typed;if(long.TryParse(typed,NumberStyles.Integer,CultureInfo.InvariantCulture,out var number)){yield return $"PRQ-{number.ToString(CultureInfo.InvariantCulture)}";yield return $"PRQ-{number.ToString("D4",CultureInfo.InvariantCulture)}";}}
+    private async Task NavigateRecordsAsync(int delta)
+    {
+        try
+        {
+            if (AppHost.Orders is null || _companyId == Guid.Empty)
+                return;
+            if (!ConfirmDiscardEdits())
+                return;
+
+            var records = (await AppHost.Orders.SearchAsync(
+                    CommercialDocSide.Purchase, _companyId,
+                    CommercialDocKinds.PurchaseRequisition, null, null, null, null, 5000))
+                .OrderBy(record => record.DocNo, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (records.Count == 0)
+                return;
+
+            var currentIndex = _documentId.HasValue
+                ? records.FindIndex(record => record.DocId == _documentId.Value)
+                : records.Count;
+            if (currentIndex < 0)
+                currentIndex = records.Count;
+            if (currentIndex == records.Count && delta > 0)
+                return;
+
+            var targetIndex = ResolveSerialNavigationTarget(currentIndex, records.Count, delta);
+            if (targetIndex < 0 || targetIndex == currentIndex || targetIndex >= records.Count)
+                return;
+
+            var document = await AppHost.Orders.FindByIdAsync(
+                CommercialDocSide.Purchase, records[targetIndex].DocId);
+            if (document is null)
+                return;
+            ApplyLoadedDocument(document);
+            await RefreshWorkflowAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "PurchaseRequisitionWin.NavigateRecords");
+            ReportWindowError(ex, MessageBoxImage.Warning);
+        }
+    }
+
     private async Task<bool> FetchTypedNumberAsync(string typed)
     {
         try
