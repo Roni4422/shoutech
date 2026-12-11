@@ -1310,7 +1310,10 @@ public static class InvRepo
         // average read before posting. Same transaction throughout, so
         // a GL failure still rolls the stock back with everything else.
         if (effects.Stock)
-            StkPost.ApplyDocument(connection, tx, doc);
+            StkPost.ApplyDocument(connection, tx, doc, fx.Rate,
+                doc.Kind == InvDocKind.PurchaseInvoice
+                    ? NonRecoverableTaxByLine(connection, tx, doc)
+                    : null);
 
         // Real GL posting (Step 3, J-2): build the document's journal lines
         // from the document's STORED totals (Step 5) and post them INSIDE
@@ -2069,6 +2072,18 @@ public static class InvRepo
 
             if (settlement.BaseDebit.HasValue && settlement.BaseCredit.HasValue)
             {
+                // A PARTIAL refund mirrors only its share of the
+                // settlement's stored base amounts (mirror / settled):
+                // copying the full base swapped left the party ledger's
+                // base balance overstated by the un-refunded remainder
+                // even though the transaction amounts netted correctly.
+                // A full refund keeps the exact stored base (ratio 1).
+                var baseDebit = decimal.Round(
+                    settlement.BaseCredit.Value * mirrorAmount / settledAmount,
+                    4, MidpointRounding.AwayFromZero);
+                var baseCredit = decimal.Round(
+                    settlement.BaseDebit.Value * mirrorAmount / settledAmount,
+                    4, MidpointRounding.AwayFromZero);
                 PartyLedger.WriteEntry(
                     connection, tx, provider, Company, "C", partyId,
                     returnDoc.KindCode, returnDoc.DocId, returnDoc.DocNo,
@@ -2076,8 +2091,8 @@ public static class InvRepo
                     mirrorDebit, mirrorCredit, settlement.Currency,
                     $"POS return refund of settlement collected at posting for {returnDoc.OriginalDocNo}",
                     exchangeRate: settlement.Rate,
-                    baseDebit: settlement.BaseCredit,
-                    baseCredit: settlement.BaseDebit);
+                    baseDebit: baseDebit,
+                    baseCredit: baseCredit);
             }
             else
             {
@@ -5301,6 +5316,75 @@ public static class InvRepo
         return Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) == 1;
     }
 
+    /// <summary>
+    /// Per-line NON-recoverable input tax for a manual purchase, using
+    /// the same tax-rule resolution BuildGlLines applies to the GL
+    /// split (chosen tax program, else the company's tax country;
+    /// a line with no tax code, or no configured system, is
+    /// recoverable by default). Stock is posted BEFORE the GL legs
+    /// are built, so the receipt cost needs this split up front:
+    /// non-recoverable tax capitalizes into stock value exactly as
+    /// it capitalizes into the Inventory GL debit, while recoverable
+    /// tax stays an Input VAT asset in both.
+    /// </summary>
+    private static decimal[] NonRecoverableTaxByLine(
+        DbConnection connection, DbTransaction tx, InvDoc doc)
+    {
+        var result = new decimal[doc.Lines.Count];
+        if (!doc.Lines.Any(line => line.LineTax != 0m))
+            return result;
+
+        string taxCountry;
+        using (var taxSettings = connection.CreateCommand())
+        {
+            taxSettings.Transaction = tx;
+            taxSettings.CommandText = "SELECT country_code FROM company_tax_settings WHERE company_code=$company AND tax_enabled = " +
+                (DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1") + " LIMIT 1;";
+            Add(taxSettings, "$company", Company);
+            taxCountry = Convert.ToString(taxSettings.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
+        }
+        if (string.IsNullOrWhiteSpace(taxCountry) && string.IsNullOrWhiteSpace(doc.TaxProgramCode))
+            return result;
+
+        foreach (var group in doc.Lines
+                     .Select((line, index) => (line, index))
+                     .Where(x => x.line.LineTax != 0m && !string.IsNullOrWhiteSpace(x.line.TaxCode))
+                     .GroupBy(x => x.line.TaxCode!, StringComparer.OrdinalIgnoreCase))
+        {
+            var activeValue = DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1";
+            var dateExpression = DatabaseRuntime.IsPostgreSql()
+                ? "CAST($documentDate AS date)" : "$documentDate";
+            using var rule = connection.CreateCommand();
+            rule.Transaction = tx;
+            rule.CommandText = $"""
+                SELECT is_recoverable
+                FROM company_tax_rules
+                WHERE company_code=$company
+                  AND (($program = '' AND country_code=$country)
+                       OR ($program <> '' AND UPPER(COALESCE(program_code, 'DEFAULT')) = $program))
+                  AND tax_code=$taxCode AND is_active={activeValue}
+                  AND effective_from <= {dateExpression}
+                  AND (effective_to IS NULL OR effective_to >= {dateExpression})
+                ORDER BY effective_from DESC
+                LIMIT 1;
+                """;
+            Add(rule, "$company", Company);
+            Add(rule, "$country", taxCountry);
+            Add(rule, "$program", (doc.TaxProgramCode ?? string.Empty).Trim().ToUpperInvariant());
+            Add(rule, "$taxCode", group.Key);
+            Add(rule, "$documentDate", doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            var value = rule.ExecuteScalar();
+            var recoverable = value is null or DBNull
+                || (value is bool flag
+                    ? flag
+                    : Convert.ToInt32(value, CultureInfo.InvariantCulture) == 1);
+            if (!recoverable)
+                foreach (var (line, index) in group)
+                    result[index] += line.LineTax;
+        }
+        return result;
+    }
+
     private static List<ShouTech.Domain.Entities.GlLineRequest> BuildGlLines(DbConnection connection, DbTransaction tx, InvDoc doc, decimal effectiveRate = 1m,
         ShouTech.Infrastructure.WithholdingTax.Outcome? withholding = null,
         (decimal Amount, string? Account, string? Code, decimal Rate, decimal Base) reversalWithholding = default,
@@ -5517,38 +5601,30 @@ public static class InvRepo
                 InvDocKind.PosSale => "POS",
                 _ => "SAL"
             };
-            var byKey = new Dictionary<(long Material, long Warehouse), decimal>();
             var byMaterial = new Dictionary<long, decimal>();
             using (var mc = connection.CreateCommand())
             {
                 mc.Transaction = tx;
                 mc.CommandText = DatabaseRuntime.IsPostgreSql()
-                    ? "SELECT material_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=FALSE GROUP BY material_id, warehouse_id;"
-                    : "SELECT material_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=0 GROUP BY material_id, warehouse_id;";
+                    ? "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=FALSE GROUP BY material_id;"
+                    : "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=0 GROUP BY material_id;";
                 // NB: the static Add(DbCommand, ...) helper is shadowed
                 // by BuildGlLines' local Add(string, ...) GL helper.
                 foreach (var (name, value) in new (string, object)[]
                          { ("$c", Company), ("$doc", doc.DocNo ?? string.Empty), ("$t", moveType) })
                 {
-                    var p = mc.CreateParameter();
-                    p.ParameterName = name;
-                    p.Value = value;
-                    mc.Parameters.Add(p);
+                    var param = mc.CreateParameter();
+                    param.ParameterName = name;
+                    param.Value = value;
+                    mc.Parameters.Add(param);
                 }
                 using var mr = mc.ExecuteReader();
                 while (mr.Read())
                 {
                     var mat = Convert.ToInt64(mr.GetValue(0), CultureInfo.InvariantCulture);
-                    var wh = Convert.ToInt64(mr.GetValue(1), CultureInfo.InvariantCulture);
-                    var amount = Convert.ToDecimal(mr.GetValue(2), CultureInfo.InvariantCulture);
-                    byKey[(mat, wh)] = amount;
-                    byMaterial[mat] = byMaterial.GetValueOrDefault(mat) + amount;
+                    byMaterial[mat] = Convert.ToDecimal(mr.GetValue(1), CultureInfo.InvariantCulture);
                 }
             }
-            var linesPerMaterial = doc.Lines
-                .Where(l => l.MaterialId is not null)
-                .GroupBy(l => l.MaterialId!.Value)
-                .ToDictionary(g => g.Key, g => g.Count());
 
             // Step 7: the engine's cost_amount is denominated in
             // BASE currency (stock values are base-currency, Step 6),
@@ -5576,102 +5652,67 @@ public static class InvRepo
                 else { Add(cogs, cost, 0); Add(inventory, 0, cost); }
             }
 
-            if (reverse)
-            {
-                // W6 condition routing (migration 100) for sales
-                // returns. DAMAGED lines post NO cost leg at all: no
-                // stock movement exists for them, and COGS is NOT
-                // credited back — the original sale's COGS stands as
-                // the write-off loss of the worthless goods, so the
-                // journal balances and Inventory GL == stock valuation
-                // (neither moves). QUARANTINE lines moved into the
-                // quarantine warehouse, so their movement is keyed by
-                // that warehouse, not the line's. Every movement must
-                // be consumed exactly once across the document's lines
-                // (the pre-W6 single-key lookup double-counted when a
-                // material appeared on two lines / two warehouses):
-                // exact-warehouse matches first, then the material's
-                // remaining movement cost is shared across its
-                // remaining lines by quantity, residue on the last.
-                var quarantineWarehouseId = QualityGate.FindQuarantineWarehouse(connection, tx, provider, Company) ?? 0;
-                var remainingByMaterial = new Dictionary<long, decimal>(byMaterial);
-                var assigned = new decimal?[doc.Lines.Count];
-                for (var i = 0; i < doc.Lines.Count; i++)
-                {
-                    var line = doc.Lines[i];
-                    var info = infos[i];
-                    if (!info.Stockable || line.Qty == 0) continue;
-                    if (line.ReturnCondition == "Damaged") continue;
-                    if (info.MaterialId is not long mid) continue;
-                    var warehouse = line.ReturnCondition == "Quarantine" && quarantineWarehouseId > 0
-                        ? quarantineWarehouseId
-                        : (long)(line.WarehouseId ?? doc.WarehouseId ?? 0);
-                    if (byKey.TryGetValue((mid, warehouse), out var moved))
-                    {
-                        assigned[i] = moved;
-                        remainingByMaterial[mid] = remainingByMaterial.GetValueOrDefault(mid) - moved;
-                        byKey.Remove((mid, warehouse));
-                    }
-                }
-                var unassignedByMaterial = doc.Lines
-                    .Select((line, index) => (line, index))
-                    .Where(x => assigned[x.index] is null && infos[x.index].Stockable && x.line.Qty != 0
-                        && x.line.ReturnCondition != "Damaged" && infos[x.index].MaterialId is not null)
-                    .GroupBy(x => infos[x.index].MaterialId!.Value);
-                foreach (var group in unassignedByMaterial)
-                {
-                    var remaining = remainingByMaterial.GetValueOrDefault(group.Key);
-                    var members = group.ToList();
-                    if (remaining <= 0m)
-                    {
-                        // No movement for this material at all (legacy
-                        // rows): the pre-posting average fallback.
-                        foreach (var (line, index) in members)
-                            if (infos[index].AvgCost > 0)
-                                EmitCost(infos[index], decimal.Round(line.Qty * infos[index].AvgCost, 4, MidpointRounding.AwayFromZero));
-                        continue;
-                    }
-                    var totalQty = members.Sum(x => x.line.Qty);
-                    var allocated = 0m;
-                    for (var k = 0; k < members.Count; k++)
-                    {
-                        var share = k == members.Count - 1
-                            ? remaining - allocated
-                            : decimal.Round(remaining * members[k].line.Qty / totalQty, 4, MidpointRounding.AwayFromZero);
-                        allocated += share;
-                        EmitCost(infos[members[k].index], share);
-                    }
-                }
-                for (var i = 0; i < doc.Lines.Count; i++)
-                    if (assigned[i] is decimal exact)
-                        EmitCost(infos[i], exact);
-                return;
-            }
+            // Every material's grouped movement cost is consumed
+            // EXACTLY ONCE across the document's lines for that
+            // material, for sales / POS exactly as for sales returns.
+            // The grouped SUM above already contains every duplicate
+            // line's movement (and any split across warehouses, e.g. a
+            // quarantine draw or a quarantine-routed return), so
+            // emitting it per line — the old native SAL/POS path —
+            // multiplied COGS by the number of duplicate lines. The
+            // total is shared across the material's eligible lines by
+            // BASE quantity (line qty x unit equivalent, the quantity
+            // StkPost actually moved), rounding residue on the last
+            // line, so the shares sum to the movement cost exactly.
+            // W6 condition routing (migration 100): a DAMAGED return
+            // line wrote no movement and posts NO cost leg — the
+            // original sale's COGS stands as the write-off loss.
+            decimal BaseQty(int index)
+                => doc.Lines[index].Qty * (infos[index].MaterialId is long materialId
+                    ? StkPost.ResolveUnitEquivalent(
+                        connection, tx, Company, materialId, doc.Lines[index].Unit)
+                    : 1m);
 
-            for (var i = 0; i < doc.Lines.Count; i++)
+            var eligibleByMaterial = doc.Lines
+                .Select((line, index) => (line, index))
+                .Where(x => infos[x.index].Stockable && x.line.Qty != 0
+                    && infos[x.index].MaterialId is not null
+                    && !(reverse && x.line.ReturnCondition == "Damaged"))
+                .GroupBy(x => infos[x.index].MaterialId!.Value);
+            foreach (var group in eligibleByMaterial)
             {
-                var line = doc.Lines[i];
-                var info = infos[i];
-                if (!info.Stockable || line.Qty == 0) continue;
-                decimal cost;
-                var warehouse = (long)(line.WarehouseId ?? doc.WarehouseId ?? 0);
-                if (info.MaterialId is long mid
-                    && byKey.TryGetValue((mid, warehouse), out var moved))
+                var members = group.Select(x => x.index).ToList();
+                if (!byMaterial.TryGetValue(group.Key, out var moved))
                 {
-                    cost = -moved;
+                    // No movement for this material at all (legacy
+                    // rows): the average-cost fallback, on the BASE
+                    // quantity the line represents — avg cost is per
+                    // base unit, so the raw line qty understated cost
+                    // for non-base units.
+                    foreach (var index in members)
+                        if (infos[index].AvgCost > 0)
+                            EmitCost(infos[index], decimal.Round(
+                                BaseQty(index) * infos[index].AvgCost,
+                                4, MidpointRounding.AwayFromZero));
+                    continue;
                 }
-                else if (info.MaterialId is long midOnly
-                         && linesPerMaterial.GetValueOrDefault(midOnly) == 1
-                         && byMaterial.TryGetValue(midOnly, out var movedTotal))
+                // Issue movements carry a negative cost_amount, return
+                // receipts a positive one; the GL leg is the magnitude.
+                var totalCost = reverse ? moved : -moved;
+                var weights = members.Select(index => Math.Abs(BaseQty(index))).ToList();
+                var totalWeight = weights.Sum();
+                var allocated = 0m;
+                for (var k = 0; k < members.Count; k++)
                 {
-                    cost = -movedTotal;
+                    var share = k == members.Count - 1
+                        ? totalCost - allocated
+                        : totalWeight == 0m
+                            ? 0m
+                            : decimal.Round(totalCost * weights[k] / totalWeight,
+                                4, MidpointRounding.AwayFromZero);
+                    allocated += share;
+                    EmitCost(infos[members[k]], share);
                 }
-                else if (info.AvgCost > 0)
-                {
-                    cost = decimal.Round(line.Qty * info.AvgCost, 4, MidpointRounding.AwayFromZero);
-                }
-                else continue;
-                EmitCost(info, cost);
             }
         }
 
@@ -5715,6 +5756,25 @@ public static class InvRepo
             InvPaymentMethod.Card => GlAccounts.Bank,
             _ => headerSettleAccount ?? GlAccounts.Cash
         };
+
+        // Manual purchase legs follow the chain receipt's split
+        // (OrdDcR): a STOCKABLE line (is_stocked, not a service, not
+        // typed Service — LoadMaterialGl's Stockable) debits Inventory
+        // (the material's acc_inventory, else 1203), because the same
+        // posting raises stock and a later sale credits Inventory
+        // through COGS; debiting Purchases 402 instead left Inventory
+        // GL permanently short of stock value. Only service /
+        // non-stock lines expense to Purchases (or, on a normal
+        // return, credit Purchase Returns; a generated full reversal
+        // mirrors the original Purchases account). The return branch
+        // credits the same account the invoice debited, so invoice +
+        // return net to zero per account.
+        string PurchaseLegAccount(int index, bool mirrorOriginal)
+            => infos[index].Stockable
+                ? CodeOr(infos[index].AccInventory, GlAccounts.Inventory)
+                : mirrorOriginal
+                    ? CodeOr(infos[index].AccPurchase, headerGoodsAccount ?? GlAccounts.Purchases)
+                    : CodeOr(infos[index].AccPurchaseReturn, headerGoodsAccount ?? GlAccounts.PurchaseReturns);
 
         switch (doc.Kind)
         {
@@ -5904,7 +5964,7 @@ public static class InvRepo
             case InvDocKind.PurchaseInvoice:
             {
                 for (var i = 0; i < doc.Lines.Count; i++)
-                    Add(CodeOr(infos[i].AccPurchase, headerGoodsAccount ?? GlAccounts.Purchases), leg[i], 0, cc);
+                    Add(PurchaseLegAccount(i, mirrorOriginal: true), leg[i], 0, cc);
                 if (splitTax) foreach (var taxGroup in taxAccountGroups) Add(taxGroup.Account, taxGroup.Amount, 0);
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
                 Add(settleAccount, 0, paid);
@@ -5930,14 +5990,13 @@ public static class InvRepo
                 Add(settleAccount, paid, 0);
                 // A generated full reversal mirrors the original purchase
                 // account. A normal supplier return remains classified in
-                // the purchase-return contra account.
+                // the purchase-return contra account. Stockable lines
+                // credit Inventory either way (PurchaseLegAccount).
                 var mirrorsOriginalPurchase = IsGeneratedFullReversal(connection, tx, doc)
                     && doc.OriginalDocKind == InvDocKind.PurchaseInvoice;
                 for (var i = 0; i < doc.Lines.Count; i++)
                 {
-                    var purchaseAccount = mirrorsOriginalPurchase
-                        ? CodeOr(infos[i].AccPurchase, headerGoodsAccount ?? GlAccounts.Purchases)
-                        : CodeOr(infos[i].AccPurchaseReturn, headerGoodsAccount ?? GlAccounts.PurchaseReturns);
+                    var purchaseAccount = PurchaseLegAccount(i, mirrorsOriginalPurchase);
                     Add(purchaseAccount, 0, leg[i], cc);
                 }
                 // I4 GRNI mirror: when this return unwound mig-078
@@ -5965,9 +6024,7 @@ public static class InvRepo
                         decimal allocatedBack = 0m;
                         for (var i = 0; i < doc.Lines.Count; i++)
                         {
-                            var purchaseAccount = mirrorsOriginalPurchase
-                                ? CodeOr(infos[i].AccPurchase, headerGoodsAccount ?? GlAccounts.Purchases)
-                                : CodeOr(infos[i].AccPurchaseReturn, headerGoodsAccount ?? GlAccounts.PurchaseReturns);
+                            var purchaseAccount = PurchaseLegAccount(i, mirrorsOriginalPurchase);
                             var share = i == doc.Lines.Count - 1
                                 ? invoiceTxn - allocatedBack
                                 : decimal.Round(invoiceTxn * leg[i] / legTotal, 4, MidpointRounding.AwayFromZero);

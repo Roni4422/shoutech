@@ -791,6 +791,17 @@ public sealed class CrmRepository : ICrmRepository
                         $"Opportunity '{oppId}' was not found for this company.", oppId.ToString());
                 opp = ReadOpportunity(reader);
             }
+            // Stage gate (audit fix): a Lost opportunity is closed —
+            // quoting it resurrects a dead deal with a live document.
+            // Reopen it (move it to an Open stage) first. And a
+            // quotation already expired on creation is never valid.
+            if (string.Equals(opp.StageType, CrmStageTypes.Lost, StringComparison.OrdinalIgnoreCase))
+                throw new AppError(ErrorCodes.CrmOpportunityStageInvalid,
+                    $"Opportunity '{opp.Title}' is Lost and cannot be quoted; reopen it first.", opp.Title);
+            if (validTill is { } till && till < DateOnly.FromDateTime(DateTime.Today))
+                throw new AppError(ErrorCodes.CrmQuotationInvalid,
+                    $"The quotation validity date {till.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} is before today.",
+                    till.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             if (opp.PartyId is null || opp.PartyLedgerId is null)
                 throw new AppError(ErrorCodes.CrmQuotationPartyMissing,
                     $"Opportunity '{opp.Title}' has no customer party; link or convert a party before creating a quotation.", opp.Title);
@@ -1010,17 +1021,62 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            string docKind;
+            // Link integrity (audit fix, CRM-9010): BOTH ends must
+            // belong to this company and be live, and the document
+            // kind must match the link type. The old path looked the
+            // document up by id alone — any company's document (or a
+            // nonexistent / deleted / wrong-kind one) could be linked
+            // to any opportunity, and GetOpportunityDocuments then
+            // leaked its number/status/total across companies.
+            // sales_documents carries BOTH company keys in the wild
+            // (code from some writers, Guid text from the chain/CRM
+            // writers), so either key proves ownership.
+            await using (var oppCheck = CreateCommand(connection, transaction,
+                $"SELECT COUNT(*) FROM crm_opportunities WHERE company_id = @c AND opp_id = @id AND {NotDeleted}"))
+            {
+                Add(oppCheck, "@c", companyId.Trim());
+                Add(oppCheck, "@id", FormatGuid(oppId));
+                if (Convert.ToInt64(await oppCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
+                    throw new AppError(ErrorCodes.CrmDocumentLinkInvalid,
+                        $"opportunity '{oppId}' was not found for this company", oppId.ToString());
+            }
+
+            var companyGuidText = await ResolveCompanyGuidTextAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            var expectedKind = CrmDocumentLinkTypes.DocKindFor(linkType);
+            string? docKind;
             await using (var command = CreateCommand(connection, transaction,
-                "SELECT doc_kind FROM sales_documents WHERE doc_id = @id"))
+                "SELECT doc_kind FROM sales_documents WHERE doc_id = @id AND (company_id = @c OR LOWER(company_id) = LOWER(@guid)) AND is_deleted = 0"))
             {
                 Add(command, "@id", docId);
+                Add(command, "@c", companyId.Trim());
+                Add(command, "@guid", companyGuidText);
                 var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
                 docKind = value is null or DBNull
-                    ? CrmDocumentLinkTypes.DocKindFor(linkType)
-                    : Convert.ToString(value, CultureInfo.InvariantCulture)!;
+                    ? null
+                    : Convert.ToString(value, CultureInfo.InvariantCulture);
             }
-            await InsertDocumentLinkAsync(connection, transaction, companyId, oppId, linkType, docKind, docId, userId, cancellationToken).ConfigureAwait(false);
+            if (docKind is null)
+                throw new AppError(ErrorCodes.CrmDocumentLinkInvalid,
+                    $"document {docId} was not found for this company (or is deleted)",
+                    docId.ToString(CultureInfo.InvariantCulture));
+            if (!string.Equals(docKind, expectedKind, StringComparison.OrdinalIgnoreCase))
+                throw new AppError(ErrorCodes.CrmDocumentLinkInvalid,
+                    $"document {docId} is kind '{docKind}', not the '{expectedKind}' a {linkType} link requires",
+                    docId.ToString(CultureInfo.InvariantCulture));
+
+            await using (var duplicate = CreateCommand(connection, transaction,
+                "SELECT COUNT(*) FROM crm_opportunity_documents WHERE opp_id = @opp AND doc_kind = @kind AND doc_id = @doc"))
+            {
+                Add(duplicate, "@opp", FormatGuid(oppId));
+                Add(duplicate, "@kind", expectedKind);
+                Add(duplicate, "@doc", docId);
+                if (Convert.ToInt64(await duplicate.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                    throw new AppError(ErrorCodes.CrmDocumentLinkInvalid,
+                        $"document {docId} is already linked to this opportunity",
+                        docId.ToString(CultureInfo.InvariantCulture));
+            }
+
+            await InsertDocumentLinkAsync(connection, transaction, companyId, oppId, linkType, expectedKind, docId, userId, cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -1035,13 +1091,25 @@ public sealed class CrmRepository : ICrmRepository
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = CreateCommand(connection, null, """
+        var companyGuidText = await ResolveCompanyGuidTextAsync(connection, null, companyId, cancellationToken).ConfigureAwait(false);
+        // Company predicate IN the join (audit fix): a legacy/poisoned
+        // link row pointing at another company's (or a deleted, or
+        // wrong-kind) document resolves to null facts, never to that
+        // document's number/status/total. The EXISTS keeps links of
+        // an opportunity that is not this company's out entirely.
+        await using var command = CreateCommand(connection, null, $"""
             SELECT l.link_id, l.opp_id, l.doc_kind, l.doc_id, l.link_type, d.doc_no, d.status, d.grand_total, l.created_at
             FROM crm_opportunity_documents l
             LEFT JOIN sales_documents d ON d.doc_id = l.doc_id
-            WHERE l.company_id = @c AND l.opp_id = @id ORDER BY l.created_at, l.link_id
+                AND (d.company_id = @c OR LOWER(d.company_id) = LOWER(@guid)) AND d.doc_kind = l.doc_kind AND d.is_deleted = 0
+            WHERE l.company_id = @c AND l.opp_id = @id
+              AND EXISTS (SELECT 1 FROM crm_opportunities o
+                          WHERE o.opp_id = l.opp_id AND o.company_id = @c
+                            AND {(IsPg ? "o.is_deleted = false" : "o.is_deleted = 0")})
+            ORDER BY l.created_at, l.link_id
             """);
         Add(command, "@c", companyId.Trim());
+        Add(command, "@guid", companyGuidText);
         Add(command, "@id", FormatGuid(oppId));
         var result = new List<CrmOpportunityDocument>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1061,6 +1129,22 @@ public sealed class CrmRepository : ICrmRepository
             });
         }
         return result;
+    }
+
+    /// <summary>The Guid-text company key sales_documents rows may
+    /// carry, resolved from the company CODE; empty string (matching
+    /// nothing) when the company row is absent, so code-keyed
+    /// documents still validate on the code alone.</summary>
+    private async Task<string> ResolveCompanyGuidTextAsync(DbConnection connection, DbTransaction? transaction,
+        string companyId, CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            "SELECT company_id FROM companies WHERE company_code = @c");
+        Add(command, "@c", companyId.Trim());
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return value is null or DBNull
+            ? string.Empty
+            : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
 
     // ------------------------------------------------------------------
@@ -2069,8 +2153,9 @@ public sealed class CrmRepository : ICrmRepository
         string linkType, string docKind, long docId, string userId, CancellationToken cancellationToken)
     {
         await using (var exists = CreateCommand(connection, transaction,
-            "SELECT COUNT(*) FROM crm_opportunity_documents WHERE opp_id = @opp AND doc_kind = @kind AND doc_id = @doc"))
+            "SELECT COUNT(*) FROM crm_opportunity_documents WHERE company_id = @c AND opp_id = @opp AND doc_kind = @kind AND doc_id = @doc"))
         {
+            Add(exists, "@c", companyId.Trim());
             Add(exists, "@opp", FormatGuid(oppId));
             Add(exists, "@kind", docKind);
             Add(exists, "@doc", docId);

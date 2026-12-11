@@ -455,7 +455,7 @@ public static class PartyLedger
                 WHERE CAST(company_id AS TEXT) = @documentCompany
                   AND doc_id = @doc
                   AND CAST(paid_amount AS NUMERIC) + 0.005 >= CAST(@amount AS NUMERIC)
-                  AND COALESCE(is_deleted, {(isPg ? "FALSE" : "0")}) = {(isPg ? "FALSE" : "0")}
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
                 """);
             Add(release, "@amount", allocation.Settled);
             Add(release, "@documentCompany", actualDocumentCompany);

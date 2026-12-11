@@ -138,7 +138,7 @@ public class GlPostingTests
     }
 
     [Fact]
-    public async Task PurchaseInvoice_Post_ExpendsNonRecoverableTaxIntoPurchaseCost()
+    public async Task PurchaseInvoice_Post_ExpendsNonRecoverableTaxIntoInventoryCost()
     {
         using var db = await SeededAsync();
         using (var connection = new SqliteConnection(db.ConnectionString))
@@ -164,7 +164,10 @@ public class GlPostingTests
 
         var entry = SingleEntry(db, "PUR", doc.DocId);
         AssertBalanced(entry);
-        Assert.Equal(115m, Line(entry, "402").Debit);
+        // Stockable line: cost (incl. non-recoverable tax) debits
+        // Inventory, not Purchases.
+        Assert.Equal(115m, Line(entry, "1203").Debit);
+        Assert.DoesNotContain(entry.Lines, line => line.Code == "402");
         Assert.DoesNotContain(entry.Lines, line => line.Code == "1205");
 
         using var verify = new SqliteConnection(db.ConnectionString);
@@ -183,6 +186,17 @@ public class GlPostingTests
         Assert.Equal(15m, reader.GetDecimal(1));
         Assert.Equal("INPUT", reader.GetString(2));
         Assert.False(reader.Read());
+        reader.Close();
+
+        // The stock receipt capitalizes the same non-recoverable tax
+        // the Inventory debit carries: stock value == GL, 115.
+        using var stock = verify.CreateCommand();
+        stock.CommandText = """
+            SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements
+            WHERE document_no = $docNo AND movement_type = 'PUR';
+            """;
+        stock.Parameters.AddWithValue("$docNo", doc.DocNo);
+        Assert.Equal(115m, Convert.ToDecimal(stock.ExecuteScalar(), CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -233,14 +247,15 @@ public class GlPostingTests
     }
 
     [Fact]
-    public async Task PurchaseInvoice_Post_DebitsPurchases_CreditsPayable()
+    public async Task PurchaseInvoice_Post_DebitsInventory_CreditsPayable()
     {
         using var db = await SeededAsync();
         var doc = await PostInvoiceAsync(db, InvDocKind.PurchaseInvoice, qty: 3m, price: 50m, taxRate: 0m);
 
         var entry = SingleEntry(db, "PUR", doc.DocId);
         AssertBalanced(entry);
-        Assert.Equal(150m, Line(entry, "402").Debit);
+        Assert.Equal(150m, Line(entry, "1203").Debit);
+        Assert.DoesNotContain(entry.Lines, line => line.Code == "402");
         Assert.Equal(150m, Line(entry, "2201").Credit);
     }
 
@@ -277,7 +292,81 @@ public class GlPostingTests
         var entry = SingleEntry(db, "PRT", doc.DocId);
         AssertBalanced(entry);
         Assert.Equal(50m, Line(entry, "2201").Debit);
-        Assert.Equal(50m, Line(entry, "403").Credit);
+        Assert.Equal(50m, Line(entry, "1203").Credit);
+        Assert.DoesNotContain(entry.Lines, line => line.Code == "403");
+    }
+
+    [Fact]
+    public async Task DuplicateMaterialLines_SalesAndPos_CogsConsumedOnce()
+    {
+        using var db = await SeededAsync();
+        // Same material on two lines (1 + 2 units at avg cost 40):
+        // the grouped movement cost is 120 total. Emitting it per
+        // line (the old native SAL/POS path) doubled COGS to 240.
+        InvLine[] Lines() => new[]
+        {
+            new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 },
+            new InvLine { LineNo = 2, MaterialId = 42, MaterialCode = "MAT-42", Qty = 2m, UnitPrice = 100m, WarehouseId = 1 }
+        };
+
+        var sale = PostLines(db, InvDocKind.SalesInvoice, Lines());
+        var saleEntry = SingleEntry(db, "SAL", sale.DocId);
+        AssertBalanced(saleEntry);
+        Assert.Equal(120m, saleEntry.Lines.Where(l => l.Code == "401").Sum(l => l.Debit));
+        Assert.Equal(120m, saleEntry.Lines.Where(l => l.Code == "1203").Sum(l => l.Credit));
+
+        var pos = PostLines(db, InvDocKind.PosSale, Lines(), paid: 300m);
+        var posEntry = SingleEntry(db, "POS", pos.DocId);
+        AssertBalanced(posEntry);
+        Assert.Equal(120m, posEntry.Lines.Where(l => l.Code == "401").Sum(l => l.Debit));
+        Assert.Equal(120m, posEntry.Lines.Where(l => l.Code == "1203").Sum(l => l.Credit));
+    }
+
+    [Fact]
+    public async Task PurchaseInvoice_StockableAndServiceLines_SplitInventoryAndPurchases_ReturnMirrors()
+    {
+        using var db = await SeededAsync();
+        AccRepo.Save(null, new AccRepo.AccRec(
+            string.Empty, "1213", null, "Inventory Alt", "Inventory Alt", "Postable", "Active", "Low", "Unspecified",
+            false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+            renumberDescendants: false);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"""
+                UPDATE materials SET acc_inventory = '1213' WHERE material_id = 42;
+                INSERT INTO materials
+                    (material_id, company_id, code, name, is_stocked, is_service, item_type, avg_cost, is_deleted)
+                VALUES (43, '{CompanyCode}', 'SVC-43', 'Service', 0, 1, 'Service', 0, 0);
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        InvLine[] Lines() => new[]
+        {
+            new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 2m, UnitPrice = 50m, WarehouseId = 1 },
+            new InvLine { LineNo = 2, MaterialId = 43, MaterialCode = "SVC-43", Qty = 1m, UnitPrice = 30m, WarehouseId = 1 }
+        };
+
+        var purchase = PostLines(db, InvDocKind.PurchaseInvoice, Lines());
+        var entry = SingleEntry(db, "PUR", purchase.DocId);
+        AssertBalanced(entry);
+        // Stockable: the material's acc_inventory; service: Purchases.
+        Assert.Equal(100m, entry.Lines.Where(l => l.Code == "1213").Sum(l => l.Debit));
+        Assert.Equal(30m, entry.Lines.Where(l => l.Code == "402").Sum(l => l.Debit));
+        Assert.Equal(130m, Line(entry, "2201").Credit);
+        Assert.DoesNotContain(entry.Lines, l => l.Code == "1203");
+
+        var returned = PostLines(db, InvDocKind.PurchaseReturn, Lines(),
+            originalDocId: purchase.DocId,
+            originalDocKind: InvDocKind.PurchaseInvoice,
+            originalDocNo: purchase.DocNo);
+        var returnEntry = SingleEntry(db, "PRT", returned.DocId);
+        AssertBalanced(returnEntry);
+        Assert.Equal(100m, returnEntry.Lines.Where(l => l.Code == "1213").Sum(l => l.Credit));
+        Assert.Equal(30m, returnEntry.Lines.Where(l => l.Code == "403").Sum(l => l.Credit));
+        Assert.Equal(130m, Line(returnEntry, "2201").Debit);
+        Assert.DoesNotContain(returnEntry.Lines, l => l.Code == "402");
     }
 
     [Fact]
@@ -698,6 +787,32 @@ public class GlPostingTests
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, kind, Actor);
         return Task.FromResult(doc);
+    }
+
+    private static InvDoc PostLines(TestDb db, InvDocKind kind, InvLine[] lines,
+        decimal paid = 0m, long? originalDocId = null,
+        InvDocKind? originalDocKind = null, string? originalDocNo = null)
+    {
+        var doc = new InvDoc
+        {
+            Kind = kind,
+            DocNo = InvRepo.NextDocNo(kind),
+            DocDate = new DateTime(2026, 3, 10),
+            PartyId = 7,
+            PartyCode = "CUST-1",
+            PartyName = "Customer One",
+            WarehouseId = 1,
+            CurrencyCode = "SAR",
+            PaidAmount = paid,
+            OriginalDocId = originalDocId,
+            OriginalDocKind = originalDocKind,
+            OriginalDocNo = originalDocNo ?? string.Empty,
+            PaymentMethod = kind == InvDocKind.PosSale ? InvPaymentMethod.Cash : InvPaymentMethod.Credit,
+            Lines = lines.ToList()
+        };
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, kind, Actor);
+        return doc;
     }
 
     private static void SeedMfgFixtures(TestDb db)

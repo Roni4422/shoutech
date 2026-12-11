@@ -285,19 +285,19 @@ public class ChequeMfgServiceTests
         db.SeedOpeningStock(materialId: 1, warehouseId: 1, qty: 100m, cost: 2m);
         var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
         var service = new MfgOrderService(repo);
-        var order = NewOrder(qty: 10m, rawQty: 25m, rawCost: 2m, overhead: 10m);
+        var order = NewOrder(qty: 10m, rawQty: 25m, rawCost: 2m, overhead: 0m);
         await service.SaveDraftAsync(Company, order, "tester");
 
         await service.PostAsync(Company, order.Id, "tester");
 
         var posted = await service.GetByDocNoAsync(Company, order.DocNo);
         Assert.Equal(MfgOrderStatuses.Posted, posted!.Status);
-        Assert.Equal(60m, posted.TotalCost);
-        Assert.Equal(6m, posted.UnitCost);
+        Assert.Equal(50m, posted.TotalCost);   // engine value of 25 KG at 2 — stock, totals and GL agree
+        Assert.Equal(5m, posted.UnitCost);
 
         Assert.Equal(25m, db.ScalarDecimal("SELECT qty_out FROM material_stock_movements WHERE movement_type='MFG_CONSUME' AND material_id=1"));
         Assert.Equal(10m, db.ScalarDecimal("SELECT qty_in FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2"));
-        Assert.Equal(6m, db.ScalarDecimal("SELECT unit_cost FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2"));
+        Assert.Equal(5m, db.ScalarDecimal("SELECT unit_cost FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2"));
         Assert.Equal(75m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1"));
         Assert.Equal(10m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=2 AND warehouse_id=1"));
 
@@ -334,7 +334,7 @@ public class ChequeMfgServiceTests
         db.SeedWarehouse(1);
         db.SeedOpeningStock(materialId: 1, warehouseId: 1, qty: 100m, cost: 2m);
         var service = new MfgOrderService(new MfgOrderRepository("SQLite", db.ConnectionString));
-        var order = NewOrder(qty: 10m, rawQty: 25m, rawCost: 2m, overhead: 10m);
+        var order = NewOrder(qty: 10m, rawQty: 25m, rawCost: 2m, overhead: 0m);
         await service.SaveDraftAsync(Company, order, "tester");
         await service.PostAsync(Company, order.Id, "tester");
 

@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
+using ShouTech.App.Reporting.Invoices;
+using ShouTech.App.Services;
 using ShouTech.Domain;
 using ShouTech.Infrastructure;
 using Xunit;
@@ -250,6 +252,64 @@ public sealed class WhBinT : IDisposable
         Assert.Equal(2, holds.Count);
         Assert.Equal(("EARLY", 5m), (holds[0].BatchNo, holds[0].Qty));
         Assert.Equal(("LATE", 1m), (holds[1].BatchNo, holds[1].Qty));
+    }
+
+    [Fact]
+    public async Task BinRepo_PostingEffects_UseBaseUnitQuantity()
+    {
+        // Material 1: base unit PCS, BOX = 12 PCS (equivalent rule).
+        Exec("""
+            ALTER TABLE materials ADD COLUMN unit1 TEXT;
+            ALTER TABLE materials ADD COLUMN unit1_factor NUMERIC;
+            ALTER TABLE materials ADD COLUMN unit2 TEXT;
+            ALTER TABLE materials ADD COLUMN unit2_factor NUMERIC;
+            ALTER TABLE materials ADD COLUMN unit3 TEXT;
+            ALTER TABLE materials ADD COLUMN unit3_factor NUMERIC;
+            ALTER TABLE materials ADD COLUMN unit4 TEXT;
+            ALTER TABLE materials ADD COLUMN unit4_factor NUMERIC;
+            ALTER TABLE materials ADD COLUMN unit5 TEXT;
+            ALTER TABLE materials ADD COLUMN unit5_factor NUMERIC;
+            ALTER TABLE materials ADD COLUMN units_json TEXT;
+            UPDATE materials SET unit1 = 'PCS', unit1_factor = 1,
+                unit2 = 'BOX', unit2_factor = 12 WHERE material_id = 1;
+            """);
+        await Tx((c, tx) => WarehouseBins.CreateBinAsync(c, tx, "SQLite", "C1", 1, "A-01", isDefault: true, actor: "t"));
+
+        InvDoc Doc(InvDocKind kind, string docNo, decimal qty) => new()
+        {
+            Kind = kind,
+            DocNo = docNo,
+            WarehouseId = 1,
+            Lines = new System.Collections.Generic.List<InvLine>
+            {
+                new() { MaterialId = 1, MaterialCode = "M1", Unit = "BOX", Qty = qty, WarehouseId = 1 },
+            },
+        };
+
+        // Receipt of 2 BOX puts away 24 PCS; sale of 1 BOX picks 12 PCS.
+        await TxRun((c, tx) =>
+        {
+            BinRepo.ApplyPostingEffects(c, tx, "SQLite", "C1",
+                Doc(InvDocKind.PurchaseInvoice, "PUR-BOX", 2m), "t");
+            return Task.CompletedTask;
+        });
+        Assert.Equal(24m, BinQty());
+        await TxRun((c, tx) =>
+        {
+            BinRepo.ApplyPostingEffects(c, tx, "SQLite", "C1",
+                Doc(InvDocKind.SalesInvoice, "SAL-BOX", 1m), "t");
+            return Task.CompletedTask;
+        });
+        Assert.Equal(12m, BinQty());
+    }
+
+    private decimal BinQty()
+    {
+        using var connection = new SqliteConnection($"Data Source={_path}");
+        connection.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT COALESCE(SUM(qty), 0) FROM bin_stock_balances WHERE company_id = 'C1' AND material_id = 1";
+        return Convert.ToDecimal(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private async Task<T> Tx<T>(Func<SqliteConnection, SqliteTransaction, Task<T>> work)

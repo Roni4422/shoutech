@@ -89,14 +89,15 @@ public class RouterMfgStep11Tests
         using var db = await ReportFixtureAsync();
 
         var total = await RptQuery.MfgVarianceAsync("Total", CancellationToken.None);
-        Assert.Equal(5, total.Count);
+        // Live orders only: the Draft order 2 contributes nothing.
+        Assert.Equal(3, total.Count);
         var rm1 = total.Single(r => (string)r["ItemCode"]! == "RM-1" && Convert.ToInt64(r["DocNo"]) == 1);
         Assert.Equal(2m, Dec(rm1, "Variance"));            // 10 − 4×2
         var rm2 = total.Single(r => (string)r["ItemCode"]! == "RM-2" && Convert.ToInt64(r["DocNo"]) == 1);
         Assert.Equal(-1.5m, Dec(rm2, "Variance"));          // 12 − 3×4.5
 
         var raw = await RptQuery.MfgVarianceAsync("Raw", CancellationToken.None);
-        Assert.Equal(4, raw.Count);
+        Assert.Equal(2, raw.Count);
         Assert.All(raw, r => Assert.Equal("RAW", (string)r["LineKind"]!));
 
         var overhead = await RptQuery.MfgVarianceAsync("Overhead", CancellationToken.None);
@@ -106,8 +107,8 @@ public class RouterMfgStep11Tests
         Assert.Equal(2m, Dec(svc, "Variance"));             // 20 − 1×18
 
         var finished = await RptQuery.MfgVarianceAsync("Finished", CancellationToken.None);
-        Assert.Equal(2, finished.Count);
-        var fin1 = finished.Single(r => Convert.ToInt64(r["DocNo"]) == 1);
+        var fin1 = Assert.Single(finished);
+        Assert.Equal(1L, Convert.ToInt64(fin1["DocNo"]));
         Assert.Equal(12m, Dec(fin1, "Variance"));           // 62 − 10×5
         Assert.Equal("FINISHED", (string)fin1["LineKind"]!);
     }
@@ -117,6 +118,8 @@ public class RouterMfgStep11Tests
     {
         using var db = await ReportFixtureAsync();
         var costs = await RptQuery.MfgOrderCostsAsync(CancellationToken.None);
+        // The Draft order 2 is excluded: only the Posted order is live.
+        Assert.Single(costs);
         var order1 = costs.Single(r => Convert.ToInt64(r["DocNo"]) == 1);
         Assert.Equal(12m, Dec(order1, "Variance"));
     }
@@ -125,10 +128,26 @@ public class RouterMfgStep11Tests
     public async Task MfgFeasibility_Executes_AndRestatesRequirementsInBaseUnits()
     {
         using var db = await ReportFixtureAsync();
+        // Feasibility covers Confirmed/InProcess orders' REMAINING
+        // quantity: confirm order 2, issue 1 of its 4 g250 RM-1, add a
+        // service RAW line (never consumes stock) and a Draft order
+        // (may never run) -- neither may appear.
+        Exec(db, "UPDATE mfg_orders SET status = 'Confirmed' WHERE doc_no = 2;");
+        Exec(db, "UPDATE mfg_order_lines SET consumed_qty = 1 WHERE id = 'b1100000-0000-4000-8000-000000000004';");
+        Exec(db, """
+            INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, item_type, is_deleted)
+            VALUES (105, 'S11', 'SVC-RAW', 'Service line', 0, 1, 'service', 0);
+            INSERT INTO mfg_order_lines (id, order_id, line_kind, item_code, item_name, qty, unit_code, unit_cost, standard_unit_cost, amount)
+            VALUES ('b1100000-0000-4000-8000-000000000006', 'a1100000-0000-4000-8000-000000000002', 'RAW', 'SVC-RAW', 'Service line', 5, 'PCS', 0, 0, 0);
+            INSERT INTO mfg_orders (id, company_id, doc_no, doc_date, item_code, item_name, qty, unit_code, warehouse_code, overhead_amount, standard_unit_cost, total_cost, unit_cost, status)
+            VALUES ('a1100000-0000-4000-8000-000000000003', 'S11', 3, '2026-11-17', 'FG-1', 'Finished', 5, 'PCS', '1', 0, 5, 0, 0, 'Draft');
+            INSERT INTO mfg_order_lines (id, order_id, line_kind, item_code, item_name, qty, unit_code, unit_cost, standard_unit_cost, amount)
+            VALUES ('b1100000-0000-4000-8000-000000000007', 'a1100000-0000-4000-8000-000000000003', 'RAW', 'RM-2', 'Raw 2', 9, 'KG', 4, 4.5, 36);
+            """);
         var rows = await RptQuery.MfgFeasibilityAsync(CancellationToken.None);
         Assert.Equal(2, rows.Count);
         var rm1 = rows.Single(r => (string)r["LineItemCode"]! == "RM-1");
-        Assert.Equal(1m, Dec(rm1, "Required"));             // 4 × g250 × 0.25
+        Assert.Equal(0.75m, Dec(rm1, "Required"));          // (4 - 1 issued) x g250 x 0.25
         Assert.Equal(0.5m, Dec(rm1, "OnHand"));
         var rm2 = rows.Single(r => (string)r["LineItemCode"]! == "RM-2");
         Assert.Equal(3m, Dec(rm2, "Required"));
@@ -145,7 +164,7 @@ public class RouterMfgStep11Tests
 
         // Display qty 4 of RM exceeds the 2 KG on hand as a raw number;
         // in base units it needs exactly 1 KG and posts.
-        var order = NewOrder(2m, "DOZEN", 4m, "g250", 14m);
+        var order = NewOrder(2m, "DOZEN", 4m, "g250", 0m);
         await service.SaveDraftAsync(Company, order, Actor);
         await service.PostAsync(Company, order.Id, Actor);
 
@@ -153,8 +172,8 @@ public class RouterMfgStep11Tests
         Assert.Equal(-8m, db.Scalar($"SELECT cost_amount FROM material_stock_movements WHERE movement_type='MFG_CONSUME' AND document_no='MO-{order.DocNo}' AND material_id=1"));
         Assert.Equal(1m, db.Scalar("SELECT available_qty FROM material_stock_balances WHERE material_id=1"));
         Assert.Equal(24m, db.Scalar($"SELECT qty_in FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND material_id=2"));
-        Assert.Equal(1m, db.Scalar($"SELECT unit_cost FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND material_id=2"));
-        Assert.Equal(24m, db.Scalar("SELECT stock_value FROM material_stock_balances WHERE material_id=2"));
+        Assert.Equal(0.333333m, db.Scalar($"SELECT unit_cost FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND material_id=2"));   // engine value 8 / 24 base units
+        Assert.Equal(8m, db.Scalar("SELECT stock_value FROM material_stock_balances WHERE material_id=2"));   // = raw engine cost = GL debit, not entered amounts + overhead
 
         await service.CancelAsync(Company, order.Id, Actor);
         Assert.Equal(2m, db.Scalar("SELECT available_qty FROM material_stock_balances WHERE material_id=1"));

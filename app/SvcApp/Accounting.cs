@@ -270,16 +270,50 @@ internal static class AccRepo
         decimal EstimatedBudget = 0,
         string? CurrencyCode = null,
         decimal ExchangeParity = 1,
-        string? ReconciliationDate = null);
+        string? ReconciliationDate = null,
+        // Canonical account_type (ASSET/LIABILITY/EQUITY/REVENUE/EXPENSE)
+        // as stored / chosen by the user. Null means "not specified":
+        // Save then preserves the stored type (existing account) or
+        // inherits the parent's type (new account) instead of deriving
+        // a type from the code's first digit.
+        string? AccountType = null);
 
     internal sealed record AccountGuard(bool CanDelete, bool CanDisable, IReadOnlyList<string> Reasons);
 
     /// <summary>
-    /// Account type derived from the code root, matching the seed chart's
-    /// numbering (1 Assets, 2 Liabilities, 3 Equity, 5 Revenue; 4 Purchases
-    /// and 6 Expenses are EXPENSE-nature). Used on insert and whenever a code
-    /// is renumbered, so account_type can never disagree with the code root
-    /// for UI-created accounts. Migration 059 applied the same rule.
+    /// Normalizes a template / user / stored account-type token to the
+    /// canonical chart_of_accounts.account_type vocabulary (the CHECK
+    /// constraint's five values). Template tokens such as "Equity",
+    /// "ContraAsset" and "Purchase" map onto EQUITY / ASSET / EXPENSE
+    /// (a contra account keeps its statement family; its credit/debit
+    /// nature lives in the balance side, not in a sixth type the
+    /// reports do not know). Returns null for an unknown token so the
+    /// caller can fall back deliberately instead of guessing.
+    /// </summary>
+    internal static string? NormalizeAccountType(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+        var token = new string(raw.Where(char.IsLetter).ToArray()).ToUpperInvariant();
+        return token switch
+        {
+            "ASSET" or "ASSETS" or "CONTRAASSET" or "CONTRAASSETS" => "ASSET",
+            "LIABILITY" or "LIABILITIES" or "CONTRALIABILITY" or "CONTRALIABILITIES" => "LIABILITY",
+            "EQUITY" or "CAPITAL" or "CONTRAEQUITY" => "EQUITY",
+            "REVENUE" or "REVENUES" or "INCOME" or "CONTRAREVENUE" => "REVENUE",
+            "EXPENSE" or "EXPENSES" or "PURCHASE" or "PURCHASES" or "COST" or "COSTS"
+                or "COSTOFSALES" or "COGS" or "CONTRAEXPENSE" => "EXPENSE",
+            _ => null
+        };
+    }
+
+    /// <summary>
+    /// LAST-RESORT account type derived from the code root. This is NOT
+    /// the seeded templates' numbering (2101/2104 are equity, 301/302
+    /// revenue, 401/402 and 501-523 expense), so it must never override
+    /// a template, stored, parent, or user-chosen type. It is used only
+    /// for a brand-new root account that carries no type information
+    /// at all. Migration 175 repairs rows the old derivation mistyped.
     /// </summary>
     internal static string AccountTypeForCode(string code)
     {
@@ -377,7 +411,8 @@ internal static class AccRepo
                COALESCE(a.warning_side, 'NONE'), COALESCE(a.account_side, 'BOTH'),
                COALESCE(a.estimated_budget, 0), a.currency_code,
                COALESCE(a.exchange_parity, 1),
-               CAST(a.reconciliation_date AS TEXT)
+               CAST(a.reconciliation_date AS TEXT),
+               a.account_type
         FROM chart_of_accounts a
         LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
         LEFT JOIN chart_of_accounts cl ON cl.account_id = a.closing_account_id
@@ -731,6 +766,7 @@ internal static class AccRepo
 
             var parentId = ResolveParentId(connection, transaction, companyGuid, value.ParentCode, current?.Id);
             var closingId = ResolveParentId(connection, transaction, companyGuid, value.ClosingCode, current?.Id);
+            var accountType = ResolveAccountType(connection, transaction, companyGuid, current, value, parentId);
 
             if (current is null)
             {
@@ -740,7 +776,7 @@ internal static class AccRepo
                 using var insert = connection.CreateCommand();
                 insert.Transaction = transaction;
                 insert.CommandText = InsertSql();
-                Bind(insert, value, newId.ToString("D"), companyGuid, parentId, closingId);
+                Bind(insert, value, newId.ToString("D"), companyGuid, parentId, closingId, accountType);
                 insert.ExecuteNonQuery();
                 return newId.ToString("D");
             }
@@ -762,7 +798,7 @@ internal static class AccRepo
             using var update = connection.CreateCommand();
             update.Transaction = transaction;
             update.CommandText = UpdateSql();
-            Bind(update, value, current.Id, companyGuid, parentId, closingId);
+            Bind(update, value, current.Id, companyGuid, parentId, closingId, accountType);
             if (update.ExecuteNonQuery() != 1)
                 throw new InvalidOperationException("The account could not be saved because it no longer exists in the current company.");
             // When the code changes WITHOUT renumbering, children keep their
@@ -774,6 +810,50 @@ internal static class AccRepo
 
             return current.Id;
         }
+    }
+
+    /// <summary>
+    /// The account_type a save writes, in priority order: the validated
+    /// user/template type carried on the record; the type already stored
+    /// for an existing account (a save or renumber never re-derives it
+    /// from the code); the parent account's stored type for a new child;
+    /// and only then the code-root derivation for a new root account
+    /// with no type information anywhere.
+    /// </summary>
+    private static string ResolveAccountType(
+        DbConnection connection, DbTransaction transaction, string companyGuid,
+        AccRec? current, AccRec value, string? parentId)
+    {
+        var chosen = NormalizeAccountType(value.AccountType);
+        if (chosen is not null)
+            return chosen;
+        if (current is not null)
+        {
+            var stored = StoredAccountType(connection, transaction, companyGuid, current.Id);
+            if (stored is not null)
+                return stored;
+        }
+        if (!string.IsNullOrWhiteSpace(parentId))
+        {
+            var parent = StoredAccountType(connection, transaction, companyGuid, parentId);
+            if (parent is not null)
+                return parent;
+        }
+        return AccountTypeForCode(value.Code);
+    }
+
+    private static string? StoredAccountType(
+        DbConnection connection, DbTransaction transaction, string companyGuid, string accountId)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT account_type FROM chart_of_accounts WHERE company_id=$company AND account_id=$id;";
+        Add(command, "$company", CompanyValue(companyGuid));
+        Add(command, "$id", AccountValue(accountId));
+        var raw = command.ExecuteScalar();
+        return raw is null or DBNull
+            ? null
+            : NormalizeAccountType(Convert.ToString(raw, CultureInfo.InvariantCulture));
     }
 
     private static string? ResolveParentId(DbConnection connection, DbTransaction transaction, string companyGuid, string? parentCode, string? selfId)
@@ -1166,10 +1246,13 @@ internal static class AccRepo
         {
             using var update = connection.CreateCommand();
             update.Transaction = transaction;
-            update.CommandText = "UPDATE chart_of_accounts SET account_code=$new, account_type=$type, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND account_id=$id;";
+            // Renumbering rewrites the CODE only: account_type is the
+            // account's statement family and must survive a renumber
+            // (re-deriving it from the new code's first digit mistyped
+            // e.g. equity 2104 and revenue 301).
+            update.CommandText = "UPDATE chart_of_accounts SET account_code=$new, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND account_id=$id;";
             Add(update, "$company", CompanyValue(companyGuid));
             Add(update, "$new", item.New);
-            Add(update, "$type", AccountTypeForCode(item.New));
             Add(update, "$id", AccountValue(item.Id));
             update.ExecuteNonQuery();
         }
@@ -1194,14 +1277,14 @@ internal static class AccRepo
         WHERE company_id=$company AND account_id=$id AND is_deleted={FalseLiteral};
         """;
 
-    private static void Bind(DbCommand command, AccRec value, string id, string companyGuid, string? parentId, string? closingId)
+    private static void Bind(DbCommand command, AccRec value, string id, string companyGuid, string? parentId, string? closingId, string accountType)
     {
         Add(command, "$id", AccountValue(id));
         Add(command, "$company", CompanyValue(companyGuid));
         Add(command, "$code", value.Code);
         Add(command, "$en", string.IsNullOrWhiteSpace(value.NameEn) ? value.Name : value.NameEn);
         Add(command, "$ar", value.Name);
-        Add(command, "$type", AccountTypeForCode(value.Code));
+        Add(command, "$type", accountType);
         Add(command, "$parent", parentId is null ? null : AccountValue(parentId));
         Add(command, "$postable", !string.Equals(value.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase));
         Add(command, "$active", !string.Equals(value.Status, "Disabled", StringComparison.OrdinalIgnoreCase));
@@ -1259,7 +1342,8 @@ internal static class AccRepo
             Convert.ToDecimal(reader.GetValue(22), System.Globalization.CultureInfo.InvariantCulture),
             reader.IsDBNull(23) ? null : reader.GetString(23),
             Convert.ToDecimal(reader.GetValue(24), System.Globalization.CultureInfo.InvariantCulture),
-            reader.IsDBNull(25) ? null : Convert.ToString(reader.GetValue(25), System.Globalization.CultureInfo.InvariantCulture));
+            reader.IsDBNull(25) ? null : Convert.ToString(reader.GetValue(25), System.Globalization.CultureInfo.InvariantCulture),
+            AccountType: reader.IsDBNull(26) ? null : Convert.ToString(reader.GetValue(26), System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private static DbConnection Open(string connectionString)

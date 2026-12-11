@@ -466,7 +466,11 @@ internal partial class AccCardPanel : UserControl
             EstimatedBudget: estBudget,
             CurrencyCode: string.IsNullOrWhiteSpace(CmbCurrency.Text) ? null : CmbCurrency.Text.Trim(),
             ExchangeParity: parity,
-            ReconciliationDate: DtReconcile.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            ReconciliationDate: DtReconcile.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            // Preserve the stored statement family; a new account leaves
+            // it null so AccRepo inherits the parent's type. The type is
+            // never re-derived from the (possibly renumbered) code.
+            AccountType: _current?.AccountType);
 
         var codeChanged = _current != null && !string.Equals(_current.Code, code, StringComparison.OrdinalIgnoreCase);
         var renumber = false;

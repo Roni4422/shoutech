@@ -91,12 +91,19 @@ public static class GlAccounts
     public const string FinishedGoods = "1212";
     public const string ManufacturingVariance = "406";
     public const string AppliedManufacturingOverhead = "409";
-    // W1 (migration 095): party opening balances post against Retained
-    // Earnings — account 32 in every seeded template (CoaWin seed:
-    // 31 Capital / 32 Retained Earnings, both postable). There is no
-    // dedicated opening-balance account in any template; retained
-    // earnings is the standard opening-equity counterpart.
-    public const string OpeningBalanceEquity = "32";
+    // Party opening balances post against Retained Earnings — account
+    // 2104 in every seeded COA template (app/Resources/COA/*.shc; the
+    // empty template receives it from migration 175). The former "32"
+    // exists in NO template, so opening balances could never post on a
+    // template-seeded company. There is no dedicated opening-balance
+    // account in any template; retained earnings is the standard
+    // opening-equity counterpart. Charts built before this fix may
+    // carry a postable legacy "32" instead: resolve through
+    // GlPosting.ResolveOpeningBalanceEquity, which prefers a configured
+    // code, then 2104, then the legacy code.
+    public const string RetainedEarnings = "2104";
+    public const string OpeningBalanceEquity = RetainedEarnings;
+    public const string LegacyOpeningBalanceEquity = "32";
 }
 
 /// <summary>
@@ -720,6 +727,38 @@ public static class GlPosting
     {
         try { return ResolveAccount(connection, transaction, provider, companyId, accountCode).AccountId; }
         catch (AppError ex) when (ex.Code == ErrorCodes.DocumentPostingAccountMissing) { return null; }
+    }
+
+    /// <summary>
+    /// Resolves the opening-balance equity (retained earnings) account
+    /// for a company: an explicitly configured code when one is given
+    /// (it must resolve to a postable account — a configured code that
+    /// does not resolve fails loudly instead of silently posting
+    /// elsewhere), otherwise the canonical template code 2104, otherwise
+    /// the legacy "32" some pre-template charts carry. Throws when none
+    /// resolves, naming the account to create.
+    /// </summary>
+    public static string ResolveOpeningBalanceEquity(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string? configuredCode = null)
+    {
+        var prov = NormalizeProvider(provider);
+        if (!string.IsNullOrWhiteSpace(configuredCode))
+        {
+            var configured = configuredCode.Trim();
+            if (TryResolveAccount(connection, transaction, prov, companyId, configured) is null)
+                throw new AppError(ErrorCodes.DocumentPostingAccountMissing,
+                    $"Configured opening-balance equity account '{configured}' is missing, inactive, deleted, or not postable for this company.",
+                    configured);
+            return configured;
+        }
+        if (TryResolveAccount(connection, transaction, prov, companyId, GlAccounts.OpeningBalanceEquity) is not null)
+            return GlAccounts.OpeningBalanceEquity;
+        if (TryResolveAccount(connection, transaction, prov, companyId, GlAccounts.LegacyOpeningBalanceEquity) is not null)
+            return GlAccounts.LegacyOpeningBalanceEquity;
+        throw new AppError(ErrorCodes.DocumentPostingAccountMissing,
+            $"Opening-balance equity account '{GlAccounts.OpeningBalanceEquity}' (Retained Earnings) is missing, inactive, deleted, or not postable for this company.",
+            GlAccounts.OpeningBalanceEquity);
     }
 
     /// <summary>
