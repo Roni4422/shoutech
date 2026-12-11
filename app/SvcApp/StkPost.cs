@@ -396,9 +396,9 @@ public static class StkPost
     /// the material's first (base) unit, from the unit rows saved on the
     /// material card (units_json carries the complete list; the
     /// unit1..unit5 column pairs are the fallback for legacy rows).
-    /// Rules: no unit chosen and the base unit itself resolve to 1.
-    /// Unknown/free-typed units and configured units with non-positive
-    /// factors are rejected by the shared resolver.
+    /// Rules: no unit chosen, the base unit itself, and legacy cards with
+    /// no unit metadata retain the base-unit factor 1. Once unit metadata
+    /// exists, unknown/free-typed units and non-positive factors are rejected.
     /// </summary>
     private static decimal ResolveUnitEquivalent(
         DbConnection connection, DbTransaction tx, string company, long materialId, string? unitName)
