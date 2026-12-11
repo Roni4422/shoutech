@@ -14,7 +14,8 @@ public static class GroupPromotionRepo
     public sealed record PromotionRec(
         string Id, long GroupId, string Title, string OfferType, decimal DiscountPct,
         decimal MinQty, string? GiftMaterialCode, decimal GiftQty, string? CustomerCode,
-        string? ValidFrom, string? ValidTo, int Priority, bool IsActive);
+        string? ValidFrom, string? ValidTo, int Priority, bool IsActive,
+        string Channel = "ALL", string QtyMode = "LINE", string Concurrency = "BEST");
 
     public static List<PromotionRec> Load(long groupId)
     {
@@ -26,7 +27,7 @@ public static class GroupPromotionRepo
         command.CommandText = $"""
             SELECT id, group_id, title, offer_type, discount_pct, min_qty,
                    gift_material_code, gift_qty, customer_code, valid_from, valid_to,
-                   priority, is_active
+                   priority, is_active, channel, qty_mode, concurrency
             FROM group_promotion_rules
             WHERE company_id = @company AND group_id = @group
               AND {notDeleted}
@@ -50,7 +51,10 @@ public static class GroupPromotionRepo
                 reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture),
                 reader.IsDBNull(10) ? null : Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture),
                 Convert.ToInt32(reader.GetValue(11), CultureInfo.InvariantCulture),
-                Convert.ToBoolean(reader.GetValue(12), CultureInfo.InvariantCulture)));
+                Convert.ToBoolean(reader.GetValue(12), CultureInfo.InvariantCulture),
+                Convert.ToString(reader.GetValue(13), CultureInfo.InvariantCulture) ?? "ALL",
+                Convert.ToString(reader.GetValue(14), CultureInfo.InvariantCulture) ?? "LINE",
+                Convert.ToString(reader.GetValue(15), CultureInfo.InvariantCulture) ?? "BEST"));
         }
         return rows;
     }
@@ -67,6 +71,10 @@ public static class GroupPromotionRepo
             throw new InvalidOperationException("Promotion titles cannot exceed 160 characters.");
         if (rule.Priority is < 1 or > 9999)
             throw new InvalidOperationException("Promotion priority must be between 1 and 9999.");
+        if (rule.Channel is not ("ALL" or "INVOICE" or "POS")
+            || rule.QtyMode is not ("LINE" or "GROUP")
+            || rule.Concurrency is not ("BEST" or "EXCLUSIVE"))
+            throw new InvalidOperationException("Unsupported group promotion policy value.");
         if (rule.OfferType is not ("DISCOUNT" or "GIFT"))
             throw new InvalidOperationException("Unsupported group promotion type.");
         if (rule.MinQty < 0 || rule.DiscountPct is < 0 or > 100 || rule.GiftQty < 0)
@@ -136,6 +144,7 @@ public static class GroupPromotionRepo
                     discount_pct=@discount, min_qty=@minQty, gift_material_code=@giftCode,
                     gift_qty=@giftQty, customer_code=@customer, valid_from=@fromDate,
                     valid_to=@toDate, priority=@priority, is_active=@active,
+                    channel=@channel, qty_mode=@qtyMode, concurrency=@concurrency,
                     updated_by=@actor, updated_at=@stamp
                   WHERE company_id=@company AND id=@id AND group_id=@group;
                   """
@@ -143,11 +152,13 @@ public static class GroupPromotionRepo
                   INSERT INTO group_promotion_rules
                     (id, company_id, group_id, title, offer_type, discount_pct, min_qty,
                      gift_material_code, gift_qty, customer_code, valid_from, valid_to,
-                     priority, is_active, is_deleted, created_by, created_at)
+                     priority, is_active, channel, qty_mode, concurrency,
+                     is_deleted, created_by, created_at)
                   VALUES
                     (@id, @company, @group, @title, @type, @discount, @minQty,
                      @giftCode, @giftQty, @customer, @fromDate, @toDate,
-                     @priority, @active, @deleted, @actor, @stamp);
+                     @priority, @active, @channel, @qtyMode, @concurrency,
+                     @deleted, @actor, @stamp);
                   """;
             Add(command, "@id", rule.Id);
             Add(command, "@company", company);
@@ -163,6 +174,9 @@ public static class GroupPromotionRepo
             Add(command, "@toDate", (object?)rule.ValidTo ?? DBNull.Value);
             Add(command, "@priority", rule.Priority);
             Add(command, "@active", DatabaseRuntime.IsPostgreSql() ? rule.IsActive : (rule.IsActive ? 1 : 0));
+            Add(command, "@channel", rule.Channel);
+            Add(command, "@qtyMode", rule.QtyMode);
+            Add(command, "@concurrency", rule.Concurrency);
             if (!isUpdate) Add(command, "@deleted", DatabaseRuntime.IsPostgreSql() ? false : 0);
             Add(command, "@actor", AppState.CurrentUser?.Username ?? string.Empty);
             Add(command, "@stamp", DatabaseRuntime.IsPostgreSql()

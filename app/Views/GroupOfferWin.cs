@@ -37,6 +37,9 @@ public sealed class GroupOfferWin : BaseWin
     private readonly DatePicker _to = new();
     private readonly TextBox _priority = new();
     private readonly CheckBox _active = new();
+    private readonly ComboBox _channel = new();
+    private readonly ComboBox _qtyMode = new();
+    private readonly ComboBox _concurrency = new();
     private readonly TextBlock _status = new();
     private readonly Button _new = new();
     private readonly Button _save = new();
@@ -136,6 +139,12 @@ public sealed class GroupOfferWin : BaseWin
         AddFormField(_labels, form, 2, 2, "GroupPromotions.Validity", datePanel);
 
         AddFormField(_labels, form, 3, 0, "GroupPromotions.Active", _active);
+        FillCombo(_channel, ("ALL", "GroupPromotions.ChannelAll"), ("INVOICE", "GroupPromotions.ChannelInvoice"), ("POS", "GroupPromotions.ChannelPos"));
+        AddFormField(_labels, form, 3, 1, "GroupPromotions.Channel", _channel);
+        FillCombo(_qtyMode, ("LINE", "GroupPromotions.QtyLine"), ("GROUP", "GroupPromotions.QtyGroup"));
+        AddFormField(_labels, form, 3, 2, "GroupPromotions.QtyMode", _qtyMode);
+        FillCombo(_concurrency, ("BEST", "GroupPromotions.ConcurrencyBest"), ("EXCLUSIVE", "GroupPromotions.ConcurrencyExclusive"));
+        AddFormField(_labels, form, 4, 0, "GroupPromotions.Concurrency", _concurrency);
         Grid.SetRow(form, 0);
         body.Children.Add(form);
 
@@ -201,6 +210,24 @@ public sealed class GroupOfferWin : BaseWin
         finally { _loading = false; }
     }
 
+    private static void FillCombo(ComboBox combo, params (string Tag, string Key)[] items)
+    {
+        foreach (var (tag, key) in items)
+            combo.Items.Add(new ComboBoxItem { Content = T(key), Tag = tag });
+        combo.SelectedIndex = 0;
+    }
+
+    private static string TagOf(ComboBox combo, string fallback)
+        => (combo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? fallback;
+
+    private static void SelectTag(ComboBox combo, string tag)
+    {
+        for (var i = 0; i < combo.Items.Count; i++)
+            if ((combo.Items[i] as ComboBoxItem)?.Tag?.ToString() == tag)
+            { combo.SelectedIndex = i; return; }
+        combo.SelectedIndex = 0;
+    }
+
     private void LoadEditor(GroupPromotionRepo.PromotionRec row)
     {
         _editingId = row.Id;
@@ -215,6 +242,9 @@ public sealed class GroupOfferWin : BaseWin
         _to.SelectedDate = ParseDate(row.ValidTo);
         _priority.Text = row.Priority.ToString(CultureInfo.InvariantCulture);
         _active.IsChecked = row.IsActive;
+        SelectTag(_channel, row.Channel);
+        SelectTag(_qtyMode, row.QtyMode);
+        SelectTag(_concurrency, row.Concurrency);
         UpdateTypeFields();
     }
 
@@ -234,6 +264,9 @@ public sealed class GroupOfferWin : BaseWin
         _to.SelectedDate = null;
         _priority.Text = "100";
         _active.IsChecked = false;
+        _channel.SelectedIndex = 0;
+        _qtyMode.SelectedIndex = 0;
+        _concurrency.SelectedIndex = 0;
         _status.Text = string.Empty;
         UpdateTypeFields();
     }
@@ -266,7 +299,8 @@ public sealed class GroupOfferWin : BaseWin
                 string.IsNullOrWhiteSpace(_customer.Text) ? null : _customer.Text.Trim(),
                 _from.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 _to.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                priority, _active.IsChecked == true);
+                priority, _active.IsChecked == true,
+                TagOf(_channel, "ALL"), TagOf(_qtyMode, "LINE"), TagOf(_concurrency, "BEST"));
             GroupPromotionRepo.Save(row);
             RefreshRows();
             _grid.SelectedItem = _rows.FirstOrDefault(x => x.Id == row.Id);

@@ -248,7 +248,8 @@
     "MaterialMoveCompleted": "تم نقل حركات المادة بنجاح. عدد السجلات: {0}",
     "MaterialDiscounts": "حسومات المواد",
     "PurchaseRequisitions": "طلبات الشراء",
-    "LandedCosts": "التكاليف الإضافية"  },
+    "LandedCosts": "التكاليف الإضافية"
+  },
   "Accounts": {
     "Title": "الحسابات",
     "ChartOfAccounts": "دليل الحسابات",
@@ -6553,6 +6554,16 @@
     "InvalidPriority": "يجب أن تكون الأولوية عدداً صحيحاً من 1 إلى 9999.",
     "Archive": "أرشفة",
     "ArchiveConfirm": "هل تريد أرشفة هذا العرض؟ سيختفي من العروض النشطة مع الاحتفاظ بسجله في قاعدة البيانات.",
-    "Archived": "تمت أرشفة العرض."
+    "Archived": "تمت أرشفة العرض.",
+    "Channel": "قناة البيع",
+    "ChannelAll": "كل القنوات",
+    "ChannelInvoice": "فاتورة المبيعات",
+    "ChannelPos": "نقطة البيع",
+    "QtyMode": "أساس الكمية",
+    "QtyLine": "لكل سطر",
+    "QtyGroup": "المجموعة كلها (مختلطة)",
+    "Concurrency": "مع الخصومات الأخرى",
+    "ConcurrencyBest": "الأفضل يفوز",
+    "ConcurrencyExclusive": "قاعدة المجموعة حصرياً"
   }
 }
