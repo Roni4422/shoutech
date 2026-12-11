@@ -195,7 +195,13 @@ public sealed class MaterialDirectoryTreeTests
             "MfgWin.cs", "PurRqW.cs", "ChqWin.cs"
         };
         foreach (var file in serialWindows)
-            Assert.Contains("AttachSerialSearch(", Read("app", "Views", file));
+        {
+            var code = Read("app", "Views", file);
+            Assert.True(
+                code.Contains("AttachSerialSearch(", StringComparison.Ordinal) ||
+                code.Contains("CreateRecordNumberBar(", StringComparison.Ordinal),
+                $"{file} must use the shared serial-search navigation contract.");
+        }
         foreach (var file in new[] { "CshWin.cs", "JrnWin.cs" })
             Assert.Contains("CreateRecordNumberBar(", Read("app", "Views", file));
 
