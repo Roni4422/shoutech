@@ -1178,7 +1178,8 @@ public sealed class InvPostCorrectnessTests
 
         Assert.Equal(1050m, LedgerSum(db, party.LedgerId, "PUR", debit: false));
         var entry = SingleEntry(db, "PUR", doc.DocId);
-        Assert.Equal(900m, entry.Lines.Where(l => l.Code == "402").Sum(l => l.Debit));
+        Assert.Equal(900m, entry.Lines.Where(l => l.Code == "1203").Sum(l => l.Debit));
+        Assert.DoesNotContain(entry.Lines, l => l.Code == "402");
         Assert.Equal(150m, entry.Lines.Where(l => l.Code == "1205").Sum(l => l.Debit));
         Assert.Equal(1050m, entry.Lines.Where(l => l.Code == "2201").Sum(l => l.Credit));
     }

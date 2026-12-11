@@ -68,6 +68,66 @@ namespace Kern.Tests
         }
 
         [Fact]
+        public void PurchaseInvoice_DiscountAndFx_EnterStockAtActualBaseCost()
+        {
+            using var ctx = CreateContext(unitsJson: UnitsJson, balanceQty: 10m, balanceAvg: 8m);
+            ctx.Post(new InvDoc
+            {
+                Kind = InvDocKind.PurchaseInvoice,
+                DocNo = "P-EQ-FX",
+                DocDate = new DateTime(2026, 1, 5),
+                CurrencyCode = "USD",
+                ExchangeRate = 3.75m,
+                Lines =
+                {
+                    new InvLine
+                    {
+                        MaterialId = 1, MaterialCode = "MAT-EQ", Unit = "g250",
+                        Qty = 4m, UnitPrice = 2.5m, DiscountPct = 10m
+                    }
+                }
+            });
+
+            // 1 kg in at 2.5 x (1 - 10%) x 3.75 / 0.25 = 33.75 per
+            // base unit: discount and FX both apply to stock cost.
+            Assert.Equal(1m, ctx.ScalarDecimal("SELECT qty_in FROM material_stock_movements WHERE document_no='P-EQ-FX'"));
+            Assert.Equal(33.75m, ctx.ScalarDecimal("SELECT unit_cost FROM material_stock_movements WHERE document_no='P-EQ-FX'"));
+            Assert.Equal(33.75m, ctx.ScalarDecimal("SELECT cost_amount FROM material_stock_movements WHERE document_no='P-EQ-FX'"));
+            Assert.Equal(11m, ctx.BalanceQty());
+        }
+
+        [Fact]
+        public void PurchaseInvoice_HeaderDiscountExtraAndInclusiveTax_EnterStockAtNetCost()
+        {
+            using var ctx = CreateContext(unitsJson: UnitsJson, balanceQty: 10m, balanceAvg: 8m);
+            ctx.Post(new InvDoc
+            {
+                Kind = InvDocKind.PurchaseInvoice,
+                DocNo = "P-EQ-HDR",
+                DocDate = new DateTime(2026, 1, 5),
+                CurrencyCode = "USD",
+                ExchangeRate = 2m,
+                LinesDiscountAmount = 1m,
+                LinesExtraAmount = 0.5m,
+                Lines =
+                {
+                    new InvLine
+                    {
+                        MaterialId = 1, MaterialCode = "MAT-EQ", Unit = "g250",
+                        Qty = 4m, UnitPrice = 2.875m,
+                        TaxRate = 15m, TaxCalculationMode = "Inclusive"
+                    }
+                }
+            });
+
+            // Tax-inclusive entered 11.50 -> subtotal 10.00; header
+            // -1.00 +0.50 -> 9.50; x FX 2 / 1 kg base = 19.00.
+            // Recoverable tax never enters stock cost.
+            Assert.Equal(19m, ctx.ScalarDecimal("SELECT unit_cost FROM material_stock_movements WHERE document_no='P-EQ-HDR'"));
+            Assert.Equal(19m, ctx.ScalarDecimal("SELECT cost_amount FROM material_stock_movements WHERE document_no='P-EQ-HDR'"));
+        }
+
+        [Fact]
         public void SalesInvoice_BaseUnit_PostsRawQuantity()
         {
             using var ctx = CreateContext(unitsJson: UnitsJson, balanceQty: 10m, balanceAvg: 8m);
