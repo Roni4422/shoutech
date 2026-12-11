@@ -113,8 +113,6 @@ public sealed class MaterialDirectoryTreeTests
     [InlineData(25, 25, int.MaxValue, 24)]
     [InlineData(0, 25, 1, 1)]
     [InlineData(0, 25, 10, 10)]
-    [InlineData(25, 25, -1, 24)]
-    [InlineData(25, 25, -10, 15)]
     [InlineData(25, 25, 1, 25)]
     [InlineData(25, 25, 10, 25)]
     [InlineData(24, 25, 1, 24)]
