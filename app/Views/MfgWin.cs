@@ -198,6 +198,8 @@ public sealed class MfgWin : BaseWin
                 : records.Count;
             if (currentIndex < 0)
                 currentIndex = records.Count;
+            if (currentIndex == records.Count && delta > 0)
+                return;
             var targetIndex = ResolveSerialNavigationTarget(currentIndex, records.Count, delta);
             if (targetIndex < 0 || targetIndex == currentIndex || targetIndex >= records.Count)
                 return;
