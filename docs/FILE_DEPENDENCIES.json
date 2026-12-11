@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c60e2cf1db9bc1f69d33694e570973170baa1649",
+  "generated_from_commit": "3e8b46e4d403708bd50f95cae19ee362aec98ce8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1057,8 +1057,8 @@
       "path": "app/SvcApp/InvRepo.cs",
       "bytes": 361144,
       "lines": 6253,
-      "sha256": "9de92df94d067a475ceca4e12e09290960cdea01526b3ac7e924d6b4e1db5b2e",
-      "git_blob": "7a7eabd4c279624ad3c2a5a19509a033f07c1337",
+      "sha256": "d22825e45117b94b3f0eb604f06b32ff8f998afee0140cfee08dab14539350ed",
+      "git_blob": "2c4f6c80b35e3d937fec6ef64e971f4cb74611f0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -2775,10 +2775,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 104151,
-      "lines": 1752,
-      "sha256": "da86d7b8d105fa876e8cdbb7f455c291b689a0936c9f2a5d44ad7fa96bc4b503",
-      "git_blob": "f3e173037de0a3e711541242eb6bed4a839b048b",
+      "bytes": 104137,
+      "lines": 1751,
+      "sha256": "f848c513133d1adda9c3088d07b694d5c72d1d5388cb0dadfa9166ef7a9bd560",
+      "git_blob": "9753c278e0921e70563193e44996e7a4442b18c1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -4175,40 +4175,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 715217,
-      "lines": 16697,
-      "sha256": "a8bcaac572c944e19fba03cdc5ab8bb752e09998c3dc07264e54d7bc87efa161",
-      "git_blob": "d1d50b7d6caf0f078fdc4e1e17add370d1d166e5",
+      "bytes": 715821,
+      "lines": 16707,
+      "sha256": "7ac0202379cac573e106867db52860411655fb974676ccfb26b1dc62f526e106",
+      "git_blob": "27598f06d289e6fcde70fdfff85d86f9543b0308",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2660,
+      "bytes": 2659,
       "lines": 59,
-      "sha256": "cb8540540fb0bab04178582dfa5de12ece5b18b00d366dd6a013816f43d439d5",
-      "git_blob": "3c55c7d31f88078298bcbef5c35413b9c6c0b6bb",
+      "sha256": "37579c177c9a70722d45c261d265150fbda3931ff8382d400ed85cdef4e25303",
+      "git_blob": "2676948044c7352b0d90e9da545778012ced5425",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 246254,
-      "lines": 957,
-      "sha256": "313872aa067bbf98a278f3e5f0861219e5eed76544c6dc6be6be9df853745882",
-      "git_blob": "6af99e4b34e8ac89de73a586fb3b21ef4a62dc35",
+      "bytes": 246602,
+      "lines": 958,
+      "sha256": "a5c5cdf833e96c45e4cca863a0a9bf99fd56d91578cd3e20fc64e069a2bdd37c",
+      "git_blob": "520e98bb29c43f147bde3e71d6ca18df78ef2690",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 396372,
-      "lines": 12896,
-      "sha256": "524747e361ecfb18bce4b4b22a925762732e618a923f57019fb8cee8a5de4bdc",
-      "git_blob": "c4cc5d5e418a1b3f5c03adaecb8a125edc20d1cd",
+      "bytes": 396850,
+      "lines": 12912,
+      "sha256": "6862e58c53f49f95b3c41a720107049f943b5b99c6c77d947ea2f0a37c860ed2",
+      "git_blob": "2fcc24fe8e5b374bf7bc5913c9177f079c14cf1a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9183,6 +9183,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
@@ -9931,8 +9932,8 @@
       "src/Infra/AccStR.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
-      "tools/SqlMig/Program.cs",
-      "tools/StDbConv/Program.cs"
+      "src/Infra/PartyLedger.cs",
+      "tools/SqlMig/Program.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -10042,6 +10043,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
@@ -10831,6 +10833,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
@@ -12509,6 +12512,11 @@
     "app/SvcApp/Permissions.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/PosDraft.cs": [
+      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -15654,6 +15662,7 @@
     ],
     "src/Infra/PartyLedger.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/PURCHASE_TO_PAY_CYCLE.md"
@@ -16511,7 +16520,6 @@
     ],
     "tools/StDbConv/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
