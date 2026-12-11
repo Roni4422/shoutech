@@ -253,9 +253,9 @@ public sealed class GroupOfferWin : BaseWin
             if (!int.TryParse(_priority.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var priority)
                 || priority < 1 || priority > 9999)
                 throw new InvalidOperationException(T("GroupPromotions.InvalidPriority"));
-            var giftText = _giftMaterial.SelectedValue?.ToString();
+            var giftText = _giftMaterial.Text.Trim();
             if (string.IsNullOrWhiteSpace(giftText))
-                giftText = _giftMaterial.Text.Trim();
+                giftText = _giftMaterial.SelectedValue?.ToString();
             var giftCode = _materials.FirstOrDefault(m =>
                 string.Equals(m.Code, giftText, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(m.Name, giftText, StringComparison.OrdinalIgnoreCase))?.Code;
