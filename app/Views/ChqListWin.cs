@@ -280,7 +280,8 @@ public sealed class ChqListWin : BaseWin
             if (input is null) return;
             var fees = decimal.TryParse(input[1], NumberStyles.Any, CultureInfo.InvariantCulture, out var f) ? f : 0m;
             await AppHost.Cheques!.BounceAsync(CurrentCompanyCode, row.Id, DateOnly.FromDateTime(DateTime.Today),
-                string.IsNullOrWhiteSpace(input[0]) ? null : input[0], fees, CurrentUserId);
+                string.IsNullOrWhiteSpace(input[0]) ? null : input[0], fees, CurrentUserId,
+                bounceAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Lifecycle", ex); }

@@ -3668,6 +3668,8 @@
     "Match": "Match",
     "Unmatch": "Unmatch",
     "CloseStatement": "Close Statement",
+    "ReopenStatement": "Reopen Statement",
+    "ReopenReason": "Reopen reason (recorded in audit)",
     "StatementSaved": "Bank statement saved.",
     "Matched": "Matched",
     "Description": "Description",

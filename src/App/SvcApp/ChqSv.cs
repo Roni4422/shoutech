@@ -21,6 +21,11 @@ namespace ShouTech.Application.Services;
 ///                compensating entry Dr Party, Cr Portfolio     [CHQ-BOUNCE],
 ///                the shared entry is NEVER reversed)
 ///                + fees, when charged: Dr Party, Cr Bank/Portfolio [CHQ-FEE]
+///   IN Bounce after collection (Cleared): the bank claws the money
+///                back — Dr Party (receivable reinstated), Cr deposit
+///                bank [CHQ-BOUNCE] + fees Dr Party, Cr bank [CHQ-FEE];
+///                the issue/clear entries stay posted (they happened).
+///                Bounce is ONE transaction (status + GL + audit).
 ///   IN Endorse : per cheque Dr Endorsed-To account, Cr Portfolio -> Endorsed    [CHQ-ENDORSE]
 ///   OUT save   : per cheque Dr Party, Cr Box (portfolio)        -> Issued       [CHQ-ISSUE]
 ///   OUT Clear  : per cheque Dr Portfolio, Cr Paying Bank        -> Cleared      [CHQ-CLEAR]
@@ -63,6 +68,8 @@ public sealed class ChequeService
     {
         [(ChequeDirections.In, ChequeStatuses.InPortfolio)] = new[] { ChequeStatuses.Deposited, ChequeStatuses.Endorsed, ChequeStatuses.Bounced },
         [(ChequeDirections.In, ChequeStatuses.Deposited)] = new[] { ChequeStatuses.Cleared, ChequeStatuses.Bounced },
+        // Collected cheque returned by the bank after clearance.
+        [(ChequeDirections.In, ChequeStatuses.Cleared)] = new[] { ChequeStatuses.Bounced },
         [(ChequeDirections.Out, ChequeStatuses.Issued)] = new[] { ChequeStatuses.Cleared, ChequeStatuses.Cancelled },
     };
 
@@ -238,8 +245,22 @@ public sealed class ChequeService
         }
     }
 
-    public async Task BounceAsync(string companyId, Guid chequeId, DateOnly bounceDate, string? reason, decimal feesAmount, string userId, CancellationToken cancellationToken = default)
+    /// <summary>Bounces an incoming cheque ATOMICALLY: the status
+    /// change, the GL reversal/clawback, the fee entry and the audit
+    /// row commit in ONE repository transaction (BounceAtomicAsync) —
+    /// there is no claim-then-post window a crash or fee failure could
+    /// strand. The window checks VCH.SECURITY.MANAGE through the
+    /// audited permission path; a direct service caller without that
+    /// authorization is refused here too. A collected (Cleared)
+    /// cheque bounces as a bank clawback: Dr Party / Cr deposit bank,
+    /// guarded on the recorded deposit bank, a clearance date, a
+    /// bounce date not before clearance, and (inside the transaction)
+    /// the posted CHQ-CLEAR entry.</summary>
+    public async Task BounceAsync(string companyId, Guid chequeId, DateOnly bounceDate, string? reason, decimal feesAmount, string userId, bool bounceAuthorized = false, CancellationToken cancellationToken = default)
     {
+        if (!bounceAuthorized)
+            throw new AppError(ErrorCodes.PermissionDenied,
+                "Bouncing a cheque requires the VCH.SECURITY.MANAGE permission.");
         var cheque = await LoadAsync(companyId, chequeId, cancellationToken).ConfigureAwait(false);
         EnsureTransition(cheque, ChequeStatuses.Bounced);
         if (feesAmount < 0) throw new InvalidOperationException("Bounce fees cannot be negative.");
@@ -248,41 +269,81 @@ public sealed class ChequeService
             throw new InvalidOperationException("The cheque has no party / portfolio account recorded; its receipt cannot be reversed safely.");
         if (cheque.JournalEntryId is not Guid entryId)
             throw new InvalidOperationException("The cheque has no receipt journal entry to reverse.");
+        var collected = cheque.Status == ChequeStatuses.Cleared;
+        if (collected)
+        {
+            if (string.IsNullOrWhiteSpace(cheque.DepositBankAccountCode))
+                throw new AppError(ErrorCodes.ChequeBounceInvalid,
+                    $"Cheque '{cheque.ChequeNo}' cannot bounce: it is marked collected but no deposit bank is recorded, so the clawback has no bank leg.",
+                    cheque.ChequeNo, "no deposit bank recorded");
+            if (cheque.ClearanceDate is not { } clearanceDate)
+                throw new AppError(ErrorCodes.ChequeBounceInvalid,
+                    $"Cheque '{cheque.ChequeNo}' cannot bounce: it is marked collected but has no clearance date.",
+                    cheque.ChequeNo, "no clearance date recorded");
+            if (bounceDate < clearanceDate)
+                throw new AppError(ErrorCodes.ChequeBounceInvalid,
+                    $"Cheque '{cheque.ChequeNo}' cannot bounce on {bounceDate:yyyy-MM-dd}: that is before its clearance date {clearanceDate:yyyy-MM-dd}.",
+                    cheque.ChequeNo, "bounce date precedes clearance");
+        }
+        var companyGuid = await _repository.ResolveCompanyGuidAsync(companyId, cancellationToken).ConfigureAwait(false);
         var expected = cheque.Status;
+        var entries = new List<GlDocumentRequest>();
+        Guid? reverseEntryId = null;
+        if (collected)
+        {
+            // Clawback: reinstate the party receivable, remove the
+            // money from the deposit bank. Issue + clear entries stay
+            // posted — both events really happened.
+            entries.Add(ChequeEntry(companyGuid, cheque, bounceDate, ChequeSourceTypes.Bounce,
+                cheque.PartyAccountCode!, cheque.DepositBankAccountCode!,
+                $"Cheque {cheque.ChequeNo} bounced after collection"));
+        }
+        else
+        {
+            var sharing = await _repository.CountByJournalEntryAsync(companyId, entryId, cancellationToken).ConfigureAwait(false);
+            if (sharing <= 1)
+                reverseEntryId = entryId;
+            else
+                entries.Add(ChequeEntry(companyGuid, cheque, bounceDate, ChequeSourceTypes.Bounce,
+                    cheque.PartyAccountCode!, cheque.PortfolioAccountCode!,
+                    $"Cheque {cheque.ChequeNo} bounced"));
+        }
+        if (feesAmount > 0)
+        {
+            // CHQ-07: bounce fees are POSTED, not just recorded:
+            // Dr Party (the drawer owes the fee), Cr the bank that
+            // charged it (deposit bank when deposited/collected, else
+            // the portfolio account).
+            var feeCredit = !string.IsNullOrWhiteSpace(cheque.DepositBankAccountCode)
+                ? cheque.DepositBankAccountCode! : cheque.PortfolioAccountCode!;
+            entries.Add(ChequeEntry(companyGuid, cheque, bounceDate, ChequeSourceTypes.Fee,
+                cheque.PartyAccountCode!, feeCredit,
+                $"Cheque {cheque.ChequeNo} bounce fees", feesAmount));
+        }
         cheque.BounceDate = bounceDate;
         cheque.BounceReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         cheque.FeesAmount = feesAmount;
         cheque.Status = ChequeStatuses.Bounced;
-        await ClaimAsync(companyId, cheque, expected, userId, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            await ReverseOwnOrCompensateAsync(companyId, cheque, entryId, bounceDate, userId,
-                ChequeSourceTypes.Bounce,
-                debitCode: cheque.PartyAccountCode!, creditCode: cheque.PortfolioAccountCode!,
-                description: $"Cheque {cheque.ChequeNo} bounced",
-                reversalDetails: $"Cheque {cheque.ChequeNo} bounced.", cancellationToken).ConfigureAwait(false);
-            if (feesAmount > 0)
+        await _repository.BounceAtomicAsync(companyId, cheque,
+            new ChequeBouncePlan(companyGuid, expected, reverseEntryId,
+                $"Cheque {cheque.ChequeNo} bounced.", entries),
+            RequireUser(userId), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static GlDocumentRequest ChequeEntry(
+        Guid companyGuid, Cheque cheque, DateOnly entryDate, string sourceType,
+        string debitCode, string creditCode, string description, decimal? amountOverride = null)
+    {
+        var amount = amountOverride ?? cheque.Amount;
+        return new GlDocumentRequest(
+            companyGuid, entryDate, description,
+            sourceType, cheque.Id.ToString("D"), cheque.ChequeNo,
+            cheque.CurrencyCode, cheque.ExchangeRate,
+            new[]
             {
-                // CHQ-07: bounce fees are POSTED, not just recorded:
-                // Dr Party (the drawer owes the fee), Cr the bank that
-                // charged it (deposit bank when deposited, else the
-                // portfolio account).
-                var feeCredit = !string.IsNullOrWhiteSpace(cheque.DepositBankAccountCode)
-                    ? cheque.DepositBankAccountCode! : cheque.PortfolioAccountCode!;
-                await PostChequeEntryAsync(companyId, cheque, bounceDate, userId,
-                    ChequeSourceTypes.Fee, cheque.PartyAccountCode!, feeCredit,
-                    $"Cheque {cheque.ChequeNo} bounce fees", cancellationToken,
-                    amountOverride: feesAmount).ConfigureAwait(false);
-            }
-        }
-        catch
-        {
-            cheque.BounceDate = null;
-            cheque.BounceReason = null;
-            cheque.FeesAmount = 0m;
-            await ReleaseClaimAsync(companyId, cheque, expected, userId).ConfigureAwait(false);
-            throw;
-        }
+                new GlLineRequest(debitCode, amount, 0m, Note: description),
+                new GlLineRequest(creditCode, 0m, amount, Note: description)
+            });
     }
 
     public async Task EndorseAsync(string companyId, Guid chequeId, string endorsedToAccountCode, DateOnly endorseDate, string userId, CancellationToken cancellationToken = default)

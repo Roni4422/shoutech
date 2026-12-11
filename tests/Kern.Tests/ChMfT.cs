@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using ShouTech.Application.Services;
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 using ShouTech.Infrastructure;
@@ -151,8 +152,15 @@ public class ChequeMfgServiceTests
         Assert.Equal(250m, clearPosting.Request.Lines.Sum(l => l.Debit));
         Assert.Equal(250m, clearPosting.Request.Lines.Sum(l => l.Credit));
 
-        // Terminal: nothing may leave Cleared.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.BounceAsync(Company, id, today, "late", 0m, "tester"));
+        // P1: a collected cheque MAY bounce (bank clawback), but only
+        // against its posted clearance entry. This double posted no
+        // real GL, so the atomic bounce refuses whole (ACC-5035) and
+        // the cheque stays Cleared — no stranded status.
+        Assert.True(ChequeService.CanTransition(ChequeDirections.In, ChequeStatuses.Cleared, ChequeStatuses.Bounced));
+        var bounceError = await Assert.ThrowsAsync<AppError>(() =>
+            service.BounceAsync(Company, id, today, "late", 0m, "tester", bounceAuthorized: true));
+        Assert.Equal(ErrorCodes.ChequeBounceInvalid, bounceError.Code);
+        Assert.Equal(ChequeStatuses.Cleared, (await service.GetByIdAsync(Company, id))!.Status);
     }
 
     [Fact]
@@ -166,13 +174,19 @@ public class ChequeMfgServiceTests
             "1101", "tester", new DateOnly(2026, 11, 17));
         var receiptEntryId = journal.DocumentPostings[0].EntryId;
 
-        await service.BounceAsync(Company, ids[0], new DateOnly(2026, 11, 20), "Insufficient funds", 15m, "tester");
-
-        var bounced = await service.GetByIdAsync(Company, ids[0]);
-        Assert.Equal(ChequeStatuses.Bounced, bounced!.Status);
-        Assert.Equal(15m, bounced.FeesAmount);
-        Assert.Equal("Insufficient funds", bounced.BounceReason);
-        Assert.Contains(receiptEntryId, journal.Reversed);
+        // P1 atomicity: bounce is ONE transaction over the real GL.
+        // This double's entry does not exist in the database, so the
+        // bounce must fail whole — status, fees and reason unchanged,
+        // nothing reversed through the double. The successful atomic
+        // bounce (reversal + fee + audit) is proven against the real
+        // journal in ChequeBankRecStep8Tests / P1BankChequeTests.
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            service.BounceAsync(Company, ids[0], new DateOnly(2026, 11, 20), "Insufficient funds", 15m, "tester", bounceAuthorized: true));
+        var unchanged = await service.GetByIdAsync(Company, ids[0]);
+        Assert.Equal(ChequeStatuses.InPortfolio, unchanged!.Status);
+        Assert.Equal(0m, unchanged.FeesAmount);
+        Assert.Null(unchanged.BounceReason);
+        Assert.DoesNotContain(receiptEntryId, journal.Reversed);
     }
 
     [Fact]
@@ -194,7 +208,7 @@ public class ChequeMfgServiceTests
 
         // Bounce does not exist for outgoing cheques.
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.BounceAsync(Company, ids[0], new DateOnly(2026, 11, 18), "n/a", 0m, "tester"));
+            service.BounceAsync(Company, ids[0], new DateOnly(2026, 11, 18), "n/a", 0m, "tester", bounceAuthorized: true));
 
         await service.CancelOutgoingAsync(Company, ids[0], "tester");
         Assert.Equal(ChequeStatuses.Cancelled, (await service.GetByIdAsync(Company, ids[0]))!.Status);

@@ -623,7 +623,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
                             || bounceFee < 0))
                         throw new InvalidOperationException(T("Cheques.BounceFeeInvalid"));
                     await service.BounceAsync(CurrentCompanyCode, row.EntityId.Value, today,
-                        string.IsNullOrWhiteSpace(_txtMemo.Text) ? null : _txtMemo.Text.Trim(), bounceFee, CurrentUserId);
+                        string.IsNullOrWhiteSpace(_txtMemo.Text) ? null : _txtMemo.Text.Trim(), bounceFee, CurrentUserId,
+                        bounceAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
                     row.Status = ChequeStatuses.Bounced;
                     break;
                 case "Endorse":
