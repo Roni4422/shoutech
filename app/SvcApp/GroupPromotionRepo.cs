@@ -22,13 +22,14 @@ public static class GroupPromotionRepo
         var company = RequireCompany();
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
+        command.CommandText = $"""
             SELECT id, group_id, title, offer_type, discount_pct, min_qty,
                    gift_material_code, gift_qty, customer_code, valid_from, valid_to,
                    priority, is_active
             FROM group_promotion_rules
             WHERE company_id = @company AND group_id = @group
-              AND COALESCE(is_deleted, 0) = 0
+              AND {notDeleted}
             ORDER BY priority, title;
             """;
         Add(command, "@company", company);
@@ -80,10 +81,11 @@ public static class GroupPromotionRepo
             using (var groupCheck = connection.CreateCommand())
             {
                 groupCheck.Transaction = transaction;
-                groupCheck.CommandText = """
+                var groupNotDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
+                groupCheck.CommandText = $"""
                     SELECT COUNT(*) FROM material_groups
                     WHERE company_id = @company AND group_id = @group
-                      AND COALESCE(is_deleted, 0) = 0;
+                      AND {groupNotDeleted};
                     """;
                 Add(groupCheck, "@company", company);
                 Add(groupCheck, "@group", rule.GroupId);
