@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "07e4e120a939187a30f487014ac7cc948d04d927",
+  "generated_from_commit": "4e0c752df40aacc467a6e3996666a16d11819939",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1085,10 +1085,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 443448,
-      "lines": 7660,
-      "sha256": "c30c24e7ddfb96584dcc9edc423360bf624cb0e5047835e3d787baf486e56e7d",
-      "git_blob": "d22cfd43ffde6a71bb8734dfd19dcd575e01f264",
+      "bytes": 444200,
+      "lines": 7671,
+      "sha256": "cba20a3814873a7162b8705433fa51b3556d3cc15bb5b33b83c373c758b8a439",
+      "git_blob": "2451aced71969ca8de57548d567a6adeaed91920",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -1435,10 +1435,10 @@
     },
     {
       "path": "app/SvcApp/SrtRepo.cs",
-      "bytes": 49061,
-      "lines": 906,
-      "sha256": "398debac31e47b8dd4398d50a2468ce7ea268459459d5b0ccf607bf3533606dc",
-      "git_blob": "9716e2c227290b0b67e1a60c2f6d2658875c3bf7",
+      "bytes": 50172,
+      "lines": 925,
+      "sha256": "a83713098d757d52ef2744943b20092057eb46d45c42573040bab6130d8e9ded",
+      "git_blob": "804b6efc74018d31eed93455c26faa97d1e3c70d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales-returns completion workflows (W6, migration 100): the return reasons master, the per-company return settings (approval flag + inspection amount threshold), the inspection decision, the SALES.RETURN.APPROVE approval workflow, and the t"
@@ -1755,10 +1755,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 90296,
-      "lines": 2148,
-      "sha256": "361e5ce2c168f60899c0a34a7d727a8790e05c515e8d716b0d97d19eb71cfaff",
-      "git_blob": "7b7f8c4f44c54ab2eaf2b46dcc92166f074d1425",
+      "bytes": 90599,
+      "lines": 2156,
+      "sha256": "b0fc033f9cb5c3a2b9d785fce7b99173154077e18f5c5f77e1a232f08d654329",
+      "git_blob": "1ea12be3a326965586a21eb3ca102a54a89343b8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2515,13 +2515,13 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 12374,
-      "lines": 369,
-      "sha256": "6903594b1c787f8cc52ac0f016352b55c3f919392fe5f3cfc7b34c842db942aa",
-      "git_blob": "ce53027da5d1d39a5dd93906328865aedf2056ca",
+      "bytes": 13493,
+      "lines": 394,
+      "sha256": "f6354046a4ea96c889e526e2e5d3474891d5f6a1071b31b476eb66311174b917",
+      "git_blob": "ccfab691241b2c7d1b1520839a82f59de83c40d2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Lightweight keyboard-first suggestion popup for a designated lookup field or grid cell. Typing narrows the list; Enter places an exact/unique match in place, while no match or several matches open the field's own contextual search window (t"
+      "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
     },
     {
       "path": "app/Views/LoyaltyWin.cs",
@@ -4435,10 +4435,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 744687,
-      "lines": 17331,
-      "sha256": "0c45540881e1aaa6874821707e38d3ba48ecba2048c1cbb15339b3ed3bcd859d",
-      "git_blob": "a968488deb661037cd452d32270fcff42bd9e5ef",
+      "bytes": 753787,
+      "lines": 17545,
+      "sha256": "b1e2a005f7fd3558749dd2b0940d8b877fcb2af15b698225a5ec065c56a8a5cb",
+      "git_blob": "3585498a64ca9a2f40e1c017b8ff28db4cceaef2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4447,28 +4447,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "443aa65c088b10b2deb1e15fc4a1567e2e4d03d4536196567d4f41103b13877e",
-      "git_blob": "db4f9b8e39cbe57327cb635f9eba42338faee498",
+      "sha256": "6aac969cf1c22fa3f36438f2a0e0ca0c066b776d92d0889277e42b89d0ab3307",
+      "git_blob": "31d65c1b7de687a2575c2930c8118208dd95371b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 258092,
-      "lines": 1001,
-      "sha256": "b1edd8d0296d344e56b5cb7829125134834c630cd0ec11c710903201a2b29dea",
-      "git_blob": "d50cd17e7e1f828f9341b5ed2e0d662a4744e6b6",
+      "bytes": 260564,
+      "lines": 1011,
+      "sha256": "2914d3036a844ff7b91711578fcf7ac347cd566ade38c8ca8b510a43ef82e2ef",
+      "git_blob": "997f4fbe14f2226b547a10197e11bdaefe406854",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 402684,
-      "lines": 13104,
-      "sha256": "68a7209ff94a00c9e7f9800e00dabb60f75e8c12332ed86524b9663deeb7d113",
-      "git_blob": "22a8644abcb3084fb8d40d01c975fef1e4104d9a",
+      "bytes": 408752,
+      "lines": 13301,
+      "sha256": "b0d9b79987ddcdf4dbbc0be49d4b29a03e30d502eaf5febff90917fe42d54f29",
+      "git_blob": "477f820c646f5ab0895336c1cd0c18dd5cd0d4d3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7535,10 +7535,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 148496,
-      "lines": 2825,
-      "sha256": "4f5bdc245a3df81d8c8a76c29cc5c64b494dc9b31467702540fb5279db41ca61",
-      "git_blob": "67faa47dec9477361177d65852135ecd8c1b750a",
+      "bytes": 149087,
+      "lines": 2836,
+      "sha256": "d79c59285a2d0a18a0fb880d7742b91b3c8164eee29bb4af3494b776a7d48480",
+      "git_blob": "fe99e44e12a82fb46e290e890b89663858c91e7c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
@@ -9950,6 +9950,8 @@
       "dba/mig/source/173_hr_final_settlement.sqlite.sql",
       "dba/mig/source/174_purchase_grni_closing.postgresql.sql",
       "dba/mig/source/174_purchase_grni_closing.sqlite.sql",
+      "dba/mig/source/175_audit_hash_chain.postgresql.sql",
+      "dba/mig/source/175_audit_hash_chain.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -9978,6 +9980,7 @@
       "docs/ALL_SECTIONS_UPGRADE_STUDY.md",
       "docs/ANALYSIS_2026-12-09.md",
       "docs/ARCHITECTURE.md",
+      "docs/AUDIT_CHAIN.md",
       "docs/BANK_IMPORT_STUDY.md",
       "docs/BRANCH_ANALYSIS_2026-12-08.md",
       "docs/BRANCH_COST_NET.md",
@@ -10054,6 +10057,7 @@
       "docs/POS_FAMILY.md",
       "docs/POS_PRO_2026-12-09.md",
       "docs/POS_STAGE5_2026-12-08.md",
+      "docs/POS_SYNC_RECEIVER.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
       "docs/PROTECTION.md",
@@ -10230,6 +10234,7 @@
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
+      "src/Infra/AuditChain.cs",
       "src/Infra/AuditTx.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/BinSvc.cs",
@@ -10287,6 +10292,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -10304,6 +10310,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -10371,6 +10378,8 @@
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
       "tools/audit_window_context.py",
+      "tools/AudT/AudHarness.csproj",
+      "tools/AudT/Program.cs",
       "tools/BankT/BankHarness.csproj",
       "tools/BankT/Program.cs",
       "tools/BinT/BinHarness.csproj",
@@ -10851,6 +10860,8 @@
       "dba/mig/source/173_hr_final_settlement.sqlite.sql",
       "dba/mig/source/174_purchase_grni_closing.postgresql.sql",
       "dba/mig/source/174_purchase_grni_closing.sqlite.sql",
+      "dba/mig/source/175_audit_hash_chain.postgresql.sql",
+      "dba/mig/source/175_audit_hash_chain.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10879,6 +10890,7 @@
       "docs/ALL_SECTIONS_UPGRADE_STUDY.md",
       "docs/ANALYSIS_2026-12-09.md",
       "docs/ARCHITECTURE.md",
+      "docs/AUDIT_CHAIN.md",
       "docs/BANK_IMPORT_STUDY.md",
       "docs/BRANCH_ANALYSIS_2026-12-08.md",
       "docs/BRANCH_COST_NET.md",
@@ -10955,6 +10967,7 @@
       "docs/POS_FAMILY.md",
       "docs/POS_PRO_2026-12-09.md",
       "docs/POS_STAGE5_2026-12-08.md",
+      "docs/POS_SYNC_RECEIVER.md",
       "docs/PRINT_DESIGNER_STUDY.md",
       "docs/ProcRef.md",
       "docs/PROTECTION.md",
@@ -11131,6 +11144,7 @@
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
+      "src/Infra/AuditChain.cs",
       "src/Infra/AuditTx.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/BinSvc.cs",
@@ -11188,6 +11202,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -11205,6 +11220,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -11272,6 +11288,8 @@
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
       "tools/audit_window_context.py",
+      "tools/AudT/AudHarness.csproj",
+      "tools/AudT/Program.cs",
       "tools/BankT/BankHarness.csproj",
       "tools/BankT/Program.cs",
       "tools/BinT/BinHarness.csproj",
@@ -11392,6 +11410,7 @@
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
       "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/DocSchema.cs",
       "app/SvcApp/DsgFlS.cs",
@@ -11407,6 +11426,7 @@
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
+      "app/SvcApp/GrniClose.cs",
       "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
@@ -11536,6 +11556,7 @@
       "app/Views/HelpWin.cs",
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
+      "app/Views/HrEosWin.cs",
       "app/Views/HrLeaveWin.cs",
       "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
@@ -11595,6 +11616,7 @@
       "app/Views/PurLdW.cs",
       "app/Views/PurMtW.cs",
       "app/Views/PurRcR.cs",
+      "app/Views/PurRpt.cs",
       "app/Views/PurRqW.cs",
       "app/Views/PurRtW.cs",
       "app/Views/QcAlertWin.cs",
@@ -11765,6 +11787,7 @@
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
+      "src/Infra/AuditChain.cs",
       "src/Infra/AuditTx.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/BinSvc.cs",
@@ -11779,6 +11802,7 @@
       "src/Infra/DbChk.cs",
       "src/Infra/DbHlth.cs",
       "src/Infra/DefRp.cs",
+      "src/Infra/DocArc.cs",
       "src/Infra/DocAttRepo.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
@@ -11820,6 +11844,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -11830,6 +11855,7 @@
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DefSvT.cs",
+      "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/DtSegT.cs",
       "tests/Kern.Tests/EinvT.cs",
@@ -11875,6 +11901,7 @@
       "tests/Kern.Tests/ProtPackT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
+      "tests/Kern.Tests/PurRptT.cs",
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
@@ -11897,6 +11924,8 @@
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
+      "tools/AudT/AudHarness.csproj",
+      "tools/AudT/Program.cs",
       "tools/BankT/BankHarness.csproj",
       "tools/BankT/Program.cs",
       "tools/BinT/BinHarness.csproj",
@@ -12986,7 +13015,8 @@
     ],
     "app/SvcApp/DocArcSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/DocBinSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -13071,7 +13101,8 @@
     ],
     "app/SvcApp/GrniClose.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/GroupPromotionRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -13832,7 +13863,8 @@
     ],
     "app/Views/HrEosWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/HrLeaveWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14215,7 +14247,8 @@
     ],
     "app/Views/PurRpt.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/PurRqW.cs": [
       "docs/FILE_ABBR.md",
@@ -14689,6 +14722,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/175_audit_hash_chain.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/175_audit_hash_chain.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -14827,6 +14868,10 @@
       "docs/FILE_INDEX.md",
       "docs/MSBench.md",
       "README.md"
+    ],
+    "docs/AUDIT_CHAIN.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/BANK_IMPORT_STUDY.md": [
       "dba/mig/sqlite/vch.sql",
@@ -15289,6 +15334,8 @@
     ],
     "docs/POS_SYNC_RECEIVER.md": [
       "app/SvcApp/PosSync.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/MS_REVIEW_2026-12-10.md"
     ],
     "docs/PRINT_DESIGNER_STUDY.md": [
@@ -16256,6 +16303,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "src/Infra/AuditChain.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "src/Infra/AuditTx.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -16340,7 +16392,8 @@
     ],
     "src/Infra/DocArc.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/DocAttRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16593,6 +16646,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/AudChainT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/BcdT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -16655,7 +16713,8 @@
     ],
     "tests/Kern.Tests/DocArcT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/DtExT.cs": [
       "docs/FILE_ABBR.md",
@@ -16693,6 +16752,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/FamT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/GlPstT.cs": [
       "docs/FILE_ABBR.md",
@@ -16931,6 +16994,7 @@
     "tests/Kern.Tests/PurRptT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/P1_PURCHASE_REPORTS.md"
     ],
     "tests/Kern.Tests/PurRqT.cs": [
@@ -17060,6 +17124,16 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/AdvT/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/AudT/AudHarness.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/AudT/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
