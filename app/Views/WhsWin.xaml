@@ -85,10 +85,10 @@
 
                     <!-- First + Previous (left side) -->
                     <Button x:Name="BtnFirst" Tag="Common.First" Style="{StaticResource RecordNavButtonStyle}" Click="First_Click" loc:LocProps.ToolTipKey="Common.First"/>
-                    </Button>
+                    
                     <Button x:Name="BtnPrevTen" Tag="RecordNavigation.PreviousTen" Style="{StaticResource RecordNavButtonStyle}" Click="PrevTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
                     <Button x:Name="BtnPrev" Tag="RecordNavigation.PreviousOne" Style="{StaticResource RecordNavButtonStyle}" Click="Prev_Click" loc:LocProps.ToolTipKey="Common.Prev"/>
-                    </Button>
+                    
 
                     <!-- Warehouse code (centered, bold, Western digits, -25% width) -->
                     <TextBox x:Name="TxtAutoCode"
@@ -99,11 +99,11 @@
                              VerticalContentAlignment="Center"/>
 
                     <!-- Next + Last (right side) -->
-                    <Button x:Name="BtnNextTen" Tag="RecordNavigation.NextTen" Style="{StaticResource RecordNavButtonStyle}" Click="NextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
                     <Button x:Name="BtnNext" Tag="RecordNavigation.NextOne" Style="{StaticResource RecordNavButtonStyle}" Click="Next_Click" loc:LocProps.ToolTipKey="Common.Next"/>
-                    </Button>
+                    <Button x:Name="BtnNextTen" Tag="RecordNavigation.NextTen" Style="{StaticResource RecordNavButtonStyle}" Click="NextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
+                    
                     <Button x:Name="BtnLast" Tag="Common.Last" Style="{StaticResource RecordNavButtonStyle}" Click="Last_Click" loc:LocProps.ToolTipKey="Common.Last"/>
-                    </Button>
+                    
 
                     <TextBlock x:Name="TxtPosition"
                                VerticalAlignment="Center"
