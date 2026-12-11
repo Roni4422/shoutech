@@ -6414,6 +6414,8 @@
     "SaveFailed": "Impossible d’enregistrer la promotion.",
     "LoadFailed": "Impossible de charger les promotions.",
     "Enabled": "Promotion activée.",
-    "Disabled": "Promotion désactivée."
+    "Disabled": "Promotion désactivée.",
+    "TierHint": "Chaque règle enregistrée représente un palier de quantité. Créez plusieurs règles avec la même priorité pour définir des paliers croissants ; le seuil minimal admissible le plus élevé est retenu. La quantité est vérifiée par ligne d’article.",
+    "InvalidPriority": "La priorité doit être un nombre entier compris entre 1 et 9999."
   }
 }
