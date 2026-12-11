@@ -172,6 +172,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private readonly ObservableCollection<MatAttrRow> _attrs = new();
     private List<MatRepo.MatRec> _cache = new();
     private List<MatCategoryOption> _categoryOptions = new();
+    private List<MatComboOption> _groupOptions = new();
+    private string? _selectedGroupCode;
     private List<string> _unitSuggestions = new();
     private int _index = -1;
     private bool _isNew;
@@ -386,7 +388,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (!_isNew || !_isEditing || string.IsNullOrWhiteSpace(groupCode))
             return;
 
-        SetCombo(CmbGroup, groupCode.Trim());
+        SetSelectedGroup(groupCode.Trim());
         RefreshNewMaterialCodePreview();
     }
 
@@ -815,35 +817,21 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private void InitGroups(string? preferredValue = null)
     {
-        // Owner semantics (2026-11-17): the Group combo lists the
-        // operational material groups managed through the Material Groups
-        // window (MatGroupWin) — MatRepo.LoadGroups(). The old wholesale
-        // "[Auto]" fallback (every distinct materials.group_code as a
-        // competing source) is removed; a stored value missing from the
-        // list survives only as a single fallback entry, mirroring
-        // InitCategories, so it displays and re-saves instead of clearing.
-        preferredValue ??= GetSelectedGroupCode();
-
-        var groups = new List<MatComboOption>();
+        preferredValue ??= _selectedGroupCode;
+        _groupOptions = new List<MatComboOption>();
         try
         {
-            var list = MatRepo.LoadGroups();
-            if (list != null)
+            var language = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
+            foreach (var item in MatRepo.LoadGroups() ?? new List<MatRepo.MatGroupRec>())
             {
-                var lang = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
-                foreach (var item in list)
-                {
-                    if (item == null || item.IsDeleted) continue;
-                    var code = item.Code;
-                    if (string.IsNullOrWhiteSpace(code)) continue;
-                    var name = lang == "ar"
-                        ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
-                        : (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn);
-                    // This selector is name-only. Do not expose a group
-                    // code when neither localized name is available.
-                    if (string.IsNullOrWhiteSpace(name)) continue;
-                    groups.Add(new MatComboOption(code, name.Trim()));
-                }
+                if (item == null || item.IsDeleted || string.IsNullOrWhiteSpace(item.Code))
+                    continue;
+                var name = language == "ar"
+                    ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
+                    : (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn);
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+                _groupOptions.Add(new MatComboOption(item.Code.Trim(), name.Trim()));
             }
         }
         catch (Exception ex)
@@ -851,16 +839,136 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitGroups");
         }
 
-        CmbGroup.ItemsSource = groups;
+        SetSelectedGroup(preferredValue);
+    }
 
-        // The field is a group-name selector. Never expose a stored group
-        // code as fallback text when the referenced group is unavailable.
-        CmbGroup.SelectedItem = groups.FirstOrDefault(g =>
-            string.Equals(g.Key, preferredValue, StringComparison.OrdinalIgnoreCase));
-        if (CmbGroup.SelectedItem == null)
+    private void SetSelectedGroup(string? groupCode)
+    {
+        _selectedGroupCode = null;
+        var option = _groupOptions.FirstOrDefault(item =>
+            string.Equals(item.Key, groupCode?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (option is null)
         {
-            CmbGroup.SelectedIndex = -1;
-            CmbGroup.Text = string.Empty;
+            if (TxtGroupName is not null)
+                TxtGroupName.Text = string.Empty;
+            return;
+        }
+
+        _selectedGroupCode = option.Key;
+        if (TxtGroupName is not null)
+            TxtGroupName.Text = option.Display;
+    }
+
+    private void GroupSearch_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var options = _groupOptions.ToList();
+            var dialog = new Window
+            {
+                Title = L("MatCard.SelectMaterialGroup", "Select material group"),
+                Owner = this,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Width = 460,
+                Height = 520,
+                MinWidth = 340,
+                MinHeight = 300,
+                ResizeMode = ResizeMode.CanResize,
+                Background = (Brush)FindResource("BackgroundBrush"),
+                Foreground = (Brush)FindResource("TextPrimary"),
+                FlowDirection = FlowDirection,
+                FontFamily = FontFamily,
+                FontSize = FontSize
+            };
+
+            var root = new Grid { Margin = new Thickness(12) };
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var search = new TextBox
+            {
+                Margin = new Thickness(0, 0, 0, 8),
+                Height = 32,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = L("MatCard.SearchGroup", "Search groups by name")
+            };
+            Grid.SetRow(search, 0);
+            root.Children.Add(search);
+
+            var list = new ListBox
+            {
+                DisplayMemberPath = nameof(MatComboOption.Display),
+                ItemsSource = options,
+                BorderBrush = (Brush)FindResource("BorderBrush")
+            };
+            var view = System.Windows.Data.CollectionViewSource.GetDefaultView(options);
+            view.Filter = item => item is MatComboOption option &&
+                (string.IsNullOrWhiteSpace(search.Text)
+                 || option.Display.Contains(search.Text.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                 || option.Key.Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+            list.ItemsSource = view;
+            var selected = options.FirstOrDefault(item =>
+                string.Equals(item.Key, _selectedGroupCode, StringComparison.OrdinalIgnoreCase));
+            if (selected is not null)
+                list.SelectedItem = selected;
+            search.TextChanged += (_, _) => view.Refresh();
+            search.PreviewKeyDown += (_, args) =>
+            {
+                if (args.Key == Key.Down && list.Items.Count > 0)
+                {
+                    list.Focus();
+                    if (list.SelectedIndex < 0) list.SelectedIndex = 0;
+                    args.Handled = true;
+                }
+            };
+            list.MouseDoubleClick += (_, _) =>
+            {
+                if (list.SelectedItem is MatComboOption)
+                    dialog.DialogResult = true;
+            };
+            Grid.SetRow(list, 1);
+            root.Children.Add(list);
+
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 10, 0, 0)
+            };
+            var clear = new Button
+            {
+                Content = L("MatCard.NoGroup", "No group"),
+                MinWidth = 90,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            clear.Click += (_, _) => { list.SelectedItem = null; dialog.Tag = "clear"; dialog.DialogResult = true; };
+            var cancel = new Button { Content = L("Common.Cancel", "Cancel"), MinWidth = 90, Margin = new Thickness(0, 0, 8, 0) };
+            cancel.Click += (_, _) => dialog.DialogResult = false;
+            var choose = new Button { Content = L("Common.Select", "Select"), MinWidth = 90, IsDefault = true };
+            choose.Click += (_, _) => dialog.DialogResult = true;
+            buttons.Children.Add(clear);
+            buttons.Children.Add(cancel);
+            buttons.Children.Add(choose);
+            Grid.SetRow(buttons, 2);
+            root.Children.Add(buttons);
+            dialog.Content = root;
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            if (Equals(dialog.Tag, "clear"))
+                SetSelectedGroup(null);
+            else if (list.SelectedItem is MatComboOption choice)
+                SetSelectedGroup(choice.Key);
+
+            if (_isNew && _isEditing)
+                RefreshNewMaterialCodePreview();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.GroupSearch_Click");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1166,8 +1274,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         SetCombo(CmbStatus, "Active");
         SetCombo(CmbItemType, "Stock");
         SetCombo(CmbColor, "None");
-        CmbGroup.SelectedIndex = -1;
-        CmbGroup.Text = "";
+        SetSelectedGroup(null);
         CmbAbcClass.SelectedIndex = -1;
         CmbPriceCurrency.SelectedIndex = -1;
         CmbCostMethod.SelectedIndex = -1;
@@ -1207,7 +1314,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtCode.Text = ToWesternDigits(m.Code ?? string.Empty);
         TxtItemNo.Text = m.Id > 0 ? m.Id.ToString(CultureInfo.InvariantCulture) : "";
         TxtName.Text = m.Name;
-        SetCombo(CmbGroup, m.GroupCode);
+        SetSelectedGroup(m.GroupCode);
         SetCombo(CmbStatus, m.Status);
         SetCombo(CmbItemType, m.ItemType);
         ChkInactive.IsChecked =
@@ -1655,19 +1762,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         };
     }
 
-    private string? GetSelectedGroupCode()
-    {
-        // Only a real selected group may be persisted. Free text is search input,
-        // not a group code; an empty or unmatched value leaves the material ungrouped.
-        if (CmbGroup?.SelectedItem is not MatComboOption option)
-            return null;
-
-        var searchText = CmbGroup.Text?.Trim();
-        return !string.IsNullOrWhiteSpace(searchText)
-            && option.Display.StartsWith(searchText, StringComparison.CurrentCultureIgnoreCase)
-                ? option.Key
-                : null;
-    }
+    private string? GetSelectedGroupCode() => _selectedGroupCode;
 
     private static string? GetComboKey(ComboBox? combo)
     {
@@ -1968,6 +2063,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
             var record = Collect();
             var saved = MatRepo.Save(record, _isNew);
+            MatGroupRepo.SetMaterialGroup(saved.Id, record.GroupCode);
             MatRepo.EnsureUnitNames(new[] { record.Unit1, record.Unit2, record.Unit3, record.Unit4, record.Unit5 });
 
             _isNew = false;
@@ -2274,12 +2370,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // ================================================================
     //  Color VisuId
     // ================================================================
-    private void Group_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_isNew && _isEditing)
-            RefreshNewMaterialCodePreview();
-    }
-
     private void Color_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         // The selected color is persisted with the material record on save
