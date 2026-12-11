@@ -699,16 +699,25 @@
                                        loc:LocProps.Key="MatCard.Group"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
-                            <ComboBox x:Name="CmbGroup"
-                                      Grid.Row="1"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FieldCombo}"
-                                      IsEditable="True"
-                                      IsTextSearchEnabled="True"
-                                      TextSearch.TextPath="Display"
-                                      StaysOpenOnEdit="True"
-                                      Margin="0,3,12,3"
-                                      SelectionChanged="Group_SelectionChanged"/>
+                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,3,12,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TxtGroupName"
+                                         Style="{StaticResource FieldBox}"
+                                         IsReadOnly="True"
+                                         ToolTip="{DynamicResource MatCard.GroupSearchHint}"/>
+                                <Button Grid.Column="1"
+                                        Width="34"
+                                        Margin="4,0,0,0"
+                                        Padding="0"
+                                        Content="&#xE721;"
+                                        FontFamily="Segoe MDL2 Assets"
+                                        Click="GroupSearch_Click"
+                                        ToolTip="{DynamicResource MatCard.SearchGroup}"
+                                        AutomationProperties.Name="{DynamicResource MatCard.SearchGroup}"/>
+                            </Grid>
 
 
                             <!-- Type -->
