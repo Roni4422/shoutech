@@ -148,6 +148,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     // ---- Notes / grid / actions ----
     private readonly TextBox _txtNotes = new() { AcceptsReturn = true };
     private readonly DataGrid _grid = new();
+    private LineVm? _discountEditLine;
+    private decimal? _discountEditOriginal;
     private readonly Button _btnSave = new();
     private readonly Button _btnPost = new();
     private readonly Button _btnReverse = new();
@@ -1817,6 +1819,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         ApplySavedColumnLayout();
 
+        _grid.BeginningEdit += (_, e) =>
+        {
+            if (ReferenceEquals(e.Column, _discountColumn) && e.Row.Item is LineVm editingLine)
+            {
+                _discountEditLine = editingLine;
+                _discountEditOriginal = ParseDec(editingLine.DiscountPctText, 0m);
+            }
+        };
         _grid.CellEditEnding += OnCellEditEnding;
         _grid.PreparingCellForEdit += AttachMaterialSuggestions;
         _grid.PreviewKeyDown += OnInvoiceGridPreviewKeyDown;
@@ -2657,7 +2667,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.TaxCalculationMode = selectedTax?.CalculationMode ?? "Exclusive";
                 }
                 if (ReferenceEquals(e.Column, _discountColumn))
-                    line.ManualDiscountPct = ParseDec(line.DiscountPctText, 0);
+                {
+                    var editedDiscount = ParseDec(line.DiscountPctText, 0m);
+                    if (ReferenceEquals(_discountEditLine, line)
+                        && _discountEditOriginal is decimal originalDiscount
+                        && editedDiscount != originalDiscount)
+                        line.ManualDiscountPct = editedDiscount;
+                    _discountEditLine = null;
+                    _discountEditOriginal = null;
+                }
 
                 // Company file options: price behavior on unit
                 // change — scale by the equivalent factor, else
