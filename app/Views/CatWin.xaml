@@ -269,9 +269,9 @@
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <Button x:Name="BtnPickImage" Content="Choose Image..." loc:LocProps.Key="CatWin.PickImage"
                                             Style="{StaticResource ToolbarButton}" Margin="0,0,0,3"
-                                            HorizontalAlignment="Left" Click="PickImage_Click"/>
+                                            Click="PickImage_Click"/>
                                     <Button x:Name="BtnClearImage" Content="Remove Image" loc:LocProps.Key="CatWin.ClearImage"
-                                            Style="{StaticResource ToolbarButton}" HorizontalAlignment="Left" Click="ClearImage_Click"/>
+                                            Style="{StaticResource ToolbarButton}" Click="ClearImage_Click"/>
                                 </StackPanel>
                                 <Border Grid.Column="2" Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1" CornerRadius="3" Padding="10,5" VerticalAlignment="Center">
@@ -320,6 +320,7 @@
                                                   DisplayMemberPath="Name" SelectedValuePath="Id"
                                                   SelectedValue="{Binding MaterialId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                   SelectionChanged="MaterialPicker_SelectionChanged"
+                                                  GotKeyboardFocus="MaterialPicker_GotKeyboardFocus"
                                                   MinWidth="180"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellEditingTemplate>
