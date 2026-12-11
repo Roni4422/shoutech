@@ -37,9 +37,9 @@ public sealed class WithholdingTaxTests
         var supplier = await SavePartyAsync(db, "SUP-W1");
         var docId = PostManual(db, supplier, 10000m, 15m, CompanyCode + "-VAT15", "WHT5");
 
-        // GL: Dr Purchases 10,000 / Dr Input VAT 1,500 / Cr AP GROSS
+        // GL: Dr Inventory 10,000 (stockable line) / Dr Input VAT 1,500 / Cr AP GROSS
         // 11,500 / Dr AP 500 (deduction) / Cr Withholding payable 500.
-        Assert.Equal(10000m, Gl(db, docId, "402").Debit);
+        Assert.Equal(10000m, Gl(db, docId, "1203").Debit);
         Assert.Equal(1500m, Gl(db, docId, "1205").Debit);
         var ap = Gl(db, docId, "2201");
         Assert.Equal(11500m, ap.Credit);

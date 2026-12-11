@@ -79,7 +79,9 @@ public static class StkPost
             connection, tx, ProviderName, companyId, DateOnly.FromDateTime(date));
     }
 
-    public static void ApplyDocument(DbConnection connection, DbTransaction tx, InvDoc doc)
+    public static void ApplyDocument(DbConnection connection, DbTransaction tx, InvDoc doc,
+        decimal? effectiveRate = null,
+        IReadOnlyList<decimal>? nonRecoverableTaxByLine = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
         if (doc.Lines.Count == 0) return;
@@ -115,8 +117,38 @@ public static class StkPost
             _ => "ADJ"
         };
 
-        foreach (var line in doc.Lines)
+        // Header discount/extra shares for a manual purchase, allocated
+        // across ALL lines by |line subtotal| with the residue on the
+        // largest line — exactly the allocation InvRepo.BuildGlLines
+        // applies to the GL legs, so a stockable line's stock value
+        // carries the same share its Inventory debit carries (service
+        // lines absorb their share in Purchases, never in stock).
+        var headerShares = new decimal[doc.Lines.Count];
+        if (doc.Kind == InvDocKind.PurchaseInvoice)
         {
+            var headerAdjustment = doc.LinesExtraAmount - doc.LinesDiscountAmount;
+            if (headerAdjustment != 0m)
+            {
+                var weights = doc.Lines.Select(l => Math.Abs(l.LineSubtotal)).ToArray();
+                var weightSum = weights.Sum();
+                var largest = 0;
+                var allocated = 0m;
+                for (var i = 0; i < weights.Length; i++)
+                {
+                    if (weights[i] > weights[largest]) largest = i;
+                    headerShares[i] = weightSum == 0m
+                        ? (i == 0 ? headerAdjustment : 0m)
+                        : decimal.Round(headerAdjustment * weights[i] / weightSum,
+                            4, MidpointRounding.AwayFromZero);
+                    allocated += headerShares[i];
+                }
+                headerShares[largest] += headerAdjustment - allocated;
+            }
+        }
+
+        for (var lineIndex = 0; lineIndex < doc.Lines.Count; lineIndex++)
+        {
+            var line = doc.Lines[lineIndex];
             if (line.Qty == 0) continue;
             var productId = line.MaterialId;
             if (productId is null or 0)
@@ -142,9 +174,39 @@ public static class StkPost
             var baseQty = line.Qty * equivalent;
             var qtyIn = isOut ? 0m : baseQty;
             var qtyOut = isOut ? baseQty : 0m;
-            var unitCost = equivalent == 1m
-                ? line.UnitPrice
-                : decimal.Round(line.UnitPrice / equivalent, 6, MidpointRounding.AwayFromZero);
+            // A manual purchase receipt enters stock at its actual
+            // base-currency cost, mirroring the GL Inventory leg
+            // InvRepo.BuildGlLines builds for the same line: the
+            // tax-exclusive line subtotal (line discount applied, tax
+            // stripped when the price was tax-inclusive) plus this
+            // line's header discount/extra share plus any
+            // NON-recoverable input tax (capitalized into stock cost;
+            // recoverable tax is an Input VAT asset, never stock),
+            // converted at the document's EFFECTIVE exchange rate
+            // (the rate InvRepo resolved once through FxRates and
+            // passes in; resolved the same way here for direct
+            // callers) and restated per base unit. Without the
+            // discount / FX conversion a discounted or
+            // foreign-currency purchase misstated stock value and
+            // every later COGS issue while the GL debit carried the
+            // discounted, converted leg amount. Other receipt kinds
+            // keep their entered cost unchanged (a sales return
+            // re-enters at the linked original rate below).
+            var unitCost = doc.Kind == InvDocKind.PurchaseInvoice && baseQty != 0m
+                ? decimal.Round(
+                    (line.LineSubtotal + headerShares[lineIndex]
+                        + (nonRecoverableTaxByLine is not null
+                            && lineIndex < nonRecoverableTaxByLine.Count
+                            ? nonRecoverableTaxByLine[lineIndex] : 0m))
+                        * (effectiveRate is > 0m ? effectiveRate.Value
+                            : FxRates.ResolveByCompanyCode(
+                                connection, tx, ProviderName, company, doc.CurrencyCode,
+                                DateOnly.FromDateTime(doc.DocDate), doc.ExchangeRate).Rate)
+                        / baseQty,
+                    6, MidpointRounding.AwayFromZero)
+                : equivalent == 1m
+                    ? line.UnitPrice
+                    : decimal.Round(line.UnitPrice / equivalent, 6, MidpointRounding.AwayFromZero);
 
             // Quality gate (Phase B 056): the material's QC profile
             // decides diversion (incoming), the outgoing check, and
