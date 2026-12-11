@@ -711,7 +711,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var tax = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
                 ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
                 : TaxSvc.ResolveRateForMaterial(material.Value.TaxRate, taxProgram, DateTime.Today);
-            existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
+            existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
         }
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale."); _scan.Focus();
@@ -973,14 +973,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (line.MaterialId <= 0 || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
             return;
         var resolution = TaxSvc.ResolveSalesPrice(_partyCode, line.MaterialId, line.Code, line.Qty, line.Unit);
-        if (resolution is null)
-        {
-            line.DiscountPct = line.ManualDiscountPct;
-            return;
-        }
-        if (line.Price <= 0 && resolution.Price > 0)
+        line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
+        if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
             line.Price = resolution.Price;
-        line.DiscountPct = Math.Max(line.ManualDiscountPct, resolution.DiscountPct);
+        line.DiscountPct = Math.Max(line.ManualDiscountPct, line.AutoPromotionDiscountPct);
     }
 
     /// <summary>The W9 discount-authority gate, run at checkout:
@@ -994,7 +990,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private async System.Threading.Tasks.Task<(PosDiscountApproval? Approval, bool Blocked)> DiscountGateAsync()
     {
         var measurement = ShouTech.Domain.Entities.PosDiscountMath.Measure(
-            _cart.Select(x => (x.Qty, x.Price, x.DiscountPct)), BillDiscountValue());
+            _cart.Select(x => (x.Qty, x.Price,
+                x.ManualDiscountPct > x.AutoPromotionDiscountPct ? x.ManualDiscountPct : 0m)), BillDiscountValue());
         if (!measurement.HasDiscount) return (null, false);
         decimal? limit = null;
         var service = AppHost.Pos;
@@ -1635,6 +1632,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         public decimal Price { get; set; }
         public decimal DiscountPct { get; set; }
         public decimal ManualDiscountPct { get; set; }
+        public decimal AutoPromotionDiscountPct { get; set; }
         public decimal TaxRate { get; set; }
         public string TaxCode { get; set; } = "";
         public string TaxCalculationMode { get; set; } = "Exclusive";
