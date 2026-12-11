@@ -2514,7 +2514,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             var resolution = TaxSvc.ResolveSalesPrice(
                 _doc.PartyCode, line.MaterialId, line.MaterialCode,
-                ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode);
+                ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode, _doc.DocDate);
             if (resolution is not null)
             {
                 if (resolution.Price > 0)
@@ -2653,7 +2653,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.MaterialId = CardStore.ResolveMaterial(line.MaterialCode)?.Id ?? line.MaterialId;
                     var resolution = TaxSvc.ResolveSalesPrice(
                         _doc.PartyCode, line.MaterialId, line.MaterialCode,
-                        ParseDec(line.QtyText, 1), line.Unit, _doc.CurrencyCode);
+                        ParseDec(line.QtyText, 1), line.Unit, _doc.CurrencyCode, _doc.DocDate);
                     if (resolution is not null)
                     {
                         if (ParseDec(line.UnitPriceText, 0) == 0 && resolution.Price > 0)
