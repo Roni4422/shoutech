@@ -1541,7 +1541,6 @@
     "message": "Warehouse '{0}' requires a bin for every stock movement.",
     "hint": "Choose a bin, or turn off bin-mandatory on the warehouse card."
   },
-<<<<<<< HEAD
   "ARC-8601": {
     "code": "ARC-8601",
     "name": "LegalHoldBlocksPurge",
@@ -1577,7 +1576,7 @@
     "name": "ArchivePermissionDenied",
     "message": "You do not have permission for this archive or legal-hold action.",
     "hint": "Ask an administrator for the document archive permission."
-=======
+  },
   "INV-6029": {
     "code": "INV-6029",
     "name": "BinReserved",
@@ -1589,6 +1588,5 @@
     "name": "BinReservationInvalid",
     "message": "Bin reservation is invalid: {0}",
     "hint": "Name an owner, a stockable material and a positive quantity."
->>>>>>> p1-bins
   }
 }

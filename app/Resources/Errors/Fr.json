@@ -1541,7 +1541,6 @@
     "message": "L'entrepot '{0}' exige un emplacement pour chaque mouvement.",
     "hint": "Choisissez un emplacement, ou desactivez l'obligation sur la fiche entrepot."
   },
-<<<<<<< HEAD
   "ARC-8601": {
     "code": "ARC-8601",
     "name": "LegalHoldBlocksPurge",
@@ -1577,7 +1576,7 @@
     "name": "ArchivePermissionDenied",
     "message": "Vous n'avez pas l'autorisation pour cette action d'archivage ou de conservation légale.",
     "hint": "Demandez à un administrateur l'autorisation d'archivage des documents."
-=======
+  },
   "INV-6029": {
     "code": "INV-6029",
     "name": "BinReserved",
@@ -1589,6 +1588,5 @@
     "name": "BinReservationInvalid",
     "message": "Reservation d'emplacement invalide : {0}",
     "hint": "Nommez un proprietaire, un article stockable et une quantite positive."
->>>>>>> p1-bins
   }
 }
