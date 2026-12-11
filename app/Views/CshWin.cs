@@ -222,9 +222,10 @@ public sealed class CshWin : BaseWin, IWindowMode
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 3);
-        AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
-        AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
-        AddFormField(headerForm, 0, 2, "Vouchers.Treasury", _txtBox);
+        // The voucher number lives only in the central record bar
+        // above (same control cannot parent twice).
+        AddFormField(headerForm, 0, 0, "Vouchers.Date", _dtDate);
+        AddFormField(headerForm, 0, 1, "Vouchers.Treasury", _txtBox);
         _boxAccountSuggest = new LookupSuggest<AccRepo.AccRec>(
             _txtBox,
             query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
@@ -243,12 +244,12 @@ public sealed class CshWin : BaseWin, IWindowMode
             AccRepo.FormatAccountDisplay,
             account => _txtBox.Text = account.Code,
             query => ContextSearch.Account(this, query, account => _txtBox.Text = account.Code));
-        AddFormField(headerForm, 0, 3, _kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty);
-        AddFormField(headerForm, 1, 0, "Invoice.Total", _txtAmount);
-        AddFormField(headerForm, 1, 1, "Vouchers.Currency", _txtCur);
-        AddFormField(headerForm, 1, 2, "Vouchers.ExchangeRate", _txtRate);
-        AddFormField(headerForm, 1, 3, "Vouchers.RefNo", _txtRefNo);
-        AddFormField(headerForm, 2, 0, "Vouchers.CostCenter", _txtCc);
+        AddFormField(headerForm, 0, 2, _kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty);
+        AddFormField(headerForm, 0, 3, "Invoice.Total", _txtAmount);
+        AddFormField(headerForm, 1, 0, "Vouchers.Currency", _txtCur);
+        AddFormField(headerForm, 1, 1, "Vouchers.ExchangeRate", _txtRate);
+        AddFormField(headerForm, 1, 2, "Vouchers.RefNo", _txtRefNo);
+        AddFormField(headerForm, 1, 3, "Vouchers.CostCenter", _txtCc);
         AddFormField(headerForm, 2, 1, "Vouchers.Memo", _txtMemo, spanPairs: 3);
         // Step 4: the party is a real lookup against the canonical party
         // master (code + kind), not free text — a resolved party makes the

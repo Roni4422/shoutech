@@ -32,9 +32,22 @@ family template locally with different sizes or spacing.
   warehouse cards. Button sets/order and footer chrome differ;
   some cards lack Close. Tint is declared but invisible where a
   card has no table; category/warehouse trees are untinted.
-- Vouchers and reports: see the audit notes appended below as each
-  family is closed; do not claim family completion from build or
-  ribbon reachability.
+- Vouchers: entry windows (journal/cash/cheque) still differ in
+  serial placement (cheque inline in header vs record-bar row),
+  header field positions/row counts, button order and visible set
+  (generic overflow buries purpose verbs; no `EssentialActionKeys`
+  declared), footer stack, and physical RTL margins. Payment
+  reconciliation is a separate sub-family with bank reconciliation
+  and cheque list. Fixed this round: cash voucher duplicated its
+  serial box in header and record bar (probable runtime break);
+  reconciliation grids now use the central schedule styles.
+- Reports: 82 `RptBase` reports share one shell, but two override
+  the family Silver tint, adjacent report windows use parallel
+  templates/tints/sizes, filter order/kind/defaults are
+  definition-local, and screen/print/PDF/Excel totals and column
+  chunking diverge. Fixed this round: language switch no longer
+  destroys the tint, empty filter band collapses, Choice filter
+  defaults are honored.
 
 Rule for closing a family: compare every window in it (header
 order/sizes/spacing/height, serial group and arrows, bottom action

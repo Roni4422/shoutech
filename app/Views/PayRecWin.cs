@@ -474,12 +474,12 @@ public sealed class PayRecWin : BaseWin
         grid.CanUserSortColumns = true;
         grid.CanUserReorderColumns = true;
         grid.CanUserResizeColumns = true;
-        grid.SelectionMode = DataGridSelectionMode.Single;
-        grid.SelectionUnit = DataGridSelectionUnit.FullRow;
-        // Excel-like grids (owner spec item 1): numbered row
-        // headers on the read-only allocation grids too.
+        // Same central schedule look as every family grid.
+        grid.SetResourceReference(FrameworkElement.StyleProperty, "VisuDataGridStyle");
+        grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
+        grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
+        grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
         GridEngine.ApplyStandard(grid, "TableSurfaceBrush", "TableAlternateRowBrush");
-        grid.GridLinesVisibility = DataGridGridLinesVisibility.Horizontal;
         grid.AlternationCount = 2;
     }
 
