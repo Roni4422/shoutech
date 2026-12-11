@@ -2570,6 +2570,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         line.TaxCode = selected.TaxCode;
         line.TaxRate = selected.TaxRate;
         ApplyUnitMetadata(line, selected);
+        RefreshSalesPricing(line);
         line.NotifyTotals();
         WarnDirty = true;
         RefreshTotals();
