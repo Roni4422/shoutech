@@ -108,7 +108,7 @@ public static class MatGroupRepo
     /// material card. A null code removes the material from every group.
     /// The membership change is atomic and scoped to the active company.
     /// </summary>
-    public static void SetMaterialGroup(long materialId, string? groupCode)
+    public static void SetMaterialGroup(long materialId, string? previousGroupCode, string? groupCode)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(materialId);
         var company = RequireCompany();
@@ -142,17 +142,39 @@ public static class MatGroupRepo
                 groupId = Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture);
             }
 
-            using (var delete = connection.CreateCommand())
+            // Clearing the card's group means the material must not remain
+            // in any group. Changing it removes only the previous card group,
+            // preserving additional memberships managed in the group window.
+            if (string.IsNullOrWhiteSpace(groupCode))
             {
-                delete.Transaction = transaction;
-                delete.CommandText = """
+                using var clear = connection.CreateCommand();
+                clear.Transaction = transaction;
+                clear.CommandText = """
+                    DELETE FROM material_group_items
+                    WHERE company_id = @company AND material_id = @materialId;
+                    """;
+                Add(clear, "@company", company);
+                Add(clear, "@materialId", materialId);
+                clear.ExecuteNonQuery();
+            }
+            else if (!string.IsNullOrWhiteSpace(previousGroupCode)
+                     && !string.Equals(previousGroupCode.Trim(), groupCode.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                using var removePrevious = connection.CreateCommand();
+                removePrevious.Transaction = transaction;
+                removePrevious.CommandText = """
                     DELETE FROM material_group_items
                     WHERE company_id = @company
-                      AND material_id = @materialId;
+                      AND material_id = @materialId
+                      AND group_id IN (
+                          SELECT group_id FROM material_groups
+                          WHERE company_id = @company AND group_code = @previousGroupCode
+                      );
                     """;
-                Add(delete, "@company", company);
-                Add(delete, "@materialId", materialId);
-                delete.ExecuteNonQuery();
+                Add(removePrevious, "@company", company);
+                Add(removePrevious, "@materialId", materialId);
+                Add(removePrevious, "@previousGroupCode", previousGroupCode.Trim());
+                removePrevious.ExecuteNonQuery();
             }
 
             if (groupId.HasValue)
@@ -169,7 +191,13 @@ public static class MatGroupRepo
                     FROM materials
                     WHERE company_id = @company
                       AND material_id = @materialId
-                      AND {activeMaterialPredicate};
+                      AND {activeMaterialPredicate}
+                      AND NOT EXISTS (
+                          SELECT 1 FROM material_group_items existing
+                          WHERE existing.company_id = @company
+                            AND existing.group_id = @groupId
+                            AND existing.material_id = @materialId
+                      );
                     """;
                 Add(insert, "@company", company);
                 Add(insert, "@groupId", groupId.Value);
@@ -178,8 +206,9 @@ public static class MatGroupRepo
                     ? DateTimeOffset.UtcNow
                     : DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
                 Add(insert, "@createdBy", AppState.CurrentUser?.Username ?? string.Empty);
-                if (insert.ExecuteNonQuery() != 1)
-                    throw new InvalidOperationException("The material is not available in the selected company.");
+                var inserted = insert.ExecuteNonQuery();
+                if (inserted > 1)
+                    throw new InvalidOperationException("The material group membership could not be made unique.");
             }
 
             transaction.Commit();
