@@ -63,6 +63,10 @@ public static class GroupPromotionRepo
         var company = RequireCompany();
         if (rule.GroupId <= 0 || string.IsNullOrWhiteSpace(rule.Title))
             throw new InvalidOperationException("A saved group promotion requires a group and a title.");
+        if (rule.Title.Trim().Length > 160)
+            throw new InvalidOperationException("Promotion titles cannot exceed 160 characters.");
+        if (rule.Priority is < 1 or > 9999)
+            throw new InvalidOperationException("Promotion priority must be between 1 and 9999.");
         if (rule.OfferType is not ("DISCOUNT" or "GIFT"))
             throw new InvalidOperationException("Unsupported group promotion type.");
         if (rule.MinQty < 0 || rule.DiscountPct is < 0 or > 100 || rule.GiftQty < 0)
