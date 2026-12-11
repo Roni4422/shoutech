@@ -6402,7 +6402,7 @@
     "Gift": "Cadeau gratuit",
     "Priority": "Priorité",
     "DiscountPct": "Remise (%)",
-    "MinQty": "Quantité minimale",
+    "MinQty": "Quantité minimale par ligne",
     "Customer": "Code client (facultatif)",
     "GiftMaterial": "Article cadeau",
     "GiftQty": "Quantité offerte",
