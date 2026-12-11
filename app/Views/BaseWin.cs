@@ -847,6 +847,10 @@ public abstract class BaseWin : Window
         if (recordCount <= 0) return -1;
         if (offset == int.MinValue) return 0;
         if (offset == int.MaxValue) return recordCount - 1;
+        // The new-record preview occupies the virtual slot immediately
+        // after the last saved record. Moving forward from that slot must
+        // not jump backwards to the last saved record.
+        if (currentIndex >= recordCount && offset > 0) return recordCount;
         return Math.Clamp(currentIndex + offset, 0, recordCount - 1);
     }
 
