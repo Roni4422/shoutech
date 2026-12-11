@@ -1277,6 +1277,14 @@
       ],
       "content": "7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20",
       "id": "159_group_promotions.sql"
+    },
+    "159_pos_idempotency_cart_draft.sql": {
+      "accepted": [
+        "7FCB4136B7AB2042FBB12E8FEBD671E8CDF8F4DD613171AF3FD9E87433F252C3",
+        "E8659F2617E0979B4B6D29A4D03667BAAA73A60BA870F049CAC48EB2A5557CF1"
+      ],
+      "content": "E8659F2617E0979B4B6D29A4D03667BAAA73A60BA870F049CAC48EB2A5557CF1",
+      "id": "159_pos_idempotency_cart_draft.sql"
     }
   },
   "sqlite": {
@@ -2523,6 +2531,14 @@
       ],
       "content": "BD34300E2775F81D29CDF72ECCF6CD959F127290EF49E932C4FD592C435A6458",
       "id": "159_group_promotions.sql"
+    },
+    "159_pos_idempotency_cart_draft.sql": {
+      "accepted": [
+        "3480BC8A5F44EF5B4946EB60CE62F050ADD0E9CEA9794B258A61E954EE153F0E",
+        "35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678"
+      ],
+      "content": "35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678",
+      "id": "159_pos_idempotency_cart_draft.sql"
     }
   }
 }
