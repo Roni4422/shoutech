@@ -66,6 +66,13 @@ public sealed class WarrantyWin : BaseWin
     private readonly DatePicker _claimDate = new();
     private readonly ComboBox _claimAction = new();
     private readonly TextBox _claimNote = new();
+    // P1 claim execution (migration 182): Replace needs the
+    // replacement serial + warehouse; Repair may carry a cost and
+    // the credit account it is booked against (payable by default).
+    private readonly TextBox _replacementSerial = new();
+    private readonly TextBox _replacementWarehouse = new();
+    private readonly TextBox _repairCost = new();
+    private readonly TextBox _repairAccount = new() { Text = "2201" };
     private readonly Button _fileClaimButton = new();
     private readonly Button _approveClaimButton = new();
     private readonly Button _rejectClaimButton = new();
@@ -188,6 +195,10 @@ public sealed class WarrantyWin : BaseWin
         AddActionField(actions, "Warranty.ClaimDate", _claimDate, 130);
         AddActionField(actions, "Warranty.ClaimAction", _claimAction, 110);
         AddActionField(actions, "Warranty.ResolutionNote", _claimNote, 260);
+        AddActionField(actions, "Warranty.ReplacementSerial", _replacementSerial, 150);
+        AddActionField(actions, "Warranty.ReplacementWarehouse", _replacementWarehouse, 80);
+        AddActionField(actions, "Warranty.RepairCost", _repairCost, 90);
+        AddActionField(actions, "Warranty.RepairAccount", _repairAccount, 90);
         _claimAction.ItemsSource = WarrantyClaimActions.All;
         _claimAction.SelectedItem = WarrantyClaimActions.Repair;
         _claimDate.SelectedDate = DateTime.Today;
@@ -213,6 +224,8 @@ public sealed class WarrantyWin : BaseWin
         _claimGrid.Columns.Add(TextCol("Warranty.Col.Action", nameof(WarrantyClaimRecord.Action), 85));
         _claimGrid.Columns.Add(TextCol("Warranty.Col.Resolution", nameof(WarrantyClaimRecord.ResolutionNote), 220));
         _claimGrid.Columns.Add(TextCol("Warranty.Col.Rma", nameof(WarrantyClaimRecord.RmaId), 70, numeric: true));
+        _claimGrid.Columns.Add(TextCol("Warranty.Col.Replacement", nameof(WarrantyClaimRecord.ReplacementSerialNo), 130));
+        _claimGrid.Columns.Add(TextCol("Warranty.Col.RepairCost", nameof(WarrantyClaimRecord.RepairCost), 90, numeric: true));
         panel.Children.Add(_claimGrid);
         return panel;
     }
@@ -364,8 +377,40 @@ public sealed class WarrantyWin : BaseWin
                 // claim decision then records the link atomically.
                 rmaId = CreateClaimRma(claim);
             }
+            var replacementSerial = approve && action == WarrantyClaimActions.Replace
+                ? NullIfBlank(_replacementSerial.Text)
+                    ?? throw new InvalidOperationException(T("Warranty.ReplacementRequired"))
+                : null;
+            long? replacementWarehouse = null;
+            if (approve && action == WarrantyClaimActions.Replace)
+            {
+                if (!long.TryParse(_replacementWarehouse.Text.Trim(), NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out var warehouseId) || warehouseId <= 0)
+                    throw new InvalidOperationException(T("Warranty.ReplacementRequired"));
+                replacementWarehouse = warehouseId;
+            }
+            var repairCost = 0m;
+            string? repairAccount = null;
+            if (approve && action == WarrantyClaimActions.Repair
+                && !string.IsNullOrWhiteSpace(_repairCost.Text))
+            {
+                if (!decimal.TryParse(_repairCost.Text.Trim(), NumberStyles.Number,
+                        CultureInfo.CurrentCulture, out repairCost)
+                    && !decimal.TryParse(_repairCost.Text.Trim(), NumberStyles.Number,
+                        CultureInfo.InvariantCulture, out repairCost))
+                    throw new InvalidOperationException(T("Warranty.RepairCostInvalid"));
+                if (repairCost < 0)
+                    throw new InvalidOperationException(T("Warranty.RepairCostInvalid"));
+                if (repairCost > 0)
+                    repairAccount = NullIfBlank(_repairAccount.Text)
+                        ?? throw new InvalidOperationException(T("Warranty.RepairAccountRequired"));
+            }
             _service.DecideClaim(CurrentCompanyCode, claim.Id, approve, action,
-                NullIfBlank(_claimNote.Text), CurrentUserId, rmaId);
+                NullIfBlank(_claimNote.Text), CurrentUserId, rmaId,
+                replacementSerialNo: replacementSerial,
+                replacementWarehouseId: replacementWarehouse,
+                repairCost: repairCost,
+                repairCreditAccountCode: repairAccount);
             _statusBar.Text = T("Warranty.ClaimDecided");
             RefreshClaims();
             RefreshWarranties();

@@ -526,6 +526,7 @@ public sealed class OrderService
     /// </summary>
     public async Task ReversePurchaseReceiptDocumentAsync(
         Guid companyId, long documentId, string reason, string userId,
+        DateOnly? reversalDate = null,
         CancellationToken cancellationToken = default)
     {
         if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
@@ -533,7 +534,7 @@ public sealed class OrderService
         if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A reversal reason is required.", nameof(reason));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         await _orders.ReversePurchaseReceiptDocumentAsync(
-            companyId, documentId, reason, userId, cancellationToken).ConfigureAwait(false);
+            companyId, documentId, reason, userId, reversalDate, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<(long InvoiceId, string InvoiceDocNo)> CreatePurchaseInvoiceAsync(
@@ -745,7 +746,12 @@ public sealed class OrderService
     public async Task<(long InvoiceId, string InvoiceDocNo)> ConvertToInvoiceAsync(CommercialDocSide side, long orderDocId, DateOnly invoiceDate, string userId, Func<string, bool> hasPermission, CancellationToken cancellationToken = default)
     {
         if (side == CommercialDocSide.Sales)
+        {
+            // The converted invoice is born Posted: converting and
+            // posting are both exercised, so both permissions gate.
             RequirePermission(hasPermission, OrderConvertPermission);
+            RequirePermission(hasPermission, InvoicePostPermission);
+        }
         if (side == CommercialDocSide.Purchase)
             throw new InvalidOperationException("Supplier invoices must use CreatePurchaseInvoiceAsync with the active company and received line quantities.");
         var order = await _orders.FindByIdAsync(side, orderDocId, cancellationToken).ConfigureAwait(false)
@@ -753,6 +759,10 @@ public sealed class OrderService
         var invoiceKind = side == CommercialDocSide.Sales ? CommercialDocKinds.SalesInvoice : CommercialDocKinds.PurchaseInvoice;
         var invoiceDocNo = await _orders.NextDocNoAsync(side, order.CompanyId, invoiceKind, cancellationToken).ConfigureAwait(false);
         var invoiceId = await _orders.ConvertToInvoiceAsync(side, orderDocId, invoiceDocNo, invoiceDate, userId, cancellationToken).ConfigureAwait(false);
+        // Commission generation, exactly like a chain-posted invoice
+        // (fail-soft hook; conversion must not skip the rep's entry).
+        if (CommissionHook is not null)
+            await CommissionHook(order.CompanyId.ToString("D", CultureInfo.InvariantCulture), invoiceId, userId, cancellationToken).ConfigureAwait(false);
         return (invoiceId, invoiceDocNo);
     }
 

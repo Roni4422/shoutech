@@ -122,6 +122,15 @@ public static class ErrorCodes
     // account total; stock entry/exit documents are exempt because they
     // create no journal voucher.
     public const string InvoiceTotalNotPositive = "ACC-5032";
+    // P1 bank/cheque integrity: a closed bank statement is immutable
+    // (reopen is a separate permissioned, audited transition), a book
+    // line already matched to one statement line can never be stolen
+    // by another, and a collected-cheque bounce needs its clearance
+    // GL present before the clawback can post.
+    public const string BankStatementClosed = "ACC-5033";
+    public const string BookLineAlreadyMatched = "ACC-5034";
+    public const string ChequeBounceInvalid = "ACC-5035";
+    public const string BankStatementReopenReasonRequired = "ACC-5036";
 
     // ---- INV 6000-6999 -------------------------------------------------
     public const string InventoryOperationFailed = "INV-6001";
@@ -266,6 +275,9 @@ public static class ErrorCodes
     // costs it cannot value consistently (non-RAW lines, overhead,
     // service materials) — those must use the staged workflow.
     public const string MfgOneStepPostNotAllowed = "MFG-1012";
+    // P1: a BOM version referenced by manufacturing orders is history;
+    // it cannot be deleted (edits fork a new version instead).
+    public const string BomVersionInUse = "MFG-1013";
 
     // ---- HR 1001-1999 (HR/Payroll build, migration 065) ----------------
     // The HR module takes its own prefix block, like MFG. (The legacy
@@ -291,6 +303,10 @@ public static class ErrorCodes
     // P1 end-of-service / final settlement (migration 173).
     public const string HrSettlementInvalid = "HR-1017";
     public const string HrSettlementStateInvalid = "HR-1018";
+    // P1 payroll integrity: attendance is frozen once its period's
+    // payroll is posted; loan recovery can never exceed principal.
+    public const string HrAttendancePostedPeriod = "HR-1019";
+    public const string HrLoanOverRecovery = "HR-1020";
 
     // ---- PUR 1001-1999 (purchase requisition completion, migration 107) --
     // The purchasing workflow module takes its own prefix block, like
@@ -322,6 +338,10 @@ public static class ErrorCodes
     // Purchase receipt / receipt-return reversal (reversal matrix gap 1).
     public const string PurchaseReceiptReversalBlocked = "PUR-1017";
     public const string PurchaseReceiptNotReversible = "PUR-1018";
+    // P1 supplier-advance refund (migration 182) + PO-cancel guard.
+    public const string SupplierAdvanceInvalid = "PUR-1019";
+    public const string SupplierAdvanceRefundExceedsAvailable = "PUR-1020";
+    public const string PurchaseOrderCancelBlockedByAdvance = "PUR-1021";
 
     // ---- DSG 8101-8199 (designer template files, reduce services phase)
     // Encrypted proprietary design files (.strd/.stid/.stld): the file
@@ -485,6 +505,9 @@ public static class ErrorCodes
     public const string LegalHoldReasonRequired = "ARC-8605";
     // The user lacks the archive / legal-hold permission.
     public const string ArchivePermissionDenied = "ARC-8606";
+    // P1: a legal hold freezes the record itself, not only its
+    // disposition: edit / cancel / reverse are refused until release.
+    public const string LegalHoldBlocksMutation = "ARC-8607";
 
     // ---- APR 8701-8799 (unified approval engine, migration 176) -------
     // Posting gate: an enabled policy tier applies and no approved

@@ -123,7 +123,7 @@ public class OperationsServiceTests : IDisposable
                 StatementRef = "STMT-1",
                 ClearedAmount = line.Amount
             }
-        }, "u1");
+        }, "u1", executeAuthorized: true);
 
         var after = await _service.GetBankJournalLinesAsync("C1", "1110");
         Assert.Single(after);
@@ -137,7 +137,7 @@ public class OperationsServiceTests : IDisposable
         // EVERY dataset). Difference is now computed against a real
         // bank statement and is asserted in ChequeBankRecStep8Tests.
 
-        await _service.UnmarkBankLinesAsync("C1", new[] { line.LineKey }, "u1");
+        await _service.UnmarkBankLinesAsync("C1", new[] { line.LineKey }, "u1", executeAuthorized: true);
         var unmarked = await _service.GetBankJournalLinesAsync("C1", "1110");
         Assert.False(unmarked[0].IsCleared);
     }
@@ -430,6 +430,7 @@ public class OperationsServiceTests : IDisposable
                 journal_line_key TEXT NOT NULL, account_code TEXT NOT NULL, statement_date TEXT NOT NULL,
                 statement_ref TEXT, cleared_amount REAL NOT NULL DEFAULT 0, is_cleared INTEGER NOT NULL DEFAULT 1,
                 created_by TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_by TEXT, updated_at TEXT,
+                statement_id TEXT, statement_line_id TEXT,
                 UNIQUE (company_id, journal_line_key));
             CREATE TABLE pos_cash_closings (
                 id TEXT PRIMARY KEY, company_id TEXT NOT NULL, terminal_code TEXT NOT NULL, business_date TEXT NOT NULL,

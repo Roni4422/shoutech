@@ -195,6 +195,14 @@ public class Phase3ServiceTests
             => Task.FromResult<string?>(null);
         public Task<string> ReverseDepreciationAsync(string companyId, Guid assetId, Guid? journalEntryId, string reason, string userId, CancellationToken cancellationToken = default)
             => Task.FromResult(string.Empty);
+        public Task<string> PostAcquisitionAsync(string companyId, Guid assetId, string counterpartAccountCode, string userId, CancellationToken cancellationToken = default)
+            => Task.FromResult(string.Empty);
+        public Task<string> ReverseAcquisitionAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default)
+            => Task.FromResult(string.Empty);
+        public Task<string> DisposeAsync(string companyId, Guid assetId, DateOnly disposalDate, decimal proceeds, string proceedsAccountCode, decimal accumulatedDepreciation, string userId, CancellationToken cancellationToken = default)
+            => Task.FromResult(string.Empty);
+        public Task<string> ReverseDisposalAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default)
+            => Task.FromResult(string.Empty);
     }
 
     private sealed class FakeProjectRepository : IProjectRepository
@@ -247,6 +255,8 @@ public class Phase3ServiceTests
         public Task<Guid> UnallocateLatestAdvanceAsync(string companyId, long paymentLedgerId, string docTable, long docId, string userId, CancellationToken cancellationToken = default)
             => Task.FromResult(Guid.NewGuid());
         public Task<Guid> RefundCustomerAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, DateOnly? refundDate = null, CancellationToken cancellationToken = default)
+            => Task.FromResult(Guid.NewGuid());
+        public Task<Guid> RefundSupplierAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, DateOnly? refundDate = null, CancellationToken cancellationToken = default)
             => Task.FromResult(Guid.NewGuid());
     }
 }

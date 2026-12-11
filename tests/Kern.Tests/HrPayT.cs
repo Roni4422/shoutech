@@ -64,6 +64,23 @@ public class HrPayrollTests
     }
 
     [Fact]
+    public void Calculator_Proration_ScalesBaseFixedAndEmployer_AbsenceStaysDaily()
+    {
+        var result = PayrollCalculator.Calculate(1000m, new[]
+        {
+            new PayrollCalculator.CalcLine("HOUSING", "Housing", HrComponentKinds.Earning, HrCalcTypes.PercentOfBase, 0m, 25m, "501"),
+            new PayrollCalculator.CalcLine("TRANSPORT", "Transport", HrComponentKinds.Earning, HrCalcTypes.Fixed, 100m, 0m, "501"),
+            new PayrollCalculator.CalcLine("SOCIAL_ER", "Employer Social", HrComponentKinds.Employer, HrCalcTypes.Fixed, 80m, 0m, "501")
+        }, unpaidLeaveDays: 0m, absentDays: 1m, periodDivisor: 30m, overtimeHours: 0m, prorationFactor: 0.5m);
+        // Base 500 + housing 125 + transport 50 = 675 gross; one absent
+        // day still deducts the full daily rate 1000/30 = 33.33.
+        Assert.Equal(675m, result.GrossPay);
+        Assert.Equal(641.67m, result.NetPay);
+        Assert.Equal(40m, result.EmployerCost);
+        Assert.Equal(14m, result.PaidDays);
+    }
+
+    [Fact]
     public void Calculator_PercentOfGross_OrderIndependent_EmployerExcludedFromNet()
     {
         PayrollCalculator.CalcLine[] Lines() => new[]
@@ -438,6 +455,62 @@ public class HrPayrollTests
         Assert.Equal(ErrorCodes.HrLeaveOverlap, overlap.Code);
     }
 
+
+    [Fact]
+    public async Task Payroll_MidPeriodHire_Prorated_PostedPeriodAttendanceFrozen_LoanCappedAtNet()
+    {
+        using var db = await SeededAsync();
+        var repo = new HrRepository("SQLite", db.ConnectionString);
+        var employee = FullEmployee("E-P1", null, null);
+        employee.HireDate = "2026-03-16"; // 16 of 31 March days employed
+        employee.BaseSalary = 3100m;
+        await repo.SaveEmployeeAsync(Company, employee, Actor);
+
+        var loan = new HrEmployeeLoan
+        {
+            LoanNo = "LN-P1", EmployeeId = employee.Id, Kind = HrLoanKinds.Advance,
+            Principal = 5000m, InstallmentAmount = 5000m,
+            DisbursementDate = "2026-03-16", FirstRecoveryDate = "2026-03-31",
+            ReceivableAccount = "1206", PaymentAccount = "131", CurrencyCode = "SAR"
+        };
+        await repo.CreateLoanAsync(Company, loan, Actor);
+
+        // Out-of-order generation: April draft first must still commit
+        // its recovery against the principal before March is generated.
+        var april = await repo.GenerateRunAsync(Company, 2026, 4, Actor);
+        Assert.Equal(0m, april.Payslips.Single().NetPay); // recovery capped at net, never negative
+
+        var march = await repo.GenerateRunAsync(Company, 2026, 3, Actor);
+        var slip = march.Payslips.Single();
+        Assert.Equal(1600m, slip.GrossPay); // 3100 x 16/31, not a full month
+        Assert.Equal(0m, slip.NetPay);      // loan recovery capped at the prorated net
+
+        await repo.PostRunAsync(Company, march.Id, Actor);
+        var frozen = await Assert.ThrowsAsync<AppError>(() => repo.SaveAttendanceBatchAsync(Company,
+            new[]
+            {
+                new HrAttendanceRecord
+                {
+                    EmployeeId = employee.Id, AttendanceDate = "2026-03-20",
+                    Status = HrAttendanceStatuses.Absent
+                }
+            }, Actor));
+        Assert.Equal(ErrorCodes.HrAttendancePostedPeriod, frozen.Code);
+        Assert.Empty(await repo.GetAttendanceAsync(Company, 2026, 3));
+
+        // Reversing the run re-opens the period for attendance.
+        await repo.ReverseRunAsync(Company, march.Id, Actor);
+        await repo.SaveAttendanceBatchAsync(Company,
+            new[]
+            {
+                new HrAttendanceRecord
+                {
+                    EmployeeId = employee.Id, AttendanceDate = "2026-03-20",
+                    Status = HrAttendanceStatuses.Absent
+                }
+            }, Actor);
+        Assert.Single(await repo.GetAttendanceAsync(Company, 2026, 3));
+    }
 
     // ------------------------------------------------------------------
     // End-of-service / final settlement (migration 173)

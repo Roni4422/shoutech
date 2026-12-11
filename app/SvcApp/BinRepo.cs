@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
+using System.Linq;
 using ShouTech.App.Reporting.Invoices;
 using Microsoft.Data.Sqlite;
 using Npgsql;
@@ -70,55 +71,11 @@ public static class BinRepo
             var equivalent = StkPost.ResolveUnitEquivalent(
                 connection, transaction, company, materialId, line.Unit);
             var baseQty = line.Qty * equivalent;
-            var bins = WarehouseBins.ListBinsAsync(connection, transaction, provider, company, wh)
-                .GetAwaiter().GetResult();
-            if (bins.Count == 0)
-            {
-                WarehouseBins.RequireBinIfMandatoryAsync(
-                    connection, transaction, provider, company, wh, null)
-                    .GetAwaiter().GetResult();
-                continue;
-            }
-            if (inbound)
-            {
-                var suggestion = WarehouseBins.SuggestBinAsync(
-                    connection, transaction, provider, company, wh, materialId, baseQty)
-                    .GetAwaiter().GetResult();
-                var binId = suggestion?.BinId ?? bins[0].BinId;
-                // Batch captures are in the line's unit; restate each to
-                // base units with the line's equivalent. Each allocation
-                // lands in its own FEFO lot, any remainder untracked.
-                var allocated = 0m;
-                foreach (var batch in line.BatchAllocations)
-                {
-                    if (batch.Qty <= 0m || allocated >= baseQty) continue;
-                    var take = Math.Min(batch.Qty * equivalent, baseQty - allocated);
-                    WarehouseBins.PutAwayAsync(connection, transaction, provider, company,
-                        wh, binId, materialId, take, doc.DocNo, actor,
-                        batch.BatchNo, batch.ExpiryDate).GetAwaiter().GetResult();
-                    allocated += take;
-                }
-                if (allocated < baseQty)
-                    WarehouseBins.PutAwayAsync(connection, transaction, provider, company,
-                        wh, binId, materialId, baseQty - allocated, doc.DocNo, actor)
-                        .GetAwaiter().GetResult();
-            }
-            else
-            {
-                // FEFO directed pick; quantity held by a sales order's
-                // bin reservation is not taken by this document.
-                var pick = WarehouseBins.DirectedPickAsync(
-                    connection, transaction, provider, company, wh, materialId,
-                    baseQty, doc.DocNo, actor, requireFull: false)
-                    .GetAwaiter().GetResult();
-                if (pick.ShortfallQty > 0m)
-                    WarehouseBins.RequireBinIfMandatoryAsync(
-                        connection, transaction, provider, company, wh, null)
-                        .GetAwaiter().GetResult();
-                // Non-mandatory warehouse: the shortfall stays un-binned
-                // (legacy stock received before bins existed, or stock
-                // held by another document's bin reservation).
-            }
+            var batches = line.BatchAllocations
+                .Select(b => ((string?)b.BatchNo, b.ExpiryDate, b.Qty * equivalent)).ToList();
+            WarehouseBins.ApplyPostingLineAsync(connection, transaction, provider, company,
+                wh, materialId, baseQty, inbound, doc.DocNo, actor,
+                batchAllocations: batches).GetAwaiter().GetResult();
         }
     }
 

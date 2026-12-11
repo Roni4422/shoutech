@@ -473,6 +473,9 @@ public sealed class PosSessionExpense
     public string? ReferenceNo { get; set; }
     public string? CreatedBy { get; set; }
     public string? CreatedAt { get; set; }
+    /// <summary>Journal document number of the GL entry this
+    /// movement posted (migration 180); null on pre-180 rows.</summary>
+    public string? JournalRef { get; set; }
 }
 
 /// <summary>Subject kinds a numeric POS discount limit binds to

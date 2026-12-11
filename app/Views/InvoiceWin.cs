@@ -2873,6 +2873,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 "reported" => Tf("Invoice.EInvoiceReported", "reported"),
                 "rejected" => Tf("Invoice.EInvoiceRejected", "rejected"),
                 "failed" => Tf("Invoice.EInvoiceFailed", "failed"),
+                "submitted" => Tf("Invoice.EInvoiceSubmitted", "submission in flight / outcome unknown"),
                 "validated" => Tf("Invoice.EInvoiceValidated", "ready to send"),
                 "generated" => Tf("Invoice.EInvoiceGenerated", "generated"),
                 _ => Tf("Invoice.EInvoiceNone", "not sent")

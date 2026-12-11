@@ -79,3 +79,22 @@ public static class ChequeSourceTypes
     public const string Cancel = "CHQ-CANCEL";
     public const string Fee = "CHQ-FEE";
 }
+
+/// <summary>
+/// One atomic cheque-bounce unit of work, planned by ChequeService and
+/// executed by the repository in ONE database transaction: the cheque
+/// status compare-and-swap, the optional reversal of the cheque's own
+/// issue entry, every compensating/fee GL entry, and the audit row
+/// commit or roll back together — a crash or GL failure can never
+/// strand a Bounced cheque without its GL (or GL without the status).
+/// For a collected (Cleared) cheque <see cref="ReverseEntryId"/> is
+/// null and <see cref="Entries"/> carries the clawback
+/// (Dr Party / Cr deposit bank) plus any fee entry; the repository
+/// re-verifies the posted CHQ-CLEAR entry inside the transaction.
+/// </summary>
+public sealed record ChequeBouncePlan(
+    Guid CompanyGuid,
+    string ExpectedStatus,
+    Guid? ReverseEntryId,
+    string? ReversalDetails,
+    IReadOnlyList<GlDocumentRequest> Entries);

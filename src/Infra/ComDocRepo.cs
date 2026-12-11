@@ -696,6 +696,21 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 throw new AppError(ErrorCodes.ApprovalStateInvalid,
                     $"Document '{docNo}' requires approval before posting; its approval state is '{approvalState}'.",
                     docNo, approvalState);
+            // Unified approval gate (migration 176): a chain sales
+            // invoice posts only with an approved request when a SAL
+            // policy tier covers the base-currency total, keyed by
+            // doc_id like the native path. No policy = unchanged.
+            if (docKind == CommercialDocKinds.SalesInvoice)
+            {
+                var gateFx = FxRates.Resolve(connection, transaction, _provider,
+                    Guid.Parse(companyId), currencyCode,
+                    DateOnly.Parse(docDate, CultureInfo.InvariantCulture), exchangeRate);
+                await ApprSvc.GateAsync(connection, transaction, _provider,
+                    companyId, ApprKinds.SalesInvoice,
+                    docId.ToString(CultureInfo.InvariantCulture), docNo,
+                    FxRates.ToBase(grandTotal, gateFx.Rate),
+                    userId, cancellationToken).ConfigureAwait(false);
+            }
             // W7a pricing guard at POST (SAL-7018/7019/7020): re-checked
             // here because limits may have tightened since the draft was
             // saved. An authorized override context (the posting user
@@ -852,6 +867,14 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                             Guid.Parse(companyId), sourceOrderId, lineNo, lineWarehouse, materialId, baseQty,
                             userId, cancellationToken).ConfigureAwait(false)
                         : null;
+                    // Bin pick (FEFO, source order's hold consumed)
+                    // in the same transaction as the stock issue.
+                    await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                        qcCompany, lineWarehouse, materialId, baseQty, inbound: false,
+                        docNo, userId,
+                        CommercialDocKinds.SalesOrder,
+                        deliverySourceOrderId?.ToString(CultureInfo.InvariantCulture),
+                        lineNo, cancellationToken: cancellationToken).ConfigureAwait(false);
                     StockValuationEngine.Apply(connection, transaction, _provider,
                         new StockMovementRequest(qcCompany, lineWarehouse, materialId,
                             docDate, "DLV", docNo, QtyIn: 0m, QtyOut: baseQty,
@@ -1213,6 +1236,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     $"Only a posted delivery note or sales invoice can be reversed; document '{docNo}' is a {docKind} in status '{status}'.",
                     docNo, docKind, status);
 
+            DocArchive.GuardMutation(connection, transaction, _provider,
+                companyText, DocArchive.SalesTable,
+                docId.ToString(CultureInfo.InvariantCulture));
+
             await using (var existing = CreateCommand(connection, transaction, """
                 SELECT COUNT(*) FROM document_reversals
                 WHERE company_id = @company AND original_doc_kind = @kind AND original_doc_id = @doc
@@ -1292,6 +1319,9 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                             Note: $"Reversal of delivery note {docNo}: {reason}",
                             OriginalDocumentNo: docNo,
                             Actor: actor));
+                    await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                        stockCompany, warehouseId, materialId, qty, inbound: true,
+                        docNo + "-REV", actor, cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
             }
             else
@@ -1383,6 +1413,9 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                                 Note: $"Reversal of sales invoice {docNo}: {reason}",
                                 OriginalDocumentNo: docNo,
                                 Actor: actor));
+                        await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                            stockCompany, warehouseId, materialId, qty, inbound: true,
+                            docNo + "-REV", actor, cancellationToken: cancellationToken).ConfigureAwait(false);
                     }
                 }
             }
@@ -1412,6 +1445,18 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     0m, grandTotal, currencyCode,
                     $"Reversal of sales invoice {docNo}: {reason}",
                     exchangeRate: fx.Rate);
+            }
+
+            // Commission clawback: reversing the invoice negates
+            // every commission entry it earned, in this transaction.
+            if (docKind == CommercialDocKinds.SalesInvoice)
+            {
+                var clawbackCompany = PartyLedger.ResolveCompanyCode(
+                    connection, transaction, _provider, companyText);
+                await CommRepository.ClawbackForReversalAsync(connection, transaction, _provider,
+                    clawbackCompany, docId, docNo,
+                    DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    actor, cancellationToken).ConfigureAwait(false);
             }
 
             await using (var update = CreateCommand(connection, transaction,

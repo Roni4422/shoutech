@@ -61,6 +61,12 @@ public interface IOperationsRepository
     /// is non-zero (ACC-5016); the repository re-checks Open status.</summary>
     Task CloseBankStatementAsync(string companyId, Guid statementId, string userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Reopens a CLOSED statement (status Closed -> Open) in
+    /// one transaction with its audit row carrying the reason. This is
+    /// the ONLY way a closed statement becomes editable again; the
+    /// service gates it on BANK.RECONCILIATION.REOPEN.</summary>
+    Task ReopenBankStatementAsync(string companyId, Guid statementId, string userId, string reason, CancellationToken cancellationToken = default);
+
     // ------------------------------------------------------------ Bank import (132)
 
     /// <summary>Existing statement lines of one account (all

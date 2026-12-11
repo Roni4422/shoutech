@@ -1060,22 +1060,46 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             // (ERPNext model); the finished good keeps the remainder, so
             // FG unit cost = (materials + overhead - by-product share)
             // / qty for the receipt.
+            // P1: the share belongs to the ORDER, not to each partial
+            // finish. A receipt of part of the planned by-product
+            // quantity earns only that fraction of the finish's share
+            // (scaled against the by-product quantity this finish's
+            // FG fraction implies), and the cumulative credited amount
+            // per line (migration 182) caps the total at the line's
+            // share of the order's whole expected pool — receiving a
+            // token quantity in every partial finish can no longer
+            // repeat the full share each time.
             var byProducts = receiptLines.Where(r => r.Line.LineKind == MfgLineKinds.ByProduct).ToList();
-            var sharePct = byProducts.Sum(r => r.Line.CostSharePct);
-            if (sharePct > 100m)
-                throw new InvalidOperationException("By-product cost shares cannot exceed 100% in one receipt.");
-            var bpTotal = decimal.Round(fgPool * sharePct / 100m, 2);
+            var totalSharePct = order.Lines
+                .Where(l => l.LineKind == MfgLineKinds.ByProduct).Sum(l => l.CostSharePct);
+            if (totalSharePct > 100m)
+                throw new InvalidOperationException("By-product cost shares cannot exceed 100% on one order.");
+            var priorFinishPool = await SumEventAmountsAsync(connection, transaction, order.Id, "Finish", cancellationToken).ConfigureAwait(false);
+            var expectedTotalPool = decimal.Round(
+                priorFinishPool + fgPool + Math.Max(0m, pool - fgPool - scrapValue)
+                + Math.Max(0m, absorbable - absorbedBefore - overheadShare), 2);
             var bpValues = new List<decimal>();
             var bpValueByLine = new Dictionary<Guid, decimal>();
-            var bpAssigned = 0m;
-            for (var i = 0; i < byProducts.Count; i++)
+            var bpTotal = 0m;
+            foreach (var (line, qty) in byProducts)
             {
-                var value = i == byProducts.Count - 1
-                    ? bpTotal - bpAssigned
-                    : decimal.Round(fgPool * byProducts[i].Line.CostSharePct / 100m, 2);
+                var expectedForFinish = order.Qty > 0m
+                    ? line.Qty * finishedQty / order.Qty
+                    : line.Qty;
+                var fraction = expectedForFinish > 0m ? qty / expectedForFinish : 1m;
+                var scaled = decimal.Round(fgPool * line.CostSharePct / 100m * fraction, 2);
+                var entitlement = decimal.Round(expectedTotalPool * line.CostSharePct / 100m, 2);
+                var remainingEntitlement = Math.Max(0m, entitlement - line.CreditedAmount);
+                var value = Math.Min(scaled, remainingEntitlement);
+                if (completesOrder && line.ProducedQty + qty >= line.Qty)
+                    value = Math.Min(remainingEntitlement,
+                        Math.Max(value, decimal.Round(
+                            (priorFinishPool + fgPool) * line.CostSharePct / 100m, 2) - line.CreditedAmount));
+                value = Math.Max(0m, Math.Min(value, fgPool - bpTotal));
                 bpValues.Add(value);
-                bpValueByLine[byProducts[i].Line.Id] = value;
-                bpAssigned += value;
+                bpValueByLine[line.Id] = value;
+                bpTotal += value;
+                line.CreditedAmount = decimal.Round(line.CreditedAmount + value, 2);
             }
             var fgValue = decimal.Round(fgPool - bpTotal, 2);
 
@@ -1518,10 +1542,14 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
 
     private async Task UpdateLineActualAsync(DbConnection connection, DbTransaction transaction, MfgOrderLine line, CancellationToken cancellationToken)
     {
+        var hasCredited = PartyLedger.ColumnExists(connection, transaction, _provider, "mfg_order_lines", "credited_amount");
         await using var command = CreateCommand(connection, transaction,
-            "UPDATE mfg_order_lines SET consumed_qty = @consumed, produced_qty = @produced WHERE id = @id");
+            "UPDATE mfg_order_lines SET consumed_qty = @consumed, produced_qty = @produced"
+            + (hasCredited ? ", credited_amount = @credited" : string.Empty)
+            + " WHERE id = @id");
         Add(command, "@consumed", line.ConsumedQty);
         Add(command, "@produced", line.ProducedQty);
+        if (hasCredited) Add(command, "@credited", line.CreditedAmount);
         Add(command, "@id", FormatGuid(line.Id));
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -1922,8 +1950,11 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
 
     private async Task<List<MfgOrderLine>> ReadLinesAsync(DbConnection connection, Guid orderId, CancellationToken cancellationToken, DbTransaction? transaction = null)
     {
+        var hasCredited = PartyLedger.ColumnExists(connection, transaction, _provider, "mfg_order_lines", "credited_amount");
         await using var command = CreateCommand(connection, transaction,
-            "SELECT id, order_id, line_kind, item_code, item_name, qty, unit_code, unit_cost, standard_unit_cost, amount, line_no, consumed_qty, produced_qty, warehouse_code, cost_share_pct FROM mfg_order_lines WHERE order_id = @order ORDER BY line_no, item_code");
+            "SELECT id, order_id, line_kind, item_code, item_name, qty, unit_code, unit_cost, standard_unit_cost, amount, line_no, consumed_qty, produced_qty, warehouse_code, cost_share_pct"
+            + (hasCredited ? ", credited_amount" : ", 0")
+            + " FROM mfg_order_lines WHERE order_id = @order ORDER BY line_no, item_code");
         Add(command, "@order", FormatGuid(orderId));
         var result = new List<MfgOrderLine>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1945,7 +1976,8 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 ConsumedQty = ReadDecimal(reader, 11),
                 ProducedQty = ReadDecimal(reader, 12),
                 WarehouseCode = ReadString(reader, 13),
-                CostSharePct = ReadDecimal(reader, 14)
+                CostSharePct = ReadDecimal(reader, 14),
+                CreditedAmount = ReadDecimal(reader, 15)
             });
         }
         return result;

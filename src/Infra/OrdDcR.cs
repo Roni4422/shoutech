@@ -370,6 +370,10 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 throw new InvalidOperationException($"Only draft documents can be edited; document '{existing.DocNo}' is '{existing.Status}'.");
             if (existing.CompanyId != draft.CompanyId)
                 throw new InvalidOperationException("Document belongs to a different company.");
+            DocArchive.GuardMutation(connection, transaction, _provider,
+                existing.CompanyId.ToString("D"),
+                side == CommercialDocSide.Sales ? DocArchive.SalesTable : DocArchive.PurchaseTable,
+                docId.ToString(CultureInfo.InvariantCulture));
             draft = ApplySalesPricing(connection, transaction, side, draft, priceOverride, docId);
             draft = await NormalizeDraftTaxAsync(connection, transaction, draft, existing.TaxProgramCode, cancellationToken).ConfigureAwait(false);
 
@@ -788,8 +792,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            string status, kind, companyId;
-            await using (var read = CreateCommand(connection, transaction, $"SELECT status, doc_kind, company_id FROM {docs} WHERE doc_id = @doc AND is_deleted = 0"))
+            string status, kind, companyId, docNo;
+            await using (var read = CreateCommand(connection, transaction, $"SELECT status, doc_kind, company_id, doc_no FROM {docs} WHERE doc_id = @doc AND is_deleted = 0"))
             {
                 Add(read, "@doc", docId);
                 await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -798,7 +802,14 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 status = reader.GetString(0);
                 kind = reader.GetString(1);
                 companyId = reader.GetString(2);
+                docNo = reader.GetString(3);
             }
+            // P1 legal hold freezes the record: no cancel/lost/expire/
+            // close while held (bin/purge were already guarded).
+            DocArchive.GuardMutation(connection, transaction, _provider,
+                companyId,
+                side == CommercialDocSide.Sales ? DocArchive.SalesTable : DocArchive.PurchaseTable,
+                docId.ToString(CultureInfo.InvariantCulture));
             if (newStatus == CommercialDocumentStatus.Lost &&
                 kind is not (CommercialDocKinds.SalesQuotation or CommercialDocKinds.SupplierQuotation))
                 throw new InvalidOperationException("Only sales or supplier quotations can be marked as lost.");
@@ -846,6 +857,52 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 if (linkedCount > 0)
                     throw new InvalidOperationException(
                         "A posted commitment cannot be cancelled, marked lost, or expired while posted downstream documents are linked. Reverse or cancel the downstream documents first.");
+            }
+
+            // P1: cancelling a PO must not strand a supplier advance
+            // paid against it. An advance whose unapplied remainder
+            // (advance - allocations - refunds) is still positive
+            // blocks cancellation (PUR-1021) until it is applied to
+            // an invoice of this PO or refunded (migration 182).
+            if (newStatus == CommercialDocumentStatus.Cancelled
+                && side == CommercialDocSide.Purchase
+                && kind == CommercialDocKinds.PurchaseOrder
+                && PartyLedger.TableExists(connection, transaction, _provider, "voucher_party_links")
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "voucher_party_links", "po_doc_id"))
+            {
+                var refundExpr = PartyLedger.TableExists(connection, transaction, _provider, "supplier_advance_refunds")
+                    ? "COALESCE((SELECT SUM(r.amount) FROM supplier_advance_refunds r WHERE r.company_id = l.company_id AND r.advance_ledger_id = l.ledger_id AND r.status = 'Posted'), 0)"
+                    : "0";
+                await using var advanceCheck = CreateCommand(connection, transaction, $"""
+                    SELECT COALESCE(SUM(l.debit
+                        - COALESCE((SELECT SUM(a.amount) FROM payment_allocations a
+                                    WHERE a.company_id = l.company_id
+                                      AND a.payment_ledger_id = l.ledger_id
+                                      AND COALESCE(a.source_kind, 'PAYMENT') = 'ADVANCE'), 0)
+                        - {refundExpr}), 0)
+                    FROM voucher_party_links vl
+                    JOIN party_ledger l
+                      ON CAST(l.journal_entry_id AS TEXT) = vl.journal_entry_id
+                     AND l.company_id = vl.company_id
+                     AND l.party_kind = 'S' AND l.doc_kind = 'ADV' AND l.debit > 0
+                    JOIN journal_entries j
+                      ON CAST(j.journal_entry_id AS TEXT) = vl.journal_entry_id
+                     AND j.status = 1
+                    WHERE vl.po_doc_id = @doc
+                      AND CAST(vl.is_advance AS TEXT) IN ('1', 'true')
+                      AND (vl.company_id = @company
+                           OR vl.company_id IN (SELECT company_code FROM companies
+                                                WHERE CAST(company_id AS TEXT) = @company))
+                    """);
+                Add(advanceCheck, "@doc", docId);
+                Add(advanceCheck, "@company", companyId);
+                var unapplied = Convert.ToDecimal(
+                    await advanceCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+                if (unapplied > 0.005m)
+                    throw new AppError(ErrorCodes.PurchaseOrderCancelBlockedByAdvance,
+                        $"Purchase order '{docNo}' cannot be cancelled while a supplier advance of {unapplied:N2} against it is still unapplied. Refund or apply the advance first.",
+                        docNo);
             }
 
             if (Array.IndexOf(allowed, status) < 0)
@@ -1477,6 +1534,65 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             var requestedToAllocate = new Dictionary<long, decimal>(requested);
             var explicitlyReceivedBySourceLine = new Dictionary<int, decimal>();
             var receiptDraftLines = new List<CommercialLineDraft>();
+            // P1 identity: batch/serial capture on receipt lines that do
+            // not name a PO source line must survive the allocation of
+            // received quantities onto PO lines below. The captured
+            // identity is queued per material and consumed in receipt
+            // order as quantities are allocated (splitting a batch
+            // allocation when an allocation boundary falls inside it),
+            // instead of being silently dropped — which made every
+            // tracked receipt without source lines fail as untracked.
+            var trackingQueue = new Dictionary<long, List<(List<CommercialBatchAllocationDraft> Batches, List<CommercialSerialSelectionDraft> Serials, decimal Remaining, bool AllowExpired)>>();
+            foreach (var line in receivedLines)
+            {
+                if (line.SourceLineNo is not null) continue;
+                if ((line.BatchAllocations?.Count ?? 0) == 0 && (line.Serials?.Count ?? 0) == 0) continue;
+                var materialId = line.MaterialId!.Value;
+                if (!trackingQueue.TryGetValue(materialId, out var queue))
+                    trackingQueue[materialId] = queue = new();
+                queue.Add((
+                    line.BatchAllocations?.ToList() ?? new List<CommercialBatchAllocationDraft>(),
+                    line.Serials?.ToList() ?? new List<CommercialSerialSelectionDraft>(),
+                    line.Qty,
+                    line.AllowExpiredBatchIssue));
+            }
+            (List<CommercialBatchAllocationDraft>? Batches, List<CommercialSerialSelectionDraft>? Serials, bool AllowExpired)
+                TakeTracking(long materialId, decimal qty)
+            {
+                if (!trackingQueue.TryGetValue(materialId, out var queue) || queue.Count == 0)
+                    return (null, null, false);
+                var batches = new List<CommercialBatchAllocationDraft>();
+                var serials = new List<CommercialSerialSelectionDraft>();
+                var allowExpired = false;
+                var need = qty;
+                while (need > 0m && queue.Count > 0)
+                {
+                    var entry = queue[0];
+                    var use = Math.Min(need, entry.Remaining);
+                    allowExpired |= entry.AllowExpired;
+                    var batchNeed = use;
+                    while (batchNeed > 0m && entry.Batches.Count > 0)
+                    {
+                        var batch = entry.Batches[0];
+                        var batchUse = Math.Min(batchNeed, batch.Qty);
+                        batches.Add(batch with { Qty = batchUse });
+                        batchNeed -= batchUse;
+                        if (batchUse >= batch.Qty) entry.Batches.RemoveAt(0);
+                        else entry.Batches[0] = batch with { Qty = batch.Qty - batchUse };
+                    }
+                    var serialNeed = (int)Math.Min(use, entry.Serials.Count);
+                    for (var i = 0; i < serialNeed; i++)
+                    {
+                        serials.Add(entry.Serials[0]);
+                        entry.Serials.RemoveAt(0);
+                    }
+                    need -= use;
+                    if (use >= entry.Remaining) queue.RemoveAt(0);
+                    else queue[0] = (entry.Batches, entry.Serials, entry.Remaining - use, entry.AllowExpired);
+                }
+                return (batches.Count > 0 ? batches : null,
+                    serials.Count > 0 ? serials : null, allowExpired);
+            }
             foreach (var line in order.Lines)
             {
                 if (!requestedBySourceLine.TryGetValue(line.LineNo, out var explicitRequest))
@@ -1511,12 +1627,16 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 var take = Math.Min(lineRemaining, requestedToAllocate.GetValueOrDefault(materialId));
                 if (take <= 0m) continue;
                 requestedToAllocate[materialId] -= take;
+                var tracking = TakeTracking(materialId, take);
                 receiptDraftLines.Add(new CommercialLineDraft(
                     line.MaterialId, line.MaterialCode, line.Description, line.Unit,
                     take, line.UnitPrice, line.DiscountPct, 0m,
                     requestedWarehouse.TryGetValue(materialId, out var chosenWarehouse)
                         ? chosenWarehouse : line.WarehouseId,
                     line.LineNo,
+                    tracking.Batches,
+                    tracking.Serials,
+                    tracking.AllowExpired,
                     UomFactor: line.UomFactor,
                     LineRequiredBy: line.LineRequiredBy ?? order.RequiredByDate,
                     TaxCode: line.TaxCode));
@@ -1926,6 +2046,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         SourceDocumentLineId: returnLineIds[returnLineIndex + 1],
                         PartyId: receipt.PartyId));
                 inventoryCostBase += -movement.CostAmount;
+                await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                    companyCode, warehouseId, materialId, line.Qty * equivalent, inbound: false,
+                    returnDocNo.Trim(), userId, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             var varianceBase = grniBase - inventoryCostBase - nonStockBase;
@@ -2029,11 +2152,19 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     /// Posted or carries posted landed cost; either kind with
     /// incomplete stock-movement history for its stockable lines, or
     /// a positive subtotal but no live GL entry (legacy/inconsistent
-    /// posting — reversing would strand GRNI). A closed original
-    /// fiscal period blocks through GlPosting.ReverseInTransaction.
+    /// posting — reversing would strand GRNI). P1: the compensating
+    /// stock movement, GL reversal and variance are dated the
+    /// REVERSAL date (today unless supplied, never before the
+    /// document date) and post into that date's open fiscal period —
+    /// never backdated into the receipt's period, which may already
+    /// be reported/closed. Batch/serial identity mirrors the exact
+    /// original movement (OriginalMovementId), not the document's
+    /// whole allocation pool. A document under legal hold cannot be
+    /// reversed (ARC-8607).
     /// </summary>
     public async Task ReversePurchaseReceiptDocumentAsync(
         Guid companyId, long docId, string reason, string actor,
+        DateOnly? reversalDate = null,
         CancellationToken cancellationToken = default)
     {
         if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
@@ -2102,6 +2233,15 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 docKind is not (CommercialDocKinds.PurchaseReceipt or CommercialDocKinds.PurchaseReceiptReturn))
                 throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
                     $"Only a posted goods receipt or goods receipt return can be reversed; document '{docNo}' is a {docKind} in status '{status}'.",
+                    docNo);
+
+            DocArchive.GuardMutation(connection, transaction, _provider,
+                companyText, DocArchive.PurchaseTable,
+                docId.ToString(CultureInfo.InvariantCulture));
+            var effectiveReversalDate = reversalDate ?? DateOnly.FromDateTime(DateTime.Today);
+            if (effectiveReversalDate < docDate)
+                throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                    $"Document '{docNo}' cannot be reversed on {effectiveReversalDate:yyyy-MM-dd}, before its own date {docDate:yyyy-MM-dd}.",
                     docNo);
 
             if (await CountAsync("""
@@ -2249,9 +2389,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 ?? throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
                     $"Document '{docNo}' could not be loaded for reversal.", docNo);
 
-            var movements = new List<(long MaterialId, long WarehouseId, decimal Qty, decimal Cost, long? SourceLineId)>();
+            var movements = new List<(long MovementId, long MaterialId, long WarehouseId, decimal Qty, decimal Cost, long? SourceLineId)>();
             await using (var movementCmd = CreateCommand(connection, transaction, $"""
-                SELECT material_id, warehouse_id,
+                SELECT stock_movement_id, material_id, warehouse_id,
                        {(isReceipt ? "qty_in" : "qty_out")}, COALESCE(cost_amount, 0),
                        source_document_line_id
                 FROM material_stock_movements
@@ -2270,9 +2410,10 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     movements.Add((
                         Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                         Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
-                        Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture),
+                        Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture),
                         Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture),
-                        reader.IsDBNull(4) ? null : Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture)));
+                        Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
+                        reader.IsDBNull(5) ? null : Convert.ToInt64(reader.GetValue(5), CultureInfo.InvariantCulture)));
                 }
             }
 
@@ -2340,7 +2481,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             {
                 var result = StockValuationEngine.Apply(connection, transaction, _provider,
                     new StockMovementRequest(companyCode, movement.WarehouseId, movement.MaterialId,
-                        docDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        effectiveReversalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         docKind, docNo + "-REV",
                         QtyIn: isReceipt ? 0m : movement.Qty,
                         QtyOut: isReceipt ? movement.Qty : 0m,
@@ -2349,14 +2490,23 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         OriginalDocumentNo: docNo,
                         Actor: actor,
                         OriginalSourceDocumentLineId: movement.SourceLineId,
-                        PartyId: snapshot.PartyId));
+                        PartyId: snapshot.PartyId,
+                        OriginalMovementId: movement.MovementId,
+                        OriginalDocumentType: docKind));
                 if (isReceipt)
                     reversalIssueCostBase += -result.CostAmount;
+                // Bin mirror of the reversed movement: a receipt
+                // reversal picks back out, a return reversal puts back.
+                await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                    companyCode, movement.WarehouseId, movement.MaterialId, movement.Qty,
+                    inbound: !isReceipt, docNo + "-REV", actor,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             if (glEntryId is not null)
                 GlPosting.ReverseInTransaction(connection, transaction, _provider,
-                    glEntryId.Value, actor, $"Purchase receipt reversal of {docKind} {docNo}: {reason}");
+                    glEntryId.Value, actor, $"Purchase receipt reversal of {docKind} {docNo}: {reason}",
+                    effectiveReversalDate);
 
             // RCV only: the reversal issue leaves stock at current
             // valuation, which may differ from the receipt's inventory
@@ -2370,7 +2520,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 if (varianceBase != 0m)
                 {
                     var fx = FxRates.Resolve(connection, transaction, _provider,
-                        companyId, currencyCode, docDate, exchangeRate);
+                        companyId, currencyCode, effectiveReversalDate, exchangeRate);
                     var varianceAmount = decimal.Round(Math.Abs(varianceBase) / fx.Rate, 6,
                         MidpointRounding.AwayFromZero);
                     if (varianceAmount > 0m)
@@ -2387,7 +2537,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                                 new(GlAccounts.Inventory, 0m, varianceAmount, costCenter)
                             };
                         GlPosting.PostInTransaction(connection, transaction, _provider,
-                            new GlDocumentRequest(companyId, docDate,
+                            new GlDocumentRequest(companyId, effectiveReversalDate,
                                 $"Valuation variance on reversal of goods receipt {docNo}",
                                 docKind, docId.ToString(CultureInfo.InvariantCulture) + "-REV",
                                 docNo + "-REV", currencyCode, fx.Rate, varianceLines),
@@ -2713,19 +2863,43 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             var carriedExtra = decimal.Round(order.ExtraAmount * carryRatio, 2);
             var grandTotal = decimal.Round(invoiceSubtotal - carriedDiscount + invoiceTax + carriedExtra, 2);
 
-            // Unified approval gate (migration 176): a chain purchase
-            // invoice is born Posted, so the gate runs before it is
-            // inserted. It is keyed by invoice number (NO:<docNo>)
-            // because no doc_id exists yet; with a PUR policy enabled
-            // the invoice must be approved under that key first (the
-            // manual InvRepo path keys by doc_id). No policy = the
-            // conversion behaves exactly as before.
-            if (side == CommercialDocSide.Purchase)
-                await ApprSvc.GateAsync(connection, transaction, _provider,
-                    order.CompanyId.ToString("D"), ApprKinds.PurchaseInvoice,
-                    "NO:" + invoiceDocNo.Trim(), invoiceDocNo.Trim(),
-                    grandTotal * (order.ExchangeRate > 0m ? order.ExchangeRate : 1m),
-                    userId, cancellationToken).ConfigureAwait(false);
+            // Approval gates: a converted invoice is born Posted, so
+            // BOTH gates a draft invoice would pass run here, before
+            // it is inserted, on either side. The unified gate
+            // (migration 176) is keyed by invoice number (NO:<docNo>)
+            // because no doc_id exists yet; with a SAL/PUR policy
+            // enabled the invoice must be approved under that key
+            // first (the draft paths key by doc_id). The amount is
+            // the BASE total at the resolved effective rate. No
+            // policy = the conversion behaves exactly as before.
+            var gateFx = FxRates.Resolve(connection, transaction, _provider,
+                order.CompanyId, order.CurrencyCode, invoiceDate, order.ExchangeRate);
+            await ApprSvc.GateAsync(connection, transaction, _provider,
+                order.CompanyId.ToString("D"),
+                side == CommercialDocSide.Sales ? ApprKinds.SalesInvoice : ApprKinds.PurchaseInvoice,
+                "NO:" + invoiceDocNo.Trim(), invoiceDocNo.Trim(),
+                FxRates.ToBase(grandTotal, gateFx.Rate),
+                userId, cancellationToken).ConfigureAwait(false);
+            // Sales-approval policy (W23, migration 098): when the
+            // company requires approval, a born-Posted conversion has
+            // no draft to approve, so it must not bypass the policy —
+            // the invoice goes through the delivery-note draft path
+            // (submit -> approve -> post) instead.
+            if (side == CommercialDocSide.Sales
+                && PartyLedger.TableExists(connection, transaction, _provider, "sau_sales_settings"))
+            {
+                var approvalCompanyCode = await PartyLedger.ResolveCompanyCodeAsync(
+                    connection, transaction, _provider, order.CompanyId.ToString("D"), cancellationToken).ConfigureAwait(false);
+                await using var settings = CreateCommand(connection, transaction,
+                    "SELECT require_approval FROM sau_sales_settings WHERE company_code = @code");
+                Add(settings, "@code", approvalCompanyCode);
+                var flag = await settings.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                var required = flag is bool b ? b : flag is not null and not DBNull && Convert.ToInt32(flag, CultureInfo.InvariantCulture) != 0;
+                if (required)
+                    throw new AppError(ErrorCodes.ApprovalStateInvalid,
+                        $"Document '{invoiceDocNo.Trim()}' requires approval before posting; create it as a draft from the delivery note, submit it for approval, then post it.",
+                        invoiceDocNo.Trim(), SalesApprovalState.NotRequired);
+            }
 
             var invoiceDraft = new CommercialDocumentDraft(
                 order.CompanyId, invoiceKind, invoiceDocNo.Trim(), invoiceDate,
@@ -2846,7 +3020,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             {
                 await PersistPurchaseMatchEvaluationAsync(
                     connection, transaction, order, invoiceId, invoiceLines, stockCompanyCode,
-                    invoiceSubtotal, invoiceTax, grniBaseAmount, fx.Rate, userId, cancellationToken).ConfigureAwait(false);
+                    invoiceSubtotal, invoiceTax, grniBaseAmount, fx.Rate, userId, cancellationToken,
+                    carriedDiscount, carriedExtra).ConfigureAwait(false);
             }
             var cogsAmount = 0m;
             if (side == CommercialDocSide.Sales)
@@ -3761,6 +3936,16 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         order.CompanyId, order.DocId, sourceLineNo, warehouseId, materialId, baseQty,
                         actor ?? string.Empty, cancellationToken).ConfigureAwait(false)
                     : null;
+                // Bin pick (FEFO, own order hold consumed) in the same
+                // transaction, before the reservation consumption
+                // record reconciles the bin hold to what remains.
+                await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                    companyCode, warehouseId, materialId, baseQty, inbound: false,
+                    invoiceDocNo, actor,
+                    CommercialDocKinds.SalesOrder,
+                    order.DocId.ToString(CultureInfo.InvariantCulture),
+                    line.SourceLineNo ?? 0,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
                 var issued = StockValuationEngine.Apply(connection, transaction, _provider,
                     new StockMovementRequest(companyCode, warehouseId, materialId,
                         movementDate, CommercialDocKinds.SalesInvoice, invoiceDocNo,
@@ -3831,6 +4016,16 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         PartyId: order.PartyId,
                         Actor: actor,
                         SourceDocumentLineId: sourceLineId));
+
+                // Bin putaway where the stock actually landed (the
+                // quarantine warehouse for a QC-diverted receipt).
+                await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                    companyCode, effectiveWarehouseId, materialId, baseQty, inbound: true,
+                    invoiceDocNo, actor,
+                    batchAllocations: line.BatchAllocations?
+                        .Select(a => ((string?)a.BatchNo, a.ExpiryDate,
+                            decimal.Round(a.Qty * equivalent, 6, MidpointRounding.AwayFromZero))).ToList(),
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 if (diverted)
                 {
@@ -3979,7 +4174,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         decimal grniBaseAmount,
         decimal exchangeRate,
         string userId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        decimal headerDiscount = 0m,
+        decimal headerExtra = 0m)
     {
         // Absence of a stored row is the owner-approved mandatory
         // default, never a silent opt-out.
@@ -4042,11 +4239,25 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var taxVariancePercent = expectedTax == 0m
             ? (actualTax == 0m ? 0m : decimal.MaxValue)
             : decimal.Round(Math.Abs(actualTax - expectedTax) / Math.Abs(expectedTax) * 100m, 6, MidpointRounding.AwayFromZero);
-        var invoiceBaseAmount = decimal.Round(invoiceSubtotal * exchangeRate, 6, MidpointRounding.AwayFromZero);
-        var priceVariancePercent = grniBaseAmount == 0m
+        // P1: the three-way variance measures what the supplier
+        // actually charges for the goods — line subtotal MINUS the
+        // header discount PLUS header extra charges (the same net
+        // cost the GL purchase-variance leg uses: grand total less
+        // tax). Measuring the bare subtotal flagged every agreed
+        // header discount as a price variance and hid extra charges.
+        var invoiceNetAmount = decimal.Round(invoiceSubtotal - headerDiscount + headerExtra, 2, MidpointRounding.AwayFromZero);
+        var invoiceBaseAmount = decimal.Round(invoiceNetAmount * exchangeRate, 6, MidpointRounding.AwayFromZero);
+        // The expected side carries the PO's own header terms for the
+        // matched quantity (GRNI itself is booked on line amounts):
+        // an agreed PO discount/extra is not a variance, while a
+        // supplier header charge beyond the PO terms is.
+        var expectedBaseAmount = order.Subtotal > 0m
+            ? decimal.Round(grniBaseAmount * (order.Subtotal - order.DiscountAmount + order.ExtraAmount) / order.Subtotal, 6, MidpointRounding.AwayFromZero)
+            : grniBaseAmount;
+        var priceVariancePercent = expectedBaseAmount == 0m
             ? (invoiceBaseAmount == 0m ? 0m : decimal.MaxValue)
-            : decimal.Round(Math.Abs(invoiceBaseAmount - grniBaseAmount) / Math.Abs(grniBaseAmount) * 100m, 6, MidpointRounding.AwayFromZero);
-        var absoluteBaseVariance = Math.Abs(invoiceBaseAmount - grniBaseAmount);
+            : decimal.Round(Math.Abs(invoiceBaseAmount - expectedBaseAmount) / Math.Abs(expectedBaseAmount) * 100m, 6, MidpointRounding.AwayFromZero);
+        var absoluteBaseVariance = Math.Abs(invoiceBaseAmount - expectedBaseAmount);
 
         var evaluation = PurchaseMatchPolicyEvaluator.Evaluate(
             policy,
@@ -4141,6 +4352,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         {
             priceVariancePercent, taxVariancePercent, absoluteBaseVariance,
             grniBaseAmount, invoiceBaseAmount, invoiceTax, expectedTax,
+            invoiceSubtotal, headerDiscount, headerExtra, invoiceNetAmount, expectedBaseAmount,
             matchDetails,
             lineVariance,
             evaluation.Decision, evaluation.ReasonCodes

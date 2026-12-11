@@ -2539,7 +2539,8 @@
     "EInvoiceRejected": "مرفوضة",
     "EInvoiceFailed": "فشلت",
     "EInvoiceGenerated": "تم إنشاؤها",
-    "CreditRequiresParty": "يجب تحديد عميل قبل حفظ فاتورة المبيعات الآجلة."
+    "CreditRequiresParty": "يجب تحديد عميل قبل حفظ فاتورة المبيعات الآجلة.",
+    "EInvoiceSubmitted": "الإرسال جارٍ / النتيجة غير معروفة"
   },
   "Vouchers": {
     "PermissionDenied": "ليس لديك صلاحية لهذا الإجراء.",
@@ -3398,7 +3399,10 @@
     "Refunded": "المسترد",
     "SelectCustomerAdvance": "اختر دفعة زبون مقدمة أولاً.",
     "RefundConfirm": "استرداد {0} من دفعة الزبون المقدمة {1} إلى الحساب {2}؟",
-    "RefundedOk": "تم استرداد دفعة الزبون المقدمة وتخفيض الالتزام."
+    "RefundedOk": "تم استرداد دفعة الزبون المقدمة وتخفيض الالتزام.",
+    "SelectSupplierAdvance": "اختر دفعة مورد مقدمة أولاً.",
+    "RefundSupplierConfirm": "استلام استرداد {0} من دفعة المورد المقدمة {1} إلى الحساب {2}؟",
+    "RefundedSupplierOk": "تم استرداد دفعة المورد المقدمة وتخفيض أصل الدفعة."
   },
   "Projects": {
     "Title": "المشاريع",
@@ -3450,7 +3454,17 @@
     "DepreciationNone": "لا يوجد إهلاك جديد لترحيله لهذا الأصل.",
     "ReverseDepreciation": "عكس الإهلاك",
     "ReverseDepreciationReason": "سبب العكس (إلزامي)",
-    "DepreciationReversed": "تم عكس الإهلاك في دفتر الأستاذ العام: {0}"
+    "DepreciationReversed": "تم عكس الإهلاك في دفتر الأستاذ العام: {0}",
+    "PostAcquisition": "ترحيل الاقتناء",
+    "AcquisitionPosted": "تم ترحيل الاقتناء إلى دفتر الأستاذ العام: {0}",
+    "Dispose": "استبعاد",
+    "DisposalPosted": "تم ترحيل الاستبعاد إلى دفتر الأستاذ العام: {0}",
+    "ReversePosting": "عكس الترحيل",
+    "PostingReversed": "تم عكس الترحيل في دفتر الأستاذ العام: {0}",
+    "AcquisitionAccount": "حساب الاقتناء",
+    "DisposalProceeds": "حصيلة الاستبعاد",
+    "DisposalAccount": "حساب الحصيلة",
+    "DisposeConfirm": "استبعاد هذا الأصل؟ سيتم ترحيل الإهلاك حتى اليوم وقيد الاستبعاد."
   },
   "MasterCards": {
     "Active": "نشط",
@@ -3809,6 +3823,8 @@
     "Match": "مطابقة",
     "Unmatch": "إلغاء المطابقة",
     "CloseStatement": "إقفال الكشف",
+    "ReopenStatement": "إعادة فتح الكشف",
+    "ReopenReason": "سبب إعادة الفتح (يُسجل في التدقيق)",
     "StatementSaved": "تم حفظ كشف الحساب البنكي.",
     "Matched": "مطابق",
     "Description": "البيان",
@@ -5721,6 +5737,13 @@
     "ClaimDateRequired": "اختر تاريخ المطالبة.",
     "ClaimFiled": "تم تقديم المطالبة.",
     "ClaimDecided": "تم البت في المطالبة.",
+    "ReplacementSerial": "الرقم التسلسلي البديل",
+    "ReplacementWarehouse": "معرف المستودع",
+    "RepairCost": "تكلفة الإصلاح",
+    "RepairAccount": "حساب دائن الإصلاح",
+    "ReplacementRequired": "أدخل الرقم التسلسلي البديل ومعرف المستودع أولاً.",
+    "RepairCostInvalid": "أدخل تكلفة إصلاح صحيحة غير سالبة.",
+    "RepairAccountRequired": "أدخل حساب دائن الإصلاح أولاً.",
     "Col": {
       "Serial": "التسلسلي",
       "Material": "المادة",
@@ -5736,7 +5759,9 @@
       "Decision": "القرار",
       "Action": "الإجراء",
       "Resolution": "الحل",
-      "Rma": "RMA"
+      "Rma": "RMA",
+      "Replacement": "البديل",
+      "RepairCost": "تكلفة الإصلاح"
     }
   },
   "Rma": {

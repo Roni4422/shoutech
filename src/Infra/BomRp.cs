@@ -127,22 +127,57 @@ public sealed class BomRepository : IBomRepository
             // material must never come back to it.
             await AssertNoCycleAsync(connection, transaction, companyId, bom, cancellationToken).ConfigureAwait(false);
 
-            // Standard cost snapshot: the valuation engine's current
-            // rate per component (balance value / qty, else the card's
-            // avg / standard / last purchase — the engine fallback chain).
+            // Standard cost snapshot (P1 rolled): a component that is
+            // itself manufactured carries its own BOM's ROLLED
+            // standard (recursively, scrap-inclusive), not whatever
+            // rate its stock happens to sit at; a purchased component
+            // carries the valuation engine's current rate (balance
+            // value / qty, else the card fallback chain).
             foreach (var line in bom.Lines)
-            {
-                var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ComponentCode, cancellationToken).ConfigureAwait(false);
-                var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
-                var baseRate = await CurrentBaseRateAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false);
-                // Snapshot is per LINE unit: rate per base x equivalent.
-                line.StandardUnitCost = decimal.Round(baseRate * equivalent, 4, MidpointRounding.AwayFromZero);
-            }
+                line.StandardUnitCost = await RolledLineRateAsync(
+                    connection, transaction, companyId, line,
+                    new HashSet<string>(StringComparer.OrdinalIgnoreCase) { bom.MaterialCode.Trim() },
+                    cancellationToken).ConfigureAwait(false);
 
             if (bom.Id == Guid.Empty) bom.Id = Guid.NewGuid();
-            var exists = await ScalarExistsAsync(connection, transaction,
-                $"SELECT COUNT(*) FROM mfg_boms WHERE company_id = @company AND id = @id AND {NotDeleted}",
-                ("@company", companyId.Trim()), ("@id", FormatGuid(bom.Id))).ConfigureAwait(false);
+            var existingBom = await LoadBomAsync(connection, transaction, companyId, bom.Id, cancellationToken).ConfigureAwait(false);
+            var exists = existingBom is not null;
+            var forkedFromVersion = 0;
+            if (existingBom is not null)
+            {
+                // P1: a BOM version is history once it is active,
+                // default, or referenced by a manufacturing order.
+                // Editing its recipe (material/output/lines/routing)
+                // forks a NEW version row; the old version stays
+                // exactly as the orders that used it saw it. Only an
+                // unreferenced inactive draft may be edited in place,
+                // and metadata-only changes (name/notes/active/
+                // default) never fork. The version number itself is
+                // never rewritten in place.
+                var referenced = await ScalarExistsAsync(connection, transaction,
+                    $"SELECT COUNT(*) FROM mfg_orders WHERE company_id = @company AND bom_id = @id AND {NotDeleted}",
+                    ("@company", companyId.Trim()), ("@id", FormatGuid(bom.Id))).ConfigureAwait(false);
+                if (BomContentChanged(existingBom, bom)
+                    && (referenced || existingBom.IsActive || existingBom.IsDefault))
+                {
+                    forkedFromVersion = existingBom.Version;
+                    bom.Id = Guid.NewGuid();
+                    foreach (var line in bom.Lines) line.Id = Guid.NewGuid();
+                    foreach (var operation in bom.Operations) operation.Id = Guid.NewGuid();
+                    await using var maxVersion = CreateCommand(connection, transaction,
+                        $"SELECT COALESCE(MAX(version), 0) + 1 FROM mfg_boms WHERE company_id = @company AND material_code = @material AND {NotDeleted}");
+                    Add(maxVersion, "@company", companyId.Trim());
+                    Add(maxVersion, "@material", bom.MaterialCode.Trim());
+                    bom.Version = Convert.ToInt32(
+                        await maxVersion.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                        CultureInfo.InvariantCulture);
+                    exists = false;
+                }
+                else
+                {
+                    bom.Version = existingBom.Version;
+                }
+            }
 
             if (bom.IsDefault)
             {
@@ -231,6 +266,30 @@ public sealed class BomRepository : IBomRepository
                 await insertOp.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
+            // P1 standard-cost roll: the default active BOM's rolled
+            // unit standard becomes the finished material's
+            // standard_cost (per BASE unit), so standard-cost
+            // valuation and variance reporting price from the recipe
+            // instead of a stale card value nobody maintained.
+            if (bom.IsDefault && bom.IsActive && bom.StandardUnitCost > 0m)
+            {
+                var finishedId = await ResolveMaterialIdAsync(connection, transaction, companyId, bom.MaterialCode, cancellationToken).ConfigureAwait(false);
+                var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, finishedId, bom.OutputUnit, cancellationToken).ConfigureAwait(false);
+                var perBase = outputEquivalent > 0m
+                    ? decimal.Round(bom.StandardUnitCost / outputEquivalent, 4, MidpointRounding.AwayFromZero)
+                    : bom.StandardUnitCost;
+                await using var roll = CreateCommand(connection, transaction,
+                    $"UPDATE materials SET standard_cost = @cost WHERE company_id = @company AND material_id = @id AND {NotDeleted}");
+                Add(roll, "@cost", perBase);
+                Add(roll, "@company", companyId.Trim());
+                Add(roll, "@id", finishedId);
+                await roll.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await AuditTx.WriteAsync(connection, transaction, _provider,
+                companyId, userId, "BOM_SAVED",
+                $"material={bom.MaterialCode.Trim()}; version={bom.Version}; forked_from={(forkedFromVersion > 0 ? forkedFromVersion.ToString(CultureInfo.InvariantCulture) : "-")}; default={bom.IsDefault}; active={bom.IsActive}; standard_unit_cost={bom.StandardUnitCost.ToString(CultureInfo.InvariantCulture)}",
+                cancellationToken).ConfigureAwait(false);
+
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -240,11 +299,98 @@ public sealed class BomRepository : IBomRepository
         }
     }
 
+    /// <summary>Recipe identity comparison for the version-fork rule:
+    /// material, output quantity/unit, component lines and routing
+    /// steps. Names, notes and active/default flags are metadata.</summary>
+    private static bool BomContentChanged(Bom existing, Bom candidate)
+    {
+        if (!string.Equals(existing.MaterialCode.Trim(), candidate.MaterialCode.Trim(), StringComparison.OrdinalIgnoreCase)
+            || existing.OutputQty != candidate.OutputQty
+            || !string.Equals((existing.OutputUnit ?? string.Empty).Trim(), (candidate.OutputUnit ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase)
+            || existing.Lines.Count != candidate.Lines.Count
+            || existing.Operations.Count != candidate.Operations.Count)
+            return true;
+        var oldLines = existing.Lines.OrderBy(l => l.LineNo).ToList();
+        for (var i = 0; i < oldLines.Count; i++)
+        {
+            var a = oldLines[i];
+            var b = candidate.Lines[i];
+            if (!string.Equals(a.ComponentCode.Trim(), b.ComponentCode.Trim(), StringComparison.OrdinalIgnoreCase)
+                || a.Qty != b.Qty || a.ScrapPct != b.ScrapPct
+                || !string.Equals((a.UnitCode ?? string.Empty).Trim(), (b.UnitCode ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase)
+                || !string.Equals((a.WarehouseCode ?? string.Empty).Trim(), (b.WarehouseCode ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        var oldOps = existing.Operations.OrderBy(o => o.StepNo).ToList();
+        var newOps = candidate.Operations.OrderBy(o => o.StepNo).ToList();
+        for (var i = 0; i < oldOps.Count; i++)
+        {
+            var a = oldOps[i];
+            var b = newOps[i];
+            if (!string.Equals(a.OperationName.Trim(), b.OperationName.Trim(), StringComparison.OrdinalIgnoreCase)
+                || a.SetupMinutes != b.SetupMinutes
+                || a.RunMinutesPerUnit != b.RunMinutesPerUnit
+                || (b.WorkCenterId != Guid.Empty && a.WorkCenterId != b.WorkCenterId)
+                || (b.WorkCenterId == Guid.Empty
+                    && !string.Equals((a.WorkCenterCode ?? string.Empty).Trim(), (b.WorkCenterCode ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase)))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>P1 rolled standard rate per LINE unit for one BOM
+    /// component: a manufactured component rolls its default BOM
+    /// recursively (scrap-inclusive, plus routing cost); a purchased
+    /// component uses the current valuation rate. Cycle-safe through
+    /// the path set (the save-time cycle guard already refuses
+    /// cycles; this is the belt to its braces).</summary>
+    private async Task<decimal> RolledLineRateAsync(
+        DbConnection connection, DbTransaction transaction, string companyId,
+        BomLine line, HashSet<string> path, CancellationToken cancellationToken)
+    {
+        var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ComponentCode, cancellationToken).ConfigureAwait(false);
+        var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+        var code = line.ComponentCode.Trim();
+        if (!path.Contains(code))
+        {
+            var subBom = await LoadDefaultBomAsync(connection, transaction, companyId, code, cancellationToken).ConfigureAwait(false);
+            if (subBom is not null && subBom.OutputQty > 0m)
+            {
+                path.Add(code);
+                var batchCost = subBom.OperationBatchCost;
+                foreach (var subLine in subBom.Lines)
+                {
+                    var subRate = await RolledLineRateAsync(connection, transaction, companyId, subLine, path, cancellationToken).ConfigureAwait(false);
+                    batchCost += decimal.Round(subLine.Qty * (1m + subLine.ScrapPct / 100m) * subRate, 4, MidpointRounding.AwayFromZero);
+                }
+                path.Remove(code);
+                var perOutputUnit = batchCost / subBom.OutputQty;
+                var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, subBom.OutputUnit, cancellationToken).ConfigureAwait(false);
+                var perBase = outputEquivalent > 0m ? perOutputUnit / outputEquivalent : perOutputUnit;
+                return decimal.Round(perBase * equivalent, 4, MidpointRounding.AwayFromZero);
+            }
+        }
+        var baseRate = await CurrentBaseRateAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false);
+        return decimal.Round(baseRate * equivalent, 4, MidpointRounding.AwayFromZero);
+    }
+
     public async Task SoftDeleteAsync(string companyId, Guid bomId, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        // P1: a version referenced by manufacturing orders is
+        // production history — deactivate it, never delete it.
+        await using (var referenced = CreateCommand(connection, null,
+            $"SELECT COUNT(*) FROM mfg_orders WHERE company_id = @company AND bom_id = @id AND {NotDeleted}"))
+        {
+            Add(referenced, "@company", companyId.Trim());
+            Add(referenced, "@id", FormatGuid(bomId));
+            if (Convert.ToInt64(await referenced.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                throw new AppError(ErrorCodes.BomVersionInUse,
+                    $"Bill of materials '{bomId:D}' is referenced by manufacturing orders and cannot be deleted.",
+                    bomId.ToString("D"));
+        }
         await using var command = CreateCommand(connection, null,
             $"UPDATE mfg_boms SET is_deleted = {BoolTrue}, is_active = {(_provider == "PostgreSQL" ? "false" : "0")}, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
         Add(command, "@user", userId);

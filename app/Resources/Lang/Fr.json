@@ -2409,7 +2409,8 @@
     "ApplyPriceScope": "Appliquer ce prix à toutes les lignes de la facture ? Choisissez Non pour l'appliquer uniquement à la ligne sélectionnée.",
     "PriceApplied": "Prix appliqué à {0} ligne(s) ; aucun prix correspondant trouvé pour {1} ligne(s).",
     "PriceSale": "Prix de vente",
-    "CreditRequiresParty": "Sélectionnez un client avant d'enregistrer une facture de vente à crédit."
+    "CreditRequiresParty": "Sélectionnez un client avant d'enregistrer une facture de vente à crédit.",
+    "EInvoiceSubmitted": "envoi en cours / résultat inconnu"
   },
   "CompanyWizard": {
     "Title": {
@@ -3185,7 +3186,10 @@
     "Refunded": "Remboursé",
     "SelectCustomerAdvance": "Sélectionnez d'abord une avance client.",
     "RefundConfirm": "Rembourser {0} de l'avance client {1} sur le compte {2} ?",
-    "RefundedOk": "Avance client remboursée ; le passif a été réduit."
+    "RefundedOk": "Avance client remboursée ; le passif a été réduit.",
+    "SelectSupplierAdvance": "Sélectionnez d'abord une avance fournisseur.",
+    "RefundSupplierConfirm": "Recevoir le remboursement {0} de l'avance fournisseur {1} sur le compte {2} ?",
+    "RefundedSupplierOk": "Avance fournisseur remboursée ; l'actif d'avance a été réduit."
   },
   "Projects": {
     "Title": "Projets",
@@ -3237,7 +3241,17 @@
     "DepreciationNone": "Aucun nouvel amortissement à comptabiliser pour cet actif.",
     "ReverseDepreciation": "Contre-passer l'amortissement",
     "ReverseDepreciationReason": "Motif de la contre-passation (obligatoire)",
-    "DepreciationReversed": "Amortissement contre-passé au grand livre : {0}"
+    "DepreciationReversed": "Amortissement contre-passé au grand livre : {0}",
+    "PostAcquisition": "Comptabiliser l'acquisition",
+    "AcquisitionPosted": "Acquisition comptabilisée au grand livre : {0}",
+    "Dispose": "Céder",
+    "DisposalPosted": "Cession comptabilisée au grand livre : {0}",
+    "ReversePosting": "Contre-passer",
+    "PostingReversed": "Écriture contre-passée au grand livre : {0}",
+    "AcquisitionAccount": "Compte d'acquisition",
+    "DisposalProceeds": "Produit de cession",
+    "DisposalAccount": "Compte du produit",
+    "DisposeConfirm": "Céder cet actif ? L'amortissement jusqu'à aujourd'hui et l'écriture de cession seront comptabilisés."
   },
   "MasterCards": {
     "Active": "Actif",
@@ -3664,6 +3678,8 @@
     "Match": "Rapprocher",
     "Unmatch": "Annuler le rapprochement",
     "CloseStatement": "Clôturer le relevé",
+    "ReopenStatement": "Rouvrir le relevé",
+    "ReopenReason": "Motif de réouverture (journal d'audit)",
     "StatementSaved": "Relevé bancaire enregistré.",
     "Matched": "Rapproché",
     "Description": "Description",
@@ -5579,6 +5595,13 @@
     "ClaimDateRequired": "Choisissez la date de réclamation.",
     "ClaimFiled": "Réclamation déposée.",
     "ClaimDecided": "Réclamation tranchée.",
+    "ReplacementSerial": "Série de remplacement",
+    "ReplacementWarehouse": "ID entrepôt",
+    "RepairCost": "Coût de réparation",
+    "RepairAccount": "Compte crédité réparation",
+    "ReplacementRequired": "Saisissez d'abord le numéro de série de remplacement et l'ID de l'entrepôt.",
+    "RepairCostInvalid": "Saisissez un coût de réparation valide et non négatif.",
+    "RepairAccountRequired": "Saisissez d'abord le compte crédité de la réparation.",
     "Col": {
       "Serial": "Série",
       "Material": "Article",
@@ -5594,7 +5617,9 @@
       "Decision": "Décision",
       "Action": "Action",
       "Resolution": "Résolution",
-      "Rma": "RMA"
+      "Rma": "RMA",
+      "Replacement": "Remplacement",
+      "RepairCost": "Coût réparation"
     }
   },
   "Rma": {

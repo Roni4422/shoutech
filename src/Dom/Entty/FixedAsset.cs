@@ -34,4 +34,17 @@ public sealed class FixedAsset
     public string? Location { get; set; }
     public string Status { get; set; } = AssetStatuses.Active;
     public string? Notes { get; set; }
+
+    // Acquisition/disposal GL state (migration 179): the counterpart
+    // account the acquisition credited (payable/cash/bank/opening
+    // equity) and the live AST-ACQ journal; disposal mirrors it with
+    // the proceeds account and the live AST-DISP journal. A journal id
+    // is present exactly while that posting stands (reversal clears
+    // it), which is what the posting guards key on.
+    public string? AcquisitionAccountCode { get; set; }
+    public Guid? AcquisitionJournalId { get; set; }
+    public DateOnly? DisposalDate { get; set; }
+    public decimal? DisposalProceeds { get; set; }
+    public string? DisposalAccountCode { get; set; }
+    public Guid? DisposalJournalId { get; set; }
 }

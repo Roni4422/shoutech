@@ -678,7 +678,7 @@ namespace Kern.Tests
             command.CommandText = """
                 INSERT INTO warehouses
                     (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)
-                VALUES (1, $companyId, 1, 'Main', 'Main', 1, 0);
+                VALUES (1, 'CHAIN-GL', 1, 'Main', 'Main', 1, 0);
 
                 INSERT INTO materials
                     (material_id, company_id, code, name, is_stocked, is_deleted, allow_negative, unit1, unit1_factor)

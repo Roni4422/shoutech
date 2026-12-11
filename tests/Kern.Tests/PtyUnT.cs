@@ -12,6 +12,7 @@ using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
+using ShouTech.Domain.Interfaces;
 using ShouTech.Infrastructure;
 using Xunit;
 
@@ -441,6 +442,64 @@ public sealed class PartyUnificationTests
         var balance = await new MasterCardRepository("SQLite", db.ConnectionString)
             .GetPartyBalanceAsync(CompanyCode, "S", "SUP-A");
         Assert.Equal(0m, balance.Balance);
+    }
+
+    [Fact]
+    public async Task SupplierAdvance_Refund_PoCancelGuard_AndRefundReversalRestores()
+    {
+        using var db = await SeededAsync();
+        var supplier = await SaveSupplierAsync(db, "SUP-A", "Advance Supplier");
+        var poId = InsertPurchaseDoc(db, "PO", "PO-A1", supplier.LedgerId, "Advance Supplier", 1000m);
+        var journalRepo = new JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(journalRepo);
+        var voucherId = await AdvanceVoucherAsync(db, journal, journalRepo, supplier, poId, "PAY-ADV-1", 400m);
+        var recon = new ReconciliationRepository("SQLite", db.ConnectionString);
+        var orders = new OrderDocumentRepository("SQLite", db.ConnectionString);
+        var advance = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "S"));
+
+        // PO cannot cancel while the advance remainder is unapplied.
+        var cancelBlocked = await Assert.ThrowsAsync<AppError>(() =>
+            orders.SetStatusAsync(CommercialDocSide.Purchase, poId,
+                CommercialDocumentStatus.Cancelled, Actor, cancelReason: "No longer needed"));
+        Assert.Equal(ErrorCodes.PurchaseOrderCancelBlockedByAdvance, cancelBlocked.Code);
+
+        // Over-refund and refund into the advances account are refused.
+        var tooMuch = await Assert.ThrowsAsync<AppError>(() =>
+            recon.RefundSupplierAdvanceAsync(CompanyCode, advance.LedgerId, 401m, "131", Actor));
+        Assert.Equal(ErrorCodes.SupplierAdvanceRefundExceedsAvailable, tooMuch.Code);
+        var badAccount = await Assert.ThrowsAsync<AppError>(() =>
+            recon.RefundSupplierAdvanceAsync(CompanyCode, advance.LedgerId, 100m, "1216", Actor));
+        Assert.Equal(ErrorCodes.SupplierAdvanceInvalid, badAccount.Code);
+
+        // Partial refund: Dr Cash / Cr 1216, availability falls exactly.
+        var refundJournalId = await recon.RefundSupplierAdvanceAsync(
+            CompanyCode, advance.LedgerId, 150m, "131", Actor, "Supplier returned part", new DateOnly(2026, 3, 6));
+        Assert.Equal(250m, GlAccountNetDebit(db, "1216"));
+        Assert.Equal(-250m, GlAccountNetDebit(db, "131")); // 400 out, 150 back
+        Assert.Equal(1m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM supplier_advance_refunds WHERE company_id = '{CompanyCode}' AND advance_ledger_id = {advance.LedgerId} AND amount = 150 AND status = 'Posted' AND journal_entry_id = '{refundJournalId:D}';"));
+        var after = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "S"));
+        Assert.Equal(250m, after.Available);
+        Assert.Equal(150m, after.Refunded);
+
+        // The advance voucher cannot reverse while a refund stands.
+        var blocked = await Assert.ThrowsAsync<AppError>(() => journal.ReverseAsync(voucherId, Actor));
+        Assert.Equal(ErrorCodes.AdvanceReversalBlockedWhileConsumed, blocked.Code);
+
+        // Refund the remainder; now the PO may cancel.
+        await recon.RefundSupplierAdvanceAsync(CompanyCode, advance.LedgerId, 250m, "131", Actor, null, new DateOnly(2026, 3, 7));
+        Assert.Equal(0m, GlAccountNetDebit(db, "1216"));
+        Assert.Empty(await recon.GetPaymentsAsync(CompanyCode, "S"));
+        await orders.SetStatusAsync(CommercialDocSide.Purchase, poId,
+            CommercialDocumentStatus.Cancelled, Actor, cancelReason: "Advance refunded in full");
+        Assert.Equal(1m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM purchase_documents WHERE doc_id = {poId} AND status = 'Cancelled';"));
+
+        // Reversing the first refund journal restores its availability.
+        await journal.ReverseAsync(refundJournalId, Actor);
+        Assert.Equal(150m, GlAccountNetDebit(db, "1216"));
+        var restored = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "S"));
+        Assert.Equal(150m, restored.Available);
     }
 
     // ------------------------------------------------------------ customer advances (migration 165)

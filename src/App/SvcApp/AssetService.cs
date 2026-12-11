@@ -23,6 +23,11 @@ public sealed class AssetService
     /// and a denied call writes nothing.</summary>
     public const string DepreciationPermission = "AST.ASSET.UPDATE";
 
+    /// <summary>RBAC code (PermCat.Assets.Post, migration 179) gating
+    /// acquisition/disposal posting and their reversals at this
+    /// service entry, same predicate pattern as depreciation.</summary>
+    public const string PostPermission = "AST.ASSET.POST";
+
     private readonly IAssetRepository _repository;
     private readonly Func<string, bool>? _hasPermission;
 
@@ -36,12 +41,16 @@ public sealed class AssetService
         _hasPermission = hasPermission;
     }
 
-    private void RequireDepreciationPermission()
+    private void RequireDepreciationPermission() => RequirePermission(DepreciationPermission);
+
+    private void RequirePostPermission() => RequirePermission(PostPermission);
+
+    private void RequirePermission(string permission)
     {
-        if (_hasPermission is not null && !_hasPermission(DepreciationPermission))
+        if (_hasPermission is not null && !_hasPermission(permission))
             throw new AppError(ErrorCodes.PermissionDenied,
-                $"This operation requires the '{DepreciationPermission}' permission.",
-                DepreciationPermission);
+                $"This operation requires the '{permission}' permission.",
+                permission);
     }
 
     public Task<IReadOnlyList<FixedAsset>> GetAllAsync(string companyId, CancellationToken cancellationToken = default)
@@ -51,6 +60,9 @@ public sealed class AssetService
     {
         RequireCompany(companyId);
         Validate(asset);
+        if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                "An asset cannot be saved as Disposed; use Dispose so the disposal journal posts.");
         asset.Code = asset.Code.Trim();
         asset.Name = asset.Name.Trim();
         await _repository.SaveAsync(companyId, asset, RequireUser(userId), cancellationToken).ConfigureAwait(false);
@@ -102,6 +114,93 @@ public sealed class AssetService
             ?? throw new InvalidOperationException("Asset was not found for this company.");
         return await _repository.ReverseDepreciationAsync(
             companyId, assetId, journalEntryId, reason, RequireUser(userId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Posts the asset's acquisition journal (Dr fixed
+    /// assets / Cr <paramref name="counterpartAccountCode"/>: payable,
+    /// cash, bank, or opening equity for a legacy/opening asset) at
+    /// cost on the purchase date. Returns the journal number.</summary>
+    public async Task<string> PostAcquisitionAsync(string companyId, Guid assetId, string counterpartAccountCode, string userId, CancellationToken cancellationToken = default)
+    {
+        RequirePostPermission();
+        RequireCompany(companyId);
+        if (assetId == Guid.Empty)
+            throw new ArgumentException("Asset is required.", nameof(assetId));
+        if (string.IsNullOrWhiteSpace(counterpartAccountCode))
+            throw new ArgumentException("The acquisition counterpart account is required.", nameof(counterpartAccountCode));
+        var asset = await LoadAssetAsync(companyId, assetId, cancellationToken).ConfigureAwait(false);
+        Validate(asset);
+        return await _repository.PostAcquisitionAsync(
+            companyId, assetId, counterpartAccountCode.Trim(), RequireUser(userId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Reverses the standing acquisition journal (mandatory
+    /// reason; disposal/depreciation must be reversed first).</summary>
+    public async Task<string> ReverseAcquisitionAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default)
+    {
+        RequirePostPermission();
+        RequireCompany(companyId);
+        if (assetId == Guid.Empty)
+            throw new ArgumentException("Asset is required.", nameof(assetId));
+        _ = await LoadAssetAsync(companyId, assetId, cancellationToken).ConfigureAwait(false);
+        return await _repository.ReverseAcquisitionAsync(
+            companyId, assetId, RequireReason(reason), RequireUser(userId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Disposes the asset at <paramref name="disposalDate"/>
+    /// for <paramref name="proceeds"/> received into
+    /// <paramref name="proceedsAccountCode"/> (cash/bank/receivable):
+    /// depreciation is brought up to the disposal date, then the
+    /// disposal journal removes cost and accumulated depreciation and
+    /// books the gain/loss, in one transaction. Returns the disposal
+    /// journal number.</summary>
+    public async Task<string> DisposeAsync(string companyId, Guid assetId, DateOnly disposalDate, decimal proceeds, string proceedsAccountCode, string userId, CancellationToken cancellationToken = default)
+    {
+        RequirePostPermission();
+        RequireCompany(companyId);
+        if (assetId == Guid.Empty)
+            throw new ArgumentException("Asset is required.", nameof(assetId));
+        if (proceeds < 0)
+            throw new ArgumentException("Disposal proceeds cannot be negative.", nameof(proceeds));
+        if (string.IsNullOrWhiteSpace(proceedsAccountCode))
+            throw new ArgumentException("The disposal proceeds account is required.", nameof(proceedsAccountCode));
+        var asset = await LoadAssetAsync(companyId, assetId, cancellationToken).ConfigureAwait(false);
+        if (disposalDate < asset.PurchaseDate)
+            throw new InvalidOperationException("An asset cannot be disposed before its purchase date.");
+        var accumulated = AccumulatedDepreciation(asset, disposalDate);
+        return await _repository.DisposeAsync(
+            companyId, assetId, disposalDate, proceeds, proceedsAccountCode.Trim(),
+            accumulated, RequireUser(userId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Reverses the standing disposal journal and restores
+    /// the asset to Active (mandatory reason).</summary>
+    public async Task<string> ReverseDisposalAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default)
+    {
+        RequirePostPermission();
+        RequireCompany(companyId);
+        if (assetId == Guid.Empty)
+            throw new ArgumentException("Asset is required.", nameof(assetId));
+        _ = await LoadAssetAsync(companyId, assetId, cancellationToken).ConfigureAwait(false);
+        return await _repository.ReverseDisposalAsync(
+            companyId, assetId, RequireReason(reason), RequireUser(userId), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<FixedAsset> LoadAssetAsync(string companyId, Guid assetId, CancellationToken cancellationToken)
+    {
+        var assets = await _repository.GetAllAsync(companyId, cancellationToken).ConfigureAwait(false);
+        return assets.FirstOrDefault(a => a.Id == assetId)
+            ?? throw new InvalidOperationException("Asset was not found for this company.");
+    }
+
+    private static string RequireReason(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("A reversal reason is required.", nameof(reason));
+        reason = reason.Trim();
+        if (reason.Length > 1000)
+            throw new ArgumentException("The reversal reason cannot exceed 1000 characters.", nameof(reason));
+        return reason;
     }
 
     public Task DeleteAsync(string companyId, Guid assetId, string userId, CancellationToken cancellationToken = default)

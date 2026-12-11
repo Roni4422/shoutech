@@ -1408,6 +1408,30 @@
     "message": "Invoice '{0}' total {1} must be greater than zero. A cash or credit invoice cannot be saved or posted with a zero or negative account total.",
     "hint": "Increase the invoice lines or reduce the header discount so the invoice total is greater than zero. Stock entry and exit documents are exempt."
   },
+  "ACC-5033": {
+    "code": "ACC-5033",
+    "name": "BankStatementClosed",
+    "message": "Bank statement '{0}' is closed and can no longer be changed.",
+    "hint": "Reopen the statement with the bank-reconciliation reopen permission and a recorded reason, then make the change."
+  },
+  "ACC-5034": {
+    "code": "ACC-5034",
+    "name": "BookLineAlreadyMatched",
+    "message": "Book line '{0}' is already matched to a statement line and cannot be matched again.",
+    "hint": "Unmatch the book line from its current statement line first; a match is never moved silently."
+  },
+  "ACC-5035": {
+    "code": "ACC-5035",
+    "name": "ChequeBounceInvalid",
+    "message": "Cheque '{0}' cannot bounce: {1}",
+    "hint": "Check the cheque status, clearance entry and bounce date, then retry."
+  },
+  "ACC-5036": {
+    "code": "ACC-5036",
+    "name": "BankStatementReopenReasonRequired",
+    "message": "Reopening bank statement '{0}' requires a recorded reason.",
+    "hint": "Enter why the closed statement must change; the reason is written to the audit log."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateMaterialName",
@@ -1659,5 +1683,47 @@
     "name": "ApprovalRequestStateInvalid",
     "message": "The approval request state does not allow this operation.",
     "hint": "Refresh the approval inbox and check the request status."
+  },
+  "ARC-8607": {
+    "code": "ARC-8607",
+    "name": "LegalHoldBlocksMutation",
+    "message": "The document '{0}' is under legal hold and cannot be changed, cancelled or reversed.",
+    "hint": "Release the legal hold first, then repeat the operation."
+  },
+  "PUR-1019": {
+    "code": "PUR-1019",
+    "name": "SupplierAdvanceInvalid",
+    "message": "The selected entry '{0}' is not a live supplier advance of this company.",
+    "hint": "Select an unapplied supplier advance and try again."
+  },
+  "PUR-1020": {
+    "code": "PUR-1020",
+    "name": "SupplierAdvanceRefundExceedsAvailable",
+    "message": "The refund exceeds the unapplied remainder of supplier advance '{0}'.",
+    "hint": "Refund at most the unapplied, unrefunded remainder."
+  },
+  "PUR-1021": {
+    "code": "PUR-1021",
+    "name": "PurchaseOrderCancelBlockedByAdvance",
+    "message": "Purchase order '{0}' cannot be cancelled while a supplier advance against it is still unapplied.",
+    "hint": "Refund or apply the supplier advance first, then cancel the order."
+  },
+  "MFG-1013": {
+    "code": "MFG-1013",
+    "name": "BomVersionInUse",
+    "message": "Bill of materials '{0}' is referenced by manufacturing orders and cannot be deleted.",
+    "hint": "Deactivate this version and create a new version instead."
+  },
+  "HR-1019": {
+    "code": "HR-1019",
+    "name": "HrAttendancePostedPeriod",
+    "message": "Attendance for '{0}' falls in a posted payroll period and cannot be changed.",
+    "hint": "Reverse the posted payroll run first, then correct attendance and regenerate."
+  },
+  "HR-1020": {
+    "code": "HR-1020",
+    "name": "HrLoanOverRecovery",
+    "message": "Loan recovery for '{0}' would exceed the outstanding principal.",
+    "hint": "Regenerate the payroll run so recoveries are recalculated."
   }
 }

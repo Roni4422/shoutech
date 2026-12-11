@@ -23,6 +23,36 @@ public static class InvRepo
     private static readonly string[] ManualStockReasons = { "MANUAL_STOCK_INVOICE_NO_RECEIPT" };
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
 
+    /// <summary>P1 legal hold: manual invoice documents freeze under
+    /// hold exactly like chain documents. Guarded at every canonical
+    /// mutation door of this repository — draft overwrite, posting
+    /// (including the dedicated transfer/count engines and the
+    /// delivery-linked chain route, via Post), invoice reversal and
+    /// stock-document reversal — inside the caller's transaction
+    /// where one exists, else a short read transaction before any
+    /// reservation or compensating document is created.</summary>
+    private static void GuardLegalHold(DbConnection connection, DbTransaction tx, InvDocKind kind, long docId)
+    {
+        if (docId <= 0) return;
+        var table = kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn
+            or InvDocKind.PosSale or InvDocKind.Quotation
+            ? DocArchive.SalesTable
+            : DocArchive.PurchaseTable;
+        DocArchive.GuardMutation(connection, tx, Provider, Company, table,
+            docId.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private static void GuardLegalHold(InvDocKind kind, long docId)
+    {
+        if (docId <= 0) return;
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("No database connection.");
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        GuardLegalHold(connection, tx, kind, docId);
+        tx.Commit();
+    }
+
     public static string NextDocNo(InvDocKind kind)
     {
         DocSchema.Ensure();
@@ -465,6 +495,7 @@ public static class InvRepo
         var isSales = doc.IsSalesSide;
         var headerTable = isSales ? "sales_documents" : "purchase_documents";
         var lineTable = isSales ? "sales_document_lines" : "purchase_document_lines";
+        GuardLegalHold(connection, tx, doc.Kind, doc.DocId);
 
         // W6 (migration 100): sales-return workflow stamps. Computed
         // here, at save time, from the line conditions and the company
@@ -983,6 +1014,7 @@ public static class InvRepo
     {
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
+        GuardLegalHold(kind, docId);
 
         // Step 9 (Step 5 flag F-1): StockTransfer / InventoryCount post
         // through their DEDICATED engines — StkPost.PostTransfer
@@ -1114,13 +1146,14 @@ public static class InvRepo
         if (isSales && kind is InvDocKind.SalesInvoice or InvDocKind.Quotation)
             EnsureSalesApprovalGate(connection, tx, docId, doc.DocNo);
 
-        // Unified approval gate (migration 176): purchase invoices
-        // post only with an approved request when the company enables
-        // a PUR policy tier covering the base-currency total. No
-        // policy = posting unchanged.
-        if (kind == InvDocKind.PurchaseInvoice)
+        // Unified approval gate (migration 176): purchase and sales
+        // invoices post only with an approved request when the
+        // company enables a PUR/SAL policy tier covering the
+        // base-currency total. No policy = posting unchanged. POS
+        // sales are till documents and never approval-gated.
+        if (kind is InvDocKind.PurchaseInvoice or InvDocKind.SalesInvoice)
             ApprSvc.GateAsync(connection, tx, postProvider, Company,
-                ApprKinds.PurchaseInvoice,
+                kind == InvDocKind.PurchaseInvoice ? ApprKinds.PurchaseInvoice : ApprKinds.SalesInvoice,
                 docId.ToString(CultureInfo.InvariantCulture), doc.DocNo,
                 doc.PostingTotal * (doc.ExchangeRate > 0m ? doc.ExchangeRate : 1m),
                 userId).GetAwaiter().GetResult();
@@ -3563,6 +3596,7 @@ public static class InvRepo
         var original = Load(originalDocId, originalKind)
             ?? throw new InvalidOperationException("The original invoice was not found in the current company.");
         if (original.Status != InvDocStatus.Posted) throw new InvalidOperationException("Only posted invoices can be reversed.");
+        GuardLegalHold(originalKind, originalDocId);
         if (original.Lines.Count == 0) throw new InvalidOperationException("The invoice has no lines to reverse.");
         if (HasCompletedReversal(originalDocId, originalKind))
             throw new InvalidOperationException("This invoice has already been reversed.");
@@ -3979,6 +4013,7 @@ public static class InvRepo
         try
         {
             var guidKey = ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? company;
+            GuardLegalHold(connection, tx, originalKind, originalDocId);
 
             long Count(string sql, params (string Name, object? Value)[] parameters)
             {

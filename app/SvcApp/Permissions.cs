@@ -338,6 +338,9 @@ namespace ShouTech.App.Services
             // Customer advance refund (migration 165): pays cash out,
             // sensitive like the settlement-discount permission.
             public const string PaymentReconciliationRefundAdvance = "ACC.PAYREC.REFUND_ADVANCE";
+            // Supplier advance refund (migration 182): receives cash
+            // back against a PO commitment, sensitive like the mirror.
+            public const string PaymentReconciliationRefundSupplierAdvance = "ACC.PAYREC.REFUND_SUPPLIER_ADVANCE";
 
             // Phase B 055 budgets (migration 055 seeds).
             public const string BudgetView = "ACC.BUDGET.VIEW";
@@ -347,6 +350,9 @@ namespace ShouTech.App.Services
             public const string TaxView = "ACC.TAX.VIEW";
             public const string TaxManage = "ACC.TAX.MANAGE";
             public const string TaxReportView = "ACC.TAX.REPORT.VIEW";
+            // E-invoice generation/submission to the authority
+            // (migration 178, sensitive).
+            public const string EinvoiceSubmit = "ACC.EINVOICE.SUBMIT";
         }
 
         // =====================================================================
@@ -452,6 +458,9 @@ namespace ShouTech.App.Services
             public const string Create = "AST.ASSET.CREATE";
             public const string Update = "AST.ASSET.UPDATE";
             public const string Delete = "AST.ASSET.DELETE";
+            // Acquisition/disposal GL posting + reversals
+            // (migration 178, sensitive).
+            public const string Post = "AST.ASSET.POST";
         }
 
         // =====================================================================
@@ -738,6 +747,12 @@ namespace ShouTech.App.Services
 
             public const string ReconciliationExecute =
                 "BANK.RECONCILIATION.EXECUTE";
+
+            /// <summary>Reopening a closed statement (migration 178,
+            /// administrators only): separate from execute so closing
+            /// is a real control, not a reversible toggle.</summary>
+            public const string ReconciliationReopen =
+                "BANK.RECONCILIATION.REOPEN";
 
             public const string BalanceView = "BANK.BALANCE.VIEW";
             public const string ForecastView = "BANK.FORECAST.VIEW";

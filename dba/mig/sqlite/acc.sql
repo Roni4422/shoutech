@@ -1623,3 +1623,74 @@ WHERE EXISTS (SELECT 1 FROM chart_of_accounts a
               WHERE a.company_id = c.company_id AND a.account_code = '21')
   AND NOT EXISTS (SELECT 1 FROM chart_of_accounts a
                   WHERE a.company_id = c.company_id AND a.account_code = '2104');
+-- @shoutech-migration 178_bank_cheque_integrity.sql 4B4D09EA9A4680CE564936B4D8EF2BACA02A09A78D96753401F39FF7C35DD2FD ECA9FC0963AB7245A75EBBA0A6F62BB6D64510E32E6A08B13B93AA71F1A945B9 ECA9FC0963AB7245A75EBBA0A6F62BB6D64510E32E6A08B13B93AA71F1A945B9 ECA9FC0963AB7245A75EBBA0A6F62BB6D64510E32E6A08B13B93AA71F1A945B9
+-- 178 - Bank/cheque integrity (SQLite).
+-- P1: (1) a book line can be matched to at most ONE live statement
+-- line per company — partial unique index, the database second line
+-- behind the repository match-stealing guard; (2) reopening a closed
+-- bank statement is its own sensitive permission
+-- BANK.RECONCILIATION.REOPEN, seeded to administrators only (closing
+-- must be a control, not a reversible toggle for every executor).
+-- Existing duplicate matches (the defect this fixes) make index
+-- creation fail loudly instead of silently unlinking a statement:
+-- unmatch the duplicates, then re-run the migrator.
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_bank_statement_lines_matched_key
+    ON bank_statement_lines(company_id, matched_journal_line_key)
+    WHERE matched_journal_line_key IS NOT NULL AND is_deleted = 0;
+
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('BANK.RECONCILIATION.REOPEN','Bank Reconciliation - Reopen Statement','BANKING','RECONCILIATION','REOPEN','Bank Reconciliation - Reopen Statement','Bank Reconciliation - Reopen Statement','Reopen a closed bank statement with a recorded reason (migration 178)',558,1);
+UPDATE permissions SET group_code='BANKING',feature_code='RECONCILIATION',operation_code='REOPEN',name_ar='Bank Reconciliation - Reopen Statement',name_en='Bank Reconciliation - Reopen Statement',display_order=558,is_sensitive=1 WHERE permission_code='BANK.RECONCILIATION.REOPEN';
+
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1
+  AND p.permission_code = 'BANK.RECONCILIATION.REOPEN';
+-- @shoutech-migration 179_fixed_assets_gl_einvoice_guard.sql 6338B152FE32D911C1D9F887A74B1995449989A51CCA73FBB64B0B782B4696C9 D5041691E93BB2DA07F796DDD9CDAB188C73A3B9CCEE2EA36E0DFABC8E831AD3 D5041691E93BB2DA07F796DDD9CDAB188C73A3B9CCEE2EA36E0DFABC8E831AD3 D5041691E93BB2DA07F796DDD9CDAB188C73A3B9CCEE2EA36E0DFABC8E831AD3
+-- 178 - Fixed-asset acquisition/disposal GL state + ZATCA claim guard (SQLite).
+-- Acquisition and disposal now post real journals (AST-ACQ / AST-DISP);
+-- the register row names the live journal so a second posting, a cost
+-- edit under a posted acquisition, or a delete under posted history is
+-- refused, and reversal can clear exactly the state it created.
+-- einvoice_submissions gains the claiming user; the partial unique
+-- index makes 'submitted' (the in-flight claim status, previously
+-- unused) unique per company/document, so two concurrent submissions
+-- of the same invoice cannot both reach the authority. Existing
+-- cleared/reported duplicates are NOT indexed: a database that already
+-- carries them must still upgrade (the atomic claim in EinvSvc blocks
+-- any further submission for such a document).
+-- PostgreSQL counterpart: postgresql/179_fixed_assets_gl_einvoice_guard.sql.
+
+-- @if-column-missing fixed_assets.acquisition_account_code
+ALTER TABLE fixed_assets ADD COLUMN acquisition_account_code TEXT;
+-- @if-column-missing fixed_assets.acquisition_journal_id
+ALTER TABLE fixed_assets ADD COLUMN acquisition_journal_id TEXT;
+-- @if-column-missing fixed_assets.disposal_date
+ALTER TABLE fixed_assets ADD COLUMN disposal_date TEXT;
+-- @if-column-missing fixed_assets.disposal_proceeds
+ALTER TABLE fixed_assets ADD COLUMN disposal_proceeds NUMERIC;
+-- @if-column-missing fixed_assets.disposal_account_code
+ALTER TABLE fixed_assets ADD COLUMN disposal_account_code TEXT;
+-- @if-column-missing fixed_assets.disposal_journal_id
+ALTER TABLE fixed_assets ADD COLUMN disposal_journal_id TEXT;
+
+-- @if-column-missing einvoice_submissions.submitted_by
+ALTER TABLE einvoice_submissions ADD COLUMN submitted_by TEXT NOT NULL DEFAULT '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_einvoice_one_submitted
+    ON einvoice_submissions (company_id, doc_kind, doc_id)
+    WHERE status = 'submitted';
+
+-- Permissions: posting an asset acquisition/disposal (and reversing
+-- either) moves the GL, and submitting an e-invoice to the authority
+-- is irreversible outside the program; both are sensitive.
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('AST.ASSET.POST','Fixed Assets - Post Acquisition/Disposal','ASSETS','ASSET','POST','الأصول الثابتة - ترحيل الاقتناء/الاستبعاد','Fixed Assets - Post Acquisition/Disposal','Post and reverse fixed-asset acquisition and disposal journals (migration 178)',664,1);
+UPDATE permissions SET group_code='ASSETS',feature_code='ASSET',operation_code='POST',name_ar='الأصول الثابتة - ترحيل الاقتناء/الاستبعاد',name_en='Fixed Assets - Post Acquisition/Disposal',display_order=664,is_sensitive=1 WHERE permission_code='AST.ASSET.POST';
+
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('ACC.EINVOICE.SUBMIT','E-Invoice - Submit','ACCOUNTING','EINVOICE','SUBMIT','الفاتورة الإلكترونية - إرسال','E-Invoice - Submit','Generate and submit e-invoices to the tax authority (migration 178)',665,1);
+UPDATE permissions SET group_code='ACCOUNTING',feature_code='EINVOICE',operation_code='SUBMIT',name_ar='الفاتورة الإلكترونية - إرسال',name_en='E-Invoice - Submit',display_order=665,is_sensitive=1 WHERE permission_code='ACC.EINVOICE.SUBMIT';
+
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code IN ('ROLE_ADMINISTRATOR', 'ROLE_USER') AND r.is_active = 1 AND p.is_active = 1
+  AND p.permission_code IN ('AST.ASSET.POST', 'ACC.EINVOICE.SUBMIT');

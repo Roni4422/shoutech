@@ -192,6 +192,13 @@ internal sealed class SteiManifest
     public int Iterations { get; set; } = 310_000;
     public string Nonce { get; set; } = "";
     public List<string> ExcludedTables { get; set; } = new();
+    // Secret-bearing columns whose values were redacted from the
+    // payload (migration-178 backup hardening): cert_ref names a
+    // DPAPI secure-store entry on the source machine and password
+    // hashes/salts are credential material — neither travels, even
+    // inside the encrypted package. Restore leaves them blank; the
+    // company re-onboards / re-sets them on the target.
+    public List<string> RedactedColumns { get; set; } = new();
     public int AttachmentCount { get; set; }
     public long AttachmentBytes { get; set; }
 }
@@ -361,6 +368,27 @@ internal static class SteiSvc
         "permission_groups", "user_permissions", "journal_audit_events", "role_center_profiles"
     };
 
+    /// <summary>Secret-bearing columns never exported with values
+    /// (see SteiManifest.RedactedColumns). Name-based so a future
+    /// credential column is redacted by default; the must-change
+    /// flag is not a secret and stays.</summary>
+    internal static bool IsSecretColumn(string column)
+    {
+        var name = column.Trim().ToLowerInvariant();
+        if (name is "cert_ref" or "must_change_password")
+            return name == "cert_ref";
+        return name.Contains("password", StringComparison.Ordinal)
+            || name.Contains("secret", StringComparison.Ordinal)
+            || name.Contains("private_key", StringComparison.Ordinal)
+            || name.Contains("api_key", StringComparison.Ordinal)
+            || name.Contains("access_token", StringComparison.Ordinal)
+            || name.Contains("refresh_token", StringComparison.Ordinal)
+            || name.Contains("credential", StringComparison.Ordinal);
+    }
+
+    private static readonly JsonElement RedactedValue =
+        JsonSerializer.SerializeToElement(string.Empty);
+
     public static async Task<SteiResult> ExportAsync(string outputPath, string password, IProgress<(long done, long total)>? progress = null, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(password))
@@ -375,9 +403,28 @@ internal static class SteiSvc
 
         var manifest = BuildManifest(provider);
         var package = new SteiPackage { Manifest = manifest };
-        var tables = await GetTablesAsync(db, provider, ct);
         var total = 0L;
         var errors = new List<string>();
+        var redacted = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // Consistent snapshot: every table (and the attachment file
+        // reads, hash-checked against the snapshot rows) is read
+        // inside ONE read transaction, so a concurrent posting can
+        // never tear the package across tables (header without its
+        // lines, journal without its document). PostgreSQL gets a
+        // repeatable-read read-only transaction; SQLite's deferred
+        // transaction pins the read snapshot at the first SELECT.
+        await using var snapshot = DatabaseRuntime.IsPostgreSql(provider)
+            ? await db.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct)
+            : await db.BeginTransactionAsync(ct);
+        if (DatabaseRuntime.IsPostgreSql(provider))
+        {
+            await using var readOnly = db.CreateCommand();
+            readOnly.Transaction = snapshot;
+            readOnly.CommandText = "SET TRANSACTION READ ONLY;";
+            await readOnly.ExecuteNonQueryAsync(ct);
+        }
+        var tables = await GetTablesAsync(db, provider, ct, snapshot);
 
         foreach (var table in tables)
         {
@@ -391,10 +438,12 @@ internal static class SteiSvc
             // an orphan legacy table (Step 2 flag F-3).
             if (DataExchangeGuard.IsLegacyDroppedTable(table))
                 continue;
-            var columns = await GetColumnsAsync(db, provider, table, ct);
+            var columns = await GetColumnsAsync(db, provider, table, ct, snapshot);
             if (columns.Count == 0)
                 continue;
-            var rows = await ReadRowsAsync(db, provider, table, columns, progress, total, ct);
+            foreach (var column in columns.Where(IsSecretColumn))
+                redacted.Add(table + "." + column);
+            var rows = await ReadRowsAsync(db, provider, table, columns, progress, total, ct, snapshot);
             if (rows.Count == 0)
                 continue;
             package.Tables[table] = rows;
@@ -404,7 +453,11 @@ internal static class SteiSvc
         manifest.TableCount = package.Tables.Count;
         manifest.RowCount = total;
         manifest.ExcludedTables = Excluded.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+        manifest.RedactedColumns = redacted.ToList();
         package.Attachments = CollectAttachments(package.Tables);
+        // Snapshot fully materialized in memory; release it before
+        // the (potentially slow) encrypt/sign/write steps.
+        await snapshot.CommitAsync(ct);
         manifest.AttachmentCount = package.Attachments.Count;
         manifest.AttachmentBytes = package.Attachments.Sum(a => a.ByteLength);
         var payload = SteiCrypto.Serialize(new { tables = package.Tables, attachments = package.Attachments });
@@ -432,6 +485,10 @@ internal static class SteiSvc
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath))!);
         await WriteContainerAsync(outputPath, manifest, encrypted.Cipher, encrypted.Tag, publicKey, ct);
         progress?.Report((total, total));
+        await SecurityAuditLog.WriteAsync(
+            AppState.CurrentCompanyCode, AppState.CurrentUser?.Id,
+            DataExchangeGuard.CurrentUserName(), SecurityAuditLog.DataExport,
+            $"operation=STEI full package | company={manifest.SourceCompanyCode} | tables={package.Tables.Count} | rows={total} | attachments={package.Attachments.Count} | redactedColumns={manifest.RedactedColumns.Count}");
         return new SteiResult(true, false, total, 0, package.Tables.Count, 0, errors, "Export completed successfully.");
     }
 
@@ -459,8 +516,12 @@ internal static class SteiSvc
         manifest.DataScope = $"Dataset:{datasetKey}";
         var tableRows = rows.Select(row => fields.ToDictionary(
             field => field,
-            field => ToJsonElement(row.TryGetValue(field, out var value) ? value : null),
+            field => IsSecretColumn(field)
+                ? RedactedValue
+                : ToJsonElement(row.TryGetValue(field, out var value) ? value : null),
             StringComparer.OrdinalIgnoreCase)).ToList();
+        manifest.RedactedColumns = fields.Where(IsSecretColumn)
+            .Select(f => tableName + "." + f).ToList();
         var tables = new Dictionary<string, List<Dictionary<string, JsonElement>>>(StringComparer.OrdinalIgnoreCase)
         {
             [tableName] = tableRows
@@ -483,6 +544,10 @@ internal static class SteiSvc
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath))!);
         await WriteContainerAsync(outputPath, manifest, encrypted.Cipher, encrypted.Tag, publicKey, ct);
         progress?.Report((tableRows.Count, tableRows.Count));
+        await SecurityAuditLog.WriteAsync(
+            AppState.CurrentCompanyCode, AppState.CurrentUser?.Id,
+            DataExchangeGuard.CurrentUserName(), SecurityAuditLog.DataExport,
+            $"operation=STEI dataset package '{datasetKey}' | company={manifest.SourceCompanyCode} | rows={tableRows.Count} | redactedColumns={manifest.RedactedColumns.Count}");
         return new SteiResult(true, false, tableRows.Count, 0, 1, 0, Array.Empty<string>(), "Dataset export completed successfully.");
     }
 
@@ -932,6 +997,62 @@ internal static class SteiSvc
             tables.Remove(legacyName);
         }
 
+        // Defense in depth for packages written before the
+        // company_code scoping / secret redaction fixes: a full
+        // company package must never land another company's rows or
+        // credential material, even if the source export leaked them.
+        // Foreign rows are dropped and counted (named in the result
+        // and audit), secret columns are blanked.
+        var droppedForeignRows = 0L;
+        if (expectedDatasetKey == null)
+        {
+            var sourceKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var key in new[] { manifest.SourceCompanyId, manifest.SourceCompanyCode,
+                         AppState.CurrentUser?.CompanyId, AppState.CurrentCompanyCode })
+                if (!string.IsNullOrWhiteSpace(key))
+                    sourceKeys.Add(key.Trim());
+            foreach (var pair in tables)
+            {
+                var kept = new List<Dictionary<string, JsonElement>>(pair.Value.Count);
+                foreach (var row in pair.Value)
+                {
+                    foreach (var column in row.Keys.Where(IsSecretColumn).ToList())
+                        row[column] = RedactedValue;
+                    var foreign = false;
+                    foreach (var scopeColumn in new[] { "company_code", "company_id" })
+                    {
+                        var key = row.Keys.FirstOrDefault(k =>
+                            string.Equals(k, scopeColumn, StringComparison.OrdinalIgnoreCase));
+                        if (key is null || row[key].ValueKind != JsonValueKind.String)
+                            continue;
+                        var value = row[key].GetString()?.Trim();
+                        if (!string.IsNullOrWhiteSpace(value) && sourceKeys.Count > 0
+                            && !sourceKeys.Contains(value))
+                            foreign = true;
+                    }
+                    if (foreign) droppedForeignRows++;
+                    else kept.Add(row);
+                }
+                pair.Value.Clear();
+                pair.Value.AddRange(kept);
+            }
+            // Attachments of another company never materialize here.
+            if (!string.IsNullOrWhiteSpace(manifest.SourceCompanyId))
+            {
+                var before = packageAttachments.Count;
+                packageAttachments.RemoveAll(a =>
+                    !string.Equals(a.CompanyId, manifest.SourceCompanyId, StringComparison.OrdinalIgnoreCase));
+                droppedForeignRows += before - packageAttachments.Count;
+            }
+        }
+        else
+        {
+            foreach (var rows in tables.Values)
+                foreach (var row in rows)
+                    foreach (var column in row.Keys.Where(IsSecretColumn).ToList())
+                        row[column] = RedactedValue;
+        }
+
         // Restore-drill hook: the caller measures the decrypted package
         // itself (control totals) before a single row is written, so the
         // restored database can be compared against the package, not
@@ -994,6 +1115,15 @@ internal static class SteiSvc
                     progress?.Report((done, total));
                 }
             }
+            if (packageAttachments.Count > 0)
+            {
+                try { ValidateAttachments(packageAttachments); }
+                catch (Exception ex) when (ex is InvalidDataException or FormatException)
+                {
+                    failedRows++;
+                    errors.Add($"attachments: {ex.Message}");
+                }
+            }
             var partialSim = failedRows > 0 || failedTables > 0;
             var simMessage = partialSim ? "Simulation found issues." : "Simulation completed successfully.";
             if (skippedLegacyTables.Count > 0)
@@ -1010,6 +1140,7 @@ internal static class SteiSvc
         var skippedDuplicates = 0L;
 
         await using var tx = await db.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        AttachmentStage? attachmentStage = null;
         try
         {
             // The journal posting triggers are workflow guards for
@@ -1042,24 +1173,38 @@ internal static class SteiSvc
                         ct.ThrowIfCancellationRequested();
                         if (!targetTables.Contains(tableName))
                             continue;
-                        var columns = await GetColumnsAsync(db, provider, tableName, ct);
+                        var columns = await GetColumnsAsync(db, provider, tableName, ct, tx);
                         await using var delete = db.CreateCommand();
                         delete.Transaction = tx;
                         if (columns.Contains("company_id", StringComparer.OrdinalIgnoreCase))
                         {
+                            // Rows key company_id by Guid in some
+                            // tables and by code in others; clear
+                            // both shapes or the restore merge leaves
+                            // the old code-keyed rows behind.
+                            var predicates = new List<string>();
                             if (!string.IsNullOrWhiteSpace(targetCompanyId))
                             {
-                                delete.CommandText = $"DELETE FROM {Quote(tableName)} WHERE CAST(company_id AS TEXT) = @companyGuid";
+                                predicates.Add("CAST(company_id AS TEXT) = @companyGuid");
                                 AddParameter(delete, "@companyGuid", targetCompanyId);
                             }
-                            else if (!string.IsNullOrWhiteSpace(targetCompanyCode))
+                            if (!string.IsNullOrWhiteSpace(targetCompanyCode)
+                                && !string.Equals(targetCompanyCode, targetCompanyId, StringComparison.OrdinalIgnoreCase))
                             {
-                                delete.CommandText = $"DELETE FROM {Quote(tableName)} WHERE CAST(company_id AS TEXT) = @companyCode";
+                                predicates.Add("CAST(company_id AS TEXT) = @companyCode");
                                 AddParameter(delete, "@companyCode", targetCompanyCode);
                             }
-                            else
-                            {
+                            if (predicates.Count == 0)
                                 throw new InvalidOperationException($"Restore cannot safely scope table '{tableName}' without an active company identity.");
+                            delete.CommandText = $"DELETE FROM {Quote(tableName)} WHERE ({string.Join(" OR ", predicates)})";
+                            if (columns.Contains("company_code", StringComparer.OrdinalIgnoreCase)
+                                && !string.IsNullOrWhiteSpace(targetCompanyCode))
+                            {
+                                // Both-keys table (einvoice_config):
+                                // also clear by code so a row whose
+                                // id shape changed is still replaced.
+                                delete.CommandText += " OR company_code = @companyCodeOnly";
+                                AddParameter(delete, "@companyCodeOnly", targetCompanyCode);
                             }
                         }
                         else if (columns.Contains("company_code", StringComparer.OrdinalIgnoreCase))
@@ -1076,7 +1221,7 @@ internal static class SteiSvc
                             // clearing them during a single-company restore could
                             // erase shared reference data for every other company.
                             var childScope = await BuildChildScopeWhereAsync(
-                                db, provider, tableName, targetCompanyId, targetCompanyCode, ct);
+                                db, provider, tableName, targetCompanyId, targetCompanyCode, ct, tx);
                             if (childScope is null)
                                 continue;
 
@@ -1100,7 +1245,7 @@ internal static class SteiSvc
                         errors.Add($"Table not found in target database: {tableName}");
                         continue;
                     }
-                    var columns = await GetColumnsAsync(db, provider, tableName, ct);
+                    var columns = await GetColumnsAsync(db, provider, tableName, ct, tx);
                     if (columns.Count == 0)
                     {
                         failedTables++;
@@ -1202,18 +1347,46 @@ internal static class SteiSvc
                     // already advanced by setval may retain a harmless gap.
                     await RepairPostgresSequencesAsync(db, tx, orderedTables, ct);
                 }
+                // Attachments land INSIDE the restore transaction
+                // boundary, under the TARGET company's folder (the
+                // metadata rows were remapped to it; the old code
+                // wrote them after commit under the SOURCE company,
+                // so a failure left committed rows pointing at
+                // missing files in the wrong folder). Files are
+                // staged and swapped in before commit with backups
+                // of anything replaced; a commit failure rolls the
+                // files back too. The restore drill validates the
+                // bytes only — it must not touch live attachment
+                // storage for a throwaway database.
+                if (packageAttachments.Count > 0)
+                {
+                    if (seedDrillCompany)
+                        ValidateAttachments(packageAttachments);
+                    else
+                    {
+                        attachmentStage = StageAttachments(packageAttachments, manifest);
+                        attachmentStage.Apply();
+                    }
+                }
                 await tx.CommitAsync(ct);
+                try { attachmentStage?.Commit(); }
+                catch (Exception ex)
+                {
+                    // Database is committed; a leftover .bak/.tmp
+                    // cleanup failure must not roll files back.
+                    AppHost.Logging?.LogError("SteiSvc.AttachmentStage.Commit",
+                        "Attachment backup cleanup failed after restore commit", ex);
+                }
             }
         }
         catch
         {
+            attachmentStage?.Rollback();
             await tx.RollbackAsync(CancellationToken.None);
             throw;
         }
 
         var partial = failedRows > 0 || failedTables > 0;
-        if (!partial && packageAttachments.Count > 0)
-            MaterializeAttachments(packageAttachments);
         var message = partial
             ? "Import completed with issues; no database changes were committed."
             : skippedDuplicates > 0
@@ -1221,11 +1394,13 @@ internal static class SteiSvc
                 : "Import completed successfully.";
         if (skippedLegacyTables.Count > 0)
             message += $" Legacy tables skipped (dropped by the current schema): {string.Join(", ", skippedLegacyTables)}.";
+        if (droppedForeignRows > 0)
+            message += $" {droppedForeignRows} foreign-company row(s)/attachment(s) in the package were dropped, not imported.";
         // Step 10 (DX-06): durable security-audit row for every import —
         // who, which package scope, honest counts, legacy skips.
         if (writeImportAudit)
         await DataExchangeGuard.WriteImportAuditAsync(
-            $"operation={(expectedDatasetKey == null ? "STEI full package" : $"STEI dataset package '{expectedDatasetKey}'")} | sourceCompany={manifest.SourceCompanyCode} | tables={tables.Count} | inserted={(partial ? 0 : insertedRows)} | skippedDuplicates={skippedDuplicates} | failedRows={failedRows} | failedTables={failedTables} | legacySkipped={(skippedLegacyTables.Count == 0 ? "-" : string.Join(", ", skippedLegacyTables))} | partial={partial}");
+            $"operation={(expectedDatasetKey == null ? "STEI full package" : $"STEI dataset package '{expectedDatasetKey}'")} | sourceCompany={manifest.SourceCompanyCode} | tables={tables.Count} | inserted={(partial ? 0 : insertedRows)} | skippedDuplicates={skippedDuplicates} | failedRows={failedRows} | failedTables={failedTables} | legacySkipped={(skippedLegacyTables.Count == 0 ? "-" : string.Join(", ", skippedLegacyTables))} | droppedForeign={droppedForeignRows} | partial={partial}");
         // Rows reports rows actually inserted by THIS import (0 when the
         // transaction rolled back) — never the package's row count.
         return new SteiResult(!partial, partial, partial ? 0 : insertedRows, failedRows, tables.Count, failedTables, errors, message, skippedDuplicates);
@@ -1257,6 +1432,10 @@ internal static class SteiSvc
                 || key.Length != 32 || key.Any(c => !Uri.IsHexDigit(c))
                 || !Guid.TryParse(company, out var companyGuid))
                 continue;
+            if (Guid.TryParse(AppState.CurrentUser?.CompanyId, out var activeCompany)
+                && companyGuid != activeCompany)
+                throw new InvalidDataException(
+                    "Attachment metadata belongs to another company; backup refused rather than exporting it.");
             var deleted = Cell(row, "is_deleted") is "1" or "True" or "true";
             var folder = companyGuid.ToString("N");
             var path = Path.Combine(AttachmentRoot, folder, key);
@@ -1291,32 +1470,136 @@ internal static class SteiSvc
         return result;
     }
 
-    private static void MaterializeAttachments(List<SteiAttachment> attachments)
+    /// <summary>Hash/length/key validation of package attachments
+    /// without writing anything (simulation + restore drill).</summary>
+    private static void ValidateAttachments(List<SteiAttachment> attachments)
     {
         foreach (var att in attachments)
+            _ = DecodeAttachment(att);
+    }
+
+    private static byte[] DecodeAttachment(SteiAttachment att)
+    {
+        if (att.StorageKey.Length != 32 || att.StorageKey.Any(c => !Uri.IsHexDigit(c))
+            || !Guid.TryParse(att.CompanyId, out _))
+            throw new InvalidDataException("Invalid attachment entry in package.");
+        var bytes = Convert.FromBase64String(att.ContentBase64);
+        var actual = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        if (bytes.LongLength != att.ByteLength
+            || !string.Equals(actual, att.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Attachment '{att.StorageKey}' failed its integrity check on restore.");
+        return bytes;
+    }
+
+    /// <summary>
+    /// Stages package attachments for the restore transaction: bytes
+    /// are verified and written to temp files in the TARGET company's
+    /// attachment folder (the active company the metadata rows were
+    /// remapped to — never the source company's folder, which may not
+    /// exist or may belong to a different company here).
+    /// <see cref="AttachmentStage.Apply"/> swaps them in, keeping a
+    /// backup of every replaced file; the caller commits the
+    /// database transaction and then the stage, or rolls both back.
+    /// </summary>
+    private static AttachmentStage StageAttachments(
+        List<SteiAttachment> attachments, SteiManifest manifest)
+    {
+        var targetCompany = Guid.TryParse(AppState.CurrentUser?.CompanyId, out var active)
+            ? active
+            : Guid.TryParse(manifest.SourceCompanyId, out var source)
+                ? source
+                : throw new InvalidDataException(
+                    "Restore cannot place attachments without an active company identity.");
+        var folder = Path.Combine(AttachmentRoot, targetCompany.ToString("N"));
+        Directory.CreateDirectory(folder);
+        var stage = new AttachmentStage();
+        try
         {
-            if (att.StorageKey.Length != 32 || att.StorageKey.Any(c => !Uri.IsHexDigit(c))
-                || !Guid.TryParse(att.CompanyId, out var companyGuid))
-                throw new InvalidDataException("Invalid attachment entry in package.");
-            var bytes = Convert.FromBase64String(att.ContentBase64);
-            var actual = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-            if (bytes.LongLength != att.ByteLength
-                || !string.Equals(actual, att.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException($"Attachment '{att.StorageKey}' failed its integrity check on restore.");
-            var folder = Path.Combine(AttachmentRoot, companyGuid.ToString("N"));
-            Directory.CreateDirectory(folder);
-            var target = Path.Combine(folder, att.StorageKey);
-            if (File.Exists(target)
-                && string.Equals(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(target))).ToLowerInvariant(),
-                    att.Sha256, StringComparison.OrdinalIgnoreCase))
-                continue;
-            var temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
+            foreach (var att in attachments)
             {
+                var bytes = DecodeAttachment(att);
+                var target = Path.Combine(folder, att.StorageKey);
+                if (File.Exists(target)
+                    && string.Equals(
+                        Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(target))).ToLowerInvariant(),
+                        att.Sha256, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllBytes(temp, bytes);
-                File.Move(temp, target, overwrite: true);
+                stage.Add(temp, target);
             }
-            finally { if (File.Exists(temp)) File.Delete(temp); }
+            return stage;
+        }
+        catch
+        {
+            stage.Rollback();
+            throw;
+        }
+    }
+
+    /// <summary>Compensating file transaction for staged
+    /// attachments: Apply swaps temp files over targets (backing up
+    /// replaced files), Commit drops the backups, Rollback restores
+    /// backups and removes files the restore created.</summary>
+    private sealed class AttachmentStage
+    {
+        private readonly List<(string Temp, string Target, string? Backup, bool Applied)> _items = new();
+
+        public void Add(string temp, string target) => _items.Add((temp, target, null, false));
+
+        public void Apply()
+        {
+            for (var i = 0; i < _items.Count; i++)
+            {
+                var (temp, target, _, _) = _items[i];
+                string? backup = null;
+                if (File.Exists(target))
+                {
+                    backup = target + "." + Guid.NewGuid().ToString("N") + ".bak";
+                    File.Move(target, backup);
+                }
+                try
+                {
+                    File.Move(temp, target);
+                }
+                catch
+                {
+                    if (backup is not null && !File.Exists(target))
+                        File.Move(backup, target);
+                    throw;
+                }
+                _items[i] = (temp, target, backup, true);
+            }
+        }
+
+        public void Commit()
+        {
+            foreach (var (temp, _, backup, _) in _items)
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+                if (backup is not null && File.Exists(backup)) File.Delete(backup);
+            }
+            _items.Clear();
+        }
+
+        public void Rollback()
+        {
+            foreach (var (temp, target, backup, applied) in _items.AsEnumerable().Reverse())
+            {
+                try
+                {
+                    if (File.Exists(temp)) File.Delete(temp);
+                    if (applied && File.Exists(target)) File.Delete(target);
+                    if (backup is not null && File.Exists(backup))
+                        File.Move(backup, target, overwrite: true);
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Logging?.LogError("SteiSvc.AttachmentStage.Rollback",
+                        $"Attachment rollback failed for '{target}'", ex);
+                }
+            }
+            _items.Clear();
         }
     }
 
@@ -1520,7 +1803,13 @@ internal static class SteiSvc
             ExportedByUserName = !string.IsNullOrWhiteSpace(user?.FullName) ? user!.FullName : user?.Username ?? Environment.UserName,
             SourceCompanyId = user?.CompanyId ?? "",
             SourceCompanyCode = AppState.CurrentCompanyCode ?? "",
-            SourceCompanyName = AppState.CurrentCompanyDisplayName,
+            // Plain state, not CurrentCompanyDisplayName: the backup
+            // service must not pull the WPF shell (App.CurrentLanguageCode)
+            // into a headless export.
+            SourceCompanyName = AppState.CurrentCompanyNameEn
+                ?? AppState.CurrentCompanyName
+                ?? AppState.CurrentCompanyCode
+                ?? string.Empty,
             SourceDatabaseName = GetDatabaseName(provider),
             SourceDatabaseProvider = provider,
             TargetDatabaseName = GetDatabaseName(provider),
@@ -1594,20 +1883,21 @@ internal static class SteiSvc
         return "-";
     }
 
-    private static async Task<List<string>> GetTablesAsync(DbConnection db, string provider, CancellationToken ct)
+    private static async Task<List<string>> GetTablesAsync(DbConnection db, string provider, CancellationToken ct, DbTransaction? tx = null)
     {
         var sql = DatabaseRuntime.IsSqlite(provider)
             ? "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;"
             : "SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name;";
-        return await ReadSingleColumnAsync(db, sql, ct);
+        return await ReadSingleColumnAsync(db, sql, ct, tx);
     }
 
-    private static async Task<List<string>> GetColumnsAsync(DbConnection db, string provider, string table, CancellationToken ct)
+    private static async Task<List<string>> GetColumnsAsync(DbConnection db, string provider, string table, CancellationToken ct, DbTransaction? tx = null)
     {
         var sql = DatabaseRuntime.IsSqlite(provider)
             ? "PRAGMA table_info(\"" + table.Replace("\"", "\"\"") + "\");"
             : "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=@table ORDER BY ordinal_position;";
         await using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = sql;
         if (!DatabaseRuntime.IsSqlite(provider)) AddParameter(cmd, "@table", table);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -1616,10 +1906,11 @@ internal static class SteiSvc
         return result;
     }
 
-    private static async Task<List<Dictionary<string, JsonElement>>> ReadRowsAsync(DbConnection db, string provider, string table, List<string> columns, IProgress<(long done, long total)>? progress, long done, CancellationToken ct)
+    private static async Task<List<Dictionary<string, JsonElement>>> ReadRowsAsync(DbConnection db, string provider, string table, List<string> columns, IProgress<(long done, long total)>? progress, long done, CancellationToken ct, DbTransaction? tx = null)
     {
         var qtable = Quote(table);
         var hasCompanyId = columns.Contains("company_id", StringComparer.OrdinalIgnoreCase);
+        var hasCompanyCode = columns.Contains("company_code", StringComparer.OrdinalIgnoreCase);
 
         // Prefer company code from shell state; CompanyId on the user is often the same code.
         var codeValue = AppState.CurrentCompanyCode?.Trim();
@@ -1628,7 +1919,19 @@ internal static class SteiSvc
         var guidValue = AppState.CurrentUser?.CompanyId?.Trim();
 
         string where = "";
-        if (hasCompanyId)
+        if (hasCompanyCode && !hasCompanyId)
+        {
+            // Company_code-keyed tables (company_tax_settings,
+            // company_tax_rules, tax_transactions, tax_programs,
+            // stock_reservations, ...): previously unscoped, so EVERY
+            // company's tax configuration and register traveled in
+            // this company's package. Fail closed when the active
+            // company code is unknown.
+            where = string.IsNullOrWhiteSpace(codeValue)
+                ? " WHERE 1 = 0"
+                : " WHERE CAST(company_code AS TEXT)=@companyCode";
+        }
+        else if (hasCompanyId)
         {
             // CAST to text so INTEGER/TEXT company_id both match the active company code.
             if (!string.IsNullOrWhiteSpace(codeValue) && !string.IsNullOrWhiteSpace(guidValue) &&
@@ -1644,6 +1947,19 @@ internal static class SteiSvc
             {
                 where = " WHERE CAST(company_id AS TEXT)=@companyGuid";
             }
+            if (hasCompanyCode && where.Length > 0 && !string.IsNullOrWhiteSpace(codeValue))
+            {
+                // Both keys (einvoice_config): the row must belong to
+                // this company by code too; a blank legacy code is
+                // tolerated only when the id already matched.
+                where += " AND (CAST(company_code AS TEXT)=@companyCode OR CAST(company_code AS TEXT)='')";
+            }
+            else if (hasCompanyCode && where.Length == 0)
+            {
+                where = string.IsNullOrWhiteSpace(codeValue)
+                    ? " WHERE 1 = 0"
+                    : " WHERE CAST(company_code AS TEXT)=@companyCode";
+            }
         }
 
         // Deliberately NO fallback to an unfiltered read: when the company
@@ -1654,7 +1970,7 @@ internal static class SteiSvc
         // a cross-company data leak that also made the package unimportable
         // (the leaked rows reference a company that does not exist in the
         // target database and fail its foreign keys).
-        if (!hasCompanyId)
+        if (!hasCompanyId && !hasCompanyCode)
         {
             // Step 10: child tables without a company_id of their own
             // (document lines, journal lines, order lines, project
@@ -1666,11 +1982,11 @@ internal static class SteiSvc
             // company-filtered out), rolling the whole import back.
             // Tables with no company-scoped parent are global reference
             // data and still travel whole.
-            var childWhere = await BuildChildScopeWhereAsync(db, provider, table, guidValue, codeValue, ct);
+            var childWhere = await BuildChildScopeWhereAsync(db, provider, table, guidValue, codeValue, ct, tx);
             if (childWhere != null)
                 where = childWhere;
         }
-        return await ExecuteSelectRowsAsync(db, qtable, where, guidValue, codeValue, progress, done, ct);
+        return await ExecuteSelectRowsAsync(db, qtable, where, guidValue, codeValue, progress, done, ct, tx);
     }
 
     /// <summary>
@@ -1680,12 +1996,13 @@ internal static class SteiSvc
     /// genuinely global table). The parameter names match
     /// <see cref="ExecuteSelectRowsAsync"/>'s binding convention.
     /// </summary>
-    private static async Task<string?> BuildChildScopeWhereAsync(DbConnection db, string provider, string table, string? guidValue, string? codeValue, CancellationToken ct)
+    private static async Task<string?> BuildChildScopeWhereAsync(DbConnection db, string provider, string table, string? guidValue, string? codeValue, CancellationToken ct, DbTransaction? tx = null)
     {
         var foreignKeys = new List<(string From, string ParentTable, string ParentKey)>();
         if (DatabaseRuntime.IsSqlite(provider))
         {
             await using var cmd = db.CreateCommand();
+            cmd.Transaction = tx;
             cmd.CommandText = $"PRAGMA foreign_key_list({Quote(table)});";
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             var byId = new Dictionary<long, List<(string From, string ParentTable, string ParentKey)>>();
@@ -1723,11 +2040,18 @@ internal static class SteiSvc
         {
             if (string.Equals(parentTable, table, StringComparison.OrdinalIgnoreCase))
                 continue;
-            var parentColumns = await GetColumnsAsync(db, provider, parentTable, ct);
-            if (!parentColumns.Contains("company_id", StringComparer.OrdinalIgnoreCase))
+            var parentColumns = await GetColumnsAsync(db, provider, parentTable, ct, tx);
+            var parentHasId = parentColumns.Contains("company_id", StringComparer.OrdinalIgnoreCase);
+            var parentHasCode = parentColumns.Contains("company_code", StringComparer.OrdinalIgnoreCase);
+            if (!parentHasId && !parentHasCode)
                 continue;
             var parentPredicate = "";
-            if (!string.IsNullOrWhiteSpace(codeValue) && !string.IsNullOrWhiteSpace(guidValue) &&
+            if (parentHasCode && !parentHasId)
+            {
+                if (!string.IsNullOrWhiteSpace(codeValue))
+                    parentPredicate = "CAST(company_code AS TEXT)=@companyCode";
+            }
+            else if (!string.IsNullOrWhiteSpace(codeValue) && !string.IsNullOrWhiteSpace(guidValue) &&
                 !string.Equals(codeValue, guidValue, StringComparison.OrdinalIgnoreCase))
                 parentPredicate = "(CAST(company_id AS TEXT)=@companyCode OR CAST(company_id AS TEXT)=@companyGuid)";
             else if (!string.IsNullOrWhiteSpace(codeValue))
@@ -1749,9 +2073,11 @@ internal static class SteiSvc
         string? codeValue,
         IProgress<(long done, long total)>? progress,
         long done,
-        CancellationToken ct)
+        CancellationToken ct,
+        DbTransaction? tx = null)
     {
         await using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = $"SELECT * FROM {qtable}{where};";
         if (where.Contains("@companyGuid", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(guidValue))
             AddParameter(cmd, "@companyGuid", guidValue);
@@ -1764,7 +2090,9 @@ internal static class SteiSvc
         {
             var row = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
             for (var i = 0; i < reader.FieldCount; i++)
-                row[reader.GetName(i)] = ToJsonElement(reader.IsDBNull(i) ? null : reader.GetValue(i));
+                row[reader.GetName(i)] = IsSecretColumn(reader.GetName(i))
+                    ? RedactedValue
+                    : ToJsonElement(reader.IsDBNull(i) ? null : reader.GetValue(i));
             rows.Add(row);
             progress?.Report((done + rows.Count, 0));
         }
@@ -1869,9 +2197,9 @@ internal static class SteiSvc
     private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
     private static void AddParameter(DbCommand cmd, string name, object? value) { var p = cmd.CreateParameter(); p.ParameterName = name; p.Value = value ?? DBNull.Value; cmd.Parameters.Add(p); }
 
-    private static async Task<List<string>> ReadSingleColumnAsync(DbConnection db, string sql, CancellationToken ct)
+    private static async Task<List<string>> ReadSingleColumnAsync(DbConnection db, string sql, CancellationToken ct, DbTransaction? tx = null)
     {
-        await using var cmd = db.CreateCommand(); cmd.CommandText = sql;
+        await using var cmd = db.CreateCommand(); cmd.Transaction = tx; cmd.CommandText = sql;
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         var list = new List<string>();
         while (await reader.ReadAsync(ct)) list.Add(reader.GetString(0));

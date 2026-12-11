@@ -202,10 +202,12 @@ public static class PartyLedger
         // refund journal flips its refund row to Reversed in this
         // same transaction, restoring the advance's available
         // balance exactly as the mirrored party-ledger debit does.
-        if (TableExists(connection, transaction, provider, "customer_advance_refunds"))
+        foreach (var refundTable in new[] { "customer_advance_refunds", "supplier_advance_refunds" })
         {
-            using var flip = Create(connection, transaction, """
-                UPDATE customer_advance_refunds
+            if (!TableExists(connection, transaction, provider, refundTable))
+                continue;
+            using var flip = Create(connection, transaction, $"""
+                UPDATE {refundTable}
                 SET status = 'Reversed', reversed_by = @user, reversed_at = CURRENT_TIMESTAMP
                 WHERE journal_entry_id = @journal AND status = 'Posted'
                 """);
@@ -301,15 +303,17 @@ public static class PartyLedger
         // voucher would return the same money twice. Block until the
         // refund journal itself is reversed (which flips the refund
         // row and restores the balance).
-        if (TableExists(connection, transaction, provider, "customer_advance_refunds"))
+        foreach (var refundTable in new[] { "customer_advance_refunds", "supplier_advance_refunds" })
         {
+            if (!TableExists(connection, transaction, provider, refundTable))
+                continue;
             using var refunds = Create(connection, transaction,
-                "SELECT COUNT(*) FROM customer_advance_refunds WHERE company_id = @company AND advance_ledger_id = @payment AND status = 'Posted'");
+                $"SELECT COUNT(*) FROM {refundTable} WHERE company_id = @company AND advance_ledger_id = @payment AND status = 'Posted'");
             Add(refunds, "@company", companyCode);
             Add(refunds, "@payment", paymentLedgerId);
             if (Convert.ToInt64(refunds.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
                 throw new AppError(ErrorCodes.AdvanceReversalBlockedWhileConsumed,
-                    "This customer advance is partly refunded and cannot be reversed until the refund is reversed.",
+                    "This advance is partly refunded and cannot be reversed until the refund is reversed.",
                     paymentLedgerId.ToString(CultureInfo.InvariantCulture));
         }
 

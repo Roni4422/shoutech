@@ -298,6 +298,54 @@ public static class DocArchive
             throw Conflict("The document is archived; unarchive it before moving it to the recycle bin.");
     }
 
+    /// <summary>P1: a legal hold freezes the record itself, not only
+    /// its disposition. Every canonical mutation path (draft edit,
+    /// status cancel, document/journal reversal) passes this gate
+    /// inside its own transaction; a held subject is refused with
+    /// ARC-8607 until the hold is released. The caller may key the
+    /// company by code or by Guid text — the registry row (keyed by
+    /// code) is matched through the companies table either way, so a
+    /// Guid-keyed repository cannot slip past a code-keyed hold.
+    /// A missing registry table means no holds can exist.</summary>
+    public static void GuardMutation(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyKey, string subjectTable, string subjectKey)
+    {
+        ValidateSubject(subjectTable, subjectKey);
+        if (!PartyLedger.TableExists(connection, transaction, provider, "doc_archive_state"))
+            return;
+        var held = IsPg(provider) ? "TRUE" : "1";
+        using var command = CreateCommand(connection, transaction, $"""
+            SELECT doc_no FROM doc_archive_state
+            WHERE subject_table = @t AND subject_key = @k AND legal_hold = {held}
+              AND (company_id = @c
+                   OR company_id IN (SELECT company_code FROM companies
+                                     WHERE CAST(company_id AS TEXT) = @c)
+                   OR company_id IN (SELECT CAST(company_id AS TEXT) FROM companies
+                                     WHERE company_code = @c))
+            """);
+        Add(command, "@t", subjectTable);
+        Add(command, "@k", subjectKey);
+        Add(command, "@c", companyKey.Trim());
+        var docNo = command.ExecuteScalar();
+        if (docNo is not null and not DBNull)
+            throw new AppError(ErrorCodes.LegalHoldBlocksMutation,
+                $"The document '{docNo}' is under legal hold and cannot be changed, cancelled or reversed.",
+                Convert.ToString(docNo, CultureInfo.InvariantCulture) ?? subjectKey);
+    }
+
+    /// <summary>Async form of <see cref="GuardMutation"/> for the
+    /// repository paths that already run async.</summary>
+    public static Task GuardMutationAsync(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyKey, string subjectTable, string subjectKey,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        GuardMutation(connection, transaction, provider, companyKey, subjectTable, subjectKey);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Removes the state row inside the purge transaction.
     /// The events table keeps the full archive/hold history.</summary>
     public static async Task RemoveStateAsync(

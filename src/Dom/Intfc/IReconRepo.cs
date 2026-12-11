@@ -56,6 +56,14 @@ public interface IReconciliationRepository
     /// advance balance.
     /// </summary>
     Task<Guid> RefundCustomerAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, DateOnly? refundDate = null, CancellationToken cancellationToken = default);
+
+    /// <summary>P1 (migration 182): refunds a supplier (PO) advance's
+    /// unapplied remainder — Dr cash/bank / Cr Advances to Suppliers
+    /// (1216) through the shared GL engine, party-ledger credit and
+    /// supplier_advance_refunds row in the same transaction.
+    /// Allocated/refunded money is PUR-1020; a target that is not a
+    /// live supplier advance is PUR-1019.</summary>
+    Task<Guid> RefundSupplierAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, DateOnly? refundDate = null, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IJournalRepository.cs ----
@@ -129,6 +137,15 @@ public interface IChequeRepository
     /// historical (pre-Step-8) batch entry shared by siblings — such an
     /// entry must never be reversed for a single cheque.</summary>
     Task<int> CountByJournalEntryAsync(string companyId, Guid journalEntryId, CancellationToken cancellationToken = default);
+
+    /// <summary>Executes a cheque bounce atomically in ONE transaction:
+    /// status CAS (expected -> Bounced, bounce fields persisted), the
+    /// optional issue-entry reversal (with its party-ledger mirror),
+    /// every planned GL entry (compensating / collected clawback /
+    /// fees) through GlPosting, and the CHEQUE_BOUNCE audit row. Any
+    /// failure rolls the whole bounce back. Company isolation is
+    /// re-checked inside the transaction.</summary>
+    Task BounceAtomicAsync(string companyId, Cheque cheque, ChequeBouncePlan plan, string userId, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IBudgetRepository.cs ----

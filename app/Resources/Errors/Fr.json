@@ -1408,6 +1408,30 @@
     "message": "Le total {1} de la facture '{0}' doit être supérieur à zéro. Une facture au comptant ou à crédit ne peut pas être enregistrée ou comptabilisée avec un total nul ou négatif.",
     "hint": "Augmentez les lignes ou réduisez la remise d’en-tête afin que le total soit supérieur à zéro. Les entrées et sorties de stock sont exemptées."
   },
+  "ACC-5033": {
+    "code": "ACC-5033",
+    "name": "BankStatementClosed",
+    "message": "Le relevé bancaire '{0}' est clôturé et ne peut plus être modifié.",
+    "hint": "Rouvrez le relevé avec la permission de réouverture du rapprochement bancaire et un motif enregistré, puis effectuez la modification."
+  },
+  "ACC-5034": {
+    "code": "ACC-5034",
+    "name": "BookLineAlreadyMatched",
+    "message": "La ligne comptable '{0}' est déjà rapprochée d'une ligne de relevé et ne peut pas être rapprochée à nouveau.",
+    "hint": "Annulez d'abord le rapprochement actuel ; un rapprochement n'est jamais déplacé silencieusement."
+  },
+  "ACC-5035": {
+    "code": "ACC-5035",
+    "name": "ChequeBounceInvalid",
+    "message": "Le chèque '{0}' ne peut pas être rejeté : {1}",
+    "hint": "Vérifiez le statut du chèque, l'écriture d'encaissement et la date de rejet, puis réessayez."
+  },
+  "ACC-5036": {
+    "code": "ACC-5036",
+    "name": "BankStatementReopenReasonRequired",
+    "message": "La réouverture du relevé bancaire '{0}' exige un motif enregistré.",
+    "hint": "Indiquez pourquoi le relevé clôturé doit changer ; le motif est écrit dans le journal d'audit."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateMaterialName",
@@ -1659,5 +1683,47 @@
     "name": "ApprovalRequestStateInvalid",
     "message": "L'état de la demande d'approbation ne permet pas cette opération.",
     "hint": "Actualisez la boîte d'approbation et vérifiez l'état de la demande."
+  },
+  "ARC-8607": {
+    "code": "ARC-8607",
+    "name": "LegalHoldBlocksMutation",
+    "message": "Le document '{0}' est sous gel juridique et ne peut pas être modifié, annulé ou contre-passé.",
+    "hint": "Levez d'abord le gel juridique, puis répétez l'opération."
+  },
+  "PUR-1019": {
+    "code": "PUR-1019",
+    "name": "SupplierAdvanceInvalid",
+    "message": "L'écriture sélectionnée '{0}' n'est pas une avance fournisseur active de cette société.",
+    "hint": "Sélectionnez une avance fournisseur non appliquée et réessayez."
+  },
+  "PUR-1020": {
+    "code": "PUR-1020",
+    "name": "SupplierAdvanceRefundExceedsAvailable",
+    "message": "Le remboursement dépasse le solde non appliqué de l'avance fournisseur '{0}'.",
+    "hint": "Remboursez au plus le solde non appliqué et non remboursé."
+  },
+  "PUR-1021": {
+    "code": "PUR-1021",
+    "name": "PurchaseOrderCancelBlockedByAdvance",
+    "message": "La commande d'achat '{0}' ne peut pas être annulée tant qu'une avance fournisseur reste non appliquée.",
+    "hint": "Remboursez ou appliquez d'abord l'avance fournisseur, puis annulez la commande."
+  },
+  "MFG-1013": {
+    "code": "MFG-1013",
+    "name": "BomVersionInUse",
+    "message": "La nomenclature '{0}' est référencée par des ordres de fabrication et ne peut pas être supprimée.",
+    "hint": "Désactivez cette version et créez-en une nouvelle."
+  },
+  "HR-1019": {
+    "code": "HR-1019",
+    "name": "HrAttendancePostedPeriod",
+    "message": "La présence de '{0}' tombe dans une période de paie comptabilisée et ne peut pas être modifiée.",
+    "hint": "Contre-passez d'abord la paie comptabilisée, corrigez la présence, puis régénérez."
+  },
+  "HR-1020": {
+    "code": "HR-1020",
+    "name": "HrLoanOverRecovery",
+    "message": "La retenue du prêt de '{0}' dépasserait le capital restant dû.",
+    "hint": "Régénérez la paie pour recalculer les retenues."
   }
 }

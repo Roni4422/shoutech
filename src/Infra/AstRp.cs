@@ -17,6 +17,12 @@ public sealed class AssetRepository : IAssetRepository
 {
     private const int ListLimit = 500;
 
+    private const string AssetColumns =
+        "asset_id, asset_code, asset_name, category, purchase_date, cost, salvage_value, " +
+        "useful_life_years, depreciation_method, location, status, notes, " +
+        "acquisition_account_code, acquisition_journal_id, disposal_date, disposal_proceeds, " +
+        "disposal_account_code, disposal_journal_id";
+
     private readonly string _provider;
     private readonly string _connectionString;
 
@@ -38,28 +44,12 @@ public sealed class AssetRepository : IAssetRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT asset_id, asset_code, asset_name, category, purchase_date, cost, salvage_value, useful_life_years, depreciation_method, location, status, notes FROM fixed_assets WHERE company_id = @company AND {NotDeleted} ORDER BY asset_code LIMIT {ListLimit}");
+            $"SELECT {AssetColumns} FROM fixed_assets WHERE company_id = @company AND {NotDeleted} ORDER BY asset_code LIMIT {ListLimit}");
         Add(command, "@company", companyId.Trim());
         var result = new List<FixedAsset>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-        {
-            result.Add(new FixedAsset
-            {
-                Id = ReadGuid(reader, 0),
-                Code = ReadString(reader, 1) ?? string.Empty,
-                Name = ReadString(reader, 2) ?? string.Empty,
-                Category = ReadString(reader, 3),
-                PurchaseDate = ReadDate(reader, 4) ?? DateOnly.FromDateTime(DateTime.Today),
-                Cost = ReadDecimal(reader, 5),
-                SalvageValue = ReadDecimal(reader, 6),
-                UsefulLifeYears = Convert.ToInt32(reader.GetValue(7), CultureInfo.InvariantCulture),
-                DepreciationMethod = ReadString(reader, 8) ?? DepreciationMethods.StraightLine,
-                Location = ReadString(reader, 9),
-                Status = ReadString(reader, 10) ?? AssetStatuses.Active,
-                Notes = ReadString(reader, 11)
-            });
-        }
+            result.Add(ReadAsset(reader));
         return result;
     }
 
@@ -82,13 +72,43 @@ public sealed class AssetRepository : IAssetRepository
                     throw new InvalidOperationException($"Asset code '{asset.Code.Trim()}' already exists for this company.");
             }
 
-            long exists;
+            FixedAsset? existing = null;
             await using (var check = CreateCommand(connection, transaction,
-                "SELECT COUNT(*) FROM fixed_assets WHERE company_id = @company AND asset_id = @id"))
+                $"SELECT {AssetColumns} FROM fixed_assets WHERE company_id = @company AND asset_id = @id AND {NotDeleted}"))
             {
                 Add(check, "@company", companyId.Trim());
                 Add(check, "@id", FormatGuid(asset.Id));
-                exists = Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+                await using var reader = await check.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    existing = ReadAsset(reader);
+            }
+            var exists = existing is null ? 0 : 1;
+
+            // GL-state guards (migration 178): Disposed is reached
+            // only through DisposeAsync (which posts the disposal
+            // journal) and left only through its reversal; under a
+            // standing acquisition the capitalized facts (code, cost,
+            // purchase date) are frozen — editing them would desync
+            // the register from the AST-ACQ journal.
+            if (existing is null
+                && string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    "A new asset cannot be registered as Disposed; register it, post its acquisition, then dispose it.");
+            if (existing is not null)
+            {
+                if (existing.DisposalJournalId is not null
+                    || string.Equals(existing.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        $"Asset '{existing.Code}' is disposed and cannot be edited; reverse the disposal first.");
+                if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        $"Asset '{existing.Code}' cannot be marked Disposed by editing; use Dispose so the disposal journal posts.");
+                if (existing.AcquisitionJournalId is not null
+                    && (!string.Equals(asset.Code.Trim(), existing.Code, StringComparison.Ordinal)
+                        || asset.Cost != existing.Cost
+                        || asset.PurchaseDate != existing.PurchaseDate))
+                    throw new InvalidOperationException(
+                        $"Asset '{existing.Code}' has a posted acquisition; its code, cost and purchase date cannot change. Reverse the acquisition first.");
             }
 
             if (exists == 0)
@@ -107,6 +127,10 @@ public sealed class AssetRepository : IAssetRepository
                     throw new InvalidOperationException("Asset could not be updated (missing or deleted).");
             }
 
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                exists == 0 ? "ASSET_CREATED" : "ASSET_UPDATED",
+                $"asset={asset.Code.Trim()} cost={asset.Cost.ToString(CultureInfo.InvariantCulture)} status={asset.Status}",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -119,15 +143,38 @@ public sealed class AssetRepository : IAssetRepository
     public async Task SoftDeleteAsync(string companyId, Guid assetId, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        RequireUser(userId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = CreateCommand(connection, null,
-            $"UPDATE fixed_assets SET is_deleted = {DeletedValue}, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
-        Add(command, "@company", companyId.Trim());
-        Add(command, "@id", FormatGuid(assetId));
-        Add(command, "@user", userId);
-        if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Asset was not found or is already deleted.");
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
+            // Posted GL history must never lose its register row:
+            // reverse acquisition/disposal/depreciation first.
+            if (asset.AcquisitionJournalId is not null || asset.DisposalJournalId is not null)
+                throw new InvalidOperationException(
+                    $"Asset '{asset.Code}' has posted acquisition/disposal journals and cannot be deleted; reverse them first.");
+            var (companyGuid, _) = await ResolveCompanyAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            if (await LiveDepreciationCountAsync(connection, transaction, companyGuid, assetId, cancellationToken).ConfigureAwait(false) > 0)
+                throw new InvalidOperationException(
+                    $"Asset '{asset.Code}' has posted depreciation and cannot be deleted; reverse it first.");
+            await using var command = CreateCommand(connection, transaction,
+                $"UPDATE fixed_assets SET is_deleted = {DeletedValue}, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
+            Add(command, "@company", companyId.Trim());
+            Add(command, "@id", FormatGuid(assetId));
+            Add(command, "@user", userId.Trim());
+            if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Asset was not found or is already deleted.");
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "ASSET_DELETED", $"asset={asset.Code}", cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 
     public async Task<string?> PostDepreciationAsync(string companyId, Guid assetId, decimal accumulatedDepreciation, DateOnly asOf, string userId, CancellationToken cancellationToken = default)
@@ -140,27 +187,13 @@ public sealed class AssetRepository : IAssetRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            string assetCode;
-            await using (var load = CreateCommand(connection, transaction,
-                $"SELECT asset_code FROM fixed_assets WHERE company_id = @company AND asset_id = @id AND {NotDeleted}"))
-            {
-                Add(load, "@company", companyId.Trim());
-                Add(load, "@id", FormatGuid(assetId));
-                var value = await load.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-                if (value is null or DBNull)
-                    throw new InvalidOperationException("Asset was not found for this company.");
-                assetCode = Convert.ToString(value, CultureInfo.InvariantCulture)!;
-            }
-
-            Guid companyGuid;
-            await using (var company = CreateCommand(connection, transaction,
-                "SELECT company_id FROM companies WHERE company_code = @code"))
-            {
-                Add(company, "@code", companyId.Trim());
-                var value = await company.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-                if (value is null or DBNull || !Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out companyGuid))
-                    throw new InvalidOperationException($"Company '{companyId.Trim()}' could not be resolved for GL posting.");
-            }
+            var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
+            var assetCode = asset.Code;
+            if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase)
+                || asset.DisposalJournalId is not null)
+                throw new InvalidOperationException(
+                    $"Depreciation of asset '{assetCode}' cannot be posted while the asset is Disposed; its disposal closed the accumulated figure.");
+            var (companyGuid, currency) = await ResolveCompanyAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
 
             // Depreciation already posted for this asset: credits on the
             // accumulated-depreciation account across its LIVE AST-DEP
@@ -196,13 +229,17 @@ public sealed class AssetRepository : IAssetRepository
                 new GlDocumentRequest(companyGuid, asOf,
                     $"Depreciation {assetCode} to {asOf:yyyy-MM-dd}",
                     "AST-DEP", assetId.ToString("D") + "@" + asOf.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), assetCode,
-                    "SAR", 1m,
+                    currency, 1m,
                     new List<GlLineRequest>
                     {
                         new(GlAccounts.DepreciationExpense, amount, 0m),
                         new(GlAccounts.AccumulatedDepreciation, 0m, amount)
                     }),
                 userId);
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "ASSET_DEPRECIATION_POSTED",
+                $"asset={assetCode} asOf={asOf:yyyy-MM-dd} amount={amount.ToString(CultureInfo.InvariantCulture)} journal={result.DocumentNumber}",
+                cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return result.DocumentNumber;
         }
@@ -366,6 +403,446 @@ public sealed class AssetRepository : IAssetRepository
             await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Posts the acquisition journal (migration 178): Dr fixed assets
+    /// (1102) / Cr the counterpart the user names — payable (2201) for
+    /// a credit purchase, cash/bank (131/132) when paid at once, or
+    /// opening equity (2104) for an opening/contributed asset — at
+    /// cost on the purchase date, in ONE transaction with the register
+    /// update and the security-audit row. Guards before any write:
+    /// asset live in this company, not Disposed, no acquisition
+    /// already standing (the register journal id, backed by
+    /// GlPosting's one-live-entry-per-source guard on AST-ACQ), cost
+    /// positive, counterpart not the fixed-asset/accumulated accounts
+    /// themselves. Until this posts, the register was only a list:
+    /// depreciation credited 1190 for an asset 1102 never carried.
+    /// </summary>
+    public async Task<string> PostAcquisitionAsync(string companyId, Guid assetId, string counterpartAccountCode, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (assetId == Guid.Empty) throw new ArgumentException("Asset is required.", nameof(assetId));
+        var counterpart = RequireAccountCode(counterpartAccountCode, "acquisition counterpart");
+        RequireUser(userId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
+            if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase)
+                || asset.DisposalJournalId is not null)
+                throw new InvalidOperationException($"Asset '{asset.Code}' is disposed; its acquisition cannot be posted.");
+            if (asset.AcquisitionJournalId is not null)
+                throw new InvalidOperationException($"Asset '{asset.Code}' already has a posted acquisition; reverse it before posting another.");
+            if (asset.Cost <= 0)
+                throw new InvalidOperationException($"Asset '{asset.Code}' has no positive cost to capitalize.");
+            var (companyGuid, currency) = await ResolveCompanyAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            var result = GlPosting.PostInTransaction(connection, transaction, _provider,
+                new GlDocumentRequest(companyGuid, asset.PurchaseDate,
+                    $"Asset acquisition {asset.Code} {asset.Name}",
+                    "AST-ACQ", assetId.ToString("D"), asset.Code,
+                    currency, 1m,
+                    new List<GlLineRequest>
+                    {
+                        new(GlAccounts.FixedAssets, asset.Cost, 0m),
+                        new(counterpart, 0m, asset.Cost)
+                    }),
+                userId.Trim());
+            await UpdateAssetGlStateAsync(connection, transaction, companyId, assetId,
+                "acquisition_account_code = @account, acquisition_journal_id = @journal",
+                counterpart, result.JournalEntryId, userId, cancellationToken).ConfigureAwait(false);
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "ASSET_ACQUISITION_POSTED",
+                $"asset={asset.Code} cost={asset.Cost.ToString(CultureInfo.InvariantCulture)} counterpart={counterpart} journal={result.DocumentNumber}",
+                cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return result.DocumentNumber;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Reverses the standing acquisition as a linked
+    /// compensating journal and clears the acquisition state, in one
+    /// transaction. Downstream consumption blocks it: a standing
+    /// disposal or any live depreciation must be reversed first, so
+    /// 1190 never carries depreciation for an asset 1102 dropped.</summary>
+    public async Task<string> ReverseAcquisitionAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (assetId == Guid.Empty) throw new ArgumentException("Asset is required.", nameof(assetId));
+        reason = RequireReason(reason);
+        RequireUser(userId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
+            if (asset.AcquisitionJournalId is not Guid journalId)
+                throw new InvalidOperationException($"Asset '{asset.Code}' has no posted acquisition to reverse.");
+            if (asset.DisposalJournalId is not null)
+                throw new InvalidOperationException($"Asset '{asset.Code}' is disposed; reverse the disposal before reversing its acquisition.");
+            var (companyGuid, _) = await ResolveCompanyAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            if (await LiveDepreciationCountAsync(connection, transaction, companyGuid, assetId, cancellationToken).ConfigureAwait(false) > 0)
+                throw new InvalidOperationException($"Asset '{asset.Code}' has posted depreciation; reverse it before reversing the acquisition.");
+            var reversalId = GlPosting.ReverseInTransaction(connection, transaction, _provider,
+                journalId, userId.Trim(),
+                $"Asset acquisition reversal for {asset.Code}. Reason: {reason}");
+            await UpdateAssetGlStateAsync(connection, transaction, companyId, assetId,
+                "acquisition_account_code = NULL, acquisition_journal_id = NULL",
+                null, null, userId, cancellationToken).ConfigureAwait(false);
+            var documentNumber = await JournalDocumentNumberAsync(connection, transaction, reversalId, cancellationToken).ConfigureAwait(false);
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "ASSET_ACQUISITION_REVERSED",
+                $"asset={asset.Code} journal={documentNumber} reason={reason}",
+                cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return documentNumber;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Disposes the asset in ONE transaction (migration 178): any
+    /// unposted depreciation increment to the disposal date posts
+    /// first (AST-DEP, same derivation as PostDepreciationAsync), then
+    /// the disposal journal — Dr accumulated depreciation (1190) for
+    /// the full accumulated figure, Dr the proceeds account for the
+    /// proceeds, Dr loss / Cr gain on disposal (307, falling back to
+    /// 518 / 306 on charts without it), Cr fixed assets (1102) at
+    /// cost — and the register flips to Disposed with the disposal
+    /// state recorded. Guards: acquisition must stand (1102 must
+    /// carry the asset before it can leave), not already disposed,
+    /// disposal not before purchase, proceeds not negative, and
+    /// depreciation already posted beyond the disposal-date figure
+    /// blocks (reverse the excess first) instead of disposing at a
+    /// book value the GL does not hold.
+    /// </summary>
+    public async Task<string> DisposeAsync(string companyId, Guid assetId, DateOnly disposalDate, decimal proceeds, string proceedsAccountCode, decimal accumulatedDepreciation, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (assetId == Guid.Empty) throw new ArgumentException("Asset is required.", nameof(assetId));
+        var proceedsAccount = RequireAccountCode(proceedsAccountCode, "disposal proceeds");
+        if (proceeds < 0)
+            throw new ArgumentException("Disposal proceeds cannot be negative.", nameof(proceeds));
+        proceeds = decimal.Round(proceeds, 2, MidpointRounding.AwayFromZero);
+        accumulatedDepreciation = decimal.Round(accumulatedDepreciation, 2, MidpointRounding.AwayFromZero);
+        RequireUser(userId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
+            if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase)
+                || asset.DisposalJournalId is not null)
+                throw new InvalidOperationException($"Asset '{asset.Code}' is already disposed.");
+            if (asset.AcquisitionJournalId is null)
+                throw new InvalidOperationException(
+                    $"Asset '{asset.Code}' has no posted acquisition; post the acquisition (opening equity for a legacy asset) before disposing it, so the fixed-asset account carries it.");
+            if (disposalDate < asset.PurchaseDate)
+                throw new InvalidOperationException($"Asset '{asset.Code}' cannot be disposed before its purchase date.");
+            if (accumulatedDepreciation < 0 || accumulatedDepreciation > asset.Cost)
+                throw new InvalidOperationException($"Accumulated depreciation for asset '{asset.Code}' is outside its cost.");
+            var (companyGuid, currency) = await ResolveCompanyAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+
+            var alreadyPosted = await AlreadyPostedDepreciationAsync(
+                connection, transaction, companyGuid, assetId, cancellationToken).ConfigureAwait(false);
+            var increment = accumulatedDepreciation - alreadyPosted;
+            if (increment < 0)
+                throw new InvalidOperationException(
+                    $"Asset '{asset.Code}' has more depreciation posted ({alreadyPosted.ToString(CultureInfo.InvariantCulture)}) than accumulated at the disposal date ({accumulatedDepreciation.ToString(CultureInfo.InvariantCulture)}); reverse the excess depreciation first.");
+            if (increment > 0)
+            {
+                GlPosting.PostInTransaction(connection, transaction, _provider,
+                    new GlDocumentRequest(companyGuid, disposalDate,
+                        $"Depreciation {asset.Code} to {disposalDate:yyyy-MM-dd}",
+                        "AST-DEP", assetId.ToString("D") + "@" + disposalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), asset.Code,
+                        currency, 1m,
+                        new List<GlLineRequest>
+                        {
+                            new(GlAccounts.DepreciationExpense, increment, 0m),
+                            new(GlAccounts.AccumulatedDepreciation, 0m, increment)
+                        }),
+                    userId.Trim());
+            }
+
+            var bookValue = asset.Cost - accumulatedDepreciation;
+            var gain = proceeds - bookValue;
+            var lines = new List<GlLineRequest>();
+            if (accumulatedDepreciation > 0)
+                lines.Add(new GlLineRequest(GlAccounts.AccumulatedDepreciation, accumulatedDepreciation, 0m));
+            if (proceeds > 0)
+                lines.Add(new GlLineRequest(proceedsAccount, proceeds, 0m));
+            if (gain > 0)
+                lines.Add(new GlLineRequest(
+                    ResolveDisposalResultAccount(connection, transaction, companyGuid, gain: true), 0m, gain));
+            else if (gain < 0)
+                lines.Add(new GlLineRequest(
+                    ResolveDisposalResultAccount(connection, transaction, companyGuid, gain: false), -gain, 0m));
+            lines.Add(new GlLineRequest(GlAccounts.FixedAssets, 0m, asset.Cost));
+
+            var result = GlPosting.PostInTransaction(connection, transaction, _provider,
+                new GlDocumentRequest(companyGuid, disposalDate,
+                    $"Asset disposal {asset.Code} {asset.Name}",
+                    "AST-DISP", assetId.ToString("D"), asset.Code,
+                    currency, 1m, lines),
+                userId.Trim());
+
+            await using (var update = CreateCommand(connection, transaction,
+                $"UPDATE fixed_assets SET status = @status, disposal_date = @date, disposal_proceeds = @proceeds, disposal_account_code = @account, disposal_journal_id = @journal, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}"))
+            {
+                Add(update, "@status", AssetStatuses.Disposed);
+                Add(update, "@date", disposalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                Add(update, "@proceeds", proceeds);
+                Add(update, "@account", proceedsAccount);
+                Add(update, "@journal", result.JournalEntryId.ToString("D"));
+                Add(update, "@user", userId.Trim());
+                Add(update, "@company", companyId.Trim());
+                Add(update, "@id", FormatGuid(assetId));
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Asset could not be updated (missing or deleted).");
+            }
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "ASSET_DISPOSED",
+                $"asset={asset.Code} date={disposalDate:yyyy-MM-dd} proceeds={proceeds.ToString(CultureInfo.InvariantCulture)} account={proceedsAccount} accumulated={accumulatedDepreciation.ToString(CultureInfo.InvariantCulture)} gainLoss={gain.ToString(CultureInfo.InvariantCulture)} journal={result.DocumentNumber}",
+                cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return result.DocumentNumber;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Reverses the standing disposal as a linked
+    /// compensating journal, restores Active and clears the disposal
+    /// state, in one transaction. Depreciation posted up to the
+    /// disposal date stays (it was real for the holding period).</summary>
+    public async Task<string> ReverseDisposalAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (assetId == Guid.Empty) throw new ArgumentException("Asset is required.", nameof(assetId));
+        reason = RequireReason(reason);
+        RequireUser(userId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
+            if (asset.DisposalJournalId is not Guid journalId)
+                throw new InvalidOperationException($"Asset '{asset.Code}' has no posted disposal to reverse.");
+            var reversalId = GlPosting.ReverseInTransaction(connection, transaction, _provider,
+                journalId, userId.Trim(),
+                $"Asset disposal reversal for {asset.Code}. Reason: {reason}");
+            await using (var update = CreateCommand(connection, transaction,
+                $"UPDATE fixed_assets SET status = @status, disposal_date = NULL, disposal_proceeds = NULL, disposal_account_code = NULL, disposal_journal_id = NULL, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}"))
+            {
+                Add(update, "@status", AssetStatuses.Active);
+                Add(update, "@user", userId.Trim());
+                Add(update, "@company", companyId.Trim());
+                Add(update, "@id", FormatGuid(assetId));
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Asset could not be updated (missing or deleted).");
+            }
+            var documentNumber = await JournalDocumentNumberAsync(connection, transaction, reversalId, cancellationToken).ConfigureAwait(false);
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "ASSET_DISPOSAL_REVERSED",
+                $"asset={asset.Code} journal={documentNumber} reason={reason}",
+                cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return documentNumber;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private string ResolveDisposalResultAccount(
+        DbConnection connection, DbTransaction transaction, Guid companyGuid, bool gain)
+    {
+        if (GlPosting.TryResolveAccount(connection, transaction, _provider, companyGuid, GlAccounts.GainOnDisposal) is not null)
+            return GlAccounts.GainOnDisposal;
+        var fallback = gain ? GlAccounts.OtherIncome : GlAccounts.MiscellaneousExpenses;
+        if (GlPosting.TryResolveAccount(connection, transaction, _provider, companyGuid, fallback) is not null)
+            return fallback;
+        // Neither resolves: return the canonical code so GlPosting
+        // refuses naming the account the company must create.
+        return GlAccounts.GainOnDisposal;
+    }
+
+    private async Task<FixedAsset> LoadAssetAsync(
+        DbConnection connection, DbTransaction transaction, string companyId, Guid assetId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            $"SELECT {AssetColumns} FROM fixed_assets WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@id", FormatGuid(assetId));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException("Asset was not found for this company.");
+        return ReadAsset(reader);
+    }
+
+    private async Task<(Guid CompanyGuid, string Currency)> ResolveCompanyAsync(
+        DbConnection connection, DbTransaction transaction, string companyId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            "SELECT company_id, currency_code FROM companies WHERE company_code = @code");
+        Add(command, "@code", companyId.Trim());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)
+            || !Guid.TryParse(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture), out var companyGuid))
+            throw new InvalidOperationException($"Company '{companyId.Trim()}' could not be resolved for GL posting.");
+        var currency = ReadString(reader, 1);
+        return (companyGuid, string.IsNullOrWhiteSpace(currency) ? "SAR" : currency.Trim());
+    }
+
+    private async Task<decimal> AlreadyPostedDepreciationAsync(
+        DbConnection connection, DbTransaction transaction, Guid companyGuid, Guid assetId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            """
+            SELECT COALESCE(SUM(l.credit - l.debit), 0)
+            FROM journal_entries e
+            JOIN journal_entry_lines l ON l.journal_entry_id = e.journal_entry_id
+            JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = e.company_id
+            WHERE e.company_id = @company AND e.source_doc_type = 'AST-DEP'
+              AND e.status IN (1, 2) AND e.source_doc_id LIKE @asset AND a.account_code = @accum
+            """);
+        Add(command, "@company", FormatGuid(companyGuid));
+        Add(command, "@asset", assetId.ToString("D") + "@%");
+        Add(command, "@accum", GlAccounts.AccumulatedDepreciation);
+        return Convert.ToDecimal(
+            await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+            CultureInfo.InvariantCulture);
+    }
+
+    private async Task<long> LiveDepreciationCountAsync(
+        DbConnection connection, DbTransaction transaction, Guid companyGuid, Guid assetId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            """
+            SELECT COUNT(*) FROM journal_entries
+            WHERE company_id = @company AND source_doc_type = 'AST-DEP'
+              AND source_doc_id LIKE @asset AND status = 1
+              AND reversal_of_entry_id IS NULL
+            """);
+        Add(command, "@company", FormatGuid(companyGuid));
+        Add(command, "@asset", assetId.ToString("D") + "@%");
+        return Convert.ToInt64(
+            await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+            CultureInfo.InvariantCulture);
+    }
+
+    private async Task UpdateAssetGlStateAsync(
+        DbConnection connection, DbTransaction transaction, string companyId, Guid assetId,
+        string assignments, string? accountCode, Guid? journalId, string userId,
+        CancellationToken cancellationToken)
+    {
+        await using var update = CreateCommand(connection, transaction,
+            $"UPDATE fixed_assets SET {assignments}, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
+        if (accountCode is not null) Add(update, "@account", accountCode);
+        if (journalId is not null) Add(update, "@journal", journalId.Value.ToString("D"));
+        Add(update, "@user", userId.Trim());
+        Add(update, "@company", companyId.Trim());
+        Add(update, "@id", FormatGuid(assetId));
+        if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+            throw new InvalidOperationException("Asset could not be updated (missing or deleted).");
+    }
+
+    private async Task<string> JournalDocumentNumberAsync(
+        DbConnection connection, DbTransaction transaction, Guid journalId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            "SELECT document_number FROM journal_entries WHERE journal_entry_id = @id");
+        Add(command, "@id", FormatGuid(journalId));
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return value is null or DBNull
+            ? journalId.ToString("D")
+            : Convert.ToString(value, CultureInfo.InvariantCulture)!;
+    }
+
+    private static string RequireAccountCode(string? accountCode, string role)
+    {
+        if (string.IsNullOrWhiteSpace(accountCode))
+            throw new ArgumentException($"The {role} account is required.", nameof(accountCode));
+        var code = accountCode.Trim();
+        if (code is GlAccounts.FixedAssets or GlAccounts.AccumulatedDepreciation)
+            throw new ArgumentException(
+                $"The {role} account cannot be the fixed-asset or accumulated-depreciation account.", nameof(accountCode));
+        return code;
+    }
+
+    private static string RequireReason(string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("A reversal reason is required.", nameof(reason));
+        reason = reason.Trim();
+        if (reason.Length > 1000)
+            throw new ArgumentException("The reversal reason cannot exceed 1000 characters.", nameof(reason));
+        return reason;
+    }
+
+    private static void RequireUser(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new InvalidOperationException("A current user is required for audited writes.");
+    }
+
+    private static FixedAsset ReadAsset(DbDataReader reader) => new()
+    {
+        Id = ReadGuid(reader, 0),
+        Code = ReadString(reader, 1) ?? string.Empty,
+        Name = ReadString(reader, 2) ?? string.Empty,
+        Category = ReadString(reader, 3),
+        PurchaseDate = ReadDate(reader, 4) ?? DateOnly.FromDateTime(DateTime.Today),
+        Cost = ReadDecimal(reader, 5),
+        SalvageValue = ReadDecimal(reader, 6),
+        UsefulLifeYears = Convert.ToInt32(reader.GetValue(7), CultureInfo.InvariantCulture),
+        DepreciationMethod = ReadString(reader, 8) ?? DepreciationMethods.StraightLine,
+        Location = ReadString(reader, 9),
+        Status = ReadString(reader, 10) ?? AssetStatuses.Active,
+        Notes = ReadString(reader, 11),
+        AcquisitionAccountCode = ReadString(reader, 12),
+        AcquisitionJournalId = ReadNullableGuid(reader, 13),
+        DisposalDate = ReadDate(reader, 14),
+        DisposalProceeds = reader.IsDBNull(15) ? null : ReadDecimal(reader, 15),
+        DisposalAccountCode = ReadString(reader, 16),
+        DisposalJournalId = ReadNullableGuid(reader, 17)
+    };
+
+    private static Guid? ReadNullableGuid(DbDataReader reader, int ordinal)
+    {
+        if (reader.IsDBNull(ordinal))
+            return null;
+        var value = reader.GetValue(ordinal);
+        return value switch
+        {
+            Guid g => g,
+            string text when Guid.TryParse(text, out var parsed) => parsed,
+            _ => null
+        };
     }
 
     private void Bind(DbCommand command, string companyId, FixedAsset asset, string userId)
