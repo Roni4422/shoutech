@@ -301,15 +301,23 @@ public static class GlPosting
     /// Reverses a posted entry INSIDE the caller's transaction — the same
     /// semantics as JournalRepository.ReverseAsync (which delegates here):
     /// the reversal mirrors the source lines with debit/credit swapped,
-    /// is posted in the source entry's (still open) fiscal period, the
-    /// source is marked Reversed, source-document columns are copied to
-    /// the reversal so the GL-to-document trace survives, and cost splits
-    /// are recorded without re-validating master data that may have
-    /// changed since the original posting.
+    /// the source is marked Reversed, source-document columns are copied
+    /// to the reversal so the GL-to-document trace survives, and cost
+    /// splits are recorded without re-validating master data that may
+    /// have changed since the original posting. By default the reversal
+    /// is posted in the source entry's (still open) fiscal period; when
+    /// <paramref name="reversalDate"/> is supplied (P1: document
+    /// reversals such as a goods-receipt reversal) the compensating
+    /// entry is dated that day and posted into ITS open fiscal period
+    /// instead of backdating into the original period — the original
+    /// period may be closed by then, and a backdated reversal would
+    /// rewrite a reported period. A journal under legal hold cannot be
+    /// reversed at all (ARC-8607).
     /// </summary>
     public static Guid ReverseInTransaction(
         DbConnection connection, DbTransaction transaction, string provider,
-        Guid journalEntryId, string userId, string? details = null)
+        Guid journalEntryId, string userId, string? details = null,
+        DateOnly? reversalDate = null)
     {
         var prov = NormalizeProvider(provider);
         var hasLineBase = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "base_debit");
@@ -354,7 +362,17 @@ public static class GlPosting
         if (string.IsNullOrWhiteSpace(periodId))
             throw new InvalidOperationException("The source journal has no fiscal period. Assign it to a valid period before reversal.");
         var companyId = Guid.Parse(companyIdText);
+        // P1 legal hold: a held journal is frozen — reversal would
+        // neutralize exactly the record the hold preserves.
+        DocArchive.GuardMutation(connection, transaction, prov,
+            companyIdText, DocArchive.JournalTable,
+            journalEntryId.ToString("D"));
         var openPredicate = prov == "PostgreSQL" ? "fy.is_closed = false" : "fy.is_closed = 0";
+        // With an explicit reversal date the compensating entry posts
+        // into that date's open period (resolved below); the ORIGINAL
+        // period being closed no longer blocks — that is the point of
+        // not backdating. Without one, the historical rule stands.
+        if (reversalDate is null || reversalDate.Value == entryDate)
         using (var periodCheck = CreateCommand(connection, transaction,
             "SELECT COUNT(*) FROM fiscal_periods fp JOIN fiscal_years fy ON fy.fiscal_year_id=fp.fiscal_year_id WHERE fp.fiscal_period_id=@period AND fp.company_id=@company AND fp.status='OPEN' AND " + openPredicate))
         {
@@ -401,6 +419,25 @@ public static class GlPosting
                 }
             }
         }
+        // Effective reversal date/period: the supplied date's open
+        // period, else the source entry's own (validated open above).
+        var effectiveDate = entryDate;
+        var effectivePeriodId = periodId;
+        if (reversalDate is DateOnly requested && requested != entryDate)
+        {
+            effectiveDate = requested;
+            using var periodLookup = CreateCommand(connection, transaction,
+                "SELECT fp.fiscal_period_id FROM fiscal_periods fp JOIN fiscal_years fy ON fy.fiscal_year_id=fp.fiscal_year_id WHERE fp.company_id=@company AND fp.status='OPEN' AND " + openPredicate
+                + " AND fp.start_date <= @date AND fp.end_date >= @date ORDER BY fp.start_date LIMIT 1");
+            Add(periodLookup, "@company", prov == "PostgreSQL" ? (object)companyId : companyIdText);
+            Add(periodLookup, "@date", prov == "PostgreSQL" ? (object)requested : requested.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            var found = periodLookup.ExecuteScalar();
+            if (found is null or DBNull)
+                throw new InvalidOperationException(
+                    $"No open fiscal period covers the reversal date {requested:yyyy-MM-dd}. Open that period before reversing.");
+            effectivePeriodId = Convert.ToString(found, CultureInfo.InvariantCulture)!;
+        }
+
         if (sourceLines.Count < 2 || sourceLines.Sum(x => x.Debit) <= 0 || sourceLines.Sum(x => x.Debit) != sourceLines.Sum(x => x.Credit))
             throw new InvalidOperationException("The source journal is not balanced and cannot be reversed safely.");
 
@@ -414,16 +451,16 @@ public static class GlPosting
         {
             Add(insert, "@id", FormatGuid(prov, reversalId));
             Add(insert, "@company", prov == "PostgreSQL" ? (object)companyId : companyIdText);
-            Add(insert, "@date", prov == "PostgreSQL" ? (object)entryDate : entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            Add(insert, "@date", prov == "PostgreSQL" ? (object)effectiveDate : effectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             Add(insert, "@description", reversalDescription);
             Add(insert, "@actor", userId.Trim());
             Add(insert, "@source", FormatGuid(prov, journalEntryId));
-            Add(insert, "@period", prov == "PostgreSQL" ? (object)Guid.Parse(periodId) : periodId);
+            Add(insert, "@period", prov == "PostgreSQL" ? (object)Guid.Parse(effectivePeriodId) : effectivePeriodId);
             Add(insert, "@reference", (object?)referenceNumber ?? DBNull.Value);
             Add(insert, "@currency", currencyCode);
             Add(insert, "@rate", exchangeRate);
             Add(insert, "@documentNumber", SequenceAllocator.AllocateJournalNumber(
-                connection, transaction, prov == "PostgreSQL", companyId, periodId));
+                connection, transaction, prov == "PostgreSQL", companyId, effectivePeriodId));
             Add(insert, "@sourceType", (object?)sourceType ?? DBNull.Value);
             Add(insert, "@sourceId", (object?)sourceId ?? DBNull.Value);
             Add(insert, "@sourceNo", (object?)sourceNo ?? DBNull.Value);
@@ -476,7 +513,7 @@ public static class GlPosting
                 throw new InvalidOperationException("Journal entry changed while reversal was being created.");
         }
 
-        ApplyCostCenters(connection, transaction, prov, companyId, reversalId, entryDate,
+        ApplyCostCenters(connection, transaction, prov, companyId, reversalId, effectiveDate,
             reversalSnapshots, enforceValidation: false);
 
         AddAudit(connection, transaction, prov, journalEntryId, 3, userId, details ?? $"Reversed by journal {reversalId:D}");
@@ -489,7 +526,7 @@ public static class GlPosting
         // return documents have no journal-linked rows and are untouched.
         PartyLedger.MirrorForJournalReversal(connection, transaction, prov,
             companyId, journalEntryId, reversalId,
-            entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), userId);
+            effectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), userId);
         return reversalId;
     }
 

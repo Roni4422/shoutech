@@ -1659,5 +1659,47 @@
     "name": "ApprovalRequestStateInvalid",
     "message": "Onay talebi durumu bu işleme izin vermiyor.",
     "hint": "Onay kutusunu yenileyin ve talep durumunu kontrol edin."
+  },
+  "ARC-8607": {
+    "code": "ARC-8607",
+    "name": "LegalHoldBlocksMutation",
+    "message": "'{0}' belgesi hukuki koruma altındadır; değiştirilemez, iptal edilemez veya ters çevrilemez.",
+    "hint": "Önce hukuki korumayı kaldırın, sonra işlemi tekrarlayın."
+  },
+  "PUR-1019": {
+    "code": "PUR-1019",
+    "name": "SupplierAdvanceInvalid",
+    "message": "Seçilen '{0}' kaydı bu şirketin aktif bir tedarikçi avansı değildir.",
+    "hint": "Uygulanmamış bir tedarikçi avansı seçip tekrar deneyin."
+  },
+  "PUR-1020": {
+    "code": "PUR-1020",
+    "name": "SupplierAdvanceRefundExceedsAvailable",
+    "message": "İade, '{0}' tedarikçi avansının uygulanmamış bakiyesini aşıyor.",
+    "hint": "En fazla uygulanmamış ve iade edilmemiş bakiyeyi iade edin."
+  },
+  "PUR-1021": {
+    "code": "PUR-1021",
+    "name": "PurchaseOrderCancelBlockedByAdvance",
+    "message": "'{0}' satın alma siparişi, ona ait tedarikçi avansı uygulanmadan iptal edilemez.",
+    "hint": "Önce tedarikçi avansını iade edin veya uygulayın, sonra siparişi iptal edin."
+  },
+  "MFG-1013": {
+    "code": "MFG-1013",
+    "name": "BomVersionInUse",
+    "message": "'{0}' malzeme listesi üretim siparişlerinde kullanılıyor ve silinemez.",
+    "hint": "Bu sürümü devre dışı bırakıp yeni bir sürüm oluşturun."
+  },
+  "HR-1019": {
+    "code": "HR-1019",
+    "name": "HrAttendancePostedPeriod",
+    "message": "'{0}' puantajı muhasebeleşmiş bir bordro dönemine ait ve değiştirilemez.",
+    "hint": "Önce muhasebeleşmiş bordroyu ters çevirin, puantajı düzeltin ve yeniden oluşturun."
+  },
+  "HR-1020": {
+    "code": "HR-1020",
+    "name": "HrLoanOverRecovery",
+    "message": "'{0}' kredi kesintisi kalan anaparayı aşar.",
+    "hint": "Kesintilerin yeniden hesaplanması için bordroyu yeniden oluşturun."
   }
 }

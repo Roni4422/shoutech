@@ -1659,5 +1659,47 @@
     "name": "ApprovalRequestStateInvalid",
     "message": "L'état de la demande d'approbation ne permet pas cette opération.",
     "hint": "Actualisez la boîte d'approbation et vérifiez l'état de la demande."
+  },
+  "ARC-8607": {
+    "code": "ARC-8607",
+    "name": "LegalHoldBlocksMutation",
+    "message": "Le document '{0}' est sous gel juridique et ne peut pas être modifié, annulé ou contre-passé.",
+    "hint": "Levez d'abord le gel juridique, puis répétez l'opération."
+  },
+  "PUR-1019": {
+    "code": "PUR-1019",
+    "name": "SupplierAdvanceInvalid",
+    "message": "L'écriture sélectionnée '{0}' n'est pas une avance fournisseur active de cette société.",
+    "hint": "Sélectionnez une avance fournisseur non appliquée et réessayez."
+  },
+  "PUR-1020": {
+    "code": "PUR-1020",
+    "name": "SupplierAdvanceRefundExceedsAvailable",
+    "message": "Le remboursement dépasse le solde non appliqué de l'avance fournisseur '{0}'.",
+    "hint": "Remboursez au plus le solde non appliqué et non remboursé."
+  },
+  "PUR-1021": {
+    "code": "PUR-1021",
+    "name": "PurchaseOrderCancelBlockedByAdvance",
+    "message": "La commande d'achat '{0}' ne peut pas être annulée tant qu'une avance fournisseur reste non appliquée.",
+    "hint": "Remboursez ou appliquez d'abord l'avance fournisseur, puis annulez la commande."
+  },
+  "MFG-1013": {
+    "code": "MFG-1013",
+    "name": "BomVersionInUse",
+    "message": "La nomenclature '{0}' est référencée par des ordres de fabrication et ne peut pas être supprimée.",
+    "hint": "Désactivez cette version et créez-en une nouvelle."
+  },
+  "HR-1019": {
+    "code": "HR-1019",
+    "name": "HrAttendancePostedPeriod",
+    "message": "La présence de '{0}' tombe dans une période de paie comptabilisée et ne peut pas être modifiée.",
+    "hint": "Contre-passez d'abord la paie comptabilisée, corrigez la présence, puis régénérez."
+  },
+  "HR-1020": {
+    "code": "HR-1020",
+    "name": "HrLoanOverRecovery",
+    "message": "La retenue du prêt de '{0}' dépasserait le capital restant dû.",
+    "hint": "Régénérez la paie pour recalculer les retenues."
   }
 }

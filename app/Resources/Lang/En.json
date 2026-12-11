@@ -3257,7 +3257,10 @@
     "Refunded": "Refunded",
     "SelectCustomerAdvance": "Select a customer advance first.",
     "RefundConfirm": "Refund {0} from customer advance {1} to account {2}?",
-    "RefundedOk": "Customer advance refunded; the liability was reduced."
+    "RefundedOk": "Customer advance refunded; the liability was reduced.",
+    "SelectSupplierAdvance": "Select a supplier advance first.",
+    "RefundSupplierConfirm": "Receive refund {0} from supplier advance {1} into account {2}?",
+    "RefundedSupplierOk": "Supplier advance refunded; the advance asset was reduced."
   },
   "Projects": {
     "Title": "Projects",
@@ -5579,6 +5582,13 @@
     "ClaimDateRequired": "Pick the claim date.",
     "ClaimFiled": "Claim filed.",
     "ClaimDecided": "Claim decided.",
+    "ReplacementSerial": "Replacement serial",
+    "ReplacementWarehouse": "Warehouse ID",
+    "RepairCost": "Repair cost",
+    "RepairAccount": "Repair credit account",
+    "ReplacementRequired": "Enter the replacement serial number and warehouse ID first.",
+    "RepairCostInvalid": "Enter a valid non-negative repair cost.",
+    "RepairAccountRequired": "Enter the repair credit account first.",
     "Col": {
       "Serial": "Serial",
       "Material": "Material",
@@ -5594,7 +5604,9 @@
       "Decision": "Decision",
       "Action": "Action",
       "Resolution": "Resolution",
-      "Rma": "RMA"
+      "Rma": "RMA",
+      "Replacement": "Replacement",
+      "RepairCost": "Repair Cost"
     }
   },
   "Rma": {

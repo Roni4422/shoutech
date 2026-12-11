@@ -3185,7 +3185,10 @@
     "Refunded": "İade edilen",
     "SelectCustomerAdvance": "Önce bir müşteri avansı seçin.",
     "RefundConfirm": "{1} müşteri avansından {0} tutarı {2} hesabına iade edilsin mi?",
-    "RefundedOk": "Müşteri avansı iade edildi; yükümlülük azaltıldı."
+    "RefundedOk": "Müşteri avansı iade edildi; yükümlülük azaltıldı.",
+    "SelectSupplierAdvance": "Önce bir tedarikçi avansı seçin.",
+    "RefundSupplierConfirm": "{1} tedarikçi avansından {0} tutarı {2} hesabına iade alınsın mı?",
+    "RefundedSupplierOk": "Tedarikçi avansı iade edildi; avans varlığı azaltıldı."
   },
   "Projects": {
     "Title": "Projeler",
@@ -5579,6 +5582,13 @@
     "ClaimDateRequired": "Talep tarihini seçin.",
     "ClaimFiled": "Talep oluşturuldu.",
     "ClaimDecided": "Talep karara bağlandı.",
+    "ReplacementSerial": "Yedek seri no",
+    "ReplacementWarehouse": "Depo ID",
+    "RepairCost": "Onarım maliyeti",
+    "RepairAccount": "Onarım alacak hesabı",
+    "ReplacementRequired": "Önce yedek seri numarasını ve depo ID bilgisini girin.",
+    "RepairCostInvalid": "Geçerli, negatif olmayan bir onarım maliyeti girin.",
+    "RepairAccountRequired": "Önce onarım alacak hesabını girin.",
     "Col": {
       "Serial": "Seri",
       "Material": "Malzeme",
@@ -5594,7 +5604,9 @@
       "Decision": "Karar",
       "Action": "İşlem",
       "Resolution": "Çözüm",
-      "Rma": "RMA"
+      "Rma": "RMA",
+      "Replacement": "Yedek",
+      "RepairCost": "Onarım Maliyeti"
     }
   },
   "Rma": {

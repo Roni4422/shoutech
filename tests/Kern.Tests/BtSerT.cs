@@ -371,6 +371,98 @@ public class BatchSerialEngineTests
         db.Dispose();
     }
 
+    [Fact]
+    public async Task Warranty_Replace_IssuesSerialStockAndGl_TransfersCover_RepairCostPostsGl()
+    {
+        var db = await SeededAsync();
+        SeedMaterial(db, 73, hasSerial: true);
+        ExecSql(db, "UPDATE materials SET warranty_months = 12 WHERE material_id = 73;");
+        // Fiscal year + GL accounts the execution journals post against.
+        ExecSql(db, $"""
+            INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed)
+            VALUES ('{db.CompanyId:D}', 2026, '', '2026-01-01', '2026-12-31', 1, 0);
+            """);
+        var yearId = (long)Scalar(db, "SELECT fiscal_year_id FROM fiscal_years WHERE fiscal_year = 2026");
+        for (var m = 1; m <= 12; m++)
+            ExecSql(db, $"""
+                INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status)
+                VALUES ('{Guid.NewGuid():D}', '{db.CompanyId:D}', {yearId}, {m}, '2026-{m:D2}', '2026-{m:D2}-01', '{new DateTime(2026, m, 1).AddMonths(1).AddDays(-1):yyyy-MM-dd}', 'OPEN');
+                """);
+        foreach (var (code, name, type) in new[]
+        {
+            ("1203", "Inventory", "ASSET"), ("401", "COGS", "EXPENSE"), ("2201", "Payable", "LIABILITY")
+        })
+            ExecSql(db, $"""
+                INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted)
+                VALUES ('{Guid.NewGuid():D}', '{db.CompanyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);
+                """);
+        Apply(db, Req(73, "2026-01-10", "PUR", "P-W3", qtyIn: 3m, receiptCost: 50m,
+            serials: new[] { new SerialSelection("SN-C1"), new SerialSelection("SN-R1"), new SerialSelection("SN-S1") }));
+        ExecSql(db, """
+            INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, status, party_id, party_name)
+            VALUES ('B54', 'SAL', 'S-W3', '2026-01-15', 'Posted', 7, 'Customer One');
+            """);
+        Apply(db, Req(73, "2026-01-15", "SAL", "S-W3", qtyOut: 1m,
+            serials: new[] { new SerialSelection("SN-C1") }));
+        db.Commit();
+
+        var service = new WarrantyService("SQLite", db.ConnectionString);
+        service.RegisterFromDocument(CompanyCode, null, "S-W3", 12, null, "w10-test");
+        var warranty = Assert.Single(service.ListWarranties(CompanyCode));
+        var claimId = service.FileClaim(CompanyCode, warranty.Id, "Dead", "2026-06-01", "w10-test");
+
+        // The claimed serial itself can never be the replacement; the
+        // claim stays Pending and nothing moves.
+        Assert.Throws<AppError>(() => service.DecideClaim(CompanyCode, claimId, true,
+            WarrantyClaimActions.Replace, "Swap", "w10-test",
+            replacementSerialNo: "SN-C1", replacementWarehouseId: 1,
+            decisionDate: new DateOnly(2026, 6, 2)));
+        Assert.Equal(WarrantyClaimDecisions.Pending,
+            Assert.Single(service.ListClaims(CompanyCode, warranty.Id)).Decision);
+
+        service.DecideClaim(CompanyCode, claimId, true,
+            WarrantyClaimActions.Replace, "Swap", "w10-test",
+            replacementSerialNo: "SN-R1", replacementWarehouseId: 1,
+            decisionDate: new DateOnly(2026, 6, 2));
+        var claim = Assert.Single(service.ListClaims(CompanyCode, warranty.Id));
+        Assert.Equal("SN-R1", claim.ReplacementSerialNo);
+        Assert.Equal(1, claim.ReplacementWarehouseId);
+        Assert.False(string.IsNullOrWhiteSpace(claim.JournalEntryId));
+
+        using (var check = new SqliteConnection(db.ConnectionString))
+        {
+            check.Open();
+            decimal Q(string sql)
+            {
+                using var cmd = check.CreateCommand();
+                cmd.CommandText = sql;
+                return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            }
+            // Stock: 3 in - 1 sold - 1 replacement = 1 left (SN-S1).
+            Assert.Equal(1m, Q("SELECT available_qty FROM material_stock_balances WHERE material_id = 73 AND warehouse_id = 1"));
+            Assert.Equal(1m, Q("SELECT COUNT(*) FROM stock_serials WHERE serial_no = 'SN-R1' AND status = 'Delivered'"));
+            // GL: Dr expense 50 / Cr inventory 50 on the WARR journal.
+            Assert.Equal(50m, Q("SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'WARR' AND a.account_code = '401'"));
+            Assert.Equal(-50m, Q("SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'WARR' AND a.account_code = '1203'"));
+        }
+        // Remaining cover transferred to the replacement, same expiry.
+        var cover = service.ListWarranties(CompanyCode);
+        Assert.Equal(2, cover.Count);
+        Assert.Equal(warranty.ExpiryDate,
+            cover.Single(w => w.SerialNo == "SN-R1").ExpiryDate);
+
+        // A positive-cost repair posts Dr expense / Cr payable.
+        var repairClaimId = service.FileClaim(CompanyCode, warranty.Id, "Fan noisy", "2026-06-10", "w10-test");
+        service.DecideClaim(CompanyCode, repairClaimId, true,
+            WarrantyClaimActions.Repair, "Fan replaced", "w10-test",
+            repairCost: 25m, repairCreditAccountCode: "2201",
+            decisionDate: new DateOnly(2026, 6, 11));
+        var repair = service.ListClaims(CompanyCode, warranty.Id).Single(c => c.Id == repairClaimId);
+        Assert.Equal(25m, repair.RepairCost);
+        Assert.False(string.IsNullOrWhiteSpace(repair.JournalEntryId));
+        db.Dispose();
+    }
+
     private static void ExecSql(TestDb db, string sql)
     {
         using var cmd = db.Connection.CreateCommand();

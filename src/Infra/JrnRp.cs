@@ -575,6 +575,10 @@ public sealed partial class JournalRepository : IJournalRepository
             if (status != (int)JournalEntryStatus.Draft)
                 throw new AppError(ErrorCodes.JournalEntryNotEditable,
                     "Only a draft journal entry can be edited. Posted and reversed entries are immutable.");
+            // P1 legal hold freezes the journal record itself.
+            DocArchive.GuardMutation(connection, transaction, _provider,
+                companyId.ToString("D"), DocArchive.JournalTable,
+                journalEntryId.ToString("D"));
 
             object entryDateValue = _provider == "PostgreSQL"
                 ? entry.EntryDate
@@ -731,6 +735,9 @@ public sealed partial class JournalRepository : IJournalRepository
             // when the draft was saved. This uses the same resolver as
             // document-to-GL posting and rejects drafts whose period closed
             // or no longer matches the journal date.
+            DocArchive.GuardMutation(connection, transaction, _provider,
+                companyId.ToString("D"), DocArchive.JournalTable,
+                journalEntryId.ToString("D"));
             if (string.IsNullOrWhiteSpace(storedPeriodId))
                 throw new InvalidOperationException("Journal entry has no assigned fiscal period.");
             GlPosting.EnsureOpsLock(connection, transaction, _provider, companyId, entryDate, userId);

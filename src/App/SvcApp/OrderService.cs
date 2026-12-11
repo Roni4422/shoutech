@@ -526,6 +526,7 @@ public sealed class OrderService
     /// </summary>
     public async Task ReversePurchaseReceiptDocumentAsync(
         Guid companyId, long documentId, string reason, string userId,
+        DateOnly? reversalDate = null,
         CancellationToken cancellationToken = default)
     {
         if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
@@ -533,7 +534,7 @@ public sealed class OrderService
         if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A reversal reason is required.", nameof(reason));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         await _orders.ReversePurchaseReceiptDocumentAsync(
-            companyId, documentId, reason, userId, cancellationToken).ConfigureAwait(false);
+            companyId, documentId, reason, userId, reversalDate, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<(long InvoiceId, string InvoiceDocNo)> CreatePurchaseInvoiceAsync(

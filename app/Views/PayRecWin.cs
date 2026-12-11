@@ -450,9 +450,11 @@ public sealed class PayRecWin : BaseWin
     }
 
     /// <summary>Refunds the unapplied remainder of the selected
-    /// customer advance (migration 165): Dr 2206 / Cr the chosen
-    /// cash/bank account, gated by the audited
-    /// ACC.PAYREC.REFUND_ADVANCE permission. The amount box carries
+    /// advance. Customer (migration 165): Dr 2206 / Cr the chosen
+    /// cash/bank account, gated by ACC.PAYREC.REFUND_ADVANCE.
+    /// Supplier (migration 182): Dr the chosen cash/bank account /
+    /// Cr Advances to Suppliers 1216, gated by
+    /// ACC.PAYREC.REFUND_SUPPLIER_ADVANCE. The amount box carries
     /// the refund amount (blank/zero = the whole available
     /// remainder); the repository re-validates the balance inside
     /// the refund transaction, so allocated money cannot leave.</summary>
@@ -462,11 +464,16 @@ public sealed class PayRecWin : BaseWin
         {
             if (_service is null)
                 throw new InvalidOperationException(T("PaymentReconciliation.ServiceUnavailable"));
-            if (PartyKind != "C" || _payGrid.SelectedItem is not UnallocatedPaymentRow pay || !pay.IsAdvance)
-                throw new InvalidOperationException(T("PaymentReconciliation.SelectCustomerAdvance"));
+            if (_payGrid.SelectedItem is not UnallocatedPaymentRow pay || !pay.IsAdvance)
+                throw new InvalidOperationException(T(PartyKind == "S"
+                    ? "PaymentReconciliation.SelectSupplierAdvance"
+                    : "PaymentReconciliation.SelectCustomerAdvance"));
+            var isSupplier = PartyKind == "S";
             var authorized = AppHost.Permissions.Require(
-                PermCat.Accounting.PaymentReconciliationRefundAdvance,
-                "SALES", null, pay.LedgerId, pay.DocNo);
+                isSupplier
+                    ? PermCat.Accounting.PaymentReconciliationRefundSupplierAdvance
+                    : PermCat.Accounting.PaymentReconciliationRefundAdvance,
+                isSupplier ? "PURCHASE" : "SALES", null, pay.LedgerId, pay.DocNo);
             if (!authorized)
                 throw new InvalidOperationException(T("PaymentReconciliation.PermissionDenied"));
             var amount = ParseDecimal(string.IsNullOrWhiteSpace(_amount.Text) ? "0" : _amount.Text);
@@ -476,7 +483,9 @@ public sealed class PayRecWin : BaseWin
             if (string.IsNullOrWhiteSpace(account))
                 throw new InvalidOperationException(T("PaymentReconciliation.RefundAccount"));
             var confirm = MessageBox.Show(this,
-                Tf("PaymentReconciliation.RefundConfirm",
+                Tf(isSupplier
+                        ? "PaymentReconciliation.RefundSupplierConfirm"
+                        : "PaymentReconciliation.RefundConfirm",
                     amount.ToString("N2", CultureInfo.CurrentCulture), pay.DocNo ?? string.Empty, account),
                 Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (confirm != MessageBoxResult.Yes)
@@ -484,17 +493,25 @@ public sealed class PayRecWin : BaseWin
             _refundButton.IsEnabled = false;
             try
             {
-                await _service.RefundCustomerAdvanceAsync(CurrentCompanyCode, pay.LedgerId, amount, account,
-                    CurrentUserId,
-                    string.IsNullOrWhiteSpace(_note.Text) ? null : _note.Text.Trim(),
-                    refundAuthorized: authorized);
+                if (isSupplier)
+                    await _service.RefundSupplierAdvanceAsync(CurrentCompanyCode, pay.LedgerId, amount, account,
+                        CurrentUserId,
+                        string.IsNullOrWhiteSpace(_note.Text) ? null : _note.Text.Trim(),
+                        refundAuthorized: authorized);
+                else
+                    await _service.RefundCustomerAdvanceAsync(CurrentCompanyCode, pay.LedgerId, amount, account,
+                        CurrentUserId,
+                        string.IsNullOrWhiteSpace(_note.Text) ? null : _note.Text.Trim(),
+                        refundAuthorized: authorized);
                 _note.Clear();
             }
             finally
             {
                 _refundButton.IsEnabled = true;
             }
-            MessageBox.Show(this, T("PaymentReconciliation.RefundedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, T(isSupplier
+                ? "PaymentReconciliation.RefundedSupplierOk"
+                : "PaymentReconciliation.RefundedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }
         catch (Exception ex)

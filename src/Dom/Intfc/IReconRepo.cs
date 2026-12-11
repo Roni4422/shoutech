@@ -56,6 +56,14 @@ public interface IReconciliationRepository
     /// advance balance.
     /// </summary>
     Task<Guid> RefundCustomerAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, DateOnly? refundDate = null, CancellationToken cancellationToken = default);
+
+    /// <summary>P1 (migration 182): refunds a supplier (PO) advance's
+    /// unapplied remainder — Dr cash/bank / Cr Advances to Suppliers
+    /// (1216) through the shared GL engine, party-ledger credit and
+    /// supplier_advance_refunds row in the same transaction.
+    /// Allocated/refunded money is PUR-1020; a target that is not a
+    /// live supplier advance is PUR-1019.</summary>
+    Task<Guid> RefundSupplierAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, DateOnly? refundDate = null, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IJournalRepository.cs ----

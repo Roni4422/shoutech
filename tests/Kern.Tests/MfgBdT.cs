@@ -51,7 +51,7 @@ public class ManufacturingBuildTests
     {
         using var db = await SeededAsync();
         SeedMaterial(db, 1, "LEAF", "G", 1m, "KG", 1000m, avgCost: 0.01m);
-        SeedMaterial(db, 2, "SUB", "PCS", 1m, null, 0m, avgCost: 5m);
+        SeedMaterial(db, 2, "SUB", "PCS", 1m, null, 0m, avgCost: 99m); // card rate must NOT win over the rolled sub-BOM standard
         SeedMaterial(db, 3, "FIN", "PCS", 1m, null, 0m);
         SeedBalance(db, materialId: 1, qty: 100000m, avg: 0.01m);
         var boms = new BomRepository("SQLite", db.ConnectionString);
@@ -81,6 +81,10 @@ public class ManufacturingBuildTests
             }
         };
         await boms.SaveAsync(Company, finBom, Actor);
+        // P1 rolled standard: SUB rolls from its own BOM (5.00, scrap
+        // included), not its 99 card rate: (3 x 5 + 1 KG x 10) / 2.
+        Assert.Equal(12.5m, finBom.StandardUnitCost);
+        Assert.Equal(12.5m, Scalar(db, "SELECT standard_cost FROM materials WHERE material_id = 3"));
 
         var explosion = await boms.ExplodeAsync(Company, finBom.Id, 4m);
         var leaf = Assert.Single(explosion.Requirements);
@@ -163,9 +167,9 @@ public class ManufacturingBuildTests
         Assert.Equal(38.4m, finish.Amount);          // pool share for 8/10
         Assert.Equal(9.6m, finish.WipBalance);       // exact remainder
         Assert.Equal(8m, OnHand(db, 2));             // FG units
-        Assert.Equal(34.56m, BalanceValue(db, 2));   // FG at accumulated cost less by-product share
+        Assert.Equal(33.6m, BalanceValue(db, 2));    // FG pool 38.4 less the by-product share below
         Assert.Equal(2m, OnHand(db, 3));             // by-product units
-        Assert.Equal(3.84m, BalanceValue(db, 3));    // 10% cost share of the 38.4 pool share
+        Assert.Equal(4.8m, BalanceValue(db, 3));     // P1: all planned by-product received -> 10% of the whole 48 pool, credited once
         Assert.Equal(8m, GlNet(db, "MFG-OVHD", order.Id, "1211"));     // overhead absorbed pro-rata
         Assert.Equal(-8m, GlNet(db, "MFG-OVHD", order.Id, "409"));
 
@@ -179,8 +183,86 @@ public class ManufacturingBuildTests
         var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
         Assert.NotNull(loaded);
         Assert.Equal(9.6m, loaded!.VarianceAmount);
-        Assert.Equal(2.56m, loaded.StandardVariance); // 34.56 - 8 x 4.00
+        Assert.Equal(1.6m, loaded.StandardVariance); // 33.6 - 8 x 4.00
         Assert.Equal(0m, loaded.WipBalance);
+    }
+
+    [Fact]
+    public async Task Bom_ActiveRecipeEdit_ForksNewVersion_MetadataDoesNot_ReferencedDeleteRefused()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 1, "LEAF", "PCS", 1m, null, 0m, avgCost: 2m);
+        SeedMaterial(db, 3, "FIN", "PCS", 1m, null, 0m);
+        SeedBalance(db, materialId: 1, qty: 100m, avg: 2m);
+        var boms = new BomRepository("SQLite", db.ConnectionString);
+        var bom = new Bom
+        {
+            MaterialCode = "FIN", Version = 1, IsActive = true, IsDefault = true,
+            OutputQty = 1m, OutputUnit = "PCS",
+            Lines = new List<BomLine> { new() { ComponentCode = "LEAF", Qty = 1m, UnitCode = "PCS" } }
+        };
+        await boms.SaveAsync(Company, bom, Actor);
+        var originalId = bom.Id;
+
+        // Recipe change on the active/default version forks v2; v1 is history.
+        bom.Lines[0].Qty = 2m;
+        await boms.SaveAsync(Company, bom, Actor);
+        Assert.NotEqual(originalId, bom.Id);
+        Assert.Equal(2, bom.Version);
+        var all = await boms.GetAllAsync(Company, includeInactive: true);
+        Assert.Equal(2, all.Count);
+        Assert.Equal(1m, all.Single(b => b.Id == originalId).Lines[0].Qty);
+        Assert.True(all.Single(b => b.Id == bom.Id).IsDefault);
+
+        // Metadata-only edit stays on the same version.
+        bom.Notes = "Reviewed";
+        await boms.SaveAsync(Company, bom, Actor);
+        Assert.Equal(2, bom.Version);
+        Assert.Equal(2, (await boms.GetAllAsync(Company, includeInactive: true)).Count);
+
+        // A version referenced by a manufacturing order cannot be deleted.
+        var orders = new MfgOrderRepository("SQLite", db.ConnectionString);
+        await orders.SaveDraftAsync(Company, new MfgOrder
+        {
+            DocDate = new DateOnly(2026, 3, 10), ItemCode = "FIN", ItemName = "Finished",
+            Qty = 1m, UnitCode = "PCS", WarehouseCode = "1", BomId = originalId,
+            Lines = new List<MfgOrderLine>
+            {
+                new() { LineKind = MfgLineKinds.Raw, ItemCode = "LEAF", ItemName = "Leaf", Qty = 1m, UnitCode = "PCS" }
+            }
+        }, Actor);
+        var error = await Assert.ThrowsAsync<AppError>(() => boms.SoftDeleteAsync(Company, originalId, Actor));
+        Assert.Equal(ErrorCodes.BomVersionInUse, error.Code);
+    }
+
+    [Fact]
+    public async Task ByProduct_TokenReceiptsAcrossPartialFinishes_CreditShareOnceInTotal()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 1, "RM-1", "KG", 1m, null, 0m);
+        SeedMaterial(db, 2, "FG-1", "PCS", 1m, null, 0m);
+        SeedMaterial(db, 3, "BP-1", "PCS", 1m, null, 0m);
+        SeedBalance(db, materialId: 1, qty: 100m, avg: 2m);
+        var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
+        var order = await SaveStagedOrderAsync(repo, qty: 10m, rawQty: 20m, overhead: 10m, stdUnitCost: 0m, withByProduct: true);
+        var rawLine = order.Lines.Single(l => l.LineKind == MfgLineKinds.Raw);
+        var bpLine = order.Lines.Single(l => l.LineKind == MfgLineKinds.ByProduct);
+        await repo.ConfirmAsync(Company, order.Id, Actor);
+        await repo.IssueAsync(Company, order.Id, new[] { new MfgIssueLine(rawLine.Id, 20m) }, Actor);
+
+        // Half the FG with only a token 0.1 of the planned 2 by-product:
+        // credit is the receipt fraction of the share, not the full share.
+        await repo.FinishAsync(Company, order.Id, 5m, new[] { new MfgReceiptLine(bpLine.Id, 0.1m) }, Actor);
+        var afterFirst = BalanceValue(db, 3);
+        Assert.True(afterFirst < 1m, $"token receipt credited {afterFirst}");
+
+        // Completing finish with the remaining by-product tops up to
+        // exactly 10% of the whole 50 pool (40 materials + 10 overhead).
+        await repo.FinishAsync(Company, order.Id, 5m, new[] { new MfgReceiptLine(bpLine.Id, 1.9m) }, Actor);
+        Assert.Equal(5m, BalanceValue(db, 3));
+        Assert.Equal(45m, BalanceValue(db, 2));
+        var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
+        Assert.Equal(5m, loaded!.Lines.Single(l => l.LineKind == MfgLineKinds.ByProduct).CreditedAmount);
     }
 
     // ------------------------------------------------------------------
