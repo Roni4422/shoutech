@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4f212b3e1bbf37491f7d93192d51c8e42687a3df",
+  "generated_from_commit": "f74664da72737ac4d8a537791ce0135c5c789b30",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "0a5eba2849cfa95c75507b5cb891e6f1d698537ce2aa0f8599d5666779ad834b",
-      "git_blob": "37faa573547a74522c2ea1f76f5325dfbf8c0ff4",
+      "sha256": "1932b0411cb3c2c7d7cbf9bd019cf19b603eb6aa8d4548698ac04607b3883f90",
+      "git_blob": "7b836bdb4da78a3325f12108405787f97d9618af",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "4507cd2917f02265068f420fd9aea2c9a0b9f34701c579f0938e3775805f5f4a",
-      "git_blob": "1c5b1f1512fc002ca3a9d85fd193a61034df8108",
+      "sha256": "42ff77000fe7c06440ab47a2425253dd7045c6dd88a73ee004ff5b0952a10fe1",
+      "git_blob": "e5202cd54f51349ca46d03a31aa4e4d10fc86e2f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "d2c39d46dbb0b959a6750ee2de11a6d42eea5f4ebc36fe11301d139b5c19b9e9",
-      "git_blob": "3f4fa761e3d7a9b1543cb86669a4f6ab0be0a4c9",
+      "sha256": "f6d120c22122f5d43bd404646e2c2e9f5a5f52caa9b6ae6f58087e028af3085f",
+      "git_blob": "9c64d60de2552de06798694ccb8fa48bd22539c8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397485,
       "lines": 12932,
-      "sha256": "9b7ee35b03ad5a9f08b706594e9717f5e5cea9ad5872028dba67f2327ea04930",
-      "git_blob": "8ecd293f25280f1de1344c1da8b46b22cbd51c44",
+      "sha256": "80a4ede1cf32075d5da0cacd1a852fe8e7f0766fe245e0a764e2ce1dddbb4b04",
+      "git_blob": "06a22b5e177e44ffc721f75790af731cb1a8925c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7305,10 +7305,10 @@
     },
     {
       "path": "tests/Kern.Tests/MWinResT.cs",
-      "bytes": 4777,
+      "bytes": 4801,
       "lines": 110,
-      "sha256": "715b5cc423ecf150a628bfa7e41bb9d4d8d699a9f5e7caacfec497902c4a8fd3",
-      "git_blob": "a5f1469a7902f82350ef1e2e1891997f6c5d9fc4",
+      "sha256": "4d6371e47c08156b280ce0682f444231201607df169cb8cdfec575a380daa541",
+      "git_blob": "5db93379ca90e9f584e3d61a440bb1e65ab63a82",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Regression for the 2026-12-10 Windows crash after a successful login: opening the main window threw \"Set property 'System.Windows.Setter.Value' threw an exception. Line number '54' and line position '37'\" because the ribbon tab-header templ"
