@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d4b53ddc2cc3264da45015639008542ef474ac72",
+  "generated_from_commit": "9ea6b211335d983fab45065cf24093271d138dcb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1015,10 +1015,10 @@
     },
     {
       "path": "app/SvcApp/GroupPromotionRepo.cs",
-      "bytes": 13303,
+      "bytes": 13256,
       "lines": 246,
-      "sha256": "1dca8dc257dc9893ef9c490c164ce26776a4a157e2528a0b8640115b9aa1e5f2",
-      "git_blob": "085f7da59cc0d3054d516d78dca04dbf664efe93",
+      "sha256": "56aaebb0d013ee6de25a4da95c0a86812c83108c63360dd5a7ebd76b22a7b485",
+      "git_blob": "f5ff11c6a9f672daf92c5d760d83084cc0a88e3f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares GroupPromotionRepo, PromotionRec"
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "ae2983a30ada6b2c96806f7267fd4d0dfc85d32f6206583e67edd8b69ea3dfa0",
-      "git_blob": "7b666beaade9907b23d9ade8bbd09948eaf552cf",
+      "sha256": "aa16543a3bae2fffea125f2094ac53c020995022cf15df7072dbd1c3d53af56f",
+      "git_blob": "780d849c8f148b558424828715b553dd111588d6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "dd65c425fde8229e03147967431a6381675572c3eba27a259a91430dcd0288db",
-      "git_blob": "4344365bbd2c42c271120901c7da6b4584f7d803",
+      "sha256": "909d91368e94fe0c1f1dd16234bafb927bd737a7f8050219b65010379bc622df",
+      "git_blob": "8d7d369f49463ae3c04c51680efb62d8f62796b0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "dbd9932cdd93f941fa939f014864298494ca2831647b0b69739c58fb4f616692",
-      "git_blob": "a39b8b508d382b3b40e5dd8fcccad37abcb500ca",
+      "sha256": "16432491df3be35af2e8eb4fe233f3cf764e296a7799796b85bdd800a05f98e6",
+      "git_blob": "80cd77339cf24e93ebd838c65d9055ff0ace80cf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397485,
       "lines": 12932,
-      "sha256": "5d92c7925d456946cd6ba55cb49ebce468016d6cc975ef278085fa003a10945d",
-      "git_blob": "e73917e48968160a8ee8d0b592bc509443b0fab1",
+      "sha256": "ffff2d8dc4372cf385eb76213adde3a7c140e235a6a7319b9d7dc20a67318904",
+      "git_blob": "71fc8232af24bfdbf909a5e1c2b0bb2b4bf100a0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7115,10 +7115,10 @@
     },
     {
       "path": "tests/Kern.Tests/GroupPromotionMathTests.cs",
-      "bytes": 1587,
-      "lines": 48,
-      "sha256": "4e7e4cb1a379105f0c279194a62f6b1572e59f754e0c053a83414ba50d257fd1",
-      "git_blob": "e8f11afcc93d95168cb299dc0b90b73c8d891325",
+      "bytes": 2424,
+      "lines": 68,
+      "sha256": "d15a09e530cc5d513fdcdb3f1d7bd4f8101b567edc88fa28316b55d449fca304",
+      "git_blob": "4e860453e901430bba40c19ab915f3e1eb39cb3f",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares GroupPromotionMathTests"
@@ -7305,10 +7305,10 @@
     },
     {
       "path": "tests/Kern.Tests/MWinResT.cs",
-      "bytes": 4139,
+      "bytes": 4191,
       "lines": 100,
-      "sha256": "268a789de65def74e2778456a6ff20c62066f37bd1b1422682e1f28bbeaf9a28",
-      "git_blob": "bf649f52cd7679e48fab0878939533de08ea72a0",
+      "sha256": "b7d4b1785446782e924fa21f5054bcfb626162c90c749339262660b282e8181f",
+      "git_blob": "347a9a90444506c80e3986f6bdbd0bf2f4a5688a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Regression for the 2026-12-10 Windows crash after a successful login: opening the main window threw \"Set property 'System.Windows.Setter.Value' threw an exception. Line number '54' and line position '37'\" because the ribbon tab-header templ"
