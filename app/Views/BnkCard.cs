@@ -45,7 +45,11 @@ public sealed class BnkCard : BaseWin
         Width = 650;
         Height = 441;
         MinWidth = 620;
-        MinHeight = 406;
+<<<<<<< HEAD
+        MinHeight = 360;
+=======
+        MinHeight = 384;
+>>>>>>> origin/reduce-latest-2026-12-04
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();

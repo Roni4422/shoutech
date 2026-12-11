@@ -56,7 +56,11 @@ public sealed class CcCard : BaseWin
         Width = 630;
         Height = 416;
         MinWidth = 620;
-        MinHeight = 386;
+<<<<<<< HEAD
+        MinHeight = 360;
+=======
+        MinHeight = 384;
+>>>>>>> origin/reduce-latest-2026-12-04
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
