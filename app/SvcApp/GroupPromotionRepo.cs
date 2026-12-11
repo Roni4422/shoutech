@@ -58,6 +58,8 @@ public static class GroupPromotionRepo
     public static void Save(PromotionRec rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
+        if (!AppHost.Permissions.Require(PermCat.Sales.PromotionManage, "SALES"))
+            throw new UnauthorizedAccessException("Sales promotion management permission is required.");
         var company = RequireCompany();
         if (rule.GroupId <= 0 || string.IsNullOrWhiteSpace(rule.Title))
             throw new InvalidOperationException("A saved group promotion requires a group and a title.");
