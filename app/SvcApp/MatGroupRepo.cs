@@ -110,7 +110,9 @@ public static class MatGroupRepo
         ArgumentNullException.ThrowIfNull(materialIds);
 
         var company = RequireCompany();
-        var ids = materialIds.Where(id => id > 0).Distinct().OrderBy(id => id).ToArray();
+        var ids = materialIds.Distinct().OrderBy(id => id).ToArray();
+        if (ids.Any(id => id <= 0))
+            throw new ArgumentOutOfRangeException(nameof(materialIds), "Material identifiers must be positive.");
 
         using var connection = OpenConnection();
         using var transaction = connection.BeginTransaction();
@@ -146,32 +148,41 @@ public static class MatGroupRepo
                 delete.ExecuteNonQuery();
             }
 
-            foreach (var materialId in ids)
+            const int batchSize = 400;
+            var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+                ? "is_deleted = FALSE"
+                : "COALESCE(is_deleted, 0) = 0";
+            for (var offset = 0; offset < ids.Length; offset += batchSize)
             {
+                var batch = ids.Skip(offset).Take(batchSize).ToArray();
                 using var insert = connection.CreateCommand();
                 insert.Transaction = transaction;
-                var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
-                    ? "is_deleted = FALSE"
-                    : "COALESCE(is_deleted, 0) = 0";
+                var parameterNames = new string[batch.Length];
+                for (var index = 0; index < batch.Length; index++)
+                {
+                    parameterNames[index] = $"@material{index}";
+                    Add(insert, parameterNames[index], batch[index]);
+                }
+
                 insert.CommandText = $"""
                     INSERT INTO material_group_items
                         (company_id, group_id, material_id, created_at, created_by)
                     SELECT @company, @groupId, material_id, @createdAt, @createdBy
                     FROM materials
                     WHERE company_id = @company
-                      AND material_id = @materialId
+                      AND material_id IN ({string.Join(", ", parameterNames)})
                       AND {activeMaterialPredicate};
                     """;
                 Add(insert, "@company", company);
                 Add(insert, "@groupId", groupId);
-                Add(insert, "@materialId", materialId);
                 Add(insert, "@createdAt", DatabaseRuntime.IsPostgreSql()
                     ? DateTimeOffset.UtcNow
                     : DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
                 Add(insert, "@createdBy", AppState.CurrentUser?.Username ?? string.Empty);
 
-                if (insert.ExecuteNonQuery() != 1)
-                    throw new InvalidOperationException($"Material {materialId} is not available in the selected company.");
+                if (insert.ExecuteNonQuery() != batch.Length)
+                    throw new InvalidOperationException(
+                        "One or more selected materials are unavailable in the current company. No membership changes were saved.");
             }
 
             transaction.Commit();
