@@ -244,6 +244,9 @@ public abstract class RptBase : BaseWin
 
     private void BuildFilters()
     {
+        _filterHost.Visibility = _def!.Filters.Count == 0
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         _filterBar.Children.Clear();
         _filterControls.Clear();
 
@@ -275,6 +278,14 @@ public abstract class RptBase : BaseWin
                 dp.SelectedDate = dt;
             else if (flt.DefaultValue is string s && input is TextBox tb)
                 tb.Text = s;
+            else if (flt.DefaultValue is string choice && input is ComboBox combo)
+            {
+                var match = combo.Items.OfType<ComboBoxItem>()
+                    .FirstOrDefault(item => string.Equals(
+                        item.Tag as string, choice, StringComparison.Ordinal));
+                if (match is not null)
+                    combo.SelectedItem = match;
+            }
 
             UIElement filterCell = input;
             if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
@@ -826,6 +837,9 @@ public abstract class RptBase : BaseWin
 
     protected override void OnLanguageChanged()
     {
-        _grid.AlternatingRowBackground = RptRend.ZebraBrush();
+        // Keep the family tint: resolve through the window resource
+        // BaseWin overrides with ScheduleTintName, never a local zebra.
+        _grid.SetResourceReference(
+            DataGrid.AlternatingRowBackgroundProperty, "TableAlternateRowBrush");
     }
 }
