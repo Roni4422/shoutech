@@ -663,6 +663,18 @@
     "message": "L employe '{0}' a deja un conge approuve chevauchant cette periode.",
     "hint": "Annulez ou deplacez d abord un des conges chevauchants."
   },
+  "HR-1017": {
+    "code": "HR-1017",
+    "name": "HrSettlementInvalid",
+    "message": "Le solde de tout compte est invalide : {0}",
+    "hint": "Verifiez l'employe, la date de fin, le facteur d'indemnite et les montants."
+  },
+  "HR-1018": {
+    "code": "HR-1018",
+    "name": "HrSettlementStateInvalid",
+    "message": "Le solde de tout compte ne peut pas changer d'etat : {0}",
+    "hint": "Actualisez le solde ; un solde comptabilise est contre-passe, jamais modifie."
+  },
   "POS-1001": {
     "code": "POS-1001",
     "name": "PosNoOpenSession",
@@ -1389,7 +1401,7 @@
     "code": "INV-6021",
     "name": "StockDocumentNotReversible",
     "message": "Le document de stock '{0}' ne peut pas être contrepassé.",
-    "hint": "Seul un document d'entrée, de sortie ou de stock d'ouverture validé, avec un historique de mouvements complet, peut être contrepassé, une seule fois."
+    "hint": "Seul un document d'entrée, de sortie, de stock d'ouverture, de transfert de stock ou d'inventaire validé, avec un historique de mouvements complet, peut être contrepassé, une seule fois."
   },
   "INV-6022": {
     "code": "INV-6022",
@@ -1528,5 +1540,53 @@
     "name": "BinMandatory",
     "message": "L'entrepot '{0}' exige un emplacement pour chaque mouvement.",
     "hint": "Choisissez un emplacement, ou desactivez l'obligation sur la fiche entrepot."
+  },
+  "ARC-8601": {
+    "code": "ARC-8601",
+    "name": "LegalHoldBlocksPurge",
+    "message": "Le document fait l'objet d'une conservation légale et ne peut pas être supprimé définitivement.",
+    "hint": "Levez d'abord la conservation légale, puis supprimez-le définitivement."
+  },
+  "ARC-8602": {
+    "code": "ARC-8602",
+    "name": "RetentionNotReached",
+    "message": "La période de conservation de ce document n'est pas encore atteinte ; il ne peut pas encore être supprimé définitivement.",
+    "hint": "Conservez le document jusqu'à la fin de sa période de conservation, ou modifiez la politique de conservation dans les Options."
+  },
+  "ARC-8603": {
+    "code": "ARC-8603",
+    "name": "ArchiveStateConflict",
+    "message": "L'état d'archivage ou de conservation légale du document ne permet pas cette opération.",
+    "hint": "Actualisez le document ; il est peut-être déjà archivé, conservé ou dans la corbeille."
+  },
+  "ARC-8604": {
+    "code": "ARC-8604",
+    "name": "ArchiveSubjectNotFound",
+    "message": "Le document est introuvable dans cette société.",
+    "hint": "Il a peut-être été supprimé définitivement ou appartient à une autre société."
+  },
+  "ARC-8605": {
+    "code": "ARC-8605",
+    "name": "LegalHoldReasonRequired",
+    "message": "Une conservation légale exige un motif.",
+    "hint": "Saisissez le motif, par exemple la référence du dossier ou de l'audit."
+  },
+  "ARC-8606": {
+    "code": "ARC-8606",
+    "name": "ArchivePermissionDenied",
+    "message": "Vous n'avez pas l'autorisation pour cette action d'archivage ou de conservation légale.",
+    "hint": "Demandez à un administrateur l'autorisation d'archivage des documents."
+  },
+  "INV-6029": {
+    "code": "INV-6029",
+    "name": "BinReserved",
+    "message": "La quantite de l'emplacement '{0}' est reservee pour un autre document et ne peut pas etre prelevee.",
+    "hint": "Prelevez sur la quantite libre, ou liberez d'abord la reservation."
+  },
+  "INV-6030": {
+    "code": "INV-6030",
+    "name": "BinReservationInvalid",
+    "message": "Reservation d'emplacement invalide : {0}",
+    "hint": "Nommez un proprietaire, un article stockable et une quantite positive."
   }
 }

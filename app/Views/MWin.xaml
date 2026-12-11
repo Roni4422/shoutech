@@ -459,6 +459,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="HR.Structures" Label="Salary structures" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="HR.Payroll" Label="Payroll runs" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="HR.Loans" Label="Loans &amp; advances" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="HR.FinalSettlement" Label="Final settlement" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="HR.GroupReports" Header="Reports">
                         <ribbon:RibbonButton loc:LocProps.Key="HR.PayrollSummary" Label="Payroll summary" Click="OnRibbonButtonClick"/>
@@ -507,9 +508,19 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByCustomer" Label="Sales by customer" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByWarehouse" Label="Sales by warehouse" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByGroup" Label="Sales by material group" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByMaterial" Label="Sales by material" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesReturns" Label="Sales returns" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.ContractFulfillment" Label="Contract fulfillment" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SerialMovement" Label="Serial movement" Click="OnRibbonButtonClick"/>
+                    </ribbon:RibbonGroup>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ReportsPurchases" Header="Purchases">
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesBySupplier" Label="Purchases by supplier" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByMaterial" Label="Purchases by material" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByPeriod" Label="Purchases by period" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByWarehouse" Label="Purchases by warehouse" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByGroup" Label="Purchases by material group" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchaseReturns" Label="Purchase returns" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.GrniClosings" Label="GRNI closings" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ReportsReports" Header="Other">
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.Statistics" Label="Statistics" Click="OnRibbonButtonClick"/>

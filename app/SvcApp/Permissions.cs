@@ -207,6 +207,12 @@ namespace ShouTech.App.Services
             public const string PeriodClose = "ACC.PERIOD.CLOSE";
             public const string PeriodReopen = "ACC.PERIOD.REOPEN";
             public const string PluginsManage = "SYS.PLUGINS.MANAGE";
+            // Document archiving / retention / legal hold (migration
+            // 170): Manage and LegalHold are sensitive and seeded to
+            // the administrator role only.
+            public const string ArchiveView = "SYS.ARCHIVE.VIEW";
+            public const string ArchiveManage = "SYS.ARCHIVE.MANAGE";
+            public const string ArchiveLegalHold = "SYS.ARCHIVE.LEGAL_HOLD";
         }
 
         // =====================================================================
@@ -398,6 +404,11 @@ namespace ShouTech.App.Services
             // is sensitive and seeded to the administrator role only.
             public const string LoanView = "HR.LOAN.VIEW";
             public const string LoanEdit = "HR.LOAN.EDIT";
+            // P1 final settlement (migration 173): draft edit and
+            // posting/reversal are separate sensitive permissions.
+            public const string SettlementView = "HR.SETTLEMENT.VIEW";
+            public const string SettlementEdit = "HR.SETTLEMENT.EDIT";
+            public const string SettlementPost = "HR.SETTLEMENT.POST";
         }
 
         public static class Crm
@@ -575,6 +586,13 @@ namespace ShouTech.App.Services
             public const string OrderConvert = "PURCH.ORDER.CONVERT";
 
             public const string ReportsView = "PURCH.REPORTS.VIEW";
+
+            // P1 GRNI period-end closing (migration 174 seeds):
+            // saving a draft reconciliation vs approving (locking) it
+            // are separate rights, so approval can stay with a
+            // supervisor while accountants prepare the closing.
+            public const string GrniManage = "PURCH.GRNI.MANAGE";
+            public const string GrniApprove = "PURCH.GRNI.APPROVE";
 
             public const string MatchPolicyManage = "PURCH.MATCH.POLICY.MANAGE";
             public const string MatchOverride = "PURCH.MATCH.OVERRIDE";

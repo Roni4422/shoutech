@@ -3475,19 +3475,23 @@ public static class InvRepo
     }
 
     /// <summary>Creates a linked credit/return document for a posted invoice without deleting the source.</summary>
-    public static long ReversePostedInvoice(long originalDocId, InvDocKind originalKind, string reason, string userId)
+    public static long ReversePostedInvoice(long originalDocId, InvDocKind originalKind, string reason, string userId,
+        Func<string, bool>? hasPermission = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(originalDocId);
         if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A reversal reason is required.", nameof(reason));
         reason = reason.Trim();
         if (reason.Length > 1000) throw new ArgumentException("The reversal reason cannot exceed 1000 characters.", nameof(reason));
 
-        // Stock documents (ENT/EXT/OPN) reverse through their own
-        // one-transaction compensating-document workflow below; this
-        // entry point stays the single reversal door for InvoiceWin
-        // and DocSearchWin.
-        if (originalKind is InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.OpeningStock)
-            return ReverseStockDocument(originalDocId, originalKind, reason, userId);
+        // Stock documents (ENT/EXT/OPN/TRN/CNT) reverse through their
+        // own one-transaction compensating-document workflow below;
+        // this entry point stays the single reversal door for
+        // InvoiceWin and DocSearchWin. The session permission
+        // predicate travels with the call so the service layer, not
+        // only the window, enforces the stock posting key.
+        if (originalKind is InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.OpeningStock
+            or InvDocKind.StockTransfer or InvDocKind.InventoryCount)
+            return ReverseStockDocument(originalDocId, originalKind, reason, userId, hasPermission);
 
         var reversalKind = originalKind switch
         {
@@ -3810,22 +3814,35 @@ public static class InvRepo
 
     /// <summary>
     /// Reverses a posted stock document (ENT stock in / EXT stock out /
-    /// OPN opening stock) as a linked compensating document in ONE
-    /// transaction — gap 1 of docs/REVERSAL_MATRIX.md. These kinds are
-    /// inventory-only by the owner rule (no journal voucher, no party
-    /// ledger), so the reversal is inventory-only too:
+    /// OPN opening stock / TRN stock transfer / CNT inventory count)
+    /// as a linked compensating document in ONE transaction — gap 1
+    /// of docs/REVERSAL_MATRIX.md. These kinds are inventory-only by
+    /// the owner rule (no journal voucher, no party ledger), so the
+    /// reversal is inventory-only too:
     /// - ENT/OPN reverse into a posted EXT, EXT into a posted ENT,
-    ///   copying header context and lines, pointing back through
-    ///   original_doc_*; the original stays Posted and the pair nets
-    ///   in movement history and document reports.
+    ///   TRN into a posted TRN with source/destination swapped, CNT
+    ///   into a posted CNT carrying the original counted lines. The
+    ///   compensating document copies header context and lines and
+    ///   points back through original_doc_*; the original stays
+    ///   Posted and the pair nets in movement history and reports.
+    ///   A CNT reversal never re-runs the count engine (that would
+    ///   wipe downstream movements back to the pre-count quantity):
+    ///   it mirrors the count's own delta movements exactly.
     /// - Stock is mirrored PER ORIGINAL MOVEMENT (material, warehouse,
     ///   base quantity), never re-derived from the lines, so a QC
     ///   quarantine diversion or a quarantine draw reverses from the
-    ///   warehouse the stock actually sits in. The reversal movement
-    ///   carries the original movement's exact cost_amount
-    ///   (ReceiptCostAmount on the way in, IssueCostAmount on the way
-    ///   out), so the pair's stock value nets to zero instead of
-    ///   revaluing at today's average.
+    ///   warehouse the stock actually sits in. TRN/CNT movements live
+    ///   under the dedicated engine's document number, resolved from
+    ///   the durable stock_posting_operations receipt written at
+    ///   posting (journal_doc_no fallback for TRN); a document whose
+    ///   engine movements cannot be identified is refused rather
+    ///   than guessed at. The reversal movement carries the original
+    ///   movement's exact cost_amount (ReceiptCostAmount on the way
+    ///   in, IssueCostAmount on the way out), so the pair's stock
+    ///   value nets to zero instead of revaluing at today's average.
+    ///   The compensating TRN/CNT records its own engine document
+    ///   number (journal_doc_no + stock_posting_operations), exactly
+    ///   like an originally posted one.
     /// - Batch/serial allocations mirror the original movement's own
     ///   allocation rows (explicit slices + OriginalDocumentNo), so
     ///   consumed batches/serials block through the allocator
@@ -3837,14 +3854,27 @@ public static class InvRepo
     /// any write unless noted): not Posted, no lines, already reversed
     /// or a reversal in progress, reversing a generated reversal,
     /// a linked QC inspection (quarantine/inspection state cannot be
-    /// unwound here — the RCV rule), incomplete movement history for
-    /// the stockable lines, a closed period covering the reversal
-    /// date (today, like the invoice reversal). Insufficient or
-    /// reserved stock blocks through the valuation engine, and an
-    /// exact-cost issue that would strand residual value at zero
-    /// quantity blocks with INV-6022 from the engine.
+    /// unwound here — the RCV rule), incomplete/inconsistent movement
+    /// history for the stockable lines (TRN: both legs cover every
+    /// line at the header warehouses with equal leg costs; CNT: at
+    /// most one delta movement per counted material at the count
+    /// warehouse), an inactive TRN/CNT warehouse, a closed period
+    /// covering the reversal date (today, like the invoice
+    /// reversal). Downstream consumption blocks through the
+    /// valuation engine: insufficient or reserved stock at the
+    /// warehouse the reversal issues from, consumed batches/serials,
+    /// and an exact-cost issue that would strand residual value at
+    /// zero quantity (INV-6022 from the engine) all roll the whole
+    /// reversal back.
     /// </summary>
-    public static long ReverseStockDocument(long originalDocId, InvDocKind originalKind, string reason, string userId)
+    /// <param name="hasPermission">Session permission predicate from
+    /// the composition root (AppHost.Permissions.Has); when supplied,
+    /// the kind's stock posting key (INV.STOCK.TRANSFER for TRN,
+    /// INV.STOCK.ADJUST otherwise) is enforced here in the service
+    /// layer, not only in the window. Null only for trusted
+    /// internal/test hosts.</param>
+    public static long ReverseStockDocument(long originalDocId, InvDocKind originalKind, string reason, string userId,
+        Func<string, bool>? hasPermission = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(originalDocId);
         if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A reversal reason is required.", nameof(reason));
@@ -3854,10 +3884,19 @@ public static class InvRepo
         {
             InvDocKind.StockIn or InvDocKind.OpeningStock => InvDocKind.StockOut,
             InvDocKind.StockOut => InvDocKind.StockIn,
+            InvDocKind.StockTransfer => InvDocKind.StockTransfer,
+            InvDocKind.InventoryCount => InvDocKind.InventoryCount,
             _ => throw new AppError(ErrorCodes.StockDocumentNotReversible,
-                $"Only a posted stock entry (ENT), stock exit (EXT) or opening stock (OPN) document can be reversed through this workflow; '{originalKind}' cannot.",
+                $"Only a posted stock entry (ENT), stock exit (EXT), opening stock (OPN), stock transfer (TRN) or inventory count (CNT) document can be reversed through this workflow; '{originalKind}' cannot.",
                 originalKind.ToString())
         };
+        var requiredPermission = originalKind == InvDocKind.StockTransfer
+            ? PermCat.Inventory.StockTransfer
+            : PermCat.Inventory.StockAdjust;
+        if (hasPermission is not null && !hasPermission(requiredPermission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"Reversing this stock document requires the '{requiredPermission}' permission.",
+                requiredPermission);
         var actor = string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim();
 
         DocSchema.Ensure();
@@ -3962,35 +4001,92 @@ public static class InvRepo
                     $"Stock document '{original.DocNo}' cannot be reversed: a quality inspection is linked to it and its stock sits in quarantine or was released by inspection.",
                     original.DocNo);
 
+            // TRN/CNT post through dedicated engines whose movements
+            // carry the engine's own document number, not the
+            // document's. The durable operation receipt written in
+            // the posting transaction is the authoritative link;
+            // TRN also stamps it on journal_doc_no as a fallback. A
+            // document with neither link (posted before the receipt
+            // existed) cannot have its movements identified safely —
+            // refuse instead of mirroring some other document's.
+            var isDedicated = originalKind is InvDocKind.StockTransfer or InvDocKind.InventoryCount;
+            string? originalEngineDocNo = null;
+            if (isDedicated)
+            {
+                if (PartyLedger.TableExists(connection, tx, provider, "stock_posting_operations"))
+                {
+                    using var op = connection.CreateCommand();
+                    op.Transaction = tx;
+                    op.CommandText = """
+                        SELECT document_no FROM stock_posting_operations
+                        WHERE company_id=$company AND operation_key=$key
+                          AND operation_type=$type;
+                        """;
+                    Add(op, "$company", company);
+                    Add(op, "$key",
+                        $"INV:{originalKind}:{originalDocId.ToString(CultureInfo.InvariantCulture)}");
+                    Add(op, "$type",
+                        originalKind == InvDocKind.StockTransfer ? "StockTransfer" : "InventoryCount");
+                    var value = op.ExecuteScalar();
+                    if (value is not null and not DBNull)
+                        originalEngineDocNo = Convert.ToString(value, CultureInfo.InvariantCulture);
+                }
+                if (string.IsNullOrWhiteSpace(originalEngineDocNo)
+                    && originalKind == InvDocKind.StockTransfer
+                    && original.JournalDocNo.StartsWith("TRF-", StringComparison.Ordinal))
+                    originalEngineDocNo = original.JournalDocNo;
+                if (string.IsNullOrWhiteSpace(originalEngineDocNo))
+                    throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                        $"Stock document '{original.DocNo}' cannot be reversed: its posting-engine movements cannot be identified (no durable posting receipt). Reconcile its stock movements manually.",
+                        original.DocNo);
+            }
+
             // Original movements (bin mirrors excluded: a binned and
             // restored document carries BIN: neutralize/reinstate pairs
             // under the same number; only the posting movements are
             // the document's own).
-            var movements = new List<(long Id, long MaterialId, long WarehouseId, decimal Qty, decimal Cost)>();
+            var movements = new List<(long Id, long MaterialId, long WarehouseId,
+                decimal QtyIn, decimal QtyOut, decimal Cost, string Type)>();
             using (var cmd = connection.CreateCommand())
             {
                 cmd.Transaction = tx;
+                var movementDocNo = isDedicated ? originalEngineDocNo! : original.DocNo;
+                var typeFilter = originalKind switch
+                {
+                    InvDocKind.StockTransfer => "movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN')",
+                    InvDocKind.InventoryCount => "movement_type = 'COUNT_CLOSE'",
+                    _ => "movement_type = $code"
+                };
                 cmd.CommandText = $"""
                     SELECT stock_movement_id, material_id, warehouse_id,
-                           {(isReceiptOriginal ? "qty_in" : "qty_out")},
+                           qty_in, qty_out,
                            COALESCE(cost_amount,
-                               unit_cost * {(isReceiptOriginal ? "qty_in" : "qty_out")}, 0),
-                           {(isReceiptOriginal ? "qty_out" : "qty_in")}
+                               unit_cost * CASE WHEN qty_in > 0 THEN qty_in ELSE qty_out END, 0),
+                           movement_type
                     FROM material_stock_movements
                     WHERE company_id=$company AND document_no=$docNo
-                      AND movement_type=$code AND {notDeleted}
+                      AND {typeFilter} AND {notDeleted}
                       AND (note IS NULL OR note NOT LIKE 'BIN:%')
                     ORDER BY stock_movement_id;
                     """;
                 Add(cmd, "$company", company);
-                Add(cmd, "$docNo", original.DocNo);
-                Add(cmd, "$code", originalCode);
+                Add(cmd, "$docNo", movementDocNo);
+                if (!isDedicated) Add(cmd, "$code", originalCode);
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
-                    var qty = Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture);
-                    var opposite = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture);
-                    if (qty <= 0m || opposite > 0m)
+                    var qtyIn = Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture);
+                    var qtyOut = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
+                    // Exactly one direction per movement, and for the
+                    // single-direction kinds it must be the kind's own.
+                    var directionOk = (qtyIn > 0m) != (qtyOut > 0m)
+                        && (originalKind switch
+                        {
+                            InvDocKind.StockIn or InvDocKind.OpeningStock => qtyIn > 0m,
+                            InvDocKind.StockOut => qtyOut > 0m,
+                            _ => true
+                        });
+                    if (!directionOk)
                         throw new AppError(ErrorCodes.StockDocumentNotReversible,
                             $"Stock document '{original.DocNo}' cannot be reversed: its stock movement history is inconsistent with its kind.",
                             original.DocNo);
@@ -3998,8 +4094,9 @@ public static class InvRepo
                         Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                         Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
                         Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture),
-                        qty,
-                        Math.Abs(Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture))));
+                        qtyIn, qtyOut,
+                        Math.Abs(Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture)),
+                        Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? string.Empty));
                 }
             }
 
@@ -4007,11 +4104,15 @@ public static class InvRepo
             // (per material, base units): a legacy document without
             // movements would strand stock while its compensating
             // document claims the reversal happened. Service /
-            // non-stock lines never moved stock and expect none.
+            // non-stock lines never moved stock and expect none. A
+            // CNT line's quantity is the COUNTED quantity (zero is a
+            // real count), so it names the materials that may carry
+            // a delta movement rather than an expected movement qty.
             var expectedByMaterial = new Dictionary<long, decimal>();
             foreach (var line in original.Lines)
             {
-                if (line.Qty <= 0m) continue;
+                if (originalKind == InvDocKind.InventoryCount ? line.Qty < 0m : line.Qty <= 0m)
+                    continue;
                 var materialId = line.MaterialId is > 0
                     ? line.MaterialId.Value
                     : StkPost.ResolveMaterialId(connection, tx, company, line.MaterialCode)
@@ -4024,25 +4125,108 @@ public static class InvRepo
                 expectedByMaterial[materialId] =
                     expectedByMaterial.GetValueOrDefault(materialId) + line.Qty * equivalent;
             }
-            foreach (var (materialId, expected) in expectedByMaterial)
-            {
-                var moved = movements.Where(m => m.MaterialId == materialId).Sum(m => m.Qty);
-                if (Math.Abs(moved - expected) > 0.000001m)
-                    throw new AppError(ErrorCodes.StockDocumentNotReversible,
-                        $"Stock document '{original.DocNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
-                        original.DocNo);
-            }
             if (movements.Any(m => !expectedByMaterial.ContainsKey(m.MaterialId)))
                 throw new AppError(ErrorCodes.StockDocumentNotReversible,
                     $"Stock document '{original.DocNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
                     original.DocNo);
+
+            if (originalKind == InvDocKind.StockTransfer)
+            {
+                if (original.WarehouseId is not int sourceId
+                    || original.TargetWarehouseId is not int targetId
+                    || sourceId == targetId)
+                    throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                        $"Stock transfer '{original.DocNo}' cannot be reversed: its source/destination warehouses are missing or identical.",
+                        original.DocNo);
+                foreach (var (materialId, expected) in expectedByMaterial)
+                {
+                    var outLegs = movements.Where(m =>
+                        m.MaterialId == materialId && m.Type == "TRANSFER_OUT").ToList();
+                    var inLegs = movements.Where(m =>
+                        m.MaterialId == materialId && m.Type == "TRANSFER_IN").ToList();
+                    // Both legs cover the line exactly, at the header
+                    // warehouses, and the value that left the source
+                    // is the value that entered the destination —
+                    // anything else is not the transfer this document
+                    // posted, and mirroring it would invent stock.
+                    if (Math.Abs(outLegs.Sum(m => m.QtyOut) - expected) > 0.000001m
+                        || Math.Abs(inLegs.Sum(m => m.QtyIn) - expected) > 0.000001m
+                        || outLegs.Any(m => m.WarehouseId != sourceId || m.QtyIn > 0m)
+                        || inLegs.Any(m => m.WarehouseId != targetId || m.QtyOut > 0m)
+                        || Math.Abs(outLegs.Sum(m => m.Cost) - inLegs.Sum(m => m.Cost)) > 0.000001m)
+                        throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                            $"Stock transfer '{original.DocNo}' cannot be reversed: its transfer legs do not cover its lines at the header warehouses.",
+                            original.DocNo);
+                }
+            }
+            else if (originalKind == InvDocKind.InventoryCount)
+            {
+                if (original.WarehouseId is not int countWarehouseId)
+                    throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                        $"Inventory count '{original.DocNo}' cannot be reversed: its warehouse is missing.",
+                        original.DocNo);
+                // The count engine writes at most one delta movement
+                // per material, at the count warehouse. A zero-delta
+                // line legitimately has none.
+                if (movements.Any(m => m.WarehouseId != countWarehouseId)
+                    || movements.GroupBy(m => m.MaterialId).Any(g => g.Count() > 1))
+                    throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                        $"Inventory count '{original.DocNo}' cannot be reversed: its count movements are inconsistent with its lines and warehouse.",
+                        original.DocNo);
+            }
+            else
+            {
+                foreach (var (materialId, expected) in expectedByMaterial)
+                {
+                    var moved = movements.Where(m => m.MaterialId == materialId)
+                        .Sum(m => isReceiptOriginal ? m.QtyIn : m.QtyOut);
+                    if (Math.Abs(moved - expected) > 0.000001m)
+                        throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                            $"Stock document '{original.DocNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
+                            original.DocNo);
+                }
+            }
+
+            // A TRN/CNT reversal moves stock through both of its
+            // warehouses today; a warehouse deactivated since posting
+            // blocks it (the posting engines refuse inactive
+            // warehouses the same way).
+            if (isDedicated)
+            {
+                foreach (var warehouseId in new[]
+                         {
+                             original.WarehouseId, original.TargetWarehouseId
+                         }.Where(id => id is not null).Select(id => id!.Value).Distinct())
+                {
+                    if (Count($"""
+                            SELECT COUNT(*) FROM warehouses
+                            WHERE company_id=$company AND warehouse_id=$wh
+                              AND {notDeleted} AND {(isPg ? "is_active = TRUE" : "is_active = 1")}
+                            """,
+                            ("$company", company), ("$wh", warehouseId)) != 1)
+                        throw new AppError(ErrorCodes.StockDocumentReversalBlocked,
+                            $"Stock document '{original.DocNo}' cannot be reversed: warehouse {warehouseId.ToString(CultureInfo.InvariantCulture)} is unavailable or inactive.",
+                            original.DocNo);
+                }
+            }
 
             var reversalDate = DateTime.Today;
             StkPost.EnsurePeriodOpenForStock(connection, tx, reversalDate);
 
             // Compensating document: same header context and lines,
             // posted, no paid amount (stock documents settle nothing),
-            // pointing back at the original.
+            // pointing back at the original. A TRN reversal swaps
+            // source/destination; a TRN/CNT reversal carries its own
+            // engine document number in journal_doc_no, like the
+            // original posting did.
+            var reversalEngineDocNo = originalKind switch
+            {
+                InvDocKind.StockTransfer => string.Create(CultureInfo.InvariantCulture,
+                    $"TRF-{reversalDate:yyyyMMdd}-{Guid.NewGuid():N}"),
+                InvDocKind.InventoryCount => string.Create(CultureInfo.InvariantCulture,
+                    $"CNT-{reversalDate:yyyyMMdd}-{Guid.NewGuid():N}"),
+                _ => string.Empty
+            };
             var reversal = new InvDoc
             {
                 Kind = reversalKind,
@@ -4051,8 +4235,15 @@ public static class InvRepo
                 PartyId = original.PartyId,
                 PartyCode = original.PartyCode,
                 PartyName = original.PartyName,
-                WarehouseId = original.WarehouseId,
-                WarehouseName = original.WarehouseName,
+                WarehouseId = originalKind == InvDocKind.StockTransfer
+                    ? original.TargetWarehouseId : original.WarehouseId,
+                WarehouseName = originalKind == InvDocKind.StockTransfer
+                    ? original.TargetWarehouseName : original.WarehouseName,
+                TargetWarehouseId = originalKind == InvDocKind.StockTransfer
+                    ? original.WarehouseId : original.TargetWarehouseId,
+                TargetWarehouseName = originalKind == InvDocKind.StockTransfer
+                    ? original.WarehouseName : original.TargetWarehouseName,
+                JournalDocNo = reversalEngineDocNo,
                 CurrencyCode = original.CurrencyCode,
                 ExchangeRate = original.ExchangeRate,
                 TaxCode = original.TaxCode,
@@ -4085,8 +4276,10 @@ public static class InvRepo
                     TaxCode = line.TaxCode,
                     TaxRate = line.TaxRate,
                     TaxCalculationMode = line.TaxCalculationMode,
-                    WarehouseId = line.WarehouseId,
-                    WarehouseName = line.WarehouseName,
+                    WarehouseId = originalKind == InvDocKind.StockTransfer
+                        ? original.TargetWarehouseId : line.WarehouseId,
+                    WarehouseName = originalKind == InvDocKind.StockTransfer
+                        ? original.TargetWarehouseName : line.WarehouseName,
                     Notes = line.Notes
                 }).ToList()
             };
@@ -4181,8 +4374,12 @@ public static class InvRepo
             }
 
             // Mirror each original movement at its exact cost, with its
-            // own batch/serial allocations pinned explicitly.
-            foreach (var movement in movements)
+            // own batch/serial allocations pinned explicitly. Issue
+            // legs go first (for TRN: out of the destination before
+            // back into the source), so downstream consumption of the
+            // transferred/counted stock blocks before any receipt leg
+            // lands — the transaction would roll back either way.
+            foreach (var movement in movements.OrderBy(m => m.QtyIn > 0m ? 0 : 1))
             {
                 var batchAllocs = new List<BatchAllocationRequest>();
                 var serials = new List<SerialSelection>();
@@ -4221,24 +4418,57 @@ public static class InvRepo
                     }
                 }
 
+                var mirrorType = originalKind switch
+                {
+                    InvDocKind.StockTransfer => movement.Type == "TRANSFER_IN"
+                        ? "TRANSFER_OUT" : "TRANSFER_IN",
+                    InvDocKind.InventoryCount => "COUNT_CLOSE",
+                    _ => reversalCode
+                };
                 StockValuationEngine.Apply(connection, tx, provider,
                     new StockMovementRequest(
                         company, movement.WarehouseId, movement.MaterialId,
                         reversalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        reversalCode, reversal.DocNo,
-                        QtyIn: isReceiptOriginal ? 0m : movement.Qty,
-                        QtyOut: isReceiptOriginal ? movement.Qty : 0m,
-                        ReceiptCostAmount: isReceiptOriginal ? null : movement.Cost,
+                        mirrorType,
+                        isDedicated ? reversalEngineDocNo : reversal.DocNo,
+                        QtyIn: movement.QtyOut,
+                        QtyOut: movement.QtyIn,
+                        ReceiptCostAmount: movement.QtyOut > 0m ? movement.Cost : null,
                         Note: $"Reversal of {originalCode} {original.DocNo}: {reason}",
                         BatchAllocations: batchAllocs.Count > 0 ? batchAllocs : null,
                         Serials: serials.Count > 0 ? serials : null,
-                        OriginalDocumentNo: original.DocNo,
+                        OriginalDocumentNo: originalEngineDocNo ?? original.DocNo,
                         // Removing expired stock by reversal must not be
                         // refused for the expiry the receipt recorded.
                         AllowExpiredBatchIssue: true,
                         PartyId: original.PartyId,
                         Actor: actor,
-                        IssueCostAmount: isReceiptOriginal ? movement.Cost : null));
+                        IssueCostAmount: movement.QtyIn > 0m ? movement.Cost : null));
+            }
+
+            // The compensating TRN/CNT is a posted dedicated-engine
+            // document in its own right: record the same durable
+            // operation receipt an original posting records, so its
+            // movements stay traceable (and a re-post attempt finds
+            // the operation already completed).
+            if (isDedicated
+                && PartyLedger.TableExists(connection, tx, provider, "stock_posting_operations"))
+            {
+                using var op = connection.CreateCommand();
+                op.Transaction = tx;
+                op.CommandText = """
+                    INSERT INTO stock_posting_operations
+                        (company_id, operation_key, operation_type, document_no, movement_count, created_at)
+                    VALUES ($company, $key, $type, $documentNo, $count, CURRENT_TIMESTAMP);
+                    """;
+                Add(op, "$company", company);
+                Add(op, "$key",
+                    $"INV:{reversalKind}:{reversalId.ToString(CultureInfo.InvariantCulture)}");
+                Add(op, "$type",
+                    reversalKind == InvDocKind.StockTransfer ? "StockTransfer" : "InventoryCount");
+                Add(op, "$documentNo", reversalEngineDocNo);
+                Add(op, "$count", movements.Count);
+                op.ExecuteNonQuery();
             }
 
             using (var cmd = connection.CreateCommand())

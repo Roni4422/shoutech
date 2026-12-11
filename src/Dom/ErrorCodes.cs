@@ -174,6 +174,12 @@ public static class ErrorCodes
     public const string PutawayRuleInvalid = "INV-6026";
     public const string InTransitStateInvalid = "INV-6027";
     public const string BinMandatory = "INV-6028";
+    // Bin FEFO lots / bin-level reservation (migration 171): 6029 =
+    // the requested bin quantity is held by another owner and is not
+    // pickable; 6030 = the bin reservation request itself is invalid
+    // (no owner, non-positive quantity, storage unavailable).
+    public const string BinReserved = "INV-6029";
+    public const string BinReservationInvalid = "INV-6030";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";
@@ -273,6 +279,9 @@ public static class ErrorCodes
     // Stage 7 employee loans/advances + leave overlap guard (migration 152).
     public const string HrLoanInvalid = "HR-1015";
     public const string HrLeaveOverlap = "HR-1016";
+    // P1 end-of-service / final settlement (migration 173).
+    public const string HrSettlementInvalid = "HR-1017";
+    public const string HrSettlementStateInvalid = "HR-1018";
 
     // ---- PUR 1001-1999 (purchase requisition completion, migration 107) --
     // The purchasing workflow module takes its own prefix block, like
@@ -450,4 +459,21 @@ public static class ErrorCodes
     // remainder — allocated or already-refunded money cannot be paid
     // back out.
     public const string CustomerAdvanceRefundExceedsAvailable = "SAL-7033";
+    // ---- ARC 8601-8699 (document archiving / retention / legal hold,
+    // migration 170) ---------------------------------------------------
+    // An active legal hold suspends disposition: purge (and binning,
+    // which neutralizes effects) is refused until release.
+    public const string LegalHoldBlocksPurge = "ARC-8601";
+    // The company retention floor (doc_retention_days) has not been
+    // reached for this record's date, so purge is refused.
+    public const string RetentionNotReached = "ARC-8602";
+    // Archive/hold state does not allow the operation (already
+    // archived/held, not archived/held, draft or binned archive).
+    public const string ArchiveStateConflict = "ARC-8603";
+    // The archive subject does not exist in this company.
+    public const string ArchiveSubjectNotFound = "ARC-8604";
+    // A legal hold must carry a reason.
+    public const string LegalHoldReasonRequired = "ARC-8605";
+    // The user lacks the archive / legal-hold permission.
+    public const string ArchivePermissionDenied = "ARC-8606";
 }

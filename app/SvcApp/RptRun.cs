@@ -22,7 +22,12 @@ public static class RptRun
         "SalesByParty", "SalesByWarehouse", "SalesByGroup", "SalesReturns",
         "InvoiceProfits", "ItemProfitability", "StockBalances", "Shortages",
         "NegativeStock", "ExpiredMaterials", "BatchBalances", "PosCash",
-        "CostCenter", "CollectionRates", "CustomerDue", "BudgetVariance"
+        "CostCenter", "CollectionRates", "CustomerDue", "BudgetVariance",
+        // P1 purchase catalog + sales-by-material: same registry, so the
+        // custom-report designer and scheduled reports run them too.
+        "PurchasesBySupplier", "PurchasesByMaterial", "PurchasesByPeriod",
+        "PurchasesByWarehouse", "PurchasesByGroup", "PurchaseReturns",
+        "SalesByMaterial", "GrniClosings"
     };
 
     public static bool IsSource(string? key)
@@ -61,6 +66,14 @@ public static class RptRun
             "CollectionRates" => await RptQuery.CollectionRatesAsync(ct),
             "CustomerDue" => await RptQuery.CustomerDueAsync(ct),
             "BudgetVariance" => await RptQuery.BudgetVarianceAsync(ct),
+            "PurchasesBySupplier" => await RptQuery.PurchasesBySupplierAsync(from, to, ct),
+            "PurchasesByMaterial" => await RptQuery.PurchasesByMaterialAsync(from, to, ct),
+            "PurchasesByPeriod" => await RptQuery.PurchasesByPeriodAsync(from, to, "Month", ct),
+            "PurchasesByWarehouse" => await RptQuery.PurchasesByWarehouseAsync(from, to, ct),
+            "PurchasesByGroup" => await RptQuery.PurchasesByGroupAsync(from, to, ct),
+            "PurchaseReturns" => await RptQuery.PurchaseReturnsAsync(from, to, ct),
+            "SalesByMaterial" => await RptQuery.SalesByMaterialAsync(from, to, ct),
+            "GrniClosings" => await GrniClose.ListAsync(from, to, ct),
             _ => null
         };
     }

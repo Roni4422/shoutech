@@ -17,7 +17,11 @@ namespace ShouTech.Infrastructure;
 /// refuses any issue that would enter another order's hold (SAL-7030).
 /// Service/non-stock materials never reserve. All methods run inside the
 /// caller's transaction so reservation, stock, GL, and document status
-/// commit or roll back together.
+/// commit or roll back together. Migration 171: every hold change also
+/// syncs the bin-level hold (WarehouseBins.SyncBinReservationAsync,
+/// FEFO lots) in the same transaction, so reserved bin quantity is
+/// not pickable by other documents; fulfilment consumption and
+/// cancel/close release flow through the same sync.
 /// </summary>
 public static class StockReservations
 {
@@ -121,6 +125,9 @@ public static class StockReservations
             await UpdateReservationAsync(connection, transaction, isPg, row.ReservationId,
                 orderedBase, desired, row.ConsumedQty, released, status, actor,
                 status == StatusConsumed ? "Order line fully fulfilled." : null, cancellationToken).ConfigureAwait(false);
+            await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
+                line.LineNo, warehouseId, materialId, desired, order.DocNo, actor,
+                cancellationToken).ConfigureAwait(false);
             totalReserved += desired;
         }
 
@@ -160,6 +167,9 @@ public static class StockReservations
             }
             await UpdateReservationAsync(connection, transaction, isPg, row.ReservationId,
                 null, 0m, row.ConsumedQty, row.ReleasedQty + row.ReservedQty, StatusReleased, actor, reason, cancellationToken).ConfigureAwait(false);
+            await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
+                row.LineNo, row.WarehouseId, row.MaterialId, 0m, order.DocNo, actor,
+                cancellationToken).ConfigureAwait(false);
         }
 
         if (rows.Count > 0)
@@ -226,6 +236,9 @@ public static class StockReservations
         await UpdateReservationAsync(connection, transaction, isPg, row.ReservationId,
             null, row.ReservedQty - plan.Qty, row.ConsumedQty + plan.Qty, row.ReleasedQty,
             StatusPartiallyConsumed, actor, null, cancellationToken).ConfigureAwait(false);
+        await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
+            row.LineNo, row.WarehouseId, row.MaterialId, row.ReservedQty - plan.Qty,
+            order.DocNo, actor, cancellationToken).ConfigureAwait(false);
         await InsertEventAsync(connection, transaction, isPg, row.ReservationId, order.CompanyText, companyCode,
             "Consume", plan.Qty, sourceDocKind, sourceDocId, sourceDocNo, actor, null, cancellationToken).ConfigureAwait(false);
         DocEvents.Write(connection, transaction, prov, order.CompanyText, "SALES",
@@ -281,6 +294,9 @@ public static class StockReservations
             await UpdateReservationAsync(connection, transaction, isPg, row.ReservationId,
                 null, reserved, row.ConsumedQty, released, status, actor,
                 status == StatusConsumed ? "Order line fully fulfilled." : null, cancellationToken).ConfigureAwait(false);
+            await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
+                row.LineNo, row.WarehouseId, row.MaterialId, reserved, order.DocNo,
+                actor, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -355,6 +371,9 @@ public static class StockReservations
             await UpdateReservationAsync(connection, transaction, isPg, row.ReservationId,
                 null, row.ReservedQty + restore, consumed, row.ReleasedQty,
                 consumed > 0m ? StatusPartiallyConsumed : StatusActive, actor, null, cancellationToken).ConfigureAwait(false);
+            await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
+                row.LineNo, row.WarehouseId, row.MaterialId, row.ReservedQty + restore,
+                order.DocNo, actor, cancellationToken).ConfigureAwait(false);
             await InsertEventAsync(connection, transaction, isPg, row.ReservationId, order.CompanyText, companyCode,
                 "Restore", restore, sourceDocKind, sourceDocId, sourceDocNo, actor, reason, cancellationToken).ConfigureAwait(false);
             DocEvents.Write(connection, transaction, prov, order.CompanyText, "SALES",
@@ -393,6 +412,26 @@ public static class StockReservations
     // ------------------------------------------------------------ helpers
 
     private static int RowLineNo(ReservationRow row) => row.LineNo;
+
+    /// <summary>Syncs the bin-level hold (migration 171) to this order
+    /// line's warehouse-level hold, inside the caller's transaction.
+    /// Skipped on a pre-171 schema; a warehouse without bins holds
+    /// nothing at bin level. Quantities are base units, the basis of
+    /// the warehouse reservation.</summary>
+    private static async Task SyncBinHoldAsync(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, long orderId, int lineNo, long warehouseId,
+        long materialId, decimal desiredQty, string docNo, string actor,
+        CancellationToken cancellationToken)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, provider, "bin_reservations"))
+            return;
+        await WarehouseBins.SyncBinReservationAsync(connection, transaction, provider,
+            companyCode, warehouseId, materialId, desiredQty,
+            CommercialDocKinds.SalesOrder,
+            orderId.ToString(CultureInfo.InvariantCulture), lineNo, docNo, actor,
+            cancellationToken).ConfigureAwait(false);
+    }
 
     private static void EnsureTable(DbConnection connection, DbTransaction transaction, string provider)
     {

@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Npgsql;
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 namespace ShouTech.Infrastructure;
@@ -32,7 +33,7 @@ public sealed class PurchaseDocumentAttachmentRepository:IPurchaseDocumentAttach
         return Convert.ToInt64(await p.ExecuteScalarAsync(ct).ConfigureAwait(false),CultureInfo.InvariantCulture)>0;
     }
     public async Task SoftDeleteAsync(Guid company,Guid id,string actor,CancellationToken ct=default)
-    {await using var c=Open();await c.OpenAsync(ct).ConfigureAwait(false);await using var q=Cmd(c,"UPDATE purchase_document_attachments SET is_deleted="+(Pg?"true":"1")+",deleted_by=@u,deleted_at="+(Pg?"now()":"datetime('now') ")+" WHERE company_id=@c AND attachment_id=@id AND is_deleted="+(Pg?"false":"0"));Add(q,"@u",actor);Add(q,"@c",Co(company));Add(q,"@id",Id(id));if(await q.ExecuteNonQueryAsync(ct).ConfigureAwait(false)!=1)throw new InvalidOperationException("Attachment is missing or already deleted.");}
+    {await using var c=Open();await c.OpenAsync(ct).ConfigureAwait(false);await GuardLegalHoldAsync(c,company,id,ct).ConfigureAwait(false);await using var q=Cmd(c,"UPDATE purchase_document_attachments SET is_deleted="+(Pg?"true":"1")+",deleted_by=@u,deleted_at="+(Pg?"now()":"datetime('now') ")+" WHERE company_id=@c AND attachment_id=@id AND is_deleted="+(Pg?"false":"0"));Add(q,"@u",actor);Add(q,"@c",Co(company));Add(q,"@id",Id(id));if(await q.ExecuteNonQueryAsync(ct).ConfigureAwait(false)!=1)throw new InvalidOperationException("Attachment is missing or already deleted.");}
     public async Task RestoreAsync(Guid company,Guid id,CancellationToken ct=default)
     {
         await using var c=Open();
@@ -41,6 +42,25 @@ public sealed class PurchaseDocumentAttachmentRepository:IPurchaseDocumentAttach
         Add(q,"@c",Co(company));Add(q,"@id",Id(id));
         if(await q.ExecuteNonQueryAsync(ct).ConfigureAwait(false)!=1)
             throw new InvalidOperationException("Attachment metadata could not be restored after an audit failure.");
+    }
+
+    /// <summary>Legal hold (migration 170) covers the document's
+    /// attachments too: a soft-deleted attachment drops out of
+    /// backup collection, so deleting one under hold would defeat
+    /// preservation. Registry company keys are company codes while
+    /// attachments key by Guid, so both forms are matched. A
+    /// pre-170 database has no registry and no holds.</summary>
+    private async Task GuardLegalHoldAsync(System.Data.Common.DbConnection c,Guid company,Guid id,CancellationToken ct)
+    {
+        if(!PartyLedger.TableExists(c,null,_provider,"doc_archive_state"))return;
+        string? ownerKind;long documentId;
+        await using(var q=Cmd(c,"SELECT owner_kind,document_id FROM purchase_document_attachments WHERE company_id=@c AND attachment_id=@id AND is_deleted="+(Pg?"false":"0"))){Add(q,"@c",Co(company));Add(q,"@id",Id(id));await using var r=await q.ExecuteReaderAsync(ct).ConfigureAwait(false);if(!await r.ReadAsync(ct).ConfigureAwait(false))return;ownerKind=r.IsDBNull(0)?null:r.GetString(0);documentId=Convert.ToInt64(r.GetValue(1),CultureInfo.InvariantCulture);}
+        var table=ownerKind switch{AttachmentOwnerKind.SalesDocument=>"sales_documents",AttachmentOwnerKind.PurchaseDocument=>"purchase_documents",_=>null};
+        if(table is null)return;
+        await using var h=Cmd(c,"SELECT COUNT(*) FROM doc_archive_state WHERE subject_table=@t AND subject_key=@k AND legal_hold="+(Pg?"true":"1")+" AND (company_id=@guid OR company_id IN (SELECT company_code FROM companies WHERE CAST(company_id AS TEXT)=@guid))");
+        Add(h,"@t",table);Add(h,"@k",documentId.ToString(CultureInfo.InvariantCulture));Add(h,"@guid",company.ToString("D"));
+        if(Convert.ToInt64(await h.ExecuteScalarAsync(ct).ConfigureAwait(false),CultureInfo.InvariantCulture)>0)
+            throw new AppError(ErrorCodes.LegalHoldBlocksPurge,"The document is under legal hold and cannot be permanently deleted.");
     }
     private void Bind(DbCommand q,PurchaseDocumentAttachment a){Add(q,"@id",Id(a.Id));Add(q,"@c",Co(a.CompanyId));Add(q,"@d",a.DocumentId);Add(q,"@k",a.StorageKey);Add(q,"@n",a.OriginalName);Add(q,"@m",a.MediaType);Add(q,"@l",a.ByteLength);Add(q,"@h",a.Sha256);Add(q,"@u",a.UploadedBy);Add(q,"@at",a.UploadedAt);Add(q,"@false",Pg?(object)false:0);Add(q,"@ok",a.OwnerKind);Add(q,"@oref",(object?)a.OwnerRef??DBNull.Value);}
     private PurchaseDocumentAttachment Read(DbDataReader r)=>new(Guid.Parse(Convert.ToString(r.GetValue(0),CultureInfo.InvariantCulture)!),Guid.Parse(Convert.ToString(r.GetValue(1),CultureInfo.InvariantCulture)!),Convert.ToInt64(r.GetValue(2),CultureInfo.InvariantCulture),Convert.ToString(r.GetValue(3),CultureInfo.InvariantCulture)!,Convert.ToString(r.GetValue(4),CultureInfo.InvariantCulture)!,Convert.ToString(r.GetValue(5),CultureInfo.InvariantCulture)!,Convert.ToInt64(r.GetValue(6),CultureInfo.InvariantCulture),Convert.ToString(r.GetValue(7),CultureInfo.InvariantCulture)!,Convert.ToString(r.GetValue(8),CultureInfo.InvariantCulture)!,Convert.ToDateTime(r.GetValue(9),CultureInfo.InvariantCulture),r.IsDBNull(10)?AttachmentOwnerKind.PurchaseDocument:r.GetString(10),r.IsDBNull(11)?null:r.GetString(11));

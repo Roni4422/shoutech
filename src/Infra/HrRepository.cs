@@ -1293,17 +1293,39 @@ public sealed class HrRepository : IHrRepository
 
     private async Task<HrPayrollSettings> LoadPayrollSettingsAsync(DbConnection connection, DbTransaction? transaction, string companyId, CancellationToken cancellationToken)
     {
-        await using var command = CreateCommand(connection, transaction,
-            "SELECT divisor_mode, custom_divisor FROM hr_payroll_settings WHERE company_id = @company");
-        Add(command, "@company", companyId.Trim());
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            return new HrPayrollSettings();
-        return new HrPayrollSettings
+        var settings = new HrPayrollSettings();
+        await using (var command = CreateCommand(connection, transaction,
+            "SELECT divisor_mode, custom_divisor, eos_wage_basis, eos_expense_account, eos_payable_account FROM hr_payroll_settings WHERE company_id = @company"))
         {
-            DivisorMode = ReadString(reader, 0) ?? HrDivisorModes.Fixed30,
-            CustomDivisor = ReadDecimal(reader, 1)
-        };
+            Add(command, "@company", companyId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                settings.DivisorMode = ReadString(reader, 0) ?? HrDivisorModes.Fixed30;
+                settings.CustomDivisor = ReadDecimal(reader, 1);
+                settings.EosWageBasis = ReadString(reader, 2) ?? HrEosWageBases.BaseSalary;
+                settings.EosExpenseAccount = ReadString(reader, 3) ?? HrGlAccounts.SalaryExpense;
+                settings.EosPayableAccount = ReadString(reader, 4) ?? HrGlAccounts.SalariesPayable;
+            }
+        }
+        // EOS tiers are company data; absent rows keep the documented
+        // configurable default (see HrEosTier.Defaults).
+        var tiers = new List<HrEosTier>();
+        await using (var command = CreateCommand(connection, transaction,
+            "SELECT from_years, to_years, days_per_year FROM hr_eos_tiers WHERE company_id = @company ORDER BY line_no"))
+        {
+            Add(command, "@company", companyId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                tiers.Add(new HrEosTier
+                {
+                    FromYears = ReadDecimal(reader, 0),
+                    ToYears = reader.IsDBNull(1) ? null : ReadDecimal(reader, 1),
+                    DaysPerYear = ReadDecimal(reader, 2)
+                });
+        }
+        if (tiers.Count > 0) settings.EosTiers = tiers;
+        return settings;
     }
 
     public async Task SavePayrollSettingsAsync(string companyId, HrPayrollSettings settings, string userId, CancellationToken cancellationToken = default)
@@ -1316,6 +1338,8 @@ public sealed class HrRepository : IHrRepository
         if (settings.DivisorMode.Trim() == HrDivisorModes.Custom && settings.CustomDivisor <= 0)
             throw new AppError(ErrorCodes.HrPayrollSettingsInvalid,
                 "A custom payroll divisor must be greater than zero.");
+        if (settings.ValidateEos() is string eosError)
+            throw new AppError(ErrorCodes.HrPayrollSettingsInvalid, eosError, eosError);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -1327,19 +1351,41 @@ public sealed class HrRepository : IHrRepository
             if (exists)
             {
                 await ExecAsync(connection, transaction,
-                    $"UPDATE hr_payroll_settings SET divisor_mode = @mode, custom_divisor = @divisor, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company",
+                    $"UPDATE hr_payroll_settings SET divisor_mode = @mode, custom_divisor = @divisor, eos_wage_basis = @basis, eos_expense_account = @expense, eos_payable_account = @payable, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company",
                     ("@mode", (object)settings.DivisorMode.Trim()), ("@divisor", (object)settings.CustomDivisor),
+                    ("@basis", (object)settings.EosWageBasis.Trim()),
+                    ("@expense", (object)settings.EosExpenseAccount.Trim()),
+                    ("@payable", (object)settings.EosPayableAccount.Trim()),
                     ("@actor", (object)userId.Trim()), ("@company", (object)companyId.Trim())).ConfigureAwait(false);
             }
             else
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO hr_payroll_settings (company_id, divisor_mode, custom_divisor, updated_by) VALUES (@company, @mode, @divisor, @actor)");
+                    "INSERT INTO hr_payroll_settings (company_id, divisor_mode, custom_divisor, eos_wage_basis, eos_expense_account, eos_payable_account, updated_by) VALUES (@company, @mode, @divisor, @basis, @expense, @payable, @actor)");
                 Add(insert, "@company", companyId.Trim());
                 Add(insert, "@mode", settings.DivisorMode.Trim());
                 Add(insert, "@divisor", settings.CustomDivisor);
+                Add(insert, "@basis", settings.EosWageBasis.Trim());
+                Add(insert, "@expense", settings.EosExpenseAccount.Trim());
+                Add(insert, "@payable", settings.EosPayableAccount.Trim());
                 Add(insert, "@actor", userId.Trim());
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await ExecAsync(connection, transaction,
+                "DELETE FROM hr_eos_tiers WHERE company_id = @company",
+                ("@company", companyId.Trim())).ConfigureAwait(false);
+            var lineNo = 0;
+            foreach (var tier in settings.EosTiers.OrderBy(t => t.FromYears))
+            {
+                await using var tierInsert = CreateCommand(connection, transaction,
+                    "INSERT INTO hr_eos_tiers (id, company_id, line_no, from_years, to_years, days_per_year) VALUES (@id, @company, @no, @from, @to, @days)");
+                Add(tierInsert, "@id", FormatGuid(Guid.NewGuid()));
+                Add(tierInsert, "@company", companyId.Trim());
+                Add(tierInsert, "@no", ++lineNo);
+                Add(tierInsert, "@from", tier.FromYears);
+                Add(tierInsert, "@to", (object?)tier.ToYears ?? DBNull.Value);
+                Add(tierInsert, "@days", tier.DaysPerYear);
+                await tierInsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -2426,6 +2472,619 @@ public sealed class HrRepository : IHrRepository
             throw new AppError(ErrorCodes.HrPayrollStateInvalid,
                 $"Company '{companyId.Trim()}' has no Guid identity in the companies registry; payroll cannot post to GL.", companyId.Trim());
         return guid;
+    }
+
+    // ==================================================================
+    // End-of-service / final settlement (migration 173)
+    // ==================================================================
+
+    private const string SettlementSelect = """
+        SELECT s.id, s.settlement_no, s.employee_id, e.employee_code,
+               e.first_name, e.middle_name, e.last_name, s.hire_date,
+               s.termination_date, s.termination_reason, s.previous_status,
+               s.service_years, s.monthly_wage, s.wage_basis, s.divisor,
+               s.eos_factor_percent, s.eos_days, s.eos_amount, s.leave_days,
+               s.leave_amount, s.unpaid_salary_days, s.unpaid_salary_amount,
+               s.other_earnings, s.loan_deductions, s.other_deductions,
+               s.other_deduction_account, s.net_amount, s.expense_account,
+               s.payable_account, s.currency_code, s.status,
+               s.journal_doc_no, s.reversed_journal_doc_no, s.notes,
+               s.posted_by, s.posted_at
+        FROM hr_final_settlements s
+        JOIN hr_employees e ON e.id = s.employee_id
+        """;
+
+    private static HrFinalSettlement ReadSettlement(DbDataReader reader) => new()
+    {
+        Id = ReadGuid(reader, 0), SettlementNo = ReadString(reader, 1) ?? string.Empty,
+        EmployeeId = ReadGuid(reader, 2), EmployeeCode = ReadString(reader, 3),
+        EmployeeName = string.Join(" ", new[] { ReadString(reader, 4), ReadString(reader, 5), ReadString(reader, 6) }
+            .Where(p => !string.IsNullOrWhiteSpace(p))),
+        HireDate = ReadString(reader, 7) ?? string.Empty,
+        TerminationDate = ReadString(reader, 8) ?? string.Empty,
+        TerminationReason = ReadString(reader, 9),
+        PreviousStatus = ReadString(reader, 10) ?? HrEmployeeStatuses.Active,
+        ServiceYears = ReadDecimal(reader, 11), MonthlyWage = ReadDecimal(reader, 12),
+        WageBasis = ReadString(reader, 13) ?? HrEosWageBases.BaseSalary,
+        Divisor = ReadDecimal(reader, 14), EosFactorPercent = ReadDecimal(reader, 15),
+        EosDays = ReadDecimal(reader, 16), EosAmount = ReadDecimal(reader, 17),
+        LeaveDays = ReadDecimal(reader, 18), LeaveAmount = ReadDecimal(reader, 19),
+        UnpaidSalaryDays = ReadDecimal(reader, 20), UnpaidSalaryAmount = ReadDecimal(reader, 21),
+        OtherEarnings = ReadDecimal(reader, 22), LoanDeductions = ReadDecimal(reader, 23),
+        OtherDeductions = ReadDecimal(reader, 24), OtherDeductionAccount = ReadString(reader, 25),
+        NetAmount = ReadDecimal(reader, 26),
+        ExpenseAccount = ReadString(reader, 27) ?? HrGlAccounts.SalaryExpense,
+        PayableAccount = ReadString(reader, 28) ?? HrGlAccounts.SalariesPayable,
+        CurrencyCode = ReadString(reader, 29) ?? "SAR",
+        Status = ReadString(reader, 30) ?? HrSettlementStatuses.Draft,
+        JournalDocNo = ReadString(reader, 31), ReversedJournalDocNo = ReadString(reader, 32),
+        Notes = ReadString(reader, 33), PostedBy = ReadString(reader, 34),
+        PostedAt = ReadString(reader, 35)
+    };
+
+    private async Task LoadSettlementLinesAsync(DbConnection connection, DbTransaction? transaction,
+        string companyId, HrFinalSettlement settlement, CancellationToken cancellationToken)
+    {
+        await using (var command = CreateCommand(connection, transaction, """
+            SELECT leave_type_id, leave_type_code, year, days, amount
+            FROM hr_settlement_leave_lines WHERE settlement_id = @id ORDER BY leave_type_code
+            """))
+        {
+            Add(command, "@id", FormatGuid(settlement.Id));
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                settlement.LeaveLines.Add(new HrSettlementLeaveLine
+                {
+                    LeaveTypeId = ReadGuid(reader, 0), LeaveTypeCode = ReadString(reader, 1) ?? string.Empty,
+                    Year = Convert.ToInt32(reader.GetValue(2), CultureInfo.InvariantCulture),
+                    Days = ReadDecimal(reader, 3), Amount = ReadDecimal(reader, 4)
+                });
+        }
+        // Loan lines are the settlement's recoveries once posted; a
+        // draft snapshots them from the live outstanding balances at
+        // creation time into the same shape via its stored total, so
+        // draft loan detail is re-read from active loans for display
+        // only when no recovery rows exist yet.
+        await using (var command = CreateCommand(connection, transaction, """
+            SELECT r.loan_id, l.loan_no, l.receivable_account, r.amount
+            FROM hr_loan_recoveries r JOIN hr_employee_loans l ON l.id = r.loan_id
+            WHERE r.settlement_id = @id AND r.status = 'Posted' ORDER BY l.loan_no
+            """))
+        {
+            Add(command, "@id", FormatGuid(settlement.Id));
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                settlement.LoanLines.Add(new HrSettlementLoanLine
+                {
+                    LoanId = ReadGuid(reader, 0), LoanNo = ReadString(reader, 1) ?? string.Empty,
+                    ReceivableAccount = ReadString(reader, 2) ?? HrGlAccounts.EmployeeAdvances,
+                    Amount = ReadDecimal(reader, 3)
+                });
+        }
+        if (settlement.LoanLines.Count == 0 && settlement.Status == HrSettlementStatuses.Draft)
+        {
+            var loans = await OutstandingLoansAsync(connection, transaction, companyId,
+                settlement.EmployeeId, cancellationToken).ConfigureAwait(false);
+            settlement.LoanLines = loans.Select(l => new HrSettlementLoanLine
+            {
+                LoanId = l.Id, LoanNo = l.LoanNo, ReceivableAccount = l.ReceivableAccount,
+                Amount = PayrollCalculator.Round(l.Outstanding)
+            }).ToList();
+        }
+    }
+
+    private async Task<HrFinalSettlement?> LoadSettlementAsync(DbConnection connection, DbTransaction? transaction,
+        string companyId, Guid settlementId, CancellationToken cancellationToken)
+    {
+        HrFinalSettlement? settlement;
+        await using (var command = CreateCommand(connection, transaction,
+            SettlementSelect + $" WHERE s.company_id = @company AND s.id = @id AND s.{NotDeleted}"))
+        {
+            Add(command, "@company", companyId.Trim());
+            Add(command, "@id", FormatGuid(settlementId));
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            settlement = await reader.ReadAsync(cancellationToken).ConfigureAwait(false)
+                ? ReadSettlement(reader) : null;
+        }
+        if (settlement is not null)
+            await LoadSettlementLinesAsync(connection, transaction, companyId, settlement, cancellationToken).ConfigureAwait(false);
+        return settlement;
+    }
+
+    public async Task<IReadOnlyList<HrFinalSettlement>> GetSettlementsAsync(string companyId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var result = new List<HrFinalSettlement>();
+        await using (var command = CreateCommand(connection, null,
+            SettlementSelect + $" WHERE s.company_id = @company AND s.{NotDeleted} ORDER BY s.termination_date DESC, s.settlement_no"))
+        {
+            Add(command, "@company", companyId.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                result.Add(ReadSettlement(reader));
+        }
+        foreach (var settlement in result)
+            await LoadSettlementLinesAsync(connection, null, companyId, settlement, cancellationToken).ConfigureAwait(false);
+        return result;
+    }
+
+    /// <summary>Active loans of one employee with posted-recovery
+    /// outstanding resolved (the settlement deducts them in full).</summary>
+    private async Task<List<HrEmployeeLoan>> OutstandingLoansAsync(DbConnection connection, DbTransaction? transaction,
+        string companyId, Guid employeeId, CancellationToken cancellationToken)
+    {
+        var loans = new List<HrEmployeeLoan>();
+        await using var command = CreateCommand(connection, transaction, LoanSelect +
+            $" WHERE l.company_id = @company AND l.employee_id = @emp AND l.{NotDeleted} AND l.status = 'Active' ORDER BY l.loan_no");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@emp", FormatGuid(employeeId));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var loan = ReadLoan(reader);
+            if (loan.Outstanding > 0) loans.Add(loan);
+        }
+        return loans;
+    }
+
+    /// <summary>Computes and stores a DRAFT final settlement. All money
+    /// is computed here from stored data: EOS from the settings tiers,
+    /// unused PAID leave of the termination year at the daily wage,
+    /// unpaid salary for the final month up to termination when no
+    /// final payslip covers that month (less unpaid-leave/absence
+    /// days), minus every outstanding loan/advance in full. Draft
+    /// payroll recoveries for the employee block creation — a planned
+    /// recovery and a settlement deduction must never collect twice.</summary>
+    public async Task<HrFinalSettlement> CreateSettlementAsync(string companyId, HrFinalSettlement settlement, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(settlement);
+        AppError Invalid(string message) => new(ErrorCodes.HrSettlementInvalid, message, settlement.SettlementNo.Trim());
+        if (settlement.EmployeeId == Guid.Empty) throw Invalid("A final settlement requires an employee.");
+        if (!DateOnly.TryParseExact(settlement.TerminationDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var termination))
+            throw Invalid("A valid termination date is required.");
+        if (settlement.EosFactorPercent < 0 || settlement.EosFactorPercent > 100)
+            throw Invalid("The EOS factor percent must be between 0 and 100.");
+        if (settlement.OtherEarnings < 0) throw Invalid("Other earnings cannot be negative.");
+        if (settlement.OtherDeductions < 0) throw Invalid("Other deductions cannot be negative.");
+        if (settlement.OtherDeductions > 0 && string.IsNullOrWhiteSpace(settlement.OtherDeductionAccount))
+            throw Invalid("Other deductions require the account they are credited to.");
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            HrEmployee employee;
+            await using (var command = CreateCommand(connection, transaction,
+                EmployeeSelect + $" WHERE e.company_id = @company AND e.id = @id AND e.{NotDeleted}"))
+            {
+                Add(command, "@company", companyId.Trim());
+                Add(command, "@id", FormatGuid(settlement.EmployeeId));
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw Invalid("The settlement's employee was not found for this company.");
+                employee = ReadEmployee(reader);
+            }
+            if (!DateOnly.TryParseExact(employee.HireDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var hire))
+                throw Invalid($"Employee '{employee.EmployeeCode}' has no valid hire date.");
+            if (termination < hire)
+                throw Invalid("The termination date cannot precede the hire date.");
+            if (employee.Status == HrEmployeeStatuses.Terminated
+                && !string.Equals(employee.TerminationDate?.Trim(), settlement.TerminationDate.Trim(), StringComparison.Ordinal))
+                throw Invalid($"Employee '{employee.EmployeeCode}' is already terminated on {employee.TerminationDate}; the settlement date must match.");
+            if (await CountAsync(connection, transaction,
+                    $"SELECT COUNT(*) FROM hr_final_settlements WHERE company_id = @company AND employee_id = @emp AND status IN ('Draft','Posted') AND {NotDeleted}",
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(employee.Id))).ConfigureAwait(false) > 0)
+                throw new AppError(ErrorCodes.HrSettlementStateInvalid,
+                    $"Employee '{employee.EmployeeCode}' already has a live final settlement.", employee.EmployeeCode);
+            if (await CountAsync(connection, transaction, """
+                    SELECT COUNT(*) FROM hr_loan_recoveries r
+                    JOIN hr_employee_loans l ON l.id = r.loan_id
+                    WHERE r.company_id = @company AND l.employee_id = @emp AND r.status = 'Draft'
+                    """,
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(employee.Id))).ConfigureAwait(false) > 0)
+                throw new AppError(ErrorCodes.HrSettlementStateInvalid,
+                    "Draft payroll runs already plan loan recoveries for this employee; regenerate or reverse them before the final settlement.",
+                    employee.EmployeeCode);
+
+            var settings = await LoadPayrollSettingsAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            if (settings.ValidateEos() is string settingsError)
+                throw new AppError(ErrorCodes.HrPayrollSettingsInvalid, settingsError, settingsError);
+            var divisor = settings.DivisorFor(termination.Year, termination.Month);
+
+            // Contractual base: active employee assignment wins over the card copy.
+            var baseSalary = employee.BaseSalary;
+            var assignmentBase = await ScalarDecimalAsync(connection, transaction,
+                $"SELECT COALESCE(MAX(base_salary), -1) FROM hr_employee_salary WHERE company_id = @company AND employee_id = @emp AND is_active = {BoolTrue}",
+                ("@company", companyId.Trim()), ("@emp", FormatGuid(employee.Id))).ConfigureAwait(false);
+            if (assignmentBase >= 0) baseSalary = assignmentBase;
+
+            var monthlyWage = baseSalary;
+            if (settings.EosWageBasis.Trim() == HrEosWageBases.LastGross)
+            {
+                var lastGross = await ScalarDecimalAsync(connection, transaction, """
+                    SELECT COALESCE((SELECT p.gross_pay FROM hr_payslips p
+                        JOIN hr_payroll_runs r ON r.id = p.run_id
+                        WHERE p.company_id = @company AND p.employee_id = @emp AND p.status = 'Final'
+                        ORDER BY r.period_year DESC, r.period_month DESC LIMIT 1), -1)
+                    """,
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(employee.Id))).ConfigureAwait(false);
+                if (lastGross >= 0) monthlyWage = lastGross;
+            }
+
+            var eos = EosCalculator.Calculate(hire, termination, monthlyWage, divisor,
+                settings.EosTiers, settlement.EosFactorPercent);
+            var dailyWage = monthlyWage / divisor;
+
+            // Unused paid leave of the termination year, per type.
+            var leaveLines = new List<HrSettlementLeaveLine>();
+            await using (var command = CreateCommand(connection, transaction, $"""
+                SELECT b.leave_type_id, t.code, b.allocated_days, b.used_days
+                FROM hr_leave_balances b JOIN hr_leave_types t ON t.id = b.leave_type_id
+                WHERE b.company_id = @company AND b.employee_id = @emp AND b.year = @year
+                  AND t.is_paid = {BoolTrue} AND t.{NotDeleted}
+                ORDER BY t.code
+                """))
+            {
+                Add(command, "@company", companyId.Trim());
+                Add(command, "@emp", FormatGuid(employee.Id));
+                Add(command, "@year", termination.Year);
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    var balance = ReadDecimal(reader, 2) - ReadDecimal(reader, 3);
+                    if (balance <= 0) continue;
+                    leaveLines.Add(new HrSettlementLeaveLine
+                    {
+                        LeaveTypeId = ReadGuid(reader, 0),
+                        LeaveTypeCode = ReadString(reader, 1) ?? string.Empty,
+                        Year = termination.Year, Days = balance,
+                        Amount = PayrollCalculator.Round(balance * dailyWage)
+                    });
+                }
+            }
+
+            // Unpaid final-month salary, only when no final payslip
+            // already paid that month (otherwise it would double-pay).
+            var unpaidDays = 0m;
+            var finalSlips = await CountAsync(connection, transaction, """
+                SELECT COUNT(*) FROM hr_payslips p JOIN hr_payroll_runs r ON r.id = p.run_id
+                WHERE p.company_id = @company AND p.employee_id = @emp AND p.status = 'Final'
+                  AND r.period_year = @year AND r.period_month = @month
+                """,
+                ("@company", companyId.Trim()), ("@emp", FormatGuid(employee.Id)),
+                ("@year", (object)termination.Year), ("@month", (object)termination.Month)).ConfigureAwait(false);
+            if (finalSlips == 0)
+            {
+                var monthStart = new DateOnly(termination.Year, termination.Month, 1);
+                var from = hire > monthStart ? hire : monthStart;
+                var calendarDays = termination.DayNumber - from.DayNumber + 1;
+                var fromText = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var toText = termination.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var unpaidLeave = await UnpaidLeaveDaysAsync(connection, transaction, companyId, employee.Id, fromText, toText, cancellationToken).ConfigureAwait(false);
+                var absent = await AbsentDaysAsync(connection, transaction, companyId, employee.Id, fromText, toText, cancellationToken).ConfigureAwait(false);
+                unpaidDays = Math.Min(divisor, Math.Max(0m, calendarDays - unpaidLeave - absent));
+            }
+            var unpaidAmount = PayrollCalculator.Round(baseSalary / divisor * unpaidDays);
+
+            var loans = await OutstandingLoansAsync(connection, transaction, companyId, employee.Id, cancellationToken).ConfigureAwait(false);
+            var loanTotal = PayrollCalculator.Round(loans.Sum(l => PayrollCalculator.Round(l.Outstanding)));
+
+            if (settlement.Id == Guid.Empty) settlement.Id = Guid.NewGuid();
+            if (string.IsNullOrWhiteSpace(settlement.SettlementNo))
+            {
+                var count = await CountAsync(connection, transaction,
+                    "SELECT COUNT(*) FROM hr_final_settlements WHERE company_id = @company",
+                    ("@company", companyId.Trim())).ConfigureAwait(false);
+                settlement.SettlementNo = $"EOS-{termination.Year}-{(count + 1):D4}";
+            }
+            if (await CountAsync(connection, transaction,
+                    $"SELECT COUNT(*) FROM hr_final_settlements WHERE company_id = @company AND settlement_no = @no AND {NotDeleted}",
+                    ("@company", companyId.Trim()), ("@no", settlement.SettlementNo.Trim())).ConfigureAwait(false) > 0)
+                throw Invalid($"Settlement number '{settlement.SettlementNo.Trim()}' already exists for this company.");
+
+            settlement.EmployeeCode = employee.EmployeeCode;
+            settlement.EmployeeName = employee.FullName;
+            settlement.HireDate = employee.HireDate.Trim();
+            settlement.TerminationDate = termination.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            settlement.PreviousStatus = employee.Status;
+            settlement.ServiceYears = eos.ServiceYears;
+            settlement.MonthlyWage = PayrollCalculator.Round(monthlyWage);
+            settlement.WageBasis = settings.EosWageBasis.Trim();
+            settlement.Divisor = divisor;
+            settlement.EosDays = eos.EntitledDays;
+            settlement.EosAmount = eos.Amount;
+            settlement.LeaveLines = leaveLines;
+            settlement.LeaveDays = leaveLines.Sum(l => l.Days);
+            settlement.LeaveAmount = leaveLines.Sum(l => l.Amount);
+            settlement.UnpaidSalaryDays = unpaidDays;
+            settlement.UnpaidSalaryAmount = unpaidAmount;
+            settlement.OtherEarnings = PayrollCalculator.Round(settlement.OtherEarnings);
+            settlement.OtherDeductions = PayrollCalculator.Round(settlement.OtherDeductions);
+            settlement.LoanLines = loans.Select(l => new HrSettlementLoanLine
+            {
+                LoanId = l.Id, LoanNo = l.LoanNo, ReceivableAccount = l.ReceivableAccount,
+                Amount = PayrollCalculator.Round(l.Outstanding)
+            }).ToList();
+            settlement.LoanDeductions = loanTotal;
+            settlement.NetAmount = PayrollCalculator.Round(
+                settlement.EosAmount + settlement.LeaveAmount + settlement.UnpaidSalaryAmount
+                + settlement.OtherEarnings - settlement.LoanDeductions - settlement.OtherDeductions);
+            settlement.ExpenseAccount = settings.EosExpenseAccount.Trim();
+            settlement.PayableAccount = settings.EosPayableAccount.Trim();
+            settlement.CurrencyCode = (NullIfBlank(employee.CurrencyCode) ?? "SAR").ToUpperInvariant();
+            settlement.Status = HrSettlementStatuses.Draft;
+            settlement.JournalDocNo = null;
+            settlement.ReversedJournalDocNo = null;
+
+            await using (var insert = CreateCommand(connection, transaction, """
+                INSERT INTO hr_final_settlements (id, company_id, settlement_no, employee_id, hire_date,
+                    termination_date, termination_reason, previous_status, service_years, monthly_wage,
+                    wage_basis, divisor, eos_factor_percent, eos_days, eos_amount, leave_days, leave_amount,
+                    unpaid_salary_days, unpaid_salary_amount, other_earnings, loan_deductions,
+                    other_deductions, other_deduction_account, net_amount, expense_account, payable_account,
+                    currency_code, status, notes, created_by, updated_by)
+                VALUES (@id, @company, @no, @emp, @hire, @term, @reason, @prev, @years, @wage,
+                    @basis, @divisor, @factor, @eosDays, @eosAmount, @leaveDays, @leaveAmount,
+                    @unpaidDays, @unpaidAmount, @otherEarn, @loanDed,
+                    @otherDed, @otherDedAccount, @net, @expense, @payable,
+                    @currency, 'Draft', @notes, @actor, @actor)
+                """))
+            {
+                Add(insert, "@id", FormatGuid(settlement.Id));
+                Add(insert, "@company", companyId.Trim());
+                Add(insert, "@no", settlement.SettlementNo.Trim());
+                Add(insert, "@emp", FormatGuid(employee.Id));
+                Add(insert, "@hire", settlement.HireDate);
+                Add(insert, "@term", settlement.TerminationDate);
+                Add(insert, "@reason", (object?)NullIfBlank(settlement.TerminationReason) ?? DBNull.Value);
+                Add(insert, "@prev", settlement.PreviousStatus);
+                Add(insert, "@years", settlement.ServiceYears);
+                Add(insert, "@wage", settlement.MonthlyWage);
+                Add(insert, "@basis", settlement.WageBasis);
+                Add(insert, "@divisor", settlement.Divisor);
+                Add(insert, "@factor", settlement.EosFactorPercent);
+                Add(insert, "@eosDays", settlement.EosDays);
+                Add(insert, "@eosAmount", settlement.EosAmount);
+                Add(insert, "@leaveDays", settlement.LeaveDays);
+                Add(insert, "@leaveAmount", settlement.LeaveAmount);
+                Add(insert, "@unpaidDays", settlement.UnpaidSalaryDays);
+                Add(insert, "@unpaidAmount", settlement.UnpaidSalaryAmount);
+                Add(insert, "@otherEarn", settlement.OtherEarnings);
+                Add(insert, "@loanDed", settlement.LoanDeductions);
+                Add(insert, "@otherDed", settlement.OtherDeductions);
+                Add(insert, "@otherDedAccount", (object?)NullIfBlank(settlement.OtherDeductionAccount) ?? DBNull.Value);
+                Add(insert, "@net", settlement.NetAmount);
+                Add(insert, "@expense", settlement.ExpenseAccount);
+                Add(insert, "@payable", settlement.PayableAccount);
+                Add(insert, "@currency", settlement.CurrencyCode);
+                Add(insert, "@notes", (object?)NullIfBlank(settlement.Notes) ?? DBNull.Value);
+                Add(insert, "@actor", userId.Trim());
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            foreach (var line in leaveLines)
+            {
+                await using var lineInsert = CreateCommand(connection, transaction, """
+                    INSERT INTO hr_settlement_leave_lines (id, company_id, settlement_id, leave_type_id, leave_type_code, year, days, amount)
+                    VALUES (@id, @company, @settlement, @type, @code, @year, @days, @amount)
+                    """);
+                Add(lineInsert, "@id", FormatGuid(Guid.NewGuid()));
+                Add(lineInsert, "@company", companyId.Trim());
+                Add(lineInsert, "@settlement", FormatGuid(settlement.Id));
+                Add(lineInsert, "@type", FormatGuid(line.LeaveTypeId));
+                Add(lineInsert, "@code", line.LeaveTypeCode);
+                Add(lineInsert, "@year", line.Year);
+                Add(lineInsert, "@days", line.Days);
+                Add(lineInsert, "@amount", line.Amount);
+                await lineInsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return settlement;
+        }
+        catch { await RollbackAsync(transaction).ConfigureAwait(false); throw; }
+    }
+
+    /// <summary>Posts a Draft settlement in ONE transaction: the GL
+    /// journal (Dr expense per earning part, Cr each loan receivable,
+    /// Cr other-deduction account, Cr/Dr net payable), Posted loan
+    /// recoveries settling the loans, paid-leave balances consumed by
+    /// the encashed days, and the employee marked Terminated. A stale
+    /// draft (loan or leave balances moved since creation) refuses —
+    /// delete and recreate it so the snapshot is honest.</summary>
+    public async Task<string> PostSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var settlement = await LoadSettlementAsync(connection, transaction, companyId, settlementId, cancellationToken).ConfigureAwait(false)
+                ?? throw new AppError(ErrorCodes.HrSettlementStateInvalid, "The final settlement was not found for this company.");
+            if (settlement.Status != HrSettlementStatuses.Draft)
+                throw new AppError(ErrorCodes.HrSettlementStateInvalid,
+                    $"Only a Draft final settlement can be posted (current status: '{settlement.Status}').", settlement.SettlementNo);
+
+            var loans = await OutstandingLoansAsync(connection, transaction, companyId, settlement.EmployeeId, cancellationToken).ConfigureAwait(false);
+            var loanTotal = PayrollCalculator.Round(loans.Sum(l => PayrollCalculator.Round(l.Outstanding)));
+            if (loanTotal != settlement.LoanDeductions)
+                throw new AppError(ErrorCodes.HrSettlementStateInvalid,
+                    $"Loan balances changed since settlement {settlement.SettlementNo} was drafted; delete and recreate it.",
+                    settlement.SettlementNo);
+            foreach (var line in settlement.LeaveLines)
+            {
+                var balance = await ScalarDecimalAsync(connection, transaction, """
+                    SELECT COALESCE(MAX(allocated_days - used_days), -1) FROM hr_leave_balances
+                    WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year
+                    """,
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(settlement.EmployeeId)),
+                    ("@type", FormatGuid(line.LeaveTypeId)), ("@year", (object)line.Year)).ConfigureAwait(false);
+                if (balance < line.Days)
+                    throw new AppError(ErrorCodes.HrSettlementStateInvalid,
+                        $"Leave balance for '{line.LeaveTypeCode}' changed since settlement {settlement.SettlementNo} was drafted; delete and recreate it.",
+                        settlement.SettlementNo);
+            }
+
+            var glLines = new List<GlLineRequest>();
+            void Earn(decimal amount, string note)
+            {
+                if (amount > 0) glLines.Add(new GlLineRequest(settlement.ExpenseAccount, amount, 0m, null, note));
+            }
+            Earn(settlement.EosAmount, $"{settlement.EmployeeCode} EOS");
+            Earn(settlement.LeaveAmount, $"{settlement.EmployeeCode} leave encashment");
+            Earn(settlement.UnpaidSalaryAmount, $"{settlement.EmployeeCode} final salary");
+            Earn(settlement.OtherEarnings, $"{settlement.EmployeeCode} other earnings");
+            foreach (var loan in loans)
+                glLines.Add(new GlLineRequest(loan.ReceivableAccount, 0m,
+                    PayrollCalculator.Round(loan.Outstanding), null, $"Loan {loan.LoanNo} settled"));
+            if (settlement.OtherDeductions > 0)
+                glLines.Add(new GlLineRequest(settlement.OtherDeductionAccount!.Trim(), 0m,
+                    settlement.OtherDeductions, null, $"{settlement.EmployeeCode} other deductions"));
+            if (settlement.NetAmount > 0)
+                glLines.Add(new GlLineRequest(settlement.PayableAccount, 0m, settlement.NetAmount, null,
+                    $"Final settlement {settlement.SettlementNo} net payable"));
+            else if (settlement.NetAmount < 0)
+                glLines.Add(new GlLineRequest(settlement.PayableAccount, -settlement.NetAmount, 0m, null,
+                    $"Final settlement {settlement.SettlementNo} amount owed by employee"));
+            if (glLines.Count == 0)
+                throw new AppError(ErrorCodes.HrSettlementStateInvalid,
+                    $"Final settlement {settlement.SettlementNo} totals zero; there is nothing to post.",
+                    settlement.SettlementNo);
+
+            var companyGuid = await ResolveCompanyGuidAsync(connection, transaction, companyId).ConfigureAwait(false);
+            var result = GlPosting.PostInTransaction(connection, transaction, _provider,
+                new GlDocumentRequest(companyGuid,
+                    DateOnly.Parse(settlement.TerminationDate, CultureInfo.InvariantCulture),
+                    $"Final settlement {settlement.SettlementNo} ({settlement.EmployeeCode})",
+                    "HR-EOS", settlement.Id.ToString("D"), settlement.SettlementNo,
+                    settlement.CurrencyCode, 0m, glLines), userId.Trim());
+
+            foreach (var loan in loans)
+            {
+                await using var recovery = CreateCommand(connection, transaction, """
+                    INSERT INTO hr_loan_recoveries (id, company_id, loan_id, run_id, payslip_id, settlement_id, amount, status, created_by, updated_by)
+                    VALUES (@id, @company, @loan, NULL, NULL, @settlement, @amount, 'Posted', @actor, @actor)
+                    """);
+                Add(recovery, "@id", FormatGuid(Guid.NewGuid()));
+                Add(recovery, "@company", companyId.Trim());
+                Add(recovery, "@loan", FormatGuid(loan.Id));
+                Add(recovery, "@settlement", FormatGuid(settlement.Id));
+                Add(recovery, "@amount", PayrollCalculator.Round(loan.Outstanding));
+                Add(recovery, "@actor", userId.Trim());
+                await recovery.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                await ExecAsync(connection, transaction,
+                    $"UPDATE hr_employee_loans SET status = 'Settled', updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id",
+                    ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                    ("@id", FormatGuid(loan.Id))).ConfigureAwait(false);
+            }
+            foreach (var line in settlement.LeaveLines)
+                await ExecAsync(connection, transaction,
+                    $"UPDATE hr_leave_balances SET used_days = used_days + @days, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
+                    ("@days", (object)line.Days), ("@actor", (object)userId.Trim()),
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(settlement.EmployeeId)),
+                    ("@type", FormatGuid(line.LeaveTypeId)), ("@year", (object)line.Year)).ConfigureAwait(false);
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_employees SET status = 'Terminated', termination_date = @term, termination_reason = @reason, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id",
+                ("@term", (object)settlement.TerminationDate),
+                ("@reason", (object?)NullIfBlank(settlement.TerminationReason) ?? DBNull.Value),
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@id", FormatGuid(settlement.EmployeeId))).ConfigureAwait(false);
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_final_settlements SET status = 'Posted', journal_entry_id = @entry, journal_doc_no = @doc, posted_by = @actor, posted_at = {NowExpr}, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id",
+                ("@entry", (object)result.JournalEntryId.ToString("D")), ("@doc", (object)result.DocumentNumber),
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@id", FormatGuid(settlement.Id))).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return result.DocumentNumber;
+        }
+        catch { await RollbackAsync(transaction).ConfigureAwait(false); throw; }
+    }
+
+    /// <summary>Reverses a Posted settlement in ONE transaction: GL
+    /// reversal through GlPosting, recoveries marked Reversed (audit
+    /// retained, loans re-open), encashed leave restored, and the
+    /// employee status restored to its pre-settlement value when it
+    /// still carries this settlement's termination.</summary>
+    public async Task<string> ReverseSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var settlement = await LoadSettlementAsync(connection, transaction, companyId, settlementId, cancellationToken).ConfigureAwait(false)
+                ?? throw new AppError(ErrorCodes.HrSettlementStateInvalid, "The final settlement was not found for this company.");
+            if (settlement.Status != HrSettlementStatuses.Posted)
+                throw new AppError(ErrorCodes.HrSettlementStateInvalid,
+                    $"Only a Posted final settlement can be reversed (current status: '{settlement.Status}').", settlement.SettlementNo);
+            var entryId = await ScalarGuidOrNullAsync(connection, transaction,
+                "SELECT journal_entry_id FROM hr_final_settlements WHERE company_id = @company AND id = @id",
+                ("@company", companyId.Trim()), ("@id", FormatGuid(settlementId))).ConfigureAwait(false)
+                ?? throw new AppError(ErrorCodes.HrSettlementStateInvalid,
+                    $"Final settlement {settlement.SettlementNo} has no journal to reverse.", settlement.SettlementNo);
+
+            var reversalId = GlPosting.ReverseInTransaction(connection, transaction, _provider,
+                entryId, userId.Trim(), $"Final settlement {settlement.SettlementNo} reversed");
+            var reversalDoc = await ScalarStringAsync(connection, transaction,
+                "SELECT document_number FROM journal_entries WHERE journal_entry_id = @id",
+                ("@id", FormatGuid(reversalId))).ConfigureAwait(false) ?? string.Empty;
+
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_loan_recoveries SET status = 'Reversed', updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND settlement_id = @id AND status = 'Posted'",
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@id", FormatGuid(settlementId))).ConfigureAwait(false);
+            await ExecAsync(connection, transaction, $"""
+                UPDATE hr_employee_loans SET status = 'Active', updated_by = @actor, updated_at = {NowExpr}
+                WHERE company_id = @company AND status = 'Settled'
+                  AND id IN (SELECT loan_id FROM hr_loan_recoveries WHERE settlement_id = @id)
+                """,
+                ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                ("@id", FormatGuid(settlementId))).ConfigureAwait(false);
+            foreach (var line in settlement.LeaveLines)
+                await ExecAsync(connection, transaction,
+                    $"UPDATE hr_leave_balances SET used_days = used_days - @days, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
+                    ("@days", (object)line.Days), ("@actor", (object)userId.Trim()),
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(settlement.EmployeeId)),
+                    ("@type", FormatGuid(line.LeaveTypeId)), ("@year", (object)line.Year)).ConfigureAwait(false);
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_employees SET status = @prev, termination_date = NULL, termination_reason = NULL, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND status = 'Terminated' AND termination_date = @term",
+                ("@prev", (object)settlement.PreviousStatus), ("@actor", (object)userId.Trim()),
+                ("@company", companyId.Trim()), ("@id", FormatGuid(settlement.EmployeeId)),
+                ("@term", (object)settlement.TerminationDate)).ConfigureAwait(false);
+            await ExecAsync(connection, transaction,
+                $"UPDATE hr_final_settlements SET status = 'Reversed', reversed_journal_doc_no = @doc, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id",
+                ("@doc", (object)reversalDoc), ("@actor", (object)userId.Trim()),
+                ("@company", companyId.Trim()), ("@id", FormatGuid(settlementId))).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return reversalDoc;
+        }
+        catch { await RollbackAsync(transaction).ConfigureAwait(false); throw; }
+    }
+
+    public async Task DeleteDraftSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var settlement = await LoadSettlementAsync(connection, transaction, companyId, settlementId, cancellationToken).ConfigureAwait(false)
+                ?? throw new AppError(ErrorCodes.HrSettlementStateInvalid, "The final settlement was not found for this company.");
+            if (settlement.Status != HrSettlementStatuses.Draft)
+                throw new AppError(ErrorCodes.HrSettlementStateInvalid,
+                    $"Only a Draft final settlement can be deleted (current status: '{settlement.Status}').", settlement.SettlementNo);
+            await ExecAsync(connection, transaction,
+                "DELETE FROM hr_settlement_leave_lines WHERE settlement_id = @id",
+                ("@id", FormatGuid(settlementId))).ConfigureAwait(false);
+            await SoftDeleteAsync(connection, transaction, "hr_final_settlements", companyId, settlementId, userId, cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch { await RollbackAsync(transaction).ConfigureAwait(false); throw; }
     }
 
     // ==================================================================

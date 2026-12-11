@@ -159,6 +159,15 @@ public interface IAssetRepository
     /// depreciation) in one transaction and returns the journal document
     /// number, or null when nothing remains to post (Step 3, AST-01).</summary>
     Task<string?> PostDepreciationAsync(string companyId, Guid assetId, decimal accumulatedDepreciation, DateOnly asOf, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reverses one posted depreciation run of an asset as a
+    /// linked compensating journal (exact GL mirror of the original
+    /// AST-DEP entry, which is marked Reversed) in one transaction
+    /// and returns the reversal journal document number. Only the
+    /// latest live run may be reversed (later runs build on it);
+    /// <paramref name="journalEntryId"/> null means that latest run.
+    /// A mandatory reason is recorded in the journal audit trail.</summary>
+    Task<string> ReverseDepreciationAsync(string companyId, Guid assetId, Guid? journalEntryId, string reason, string userId, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IProjectRepository.cs ----

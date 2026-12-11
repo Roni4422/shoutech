@@ -663,6 +663,18 @@
     "message": "Calisan '{0}' icin bu donemle cakisan onayli izin zaten var.",
     "hint": "Once cakisan izinlerden birini iptal edin veya tasiyin."
   },
+  "HR-1017": {
+    "code": "HR-1017",
+    "name": "HrSettlementInvalid",
+    "message": "Son hesaplasma gecersiz: {0}",
+    "hint": "Calisani, isten ayrilma tarihini, kidem oranini ve tutarlari kontrol edin."
+  },
+  "HR-1018": {
+    "code": "HR-1018",
+    "name": "HrSettlementStateInvalid",
+    "message": "Son hesaplasmanin durumu degistirilemez: {0}",
+    "hint": "Hesaplasmayi yenileyin; muhasebelesmis hesaplasma ters kayitla iptal edilir, duzenlenmez."
+  },
   "POS-1001": {
     "code": "POS-1001",
     "name": "PosNoOpenSession",
@@ -1389,7 +1401,7 @@
     "code": "INV-6021",
     "name": "StockDocumentNotReversible",
     "message": "Stok belgesi '{0}' ters çevrilemez.",
-    "hint": "Yalnızca eksiksiz hareket geçmişine sahip, onaylanmış bir stok giriş, stok çıkış veya açılış stok belgesi bir kez ters çevrilebilir."
+    "hint": "Yalnızca eksiksiz hareket geçmişine sahip, onaylanmış bir stok giriş, stok çıkış, açılış stok, stok transferi veya stok sayımı belgesi bir kez ters çevrilebilir."
   },
   "INV-6022": {
     "code": "INV-6022",
@@ -1528,5 +1540,53 @@
     "name": "BinMandatory",
     "message": "'{0}' deposu her stok hareketi icin hucre ister.",
     "hint": "Hucre secin veya depo kartindan hucre zorunlulugunu kapatin."
+  },
+  "ARC-8601": {
+    "code": "ARC-8601",
+    "name": "LegalHoldBlocksPurge",
+    "message": "Belge yasal saklama altında ve kalıcı olarak silinemez.",
+    "hint": "Önce yasal saklamayı kaldırın, sonra kalıcı olarak silin."
+  },
+  "ARC-8602": {
+    "code": "ARC-8602",
+    "name": "RetentionNotReached",
+    "message": "Bu belgenin saklama süresi henüz dolmadı; henüz kalıcı olarak silinemez.",
+    "hint": "Belgeyi saklama süresi dolana kadar tutun veya Seçenekler'den şirket saklama politikasını değiştirin."
+  },
+  "ARC-8603": {
+    "code": "ARC-8603",
+    "name": "ArchiveStateConflict",
+    "message": "Belgenin arşiv veya yasal saklama durumu bu işleme izin vermiyor.",
+    "hint": "Belgeyi yenileyin; zaten arşivlenmiş, saklamada veya geri dönüşüm kutusunda olabilir."
+  },
+  "ARC-8604": {
+    "code": "ARC-8604",
+    "name": "ArchiveSubjectNotFound",
+    "message": "Belge bu şirkette bulunamadı.",
+    "hint": "Kalıcı olarak silinmiş veya başka bir şirkete ait olabilir."
+  },
+  "ARC-8605": {
+    "code": "ARC-8605",
+    "name": "LegalHoldReasonRequired",
+    "message": "Yasal saklama bir gerekçe gerektirir.",
+    "hint": "Dava veya denetim referansı gibi gerekçeyi girin."
+  },
+  "ARC-8606": {
+    "code": "ARC-8606",
+    "name": "ArchivePermissionDenied",
+    "message": "Bu arşiv veya yasal saklama işlemi için yetkiniz yok.",
+    "hint": "Yöneticiden belge arşiv yetkisi isteyin."
+  },
+  "INV-6029": {
+    "code": "INV-6029",
+    "name": "BinReserved",
+    "message": "'{0}' hucresindeki miktar baska bir belge icin rezerve edilmistir ve alinamaz.",
+    "hint": "Serbest hucre miktarindan alin veya once rezervasyonu serbest birakin."
+  },
+  "INV-6030": {
+    "code": "INV-6030",
+    "name": "BinReservationInvalid",
+    "message": "Hucre rezervasyonu gecersiz: {0}",
+    "hint": "Bir sahip, stoklanabilir bir malzeme ve pozitif miktar belirtin."
   }
 }

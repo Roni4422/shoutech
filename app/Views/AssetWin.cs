@@ -54,6 +54,7 @@ public sealed class AssetWin : BaseWin
     private readonly Button _saveButton = new();
     private readonly Button _deleteButton = new();
     private readonly Button _postDepButton = new();
+    private readonly Button _reverseDepButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -101,15 +102,17 @@ public sealed class AssetWin : BaseWin
         StyleButton(_saveButton, "Common.Save");
         StyleButton(_deleteButton, "Common.Delete");
         StyleButton(_postDepButton, "Assets.PostDepreciation");
+        StyleButton(_reverseDepButton, "Assets.ReverseDepreciation");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
         _saveButton.Click += async (_, _) => await SaveAsync();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _postDepButton.Click += async (_, _) => await PostDepreciationAsync();
+        _reverseDepButton.Click += async (_, _) => await ReverseDepreciationAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -210,7 +213,7 @@ public sealed class AssetWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -325,6 +328,70 @@ public sealed class AssetWin : BaseWin
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.PostDepreciationAsync");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    /// <summary>Reverses the selected asset's latest posted
+    /// depreciation run through AssetService: a linked compensating
+    /// journal at the original entry's exact amounts, with the
+    /// mandatory reason recorded in the journal audit trail. The
+    /// reversal journal document number is shown to the user.</summary>
+    private async Task ReverseDepreciationAsync()
+    {
+        try
+        {
+            if (_service is null || !_selectedId.HasValue)
+                return;
+            if (!AppHost.Permissions.Has(PermCat.Assets.Update))
+                throw new InvalidOperationException(T("Assets.PermissionDenied"));
+            var reason = PromptReason();
+            if (string.IsNullOrWhiteSpace(reason))
+                return;
+            var journalNo = await _service.ReverseDepreciationAsync(
+                CurrentCompanyCode, _selectedId.Value, reason, CurrentUserId);
+            MessageBox.Show(this,
+                T("Assets.DepreciationReversed").Replace("{0}", journalNo, StringComparison.Ordinal),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ReverseDepreciationAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Minimal modal prompt for the mandatory reversal
+    /// reason (DocSearchWin pattern); null/blank cancels.</summary>
+    private string? PromptReason()
+    {
+        var dialog = new Window
+        {
+            Title = T("Assets.ReverseDepreciation"),
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            FlowDirection = FlowDirection,
+            ResizeMode = ResizeMode.NoResize
+        };
+        var panel = new StackPanel { Margin = new Thickness(12) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = T("Assets.ReverseDepreciationReason"),
+            Margin = new Thickness(0, 0, 0, 4)
+        });
+        var box = new TextBox { Margin = new Thickness(0, 0, 0, 10) };
+        panel.Children.Add(box);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        FlowAlign.End(buttons);
+        var ok = new Button { Content = T("Common.OK"), MinWidth = 84, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
+        var cancel = new Button { Content = T("Common.Cancel"), MinWidth = 84, IsCancel = true };
+        ok.Click += (_, _) => dialog.DialogResult = true;
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        panel.Children.Add(buttons);
+        dialog.Content = panel;
+        return dialog.ShowDialog() == true ? box.Text.Trim() : null;
     }
 
     private async Task DeleteAsync()

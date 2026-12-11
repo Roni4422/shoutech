@@ -278,3 +278,37 @@ public sealed class SalByGroupWin : RptBase
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "GroupName") };
     }
 }
+
+/// <summary>Net posted sales grouped by material (P1 sales gap).</summary>
+public sealed class SalByMatWin : RptBase
+{
+    protected override RptDef BuildDefinition() => new()
+    {
+        ReportKey = "Sales.ByMaterial",
+        TitleTextKey = "Reports.SalesByMaterial",
+        Columns = new RptCol[]
+        {
+            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 115 },
+            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
+            new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 90 },
+            new() { Key = "CustomerCount", HeaderTextKey = "Reports.Col.CustomerCount", Type = RptColType.WholeNumber, Width = 95 },
+            new() { Key = "Qty", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 105, Format = "N3" },
+            new() { Key = "AvgPrice", HeaderTextKey = "Reports.Col.AvgPrice", Type = RptColType.Money, Width = 115, Format = "N2" },
+            new() { Key = "Subtotal", HeaderTextKey = "Reports.Col.Subtotal", Type = RptColType.Money, Width = 125, Format = "N2" },
+            new() { Key = "Tax", HeaderTextKey = "Reports.Col.Tax", Type = RptColType.Money, Width = 105, Format = "N2" },
+            new() { Key = "Total", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 135, Format = "N2" },
+            new() { Key = "LastDate", HeaderTextKey = "Reports.Col.LastSaleDate", Type = RptColType.Date, Width = 110 },
+        },
+        Filters = SalRptUtil.DateAndSalesFilters()
+    };
+
+    protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
+    {
+        var (from, to) = SalRptUtil.Dates(filters);
+        var raw = await RptQuery.SalesByMaterialAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
+        var def = BuildDefinition();
+        var rows = RptWinUtil.Map(raw, def.Columns);
+        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName", "AvgPrice") };
+    }
+}

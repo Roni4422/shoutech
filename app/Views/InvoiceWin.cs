@@ -3252,7 +3252,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         var locked = doc.Status is InvDocStatus.Posted or InvDocStatus.Posting or InvDocStatus.Cancelled;
         _btnSave.IsEnabled = !locked;
-        _btnReverse.IsEnabled = doc.Status == InvDocStatus.Posted && doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.PosSale or InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.OpeningStock;
+        _btnReverse.IsEnabled = doc.Status == InvDocStatus.Posted && doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.PosSale or InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.OpeningStock or InvDocKind.StockTransfer or InvDocKind.InventoryCount;
         if (_btnReverse.IsEnabled)
         {
             try { _btnReverse.IsEnabled = !InvRepo.HasCompletedReversal(doc.DocId, doc.Kind); }
@@ -3599,6 +3599,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             "create" => PermCat.Inventory.StockTransfer,
             "update" => PermCat.Inventory.StockTransfer,
             "post" => PermCat.Inventory.StockTransfer,
+            "reverse" => PermCat.Inventory.StockTransfer,
             "delete" => PermCat.Inventory.StockAdjust,
             _ => PermCat.Inventory.StockView
         },
@@ -3607,6 +3608,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             "create" => PermCat.Inventory.StockCount,
             "update" => PermCat.Inventory.StockCount,
             "post" => PermCat.Inventory.StockAdjust,
+            "reverse" => PermCat.Inventory.StockAdjust,
             "delete" => PermCat.Inventory.StockAdjust,
             _ => PermCat.Inventory.StockView
         },
@@ -3920,7 +3922,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var permission = _doc.Kind switch
             {
                 InvDocKind.PurchaseReturn => PermCat.Purchasing.ReturnPost,
+                InvDocKind.StockTransfer => PermCat.Inventory.StockTransfer,
                 InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.OpeningStock
+                    or InvDocKind.InventoryCount
                     => PermCat.Inventory.StockAdjust,
                 _ => PermCat.Purchasing.InvoicePost
             };
@@ -3935,7 +3939,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 _doc.DocId,
                 _doc.Kind,
                 reason,
-                AppState.CurrentUser?.Username ?? Environment.UserName);
+                AppState.CurrentUser?.Username ?? Environment.UserName,
+                AppHost.Permissions.Has);
             // The reversal document earns its own commission effects
             // (negative adjustment for a generated sales return,
             // positive entries for the re-invoice reversing one),
