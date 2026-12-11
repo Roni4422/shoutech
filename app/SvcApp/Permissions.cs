@@ -207,6 +207,12 @@ namespace ShouTech.App.Services
             public const string PeriodClose = "ACC.PERIOD.CLOSE";
             public const string PeriodReopen = "ACC.PERIOD.REOPEN";
             public const string PluginsManage = "SYS.PLUGINS.MANAGE";
+            // Document archiving / retention / legal hold (migration
+            // 170): Manage and LegalHold are sensitive and seeded to
+            // the administrator role only.
+            public const string ArchiveView = "SYS.ARCHIVE.VIEW";
+            public const string ArchiveManage = "SYS.ARCHIVE.MANAGE";
+            public const string ArchiveLegalHold = "SYS.ARCHIVE.LEGAL_HOLD";
         }
 
         // =====================================================================

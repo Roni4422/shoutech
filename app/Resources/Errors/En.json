@@ -1528,5 +1528,41 @@
     "name": "BinMandatory",
     "message": "Warehouse '{0}' requires a bin for every stock movement.",
     "hint": "Choose a bin, or turn off bin-mandatory on the warehouse card."
+  },
+  "ARC-8601": {
+    "code": "ARC-8601",
+    "name": "LegalHoldBlocksPurge",
+    "message": "The document is under legal hold and cannot be permanently deleted.",
+    "hint": "Release the legal hold first, then delete it permanently."
+  },
+  "ARC-8602": {
+    "code": "ARC-8602",
+    "name": "RetentionNotReached",
+    "message": "The retention period for this document has not been reached; it cannot be permanently deleted yet.",
+    "hint": "Keep the document until its retention period ends, or change the company retention policy in Options."
+  },
+  "ARC-8603": {
+    "code": "ARC-8603",
+    "name": "ArchiveStateConflict",
+    "message": "The document's archive or legal-hold state does not allow this operation.",
+    "hint": "Refresh the document; it may already be archived, held, or in the recycle bin."
+  },
+  "ARC-8604": {
+    "code": "ARC-8604",
+    "name": "ArchiveSubjectNotFound",
+    "message": "The document was not found in this company.",
+    "hint": "It may have been permanently deleted or belongs to another company."
+  },
+  "ARC-8605": {
+    "code": "ARC-8605",
+    "name": "LegalHoldReasonRequired",
+    "message": "A legal hold requires a reason.",
+    "hint": "Enter the reason for the hold, for example the case or audit reference."
+  },
+  "ARC-8606": {
+    "code": "ARC-8606",
+    "name": "ArchivePermissionDenied",
+    "message": "You do not have permission for this archive or legal-hold action.",
+    "hint": "Ask an administrator for the document archive permission."
   }
 }

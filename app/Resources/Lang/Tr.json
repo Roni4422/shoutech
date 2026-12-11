@@ -5734,7 +5734,9 @@
     "DefaultDueDays": "Varsayılan vade günü (0 = yok)",
     "DefaultSalesRep": "Varsayılan satış temsilcisi",
     "DefaultCostCenter": "Varsayılan maliyet merkezi",
-    "PosSyncUrl": "POS senkronizasyon ucu (HTTPS, boş = yalnızca yerel)"
+    "PosSyncUrl": "POS senkronizasyon ucu (HTTPS, boş = yalnızca yerel)",
+    "DocRetentionDays": "Kalıcı silmeden önce belge saklama (gün, 0 = kapalı)",
+    "DocArchiveAfterDays": "Kaydedilmiş belgeleri şu süreden sonra arşivle (gün, 0 = yalnızca manuel)"
   },
   "Print": {
     "Tel": "Tel",
