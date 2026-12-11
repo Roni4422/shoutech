@@ -128,6 +128,8 @@ public static class PosPosting
         }
         var posted = InvRepo.Load(doc.DocId, doc.Kind) ?? doc;
         posted.PosIdempotencyKey = key;
+        PosSyncEngine.EnqueuePosted(posted, "POS_SALE");
+        _ = PosSyncEngine.ProcessDueAsync();
         return posted;
     }
 
@@ -610,7 +612,10 @@ public static class PosPosting
             LoadOriginalTenders(original.DocId), LoadAlreadyRefunded(original.DocId));
         InvRepo.Post(returnDoc.DocId, returnDoc.Kind, userId, captures,
             new PosPostingContext(sessionId, tenders));
-        return InvRepo.Load(returnDoc.DocId, returnDoc.Kind) ?? returnDoc;
+        var postedReturn = InvRepo.Load(returnDoc.DocId, returnDoc.Kind) ?? returnDoc;
+        PosSyncEngine.EnqueuePosted(postedReturn, "POS_RETURN");
+        _ = PosSyncEngine.ProcessDueAsync();
+        return postedReturn;
     }
 
     /// <summary>SaveDraft persists lines with LineNo 1..n in order;

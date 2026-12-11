@@ -268,7 +268,8 @@ public sealed record CompanyOptions(
  string? DefaultPaymentKind = null,
  int DefaultDueDays = 0,
  string? DefaultSalesRepName = null,
- string? DefaultCostCenter = null)
+ string? DefaultCostCenter = null,
+ string? PosSyncUrl = null)
 {
  /// <summary>Photo-observed states: enforce lock on manager,
  /// duplicate material names allowed, restore price on unit

@@ -3632,7 +3632,9 @@
     "Failed": "Başarısız",
     "All": "Tümü",
     "Queued": "Kuyrukta",
-    "Sent": "Gönderildi"
+    "Sent": "Gönderildi",
+    "SyncNow": "Şimdi senkronize et",
+    "Synced": "{0} mesaj gönderildi."
   },
   "BatchSerial": {
     "Title": "Parti / Seri Girişi",
@@ -5731,7 +5733,8 @@
     "DefaultPayment.Checks": "Çek",
     "DefaultDueDays": "Varsayılan vade günü (0 = yok)",
     "DefaultSalesRep": "Varsayılan satış temsilcisi",
-    "DefaultCostCenter": "Varsayılan maliyet merkezi"
+    "DefaultCostCenter": "Varsayılan maliyet merkezi",
+    "PosSyncUrl": "POS senkronizasyon ucu (HTTPS, boş = yalnızca yerel)"
   },
   "Print": {
     "Tel": "Tel",

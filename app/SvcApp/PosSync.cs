@@ -1,0 +1,247 @@
+using System;
+using System.Data.Common;
+using System.Globalization;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
+using Npgsql;
+using ShouTech.App.Reporting.Invoices;
+
+namespace ShouTech.App.Services;
+
+/// <summary>
+/// POS sync engine (friend-review item: POS sync was a viewer over an
+/// outbox nobody produced into or drained). Model chosen after comparing
+/// Dynamics 365 Commerce offline/channel sync, ERPNext POS and Odoo POS:
+/// local-first transactional outbox, one stable idempotency key per sale
+/// attempt, single-flight push, per-message ok/duplicate/error outcome,
+/// exponential backoff and a dead-letter state (FAILED at max attempts)
+/// the PosSync window can retry. The endpoint is the company's own
+/// HTTPS receiver (Options: PosSyncUrl); with no endpoint configured
+/// nothing is queued and POS stays fully local — no fake sending.
+/// </summary>
+public static class PosSyncEngine
+{
+    public delegate Task<int> Sender(string url, string idempotencyKey, string json, CancellationToken ct);
+
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
+    /// <summary>Backoff minutes after attempt n (1-based): 1,2,4,... capped.</summary>
+    public static int BackoffMinutes(int attempt) =>
+        Math.Min(60, 1 << Math.Clamp(attempt - 1, 0, 6));
+
+    /// <summary>Queue one posted POS document for sync. Idempotent:
+    /// the dedupe key is the checkout attempt key, so a retry of the
+    /// same sale never queues a second message.</summary>
+    public static void EnqueuePosted(InvDoc doc, string eventKind)
+    {
+        var url = CoOptSvc.Load().PosSyncUrl;
+        if (string.IsNullOrWhiteSpace(url)) return;
+        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException(
+                "POS sync endpoint must be an absolute HTTPS URL (Options).");
+        var key = string.IsNullOrWhiteSpace(doc.PosIdempotencyKey)
+            ? $"{eventKind}-{doc.DocNo}"
+            : doc.PosIdempotencyKey.Trim();
+        var payload = JsonSerializer.Serialize(new
+        {
+            eventKind,
+            idempotencyKey = key,
+            company = AppState.CurrentCompanyCode,
+            docNo = doc.DocNo,
+            docKind = doc.KindCode,
+            docDate = doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            partyCode = doc.PartyCode,
+            currency = doc.CurrencyCode,
+            grandTotal = doc.GrandTotal,
+            paidAmount = doc.PaidAmount,
+            lines = doc.Lines.ConvertAll(l => new
+            {
+                lineNo = l.LineNo, materialCode = l.MaterialCode,
+                qty = l.Qty, unitPrice = l.UnitPrice, taxRate = l.TaxRate
+            })
+        });
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        var ignore = DatabaseRuntime.IsPostgreSql()
+            ? "ON CONFLICT (dedupe_key) DO NOTHING"
+            : string.Empty;
+        command.CommandText = DatabaseRuntime.IsPostgreSql()
+            ? $"""
+              INSERT INTO outbound_messages
+                  (company_id, channel, recipient_address, subject, body, body_format, dedupe_key)
+              VALUES (@company, 'WEBHOOK', @url, @subject, @body, 'JSON', @key) {ignore}
+              """
+            : """
+              INSERT OR IGNORE INTO outbound_messages
+                  (company_id, channel, recipient_address, subject, body, body_format, dedupe_key)
+              VALUES (@company, 'WEBHOOK', @url, @subject, @body, 'JSON', @key)
+              """;
+        Add(command, "@company", AppState.CurrentCompanyCode);
+        Add(command, "@url", uri.ToString());
+        Add(command, "@subject", $"{eventKind} {doc.DocNo}");
+        Add(command, "@body", payload);
+        Add(command, "@key", key);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Drain due QUEUED messages single-flight. Returns how
+    /// many were sent. 2xx = sent (a duplicate answer is also success:
+    /// the receiver already holds this idempotency key); anything else
+    /// reschedules with backoff until max_attempts, then FAILED.</summary>
+    public static async Task<int> ProcessDueAsync(
+        Sender? sender = null, int batch = 50, CancellationToken ct = default)
+    {
+        if (!await Gate.WaitAsync(0, ct).ConfigureAwait(false)) return 0;
+        try
+        {
+            sender ??= SendHttpAsync;
+            var sent = 0;
+            using var connection = Open();
+            var due = new System.Collections.Generic.List<(long Id, string Url, string Key, string Body, int Attempts, int Max)>();
+            using (var select = connection.CreateCommand())
+            {
+                select.CommandText = """
+                    SELECT outbound_message_id, recipient_address,
+                           COALESCE(dedupe_key, ''), body, attempt_count, max_attempts
+                    FROM outbound_messages
+                    WHERE channel = 'WEBHOOK' AND status = 'QUEUED'
+                      AND next_attempt_at <= CURRENT_TIMESTAMP
+                    ORDER BY outbound_message_id
+                    LIMIT @batch
+                    """;
+                Add(select, "@batch", Math.Clamp(batch, 1, 500));
+                using var reader = select.ExecuteReader();
+                while (reader.Read())
+                    due.Add((Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                        Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                        Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty,
+                        Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? string.Empty,
+                        Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture),
+                        Convert.ToInt32(reader.GetValue(5), CultureInfo.InvariantCulture)));
+            }
+
+            foreach (var message in due)
+            {
+                ct.ThrowIfCancellationRequested();
+                // Claim first so a second process cannot send it too.
+                if (!Claim(connection, message.Id)) continue;
+                try
+                {
+                    var status = await sender(message.Url, message.Key, message.Body, ct)
+                        .ConfigureAwait(false);
+                    if (status is >= 200 and < 300)
+                    {
+                        Update(connection, message.Id, "SENT", null, null);
+                        sent++;
+                    }
+                    else
+                    {
+                        Fail(connection, message, $"HTTP {status}");
+                    }
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+                {
+                    Fail(connection, message, ex.Message);
+                }
+            }
+            return sent;
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    private static bool Claim(DbConnection connection, long id)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "UPDATE outbound_messages SET status = 'SENDING', updated_at = CURRENT_TIMESTAMP " +
+            "WHERE outbound_message_id = @id AND status = 'QUEUED'";
+        Add(command, "@id", id);
+        return command.ExecuteNonQuery() == 1;
+    }
+
+    private static void Fail(DbConnection connection,
+        (long Id, string Url, string Key, string Body, int Attempts, int Max) message, string error)
+    {
+        var attempts = message.Attempts + 1;
+        if (attempts >= message.Max)
+        {
+            Update(connection, message.Id, "FAILED", attempts, error);
+            return;
+        }
+        using var command = connection.CreateCommand();
+        var next = DatabaseRuntime.IsPostgreSql()
+            ? $"CURRENT_TIMESTAMP + INTERVAL '{BackoffMinutes(attempts)} minutes'"
+            : $"datetime('now', '+{BackoffMinutes(attempts)} minutes')";
+        command.CommandText = $"""
+            UPDATE outbound_messages
+            SET status = 'QUEUED', attempt_count = @attempts,
+                last_error = @error, next_attempt_at = {next},
+                updated_at = CURRENT_TIMESTAMP
+            WHERE outbound_message_id = @id
+            """;
+        Add(command, "@attempts", attempts);
+        Add(command, "@error", error);
+        Add(command, "@id", message.Id);
+        command.ExecuteNonQuery();
+    }
+
+    private static void Update(DbConnection connection, long id, string status, int? attempts, string? error)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE outbound_messages
+            SET status = @status,
+                attempt_count = COALESCE(@attempts, attempt_count),
+                last_error = @error,
+                sent_at = CASE WHEN @status = 'SENT' THEN CURRENT_TIMESTAMP ELSE sent_at END,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE outbound_message_id = @id
+            """;
+        Add(command, "@status", status);
+        Add(command, "@attempts", attempts);
+        Add(command, "@error", error);
+        Add(command, "@id", id);
+        command.ExecuteNonQuery();
+    }
+
+    private static async Task<int> SendHttpAsync(
+        string url, string idempotencyKey, string json, CancellationToken ct)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json")
+        };
+        if (!string.IsNullOrWhiteSpace(idempotencyKey))
+            request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
+        using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
+        return (int)response.StatusCode;
+    }
+
+    private static DbConnection Open()
+    {
+        var connectionString = DatabaseRuntime.GetConnectionString();
+        DbConnection connection = DatabaseRuntime.IsPostgreSql()
+            ? new NpgsqlConnection(connectionString)
+            : new SqliteConnection(
+                DatabaseRuntime.NormalizeSqliteConnectionString(connectionString ?? string.Empty));
+        connection.Open();
+        return connection;
+    }
+
+    private static void Add(DbCommand command, string name, object? value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value ?? DBNull.Value;
+        command.Parameters.Add(parameter);
+    }
+}
