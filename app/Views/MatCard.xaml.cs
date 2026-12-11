@@ -824,7 +824,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var language = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
             foreach (var item in MatRepo.LoadGroups() ?? new List<MatRepo.MatGroupRec>())
             {
-                if (item == null || item.IsDeleted || string.IsNullOrWhiteSpace(item.Code))
+                if (item == null || item.IsDeleted || !string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(item.Code))
                     continue;
                 var name = language == "ar"
                     ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
@@ -2063,6 +2063,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
             var record = Collect();
             var saved = MatRepo.Save(record, _isNew);
+            // Mark the record persisted before the membership transaction. If that
+            // transaction fails, retrying Save must update this record, not duplicate it.
+            _isNew = false;
+            _currentId = saved.Id;
             MatGroupRepo.SetMaterialGroup(saved.Id, record.GroupCode);
             MatRepo.EnsureUnitNames(new[] { record.Unit1, record.Unit2, record.Unit3, record.Unit4, record.Unit5 });
 
