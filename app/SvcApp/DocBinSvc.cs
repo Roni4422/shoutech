@@ -87,6 +87,34 @@ public static class DocBinSvc
     /// (the mapping lives on InvDoc; this keeps one source of truth).</summary>
     private static string KindCodeOf(InvDocKind kind) => new InvDoc { Kind = kind }.KindCode;
 
+    /// <summary>Archive/retention/legal-hold guards (migration 170),
+    /// evaluated inside the bin transaction so a hold placed
+    /// concurrently cannot slip between check and purge.</summary>
+    private static string[] CompanyKeys(DbConnection c, DbTransaction tx)
+    {
+        var guid = ResolveCompanyGuid(c, tx)?.ToString("D");
+        return guid is null || guid == Company
+            ? new[] { Company }
+            : new[] { Company, guid };
+    }
+
+    private static void GuardArchiveBin(DbConnection c, DbTransaction tx, string table, string key)
+        => DocArchive.GuardBinAsync(c, tx, ProviderName, Company, table, key)
+            .GetAwaiter().GetResult();
+
+    private static void GuardArchivePurge(DbConnection c, DbTransaction tx, string table, string key)
+    {
+        var policy = DocArchive.LoadPolicyAsync(c, tx, ProviderName, Company)
+            .GetAwaiter().GetResult();
+        DocArchive.GuardPurgeAsync(c, tx, ProviderName, Company, CompanyKeys(c, tx),
+            table, key, policy, DateOnly.FromDateTime(DateTime.UtcNow))
+            .GetAwaiter().GetResult();
+    }
+
+    private static void RemoveArchiveState(DbConnection c, DbTransaction tx, string table, string key)
+        => DocArchive.RemoveStateAsync(c, tx, ProviderName, Company, table, key)
+            .GetAwaiter().GetResult();
+
     private static string NowText()
         => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
 
@@ -129,6 +157,8 @@ public static class DocBinSvc
             // cancel flow (compensating rows under other numbers);
             // binning it would un-net those compensations.
             if (doc.Status == "Cancelled") throw StateConflict();
+            GuardArchiveBin(connection, tx, table,
+                docId.ToString(CultureInfo.InvariantCulture));
             GuardDocumentBinning(connection, tx, table, docId, kindCode);
 
             // Stock reservation (migration 139): a binned sales order
@@ -237,6 +267,8 @@ public static class DocBinSvc
             var doc = LoadDocument(connection, tx, table, docId, kindCode)
                 ?? throw NotFound();
             if (!doc.IsDeleted) throw StateConflict();
+            GuardArchivePurge(connection, tx, table,
+                docId.ToString(CultureInfo.InvariantCulture));
             using (var del = Cmd(connection, tx, $"DELETE FROM {lineTable} WHERE doc_id=$id;"))
             { Add(del, "$id", docId); del.ExecuteNonQuery(); }
             using (var del = Cmd(connection, tx,
@@ -247,6 +279,8 @@ public static class DocBinSvc
                 Add(del, "$guid", ResolveCompanyGuid(connection, tx)?.ToString("D") ?? Company);
                 if (del.ExecuteNonQuery() == 0) throw NotFound();
             }
+            RemoveArchiveState(connection, tx, table,
+                docId.ToString(CultureInfo.InvariantCulture));
             tx.Commit();
         }
         catch (AppError) { throw; }
@@ -274,6 +308,7 @@ public static class DocBinSvc
             // bins alone (status 2 = already reversed; a non-null
             // reversal link = this entry IS a reversal entry).
             if (entry.Status == 2 || entry.ReversalOfRaw is not null) throw StateConflict();
+            GuardArchiveBin(connection, tx, "journal_entries", entryId.ToString("D"));
 
             if (entry.Status == 1)
             {
@@ -347,6 +382,7 @@ public static class DocBinSvc
             if (entry.Status == 1)
                 throw new AppError(ErrorCodes.BinPostedJournalPurgeBlocked,
                     "A posted journal entry cannot be permanently deleted.");
+            GuardArchivePurge(connection, tx, "journal_entries", entryId.ToString("D"));
             using (var del = Cmd(connection, tx,
                 "DELETE FROM journal_entry_lines WHERE journal_entry_id=$id;"))
             { Add(del, "$id", GuidParam(entryId)); del.ExecuteNonQuery(); }
@@ -362,6 +398,7 @@ public static class DocBinSvc
                 Add(del, "$id", GuidParam(entryId));
                 if (del.ExecuteNonQuery() == 0) throw NotFound();
             }
+            RemoveArchiveState(connection, tx, "journal_entries", entryId.ToString("D"));
             tx.Commit();
         }
         catch (AppError) { throw; }

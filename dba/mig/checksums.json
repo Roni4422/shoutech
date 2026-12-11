@@ -1360,6 +1360,14 @@
       "content": "66D7525789021A5B3E02F927AFB37DA8EF793A53BB379A7B3FFA2B0B0A18730A",
       "id": "169_split_1215_supplier_advances.sql"
     },
+    "170_doc_archive_retention.sql": {
+      "accepted": [
+        "A48174D71A20E7BD26EEA8560227B909DBB4F1DC4C7A547465F5CDD9ABE56620",
+        "BBAC2FE36FCFDC516517ECC62C1F31C16AF8C8BDFF97F8C80E1E0827AA12BF85"
+      ],
+      "content": "BBAC2FE36FCFDC516517ECC62C1F31C16AF8C8BDFF97F8C80E1E0827AA12BF85",
+      "id": "170_doc_archive_retention.sql"
+    },
     "174_purchase_grni_closing.sql": {
       "accepted": [
         "2BA4F30A558CD92D825E5DAF2CBCED823F40AC62983CBB42E29B97F2A07A5521",
@@ -2693,6 +2701,14 @@
       ],
       "content": "053C7967FD13314BB9C82569B68BDDC495099B339842208021B7FBD2F3045D45",
       "id": "169_split_1215_supplier_advances.sql"
+    },
+    "170_doc_archive_retention.sql": {
+      "accepted": [
+        "683CBAB34E94B95E735B540CFAEE5DA1B910A728D3A224933EFCF676541699D0",
+        "AB991E22EB6D815D89D7B846F580429C0BC3C569B479B37F2D0B2108CE392CE4"
+      ],
+      "content": "AB991E22EB6D815D89D7B846F580429C0BC3C569B479B37F2D0B2108CE392CE4",
+      "id": "170_doc_archive_retention.sql"
     },
     "174_purchase_grni_closing.sql": {
       "accepted": [

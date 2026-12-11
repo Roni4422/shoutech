@@ -1528,5 +1528,41 @@
     "name": "BinMandatory",
     "message": "L'entrepot '{0}' exige un emplacement pour chaque mouvement.",
     "hint": "Choisissez un emplacement, ou desactivez l'obligation sur la fiche entrepot."
+  },
+  "ARC-8601": {
+    "code": "ARC-8601",
+    "name": "LegalHoldBlocksPurge",
+    "message": "Le document fait l'objet d'une conservation légale et ne peut pas être supprimé définitivement.",
+    "hint": "Levez d'abord la conservation légale, puis supprimez-le définitivement."
+  },
+  "ARC-8602": {
+    "code": "ARC-8602",
+    "name": "RetentionNotReached",
+    "message": "La période de conservation de ce document n'est pas encore atteinte ; il ne peut pas encore être supprimé définitivement.",
+    "hint": "Conservez le document jusqu'à la fin de sa période de conservation, ou modifiez la politique de conservation dans les Options."
+  },
+  "ARC-8603": {
+    "code": "ARC-8603",
+    "name": "ArchiveStateConflict",
+    "message": "L'état d'archivage ou de conservation légale du document ne permet pas cette opération.",
+    "hint": "Actualisez le document ; il est peut-être déjà archivé, conservé ou dans la corbeille."
+  },
+  "ARC-8604": {
+    "code": "ARC-8604",
+    "name": "ArchiveSubjectNotFound",
+    "message": "Le document est introuvable dans cette société.",
+    "hint": "Il a peut-être été supprimé définitivement ou appartient à une autre société."
+  },
+  "ARC-8605": {
+    "code": "ARC-8605",
+    "name": "LegalHoldReasonRequired",
+    "message": "Une conservation légale exige un motif.",
+    "hint": "Saisissez le motif, par exemple la référence du dossier ou de l'audit."
+  },
+  "ARC-8606": {
+    "code": "ARC-8606",
+    "name": "ArchivePermissionDenied",
+    "message": "Vous n'avez pas l'autorisation pour cette action d'archivage ou de conservation légale.",
+    "hint": "Demandez à un administrateur l'autorisation d'archivage des documents."
   }
 }

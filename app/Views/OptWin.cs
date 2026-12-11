@@ -249,6 +249,9 @@ public sealed class OptWin : BaseWin
     // new invoice; blank keeps the program/user default.
     private readonly TextBox _txtDefWarehouse = new();
     private readonly TextBox _txtPosSyncUrl = new();
+    // Document retention policy (migration 170): days, 0 = off.
+    private readonly TextBox _txtDocRetentionDays = new();
+    private readonly TextBox _txtDocArchiveAfterDays = new();
     private readonly TextBox _txtDefCurrency = new();
     private readonly ComboBox _cmbDefPayment = new();
     private readonly TextBox _txtDefDueDays = new();
@@ -462,6 +465,8 @@ public sealed class OptWin : BaseWin
         AddField(company, "Options.DefaultSalesRep", _txtDefSalesRep);
         AddField(company, "Options.DefaultCostCenter", _txtDefCostCenter);
         AddField(company, "Options.PosSyncUrl", _txtPosSyncUrl);
+        AddField(company, "Options.DocRetentionDays", _txtDocRetentionDays);
+        AddField(company, "Options.DocArchiveAfterDays", _txtDocArchiveAfterDays);
         AddCheck(company, _chkSalesApproval, "Options.SalesApprovalRequired");
         AddCheck(company, _chkReturnApproval, "Options.ReturnApprovalRequired");
 
@@ -775,6 +780,8 @@ public sealed class OptWin : BaseWin
         _txtDefSalesRep.Text = options.DefaultSalesRepName ?? string.Empty;
         _txtDefCostCenter.Text = options.DefaultCostCenter ?? string.Empty;
         _txtPosSyncUrl.Text = options.PosSyncUrl ?? string.Empty;
+        _txtDocRetentionDays.Text = options.DocRetentionDays.ToString(CultureInfo.InvariantCulture);
+        _txtDocArchiveAfterDays.Text = options.DocArchiveAfterDays.ToString(CultureInfo.InvariantCulture);
     }
 
     private bool SaveCompanyOptions()
@@ -811,6 +818,22 @@ public sealed class OptWin : BaseWin
             _txtScrapAllowancePct.Focus();
             return false;
         }
+        if (!TryInt(_txtDocRetentionDays, "Options.DocRetentionDays", out var retentionDays)
+            || retentionDays < 0)
+        {
+            MessageBox.Show(this, Tf("Options.InvalidNumber", T("Options.DocRetentionDays")), Title,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            _txtDocRetentionDays.Focus();
+            return false;
+        }
+        if (!TryInt(_txtDocArchiveAfterDays, "Options.DocArchiveAfterDays", out var archiveAfterDays)
+            || archiveAfterDays < 0)
+        {
+            MessageBox.Show(this, Tf("Options.InvalidNumber", T("Options.DocArchiveAfterDays")), Title,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            _txtDocArchiveAfterDays.Focus();
+            return false;
+        }
         var options = new ShouTech.Domain.CompanyOptions(
             lockDate,
             Math.Clamp(grace, 0, 365),
@@ -834,7 +857,9 @@ public sealed class OptWin : BaseWin
             dueDays,
             string.IsNullOrWhiteSpace(_txtDefSalesRep.Text) ? null : _txtDefSalesRep.Text.Trim(),
             string.IsNullOrWhiteSpace(_txtDefCostCenter.Text) ? null : _txtDefCostCenter.Text.Trim(),
-            string.IsNullOrWhiteSpace(_txtPosSyncUrl.Text) ? null : _txtPosSyncUrl.Text.Trim());
+            string.IsNullOrWhiteSpace(_txtPosSyncUrl.Text) ? null : _txtPosSyncUrl.Text.Trim(),
+            retentionDays,
+            archiveAfterDays);
         try
         {
             CoOptSvc.Save(options, AppState.CurrentUser?.Username ?? Environment.UserName);

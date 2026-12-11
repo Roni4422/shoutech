@@ -5763,7 +5763,9 @@
     "DefaultDueDays": "Default due days (0 = none)",
     "DefaultSalesRep": "Default sales rep",
     "DefaultCostCenter": "Default cost center",
-    "PosSyncUrl": "POS sync endpoint (HTTPS, empty = local only)"
+    "PosSyncUrl": "POS sync endpoint (HTTPS, empty = local only)",
+    "DocRetentionDays": "Document retention before permanent deletion (days, 0 = off)",
+    "DocArchiveAfterDays": "Archive posted documents after (days, 0 = manual only)"
   },
   "Print": {
     "Tel": "Tel",

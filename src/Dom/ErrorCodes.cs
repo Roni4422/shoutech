@@ -450,4 +450,21 @@ public static class ErrorCodes
     // remainder — allocated or already-refunded money cannot be paid
     // back out.
     public const string CustomerAdvanceRefundExceedsAvailable = "SAL-7033";
+    // ---- ARC 8601-8699 (document archiving / retention / legal hold,
+    // migration 170) ---------------------------------------------------
+    // An active legal hold suspends disposition: purge (and binning,
+    // which neutralizes effects) is refused until release.
+    public const string LegalHoldBlocksPurge = "ARC-8601";
+    // The company retention floor (doc_retention_days) has not been
+    // reached for this record's date, so purge is refused.
+    public const string RetentionNotReached = "ARC-8602";
+    // Archive/hold state does not allow the operation (already
+    // archived/held, not archived/held, draft or binned archive).
+    public const string ArchiveStateConflict = "ARC-8603";
+    // The archive subject does not exist in this company.
+    public const string ArchiveSubjectNotFound = "ARC-8604";
+    // A legal hold must carry a reason.
+    public const string LegalHoldReasonRequired = "ARC-8605";
+    // The user lacks the archive / legal-hold permission.
+    public const string ArchivePermissionDenied = "ARC-8606";
 }
