@@ -3295,7 +3295,8 @@
     "NewHint": "أدخل اسم المجموعة واختر موادها ثم احفظ.",
     "Promotions": "العروض والشروط",
     "PromotionsHint": "تعريف القواعد التي تُطبّق عند استخدام هذه المجموعة في فواتير المبيعات أو نقاط البيع.",
-    "PromotionPermission": "ليست لديك صلاحية إدارة عروض المبيعات."
+    "PromotionPermission": "ليست لديك صلاحية إدارة عروض المبيعات.",
+    "SaveMembershipBeforePromotions": "احفظ تغييرات عضوية المجموعة قبل تعريف العروض."
   },
   "PaymentReconciliation": {
     "Currency": "العملة",
