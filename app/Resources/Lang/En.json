@@ -3154,7 +3154,8 @@
     "NewHint": "Enter the group name, select its materials, then Save.",
     "Promotions": "Promotions & conditions",
     "PromotionsHint": "Define rules applied when this group is used in sales invoices or POS.",
-    "PromotionPermission": "You do not have permission to manage sales promotions."
+    "PromotionPermission": "You do not have permission to manage sales promotions.",
+    "SaveMembershipBeforePromotions": "Save the group membership changes before defining promotions."
   },
   "PaymentReconciliation": {
     "Currency": "Currency",
