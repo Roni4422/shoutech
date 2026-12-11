@@ -650,7 +650,8 @@ public sealed class BankRecWin : BaseWin
                 boxes.Add(box);
                 panel.Children.Add(box);
             }
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            FlowAlign.End(buttons);
             var ok = new Button { Content = "OK", MinWidth = 84, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
             var cancel = new Button { Content = "Cancel", MinWidth = 84, IsCancel = true };
             ok.Click += (_, _) => dialog.DialogResult = true;
