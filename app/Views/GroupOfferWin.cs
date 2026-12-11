@@ -55,8 +55,8 @@ public sealed class GroupOfferWin : BaseWin
         Title = T("GroupPromotions.Title");
         Width = 900;
         Height = 560;
-        MinWidth = 780;
-        MinHeight = 500;
+        MinWidth = 660;
+        MinHeight = 360;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         BuildUi();
