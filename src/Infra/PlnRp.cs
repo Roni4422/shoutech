@@ -14,10 +14,9 @@ namespace ShouTech.Infrastructure;
 /// unit stock is kept in); planned orders and suggestions therefore
 /// carry the material's base unit.
 ///
-/// Demand: (1) open sales orders — sales_documents doc_kind 'SO' in
-/// status Posted (the commercial world keys documents by the company
-/// Guid, resolved from the companies registry by code, the CRM-057
-/// pattern); (2) reorder points — materials whose total on-hand is
+/// Demand: (1) posted sales orders, using only each line's remaining
+/// quantity to deliver (the shared order-progress calculation); (2)
+/// reorder points — materials whose total on-hand is
 /// below min_qty, demanding max(reorder_qty, min_qty - on-hand).
 /// Netting: a demanded material WITH an active BOM becomes a planned
 /// production order for max(0, demand - on-hand); its explosion adds
@@ -47,6 +46,7 @@ public sealed class PlanningRepository : IPlanningRepository
     }
 
     private string NotDeleted => _provider == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
+    private string NotDeletedSales => _provider == "PostgreSQL" ? "d.is_deleted = false" : "d.is_deleted = 0";
     private string NowExpr => _provider == "PostgreSQL" ? "now()" : "datetime('now')";
 
     // ------------------------------------------------------------------
@@ -78,21 +78,55 @@ public sealed class PlanningRepository : IPlanningRepository
                 demand[code] = (baseQty, source, due);
         }
 
-        // (1) Open sales orders.
+        // (1) Remaining-to-deliver sales order demand. The shared progress
+        // computation handles partial deliveries and legacy source-line links.
+        var salesOrderIds = new List<long>();
         await using (var so = CreateCommand(connection, null,
-            "SELECT l.material_code, l.qty, l.unit, d.delivery_date FROM sales_documents d JOIN sales_document_lines l ON l.doc_id = d.doc_id WHERE d.company_id = @company AND d.doc_kind = 'SO' AND d.status = 'Posted' AND d.is_deleted = 0 AND l.material_code IS NOT NULL"))
+            $"SELECT d.doc_id FROM sales_documents d WHERE d.company_id = @company AND d.doc_kind = 'SO' AND d.status = 'Posted' AND {NotDeletedSales} ORDER BY d.doc_id"))
         {
             Add(so, "@company", companyGuid.ToString("D"));
             await using var reader = await so.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            var rows = new List<(string Code, decimal Qty, string? Unit, string? Due)>();
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                rows.Add((ReadString(reader, 0)!, ReadDecimal(reader, 1), ReadString(reader, 2), ReadString(reader, 3)));
-            foreach (var row in rows)
+                salesOrderIds.Add(Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture));
+        }
+
+        foreach (var salesOrderId in salesOrderIds)
+        {
+            var order = await _documents.FindByIdAsync(
+                CommercialDocSide.Sales, salesOrderId, cancellationToken).ConfigureAwait(false);
+            if (order is null || order.CompanyId != companyGuid)
+                continue;
+
+            var progress = await _documents.GetProgressAsync(
+                CommercialDocSide.Sales, salesOrderId, cancellationToken).ConfigureAwait(false);
+            var progressByLine = progress.Lines.ToDictionary(line => line.LineNo);
+
+            foreach (var line in order.Lines)
             {
-                var materialId = await TryResolveMaterialIdAsync(connection, company, row.Code, cancellationToken).ConfigureAwait(false);
-                if (materialId is null) continue;
-                var equivalent = await UnitEquivalents.ResolveAsync(connection, null, company, materialId.Value, row.Unit, cancellationToken).ConfigureAwait(false);
-                AddDemand(row.Code.Trim(), row.Qty * equivalent, "SalesOrder", row.Due);
+                if (string.IsNullOrWhiteSpace(line.MaterialCode))
+                    continue;
+
+                var remaining = progressByLine.TryGetValue(line.LineNo, out var lineProgress)
+                    ? lineProgress.RemainingToFulfill
+                    : line.Qty;
+                if (remaining <= 0m)
+                    continue;
+
+                var materialId = line.MaterialId
+                    ?? await TryResolveMaterialIdAsync(connection, company, line.MaterialCode, cancellationToken).ConfigureAwait(false);
+                if (materialId is null)
+                    continue;
+
+                var equivalent = line.UomFactor is decimal factor && factor > 0m
+                    ? factor
+                    : await UnitEquivalents.ResolveAsync(
+                        connection, null, company, materialId.Value, line.Unit, cancellationToken).ConfigureAwait(false);
+                var dueDate = line.LineRequiredBy ?? order.DeliveryDate;
+                AddDemand(
+                    line.MaterialCode.Trim(),
+                    remaining * equivalent,
+                    "SalesOrder",
+                    dueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             }
         }
 
