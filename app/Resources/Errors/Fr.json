@@ -1528,5 +1528,17 @@
     "name": "BinMandatory",
     "message": "L'entrepot '{0}' exige un emplacement pour chaque mouvement.",
     "hint": "Choisissez un emplacement, ou desactivez l'obligation sur la fiche entrepot."
+  },
+  "INV-6029": {
+    "code": "INV-6029",
+    "name": "BinReserved",
+    "message": "La quantite de l'emplacement '{0}' est reservee pour un autre document et ne peut pas etre prelevee.",
+    "hint": "Prelevez sur la quantite libre, ou liberez d'abord la reservation."
+  },
+  "INV-6030": {
+    "code": "INV-6030",
+    "name": "BinReservationInvalid",
+    "message": "Reservation d'emplacement invalide : {0}",
+    "hint": "Nommez un proprietaire, un article stockable et une quantite positive."
   }
 }

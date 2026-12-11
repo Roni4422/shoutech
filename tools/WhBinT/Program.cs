@@ -6,6 +6,9 @@
 //      service material, foreign bin).
 //   D: in-transit ship/partial receive/full receive/cancel + guards.
 //   E: bin-mandatory warehouse refuses bin-less movement.
+//   F: FEFO lots + bin reservation (171): earliest-expiry directed
+//      pick, reserved qty not pickable by others (INV-6029), owner
+//      fulfilment consumes the hold, cancel release frees it.
 using System.Data.Common;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
@@ -57,9 +60,9 @@ Task TxRun(Func<DbConnection, DbTransaction, Task> work)
     => Tx(async (c, tx) => { await work(c, tx); return 0; });
 
 var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
-Check("A0 schema migrates through 166", migration.Success, migration.Message);
+Check("A0 schema migrates through 171", migration.Success, migration.Message);
 Check("A1 bin tables + bin_mandatory exist",
-    Scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('warehouse_bins','bin_stock_balances','bin_stock_movements','putaway_rules','stock_in_transit')") == 5
+    Scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('warehouse_bins','bin_stock_balances','bin_stock_movements','putaway_rules','stock_in_transit','bin_stock_lots','bin_reservations')") == 7
     && Scalar("SELECT COUNT(*) FROM pragma_table_info('warehouses') WHERE name='bin_mandatory'") == 1);
 Check("A2 bin permissions seeded",
     Scalar("SELECT COUNT(*) FROM permissions WHERE permission_code IN ('INV.BIN.VIEW','INV.BIN.MANAGE')") == 2);
@@ -143,6 +146,39 @@ Check("E2 named bin passes mandatory gate",
     await CatchCode((c, tx) => WarehouseBins.RequireBinIfMandatoryAsync(c, tx, "SQLite", Company, wh1, binA)) == string.Empty);
 Check("E3 non-mandatory warehouse passes bin-less",
     await CatchCode((c, tx) => WarehouseBins.RequireBinIfMandatoryAsync(c, tx, "SQLite", Company, wh2, null)) == string.Empty);
+
+// F: FEFO lots + bin-level reservation (171). State: binA 18 and
+// binB 10 untracked; add dated lots to binA.
+await TxRun(async (c, tx) =>
+{
+    await WarehouseBins.PutAwayAsync(c, tx, "SQLite", Company, wh1, binA, mat, 6m, "RCV-F1", Actor, "EARLY", "2026-03-01");
+    await WarehouseBins.PutAwayAsync(c, tx, "SQLite", Company, wh1, binA, mat, 6m, "RCV-F2", Actor, "LATE", "2027-06-01");
+});
+Check("F1 lot rows written for dated receipts",
+    Scalar($"SELECT COUNT(*) FROM bin_stock_lots WHERE company_id='{Company}' AND batch_no IN ('EARLY','LATE') AND qty=6") == 2);
+var held = await Tx((c, tx) => WarehouseBins.SyncBinReservationAsync(
+    c, tx, "SQLite", Company, wh1, mat, 20m, "SO", "99", 1, "SO-99", Actor));
+Check("F2 bin hold 20 allocated FEFO (EARLY+LATE+untracked)", held == 20m
+    && Scalar($"SELECT COALESCE(SUM(qty),0) FROM bin_reservations WHERE company_id='{Company}' AND owner_kind='SO' AND owner_id='99' AND status IN ('Active','PartiallyConsumed')") == 20m
+    && Scalar($"SELECT qty FROM bin_reservations WHERE company_id='{Company}' AND owner_id='99' AND batch_no='EARLY'") == 6m);
+Check("F3 pick beyond free qty refused INV-6029",
+    await CatchCode((c, tx) => WarehouseBins.DirectedPickAsync(c, tx, "SQLite", Company, wh1, mat, 21m, "SAL-F", Actor)) == "INV-6029");
+var ownPick = await Tx((c, tx) => WarehouseBins.DirectedPickAsync(
+    c, tx, "SQLite", Company, wh1, mat, 6m, "DLV-99", Actor, "SO", "99", 1));
+Check("F4 owner fulfilment picks EARLY lot and consumes hold",
+    ownPick.Allocations.Count == 1 && ownPick.Allocations[0].BatchNo == "EARLY"
+    && Scalar($"SELECT COALESCE(SUM(qty),0) FROM bin_reservations WHERE company_id='{Company}' AND owner_id='99' AND status IN ('Active','PartiallyConsumed')") == 14m);
+var released = await Tx((c, tx) => WarehouseBins.ReleaseBinReservationsAsync(
+    c, tx, "SQLite", Company, "SO", "99", null, "Order cancelled.", Actor));
+Check("F5 cancel releases remaining hold 14", released == 14m
+    && Scalar($"SELECT COUNT(*) FROM bin_reservations WHERE company_id='{Company}' AND owner_id='99' AND status IN ('Active','PartiallyConsumed') AND qty>0") == 0);
+var fefoPick = await Tx((c, tx) => WarehouseBins.DirectedPickAsync(
+    c, tx, "SQLite", Company, wh1, mat, 6m, "SAL-F2", Actor));
+Check("F6 after release, directed pick takes LATE before untracked",
+    fefoPick.Allocations.Count == 1 && fefoPick.Allocations[0].BatchNo == "LATE");
+Check("F7 service material reservation refused INV-6020",
+    await CatchCode((c, tx) => WarehouseBins.SyncBinReservationAsync(
+        c, tx, "SQLite", Company, wh1, svc, 1m, "SO", "100", 1, "SO-100", Actor)) == "INV-6020");
 
 Console.WriteLine($"WhBinHarness: {pass} passed, {fail} failed");
 return fail == 0 ? 0 : 1;

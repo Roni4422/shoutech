@@ -1528,5 +1528,17 @@
     "name": "BinMandatory",
     "message": "'{0}' deposu her stok hareketi icin hucre ister.",
     "hint": "Hucre secin veya depo kartindan hucre zorunlulugunu kapatin."
+  },
+  "INV-6029": {
+    "code": "INV-6029",
+    "name": "BinReserved",
+    "message": "'{0}' hucresindeki miktar baska bir belge icin rezerve edilmistir ve alinamaz.",
+    "hint": "Serbest hucre miktarindan alin veya once rezervasyonu serbest birakin."
+  },
+  "INV-6030": {
+    "code": "INV-6030",
+    "name": "BinReservationInvalid",
+    "message": "Hucre rezervasyonu gecersiz: {0}",
+    "hint": "Bir sahip, stoklanabilir bir malzeme ve pozitif miktar belirtin."
   }
 }

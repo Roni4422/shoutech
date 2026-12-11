@@ -50,3 +50,52 @@ pick directed from fullest bins, splitting across bins. No-bin
 warehouses untouched unless bin-mandatory (posting refused).
 Service/non-stock lines never touch bins. Legacy un-binned shortfall
 in non-mandatory warehouses stays un-binned.
+
+## FEFO lots + bin-level reservation (2026-12-11, migration 171)
+
+Compared Dynamics 365 Business Central directed pick, ERPNext stock
+reservation, Odoo FEFO/FIFO removal strategies; adapted as ShouTech's
+own. `bin_stock_lots` is the batch/expiry sub-ledger of
+`bin_stock_balances` (untracked stock = empty-batch lot, no expiry,
+picked last; pre-171 balances backfilled as untracked lots).
+`bin_reservations` is the bin-level hold ledger under the
+warehouse-level `stock_reservations` (139): owner kind/id/line, bin,
+material, lot, consumed/released quantities, Active /
+PartiallyConsumed / Consumed / Released.
+
+- Receipt posting carries the line's batch/expiry capture into FEFO
+  lots in the suggested bin; issue posting picks directed FEFO across
+  bins (earliest expiry first), splitting across lots/bins.
+- Sales-order reservation syncs its bin hold inside the same
+  transaction on reserve, fulfilment consumption, reconcile,
+  reversal restore and cancel/close release
+  (`StockReservations` -> `WarehouseBins.SyncBinReservationAsync`).
+  Growth allocates FEFO from free lot quantity; shrinkage releases
+  latest-expiry holds first. Partial bin holds are normal.
+- Reserved bin quantity is not pickable by other documents: directed
+  pick, direct bin pick, bin move and in-transit ship all refuse or
+  skip other owners' holds (INV-6029); the owning document picks
+  against its hold and consumes it. Service/non-stock materials
+  never enter lots or holds (INV-6020). New errors INV-6029/6030 in
+  the catalog in four languages.
+- PostgreSQL lot/reservation rows are locked `FOR UPDATE` inside the
+  caller's transaction; SQLite serializes on the write transaction.
+
+Honest gaps:
+
+- Delivery-note fulfilment (commercial-document path) does not itself
+  pick bins; its reservation consumption syncs/releases the bin hold,
+  but the bin balance is only decremented by invoice/POS/stock-out
+  posting through `BinRepo`. A sales invoice posted through InvRepo
+  has no sales-order linkage, so it cannot consume that order's bin
+  hold by identity; the hold is released by the reservation
+  reconcile after fulfilment.
+- A receipt does not top up existing orders' bin holds until the
+  order reservation is re-run/reconciled.
+- Bin quantities follow the posting line's unit basis (pre-existing),
+  while warehouse reservations are base units; with a unit factor
+  other than 1 the bin hold quantity basis can differ.
+- In-transit ship/receive does not carry batch/expiry identity; the
+  received quantity lands in the untracked lot.
+- No bin-reservation UI yet (service + posting integration only);
+  PostgreSQL 171 not run live here; Windows visual/RTL proof owed.
