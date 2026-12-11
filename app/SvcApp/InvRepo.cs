@@ -1007,6 +1007,8 @@ public static class InvRepo
                 StoredTaxAmount = reader.IsDBNull(reader.GetOrdinal("tax_amount")) ? null : Convert.ToDecimal(reader.GetValue(reader.GetOrdinal("tax_amount")), CultureInfo.InvariantCulture),
                 StoredGrandTotal = reader.IsDBNull(reader.GetOrdinal("grand_total")) ? null : Convert.ToDecimal(reader.GetValue(reader.GetOrdinal("grand_total")), CultureInfo.InvariantCulture),
             };
+            if (hasPosKey)
+                doc.PosIdempotencyKey = ReadString(reader, "pos_idempotency_key") is { Length: > 0 } posKey ? posKey : null;
             if (hasW6Header)
             {
                 doc.ReturnReasonCode = ReadString(reader, "return_reason_code");
@@ -3080,6 +3082,7 @@ public static class InvRepo
         // W5 (migration 102): export header fields, sales table only.
         var hasExportHeader = isSales && PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "is_export");
         var hasTaxProgram = PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "tax_program_code");
+        var hasPosKey = isSales && PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "pos_idempotency_key");
         InvDoc doc;
         using (var cmd = connection.CreateCommand())
         {
@@ -3094,6 +3097,7 @@ public static class InvRepo
                        {(hasW6Header ? ", return_reason_code, return_source_kind, no_invoice, inspection_status, approval_status" : string.Empty)}
                        {(hasExportHeader ? ", is_export, incoterm, port_of_loading, port_of_discharge, country_of_origin, customs_ref, vessel_flight, gross_weight, net_weight" : string.Empty)}
                        {(hasTaxProgram ? ", tax_program_code" : string.Empty)}
+                       {(hasPosKey ? ", pos_idempotency_key" : string.Empty)}
                        , posted_by, posted_at
                 FROM {headerTable}
                 WHERE doc_id=$id AND (company_id=$company OR company_id=$guid) AND is_deleted=0;
