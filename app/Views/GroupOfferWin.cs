@@ -90,7 +90,7 @@ public sealed class GroupOfferWin : BaseWin
         root.Children.Add(footer);
 
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        FlowAlign(actions);
+        actions.FlowDirection = FlowDirection;
         StyleAction(_new, "Common.New", (_, _) => ClearEditor());
         StyleAction(_save, "Common.Save", (_, _) => SaveEditor());
         StyleAction(_enable, "GroupPromotions.Enable", (_, _) => SetActive(true));
