@@ -6416,6 +6416,9 @@
     "Enabled": "Promosyon etkinleştirildi.",
     "Disabled": "Promosyon devre dışı bırakıldı.",
     "TierHint": "Kaydedilen her kural bir miktar kademesidir. Artan kademeler için aynı öncelikte birden fazla kural oluşturun; karşılanan en yüksek minimum miktar seçilir. Miktar her malzeme satırı için ayrı değerlendirilir.",
-    "InvalidPriority": "Öncelik 1 ile 9999 arasında bir tam sayı olmalıdır."
+    "InvalidPriority": "Öncelik 1 ile 9999 arasında bir tam sayı olmalıdır.",
+    "Archive": "Arşivle",
+    "ArchiveConfirm": "Bu promosyon arşivlensin mi? Etkin promosyonlardan gizlenir ancak veritabanında saklanır.",
+    "Archived": "Promosyon arşivlendi."
   }
 }
