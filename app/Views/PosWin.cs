@@ -328,6 +328,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         Grid.SetRow(cartHeader, 0); cartLayout.Children.Add(cartHeader);
 
         _grid.ItemsSource = _cart;
+        _grid.CanUserReorderColumns = false;
         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         GridEngine.ApplyStandard(_grid);
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
@@ -888,6 +889,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("WalkIn", "Walk-in");
+            RepriceCart();
             return;
         }
         (long? Id, string Name)? found;
@@ -901,12 +903,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // W1: blacklisted customer — clear rejection at POS too.
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = ex.Message;
+            RepriceCart();
             return;
         }
         if (found is null)
         {
             _partyId = null; _partyCode = code; _partyName = string.Empty;
             _customerName.Text = Local("CustomerNotFoundShort", "Customer not found");
+            RepriceCart();
             return;
         }
         // Terminal customer-group scope (P4): when the terminal
@@ -937,6 +941,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         _partyId = found.Value.Id; _partyCode = code; _partyName = found.Value.Name;
         _customerName.Text = found.Value.Name;
+        RepriceCart();
     }
 
     /// <summary>Edit-time hygiene only (W9): out-of-range discount
@@ -946,6 +951,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     /// migration 104), so a cashier may enter a discount and have a
     /// supervisor approve it, instead of the value being silently
     /// zeroed (the pre-W9 behaviour).</summary>
+    private void RepriceCart()
+    {
+        foreach (var line in _cart)
+            ApplyResolvedPricing(line);
+        ClampDiscountValues();
+        UpdateTotals();
+    }
+
     private void ClampDiscountValues()
     {
         foreach (var line in _cart)
