@@ -1122,8 +1122,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         for (var i = 0; i < 7; i++)
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // Row 1: date (start) — invoice number (end), middle empty.
+        // Row 1: document dates in the start and middle groups,
+        // document number at the end. Purchase due date stays on this
+        // same compact row instead of creating an isolated extra row.
         AddHeaderCell(grid, 0, 0, Tf("Invoice.Date", "Date"), _dtDate);
+        if (_doc.Kind == InvDocKind.PurchaseInvoice)
+            AddHeaderCell(grid, 0, 2, Tf("Invoice.DueDate", "Due date"), _dtDueDate);
         AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
 
         // Row 2: payment situation — customer lookup.
@@ -1158,8 +1162,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         AddHeaderCell(grid, 5, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
         if (_doc.Kind == InvDocKind.Quotation)
             AddHeaderCell(grid, 6, 0, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
-        if (_doc.Kind == InvDocKind.PurchaseInvoice)
-            AddHeaderCell(grid, 6, 0, Tf("Invoice.DueDate", "Due date"), _dtDueDate);
         if (_doc.Kind == InvDocKind.StockTransfer)
             AddHeaderCell(grid, 6, 4, Tf("Invoice.TargetWarehouse", "Destination Warehouse"), _txtTargetWarehouse);
 
