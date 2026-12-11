@@ -73,6 +73,36 @@ public abstract class RptBase : BaseWin
     /// <summary>Loads report rows for the collected filter values.</summary>
     protected abstract Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct);
 
+    /// <summary>One extra bottom-bar command a report may add beside
+    /// Refresh/Columns/Export/Print (P1: GRNI closing save/approve).
+    /// LabelKey is localized; the handler runs with the window's
+    /// current filters available through <see cref="CurrentFilters"/>
+    /// and the selected grid row through <see cref="SelectedRow"/>.</summary>
+    protected sealed record ReportAction(string LabelKey, Func<Task> Handler);
+
+    /// <summary>Optional extra bottom-bar commands; empty by default,
+    /// so existing reports keep exactly the essential four buttons.</summary>
+    protected virtual IReadOnlyList<ReportAction> BuildExtraActions()
+        => Array.Empty<ReportAction>();
+
+    /// <summary>Optional drill-through: double-clicking a grid row
+    /// hands the row to the report (e.g. purchases by supplier opens
+    /// that supplier's statement). Default: no drill.</summary>
+    protected virtual void OnRowDrill(IReadOnlyDictionary<string, object?> row) { }
+
+    /// <summary>The currently selected grid row, or null.</summary>
+    protected IReadOnlyDictionary<string, object?>? SelectedRow
+        => _grid.SelectedItem as IReadOnlyDictionary<string, object?>;
+
+    /// <summary>Filter values as currently shown in the filter bar.</summary>
+    protected RptFltValues CurrentFilters() => CollectFilters();
+
+    /// <summary>Re-runs the report with the current filters (extra
+    /// actions call this after changing the underlying data).</summary>
+    protected Task RefreshReportAsync() => RefreshAsync();
+
+    private readonly List<(Button Button, string LabelKey)> _extraButtons = new();
+
     /// <summary>Optional: choices for warehouse filters (id + display text).</summary>
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadWarehouseChoices()
         => Array.Empty<KeyValuePair<string, string>>();
@@ -85,6 +115,9 @@ public abstract class RptBase : BaseWin
     // through RptQuery by default; a window may override.
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCustomerChoices()
         => RptQuery.CustomerChoices();
+
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadSupplierChoices()
+        => RptQuery.SupplierChoices();
 
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadRepChoices()
         => RptQuery.RepChoices();
@@ -150,6 +183,25 @@ public abstract class RptBase : BaseWin
         _print.Click += OnPrintClick;
         foreach (var button in new[] { _refresh, _columns, _export, _print })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        foreach (var action in BuildExtraActions())
+        {
+            var extra = new Button { MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth, Margin = new Thickness(8, 0, 0, 0) };
+            extra.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            var handler = action.Handler;
+            extra.Click += async (_, _) =>
+            {
+                extra.IsEnabled = false;
+                try { await handler(); }
+                catch (Exception exAction)
+                {
+                    if (exAction is not ShouTech.Domain.AppError)
+                        AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exAction, "RptBase.ExtraAction");
+                    ShowError("Report.LoadFailed");
+                }
+                finally { extra.IsEnabled = true; }
+            };
+            _extraButtons.Add((extra, action.LabelKey));
+        }
 
         var heading = new Grid { Margin = new Thickness(0, 0, 0, 4) };
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -157,6 +209,8 @@ public abstract class RptBase : BaseWin
         Grid.SetColumn(_title, 0);
         heading.Children.Add(_title);
         toolbar.Children.Add(_refresh);
+        foreach (var (extra, _) in _extraButtons)
+            toolbar.Children.Add(extra);
         toolbar.Children.Add(_columns);
         toolbar.Children.Add(_export);
         toolbar.Children.Add(_print);
@@ -234,6 +288,11 @@ public abstract class RptBase : BaseWin
         _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
         _grid.BorderThickness = new Thickness(1);
         _grid.SetResourceReference(DataGrid.BorderBrushProperty, "BorderBrush");
+        _grid.MouseDoubleClick += (_, _) =>
+        {
+            if (SelectedRow is { } row)
+                OnRowDrill(row);
+        };
         _grid.EnableRowVirtualization = true;
         _grid.EnableColumnVirtualization = true;
     }
@@ -267,6 +326,7 @@ public abstract class RptBase : BaseWin
                 RptFltKind.Warehouse => BuildCombo(LoadWarehouseChoices()),
                 RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
                 RptFltKind.Customer => BuildCombo(LoadCustomerChoices()),
+                RptFltKind.Supplier => BuildCombo(LoadSupplierChoices()),
                 RptFltKind.Rep => BuildCombo(LoadRepChoices()),
                 RptFltKind.CostCenter => BuildCombo(LoadCostCenterChoices()),
                 RptFltKind.Currency => BuildCombo(LoadCurrencyChoices()),
@@ -778,6 +838,8 @@ public abstract class RptBase : BaseWin
         _columns.Content = T("Common.Columns");
         _export.Content = T("Common.Export");
         _print.Content = T("Common.Print");
+        foreach (var (extra, labelKey) in _extraButtons)
+            extra.Content = T(labelKey);
         _reportTab.Header = T("Analysis.ReportTab");
         _analysisTab.Header = T("Analysis.Title");
         _analysis.RefreshLocalization();

@@ -41,6 +41,7 @@ public enum RptFltKind
     // masters; the collected value is the master code (customer /
     // rep / cost center / currency), empty means all.
     Customer,
+    Supplier,
     Rep,
     CostCenter,
     Currency

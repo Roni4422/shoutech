@@ -228,9 +228,17 @@ TabReports	Reports.SalesByPeriod	Sales by period	RptNav	SalPeriodWin	a-window-cl
 TabReports	Reports.SalesByCustomer	Sales by customer	RptNav	SalByCustWin	a-window-class-found
 TabReports	Reports.SalesByWarehouse	Sales by warehouse	RptNav	SalByWhWin	a-window-class-found
 TabReports	Reports.SalesByGroup	Sales by material group	RptNav	SalByGroupWin	a-window-class-found
+TabReports	Reports.SalesByMaterial	Sales by material	RptNav	SalByMatWin	a-window-class-found
 TabReports	Reports.SalesReturns	Sales returns	RptNav	SalReturnsWin	a-window-class-found
 TabReports	Reports.ContractFulfillment	Contract fulfillment	RptNav	ContractFulWin	a-window-class-found
 TabReports	Reports.SerialMovement	Serial movement	RptNav	SerialMoveWin	a-window-class-found
+TabReports	Reports.PurchasesBySupplier	Purchases by supplier	RptNav	PurBySupWin	a-window-class-found
+TabReports	Reports.PurchasesByMaterial	Purchases by material	RptNav	PurByMatWin	a-window-class-found
+TabReports	Reports.PurchasesByPeriod	Purchases by period	RptNav	PurPeriodWin	a-window-class-found
+TabReports	Reports.PurchasesByWarehouse	Purchases by warehouse	RptNav	PurByWhWin	a-window-class-found
+TabReports	Reports.PurchasesByGroup	Purchases by material group	RptNav	PurByGroupWin	a-window-class-found
+TabReports	Reports.PurchaseReturns	Purchase returns	RptNav	PurReturnsWin	a-window-class-found
+TabReports	Reports.GrniClosings	GRNI closings	RptNav	GrniCloseWin	a-window-class-found
 TabReports	Reports.Statistics	Statistics	RptNav	TrialBalanceWin	a-window-class-found
 TabReports	Reports.CustomReports	Custom reports	RibbonNav	-	b-routed-target-needs-resolution
 TabReports	Reports.CustomizeReports	Customize reports	RibbonNav	CustomReportsWin	a-window-class-found

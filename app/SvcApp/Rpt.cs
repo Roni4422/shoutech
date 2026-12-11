@@ -36,6 +36,27 @@ public sealed record SalFlt(
 }
 
 /// <summary>
+/// Purchase report filter set (P1), the mirror of <see cref="SalFlt"/>:
+/// master codes collected by the Supplier/CostCenter/Currency filter
+/// kinds; null/empty means "all". Supplier matches the document's
+/// party_code or the supplier master's code (chain documents carry the
+/// Guid company key and may leave party_code empty, so the master join
+/// is part of the match); CostCenter matches purchase_documents.
+/// cost_center directly or through the master row carrying that code,
+/// exactly like the sales side.
+/// </summary>
+public sealed record PurFlt(
+    string? Supplier = null,
+    string? CostCenter = null,
+    string? Currency = null)
+{
+    public bool IsEmpty =>
+        string.IsNullOrWhiteSpace(Supplier) &&
+        string.IsNullOrWhiteSpace(CostCenter) &&
+        string.IsNullOrWhiteSpace(Currency);
+}
+
+/// <summary>
 /// Shared, company-scoped query surface for standard report windows.
 /// Failures SURFACE (Step 6, sweep RC-5): a failed report query is
 /// reported through the central error mechanism (DB-1005) and thrown
@@ -118,6 +139,56 @@ public static class RptQuery
     /// sales totals are grand_total * exchange_rate (S2-R1), never a
     /// face-value sum across currencies.</summary>
     private static string SalRate(string alias)
+        => $"COALESCE(NULLIF({alias}.exchange_rate, 0), 1)";
+
+    // ---- Purchase filters (P1) -------------------------------------
+    // purchase_documents carries BOTH company-key spellings (manual
+    // InvoiceWin path = company CODE, order-chain path = company Guid),
+    // so every purchase aggregate joins companies once and scopes on
+    // either spelling — the PurchaseInvoiceListAsync pattern. The
+    // supplier master (parties) is keyed by company CODE.
+    private static string PurCompanyJoin(string alias) => $"""
+        INNER JOIN companies co
+          ON co.company_code = $company
+         AND (CAST(co.company_id AS TEXT) = CAST({alias}.company_id AS TEXT)
+              OR {alias}.company_id = co.company_code)
+        """;
+
+    private static string PurSupplierJoin(string alias) => $"""
+        LEFT JOIN parties s
+          ON s.ledger_id = {alias}.party_id AND s.company_id = $company AND s.kind = 'S'
+        """;
+
+    /// <summary>One parameterized fragment over a purchase_documents
+    /// alias "d" with the supplier master joined as "s"; every purchase
+    /// aggregate appends it so the filter set means the same thing in
+    /// every report. Empty value = no restriction.</summary>
+    private static string PurWhere(string alias) => $"""
+          AND ($purSupplier = '' OR COALESCE({alias}.party_code, '') = $purSupplier
+               OR COALESCE(s.code, '') = $purSupplier)
+          AND ($purCurrency = '' OR COALESCE({alias}.currency_code, '') = $purCurrency)
+          AND ($purCostCenter = '' OR COALESCE({alias}.cost_center, '') = $purCostCenter
+               OR EXISTS (SELECT 1 FROM cost_centers cc
+                          WHERE cc.company_id = $company AND cc.code = $purCostCenter
+                            AND COALESCE({alias}.cost_center, '') <> ''
+                            AND {alias}.cost_center IN (cc.name_en, cc.name_ar)))
+        """;
+
+    private static (string Name, object? Value)[] PurParams(PurFlt? flt) => new (string, object?)[]
+    {
+        ("$purSupplier", flt?.Supplier?.Trim() ?? string.Empty),
+        ("$purCostCenter", flt?.CostCenter?.Trim() ?? string.Empty),
+        ("$purCurrency", flt?.Currency?.Trim() ?? string.Empty),
+    };
+
+    private static (string Name, object? Value)[] WithPur(
+        PurFlt? flt, params (string Name, object? Value)[] args)
+        => args.Concat(PurParams(flt)).ToArray();
+
+    /// <summary>Base-currency factor of a purchase document: aggregate
+    /// purchase totals are grand_total * exchange_rate, never a
+    /// face-value sum across currencies (the sales basis).</summary>
+    private static string PurRate(string alias)
         => $"COALESCE(NULLIF({alias}.exchange_rate, 0), 1)";
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> TrialBalanceAsync(
@@ -1569,6 +1640,15 @@ public static class RptQuery
             ORDER BY code;
             """);
 
+    public static IReadOnlyList<KeyValuePair<string, string>> SupplierChoices()
+        => MasterChoices("""
+            SELECT code, COALESCE(name_ar, ''), COALESCE(name_en, '')
+            FROM parties
+            WHERE company_id = $company AND kind = 'S'
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
+            ORDER BY code;
+            """);
+
     public static IReadOnlyList<KeyValuePair<string, string>> RepChoices()
         => MasterChoices("""
             SELECT code, COALESCE(name_ar, ''), COALESCE(name_en, '')
@@ -2911,6 +2991,309 @@ public static class RptQuery
             {SalContractWhere("c")}
             GROUP BY c.contract_no, c.party_name, c.status, c.start_date, c.end_date
             ORDER BY c.end_date, c.contract_no;
+            """;
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    // ---------------- Purchase catalog (P1) ----------------
+    // The purchase mirror of the sales catalog above: posted purchase
+    // invoices (PUR) net of posted purchase returns (PRT), amounts in
+    // BASE currency (grand_total * exchange_rate) so the by-supplier,
+    // by-material, by-period, by-warehouse and by-group totals all
+    // reconcile to the same period net. Drafts never count. Every
+    // query scopes through the dual company-key join (manual code key
+    // + chain Guid key) and honours the shared PurFlt fragment.
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesBySupplierAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => PurchasesBySupplierAsync(from, to, null, ct);
+
+    /// <summary>Net posted purchases by supplier, with the paid/open
+    /// split of the invoices and each supplier's share of the net.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesBySupplierAsync(
+        DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT agg.PartyCode AS PartyCode,
+                   agg.PartyName AS PartyName,
+                   agg.DocCount AS DocCount,
+                   agg.Subtotal AS Subtotal,
+                   agg.Tax AS Tax,
+                   agg.Total AS Total,
+                   agg.PaidBase AS PaidBase,
+                   agg.OpenBase AS OpenBase,
+                   CASE WHEN COALESCE(SUM(agg.Total) OVER (), 0) = 0 THEN 0
+                        ELSE agg.Total * 1.0 / SUM(agg.Total) OVER () END AS SharePct
+            FROM (
+                SELECT COALESCE(NULLIF(d.party_code, ''), s.code, '') AS PartyCode,
+                       COALESCE(NULLIF(s.name_en, ''), s.name_ar, MAX(d.party_name), '') AS PartyName,
+                       SUM(CASE WHEN d.doc_kind = 'PRT' THEN 0 ELSE 1 END) AS DocCount,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -d.subtotal ELSE d.subtotal END
+                                    * {PurRate("d")}), 0) AS Subtotal,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -d.tax_amount ELSE d.tax_amount END
+                                    * {PurRate("d")}), 0) AS Tax,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -d.grand_total ELSE d.grand_total END
+                                    * {PurRate("d")}), 0) AS Total,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN 0 ELSE COALESCE(d.paid_amount, 0) END
+                                    * {PurRate("d")}), 0) AS PaidBase,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN 0
+                                         ELSE d.grand_total - COALESCE(d.paid_amount, 0) END
+                                    * {PurRate("d")}), 0) AS OpenBase
+                FROM purchase_documents d
+                {PurCompanyJoin("d")}
+                {PurSupplierJoin("d")}
+                WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
+                {PurWhere("d")}
+                GROUP BY COALESCE(NULLIF(d.party_code, ''), s.code, ''),
+                         COALESCE(NULLIF(s.name_en, ''), s.name_ar, '')
+            ) agg
+            ORDER BY Total DESC;
+            """;
+        return await QueryAsync(sql, ct, WithPur(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByMaterialAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => PurchasesByMaterialAsync(from, to, null, ct);
+
+    /// <summary>Net posted purchases by material: quantity (returns
+    /// subtract), base subtotal/tax/total, the weighted average base
+    /// unit price actually paid, how many suppliers supplied it and
+    /// the last purchase date in the period.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByMaterialAsync(
+        DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT COALESCE(NULLIF(l.material_code, ''), '') AS MaterialCode,
+                   COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS MaterialName,
+                   COALESCE(MAX(l.unit), '') AS Unit,
+                   COUNT(DISTINCT CASE WHEN d.doc_kind = 'PRT' THEN NULL ELSE d.doc_id END) AS DocCount,
+                   COUNT(DISTINCT COALESCE(NULLIF(d.party_code, ''), s.code, '')) AS SupplierCount,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END), 0) AS Qty,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                * {PurRate("d")}), 0) AS Subtotal,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_tax ELSE l.line_tax END
+                                * {PurRate("d")}), 0) AS Tax,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_total ELSE l.line_total END
+                                * {PurRate("d")}), 0) AS Total,
+                   CASE WHEN COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END), 0) = 0 THEN 0
+                        ELSE COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                          * {PurRate("d")}), 0) * 1.0
+                             / SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END) END AS AvgPrice,
+                   MAX(CASE WHEN d.doc_kind = 'PRT' THEN NULL ELSE d.doc_date END) AS LastDate
+            FROM purchase_document_lines l
+            INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
+            {PurCompanyJoin("d")}
+            {PurSupplierJoin("d")}
+            LEFT JOIN materials m
+              ON m.company_id = $company AND m.material_id = l.material_id
+            WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+              AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {PurWhere("d")}
+            GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
+            ORDER BY Total DESC;
+            """;
+        return await QueryAsync(sql, ct, WithPur(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByPeriodAsync(
+        DateTime from, DateTime to, string granularity, CancellationToken ct)
+        => PurchasesByPeriodAsync(from, to, granularity, null, ct);
+
+    /// <summary>Net purchases per day/month/year from posted documents:
+    /// invoices (PUR) minus returns (PRT), so the period total
+    /// reconciles with the by-supplier and by-warehouse reports.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByPeriodAsync(
+        DateTime from, DateTime to, string granularity, PurFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var len = granularity switch { "Day" => 10, "Year" => 4, _ => 7 };
+        var sql = $"""
+            SELECT substr(CAST(d.doc_date AS TEXT), 1, {len}) AS Period,
+                   SUM(CASE WHEN d.doc_kind = 'PRT' THEN 0 ELSE 1 END) AS DocCount,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN 0 ELSE d.grand_total END
+                                * {PurRate("d")}), 0) AS Invoiced,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN d.grand_total ELSE 0 END
+                                * {PurRate("d")}), 0) AS Returns,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -d.grand_total ELSE d.grand_total END
+                                * {PurRate("d")}), 0) AS Net
+            FROM purchase_documents d
+            {PurCompanyJoin("d")}
+            {PurSupplierJoin("d")}
+            WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+              AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {PurWhere("d")}
+            GROUP BY substr(CAST(d.doc_date AS TEXT), 1, {len})
+            ORDER BY Period;
+            """;
+        return await QueryAsync(sql, ct, WithPur(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByWarehouseAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => PurchasesByWarehouseAsync(from, to, null, ct);
+
+    /// <summary>Net posted purchases grouped by receiving warehouse.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByWarehouseAsync(
+        DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT COALESCE(CAST(w.warehouse_code AS TEXT), '') AS WarehouseCode,
+                   COALESCE(NULLIF(d.warehouse_name, ''), NULLIF(w.warehouse_name_en, ''), w.warehouse_name_ar, '') AS WarehouseName,
+                   SUM(CASE WHEN d.doc_kind = 'PRT' THEN 0 ELSE 1 END) AS DocCount,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -d.subtotal ELSE d.subtotal END
+                                * {PurRate("d")}), 0) AS Subtotal,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -d.tax_amount ELSE d.tax_amount END
+                                * {PurRate("d")}), 0) AS Tax,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -d.grand_total ELSE d.grand_total END
+                                * {PurRate("d")}), 0) AS Total
+            FROM purchase_documents d
+            {PurCompanyJoin("d")}
+            {PurSupplierJoin("d")}
+            LEFT JOIN warehouses w ON w.company_id = $company AND w.warehouse_id = d.warehouse_id
+            WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+              AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {PurWhere("d")}
+            GROUP BY COALESCE(CAST(w.warehouse_code AS TEXT), ''),
+                     COALESCE(NULLIF(d.warehouse_name, ''), NULLIF(w.warehouse_name_en, ''), w.warehouse_name_ar, '')
+            ORDER BY Total DESC;
+            """;
+        return await QueryAsync(sql, ct, WithPur(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByGroupAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => PurchasesByGroupAsync(from, to, null, ct);
+
+    /// <summary>Net posted purchases grouped by material group
+    /// (materials.group_code): returns subtract, amounts are
+    /// base-currency; lines whose material carries no group (or no
+    /// material) fall in the empty-code bucket, never dropped.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByGroupAsync(
+        DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT agg.GroupCode AS GroupCode,
+                   COALESCE((SELECT COALESCE(NULLIF(g.group_name_en, ''), g.group_name)
+                             FROM material_groups g
+                             WHERE g.company_id = $company AND g.group_code = agg.GroupCode
+                             ORDER BY g.group_id LIMIT 1), '') AS GroupName,
+                   agg.DocCount AS DocCount,
+                   agg.Qty AS Qty,
+                   agg.Subtotal AS Subtotal,
+                   agg.Tax AS Tax,
+                   agg.Total AS Total
+            FROM (
+                SELECT COALESCE(NULLIF(m.group_code, ''), '') AS GroupCode,
+                       COUNT(DISTINCT CASE WHEN d.doc_kind = 'PRT' THEN NULL ELSE d.doc_id END) AS DocCount,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END), 0) AS Qty,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                    * {PurRate("d")}), 0) AS Subtotal,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_tax ELSE l.line_tax END
+                                    * {PurRate("d")}), 0) AS Tax,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_total ELSE l.line_total END
+                                    * {PurRate("d")}), 0) AS Total
+                FROM purchase_document_lines l
+                INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
+                {PurCompanyJoin("d")}
+                {PurSupplierJoin("d")}
+                LEFT JOIN materials m
+                  ON m.company_id = $company AND m.material_id = l.material_id
+                WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
+                {PurWhere("d")}
+                GROUP BY COALESCE(NULLIF(m.group_code, ''), '')
+            ) agg
+            ORDER BY Total DESC;
+            """;
+        return await QueryAsync(sql, ct, WithPur(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchaseReturnsAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => PurchaseReturnsAsync(from, to, null, ct);
+
+    /// <summary>Posted purchase returns (PRT) with the original invoice
+    /// they reverse. Amounts are document-currency, like the sales
+    /// returns list; the Currency column rides along.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchaseReturnsAsync(
+        DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT d.doc_date AS DocDate,
+                   d.doc_no AS DocNo,
+                   COALESCE(NULLIF(d.party_code, ''), s.code, '') AS PartyCode,
+                   COALESCE(NULLIF(s.name_en, ''), s.name_ar, d.party_name, '') AS PartyName,
+                   COALESCE(d.original_doc_no, '') AS OriginalDocNo,
+                   COALESCE(d.subtotal, 0) AS Subtotal,
+                   COALESCE(d.tax_amount, 0) AS Tax,
+                   COALESCE(d.grand_total, 0) AS Total,
+                   COALESCE(d.currency_code, 'SAR') AS Currency
+            FROM purchase_documents d
+            {PurCompanyJoin("d")}
+            {PurSupplierJoin("d")}
+            WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+              AND d.doc_kind = 'PRT' AND d.doc_date >= $from AND d.doc_date <= $to
+            {PurWhere("d")}
+            ORDER BY d.doc_date DESC, d.doc_no DESC;
+            """;
+        return await QueryAsync(sql, ct, WithPur(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByMaterialAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => SalesByMaterialAsync(from, to, null, ct);
+
+    /// <summary>Net posted sales by material (P1 sales gap — the
+    /// catalog had by-customer/warehouse/group/period but not the
+    /// material view): quantity (returns subtract), base
+    /// subtotal/tax/total, weighted average base unit price, customer
+    /// count and last sale date. Reconciles with the other sales
+    /// aggregates on the same base basis.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByMaterialAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT COALESCE(NULLIF(l.material_code, ''), '') AS MaterialCode,
+                   COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS MaterialName,
+                   COALESCE(MAX(l.unit), '') AS Unit,
+                   COUNT(DISTINCT CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE d.doc_id END) AS DocCount,
+                   COUNT(DISTINCT COALESCE(d.party_code, '')) AS CustomerCount,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END), 0) AS Qty,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                * {SalRate("d")}), 0) AS Subtotal,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_tax ELSE l.line_tax END
+                                * {SalRate("d")}), 0) AS Tax,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END
+                                * {SalRate("d")}), 0) AS Total,
+                   CASE WHEN COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END), 0) = 0 THEN 0
+                        ELSE COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                          * {SalRate("d")}), 0) * 1.0
+                             / SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END) END AS AvgPrice,
+                   MAX(CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE d.doc_date END) AS LastDate
+            FROM sales_document_lines l
+            INNER JOIN sales_documents d ON d.doc_id = l.doc_id
+            LEFT JOIN materials m
+              ON m.company_id = d.company_id AND m.material_id = l.material_id
+            WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+              AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
+            GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
+            ORDER BY Total DESC;
             """;
         return await QueryAsync(sql, ct, WithSal(flt,
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));

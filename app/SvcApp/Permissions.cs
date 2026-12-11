@@ -576,6 +576,13 @@ namespace ShouTech.App.Services
 
             public const string ReportsView = "PURCH.REPORTS.VIEW";
 
+            // P1 GRNI period-end closing (migration 174 seeds):
+            // saving a draft reconciliation vs approving (locking) it
+            // are separate rights, so approval can stay with a
+            // supervisor while accountants prepare the closing.
+            public const string GrniManage = "PURCH.GRNI.MANAGE";
+            public const string GrniApprove = "PURCH.GRNI.APPROVE";
+
             public const string MatchPolicyManage = "PURCH.MATCH.POLICY.MANAGE";
             public const string MatchOverride = "PURCH.MATCH.OVERRIDE";
         }
