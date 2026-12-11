@@ -1450,5 +1450,11 @@
     "code": "ONL-8506",
     "name": "BackupUploadFailed",
     "message": "The daily backup upload could not be completed."
+  },
+  "POS-1020": {
+    "code": "POS-1020",
+    "name": "PosIdempotencyConflict",
+    "message": "The POS checkout attempt conflicts with an earlier attempt: {0}",
+    "hint": "Retry the same sale to get the original document, or clear the cart to start a new sale with a new attempt."
   }
 }
