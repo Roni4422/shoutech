@@ -396,9 +396,9 @@ public static class StkPost
     /// the material's first (base) unit, from the unit rows saved on the
     /// material card (units_json carries the complete list; the
     /// unit1..unit5 column pairs are the fallback for legacy rows).
-    /// Rules: no unit chosen, the base unit itself, an unknown or free-typed
-    /// unit, or a stored equivalent of 0 or less all resolve to 1 — the
-    /// quantity is then already expressed in base units.
+    /// Rules: no unit chosen and the base unit itself resolve to 1.
+    /// Unknown/free-typed units and configured units with non-positive
+    /// factors are rejected by the shared resolver.
     /// </summary>
     private static decimal ResolveUnitEquivalent(
         DbConnection connection, DbTransaction tx, string company, long materialId, string? unitName)
@@ -456,16 +456,7 @@ public static class StkPost
             }
         }
 
-        if (units.Count == 0) return 1m;
-
-        // The first unit is the base unit: its equivalent is 1 by definition.
-        if (string.Equals(wanted, units[0].Name, StringComparison.OrdinalIgnoreCase)) return 1m;
-
-        foreach (var (name, factor) in units)
-            if (string.Equals(wanted, name, StringComparison.OrdinalIgnoreCase))
-                return factor > 0 ? factor : 1m;
-
-        return 1m;
+        return UnitEquivalents.ResolveFactor(units, wanted);
     }
 
     /// <summary>One unit row as serialized into materials.units_json by the material card.</summary>
