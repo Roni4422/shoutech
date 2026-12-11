@@ -965,6 +965,18 @@
     "message": "Le compte de règlement du client '{0}' n'est pas un compte comptable imputable. Corrigez le compte sur la fiche client avant la comptabilisation.",
     "hint": "Définissez un compte imputable sur la fiche client, ou effacez-le pour utiliser le compte de contrôle des créances."
   },
+  "SAL-7032": {
+    "code": "SAL-7032",
+    "name": "CustomerAdvanceInvalid",
+    "message": "L'avance client '{0}' est invalide : elle doit être un bon d'encaissement d'un client imputé au compte de passif Avances clients (2206), et un remboursement doit être payé sur un compte caisse/banque imputable.",
+    "hint": "Vérifiez le tiers, le marqueur d'avance, et que le compte 2206 existe et est imputable dans cette société."
+  },
+  "SAL-7033": {
+    "code": "SAL-7033",
+    "name": "CustomerAdvanceRefundExceedsAvailable",
+    "message": "Le remboursement dépasse le solde non affecté de l'avance client '{0}'. Un montant affecté ou déjà remboursé ne peut pas être reversé.",
+    "hint": "Annulez d'abord l'affectation de l'avance, ou ne remboursez que le solde non affecté."
+  },
   "PUR-1001": {
     "code": "PUR-1001",
     "name": "RequisitionNotEditable",
@@ -1034,8 +1046,8 @@
   "PUR-1013": {
     "code": "PUR-1013",
     "name": "AdvanceReversalBlockedWhileConsumed",
-    "message": "L'avance fournisseur '{0}' est partiellement consommée et ne peut pas être annulée.",
-    "hint": "Annulez d'abord les affectations de l'avance dans le rapprochement des paiements ; le bon d'avance pourra être annulé une fois qu'il n'en reste rien de consommé."
+    "message": "L'avance '{0}' est partiellement consommée ou remboursée et ne peut pas être annulée.",
+    "hint": "Annulez d'abord les affectations de l'avance (et tout remboursement) dans le rapprochement des paiements ; le bon d'avance pourra être annulé une fois qu'il n'en reste rien de consommé."
   },
   "PUR-1011": {
     "code": "PUR-1011",

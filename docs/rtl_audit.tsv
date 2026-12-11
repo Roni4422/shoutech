@@ -81,6 +81,7 @@ FinancialAnalysisWin	BaseWin	central
 GrniWin	RptBase	central	
 GroupManagerWin	BaseWin	central	
 GroupMoveWin	RptBase	central	
+GroupOfferWin	BaseWin	central	
 HelpWin	BaseWin	central	
 HrAttendanceSummaryWin	RptBase	central	
 HrAttendanceWin	BaseWin	central	

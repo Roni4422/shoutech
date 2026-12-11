@@ -2405,6 +2405,7 @@
     "SaveFailedMsg": "The operation did not succeed and was not shown as a success.\n[{0}] {1}",
     "SaveFailedTitle": "Failed to Save Entry",
     "AdvanceForPo": "Advance for PO",
+    "CustomerAdvance": "Customer advance",
     "PurchaseOrderNo": "Purchase Order No.",
     "AccountNotMatched": "Account not matched: {0}"
   },
@@ -3202,7 +3203,13 @@
     "AdvancePo": "Advance PO",
     "UnallocateAdvance": "Reverse advance allocation",
     "UnallocatedOk": "Advance allocation reversed; the advance balance was restored.",
-    "SelectAdvancePair": "Select an advance and the document it was allocated to first."
+    "SelectAdvancePair": "Select an advance and the document it was allocated to first.",
+    "RefundAdvance": "Refund advance",
+    "RefundAccount": "Refund cash/bank account",
+    "Refunded": "Refunded",
+    "SelectCustomerAdvance": "Select a customer advance first.",
+    "RefundConfirm": "Refund {0} from customer advance {1} to account {2}?",
+    "RefundedOk": "Customer advance refunded; the liability was reduced."
   },
   "Projects": {
     "Title": "Projects",
@@ -3303,6 +3310,7 @@
     "AmountInWords": "Amount in words",
     "NotFound": "No voucher was found with this number in the active company",
     "AdvanceSupplierOnly": "An advance must be a payment voucher for a supplier, with a party code.",
+    "AdvanceCustomerOnly": "A customer advance must be a receipt voucher for a customer, with a party code.",
     "PurchaseOrderNotFound": "Purchase order not found",
     "AdvancePoInvalid": "The purchase order is not a posted order of this supplier"
   },

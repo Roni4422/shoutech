@@ -198,6 +198,21 @@ public static class PartyLedger
         var companyCode = TableExists(connection, transaction, provider, "companies")
             ? ResolveCompanyCode(connection, transaction, provider, companyGuid.ToString("D"))
             : companyGuid.ToString("D");
+        // Customer advance refund (migration 165): reversing the
+        // refund journal flips its refund row to Reversed in this
+        // same transaction, restoring the advance's available
+        // balance exactly as the mirrored party-ledger debit does.
+        if (TableExists(connection, transaction, provider, "customer_advance_refunds"))
+        {
+            using var flip = Create(connection, transaction, """
+                UPDATE customer_advance_refunds
+                SET status = 'Reversed', reversed_by = @user, reversed_at = CURRENT_TIMESTAMP
+                WHERE journal_entry_id = @journal AND status = 'Posted'
+                """);
+            Add(flip, "@user", userId.Trim());
+            Add(flip, "@journal", originalEntryId.ToString("D"));
+            flip.ExecuteNonQuery();
+        }
         var hasBase = ColumnExists(connection, transaction, provider, "party_ledger", "base_debit");
         var originals = new List<(string Company, string Kind, long Party, string? DocKind, long? DocId, string? DocNo, string Date, decimal Debit, decimal Credit, string Currency, string? Note, decimal? BaseDebit, decimal? BaseCredit, decimal Rate)>();
         using (var load = Create(connection, transaction,
@@ -281,6 +296,23 @@ public static class PartyLedger
             paymentLedgerId = Convert.ToInt64(value, CultureInfo.InvariantCulture);
         }
 
+        // Customer advance (migration 165): a posted refund already
+        // paid part of the advance back out, so reversing the advance
+        // voucher would return the same money twice. Block until the
+        // refund journal itself is reversed (which flips the refund
+        // row and restores the balance).
+        if (TableExists(connection, transaction, provider, "customer_advance_refunds"))
+        {
+            using var refunds = Create(connection, transaction,
+                "SELECT COUNT(*) FROM customer_advance_refunds WHERE company_id = @company AND advance_ledger_id = @payment AND status = 'Posted'");
+            Add(refunds, "@company", companyCode);
+            Add(refunds, "@payment", paymentLedgerId);
+            if (Convert.ToInt64(refunds.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+                throw new AppError(ErrorCodes.AdvanceReversalBlockedWhileConsumed,
+                    "This customer advance is partly refunded and cannot be reversed until the refund is reversed.",
+                    paymentLedgerId.ToString(CultureInfo.InvariantCulture));
+        }
+
         var hasDocumentCompany = ColumnExists(connection, transaction, provider,
             "payment_allocations", "document_company_id");
         var companyExpression = hasDocumentCompany
@@ -294,12 +326,25 @@ public static class PartyLedger
         // (ReconciliationRepository.UnallocateAsync).
         var hasSourceKind = ColumnExists(connection, transaction, provider,
             "payment_allocations", "source_kind");
+        // Migration 165: release exactly what each allocation settled
+        // (document-currency amount + settlement discount) and mirror
+        // its discount/FX journal, instead of leaving those legs
+        // posted after the voucher reversal.
+        var hasAllocationJournal = ColumnExists(connection, transaction, provider,
+            "payment_allocations", "allocation_journal_id");
+        var settledExpression = ColumnExists(connection, transaction, provider,
+            "payment_allocations", "doc_amount")
+            ? "COALESCE(doc_amount, amount) + COALESCE(discount_amount, 0)"
+            : "amount";
         var allocations = new List<(string AllocationId, string Table, long DocumentId,
-            string DocumentCompany, decimal Amount, string? AllocatedBy, string? Note)>();
+            string DocumentCompany, decimal Amount, string? AllocatedBy, string? Note,
+            decimal Settled, string? AllocationJournalId)>();
         using (var load = Create(connection, transaction,
             $"""
             SELECT allocation_id, doc_table, doc_id, {companyExpression}, amount, allocated_by, note
-            {(hasSourceKind ? ", source_kind" : "")}
+            {(hasSourceKind ? ", source_kind" : ", NULL")},
+            {settledExpression}
+            {(hasAllocationJournal ? ", allocation_journal_id" : ", NULL")}
             FROM payment_allocations
             WHERE company_id = @company AND payment_ledger_id = @payment
             ORDER BY allocation_id
@@ -316,7 +361,7 @@ public static class PartyLedger
                 if (hasSourceKind && !reader.IsDBNull(7)
                     && string.Equals(Convert.ToString(reader.GetValue(7), CultureInfo.InvariantCulture), "ADVANCE", StringComparison.OrdinalIgnoreCase))
                     throw new AppError(ErrorCodes.AdvanceReversalBlockedWhileConsumed,
-                        "This supplier advance is partly consumed by invoice allocations and cannot be reversed until those allocations are reversed.",
+                        "This advance is partly consumed by invoice allocations and cannot be reversed until those allocations are reversed.",
                         paymentLedgerId.ToString(CultureInfo.InvariantCulture));
                 allocations.Add((
                     Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
@@ -325,7 +370,9 @@ public static class PartyLedger
                     Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? companyCode,
                     Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
                     reader.IsDBNull(5) ? null : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture),
-                    reader.IsDBNull(6) ? null : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture)));
+                    reader.IsDBNull(6) ? null : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture),
+                    reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture)));
             }
         }
 
@@ -337,6 +384,12 @@ public static class PartyLedger
         var isPg = IsPostgres(provider);
         foreach (var allocation in allocations)
         {
+            // Mirror the allocation's discount/FX journal (165) so
+            // those legs do not outlive the voucher reversal.
+            if (!string.IsNullOrWhiteSpace(allocation.AllocationJournalId)
+                && Guid.TryParse(allocation.AllocationJournalId, out var allocationJournalGuid))
+                GlPosting.ReverseInTransaction(connection, transaction, provider, allocationJournalGuid, userId,
+                    $"Allocation {allocation.AllocationId} discount/FX reversed with voucher");
             var auditId = Guid.NewGuid();
             using (var audit = Create(connection, transaction, """
                 INSERT INTO payment_allocation_reversal_audit
@@ -388,9 +441,9 @@ public static class PartyLedger
                     && Convert.ToBoolean(reader.GetValue(2), CultureInfo.InvariantCulture);
             }
 
-            if (documentDeleted || currentPaidAmount + 0.005m < allocation.Amount)
+            if (documentDeleted || currentPaidAmount + 0.005m < allocation.Settled)
                 throw new InvalidOperationException(
-                    $"Cannot release {allocation.Amount} from {allocation.Table} document {allocation.DocumentId}: paid amount is {currentPaidAmount}, deleted={documentDeleted}, company='{actualDocumentCompany}'.");
+                    $"Cannot release {allocation.Settled} from {allocation.Table} document {allocation.DocumentId}: paid amount is {currentPaidAmount}, deleted={documentDeleted}, company='{actualDocumentCompany}'.");
 
             using var release = Create(connection, transaction,
                 $"""
@@ -404,12 +457,12 @@ public static class PartyLedger
                   AND CAST(paid_amount AS NUMERIC) + 0.005 >= CAST(@amount AS NUMERIC)
                   AND COALESCE(is_deleted, {(isPg ? "FALSE" : "0")}) = {(isPg ? "FALSE" : "0")}
                 """);
-            Add(release, "@amount", allocation.Amount);
+            Add(release, "@amount", allocation.Settled);
             Add(release, "@documentCompany", actualDocumentCompany);
             Add(release, "@doc", allocation.DocumentId);
             if (release.ExecuteNonQuery() != 1)
                 throw new InvalidOperationException(
-                    $"Could not release the {allocation.Amount} allocation from {allocation.Table} document {allocation.DocumentId} (company '{actualDocumentCompany}', paid amount {currentPaidAmount}) while reversing the payment voucher.");
+                    $"Could not release the {allocation.Settled} allocation from {allocation.Table} document {allocation.DocumentId} (company '{actualDocumentCompany}', paid amount {currentPaidAmount}) while reversing the payment voucher.");
         }
 
         using var delete = Create(connection, transaction,

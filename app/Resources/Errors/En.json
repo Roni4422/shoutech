@@ -965,6 +965,18 @@
     "message": "The customer's settlement account '{0}' is not a postable chart account. Fix the account on the customer card before posting.",
     "hint": "Set a postable GL account on the customer card, or clear it to use the receivables control account."
   },
+  "SAL-7032": {
+    "code": "SAL-7032",
+    "name": "CustomerAdvanceInvalid",
+    "message": "Customer advance '{0}' is invalid: it must be a receipt voucher from a customer posting to the Customer Advances liability account (2206), and a refund must pay out to a postable cash/bank account.",
+    "hint": "Check the party, the advance flag, and that account 2206 exists and is postable in this company."
+  },
+  "SAL-7033": {
+    "code": "SAL-7033",
+    "name": "CustomerAdvanceRefundExceedsAvailable",
+    "message": "The refund exceeds the unapplied remainder of customer advance '{0}'. Allocated or already-refunded money cannot be paid back.",
+    "hint": "Reverse the advance allocation first, or refund only the remaining unapplied amount."
+  },
   "PUR-1001": {
     "code": "PUR-1001",
     "name": "RequisitionNotEditable",
@@ -1034,8 +1046,8 @@
   "PUR-1013": {
     "code": "PUR-1013",
     "name": "AdvanceReversalBlockedWhileConsumed",
-    "message": "Supplier advance '{0}' is partly consumed and cannot be reversed.",
-    "hint": "Reverse the advance allocations in Payment Reconciliation first; the advance voucher can be reversed once none of it is consumed."
+    "message": "Advance '{0}' is partly consumed or refunded and cannot be reversed.",
+    "hint": "Reverse the advance allocations (and any refund) in Payment Reconciliation first; the advance voucher can be reversed once none of it is consumed."
   },
   "PUR-1011": {
     "code": "PUR-1011",

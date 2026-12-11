@@ -64,6 +64,15 @@ public static class GlAccounts
     // clears it (Dr 2201 / Cr 1215). Seeded by migration 110 into
     // existing companies and by the COA templates for new ones.
     public const string SupplierAdvances = "1215";
+    // Customer advances (migration 165): an RCV voucher flagged as a
+    // customer advance credits this current-liability account instead
+    // of the receivable control (1201) — the money is owed back (goods,
+    // service, or refund) until PayRecWin allocation clears it against
+    // a sales invoice (Dr 2206 / Cr receivable) or a refund pays the
+    // unapplied remainder out (Dr 2206 / Cr cash/bank). Carried by
+    // every COA template; seeded by migration 165 into existing
+    // companies that lack it.
+    public const string CustomerAdvances = "2206";
     // Withholding tax (migration 114): the DEFAULT withholding payable
     // (liability) account a withholding tax rule may point at; the rule's
     // configured withholding_account_code is authoritative when set.

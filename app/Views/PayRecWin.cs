@@ -49,12 +49,16 @@ public sealed class PayRecWin : BaseWin
     private readonly DataGrid _payGrid = new();
     private readonly TextBox _amount = new();
     private readonly TextBox _note = new();
+    // Customer advance refund (165): the cash/bank account the
+    // unapplied remainder is paid back from (default cash 131).
+    private readonly TextBox _refundAccount = new() { Text = "131" };
     private readonly TextBlock _docsHeader = new();
     private readonly TextBlock _paysHeader = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _allocateButton = new();
     private readonly Button _suggestButton = new();
     private readonly Button _unallocateButton = new();
+    private readonly Button _refundButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -126,16 +130,19 @@ public sealed class PayRecWin : BaseWin
         StyleButton(_allocateButton, "PaymentReconciliation.Allocate");
         StyleButton(_suggestButton, "PaymentReconciliation.Suggest");
         StyleButton(_unallocateButton, "PaymentReconciliation.UnallocateAdvance");
+        StyleButton(_refundButton, "PaymentReconciliation.RefundAdvance");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
         _allocateButton.Click += async (_, _) => await AllocateAsync();
         _suggestButton.Click += (_, _) => SuggestAllocations();
         _unallocateButton.Click += async (_, _) => await UnallocateAdvanceAsync();
+        _refundButton.Click += async (_, _) => await RefundAdvanceAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
         bar.Children.Add(_allocateButton);
         bar.Children.Add(_suggestButton);
         bar.Children.Add(_unallocateButton);
+        bar.Children.Add(_refundButton);
         bar.Children.Add(_refreshButton);
         bar.Children.Add(_closeButton);
         var barBorder = new Border
@@ -164,6 +171,7 @@ public sealed class PayRecWin : BaseWin
         // Allocation note — payment_allocations.note exists in the schema and
         // the service accepts it, but the window never collected it.
         AddFormField(_labels, selectorRow, 0, 2, "PaymentReconciliation.Note", _note);
+        AddFormField(_labels, selectorRow, 1, 0, "PaymentReconciliation.RefundAccount", _refundAccount);
         DockPanel.SetDock(selectorRow, Dock.Top);
         content.Children.Add(selectorRow);
 
@@ -216,6 +224,8 @@ public sealed class PayRecWin : BaseWin
         _payGrid.Columns.Add(TextCol("PaymentReconciliation.AdvancePo", nameof(UnallocatedPaymentRow.PoDocNo), 90));
         _payGrid.Columns.Add(TextCol("PaymentReconciliation.Amount", nameof(UnallocatedPaymentRow.Amount), 110, numeric: true));
         _payGrid.Columns.Add(TextCol("PaymentReconciliation.Allocated", nameof(UnallocatedPaymentRow.Allocated), 90, numeric: true));
+        // Customer advances (165): the part already refunded out.
+        _payGrid.Columns.Add(TextCol("PaymentReconciliation.Refunded", nameof(UnallocatedPaymentRow.Refunded), 90, numeric: true));
         _payGrid.Columns.Add(TextCol("PaymentReconciliation.Available", nameof(UnallocatedPaymentRow.Available), 100, numeric: true));
         _payGrid.SelectionChanged += (_, _) => SuggestAmount();
         payPanel.Children.Add(_payGrid);
@@ -241,7 +251,7 @@ public sealed class PayRecWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _allocateButton, _suggestButton, _unallocateButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _allocateButton, _suggestButton, _unallocateButton, _refundButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -436,6 +446,60 @@ public sealed class PayRecWin : BaseWin
         catch (Exception ex)
         {
             ReportFailure("UnallocateAdvanceAsync", ex);
+        }
+    }
+
+    /// <summary>Refunds the unapplied remainder of the selected
+    /// customer advance (migration 165): Dr 2206 / Cr the chosen
+    /// cash/bank account, gated by the audited
+    /// ACC.PAYREC.REFUND_ADVANCE permission. The amount box carries
+    /// the refund amount (blank/zero = the whole available
+    /// remainder); the repository re-validates the balance inside
+    /// the refund transaction, so allocated money cannot leave.</summary>
+    private async Task RefundAdvanceAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("PaymentReconciliation.ServiceUnavailable"));
+            if (PartyKind != "C" || _payGrid.SelectedItem is not UnallocatedPaymentRow pay || !pay.IsAdvance)
+                throw new InvalidOperationException(T("PaymentReconciliation.SelectCustomerAdvance"));
+            var authorized = AppHost.Permissions.Require(
+                PermCat.Accounting.PaymentReconciliationRefundAdvance,
+                "SALES", null, pay.LedgerId, pay.DocNo);
+            if (!authorized)
+                throw new InvalidOperationException(T("PaymentReconciliation.PermissionDenied"));
+            var amount = ParseDecimal(string.IsNullOrWhiteSpace(_amount.Text) ? "0" : _amount.Text);
+            if (amount <= 0)
+                amount = pay.Available;
+            var account = _refundAccount.Text.Trim();
+            if (string.IsNullOrWhiteSpace(account))
+                throw new InvalidOperationException(T("PaymentReconciliation.RefundAccount"));
+            var confirm = MessageBox.Show(this,
+                Tf("PaymentReconciliation.RefundConfirm",
+                    amount.ToString("N2", CultureInfo.CurrentCulture), pay.DocNo ?? string.Empty, account),
+                Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes)
+                return;
+            _refundButton.IsEnabled = false;
+            try
+            {
+                await _service.RefundCustomerAdvanceAsync(CurrentCompanyCode, pay.LedgerId, amount, account,
+                    CurrentUserId,
+                    string.IsNullOrWhiteSpace(_note.Text) ? null : _note.Text.Trim(),
+                    refundAuthorized: authorized);
+                _note.Clear();
+            }
+            finally
+            {
+                _refundButton.IsEnabled = true;
+            }
+            MessageBox.Show(this, T("PaymentReconciliation.RefundedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            ReportFailure("RefundAdvanceAsync", ex);
         }
     }
 

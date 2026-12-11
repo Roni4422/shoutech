@@ -43,6 +43,19 @@ public interface IReconciliationRepository
     /// <summary>Reverses the most recent advance allocation between one
     /// payment/advance entry and one document (the PayRecWin action).</summary>
     Task<Guid> UnallocateLatestAdvanceAsync(string companyId, long paymentLedgerId, string docTable, long docId, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Refunds the unapplied remainder of a customer advance
+    /// (migration 165) in ONE transaction: re-reads the advance and
+    /// its allocations/refunds, refuses any amount beyond the
+    /// unapplied, unrefunded balance (SAL-7033), posts
+    /// Dr Customer Advances 2206 / Cr the chosen cash/bank account,
+    /// writes the party-ledger debit, the customer_advance_refunds
+    /// row, and a security audit row — all atomically. Returns the
+    /// refund journal entry id; reversing that journal restores the
+    /// advance balance.
+    /// </summary>
+    Task<Guid> RefundCustomerAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, DateOnly? refundDate = null, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IJournalRepository.cs ----

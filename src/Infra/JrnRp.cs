@@ -360,10 +360,14 @@ public sealed partial class JournalRepository : IJournalRepository
                   || (partyLink.DocKind == "PAY" && partyLink.PartyKind == "S")))
                 throw new ArgumentException(
                     "Cash receipt vouchers must be linked to customers and payment vouchers must be linked to suppliers.", nameof(partyLink));
+            // Advances: supplier (110) = PAY to a supplier naming its
+            // PO; customer (165) = RCV from a customer naming no PO.
+            // Any other advance shape is malformed and never saved.
             if (partyLink.IsAdvance
-                && (partyLink.DocKind != "PAY" || partyLink.PartyKind != "S" || partyLink.PoDocId is not > 0))
+                && !((partyLink.DocKind == "PAY" && partyLink.PartyKind == "S" && partyLink.PoDocId is > 0)
+                     || (partyLink.DocKind == "RCV" && partyLink.PartyKind == "C" && partyLink.PoDocId is null)))
                 throw new ArgumentException(
-                    "A supplier advance link must be a payment voucher to a supplier naming its purchase order.", nameof(partyLink));
+                    "An advance link must be a payment voucher to a supplier naming its purchase order, or a receipt voucher from a customer.", nameof(partyLink));
         }
         if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
@@ -496,7 +500,7 @@ public sealed partial class JournalRepository : IJournalRepository
                 var hasAdvanceCols = PartyLedger.ColumnExists(connection, transaction, _provider, "voucher_party_links", "po_doc_id");
                 if (partyLink.IsAdvance && !hasAdvanceCols)
                     throw new InvalidOperationException(
-                        "Supplier advance schema is missing. Apply database migration 110 before saving an advance voucher.");
+                        "Advance schema is missing. Apply database migrations 110/165 before saving an advance voucher.");
                 await using var link = CreateCommand(connection, transaction, hasAdvanceCols ? """
                     INSERT INTO voucher_party_links
                         (journal_entry_id, company_id, party_kind, party_id, party_code, doc_kind, doc_no, amount, currency_code, created_by, po_doc_id, is_advance)
@@ -926,7 +930,8 @@ public sealed partial class JournalRepository : IJournalRepository
                     // AP control (2201) — the money is a prepayment asset
                     // until PayRecWin allocation clears it against an
                     // invoice of that same PO.
-                    if (linkIsAdvance)
+                    var isCustomerAdvance = linkIsAdvance && linkDocKind == "RCV" && linkKind == "C";
+                    if (linkIsAdvance && !isCustomerAdvance)
                     {
                         if (linkDocKind != "PAY" || linkKind != "S" || linkPoDocId is null)
                             throw new AppError(ErrorCodes.AdvancePurchaseOrderMismatch,
@@ -947,17 +952,45 @@ public sealed partial class JournalRepository : IJournalRepository
                                 $"The advance purchase order '{linkPoDocId.Value}' is not a posted purchase order of the linked supplier in this company.", linkPoDocId.Value.ToString(CultureInfo.InvariantCulture));
                     }
 
+                    // Customer advance (migration 165): an RCV voucher
+                    // flagged as an advance credits the Customer
+                    // Advances liability (2206), never the receivable
+                    // control — the money is owed back until allocation
+                    // clears it against a sales invoice or a refund
+                    // pays the remainder out. A PO on a customer
+                    // advance, or a missing/non-postable 2206, refuses
+                    // the posting (SAL-7032) inside this transaction.
+                    if (isCustomerAdvance)
+                    {
+                        if (linkPoDocId is not null)
+                            throw new AppError(ErrorCodes.CustomerAdvanceInvalid,
+                                "A customer advance cannot name a purchase order.", linkDocNo ?? string.Empty);
+                        await using var liability = CreateCommand(connection, transaction,
+                            "SELECT COUNT(*) FROM chart_of_accounts WHERE company_id = @company AND account_code = @account AND "
+                            + (_provider == "PostgreSQL"
+                                ? "is_postable = TRUE AND is_active = TRUE AND is_deleted = FALSE"
+                                : "is_postable = 1 AND is_active = 1 AND is_deleted = 0"));
+                        Add(liability, "@company", FormatGuid(companyId));
+                        Add(liability, "@account", GlAccounts.CustomerAdvances);
+                        if (Convert.ToInt64(await liability.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 1)
+                            throw new AppError(ErrorCodes.CustomerAdvanceInvalid,
+                                $"The Customer Advances account {GlAccounts.CustomerAdvances} is missing or not postable in this company. Apply migration 165 or add the account before posting a customer advance.",
+                                GlAccounts.CustomerAdvances);
+                    }
+
                     // Stage 2: a customer receipt voucher must settle
                     // through the customer's own settlement account when
                     // configured (SAL-7031 when configured but not
                     // postable), else the 1201 control account — the
                     // account their invoices debit.
-                    var controlAccount = linkIsAdvance
-                        ? GlAccounts.SupplierAdvances
-                        : linkKind == "C"
-                            ? GlPosting.ResolveCustomerAccount(connection, transaction, _provider,
-                                companyId, linkCompany, linkParty, null)
-                            : GlAccounts.Payable;
+                    var controlAccount = isCustomerAdvance
+                        ? GlAccounts.CustomerAdvances
+                        : linkIsAdvance
+                            ? GlAccounts.SupplierAdvances
+                            : linkKind == "C"
+                                ? GlPosting.ResolveCustomerAccount(connection, transaction, _provider,
+                                    companyId, linkCompany, linkParty, null)
+                                : GlAccounts.Payable;
                     decimal totalDebit, totalCredit, controlDebit, controlCredit;
                     await using (var control = CreateCommand(connection, transaction, """
                         SELECT COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0),
@@ -997,13 +1030,15 @@ public sealed partial class JournalRepository : IJournalRepository
                     // An advance writes its party-ledger entry under the
                     // ADV kind against the advance account's settlement:
                     // the supplier statement shows the debit (prepayment)
-                    // entry, and PayRecWin offers it as an advance source
-                    // — never as a normal AP payment.
+                    // entry, the customer statement the credit
+                    // (liability) entry, and PayRecWin offers either as
+                    // an advance source — never as a normal payment.
                     PartyLedger.WriteEntry(connection, transaction, _provider,
                         linkCompany, linkKind, linkParty, linkIsAdvance ? "ADV" : linkDocKind, null, linkDocNo,
                         entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         debit, credit, linkCurrency ?? entryCurrency,
-                        linkIsAdvance ? "Supplier advance" : "Cash voucher settlement",
+                        isCustomerAdvance ? "Customer advance"
+                            : linkIsAdvance ? "Supplier advance" : "Cash voucher settlement",
                         journalEntryId.ToString("D"),
                         exchangeRate: entryRate);
                 }

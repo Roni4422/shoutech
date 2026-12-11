@@ -965,6 +965,18 @@
     "message": "Müşterinin ödeme hesabı '{0}' hesap planında kayıt yapılabilir bir hesap değil. Kayıt yapmadan önce müşteri kartındaki hesabı düzeltin.",
     "hint": "Müşteri kartında kayıt yapılabilir bir hesap belirleyin veya alacak kontrol hesabını kullanmak için temizleyin."
   },
+  "SAL-7032": {
+    "code": "SAL-7032",
+    "name": "CustomerAdvanceInvalid",
+    "message": "Müşteri avansı '{0}' geçersiz: Müşteri Avansları yükümlülük hesabına (2206) kayıt yapılan bir müşteri tahsilat belgesi olmalı ve iade, kayıt yapılabilir bir kasa/banka hesabına ödenmelidir.",
+    "hint": "Tarafı, avans işaretini ve 2206 hesabının bu şirkette var ve kayıt yapılabilir olduğunu kontrol edin."
+  },
+  "SAL-7033": {
+    "code": "SAL-7033",
+    "name": "CustomerAdvanceRefundExceedsAvailable",
+    "message": "İade, müşteri avansının '{0}' dağıtılmamış kalanını aşıyor. Dağıtılmış veya zaten iade edilmiş tutar geri ödenemez.",
+    "hint": "Önce avans dağıtımını geri alın veya yalnızca dağıtılmamış kalanı iade edin."
+  },
   "PUR-1001": {
     "code": "PUR-1001",
     "name": "RequisitionNotEditable",
@@ -1034,8 +1046,8 @@
   "PUR-1013": {
     "code": "PUR-1013",
     "name": "AdvanceReversalBlockedWhileConsumed",
-    "message": "Tedarikçi avansı '{0}' kısmen tüketilmiş ve geri alınamaz.",
-    "hint": "Önce Ödeme Mutabakatı'nda avans dağıtımlarını geri alın; avansın hiçbiri tüketilmediğinde avans belgesi geri alınabilir."
+    "message": "Avans '{0}' kısmen tüketilmiş veya iade edilmiş ve geri alınamaz.",
+    "hint": "Önce Ödeme Mutabakatı'nda avans dağıtımlarını (ve varsa iadeyi) geri alın; avansın hiçbiri tüketilmediğinde avans belgesi geri alınabilir."
   },
   "PUR-1011": {
     "code": "PUR-1011",
