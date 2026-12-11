@@ -102,7 +102,6 @@ public sealed class ChqWin : BaseWin, IWindowMode
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
-        AttachSerialSearch(_txtDocNo, FetchTypedBatchNumberAsync, CurrentSerialNumber);
         // CHQ-08: lifecycle buttons are kind-gated — Deposit/Endorse/
         // Bounce exist only for incoming cheques, Cancel only for
         // outgoing ones; an illegal click can no longer be offered.
@@ -228,7 +227,12 @@ public sealed class ChqWin : BaseWin, IWindowMode
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 2);
-        AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
+        var recordNumberBar = CreateRecordNumberBar(
+            _txtDocNo,
+            delta => _ = NavigateBatchesAsync(delta),
+            FetchTypedBatchNumberAsync,
+            CurrentSerialNumber);
+        AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", recordNumberBar);
         AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
         AddFormField(headerForm, 0, 2, "Vouchers.Treasury", _txtBox);
         _boxAccountSuggest = new LookupSuggest<AccRepo.AccRec>(
@@ -350,6 +354,46 @@ public sealed class ChqWin : BaseWin, IWindowMode
            || DlgSvc.ConfirmDestructive(
                this, T("RecordNavigation.DiscardChanges"),
                T("RecordNavigation.Title"), "Common.Discard", "Discard");
+
+    private async Task NavigateBatchesAsync(int delta)
+    {
+        try
+        {
+            if (AppHost.Cheques is not { } service ||
+                string.IsNullOrWhiteSpace(CurrentCompanyCode))
+                return;
+
+            var direction = _kind == ChqKind.Incoming ? ChequeDirections.In : ChequeDirections.Out;
+            var numbers = (await service.GetAllAsync(CurrentCompanyCode, direction: direction))
+                .Select(cheque => cheque.BatchDocNo)
+                .Where(number => !string.IsNullOrWhiteSpace(number))
+                .Select(number => LangDirSv.WesternDigits(number!.Trim()))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(number => number, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (numbers.Count == 0)
+                return;
+
+            var currentIndex = _saved
+                ? numbers.FindIndex(number => string.Equals(number, _storedDocNo, StringComparison.OrdinalIgnoreCase))
+                : numbers.Count;
+            if (currentIndex < 0)
+                currentIndex = numbers.Count;
+            if (currentIndex == numbers.Count && delta > 0)
+                return;
+
+            var targetIndex = ResolveSerialNavigationTarget(currentIndex, numbers.Count, delta);
+            if (targetIndex < 0 || targetIndex == currentIndex || targetIndex >= numbers.Count)
+                return;
+
+            await FetchTypedBatchNumberAsync(numbers[targetIndex]);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "ChqWin.NavigateBatches");
+            ReportFailure("NavigateBatches", ex);
+        }
+    }
 
     private async Task<bool> FetchTypedBatchNumberAsync(string typed)
     {
