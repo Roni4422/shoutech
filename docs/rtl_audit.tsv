@@ -8,6 +8,7 @@ AccStmtWin	RptBase	central
 ActivityLogWin	BaseWin	central	
 AddonsWin	BaseWin	central	
 AiWin	BaseWin	central	
+ApprWin	BaseWin	central	
 AssetWin	BaseWin	central	
 AvgRateWin	RptBase	central	
 BalSheetWin	RptBase	central	
@@ -65,6 +66,7 @@ CurCard	BaseWin	central
 CurrencyBalWin	RptBase	central	
 CustAgingWin	RptBase	central	
 CustBalWin	RptBase	central	
+CustCollectionsWin	RptBase	central	
 CustStmtWin	RptBase	central	
 CustomReportsWin	BaseWin	central	
 CustomerDueWin	RptBase	central	
@@ -78,6 +80,7 @@ EulaWin	BaseWin	central
 ExchangeDiffWin	RptBase	central	
 ExpiredWin	RptBase	central	
 FinancialAnalysisWin	BaseWin	central	
+GrniCloseWin	RptBase	central	
 GrniWin	RptBase	central	
 GroupManagerWin	BaseWin	central	
 GroupMoveWin	RptBase	central	
@@ -88,6 +91,7 @@ HrAttendanceWin	BaseWin	central
 HrDeptWin	BaseWin	central	
 HrDesigWin	BaseWin	central	
 HrEmployeeWin	BaseWin	central	
+HrEosWin	BaseWin	central	
 HrLeaveBalanceWin	RptBase	central	
 HrLeaveWin	BaseWin	central	
 HrLoanWin	BaseWin	central	
@@ -161,7 +165,15 @@ PriceListWin	RptBase	central
 PrmWin	BaseWin	central	
 PrnDesWin	BaseWin	central	
 ProjWin	BaseWin	central	
+PurByGroupWin	RptBase	central	
+PurByMatWin	RptBase	central	
+PurBySupWin	RptBase	central	
+PurByWhWin	RptBase	central	
 PurListWin	RptBase	central	
+PurOrdersWin	RptBase	central	
+PurPeriodWin	RptBase	central	
+PurPricingWin	RptBase	central	
+PurReturnsWin	RptBase	central	
 PurchaseAttachmentsWin	BaseWin	central	
 PurchaseLandedCostWin	BaseWin	central	
 PurchaseMatchPolicyWin	BaseWin	central	
@@ -185,10 +197,14 @@ RptBase	BaseWin	central
 RptSchWin	BaseWin	central	
 SalByCustWin	RptBase	central	
 SalByGroupWin	RptBase	central	
+SalByMatWin	RptBase	central	
 SalByWhWin	RptBase	central	
+SalDeliveriesWin	RptBase	central	
 SalExceptWin	RptBase	central	
 SalListWin	RptBase	central	
+SalOrdersWin	RptBase	central	
 SalPeriodWin	RptBase	central	
+SalPricingWin	RptBase	central	
 SalReturnsWin	RptBase	central	
 SalesDeliveryWin	BaseWin	central	
 SalesReturnWin	BaseWin	central	
@@ -204,6 +220,7 @@ StockCountDialog	BaseWin	central
 StpWiz	Window	manual	
 SupAgingWin	RptBase	central	
 SupBalWin	RptBase	central	
+SupPaymentsWin	RptBase	central	
 SupStatementWin	RptBase	central	
 SupplierQuotationCompareWin	BaseWin	central	
 SupplierQuotationEntryWin	BaseWin	central	

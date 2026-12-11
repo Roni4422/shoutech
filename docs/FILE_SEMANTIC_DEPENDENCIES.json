@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "c8bac8e8e3cd874ba78a1bfe1480dd5d631e51b8",
+  "generated_from_commit": "1ed8255df27108ba4c35f43803026e7662ab020b",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 536,
+    "csharp_files": 539,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 641569,
+    "resolved_symbol_nodes": 652426,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -492,9 +492,11 @@
       "app/AppConfig.cs",
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/EinvXml.cs",
       "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/Permissions.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/Views/AppState.cs",
       "src/Dom/AppError.cs",
@@ -654,6 +656,7 @@
       "src/Infra/ApprSvc.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/ComDocRepo.cs",
+      "src/Infra/DocArc.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
@@ -3532,6 +3535,9 @@
     "src/Dom/Entty/Bom.cs": [
       "src/Dom/Entty/MfgOps.cs"
     ],
+    "src/Dom/Entty/Cheque.cs": [
+      "src/Dom/Entty/GlPosting.cs"
+    ],
     "src/Dom/Entty/Comp.cs": [
       "src/Dom/Entty/EntBase.cs"
     ],
@@ -3633,6 +3639,7 @@
       "src/Dom/Entty/FixedAsset.cs",
       "src/Dom/Entty/GlPosting.cs",
       "src/Dom/Intfc/IMstR.cs",
+      "src/Infra/AuditTx.cs",
       "src/Infra/GlPosting.cs"
     ],
     "src/Infra/AuditChain.cs": [
@@ -3652,7 +3659,8 @@
     ],
     "src/Infra/BinSvc.cs": [
       "src/Dom/AppError.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/PartyLedger.cs"
     ],
     "src/Infra/BomRp.cs": [
       "src/Dom/AppError.cs",
@@ -3660,6 +3668,7 @@
       "src/Dom/Entty/MfgOps.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IOpsR.cs",
+      "src/Infra/AuditTx.cs",
       "src/Infra/UntEq.cs"
     ],
     "src/Infra/BudgetGuard.cs": [
@@ -3677,18 +3686,28 @@
       "src/Infra/PartyLedger.cs"
     ],
     "src/Infra/ChqRp.cs": [
+      "src/Dom/AppError.cs",
       "src/Dom/Entty/Cheque.cs",
-      "src/Dom/Intfc/IReconRepo.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/Intfc/IReconRepo.cs",
+      "src/Infra/AuditTx.cs",
+      "src/Infra/GlPosting.cs",
+      "src/Infra/PartyLedger.cs"
     ],
     "src/Infra/ComDocRepo.cs": [
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/Appr.cs",
       "src/Dom/Entty/ComDoc.cs",
       "src/Dom/Entty/GlPosting.cs",
       "src/Dom/Entty/Pricing.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Dom/InvTotG.cs",
+      "src/Infra/ApprSvc.cs",
+      "src/Infra/BinSvc.cs",
+      "src/Infra/ComRp.cs",
       "src/Infra/CtrRp.cs",
+      "src/Infra/DocArc.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
@@ -3705,6 +3724,7 @@
       "src/Dom/AppError.cs",
       "src/Dom/Entty/Comm.cs",
       "src/Dom/ErrorCodes.cs",
+      "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/PartyLedger.cs"
     ],
@@ -3771,6 +3791,7 @@
       "src/Dom/ErrorCodes.cs",
       "src/Dom/WarnRules.cs",
       "src/Infra/BudgetGuard.cs",
+      "src/Infra/DocArc.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/PartyLedger.cs",
       "src/Infra/SeqAl.cs"
@@ -3798,6 +3819,7 @@
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Infra/ApprSvc.cs",
       "src/Infra/BudgetGuard.cs",
+      "src/Infra/DocArc.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnCsD.cs",
@@ -3869,8 +3891,10 @@
       "src/Dom/InvTotG.cs",
       "src/Infra/ApprSvc.cs",
       "src/Infra/BatchSerial.cs",
+      "src/Infra/BinSvc.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/CtrRp.cs",
+      "src/Infra/DocArc.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
@@ -3905,9 +3929,13 @@
     ],
     "src/Infra/PosRp.cs": [
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/GlPosting.cs",
       "src/Dom/Entty/Pos.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IOpsR.cs",
+      "src/Infra/FxRates.cs",
+      "src/Infra/GlPosting.cs",
+      "src/Infra/PartyLedger.cs",
       "src/Infra/SeqAl.cs"
     ],
     "src/Infra/PrjRp.cs": [
@@ -4022,7 +4050,13 @@
     ],
     "src/Infra/Warranty.cs": [
       "src/Dom/AppError.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/Entty/GlPosting.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/AuditTx.cs",
+      "src/Infra/BatchSerial.cs",
+      "src/Infra/GlPosting.cs",
+      "src/Infra/PartyLedger.cs",
+      "src/Infra/StkVlE.cs"
     ],
     "src/Infra/Withholding.cs": [
       "src/Dom/AppError.cs",
@@ -4048,6 +4082,22 @@
       "src/Dom/Entty/Appr.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/ApprSvc.cs"
+    ],
+    "tests/Kern.Tests/AstBkpT.cs": [
+      "app/AppConfig.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Backup.cs",
+      "app/SvcApp/EinvSvc.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/SchMig.cs",
+      "app/Views/AppState.cs",
+      "src/App/SvcApp/AssetService.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/Entty/FixedAsset.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/AccStR.cs",
+      "src/Infra/AstRp.cs"
     ],
     "tests/Kern.Tests/AudChainT.cs": [
       "app/SvcApp/SchMig.cs",
@@ -4122,11 +4172,13 @@
       "app/SvcApp/NumWords.cs",
       "src/App/SvcApp/ChqSv.cs",
       "src/App/SvcApp/MfgOdS.cs",
+      "src/Dom/AppError.cs",
       "src/Dom/Entty/Budget.cs",
       "src/Dom/Entty/Cheque.cs",
       "src/Dom/Entty/GlPosting.cs",
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/Entty/MfgOrder.cs",
+      "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Infra/ChqRp.cs",
       "src/Infra/MfgOdR.cs",
@@ -4447,6 +4499,42 @@
       "src/Infra/OrdDcR.cs",
       "src/Infra/PurReqWfRepo.cs"
     ],
+    "tests/Kern.Tests/P1BkT.cs": [
+      "app/SvcApp/SchMig.cs",
+      "src/App/SvcApp/ChqSv.cs",
+      "src/App/SvcApp/OpsSv.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/Entty/Cheque.cs",
+      "src/Dom/Entty/GlPosting.cs",
+      "src/Dom/Entty/Operations.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/AccStR.cs",
+      "src/Infra/ChqRp.cs",
+      "src/Infra/JrnCsD.cs",
+      "src/Infra/JrnRp.cs",
+      "src/Infra/OpsRp.cs"
+    ],
+    "tests/Kern.Tests/P1OrdT.cs": [
+      "app/SvcApp/SchMig.cs",
+      "src/App/SvcApp/CommService.cs",
+      "src/App/SvcApp/OrderService.cs",
+      "src/App/SvcApp/PosService.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/Entty/Appr.cs",
+      "src/Dom/Entty/ComDoc.cs",
+      "src/Dom/Entty/Comm.cs",
+      "src/Dom/Entty/Pos.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/Intfc/ICommDocRepo.cs",
+      "src/Infra/ApprSvc.cs",
+      "src/Infra/BinSvc.cs",
+      "src/Infra/ComDocRepo.cs",
+      "src/Infra/ComRp.cs",
+      "src/Infra/JrnCsD.cs",
+      "src/Infra/JrnRp.cs",
+      "src/Infra/OrdDcR.cs",
+      "src/Infra/PosRp.cs"
+    ],
     "tests/Kern.Tests/PgChT.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/Backup.cs",
@@ -4540,14 +4628,17 @@
       "src/App/SvcApp/MstCdS.cs",
       "src/App/SvcApp/RecSv.cs",
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/ComDoc.cs",
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/Entty/Recon.cs",
       "src/Dom/ErrorCodes.cs",
+      "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/JrnCsD.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/MstCdR.cs",
+      "src/Infra/OrdDcR.cs",
       "src/Infra/PtyCrG.cs",
       "src/Infra/RecRp.cs"
     ],
@@ -5619,6 +5710,7 @@
       "app/Views/StpWiz.xaml.cs",
       "app/Views/ToolsWin.cs",
       "app/Views/UpdatesWin.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
@@ -6139,6 +6231,7 @@
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
       "app/VwMdl/MainShVM.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/StiRtT.cs",
@@ -6160,6 +6253,7 @@
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DtExG.cs",
       "app/SvcApp/DtExS.cs",
+      "app/SvcApp/EinvSvc.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GroupPromotionRepo.cs",
@@ -6211,6 +6305,7 @@
       "app/Views/UpdatesWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
       "tests/Kern.Tests/PosBdT.cs",
@@ -6233,6 +6328,7 @@
       "app/Views/OptWin.cs",
       "app/Views/ToolsWin.cs",
       "app/VwMdl/MainShVM.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
@@ -6496,6 +6592,7 @@
     "app/SvcApp/EinvSvc.cs": [
       "app/Views/InvoiceWin.cs",
       "app/Views/TaxProgWin.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tools/EinvT/Program.cs"
     ],
     "app/SvcApp/EinvXml.cs": [
@@ -7018,6 +7115,7 @@
       "app/SvcApp/Data.cs",
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DtExG.cs",
+      "app/SvcApp/EinvSvc.cs",
       "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvRepo.cs",
@@ -7135,6 +7233,7 @@
       "app/Views/WarrantyWin.cs",
       "app/Views/WhBinWin.cs",
       "app/VwMdl/PrmWinVM.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
@@ -7290,6 +7389,7 @@
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Company.cs",
       "tests/Kern.Tests/ApprT.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -7305,6 +7405,8 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/MfgBdT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRptT.cs",
@@ -7806,6 +7908,7 @@
       "app/Views/ToolsWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
@@ -8928,6 +9031,7 @@
     "src/App/SvcApp/AssetService.cs": [
       "app/SvcApp/AppHost.cs",
       "app/Views/AssetWin.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/Ph3SvT.cs",
       "tests/Kern.Tests/RbcPmT.cs"
@@ -8957,6 +9061,7 @@
       "app/Views/ChqWin.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tools/BankT/Program.cs"
     ],
@@ -8965,6 +9070,7 @@
       "app/Views/CommWin.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/InvoiceWin.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/SalPsT.cs"
     ],
@@ -9096,6 +9202,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tools/BankT/Program.cs",
       "tools/Period/Program.cs",
@@ -9120,6 +9227,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
@@ -9146,6 +9254,7 @@
       "app/Views/PosTermWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/PriceListWin.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tools/PosT/Program.cs"
@@ -9280,6 +9389,7 @@
       "src/Infra/BinSvc.cs",
       "src/Infra/BomRp.cs",
       "src/Infra/BudgetGuard.cs",
+      "src/Infra/ChqRp.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/ComRp.cs",
       "src/Infra/CrmRp.cs",
@@ -9313,10 +9423,12 @@
       "src/Infra/Warranty.cs",
       "src/Infra/Withholding.cs",
       "tests/Kern.Tests/ApprT.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
       "tests/Kern.Tests/ChBkT.cs",
+      "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DtExT.cs",
@@ -9328,6 +9440,8 @@
       "tests/Kern.Tests/MfgBdT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
@@ -9376,9 +9490,11 @@
       "app/SvcApp/InvRepo.cs",
       "app/Views/ApprWin.cs",
       "src/Infra/ApprSvc.cs",
+      "src/Infra/ComDocRepo.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/OrdDcR.cs",
       "tests/Kern.Tests/ApprT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tools/ApprT/Program.cs"
     ],
     "src/Dom/Entty/Bom.cs": [
@@ -9416,6 +9532,7 @@
       "src/Infra/ChqRp.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
       "tools/BankT/Program.cs"
     ],
     "src/Dom/Entty/ComDoc.cs": [
@@ -9445,7 +9562,9 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
+      "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
@@ -9460,6 +9579,7 @@
       "app/Views/CommWin.cs",
       "src/App/SvcApp/CommService.cs",
       "src/Infra/ComRp.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/SalPsT.cs"
     ],
     "src/Dom/Entty/Comp.cs": [
@@ -9516,6 +9636,7 @@
       "src/App/SvcApp/AssetService.cs",
       "src/Dom/Intfc/IMstR.cs",
       "src/Infra/AstRp.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/Ph3SvT.cs"
     ],
@@ -9527,6 +9648,7 @@
       "app/SvcApp/InvRepo.cs",
       "src/App/SvcApp/ChqSv.cs",
       "src/App/SvcApp/CommService.cs",
+      "src/Dom/Entty/Cheque.cs",
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Infra/AstRp.cs",
       "src/Infra/ComDocRepo.cs",
@@ -9537,15 +9659,18 @@
       "src/Infra/MfgOpR.cs",
       "src/Infra/MstCdR.cs",
       "src/Infra/OrdDcR.cs",
+      "src/Infra/PosRp.cs",
       "src/Infra/PurLcR.cs",
       "src/Infra/RecRp.cs",
       "src/Infra/StkRecalcSvc.cs",
+      "src/Infra/Warranty.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/OrdChT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tools/BankT/Program.cs",
       "tools/P2pT/Program.cs",
@@ -9681,6 +9806,7 @@
       "src/Infra/StkRecalcSvc.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
       "tools/BankT/Program.cs"
     ],
     "src/Dom/Entty/Planning.cs": [
@@ -9705,6 +9831,7 @@
       "src/App/SvcApp/PosService.cs",
       "src/Dom/Intfc/IOpsR.cs",
       "src/Infra/PosRp.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tools/PosT/Program.cs"
     ],
@@ -10005,6 +10132,7 @@
       "src/Infra/BinSvc.cs",
       "src/Infra/BomRp.cs",
       "src/Infra/BudgetGuard.cs",
+      "src/Infra/ChqRp.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/ComRp.cs",
       "src/Infra/CrmRp.cs",
@@ -10038,10 +10166,12 @@
       "src/Infra/Warranty.cs",
       "src/Infra/Withholding.cs",
       "tests/Kern.Tests/ApprT.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtSerT.cs",
       "tests/Kern.Tests/ChBkT.cs",
+      "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DtExT.cs",
@@ -10053,6 +10183,8 @@
       "tests/Kern.Tests/MfgBdT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
@@ -10108,8 +10240,10 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PrMtT.cs",
       "tests/Kern.Tests/PstCmT.cs",
+      "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
@@ -10235,6 +10369,7 @@
     "src/Infra/AccStR.cs": [
       "app/SvcApp/AppHost.cs",
       "src/Infra/OpsRp.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/ChBkT.cs",
@@ -10243,6 +10378,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/MfgBdT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
@@ -10271,13 +10407,16 @@
     "src/Infra/ApprSvc.cs": [
       "app/SvcApp/InvRepo.cs",
       "app/Views/ApprWin.cs",
+      "src/Infra/ComDocRepo.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/OrdDcR.cs",
       "tests/Kern.Tests/ApprT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tools/ApprT/Program.cs"
     ],
     "src/Infra/AstRp.cs": [
       "app/SvcApp/AppHost.cs",
+      "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/GlPstT.cs"
     ],
     "src/Infra/AuditChain.cs": [
@@ -10293,9 +10432,13 @@
     "src/Infra/AuditTx.cs": [
       "src/Infra/AccStR.cs",
       "src/Infra/ApprSvc.cs",
+      "src/Infra/AstRp.cs",
+      "src/Infra/BomRp.cs",
+      "src/Infra/ChqRp.cs",
       "src/Infra/OpsRp.cs",
       "src/Infra/PurMatchRepo.cs",
       "src/Infra/RecRp.cs",
+      "src/Infra/Warranty.cs",
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tools/AudT/Program.cs"
@@ -10315,6 +10458,7 @@
       "src/Infra/OrdDcR.cs",
       "src/Infra/QualityGate.cs",
       "src/Infra/StkVlE.cs",
+      "src/Infra/Warranty.cs",
       "tests/Kern.Tests/BtSerT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/QltGtT.cs"
@@ -10322,7 +10466,10 @@
     "src/Infra/BinSvc.cs": [
       "app/SvcApp/BinRepo.cs",
       "app/Views/WhBinWin.cs",
+      "src/Infra/ComDocRepo.cs",
+      "src/Infra/OrdDcR.cs",
       "src/Infra/StkResv.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/WhBinT.cs",
       "tools/WhBinT/Program.cs"
     ],
@@ -10350,6 +10497,7 @@
       "app/SvcApp/AppHost.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
       "tools/BankT/Program.cs"
     ],
     "src/Infra/ComDocRepo.cs": [
@@ -10359,6 +10507,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/SalChT.cs",
@@ -10371,6 +10520,8 @@
     ],
     "src/Infra/ComRp.cs": [
       "app/SvcApp/AppHost.cs",
+      "src/Infra/ComDocRepo.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/SalPsT.cs"
     ],
     "src/Infra/CrmRp.cs": [
@@ -10401,6 +10552,11 @@
     "src/Infra/DocArc.cs": [
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
+      "app/SvcApp/InvRepo.cs",
+      "src/Infra/ComDocRepo.cs",
+      "src/Infra/GlPosting.cs",
+      "src/Infra/JrnRp.cs",
+      "src/Infra/OrdDcR.cs",
       "tests/Kern.Tests/DocArcT.cs"
     ],
     "src/Infra/DocAttRepo.cs": [
@@ -10429,12 +10585,14 @@
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/StkPost.cs",
       "src/Infra/ComDocRepo.cs",
+      "src/Infra/ComRp.cs",
       "src/Infra/CrmRp.cs",
       "src/Infra/DefRp.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PartyLedger.cs",
+      "src/Infra/PosRp.cs",
       "src/Infra/PurLcR.cs",
       "src/Infra/RecRp.cs",
       "src/Infra/StkRecalcSvc.cs"
@@ -10447,6 +10605,7 @@
       "src/Infra/AstRp.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/BudRp.cs",
+      "src/Infra/ChqRp.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/ComRp.cs",
       "src/Infra/CrmRp.cs",
@@ -10462,6 +10621,7 @@
       "src/Infra/MstCdR.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PartyLedger.cs",
+      "src/Infra/PosRp.cs",
       "src/Infra/PurLcR.cs",
       "src/Infra/PurReqWfRepo.cs",
       "src/Infra/QltRp.cs",
@@ -10469,6 +10629,7 @@
       "src/Infra/RcrRp.cs",
       "src/Infra/RecRp.cs",
       "src/Infra/StkRecalcSvc.cs",
+      "src/Infra/Warranty.cs",
       "src/Infra/Withholding.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/HrPayT.cs",
@@ -10498,6 +10659,8 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
@@ -10540,6 +10703,8 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
@@ -10608,6 +10773,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
+      "tests/Kern.Tests/P1BkT.cs",
       "tools/BankT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/Period/Program.cs",
@@ -10622,7 +10788,9 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
+      "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
@@ -10641,8 +10809,10 @@
       "src/Infra/ApprSvc.cs",
       "src/Infra/AuditChain.cs",
       "src/Infra/AuditTx.cs",
+      "src/Infra/BinSvc.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/BudRp.cs",
+      "src/Infra/ChqRp.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/ComRp.cs",
       "src/Infra/CrmRp.cs",
@@ -10657,6 +10827,7 @@
       "src/Infra/MfgOdR.cs",
       "src/Infra/MstCdR.cs",
       "src/Infra/OrdDcR.cs",
+      "src/Infra/PosRp.cs",
       "src/Infra/PtyCrG.cs",
       "src/Infra/PurLcR.cs",
       "src/Infra/QualityGate.cs",
@@ -10665,6 +10836,7 @@
       "src/Infra/SalesPricing.cs",
       "src/Infra/StkRecalcSvc.cs",
       "src/Infra/StkResv.cs",
+      "src/Infra/Warranty.cs",
       "src/Infra/Withholding.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/PosBdT.cs",
@@ -10679,6 +10851,7 @@
     "src/Infra/PosRp.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Rpt.cs",
+      "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tools/NumT/Program.cs",
       "tools/PosT/Program.cs"
@@ -10783,6 +10956,7 @@
       "src/Infra/OrdDcR.cs",
       "src/Infra/PurLcR.cs",
       "src/Infra/QualityGate.cs",
+      "src/Infra/Warranty.cs",
       "tests/Kern.Tests/BtSerT.cs",
       "tests/Kern.Tests/MfgBdT.cs",
       "tests/Kern.Tests/OrdChT.cs",
