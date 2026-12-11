@@ -3556,9 +3556,10 @@ internal static class MatRepo
 			throw new InvalidOperationException("The material group was not found in the selected company or has already been deleted.");
 		using (var guard = conn.CreateCommand())
 		{
-			guard.CommandText = """
+			var activeMaterialPredicate = ActiveMaterialPredicate();
+			guard.CommandText = $"""
 				SELECT (SELECT COUNT(*) FROM material_groups WHERE company_id = $co AND CAST(parent_code AS TEXT) = $code AND COALESCE(is_deleted, 0) = 0)
-				     + (SELECT COUNT(*) FROM materials WHERE company_id = $co AND (group_code = $code OR category = $code) AND COALESCE(is_deleted, 0) = 0)
+				     + (SELECT COUNT(*) FROM materials WHERE company_id = $co AND (group_code = $code OR category = $code) AND {activeMaterialPredicate})
 				""";
 			Add(guard, "$co", companyCode);
 			Add(guard, "$code", groupCode);
