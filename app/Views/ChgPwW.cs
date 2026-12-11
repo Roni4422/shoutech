@@ -201,8 +201,8 @@ public sealed class ChangePasswordWin : BaseWin
         Add(update, "@hash", created.Hash);
         Add(update, "@salt", created.Salt);
         Add(update, "@id", userId);
-        Add(update, "@oldHash", hash);
-        Add(update, "@oldSalt", salt);
+        Add(update, "@oldHash", hash ?? string.Empty);
+        Add(update, "@oldSalt", salt ?? string.Empty);
         return await update.ExecuteNonQueryAsync() == 1;
     }
 
