@@ -83,7 +83,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
     private static void StyleButton(Button b,string key){b.Tag=key;b.Content=T(key);b.MinWidth=82;b.Margin=new Thickness(3);b.Padding=new Thickness(8,4,8,4);}
     private static void ConfigureGrid(DataGrid g){GridEngine.ApplyStandard(g);g.CanUserAddRows=true;g.CanUserDeleteRows=true;g.Margin=new Thickness(0,0,0,8);}
     private static void AddCol(DataGrid g,string key,string path,double width,bool numeric=false){var col=new DataGridTextColumn{Header=T(key),Binding=new Binding(path){UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged},Width=width==2?new DataGridLength(1,DataGridLengthUnitType.Star):new DataGridLength(width)};if(numeric)col.ElementStyle=g.TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;g.Columns.Add(col);}
-    private static void AddField(Grid g,int col,int row,string key,Control input){var panel=new StackPanel{Margin=new Thickness(1)};panel.Children.Add(new TextBlock{Text=T(key),Tag=key,Margin=new Thickness(0,0,0,1)});input.Margin=new Thickness(0,0,2,0);input.MinWidth=100;panel.Children.Add(input);Grid.SetColumn(panel,col);Grid.SetRow(panel,row);g.Children.Add(panel);}
+    private static void AddField(Grid g,int col,int row,string key,FrameworkElement input){var panel=new StackPanel{Margin=new Thickness(1)};panel.Children.Add(new TextBlock{Text=T(key),Tag=key,Margin=new Thickness(0,0,0,1)});input.Margin=new Thickness(0,0,2,0);input.MinWidth=100;panel.Children.Add(input);Grid.SetColumn(panel,col);Grid.SetRow(panel,row);g.Children.Add(panel);}
 
     protected override void ApplyLocalizedText()
     {
