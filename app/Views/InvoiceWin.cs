@@ -1101,18 +1101,23 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// Owner header spec (2026-12-01), one shared column grid of
-    /// label/field pairs in three groups. In Arabic (RTL) the start
-    /// group is on the right; the whole window mirrors centrally in
-    /// LTR languages. Row 1: date at the start side, invoice number
-    /// at the end side, nothing in the middle. Row 2: payment combo
-    /// (Cash/Credit/Checks) and the customer lookup. Row 3: currency
-    /// with its equivalence, sales rep, warehouse. Row 4: tax lookup
-    /// with search icon, cost center, account. Row 5: statement
-    /// spanning the start+middle fields, goods account. Persisted
-    /// fields with no place in the drawing (receipt, reference,
-    /// branch, and the kind-conditional due/valid/target fields)
-    /// keep a slim strip below so no stored data becomes unreachable.
+    /// Owner header spec (2026-12-01; unified across every invoice
+    /// kind 2026-12-11 with the sales header as the visual
+    /// reference), one shared column grid of label/field pairs in
+    /// three groups and six rows for every kind, so field order,
+    /// sizes, spacing and header height match. In Arabic (RTL) the
+    /// start group is on the right; the whole window mirrors
+    /// centrally in LTR languages. Row 1: date at the start side,
+    /// invoice number at the end side; the kind-conditional date
+    /// (purchase due date, quotation valid-till) sits beside the
+    /// invoice date in the middle group instead of a solo seventh
+    /// row. Row 2: payment combo (Cash/Credit/Checks), the party
+    /// lookup, and the stock-transfer destination warehouse at the
+    /// end side. Row 3: currency with its equivalence, sales rep,
+    /// warehouse. Row 4: tax lookup with search icon, cost center,
+    /// account. Row 5: statement spanning the start+middle fields,
+    /// goods account. Row 6: receipt, reference, branch. Field
+    /// functions, links and invoice logic are unchanged.
     /// </summary>
     private DockPanel BuildHeaderPanel()
     {
@@ -1147,24 +1152,27 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         BuildPaymentCombo();
 
-        // SharedFormGrid: BaseWin's central pass keeps label/field
-        // margins on the inner edge in both directions.
-        var grid = new Grid { Margin = new Thickness(0), Tag = "SharedFormGrid" };
-        for (var i = 0; i < 3; i++)
-        {
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(VisuId.FormLabelWidth) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        }
-        for (var i = 0; i < 7; i++)
+        // Central shared form grid: same label/field columns as
+        // every other family window; BaseWin's pass keeps margins
+        // on the inner edge in both directions.
+        var grid = CreateFormGrid(3);
+        for (var i = 0; i < 6; i++)
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // Row 1: date (start) — invoice number (end), middle empty.
+        // Row 1: date (start) — kind-conditional date beside it in
+        // the middle group — invoice number (end).
         AddHeaderCell(grid, 0, 0, Tf("Invoice.Date", "Date"), _dtDate);
+        if (_doc.Kind == InvDocKind.PurchaseInvoice)
+            AddHeaderCell(grid, 0, 2, Tf("Invoice.DueDate", "Due date"), _dtDueDate);
+        if (_doc.Kind == InvDocKind.Quotation)
+            AddHeaderCell(grid, 0, 2, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
         AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
 
-        // Row 2: payment situation — customer lookup.
+        // Row 2: payment situation — party lookup — transfer target.
         AddHeaderCell(grid, 1, 0, Tf("Invoice.PaymentMethod", "Payment method"), _cmbPayment);
         AddHeaderCell(grid, 1, 2, Tf(PartyNameKey(), "Supplier"), LookupField(_txtParty, OpenPartyPicker));
+        if (_doc.Kind == InvDocKind.StockTransfer)
+            AddHeaderCell(grid, 1, 4, Tf("Invoice.TargetWarehouse", "Destination Warehouse"), _txtTargetWarehouse);
 
         // Row 3: currency + equivalence — sales rep — warehouse.
         AddHeaderCell(grid, 2, 0, Tf("Invoice.Currency", "Currency"), BuildCurrencyField());
@@ -1188,16 +1196,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         AddHeaderCell(grid, 4, 4, Tf("Invoice.GoodsAccount", "Goods account"),
             LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
 
-        // Slim strip for persisted fields outside the drawing.
+        // Row 6: receipt — reference — branch.
         AddHeaderCell(grid, 5, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
         AddHeaderCell(grid, 5, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
         AddHeaderCell(grid, 5, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
-        if (_doc.Kind == InvDocKind.Quotation)
-            AddHeaderCell(grid, 6, 0, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
-        if (_doc.Kind == InvDocKind.PurchaseInvoice)
-            AddHeaderCell(grid, 6, 0, Tf("Invoice.DueDate", "Due date"), _dtDueDate);
-        if (_doc.Kind == InvDocKind.StockTransfer)
-            AddHeaderCell(grid, 6, 4, Tf("Invoice.TargetWarehouse", "Destination Warehouse"), _txtTargetWarehouse);
 
         var panel = new DockPanel { LastChildFill = true };
         // The export section rides under the header inside the same
