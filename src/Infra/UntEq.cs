@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Globalization;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -20,9 +21,9 @@ namespace ShouTech.Infrastructure;
 ///
 /// Rules: the equivalence comes from the unit rows saved on the material
 /// card (units_json carries the complete list; the unit1..unit5 column
-/// pairs are the fallback for legacy rows). No unit chosen, the base unit
-/// itself, an unknown or free-typed unit, or a stored equivalent of 0 or
-/// less all resolve to 1 — the quantity is then already in base units.
+/// pairs are the fallback for legacy rows). No unit chosen and the base unit
+/// itself resolve to 1. Unknown/free-typed units and configured units with
+/// non-positive factors are rejected so they cannot corrupt stock quantities.
 /// </summary>
 public static class UnitEquivalents
 {
@@ -102,18 +103,30 @@ public static class UnitEquivalents
     public static decimal ResolveFactor(
         IReadOnlyList<(string Name, decimal Factor)> units, string? unitName)
     {
-        if (units.Count == 0 || string.IsNullOrWhiteSpace(unitName)) return 1m;
+        if (string.IsNullOrWhiteSpace(unitName)) return 1m;
         var wanted = unitName.Trim();
+
+        if (units.Count == 0)
+            throw InvalidMaterialUnit(wanted);
 
         // The first unit is the base unit: its equivalent is 1 by definition.
         if (string.Equals(wanted, units[0].Name, StringComparison.OrdinalIgnoreCase)) return 1m;
 
         foreach (var (name, factor) in units)
-            if (string.Equals(wanted, name, StringComparison.OrdinalIgnoreCase))
-                return factor > 0 ? factor : 1m;
+        {
+            if (!string.Equals(wanted, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (factor <= 0m)
+                throw InvalidMaterialUnit(wanted);
+            return factor;
+        }
 
-        return 1m;
+        throw InvalidMaterialUnit(wanted);
     }
+
+    private static AppError InvalidMaterialUnit(string unitName)
+        => new(ErrorCodes.MaterialUnitInvalid,
+            $"Unit '{unitName}' is not configured for this material.", unitName);
 
     /// <summary>Restates a display-unit quantity and its per-display-unit
     /// price in base units: base_qty = qty × equivalent, and the price is
