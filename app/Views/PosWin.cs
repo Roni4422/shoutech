@@ -345,6 +345,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         Grid.SetRow(cartHeader, 0); cartLayout.Children.Add(cartHeader);
 
         _grid.ItemsSource = _cart;
+        _grid.CanUserReorderColumns = false;
         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         GridEngine.ApplyStandard(_grid);
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
@@ -362,7 +363,18 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.Columns.Add(new DataGridTextColumn { Header = "DISC %", Binding = new System.Windows.Data.Binding(nameof(PosLine.DiscountPct)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N2" }, Width = 70, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "TAX", Binding = new System.Windows.Data.Binding(nameof(PosLine.TaxAmount)) { StringFormat = "N2" }, IsReadOnly = true, Width = 80, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "LINE TOTAL", Binding = new System.Windows.Data.Binding(nameof(PosLine.Total)) { StringFormat = "N2" }, IsReadOnly = true, Width = 100, ElementStyle = numericStyle });
-        _grid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(() => { ClampDiscountValues(); UpdateTotals(); }));
+        _grid.CellEditEnding += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (e.Row.Item is PosLine edited)
+            {
+                if (e.Column.DisplayIndex == 5)
+                    edited.ManualDiscountPct = edited.DiscountPct;
+                if (e.Column.DisplayIndex is 3 or 5)
+                    ApplyResolvedPricing(edited);
+            }
+            ClampDiscountValues();
+            UpdateTotals();
+        }));
         _grid.CurrentCellChanged += (_, _) => UpdateTotals();
         _grid.SelectionChanged += (_, _) => PublishInfoSelection();
         Grid.SetRow(_grid, 1); cartLayout.Children.Add(_grid);
@@ -702,18 +714,22 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // after a unit change incremented the old unit's line.
         var existing = _cart.FirstOrDefault(x => x.MaterialId == material.Value.Id
             && string.Equals(x.Unit, material.Value.Unit, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null) existing.Qty += qtyDelta;
+        if (existing is not null)
+        {
+            existing.Qty += qtyDelta;
+            ApplyResolvedPricing(existing);
+        }
         else
         {
             // W7a: the till consults the ONE price resolver too
-            // (walk-in sale: no party, so customer/tier levels fall
+            // (walk-in sale: no party, so customer-specific rules fall
             // through to the price list / material card) — the card
             // price from ResolveMaterial is only the fallback.
-            var resolution = TaxSvc.ResolveSalesPrice(null, material.Value.Id, code, qtyDelta, material.Value.Unit);
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, qtyDelta, material.Value.Unit);
             var tax = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
                 ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
                 : TaxSvc.ResolveRateForMaterial(material.Value.TaxRate, taxProgram, DateTime.Today);
-            existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
+            existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
         }
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale."); _scan.Focus();
@@ -966,6 +982,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("WalkIn", "Walk-in");
+            RepriceCart();
             SaveCartDraft();
             return;
         }
@@ -980,12 +997,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // W1: blacklisted customer — clear rejection at POS too.
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = ex.Message;
+            RepriceCart();
             return;
         }
         if (found is null)
         {
-            _partyId = null; _partyCode = code; _partyName = string.Empty;
+            _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("CustomerNotFoundShort", "Customer not found");
+            RepriceCart();
             return;
         }
         // Terminal customer-group scope (P4): when the terminal
@@ -1003,6 +1022,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 {
                     _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
                     _customerName.Text = Local("CustomerOutsideTerminalGroup", "This customer is outside the terminal's customer group.");
+                    RepriceCart();
                     return;
                 }
             }
@@ -1012,10 +1032,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.ResolveCustomerGroupScope");
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("CustomerOutsideTerminalGroup", "This customer is outside the terminal's customer group.");
+            RepriceCart();
             return;
         }
         _partyId = found.Value.Id; _partyCode = code; _partyName = found.Value.Name;
         _customerName.Text = found.Value.Name;
+        RepriceCart();
         SaveCartDraft();
     }
 
@@ -1026,11 +1048,31 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     /// migration 104), so a cashier may enter a discount and have a
     /// supervisor approve it, instead of the value being silently
     /// zeroed (the pre-W9 behaviour).</summary>
+    private void RepriceCart()
+    {
+        foreach (var line in _cart)
+            ApplyResolvedPricing(line);
+        ClampDiscountValues();
+        UpdateTotals();
+    }
+
     private void ClampDiscountValues()
     {
         foreach (var line in _cart)
             if (line.DiscountPct < 0 || line.DiscountPct > 100) line.DiscountPct = 0;
         _grid.Items.Refresh();
+    }
+
+    private void ApplyResolvedPricing(PosLine line)
+    {
+        if (line.MaterialId is not long materialId || materialId <= 0
+            || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
+            return;
+        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit);
+        line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
+        if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
+            line.Price = resolution.Price;
+        line.DiscountPct = Math.Max(line.ManualDiscountPct, line.AutoPromotionDiscountPct);
     }
 
     /// <summary>The W9 discount-authority gate, run at checkout:
@@ -1044,7 +1086,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private async System.Threading.Tasks.Task<(PosDiscountApproval? Approval, bool Blocked)> DiscountGateAsync()
     {
         var measurement = ShouTech.Domain.Entities.PosDiscountMath.Measure(
-            _cart.Select(x => (x.Qty, x.Price, x.DiscountPct)), BillDiscountValue());
+            _cart.Select(x => (x.Qty, x.Price,
+                x.ManualDiscountPct > x.AutoPromotionDiscountPct ? x.ManualDiscountPct : 0m)), BillDiscountValue());
         if (!measurement.HasDiscount) return (null, false);
         decimal? limit = null;
         var service = AppHost.Pos;
@@ -1187,13 +1230,18 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         var existing = _cart.FirstOrDefault(x => x.MaterialId == product.MaterialId
             && string.Equals(x.Unit, product.Unit, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null) { existing.Qty += 1; existing.AvailableQty = product.SellableQty; }
+        if (existing is not null)
+        {
+            existing.Qty += 1;
+            existing.AvailableQty = product.SellableQty;
+            ApplyResolvedPricing(existing);
+        }
         else
         {
             // W7a: same resolver consultation as the scan path.
-            var resolution = TaxSvc.ResolveSalesPrice(null, product.MaterialId, product.Code, 1, product.Unit);
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit);
             var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
-            _cart.Add(new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty });
+            _cart.Add(new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty });
         }
         UpdateTotals();
         SetStatus($"Added {product.Name} to the sale.");
@@ -1272,7 +1320,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     foreach (var line in recalled.Lines)
                     {
                         var tax = TaxSvc.ResolveRateForMaterial(line.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
-                        _cart.Add(new PosLine { MaterialId = line.MaterialId, Code = line.MaterialCode ?? string.Empty, Name = line.Description, Unit = line.Unit ?? string.Empty, Qty = line.Qty, Price = line.UnitPrice, DiscountPct = line.DiscountPct, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode });
+                        _cart.Add(new PosLine { MaterialId = line.MaterialId, Code = line.MaterialCode ?? string.Empty, Name = line.Description, Unit = line.Unit ?? string.Empty, Qty = line.Qty, Price = line.UnitPrice, DiscountPct = line.DiscountPct, ManualDiscountPct = line.DiscountPct, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode });
                     }
                     _billDiscount.Text = recalled.BillDiscount.ToString(CultureInfo.InvariantCulture);
                     _partyId = recalled.PartyId; _partyCode = recalled.PartyCode ?? string.Empty; _partyName = recalled.PartyName ?? string.Empty;
@@ -1683,6 +1731,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         public decimal Qty { get; set; }
         public decimal Price { get; set; }
         public decimal DiscountPct { get; set; }
+        public decimal ManualDiscountPct { get; set; }
+        public decimal AutoPromotionDiscountPct { get; set; }
         public decimal TaxRate { get; set; }
         public string TaxCode { get; set; } = "";
         public string TaxCalculationMode { get; set; } = "Exclusive";

@@ -42,6 +42,8 @@ public partial class MatGroupWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = L("Title", "Material Groups");
+        GrpGroups.Header = L("SectionGroups", "Material groups");
+        GrpMaterials.Header = L("SectionMaterials", "Materials linked to this group");
         LblGroup.Text = L("GroupName", "Group name");
         LblSearch.Text = L("Search", "Search");
         BtnSelectVisible.Content = L("SelectVisible", "Select visible");
@@ -329,8 +331,10 @@ public partial class MatGroupWin : BaseWin
                     var record = MatRepo.LoadGroups().FirstOrDefault(item => item.Id == groupId);
                     if (record is not null)
                     {
-                        record.Name = groupName;
-                        record.NameEn = groupName;
+                        if ((App.CurrentLanguageCode ?? "en").StartsWith("ar", StringComparison.OrdinalIgnoreCase))
+                            record.Name = groupName;
+                        else
+                            record.NameEn = groupName;
                         MatRepo.SaveGroup(record, false);
                     }
                 }

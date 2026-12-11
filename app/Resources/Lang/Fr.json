@@ -2125,7 +2125,10 @@
     "ErrorCode": "Code d'erreur : {0}",
     "CreateFailed": "Impossible de créer l'article.",
     "Parent": "Catégorie parente",
-    "NoParent": "(Aucun parent)"
+    "NoParent": "(Aucun parent)",
+    "GroupPromotions": "Promotions",
+    "SaveGroupBeforeOffers": "Enregistrez le groupe d’articles avant de définir ses promotions.",
+    "PromotionsOpenFailed": "Impossible d’ouvrir les promotions du groupe."
   },
   "WhsWin": {
     "Title": "Fiche entrepôt",
@@ -3059,6 +3062,8 @@
   "JrnWin.SavedTitle": "Enregistré",
   "MatGroupWin": {
     "Title": "Groupes d'Articles",
+    "SectionGroups": "Groupes d'articles",
+    "SectionMaterials": "Articles liés à ce groupe",
     "Subtitle": "Attribuez les articles existants à des groupes réutilisables. Un article peut appartenir à plusieurs groupes.",
     "Group": "Groupe d'articles",
     "Search": "Rechercher",
@@ -6422,5 +6427,34 @@
     "Party": "Tiers",
     "Total": "Total",
     "Status": "Statut"
+  },
+  "GroupPromotions": {
+    "Title": "Promotions du groupe d’articles",
+    "GroupPrefix": "Groupe sélectionné :",
+    "PermissionDenied": "Vous n’avez pas l’autorisation de gérer les promotions commerciales.",
+    "Name": "Nom de la promotion",
+    "Type": "Type d’offre",
+    "Discount": "Remise",
+    "Gift": "Cadeau gratuit",
+    "Priority": "Priorité",
+    "DiscountPct": "Remise (%)",
+    "MinQty": "Quantité minimale par ligne",
+    "Customer": "Code client (facultatif)",
+    "GiftMaterial": "Article cadeau",
+    "GiftQty": "Quantité offerte",
+    "Validity": "Du / au",
+    "Active": "Actif",
+    "Enable": "Activer",
+    "Disable": "Désactiver",
+    "Saved": "Promotion enregistrée.",
+    "SaveFailed": "Impossible d’enregistrer la promotion.",
+    "LoadFailed": "Impossible de charger les promotions.",
+    "Enabled": "Promotion activée.",
+    "Disabled": "Promotion désactivée.",
+    "TierHint": "Chaque règle enregistrée représente un palier de quantité. Créez plusieurs règles avec la même priorité pour définir des paliers croissants ; le seuil minimal admissible le plus élevé est retenu. La quantité est vérifiée par ligne d’article.",
+    "InvalidPriority": "La priorité doit être un nombre entier compris entre 1 et 9999.",
+    "Archive": "Archiver",
+    "ArchiveConfirm": "Archiver cette promotion ? Elle sera masquée des promotions actives mais conservée dans la base de données.",
+    "Archived": "Promotion archivée."
   }
 }

@@ -1154,3 +1154,37 @@ INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'CRM.SERVICE.VIEW'
 ON CONFLICT DO NOTHING;
+-- @shoutech-migration 163_group_promotions.sql B81C01B96999899DCC9F09FC907027A033EF2E04CB2FB134FA5454CA5DB342A5 7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20 7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20 7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20
+-- Group-scoped sales promotions. Rules are independent of material card prices.
+CREATE TABLE IF NOT EXISTS group_promotion_rules (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    group_id BIGINT NOT NULL,
+    title TEXT NOT NULL,
+    offer_type TEXT NOT NULL CHECK (offer_type IN ('DISCOUNT','GIFT')),
+    discount_pct NUMERIC NOT NULL DEFAULT 0 CHECK (discount_pct >= 0 AND discount_pct <= 100),
+    min_qty NUMERIC NOT NULL DEFAULT 0 CHECK (min_qty >= 0),
+    gift_material_code TEXT,
+    gift_qty NUMERIC NOT NULL DEFAULT 0 CHECK (gift_qty >= 0),
+    customer_code TEXT,
+    valid_from TEXT,
+    valid_to TEXT,
+    priority INTEGER NOT NULL DEFAULT 100,
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ,
+    CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_from <= valid_to),
+    CHECK ((offer_type = 'DISCOUNT' AND discount_pct > 0 AND gift_qty = 0)
+        OR (offer_type = 'GIFT' AND gift_material_code IS NOT NULL AND gift_material_code <> '' AND gift_qty > 0 AND discount_pct = 0))
+);
+CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_match
+    ON group_promotion_rules(company_id, group_id, is_active, is_deleted, priority, valid_from, valid_to);
+CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
+    ON group_promotion_rules(company_id, customer_code, is_active, is_deleted);
+
+INSERT INTO permissions (permission_code, permission_name, is_active)
+VALUES ('SALES.PROMOTION.MANAGE', 'Manage sales promotions', TRUE)
+ON CONFLICT (permission_code) DO UPDATE SET permission_name = EXCLUDED.permission_name, is_active = EXCLUDED.is_active;

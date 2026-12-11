@@ -357,15 +357,81 @@ public sealed class SalesPriceResolver
             }
         }
 
-        // ---- BXGY -------------------------------------------------------
+        // ---- Material-card BXGY ----------------------------------------
         var freeQty = bonusBuyQty > 0m && bonusQty > 0m && qty >= bonusBuyQty
             ? Math.Floor(qty / bonusBuyQty) * bonusQty
             : 0m;
 
+        // ---- Group promotions ------------------------------------------
+        // One active group rule wins by explicit priority, then newest
+        // validity start. The same material can belong to multiple groups;
+        // only one group rule is selected. A group discount competes with
+        // customer/material discounts using the best percentage; a gift
+        // may accompany an independently eligible price discount.
+        string? promotionId = null;
+        string? promotionTitle = null;
+        if (matId > 0
+            && PartyLedger.TableExists(connection, transaction, provider, "group_promotion_rules")
+            && PartyLedger.TableExists(connection, transaction, provider, "material_group_items"))
+        {
+            var activeGroupRule = isPg ? "r.is_active = TRUE" : "r.is_active = 1";
+            var notDeletedGroupRule = isPg ? "r.is_deleted = FALSE" : "r.is_deleted = 0";
+            using var groupRule = Create($"""
+                SELECT r.id, r.title, r.offer_type, r.discount_pct,
+                       r.gift_material_code, r.gift_qty, r.min_qty
+                FROM group_promotion_rules r
+                INNER JOIN material_group_items gi
+                    ON gi.company_id = r.company_id
+                   AND gi.group_id = r.group_id
+                   AND gi.material_id = @materialId
+                WHERE r.company_id IN ({inList})
+                  AND {activeGroupRule}
+                  AND {notDeletedGroupRule}
+                  AND (r.customer_code IS NULL OR TRIM(r.customer_code) = '' OR r.customer_code = @party)
+                  AND (r.valid_from IS NULL OR r.valid_from <= @date)
+                  AND (r.valid_to IS NULL OR r.valid_to >= @date)
+                  AND @qty >= r.min_qty
+                ORDER BY r.priority ASC, r.min_qty DESC, COALESCE(r.valid_from, '') DESC, r.id
+                LIMIT 1
+                """);
+            AddKeys(groupRule);
+            Add(groupRule, "@materialId", matId);
+            Add(groupRule, "@party", partyCode?.Trim() ?? string.Empty);
+            Add(groupRule, "@date", date);
+            Add(groupRule, "@qty", qty);
+            using var groupReader = groupRule.ExecuteReader();
+            if (groupReader.Read())
+            {
+                var ruleId = Convert.ToString(groupReader.GetValue(0), CultureInfo.InvariantCulture);
+                var ruleTitle = Convert.ToString(groupReader.GetValue(1), CultureInfo.InvariantCulture);
+                var offerType = Convert.ToString(groupReader.GetValue(2), CultureInfo.InvariantCulture);
+                var groupDiscount = groupReader.IsDBNull(3) ? 0m : Convert.ToDecimal(groupReader.GetValue(3), CultureInfo.InvariantCulture);
+                var giftCode = groupReader.IsDBNull(4) ? null : Convert.ToString(groupReader.GetValue(4), CultureInfo.InvariantCulture);
+                var groupGiftQty = groupReader.IsDBNull(5) ? 0m : Convert.ToDecimal(groupReader.GetValue(5), CultureInfo.InvariantCulture);
+                var groupMinQty = groupReader.IsDBNull(6) ? 0m : Convert.ToDecimal(groupReader.GetValue(6), CultureInfo.InvariantCulture);
+
+                if (string.Equals(offerType, "GIFT", StringComparison.OrdinalIgnoreCase)
+                    && groupGiftQty > 0m && !string.IsNullOrWhiteSpace(giftCode))
+                {
+                    freeQty = GroupPromotionMath.GiftQuantity(qty, groupMinQty, groupGiftQty);
+                    bonusItemCode = giftCode.Trim();
+                    promotionId = ruleId;
+                    promotionTitle = ruleTitle;
+                }
+                else if (string.Equals(offerType, "DISCOUNT", StringComparison.OrdinalIgnoreCase)
+                    && groupDiscount > discount)
+                {
+                    discount = groupDiscount;
+                    promotionId = ruleId;
+                    promotionTitle = ruleTitle;
+                }
+            }
+        }
+
         return new PriceResolution(
             price ?? 0m, source, discount, freeQty,
             string.IsNullOrWhiteSpace(bonusItemCode) ? null : bonusItemCode.Trim(),
-            tier);
+            tier, promotionId, promotionTitle);
     }
 
     /// <summary>
@@ -615,13 +681,15 @@ public sealed class SalesPriceResolver
     /// </summary>
     public IReadOnlyList<CommercialLineDraft> ExpandBonusLines(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyKey, string? partyCode, IReadOnlyList<CommercialLineDraft> lines)
+        string companyKey, string? partyCode, IReadOnlyList<CommercialLineDraft> lines, string? asOfDate = null)
     {
         var paidMaterials = new HashSet<long>(lines
             .Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
             .Select(l => l.MaterialId!.Value));
         var kept = lines
-            .Where(l => !(l.UnitPrice == 0m && l.MaterialId is > 0 && paidMaterials.Contains(l.MaterialId.Value)))
+            .Where(l => !(l.UnitPrice == 0m
+                && ((l.MaterialId is > 0 && paidMaterials.Contains(l.MaterialId.Value))
+                    || GroupPromotionMath.IsGeneratedGiftDescription(l.Description))))
             .ToList();
         var result = new List<CommercialLineDraft>(kept);
         foreach (var line in kept)
@@ -629,27 +697,37 @@ public sealed class SalesPriceResolver
             if (line.MaterialId is not > 0 || line.UnitPrice <= 0m || line.Qty <= 0m)
                 continue;
             var resolution = Resolve(connection, transaction, provider, companyKey,
-                partyCode, line.MaterialId.Value, line.MaterialCode, line.Qty, line.Unit);
+                partyCode, line.MaterialId.Value, line.MaterialCode, line.Qty, line.Unit,
+                asOfDate: asOfDate);
             if (resolution.BonusFreeQty <= 0m)
                 continue;
             long? bonusId = line.MaterialId;
             var bonusCode = line.MaterialCode;
+            var bonusName = line.Description;
+            var bonusUnit = line.Unit;
             if (resolution.BonusMaterialCode is { } otherCode
                 && !string.Equals(otherCode, line.MaterialCode, StringComparison.OrdinalIgnoreCase))
             {
-                bonusId = ResolveMaterialId(connection, transaction, provider, companyKey, otherCode);
-                if (bonusId is null)
+                var bonusMaterial = ResolveMaterialInfo(connection, transaction, provider, companyKey, otherCode);
+                if (bonusMaterial is null)
                     continue; // Bonus material card missing: no free line rather than a broken one.
+                bonusId = bonusMaterial.Value.Id;
                 bonusCode = otherCode;
+                bonusName = bonusMaterial.Value.Name;
+                if (!string.IsNullOrWhiteSpace(bonusMaterial.Value.Unit))
+                    bonusUnit = bonusMaterial.Value.Unit;
             }
+            var giftDescription = resolution.PromotionTitle is { Length: > 0 } title
+                ? $"{bonusName} (Promotion: {title})"
+                : $"{bonusName} (Bonus)";
             result.Add(new CommercialLineDraft(
-                bonusId, bonusCode, $"{line.Description} (Bonus)", line.Unit,
+                bonusId, bonusCode, giftDescription, bonusUnit,
                 resolution.BonusFreeQty, 0m, 0m, line.TaxRate, line.WarehouseId, line.SourceLineNo));
         }
         return result;
     }
 
-    private static long? ResolveMaterialId(
+    private static (long Id, string Name, string Unit)? ResolveMaterialInfo(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyKey, string materialCode)
     {
@@ -658,7 +736,15 @@ public sealed class SalesPriceResolver
         var inList = string.Join(", ", keys.Select((_, i) => $"@co{i}"));
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
-        cmd.CommandText = $"SELECT material_id FROM materials WHERE company_id IN ({inList}) AND code = @code AND {(isPg ? "is_deleted = FALSE" : "is_deleted = 0")} LIMIT 1";
+        cmd.CommandText = $"""
+            SELECT material_id,
+                   COALESCE(NULLIF(pos_name, ''), NULLIF(name_en, ''), NULLIF(name, ''), code),
+                   COALESCE(default_unit, unit1, '')
+            FROM materials
+            WHERE company_id IN ({inList}) AND code = @code
+              AND {(isPg ? "is_deleted = FALSE" : "is_deleted = 0")}
+            LIMIT 1
+            """;
         for (var i = 0; i < keys.Count; i++)
         {
             var p = cmd.CreateParameter();
@@ -670,8 +756,13 @@ public sealed class SalesPriceResolver
         cp.ParameterName = "@code";
         cp.Value = materialCode;
         cmd.Parameters.Add(cp);
-        var value = cmd.ExecuteScalar();
-        return value is null or DBNull ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+        return (
+            Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+            Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? materialCode,
+            Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty);
     }
 
     internal static bool IsPg(string provider)
