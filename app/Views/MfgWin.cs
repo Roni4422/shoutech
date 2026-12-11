@@ -96,10 +96,6 @@ public sealed class MfgWin : BaseWin
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
-        AttachSerialSearch(
-            _txtDocNo,
-            typed => FetchTypedOrderNumberAsync(typed),
-            CurrentSerialNumber);
         ApplyLocalizedText();
         ResetOrder();
         Loaded += OnLoaded;
@@ -179,6 +175,40 @@ public sealed class MfgWin : BaseWin
         }
         if (!ConfirmDiscardEdits()) return false;
         return await LoadOrderAsync(docNo, suppressNotFound: false);
+    }
+
+    private async Task NavigateRecordsAsync(int delta)
+    {
+        try
+        {
+            if (AppHost.Manufacturing is not { } service ||
+                string.IsNullOrWhiteSpace(CurrentCompanyCode))
+                return;
+            if (!ConfirmDiscardEdits())
+                return;
+
+            var records = (await service.GetAllAsync(CurrentCompanyCode))
+                .OrderBy(order => order.DocNo)
+                .ToList();
+            if (records.Count == 0)
+                return;
+
+            var currentIndex = _currentId.HasValue
+                ? records.FindIndex(order => order.Id == _currentId.Value)
+                : records.Count;
+            if (currentIndex < 0)
+                currentIndex = records.Count;
+            var targetIndex = ResolveSerialNavigationTarget(currentIndex, records.Count, delta);
+            if (targetIndex < 0 || targetIndex == currentIndex || targetIndex >= records.Count)
+                return;
+
+            await LoadOrderAsync(records[targetIndex].DocNo, suppressNotFound: false);
+            _editSnapshot = CaptureEditState();
+        }
+        catch (Exception ex)
+        {
+            ReportFailure("NavigateRecords", ex);
+        }
     }
 
     private async Task RefreshNextDocNoAsync()
@@ -374,7 +404,12 @@ public sealed class MfgWin : BaseWin
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 3);
-        AddFormField(headerForm, 0, 0, "MfgOrder.OrderNo", _txtDocNo);
+        var recordNumberBar = CreateRecordNumberBar(
+            _txtDocNo,
+            delta => _ = NavigateRecordsAsync(delta),
+            FetchTypedOrderNumberAsync,
+            CurrentSerialNumber);
+        AddFormField(headerForm, 0, 0, "MfgOrder.OrderNo", recordNumberBar);
         AddFormField(headerForm, 0, 1, "MfgOrder.Date", _dtDate);
         AddFormField(headerForm, 0, 2, "MfgOrder.TargetMaterial", _txtItem);
         AddFormField(headerForm, 0, 3, "Invoice.Col.Description", _txtItemName);
