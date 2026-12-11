@@ -1262,16 +1262,10 @@ public sealed class ReconciliationRepository : IReconciliationRepository
 
             // Audit in the SAME transaction (friend-review item 3):
             // the refund and its audit row commit or roll back together.
-            if (PartyLedger.TableExists(connection, transaction, _provider, "security_audit_log"))
-            {
-                await using var audit = CreateCommand(connection, transaction,
-                    "INSERT INTO security_audit_log (company_id, user_id, username, event_type, details) VALUES (@company, @user, @user, 'CUSTOMER_ADVANCE_REFUND', @details)");
-                Add(audit, "@company", companyId.Trim());
-                Add(audit, "@user", userId.Trim());
-                Add(audit, "@details",
-                    $"advance_ledger_id={advanceLedgerId}; doc_no={advanceDocNo}; amount={amount.ToString(CultureInfo.InvariantCulture)} {currency}; cash_account={payoutCode}; journal={journal.JournalEntryId:D}; refund={refundId:D}");
-                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await AuditTx.WriteAsync(connection, transaction, _provider,
+                companyId, userId, "CUSTOMER_ADVANCE_REFUND",
+                $"advance_ledger_id={advanceLedgerId}; doc_no={advanceDocNo}; amount={amount.ToString(CultureInfo.InvariantCulture)} {currency}; cash_account={payoutCode}; journal={journal.JournalEntryId:D}; refund={refundId:D}",
+                cancellationToken).ConfigureAwait(false);
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return journal.JournalEntryId;

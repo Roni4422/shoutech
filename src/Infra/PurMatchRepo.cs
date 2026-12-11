@@ -595,18 +595,8 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
         DbConnection connection, DbTransaction transaction, string companyCode,
         string actor, string eventType, string details, CancellationToken cancellationToken)
     {
-        if (!PartyLedger.TableExists(connection, transaction, _provider, "security_audit_log"))
-            return;
-        await using var command = CreateCommand(connection, transaction, """
-            INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-            VALUES ((SELECT company_id FROM companies WHERE company_code = @company),
-                    NULL, @actor, @event, @details)
-            """);
-        Add(command, "@company", companyCode);
-        Add(command, "@actor", actor);
-        Add(command, "@event", eventType);
-        Add(command, "@details", details);
-        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await AuditTx.WriteAsync(connection, transaction, _provider,
+            companyCode, actor, eventType, details, cancellationToken).ConfigureAwait(false);
     }
 
     private DbConnection CreateConnection() => _provider == "SQLite"
