@@ -6455,6 +6455,16 @@
     "InvalidPriority": "Öncelik 1 ile 9999 arasında bir tam sayı olmalıdır.",
     "Archive": "Arşivle",
     "ArchiveConfirm": "Bu promosyon arşivlensin mi? Etkin promosyonlardan gizlenir ancak veritabanında saklanır.",
-    "Archived": "Promosyon arşivlendi."
+    "Archived": "Promosyon arşivlendi.",
+    "Channel": "Satış kanalı",
+    "ChannelAll": "Tüm kanallar",
+    "ChannelInvoice": "Satış faturası",
+    "ChannelPos": "POS",
+    "QtyMode": "Miktar esası",
+    "QtyLine": "Satır başına",
+    "QtyGroup": "Tüm grup (karışık)",
+    "Concurrency": "Diğer indirimlerle",
+    "ConcurrencyBest": "En iyi indirim",
+    "ConcurrencyExclusive": "Grup kuralı münhasır"
   }
 }
