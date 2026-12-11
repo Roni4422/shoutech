@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9770358387bc1b510eb84cd265856609eb8d1ed2",
+  "generated_from_commit": "2677b837c90e9ecd78a881d99452bebbdbc977c8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4175,10 +4175,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 716073,
+      "bytes": 716074,
       "lines": 16715,
-      "sha256": "a36bb2dfc9bc67f5e9872b921939cc6b069fdae7b7218055d1fd0957af684e6a",
-      "git_blob": "2abb21753637b15c7905f1758a9068b555569927",
+      "sha256": "d01db72aa30e7cb62024454d90890228f49a6b7e1838d7e693184f7762e1a48b",
+      "git_blob": "1144996f9eca818fe5b2e291a2d73e06f8bd3120",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,18 +4187,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "f7bbcb639959f4075bc7b64a438e2bf725c36a0cc1133a2d32e0b48e9521819a",
-      "git_blob": "661da2b57a699512a2d30593de3c09df02bec302",
+      "sha256": "eb7f67664277243df0a4bed1ec49b82fffc045dac51c90f895c790c7c81fd0b2",
+      "git_blob": "3f8fa83e569b2696a7d23b3b40953bf9e9ac58e7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 246602,
+      "bytes": 246603,
       "lines": 958,
-      "sha256": "be96f0addd2da4e867638de291d021bc898a4d5c02bf04b7086ebb3ddde48aa2",
-      "git_blob": "75081b7fa6ab56d612de50ed12460aa22a427404",
+      "sha256": "edd4b593e45cba12e068ed9171ca4421ac5b5bf7d55c62b98d66056f853c16c4",
+      "git_blob": "e110aee95469826592a54b7cb3fbb34fe5a8cd2d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396850,
       "lines": 12912,
-      "sha256": "8164b3afb846476f3ecdb8dced9cb9c54c4638e59e5222a4f3947227bee76fdd",
-      "git_blob": "1a0b6721ab496e55ca880fe7d485dc19c6e49467",
+      "sha256": "8a2a5f0e78884f48961ab4ccbf30dd39acf9218f1324741b5c9e074d73854698",
+      "git_blob": "dfa08f8a116d7e6ffb4fcc3d8ebc2f16b4595f0b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6655,10 +6655,10 @@
     },
     {
       "path": "src/Infra/PlnRp.cs",
-      "bytes": 46092,
-      "lines": 791,
-      "sha256": "610ed2e87e085cba9398c9400571e033ce416e36c5189d7ccda33f26fe3406d7",
-      "git_blob": "a72d0db195b119ebf5f406b154a674a70b7a3bf2",
+      "bytes": 47436,
+      "lines": 825,
+      "sha256": "1b23a31b6d924fdf7020db8693d115063ba9bec2bcf036598065feae76243744",
+      "git_blob": "84f472260701ea3b0dd9c6130941ae298a9a9a7e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "MRP-lite planning (migration 058), provider-neutral like the other manufacturing repositories. All planning math is in BASE units (the unit stock is kept in); planned orders and suggestions therefore carry the material's base unit. Demand: "
@@ -7235,10 +7235,10 @@
     },
     {
       "path": "tests/Kern.Tests/MfgBdT.cs",
-      "bytes": 27818,
-      "lines": 548,
-      "sha256": "6bc0fbc85ee96821b5edc5826038fe6d8d0a329cff2a2e87f52cf8ba0e664a51",
-      "git_blob": "5a3433254bcfcb68d9c7516394067abe8f606ca7",
+      "bytes": 32653,
+      "lines": 652,
+      "sha256": "fb2198a773c7f2523ff31a117c2e29b6e9653c08f22d0f8c69163e8039f45d7c",
+      "git_blob": "696231cc5ebc4809d6efe54d8cfb9deb86528e61",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD Manufacturing (migration 058) — pins, against real migrated SQLite databases: * BOM explosion over two levels is exact (quantities x scrap, unit-converted to base), and a self-referencing BOM (direct or transitive) is refused at save "
