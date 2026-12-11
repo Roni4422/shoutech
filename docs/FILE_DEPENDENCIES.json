@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fc244502d19cf7a39094f7facfbd8a13fe1eccb8",
+  "generated_from_commit": "4f212b3e1bbf37491f7d93192d51c8e42687a3df",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 174390,
-      "lines": 3604,
-      "sha256": "92688c6423406339ce31d01ab267c1b7cae6069db7d5903ea74149d1c27819b3",
-      "git_blob": "696792520c5fa03eef83d1b81c6113232ff228a5",
+      "bytes": 174948,
+      "lines": 3614,
+      "sha256": "9f5951d5944e5c79c701f258c29ac41c442ddfd5f187f6e7109023eee8e67af6",
+      "git_blob": "50f7c1d2ebd7ecb81673878431bc1552dce9dd61",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -2385,10 +2385,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 211062,
-      "lines": 4499,
-      "sha256": "37474af8957c629d4efbc6fc947788993cb0048d1d99fb4d6602b499fc0d2d53",
-      "git_blob": "fe99e949c8b7a0ffcd3eadb7fc020dc9f96284e2",
+      "bytes": 211174,
+      "lines": 4503,
+      "sha256": "c919e004f04d8f27ca8dd2bb83c2169b17ca2abc81c4e80294dbe145d4b4960a",
+      "git_blob": "0ec81d587e11a985cf8f702453df189f7181faeb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2505,10 +2505,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 111115,
-      "lines": 2674,
-      "sha256": "997eaff1740a70791acff44c4bb55333920cd31a3f110fd913bba7db48426e83",
-      "git_blob": "33908b61d4b3176430af78f050aa846eb4ceef0c",
+      "bytes": 111427,
+      "lines": 2680,
+      "sha256": "65f210939ecd69b166316b5e821a9bba6f05800556fcbcdf02dc157238905d3d",
+      "git_blob": "17e78ebf24073a632b821dab757d42d1cc5924d4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "1d3aa03769c3df0428de94a29525927e2abb58080c6d21bc80850a2dc229cb29",
-      "git_blob": "e5178e6d1e8bde63055e4ad7e6134687f3c83565",
+      "sha256": "0a5eba2849cfa95c75507b5cb891e6f1d698537ce2aa0f8599d5666779ad834b",
+      "git_blob": "37faa573547a74522c2ea1f76f5325dfbf8c0ff4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "e42935e2230af07a6e72d3d54843b4554598d0d70c3440182a6944dad4df7b73",
-      "git_blob": "2ca399e2beff709f8cd0d23a8f9060dc8b308326",
+      "sha256": "4507cd2917f02265068f420fd9aea2c9a0b9f34701c579f0938e3775805f5f4a",
+      "git_blob": "1c5b1f1512fc002ca3a9d85fd193a61034df8108",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "954d5201f6f7fa83094c8f051cd8e999e147ed1ee99518c45e058bac5d00a6b3",
-      "git_blob": "34c77a0017b0af4c0bdf2cdc646b56dbc1d0309b",
+      "sha256": "d2c39d46dbb0b959a6750ee2de11a6d42eea5f4ebc36fe11301d139b5c19b9e9",
+      "git_blob": "3f4fa761e3d7a9b1543cb86669a4f6ab0be0a4c9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397485,
       "lines": 12932,
-      "sha256": "f5f2af24550697d3b33ad94b13f8d59ef73c040f45c5263039b9a6a9f9a32890",
-      "git_blob": "4202946e7f9ad870ffad1c89315ad688ef41cdf6",
+      "sha256": "9b7ee35b03ad5a9f08b706594e9717f5e5cea9ad5872028dba67f2327ea04930",
+      "git_blob": "8ecd293f25280f1de1344c1da8b46b22cbd51c44",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7145,10 +7145,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvUntT.cs",
-      "bytes": 1395,
-      "lines": 36,
-      "sha256": "25647d37900ee5e2a1a668eb9c7cae9579983d4eab0a71608f47c7ffa72d178f",
-      "git_blob": "d823a4e69dc9ccb929adaaa11a55895a033c8aa3",
+      "bytes": 2157,
+      "lines": 53,
+      "sha256": "43d3d650aa86e69ced28880dd07938b3e02a77224bc189e0cf9d792d16c38c84",
+      "git_blob": "3bfa3add4f187ffcf5c29181d47f8a28a7f528b4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares InvoiceUnitOptionsTests"
@@ -7285,10 +7285,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 10896,
-      "lines": 250,
-      "sha256": "558cdafd13d8b68781f7890e8d64f7464c8a237288709334feee98951a181cf4",
-      "git_blob": "e63daa25686b0693462341504c2b709c0da9dbda",
+      "bytes": 13361,
+      "lines": 294,
+      "sha256": "2501fb3bf91f117e2327a3610a4d797acc57f1a578ace1369bdda0e5629131d4",
+      "git_blob": "14a6a706eca2273b02c46f00c0935daefb9ef16f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
@@ -7305,10 +7305,10 @@
     },
     {
       "path": "tests/Kern.Tests/MWinResT.cs",
-      "bytes": 4191,
-      "lines": 100,
-      "sha256": "b7d4b1785446782e924fa21f5054bcfb626162c90c749339262660b282e8181f",
-      "git_blob": "347a9a90444506c80e3986f6bdbd0bf2f4a5688a",
+      "bytes": 4777,
+      "lines": 110,
+      "sha256": "715b5cc423ecf150a628bfa7e41bb9d4d8d699a9f5e7caacfec497902c4a8fd3",
+      "git_blob": "a5f1469a7902f82350ef1e2e1891997f6c5d9fc4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Regression for the 2026-12-10 Windows crash after a successful login: opening the main window threw \"Set property 'System.Windows.Setter.Value' threw an exception. Line number '54' and line position '37'\" because the ribbon tab-header templ"
