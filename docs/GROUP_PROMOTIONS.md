@@ -27,9 +27,19 @@ Rules are disabled by default. The manager can enable or disable a saved rule wi
 
 Migration `159_group_promotions.sql` creates `group_promotion_rules` in both provider bundles. SQLite and PostgreSQL use matching columns and indexes; dates are stored as ISO `yyyy-MM-dd` text to keep provider behavior consistent. The migration also registers the dedicated permission. The active bundle and checksum manifest remain append-only.
 
+## Competitive workflow review
+
+- **Al Ameen ERP 10:** its Special Offer Card separates gift, discount, multi-item, contract, and budget offers. It supports a material, a saved material condition, or a group as the trigger; optional subgroup inclusion; offer-start quantity and unit; customer and bill-type restrictions; explicit offer ordering; and reports for offer usage and granted value. The current ShouTech editor deliberately implements the group-scoped gift and percentage-discount subset first.
+- **Phenix ERP 10:** public product material describes POS gifts and discounts, quantity offers, group-level item points, and showing active material discounts/quantity offers to the cashier in the information window. This reinforces that a promotion must be visible at sale time, not merely stored in setup.
+- **Microsoft Dynamics 365 Commerce:** distinguishes simple, quantity, mix-and-match, and threshold discounts; gift-with-purchase separates qualifying products from reward products; and concurrency settings control best-price, exclusive, or compound behavior.
+- **ERPNext:** Pricing Rules support Item Groups, mixed conditions, amount and quantity thresholds, free items, party restrictions, dates, warehouse and priority. Promotional Schemes are the authoring layer for multiple slabs.
+- **Odoo:** discount and loyalty programs combine minimum quantity/purchase conditions with product/category scopes and free-product or discount rewards.
+
+These references are design benchmarks, not claims of feature parity. ShouTech keeps the current evaluator deterministic and company-scoped; advanced campaign types must be added as explicit rule data and transaction-level evaluation, not simulated by stacking line discounts.
+
 ## Deliberate first release boundaries
 
-The editor currently supports percentage discounts and per-line quantity thresholds. Multiple rows at the same priority provide quantity tiers. It does not yet expose fixed-amount discounts, transaction-value thresholds, cross-item mixed quantities, coupon codes, or cumulative purchase campaigns. Those require a transaction-level promotion evaluator and explicit concurrency policy; they should not be approximated by silently stacking line rules.
+The editor currently supports percentage discounts and per-line quantity thresholds. Multiple rows at the same priority provide quantity tiers. It does not yet expose fixed-amount discounts, fixed selling prices, transaction-value thresholds, cross-item mixed quantities, subgroup inclusion, bill-type restrictions, coupon codes, multi-item campaigns, contract/budget offers, or cumulative purchase campaigns. The current quantity threshold is evaluated in the entered invoice-line unit; an explicit offer-unit conversion control remains a required follow-up before using one threshold across mixed units. Those require a transaction-level promotion evaluator and explicit concurrency policy; they should not be approximated by silently stacking line rules.
 
 ## Reference patterns
 
