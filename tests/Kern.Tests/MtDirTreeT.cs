@@ -132,7 +132,10 @@ public sealed class MaterialDirectoryTreeTests
         var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
 
         Assert.Contains("_index = _cache.Count;", code);
-        Assert.Contains("SetEditMode(true);\n            UpdateNav();", code);
+        var normalizedCode = code.Replace("\r\n", "\n", StringComparison.Ordinal);
+        var editStart = normalizedCode.IndexOf("SetEditMode(true);", StringComparison.Ordinal);
+        var navAfterEdit = normalizedCode.IndexOf("UpdateNav();", editStart, StringComparison.Ordinal);
+        Assert.True(editStart >= 0 && navAfterEdit > editStart, "New material setup must enable editing before refreshing navigation.");
         Assert.Contains("BtnNavPrev.IsEnabled = canPrevious;", code);
         Assert.Contains("BtnNavNext.IsEnabled = canNext;", code);
         Assert.Contains("AttachSerialSearch(", code);
@@ -179,7 +182,8 @@ public sealed class MaterialDirectoryTreeTests
         var baseWin = Read("app", "Views", "BaseWin.cs");
         Assert.Contains("LangDirSv.WesternDigits(numberBox.Text", baseWin);
         Assert.Contains("numberBox.IsReadOnly = false;", baseWin);
-        Assert.Contains("numberBox.Text = LangDirSv.WesternDigits(currentNumber());", baseWin);
+        Assert.Contains("numberBox.Text = typed;", baseWin);
+        Assert.Contains("numberBox.Text = LangDirSv.WesternDigits(currentNumber()?.Trim());", baseWin);
         Assert.Contains("AttachSerialSearch(numberBox, fetchByNumber, currentNumber);", baseWin);
 
         var serialWindows = new[]
