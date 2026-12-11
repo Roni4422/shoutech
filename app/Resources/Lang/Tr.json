@@ -6402,7 +6402,7 @@
     "Gift": "Ücretsiz hediye",
     "Priority": "Öncelik",
     "DiscountPct": "İndirim (%)",
-    "MinQty": "Minimum miktar",
+    "MinQty": "Satır başına minimum miktar",
     "Customer": "Müşteri kodu (isteğe bağlı)",
     "GiftMaterial": "Hediye malzeme",
     "GiftQty": "Hediye miktarı",
