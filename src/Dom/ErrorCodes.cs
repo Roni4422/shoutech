@@ -157,6 +157,9 @@ public static class ErrorCodes
     // including a legacy row whose item_type is Service while its
     // flags disagree (owner service-material rule, 2026-11-17).
     public const string ServiceMaterialNotStockable = "INV-6020";
+    // Unknown or invalid per-material unit conversions must never be
+    // silently treated as base-unit quantities during stock posting.
+    public const string MaterialUnitInvalid = "INV-6021";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";
