@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "f6a3eaf212a7cd430fab3436ce95b5da9bac1dc2",
+  "generated_from_commit": "31c2d73fb818bbc65fd54b00941e01359d276271",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 503,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 598158,
+    "resolved_symbol_nodes": 599792,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2730,6 +2730,7 @@
       "app/Views/F2WinUi.cs",
       "app/Views/PurAtW.cs",
       "src/App/SvcApp/OrderService.cs",
+      "src/Dom/AppError.cs",
       "src/Dom/Entty/ComDoc.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
@@ -3699,6 +3700,7 @@
       "src/Infra/BatchSerial.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/CtrRp.cs",
+      "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/PartyLedger.cs",
@@ -8813,6 +8815,7 @@
       "app/Views/PermTplWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosTermWin.cs",
+      "app/Views/PurRcR.cs",
       "app/Views/RecurWin.cs",
       "app/Views/RmaWin.cs",
       "app/Views/RptAnV.cs",
@@ -9887,6 +9890,7 @@
       "app/SvcApp/Permissions.cs",
       "app/Views/DocSearchWin.cs",
       "src/Infra/ComDocRepo.cs",
+      "src/Infra/OrdDcR.cs",
       "src/Infra/RecRp.cs",
       "src/Infra/StkResv.cs"
     ],
