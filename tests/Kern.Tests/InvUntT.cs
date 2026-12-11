@@ -8,6 +8,23 @@ namespace Kern.Tests;
 
 public sealed class InvoiceUnitOptionsTests
 {
+
+    [Theory]
+    [InlineData(int.MinValue, true, false, false, true)]
+    [InlineData(-10, true, false, false, true)]
+    [InlineData(-1, false, true, false, false)]
+    [InlineData(1, false, true, false, true)]
+    [InlineData(10, false, false, false, false)]
+    [InlineData(int.MaxValue, true, false, true, true)]
+    [InlineData(int.MaxValue, false, false, false, false)]
+    [InlineData(int.MaxValue, false, true, false, true)]
+    public void InvoiceNavigationButtons_ReflectAdjacentDocumentsAndNewDocumentState(
+        int delta, bool hasPrevious, bool hasNext, bool isNewDocument, bool expected)
+    {
+        Assert.Equal(expected,
+            InvoiceWin.IsNavigationButtonEnabled(delta, hasPrevious, hasNext, isNewDocument));
+    }
+
     [Fact]
     public void ReadMaterialUnitRows_IncludesUnitsBeyondLegacyFiveAndKeepsMetadata()
     {
