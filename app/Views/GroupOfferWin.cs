@@ -48,10 +48,10 @@ public sealed class GroupOfferWin : BaseWin
         _groupId = groupId;
         _groupName = groupName ?? string.Empty;
         Title = T("GroupPromotions.Title");
-        Width = 1040;
-        Height = 680;
-        MinWidth = 720;
-        MinHeight = 460;
+        Width = 680;
+        Height = 380;
+        MinWidth = 660;
+        MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         BuildUi();
         ApplyLocalizedText();
