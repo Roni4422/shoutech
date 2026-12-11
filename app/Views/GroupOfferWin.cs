@@ -42,6 +42,7 @@ public sealed class GroupOfferWin : BaseWin
     private readonly Button _save = new();
     private readonly Button _enable = new();
     private readonly Button _disable = new();
+    private readonly Button _archive = new();
     private readonly Button _close = new();
     private string? _editingId;
     private bool _loading;
@@ -97,8 +98,9 @@ public sealed class GroupOfferWin : BaseWin
         StyleAction(_save, "Common.Save", (_, _) => SaveEditor());
         StyleAction(_enable, "GroupPromotions.Enable", (_, _) => SetActive(true));
         StyleAction(_disable, "GroupPromotions.Disable", (_, _) => SetActive(false));
+        StyleAction(_archive, "GroupPromotions.Archive", (_, _) => ArchiveSelected());
         StyleAction(_close, "Common.Close", (_, _) => Close());
-        foreach (var button in new[] { _new, _save, _enable, _disable, _close })
+        foreach (var button in new[] { _new, _save, _enable, _disable, _archive, _close })
             actions.Children.Add(button);
         DockPanel.SetDock(actions, Dock.Bottom);
         root.Children.Add(actions);
@@ -294,6 +296,28 @@ public sealed class GroupOfferWin : BaseWin
         }
     }
 
+    private void ArchiveSelected()
+    {
+        if (_grid.SelectedItem is not GroupPromotionRepo.PromotionRec selected)
+            return;
+        var answer = MessageBox.Show(this, T("GroupPromotions.ArchiveConfirm"),
+            Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes)
+            return;
+        try
+        {
+            GroupPromotionRepo.Archive(selected.Id, _groupId);
+            RefreshRows();
+            ClearEditor();
+            _status.Text = T("GroupPromotions.Archived");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "GroupOfferWin.ArchiveSelected");
+            _status.Text = T("GroupPromotions.SaveFailed") + " " + ex.Message;
+        }
+    }
+
     private void UpdateTypeFields()
     {
         var gift = (_type.SelectedItem as ComboBoxItem)?.Tag?.ToString() == "GIFT";
@@ -320,6 +344,7 @@ public sealed class GroupOfferWin : BaseWin
         _save.Content = T("Common.Save");
         _enable.Content = T("GroupPromotions.Enable");
         _disable.Content = T("GroupPromotions.Disable");
+        _archive.Content = T("GroupPromotions.Archive");
         _close.Content = T("Common.Close");
     }
 
