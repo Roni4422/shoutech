@@ -310,7 +310,7 @@ namespace Kern.Tests
                 Assert.Equal(1036m, BalanceValue(connectionString, 42));
 
                 await service.ReversePurchaseReceiptDocumentAsync(
-                    companyId, receiptId, "Wrong goods received", Actor);
+                    companyId, receiptId, "Wrong goods received", Actor, new DateOnly(2026, 11, 3));
 
                 var receipt = await orders.FindByIdAsync(CommercialDocSide.Purchase, receiptId);
                 Assert.Equal(CommercialDocumentStatus.Cancelled, receipt!.Status);
@@ -348,7 +348,7 @@ namespace Kern.Tests
                 // Double reversal is refused with the catalog code, and
                 // the freed PO quantity can be received again in full.
                 var error = await Assert.ThrowsAsync<AppError>(() =>
-                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId, "Again", Actor));
+                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId, "Again", Actor, new DateOnly(2026, 11, 3)));
                 Assert.Equal(ErrorCodes.PurchaseReceiptNotReversible, error.Code);
                 var (secondReceiptId, _) = await service.CreatePurchaseReceiptAsync(
                     companyId, orderId, new DateOnly(2026, 11, 3),
@@ -395,12 +395,12 @@ namespace Kern.Tests
 
                 // The receipt itself is blocked while the return stands.
                 var blocked = await Assert.ThrowsAsync<AppError>(() =>
-                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId, "Undo receipt", Actor));
+                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId, "Undo receipt", Actor, new DateOnly(2026, 11, 4)));
                 Assert.Equal(ErrorCodes.PurchaseReceiptReversalBlocked, blocked.Code);
                 Assert.Equal(102m, BalanceQty(connectionString, 42));
 
                 await service.ReversePurchaseReceiptDocumentAsync(
-                    companyId, returnId, "Return was a mistake", Actor);
+                    companyId, returnId, "Return was a mistake", Actor, new DateOnly(2026, 11, 4));
 
                 var receiptReturn = await orders.FindByIdAsync(CommercialDocSide.Purchase, returnId);
                 Assert.Equal(CommercialDocumentStatus.Cancelled, receiptReturn!.Status);
@@ -446,7 +446,7 @@ namespace Kern.Tests
                     new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 2m, 12m) }, Actor);
 
                 var error = await Assert.ThrowsAsync<AppError>(() =>
-                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId, "Undo receipt", Actor));
+                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId, "Undo receipt", Actor, new DateOnly(2026, 11, 4)));
                 Assert.Equal(ErrorCodes.PurchaseReceiptReversalBlocked, error.Code);
 
                 var receipt = await orders.FindByIdAsync(CommercialDocSide.Purchase, receiptId);
@@ -2565,6 +2565,203 @@ namespace Kern.Tests
                 Assert.Equal(2m, gl["415"].Debit);
                 Assert.False(gl.ContainsKey("402"));
                 Assert.Equal(26m, gl["2201"].Credit);
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task PurchaseReceiptReversal_LegalHoldBlocks_ThenReversesAtReversalDateNotBackdated()
+        {
+            var (service, orders, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.PurchaseOrder, "PO-P1-REV",
+                        new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m),
+                        partyId: 9, partyCode: "SUP-1"), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+                var (receiptId, receiptNo) = await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 2),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 3m, 12m) }, Actor);
+                Assert.Equal(103m, BalanceQty(connectionString, 42));
+
+                void Exec(string sql)
+                {
+                    using var connection = new SqliteConnection(connectionString);
+                    connection.Open();
+                    using var cmd = connection.CreateCommand();
+                    cmd.CommandText = sql;
+                    cmd.ExecuteNonQuery();
+                }
+                Exec($"""
+                    INSERT INTO doc_archive_state
+                        (archive_id, company_id, subject_table, subject_key, doc_kind, doc_no, legal_hold, hold_reason, hold_by)
+                    VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'purchase_documents', '{receiptId}', 'RCV', '{receiptNo}', 1, 'Audit', '{Actor}');
+                    """);
+                var held = await Assert.ThrowsAsync<AppError>(() =>
+                    service.ReversePurchaseReceiptDocumentAsync(
+                        companyId, receiptId, "Undo receipt", Actor, new DateOnly(2026, 11, 10)));
+                Assert.Equal(ErrorCodes.LegalHoldBlocksMutation, held.Code);
+                Assert.Equal(CommercialDocumentStatus.Posted,
+                    (await orders.FindByIdAsync(CommercialDocSide.Purchase, receiptId))!.Status);
+                Assert.Equal(103m, BalanceQty(connectionString, 42));
+
+                // Release the hold and close November: a December reversal
+                // must post in December, never backdate into November.
+                Exec("DELETE FROM doc_archive_state;");
+                Exec("UPDATE fiscal_periods SET status = 'CLOSED' WHERE period_number = 11;");
+                await service.ReversePurchaseReceiptDocumentAsync(
+                    companyId, receiptId, "Undo receipt", Actor, new DateOnly(2026, 12, 5));
+                Assert.Equal(100m, BalanceQty(connectionString, 42));
+                Assert.Equal("2026-12-05", ScalarText(connectionString,
+                    $"SELECT movement_date FROM material_stock_movements WHERE document_no = '{receiptNo}-REV';"));
+                Assert.Equal(1m, Scalar(connectionString, """
+                    SELECT COUNT(*) FROM journal_entries
+                    WHERE entry_date = '2026-12-05' AND status = 1;
+                    """));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task PurchaseReceiptReversal_BatchSerialIdentityExact_OtherReceiptUntouched()
+        {
+            var (service, _, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    using var cmd = connection.CreateCommand();
+                    cmd.CommandText = "UPDATE materials SET has_batch = 1, has_serial = 1 WHERE material_id = 42; DELETE FROM material_stock_balances WHERE material_id = 42;";
+                    cmd.ExecuteNonQuery();
+                }
+                CommercialLineDraft Tracked(string batch, string serial) => new(
+                    42, "MAT-42", "Item 42", "PCS", 1m, 12m,
+                    BatchAllocations: new[] { new CommercialBatchAllocationDraft(batch, 1m) },
+                    Serials: new[] { new CommercialSerialSelectionDraft(serial, batch) });
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.PurchaseOrder, "PO-P1-TRACK",
+                        new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 3m, 12m),
+                        partyId: 9, partyCode: "SUP-1"), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+                var (receiptId, receiptNo) = await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 2),
+                    new[] { Tracked("B-1", "SN-1"), Tracked("B-2", "SN-2") }, Actor);
+                await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 3),
+                    new[] { Tracked("B-3", "SN-3") }, Actor);
+
+                await service.ReversePurchaseReceiptDocumentAsync(
+                    companyId, receiptId, "Undo receipt", Actor, new DateOnly(2026, 11, 10));
+
+                Assert.Equal(1m, BalanceQty(connectionString, 42));
+                Assert.Equal(0m, Scalar(connectionString,
+                    "SELECT COALESCE(SUM(bb.qty_on_hand), 0) FROM stock_batch_balances bb JOIN stock_batches b ON b.batch_id = bb.batch_id WHERE b.batch_no IN ('B-1', 'B-2');"));
+                Assert.Equal(1m, Scalar(connectionString,
+                    "SELECT COALESCE(SUM(bb.qty_on_hand), 0) FROM stock_batch_balances bb JOIN stock_batches b ON b.batch_id = bb.batch_id WHERE b.batch_no = 'B-3';"));
+                Assert.Equal(2m, Scalar(connectionString,
+                    "SELECT COUNT(*) FROM stock_serials WHERE serial_no IN ('SN-1', 'SN-2') AND status = 'Delivered';"));
+                Assert.Equal(1m, Scalar(connectionString,
+                    "SELECT COUNT(*) FROM stock_serials WHERE serial_no = 'SN-3' AND status = 'InStock';"));
+                Assert.Equal(2m, Scalar(connectionString,
+                    $"SELECT COUNT(DISTINCT a.serial_id) FROM stock_movement_allocations a JOIN material_stock_movements m ON m.stock_movement_id = a.stock_movement_id WHERE m.document_no = '{receiptNo}-REV' AND a.qty < 0;"));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task ThreeWayMatch_HeaderDiscountExtra_AgreedTermsPass_SupplierExtraBeyondPoBlocks()
+        {
+            var (service, _, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    using var policy = connection.CreateCommand();
+                    policy.CommandText = """
+                        INSERT INTO purchase_match_policies
+                            (company_code, is_enabled, require_receipt_match,
+                             price_warning_percent, price_block_percent,
+                             tax_warning_percent, tax_block_percent,
+                             base_variance_warning_amount, base_variance_block_amount,
+                             policy_version, created_by, updated_by)
+                        VALUES ($company, 1, 1, 1, 5, 1, 5, 0.5, 1, 1, $actor, $actor)
+                        """;
+                    policy.Parameters.AddWithValue("$company", CompanyCode);
+                    policy.Parameters.AddWithValue("$actor", Actor);
+                    policy.ExecuteNonQuery();
+                }
+
+                // PO: 5 x 12 = 60, header discount 6, header extra 3 -> net 57.
+                var orderId = await service.CreateOrderAsync(
+                    new CommercialDocumentDraft(
+                        companyId, CommercialDocKinds.PurchaseOrder, "PO-P1-MATCH",
+                        new DateOnly(2026, 10, 20), 9, "Test Party", 1, "SAR", 1m, null,
+                        new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) },
+                        "SUP-1", new DateOnly(2026, 11, 1), null,
+                        DiscountAmount: 6m, ExtraAmount: 3m), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+                await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 2),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) }, Actor);
+                var (invoiceId, _) = await service.CreatePurchaseInvoiceAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 3),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) }, Actor);
+
+                Assert.Equal(6m, Scalar(connectionString,
+                    $"SELECT discount_amount FROM purchase_documents WHERE doc_id = {invoiceId};"));
+                Assert.Equal(3m, Scalar(connectionString,
+                    $"SELECT extra_amount FROM purchase_documents WHERE doc_id = {invoiceId};"));
+                // Agreed header terms are not a variance: net 57 vs expected 57.
+                Assert.Equal("Pass", ScalarText(connectionString,
+                    $"SELECT decision FROM purchase_match_evaluations WHERE company_code = '{CompanyCode}' AND invoice_doc_id = {invoiceId} ORDER BY evaluation_version DESC LIMIT 1;"));
+
+                // Supplier extra beyond the PO terms (13 vs agreed 3) on
+                // a legacy invoice with receipt matches but no prior
+                // evaluation: on-demand evaluation counts the extra 10
+                // as variance and blocks.
+                long legacyId;
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    using var insert = connection.CreateCommand();
+                    insert.CommandText = $"""
+                        INSERT INTO purchase_documents
+                            (company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id,
+                             currency_code, exchange_rate, subtotal, discount_amount, tax_amount,
+                             grand_total, paid_amount, status, extra_amount, party_code)
+                        SELECT company_id, doc_kind, doc_no || '-LEGACY', doc_date, party_id, party_name, warehouse_id,
+                               currency_code, exchange_rate, subtotal, discount_amount, tax_amount,
+                               67, 0, status, 13, party_code
+                        FROM purchase_documents WHERE doc_id = {invoiceId};
+                        SELECT last_insert_rowid();
+                        """;
+                    legacyId = Convert.ToInt64(insert.ExecuteScalar());
+                    using var match = connection.CreateCommand();
+                    match.CommandText = $"""
+                        INSERT INTO purchase_receipt_invoice_matches
+                        SELECT '{Guid.NewGuid():D}', company_id, purchase_order_id, receipt_doc_id, receipt_line_id,
+                               {legacyId}, invoice_line_id + 1000, material_id, matched_qty, receipt_unit_cost,
+                               receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate, receipt_base_amount,
+                               invoice_base_amount, variance_base_amount, created_by, created_at
+                        FROM purchase_receipt_invoice_matches WHERE invoice_doc_id = {invoiceId};
+                        """;
+                    match.ExecuteNonQuery();
+                }
+                var reevaluated = await new PurchaseMatchPolicyRepository("SQLite", connectionString)
+                    .ReevaluateLatestAsync(CompanyCode, legacyId, "reviewer-02");
+                Assert.Equal("Blocked", reevaluated.Decision);
             }
             finally
             {

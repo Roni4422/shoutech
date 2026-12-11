@@ -338,6 +338,9 @@ namespace ShouTech.App.Services
             // Customer advance refund (migration 165): pays cash out,
             // sensitive like the settlement-discount permission.
             public const string PaymentReconciliationRefundAdvance = "ACC.PAYREC.REFUND_ADVANCE";
+            // Supplier advance refund (migration 182): receives cash
+            // back against a PO commitment, sensitive like the mirror.
+            public const string PaymentReconciliationRefundSupplierAdvance = "ACC.PAYREC.REFUND_SUPPLIER_ADVANCE";
 
             // Phase B 055 budgets (migration 055 seeds).
             public const string BudgetView = "ACC.BUDGET.VIEW";

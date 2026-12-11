@@ -483,6 +483,8 @@ internal static class BatchSerialAllocator
             LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
             WHERE m.company_id = @c AND m.document_no = @doc AND m.material_id = @mat
               AND (@sourceLine IS NULL OR m.source_document_line_id = @sourceLine)
+              AND (@origMovement IS NULL OR m.stock_movement_id = @origMovement)
+              AND (@origType IS NULL OR m.movement_type = @origType)
             ORDER BY a.allocation_id
             """))
         {
@@ -490,6 +492,8 @@ internal static class BatchSerialAllocator
             Add(cmd, "@doc", request.OriginalDocumentNo!);
             Add(cmd, "@mat", request.MaterialId);
             Add(cmd, "@sourceLine", (object?)request.OriginalSourceDocumentLineId ?? DBNull.Value);
+            Add(cmd, "@origMovement", (object?)request.OriginalMovementId ?? DBNull.Value);
+            Add(cmd, "@origType", (object?)request.OriginalDocumentType ?? DBNull.Value);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {

@@ -135,6 +135,10 @@ public sealed class MfgOrderLine
     /// <summary>BYPRODUCT only: share (0-100%) of the finish pool this
     /// by-product carries (ERPNext by-product cost allocation).</summary>
     public decimal CostSharePct { get; set; }
+    /// <summary>BYPRODUCT only (migration 182): cost share already
+    /// credited to this line across earlier partial finishes, so the
+    /// share is allocated once over the order, never repeated.</summary>
+    public decimal CreditedAmount { get; set; }
 
     /// <summary>RAW remaining to issue (line unit).</summary>
     public decimal RemainingToIssue => LineKind == MfgLineKinds.Raw ? Qty - ConsumedQty : 0m;

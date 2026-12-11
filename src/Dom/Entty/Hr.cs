@@ -1128,20 +1128,29 @@ public static class PayrollCalculator
     public static CalcResult Calculate(
         decimal baseSalary, IReadOnlyList<CalcLine> structureLines,
         decimal unpaidLeaveDays, decimal absentDays,
-        decimal periodDivisor, decimal overtimeHours)
+        decimal periodDivisor, decimal overtimeHours,
+        decimal prorationFactor = 1m)
     {
         if (baseSalary < 0) throw new ArgumentOutOfRangeException(nameof(baseSalary));
         if (unpaidLeaveDays < 0) throw new ArgumentOutOfRangeException(nameof(unpaidLeaveDays));
         if (absentDays < 0) throw new ArgumentOutOfRangeException(nameof(absentDays));
         if (periodDivisor <= 0) throw new ArgumentOutOfRangeException(nameof(periodDivisor));
         if (overtimeHours < 0) throw new ArgumentOutOfRangeException(nameof(overtimeHours));
+        if (prorationFactor is < 0m or > 1m) throw new ArgumentOutOfRangeException(nameof(prorationFactor));
+        // P1 proration: an employee hired or terminated mid-period
+        // earns the employed fraction of the month. The BASIC line,
+        // fixed earnings and fixed employer components scale by the
+        // factor; percent lines scale through the prorated base /
+        // gross; absence and unpaid-leave deductions stay at the
+        // FULL daily rate (a day absent is a day unpaid).
         var dailyRate = baseSalary / periodDivisor;
-        var paidDaysRaw = periodDivisor - unpaidLeaveDays - absentDays;
+        var effectiveBase = Round(baseSalary * prorationFactor);
+        var paidDaysRaw = periodDivisor * prorationFactor - unpaidLeaveDays - absentDays;
         var paidDays = paidDaysRaw < 0 ? 0m : paidDaysRaw;
 
         Dictionary<string, decimal> Vars(decimal gross) => new()
         {
-            ["base"] = baseSalary,
+            ["base"] = effectiveBase,
             ["gross"] = gross,
             ["paid_days"] = paidDays,
             ["period_days"] = periodDivisor,
@@ -1164,14 +1173,15 @@ public static class PayrollCalculator
 
         // The base itself is always a line (BASIC) so a printed slip shows it.
         Add(BaseComponentCode, "Basic Salary", HrComponentKinds.Earning,
-            HrCalcTypes.Fixed, baseSalary, false, HrGlAccounts.SalaryExpense, null);
+            HrCalcTypes.Fixed, effectiveBase, false, HrGlAccounts.SalaryExpense,
+            prorationFactor < 1m ? $"Prorated {prorationFactor:P1} of the period" : null);
 
         decimal Value(CalcLine l, decimal grossBase)
         {
             var value = l.CalcType switch
             {
                 HrCalcTypes.Fixed => l.Amount,
-                HrCalcTypes.PercentOfBase => baseSalary * l.Percent / 100m,
+                HrCalcTypes.PercentOfBase => effectiveBase * l.Percent / 100m,
                 HrCalcTypes.PercentOfGross => grossBase * l.Percent / 100m,
                 HrCalcTypes.Formula => PayrollFormula.Evaluate(
                     l.Formula ?? throw new PayrollFormula.FormulaException(
@@ -1180,7 +1190,7 @@ public static class PayrollCalculator
                 HrCalcTypes.Slab => (l.SlabTable
                     ?? throw new PayrollFormula.FormulaException(
                         $"Component '{l.ComponentCode}' is slab-based but has no slab table."))
-                    .Charge(l.Kind == HrComponentKinds.Earning ? baseSalary : grossBase),
+                    .Charge(l.Kind == HrComponentKinds.Earning ? effectiveBase : grossBase),
                 _ => throw new InvalidOperationException($"Unknown calculation type '{l.CalcType}'.")
             };
             if (value < 0)
@@ -1198,11 +1208,12 @@ public static class PayrollCalculator
         var plainSum = 0m;
         foreach (var l in plainEarnings)
         {
-            var v = Round(Value(l, baseSalary + plainSum));
+            var v = Round(Value(l, effectiveBase + plainSum)
+                * (l.CalcType == HrCalcTypes.Fixed ? prorationFactor : 1m));
             plainSum += v;
             Add(l.ComponentCode, l.ComponentName, l.Kind, l.CalcType, v, false, l.AccountCode, null);
         }
-        var gross = baseSalary + plainSum;
+        var gross = effectiveBase + plainSum;
         foreach (var l in grossEarnings)
         {
             var v = Round(Value(l, gross));
@@ -1241,7 +1252,8 @@ public static class PayrollCalculator
         var employer = 0m;
         foreach (var l in structureLines.Where(l => l.Kind == HrComponentKinds.Employer))
         {
-            var v = Round(Value(l, gross));
+            var v = Round(Value(l, gross)
+                * (l.CalcType == HrCalcTypes.Fixed ? prorationFactor : 1m));
             employer += v;
             Add(l.ComponentCode, l.ComponentName, l.Kind, l.CalcType, v, false, l.AccountCode, null);
         }

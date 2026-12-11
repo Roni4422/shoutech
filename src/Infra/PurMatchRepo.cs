@@ -418,9 +418,11 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
                 companyGuid = Convert.ToString(value, CultureInfo.InvariantCulture) ?? companyCode;
         }
 
-        decimal subtotal, exchangeRate;
+        decimal subtotal, exchangeRate, headerDiscount, headerExtra;
         await using (var invoice = CreateCommand(connection, transaction, """
-            SELECT subtotal, exchange_rate FROM purchase_documents
+            SELECT subtotal, exchange_rate,
+                   COALESCE(discount_amount, 0), COALESCE(extra_amount, 0)
+            FROM purchase_documents
             WHERE doc_id = @invoice AND (company_id = @guid OR company_id = @code)
               AND doc_kind = 'PUR' AND status = 'Posted'
               AND CAST(is_deleted AS TEXT) IN ('0', 'false')
@@ -434,12 +436,15 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
                 throw new InvalidOperationException("Only a posted purchase invoice of this company can be evaluated on demand.");
             subtotal = Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture);
             exchangeRate = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+            headerDiscount = Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture);
+            headerExtra = Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture);
         }
         if (exchangeRate <= 0m) exchangeRate = 1m;
 
         var matchDetails = new List<object>();
         var lineVariance = new List<object>();
         decimal grniBaseAmount = 0m;
+        var grniByOrder = new Dictionary<long, decimal>();
         await using (var matches = CreateCommand(connection, transaction, """
             SELECT match_id, purchase_order_id, receipt_doc_id, receipt_line_id,
                    invoice_line_id, material_id, matched_qty, receipt_unit_cost,
@@ -457,6 +462,8 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
                 var receiptBase = Convert.ToDecimal(reader.GetValue(11), CultureInfo.InvariantCulture);
                 var invoiceBase = Convert.ToDecimal(reader.GetValue(12), CultureInfo.InvariantCulture);
                 grniBaseAmount += receiptBase;
+                var matchOrderId = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
+                grniByOrder[matchOrderId] = grniByOrder.GetValueOrDefault(matchOrderId) + receiptBase;
                 matchDetails.Add(new
                 {
                     matchId = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture),
@@ -488,11 +495,44 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
             }
         }
 
-        var invoiceBaseAmount = decimal.Round(subtotal * exchangeRate, 6, MidpointRounding.AwayFromZero);
-        var priceVariancePercent = grniBaseAmount == 0m
+        // P1: same net-cost basis as the chain posting evaluation —
+        // header discount/extra are part of the price being matched.
+        var invoiceNetAmount = decimal.Round(subtotal - headerDiscount + headerExtra, 2, MidpointRounding.AwayFromZero);
+        var invoiceBaseAmount = decimal.Round(invoiceNetAmount * exchangeRate, 6, MidpointRounding.AwayFromZero);
+        // Expected side: each matched PO's header terms applied to
+        // its matched GRNI share (agreed discount/extra is not a
+        // variance; a supplier charge beyond PO terms is).
+        var expectedBaseAmount = grniBaseAmount;
+        if (grniByOrder.Count > 0)
+        {
+            expectedBaseAmount = 0m;
+            foreach (var (orderId, orderGrni) in grniByOrder)
+            {
+                decimal orderSubtotal = 0m, orderDiscount = 0m, orderExtra = 0m;
+                await using var orderCmd = CreateCommand(connection, transaction, """
+                    SELECT subtotal, COALESCE(discount_amount, 0), COALESCE(extra_amount, 0)
+                    FROM purchase_documents
+                    WHERE doc_id = @order AND (company_id = @guid OR company_id = @code)
+                    """);
+                Add(orderCmd, "@order", orderId);
+                Add(orderCmd, "@guid", companyGuid);
+                Add(orderCmd, "@code", companyCode);
+                await using var orderReader = await orderCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (await orderReader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    orderSubtotal = Convert.ToDecimal(orderReader.GetValue(0), CultureInfo.InvariantCulture);
+                    orderDiscount = Convert.ToDecimal(orderReader.GetValue(1), CultureInfo.InvariantCulture);
+                    orderExtra = Convert.ToDecimal(orderReader.GetValue(2), CultureInfo.InvariantCulture);
+                }
+                expectedBaseAmount += orderSubtotal > 0m
+                    ? decimal.Round(orderGrni * (orderSubtotal - orderDiscount + orderExtra) / orderSubtotal, 6, MidpointRounding.AwayFromZero)
+                    : orderGrni;
+            }
+        }
+        var priceVariancePercent = expectedBaseAmount == 0m
             ? (invoiceBaseAmount == 0m ? 0m : decimal.MaxValue)
-            : decimal.Round(Math.Abs(invoiceBaseAmount - grniBaseAmount) / Math.Abs(grniBaseAmount) * 100m, 6, MidpointRounding.AwayFromZero);
-        var absoluteBaseVariance = Math.Abs(invoiceBaseAmount - grniBaseAmount);
+            : decimal.Round(Math.Abs(invoiceBaseAmount - expectedBaseAmount) / Math.Abs(expectedBaseAmount) * 100m, 6, MidpointRounding.AwayFromZero);
+        var absoluteBaseVariance = Math.Abs(invoiceBaseAmount - expectedBaseAmount);
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             priceVariancePercent,
@@ -500,6 +540,11 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
             absoluteBaseVariance,
             grniBaseAmount,
             invoiceBaseAmount,
+            invoiceSubtotal = subtotal,
+            headerDiscount,
+            headerExtra,
+            invoiceNetAmount,
+            expectedBaseAmount,
             matchDetails,
             lineVariance,
             onDemand = true

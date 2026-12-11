@@ -52,7 +52,19 @@ public sealed record StockMovementRequest(
     decimal ReservedQtyToConsume = 0m,
     // Exact issue value for a stock-document reversal only (see the
     // record summary). Null for every ordinary issue.
-    decimal? IssueCostAmount = null);
+    decimal? IssueCostAmount = null,
+    // P1 exact-identity mirror: the ONE original movement whose
+    // batch/serial allocations this movement must mirror (receipt /
+    // receipt-return reversal). Without it, a document carrying the
+    // same material on several movements re-read the whole document's
+    // allocation pool for every movement and could consume the same
+    // batch/serial twice while another movement's identity was lost.
+    long? OriginalMovementId = null,
+    // P1: the original document's movement type (doc kind). Document
+    // numbers are only unique per kind, so mirroring by number alone
+    // could pull allocations from a different document that happens
+    // to share the number.
+    string? OriginalDocumentType = null);
 
 public sealed record StockMovementResult(
     long MovementId,

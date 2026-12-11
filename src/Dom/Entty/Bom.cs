@@ -32,10 +32,11 @@ public sealed class Bom
     public decimal OperationBatchCost => Operations.Sum(o => o.PlannedCost(OutputQty, o.HourlyRate));
 
     /// <summary>Rolled standard cost of one output batch: component lines
-    /// at their snapshot standard costs (qty x standard unit cost, scrap
-    /// excluded — scrap is a quantity allowance, not a costed input) plus
-    /// the planned operation cost.</summary>
-    public decimal StandardBatchCost => Lines.Sum(l => decimal.Round(l.Qty * l.StandardUnitCost, 2)) + OperationBatchCost;
+    /// at their snapshot standard costs INCLUDING the scrap allowance
+    /// (qty x (1 + scrap%) x standard unit cost — P1: scrap material is
+    /// consumed and paid for, so excluding it understated every rolled
+    /// standard) plus the planned operation cost.</summary>
+    public decimal StandardBatchCost => Lines.Sum(l => decimal.Round(l.Qty * (1m + l.ScrapPct / 100m) * l.StandardUnitCost, 2)) + OperationBatchCost;
 
     /// <summary>Rolled standard cost per ONE finished unit (in the output
     /// unit): batch cost / output quantity.</summary>

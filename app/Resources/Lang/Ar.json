@@ -3399,7 +3399,10 @@
     "Refunded": "المسترد",
     "SelectCustomerAdvance": "اختر دفعة زبون مقدمة أولاً.",
     "RefundConfirm": "استرداد {0} من دفعة الزبون المقدمة {1} إلى الحساب {2}؟",
-    "RefundedOk": "تم استرداد دفعة الزبون المقدمة وتخفيض الالتزام."
+    "RefundedOk": "تم استرداد دفعة الزبون المقدمة وتخفيض الالتزام.",
+    "SelectSupplierAdvance": "اختر دفعة مورد مقدمة أولاً.",
+    "RefundSupplierConfirm": "استلام استرداد {0} من دفعة المورد المقدمة {1} إلى الحساب {2}؟",
+    "RefundedSupplierOk": "تم استرداد دفعة المورد المقدمة وتخفيض أصل الدفعة."
   },
   "Projects": {
     "Title": "المشاريع",
@@ -5734,6 +5737,13 @@
     "ClaimDateRequired": "اختر تاريخ المطالبة.",
     "ClaimFiled": "تم تقديم المطالبة.",
     "ClaimDecided": "تم البت في المطالبة.",
+    "ReplacementSerial": "الرقم التسلسلي البديل",
+    "ReplacementWarehouse": "معرف المستودع",
+    "RepairCost": "تكلفة الإصلاح",
+    "RepairAccount": "حساب دائن الإصلاح",
+    "ReplacementRequired": "أدخل الرقم التسلسلي البديل ومعرف المستودع أولاً.",
+    "RepairCostInvalid": "أدخل تكلفة إصلاح صحيحة غير سالبة.",
+    "RepairAccountRequired": "أدخل حساب دائن الإصلاح أولاً.",
     "Col": {
       "Serial": "التسلسلي",
       "Material": "المادة",
@@ -5749,7 +5759,9 @@
       "Decision": "القرار",
       "Action": "الإجراء",
       "Resolution": "الحل",
-      "Rma": "RMA"
+      "Rma": "RMA",
+      "Replacement": "البديل",
+      "RepairCost": "تكلفة الإصلاح"
     }
   },
   "Rma": {

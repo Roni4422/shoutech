@@ -448,6 +448,37 @@ public sealed class HrRepository : IHrRepository
         return result;
     }
 
+    private static IEnumerable<string> LeaveDates(HrLeaveApplication app)
+    {
+        var from = DateOnly.Parse(app.FromDate, CultureInfo.InvariantCulture);
+        var to = DateOnly.Parse(app.ToDate, CultureInfo.InvariantCulture);
+        for (var day = from; day <= to; day = day.AddDays(1))
+            yield return day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>P1: attendance feeding a POSTED payroll period is
+    /// frozen. Retroactive edits after posting would silently
+    /// diverge the attendance register from the payslips and GL that
+    /// were computed from it; reverse the run, correct, regenerate.</summary>
+    private async Task GuardAttendancePeriodOpenAsync(
+        DbConnection connection, DbTransaction transaction, string companyId,
+        IEnumerable<string> dates, CancellationToken cancellationToken)
+    {
+        foreach (var date in dates.Distinct(StringComparer.Ordinal))
+        {
+            if (!DateOnly.TryParseExact(date.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+                throw new AppError(ErrorCodes.HrPayrollStateInvalid,
+                    $"Attendance date '{date}' is not a valid yyyy-MM-dd date.", date);
+            var posted = await CountAsync(connection, transaction,
+                $"SELECT COUNT(*) FROM hr_payroll_runs WHERE company_id = @company AND period_year = @year AND period_month = @month AND status = 'Posted' AND {NotDeleted}",
+                ("@company", companyId.Trim()), ("@year", (object)day.Year), ("@month", (object)day.Month)).ConfigureAwait(false);
+            if (posted > 0)
+                throw new AppError(ErrorCodes.HrAttendancePostedPeriod,
+                    $"Attendance for {day:yyyy-MM-dd} falls in a posted payroll period and cannot be changed. Reverse the posted payroll run first.",
+                    day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+    }
+
     public async Task SaveAttendanceBatchAsync(string companyId, IReadOnlyList<HrAttendanceRecord> records, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
@@ -457,6 +488,8 @@ public sealed class HrRepository : IHrRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            await GuardAttendancePeriodOpenAsync(connection, transaction, companyId,
+                records.Select(r => r.AttendanceDate), cancellationToken).ConfigureAwait(false);
             foreach (var record in records)
             {
                 // Leave rows owned by an approved application are not
@@ -780,6 +813,8 @@ public sealed class HrRepository : IHrRepository
             if (app.Status != HrLeaveStatuses.Open)
                 throw new AppError(ErrorCodes.HrLeaveStateInvalid,
                     $"Only an Open leave application can be approved (current status: '{app.Status}').", app.Status);
+            await GuardAttendancePeriodOpenAsync(connection, transaction, companyId,
+                LeaveDates(app), cancellationToken).ConfigureAwait(false);
 
             // One employee cannot be on two approved leaves at once:
             // overlapping approvals double-deducted the balance and
@@ -905,6 +940,8 @@ public sealed class HrRepository : IHrRepository
                     $"A leave application in status '{app.Status}' cannot be cancelled.", app.Status);
             if (app.Status == HrLeaveStatuses.Approved)
             {
+                await GuardAttendancePeriodOpenAsync(connection, transaction, companyId,
+                    LeaveDates(app), cancellationToken).ConfigureAwait(false);
                 var year = DateOnly.Parse(app.FromDate, CultureInfo.InvariantCulture).Year;
                 await ExecAsync(connection, transaction,
                     $"UPDATE hr_leave_balances SET used_days = used_days - @days, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
@@ -1759,8 +1796,7 @@ public sealed class HrRepository : IHrRepository
                 SELECT COALESCE(SUM(r.amount), 0) FROM hr_loan_recoveries r
                 JOIN hr_payroll_runs run ON run.id = r.run_id
                 WHERE r.company_id = @company AND r.loan_id = @loan AND r.run_id <> @run
-                  AND (r.status = 'Posted'
-                       OR run.period_year * 100 + run.period_month <= @period)
+                  AND r.status IN ('Posted', 'Draft')
                 """,
                 ("@company", companyId.Trim()), ("@loan", FormatGuid(loan.Id)),
                 ("@run", FormatGuid(runId)), ("@period", (object)(year * 100 + month))).ConfigureAwait(false);
@@ -1910,10 +1946,61 @@ public sealed class HrRepository : IHrRepository
 
             var totalGross = 0m; var totalDeductions = 0m; var totalNet = 0m; var totalEmployer = 0m;
             string? runCurrency = null;
+            var periodFrom = DateOnly.Parse(from, CultureInfo.InvariantCulture);
+            var periodTo = DateOnly.Parse(to, CultureInfo.InvariantCulture);
+            var calendarDays = periodTo.DayNumber - periodFrom.DayNumber + 1;
             foreach (var employee in employees)
             {
                 var assignment = ResolveAssignment(employee);
                 var baseSalary = assignment?.BaseSalary ?? employee.BaseSalary;
+                // P1 mid-period salary change: employee assignments
+                // overlapping the period weight the base by segment
+                // days instead of paying the whole month at the
+                // latest rate.
+                var employeeAssignments = assignments
+                    .Where(a => a.EmployeeId == employee.Id
+                        && string.CompareOrdinal(a.FromDate, to) <= 0
+                        && (a.ToDate is null || string.CompareOrdinal(a.ToDate, from) >= 0))
+                    .OrderBy(a => a.FromDate).ToList();
+                if (employeeAssignments.Count > 1)
+                {
+                    var weighted = 0m;
+                    var coveredDays = 0;
+                    foreach (var segment in employeeAssignments)
+                    {
+                        var segFrom = DateOnly.Parse(segment.FromDate, CultureInfo.InvariantCulture);
+                        var segTo = segment.ToDate is null
+                            ? periodTo
+                            : DateOnly.Parse(segment.ToDate, CultureInfo.InvariantCulture);
+                        var clipFrom = segFrom > periodFrom ? segFrom : periodFrom;
+                        var clipTo = segTo < periodTo ? segTo : periodTo;
+                        if (clipTo < clipFrom) continue;
+                        var days = clipTo.DayNumber - clipFrom.DayNumber + 1;
+                        weighted += segment.BaseSalary * days;
+                        coveredDays += days;
+                    }
+                    if (coveredDays > 0)
+                    {
+                        if (coveredDays < calendarDays)
+                            weighted += employeeAssignments[0].BaseSalary * (calendarDays - coveredDays);
+                        baseSalary = PayrollCalculator.Round(weighted / calendarDays);
+                    }
+                }
+                // P1 proration: hired/terminated mid-period earns the
+                // employed fraction of the calendar period.
+                var employedFrom = periodFrom;
+                var employedTo = periodTo;
+                if (DateOnly.TryParseExact(employee.HireDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var hireDay)
+                    && hireDay > employedFrom)
+                    employedFrom = hireDay;
+                if (!string.IsNullOrWhiteSpace(employee.TerminationDate)
+                    && DateOnly.TryParseExact(employee.TerminationDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var termDay)
+                    && termDay < employedTo)
+                    employedTo = termDay;
+                var employedDays = Math.Max(0, employedTo.DayNumber - employedFrom.DayNumber + 1);
+                var prorationFactor = calendarDays > 0
+                    ? Math.Min(1m, (decimal)employedDays / calendarDays)
+                    : 1m;
                 runCurrency ??= assignment?.CurrencyCode ?? employee.CurrencyCode;
                 var calcLines = assignment is not null && structures.TryGetValue(assignment.StructureId, out var foundLines)
                     ? foundLines : new List<PayrollCalculator.CalcLine>();
@@ -1923,7 +2010,7 @@ public sealed class HrRepository : IHrRepository
                 PayrollCalculator.CalcResult calc;
                 try
                 {
-                    calc = PayrollCalculator.Calculate(baseSalary, calcLines, unpaid, absent, divisor, overtime);
+                    calc = PayrollCalculator.Calculate(baseSalary, calcLines, unpaid, absent, divisor, overtime, prorationFactor);
                 }
                 catch (PayrollFormula.FormulaException ex)
                 {
@@ -1936,10 +2023,16 @@ public sealed class HrRepository : IHrRepository
                 // editable on the slip — fix the loan and regenerate).
                 var slipLines = calc.Lines.ToList();
                 var loanRecoveries = new List<(HrEmployeeLoan Loan, decimal Amount)>();
+                var netAvailable = Math.Max(0m, calc.NetPay);
                 foreach (var (loan, committed) in dueLoans.Where(d => d.Loan.EmployeeId == employee.Id))
                 {
                     var due = HrEmployeeLoan.RecoveryDue(loan.Principal, committed, loan.InstallmentAmount);
+                    // P1: recovery can never take the employee below
+                    // zero net — the remainder stays outstanding for
+                    // later periods instead of over-recovering now.
+                    due = Math.Min(due, netAvailable);
                     if (due <= 0) continue;
+                    netAvailable -= due;
                     loanRecoveries.Add((loan, due));
                     slipLines.Add(new HrPayslipLine
                     {
@@ -2320,6 +2413,38 @@ public sealed class HrRepository : IHrRepository
                 throw new AppError(ErrorCodes.HrPayrollStateInvalid, $"Payroll run {run.RunNo} has no payslips to post.", run.RunNo);
             if (run.TotalGross + run.TotalEmployer <= 0)
                 throw new AppError(ErrorCodes.HrPayrollStateInvalid, $"Payroll run {run.RunNo} totals zero and cannot be posted.", run.RunNo);
+
+            // P1 loan over-recovery guard at posting: another run or
+            // a final settlement may have collected against the same
+            // loan since this draft was generated. The posted total
+            // plus this run's recoveries can never exceed principal.
+            await using (var loanCheck = CreateCommand(connection, transaction, """
+                SELECT l.loan_no, l.principal,
+                       COALESCE((SELECT SUM(r.amount) FROM hr_loan_recoveries r
+                                 WHERE r.loan_id = l.id AND r.status = 'Posted'), 0),
+                       COALESCE((SELECT SUM(r.amount) FROM hr_loan_recoveries r
+                                 WHERE r.loan_id = l.id AND r.run_id = @run AND r.status = 'Draft'), 0)
+                FROM hr_employee_loans l
+                WHERE l.company_id = @company
+                  AND l.id IN (SELECT loan_id FROM hr_loan_recoveries
+                               WHERE company_id = @company AND run_id = @run AND status = 'Draft')
+                """))
+            {
+                Add(loanCheck, "@company", companyId.Trim());
+                Add(loanCheck, "@run", FormatGuid(runId));
+                await using var reader = await loanCheck.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    var loanNo = ReadString(reader, 0) ?? string.Empty;
+                    var principal = ReadDecimal(reader, 1);
+                    var posted = ReadDecimal(reader, 2);
+                    var planned = ReadDecimal(reader, 3);
+                    if (posted + planned > principal + 0.005m)
+                        throw new AppError(ErrorCodes.HrLoanOverRecovery,
+                            $"Loan recovery for '{loanNo}' would exceed the outstanding principal ({posted + planned:N2} > {principal:N2}). Regenerate the payroll run.",
+                            loanNo);
+                }
+            }
 
             // GL lines per the design section 5 mapping: Dr earning /
             // employer expense accounts (employee cost center when set),

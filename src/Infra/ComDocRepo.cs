@@ -1236,6 +1236,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     $"Only a posted delivery note or sales invoice can be reversed; document '{docNo}' is a {docKind} in status '{status}'.",
                     docNo, docKind, status);
 
+            DocArchive.GuardMutation(connection, transaction, _provider,
+                companyText, DocArchive.SalesTable,
+                docId.ToString(CultureInfo.InvariantCulture));
+
             await using (var existing = CreateCommand(connection, transaction, """
                 SELECT COUNT(*) FROM document_reversals
                 WHERE company_id = @company AND original_doc_kind = @kind AND original_doc_id = @doc

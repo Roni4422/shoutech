@@ -227,9 +227,11 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         // Refunded customer-advance money (165) is never available
         // again: posted refunds reduce the advance's availability
         // beside its allocations.
-        var refundedExpr = PartyLedger.TableExists(connection, null, _provider, "customer_advance_refunds")
-            ? """COALESCE((SELECT SUM(r.amount) FROM customer_advance_refunds r WHERE r.company_id = l.company_id AND r.advance_ledger_id = l.ledger_id AND r.status = 'Posted'), 0)"""
-            : "0";
+        var refundParts = new List<string>();
+        foreach (var refundTable in new[] { "customer_advance_refunds", "supplier_advance_refunds" })
+            if (PartyLedger.TableExists(connection, null, _provider, refundTable))
+                refundParts.Add($"COALESCE((SELECT SUM(r.amount) FROM {refundTable} r WHERE r.company_id = l.company_id AND r.advance_ledger_id = l.ledger_id AND r.status = 'Posted'), 0)");
+        var refundedExpr = refundParts.Count == 0 ? "0" : string.Join(" + ", refundParts);
         var activeCreditNotePredicate = ActiveCreditNotePredicate(connection, null);
         // Supplier advances (migration 110) appear as their own allocatable
         // source: doc_kind 'ADV' rows, flagged with their PO. Their
@@ -531,11 +533,12 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             // Customer advance (165): money already refunded out is
             // consumed exactly like an allocation — it can never be
             // allocated to an invoice afterwards.
-            if (isAdvance && partyKind == "C"
-                && PartyLedger.TableExists(connection, transaction, _provider, "customer_advance_refunds"))
+            var refundTable = partyKind == "C" ? "customer_advance_refunds" : "supplier_advance_refunds";
+            if (isAdvance
+                && PartyLedger.TableExists(connection, transaction, _provider, refundTable))
             {
                 await using var refunded = CreateCommand(connection, transaction,
-                    "SELECT COALESCE(SUM(amount), 0) FROM customer_advance_refunds WHERE company_id = @company AND advance_ledger_id = @id AND status = 'Posted'");
+                    $"SELECT COALESCE(SUM(amount), 0) FROM {refundTable} WHERE company_id = @company AND advance_ledger_id = @id AND status = 'Posted'");
                 Add(refunded, "@company", companyId.Trim());
                 Add(refunded, "@id", paymentLedgerId);
                 paymentAllocated += Convert.ToDecimal(await refunded.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
@@ -1370,6 +1373,182 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             // the refund and its audit row commit or roll back together.
             await AuditTx.WriteAsync(connection, transaction, _provider,
                 companyId, userId, "CUSTOMER_ADVANCE_REFUND",
+                $"advance_ledger_id={advanceLedgerId}; doc_no={advanceDocNo}; amount={amount.ToString(CultureInfo.InvariantCulture)} {currency}; cash_account={payoutCode}; journal={journal.JournalEntryId:D}; refund={refundId:D}",
+                cancellationToken).ConfigureAwait(false);
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return journal.JournalEntryId;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// P1 (migration 182): refunds a supplier (PO) advance's
+    /// unapplied remainder in ONE transaction — the mirror of
+    /// RefundCustomerAdvanceAsync. The advance row, its allocations
+    /// and prior refunds are re-read inside the transaction, the
+    /// refund journal (Dr cash/bank / Cr Advances to Suppliers 1216)
+    /// posts through the shared GL engine, and the party-ledger
+    /// credit, refund row and audit row commit or roll back with it.
+    /// Allocated or already-refunded money is PUR-1020; a target
+    /// that is not a live supplier advance is PUR-1019.
+    /// </summary>
+    public async Task<Guid> RefundSupplierAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, DateOnly? refundDate = null, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (advanceLedgerId <= 0)
+            throw new ArgumentException("A supplier advance entry is required.", nameof(advanceLedgerId));
+        if (amount <= 0)
+            throw new InvalidOperationException("Refund amount must be greater than zero.");
+        if (string.IsNullOrWhiteSpace(cashAccountCode))
+            throw new InvalidOperationException("A cash/bank account is required for the refund.");
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new InvalidOperationException("A current user is required for audited writes.");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!PartyLedger.TableExists(connection, transaction, _provider, "supplier_advance_refunds"))
+                throw new AppError(ErrorCodes.SupplierAdvanceInvalid,
+                    "Supplier advance refund schema is missing. Apply database migration 182 before refunding an advance.",
+                    advanceLedgerId.ToString(CultureInfo.InvariantCulture));
+
+            long partyId;
+            decimal advanceAmount;
+            string? advanceDocNo;
+            string currency;
+            var storedRate = 0m;
+            string? advanceJournalId;
+            var hasRate = PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "exchange_rate");
+            var hasJournal = PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "journal_entry_id");
+            await using (var read = CreateCommand(connection, transaction,
+                "SELECT party_id, debit, doc_no, COALESCE(currency_code, 'SAR')"
+                + (hasRate ? ", COALESCE(exchange_rate, 0)" : ", 0")
+                + (hasJournal ? ", journal_entry_id" : ", NULL")
+                + " FROM party_ledger WHERE company_id = @company AND ledger_id = @id AND party_kind = 'S' AND doc_kind = 'ADV' AND debit > 0"
+                + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
+            {
+                Add(read, "@company", companyId.Trim());
+                Add(read, "@id", advanceLedgerId);
+                await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new AppError(ErrorCodes.SupplierAdvanceInvalid,
+                        "The selected entry is not a supplier advance of this company.",
+                        advanceLedgerId.ToString(CultureInfo.InvariantCulture));
+                partyId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                advanceAmount = ReadDecimal(reader, 1);
+                advanceDocNo = ReadString(reader, 2);
+                currency = ReadString(reader, 3) ?? "SAR";
+                storedRate = ReadDecimal(reader, 4);
+                advanceJournalId = ReadString(reader, 5);
+            }
+            if (!string.IsNullOrWhiteSpace(advanceJournalId))
+            {
+                await using var status = CreateCommand(connection, transaction,
+                    "SELECT status FROM journal_entries WHERE CAST(journal_entry_id AS TEXT) = @journal");
+                Add(status, "@journal", advanceJournalId);
+                var value = await status.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (value is null or DBNull
+                    || Convert.ToInt32(value, CultureInfo.InvariantCulture) != (int)JournalEntryStatus.Posted)
+                    throw new AppError(ErrorCodes.SupplierAdvanceInvalid,
+                        "The supplier advance voucher is not posted (it was reversed) and cannot be refunded.",
+                        advanceDocNo ?? advanceLedgerId.ToString(CultureInfo.InvariantCulture));
+            }
+
+            decimal consumed;
+            await using (var sum = CreateCommand(connection, transaction, """
+                SELECT COALESCE((SELECT SUM(amount) FROM payment_allocations
+                                 WHERE company_id = @company AND payment_ledger_id = @id
+                                   AND COALESCE(source_kind, 'PAYMENT') = 'ADVANCE'), 0)
+                     + COALESCE((SELECT SUM(amount) FROM supplier_advance_refunds
+                                 WHERE company_id = @company AND advance_ledger_id = @id
+                                   AND status = 'Posted'), 0)
+                """))
+            {
+                Add(sum, "@company", companyId.Trim());
+                Add(sum, "@id", advanceLedgerId);
+                consumed = Convert.ToDecimal(await sum.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+            }
+            var available = advanceAmount - consumed;
+            if (amount > available + Tolerance)
+                throw new AppError(ErrorCodes.SupplierAdvanceRefundExceedsAvailable,
+                    $"Refund {amount:N2} exceeds the unapplied remainder {available:N2} of supplier advance {advanceDocNo ?? advanceLedgerId.ToString(CultureInfo.InvariantCulture)}; allocated or already-refunded money cannot be refunded again.",
+                    advanceDocNo ?? advanceLedgerId.ToString(CultureInfo.InvariantCulture));
+
+            var companyGuid = await ResolveCompanyGuidAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            var payoutCode = cashAccountCode.Trim();
+            if (string.Equals(payoutCode, GlAccounts.SupplierAdvances, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(payoutCode, GlAccounts.Payable, StringComparison.OrdinalIgnoreCase))
+                throw new AppError(ErrorCodes.SupplierAdvanceInvalid,
+                    $"A supplier advance refund cannot be received into account {payoutCode}. Choose the cash or bank account the money returns to.",
+                    payoutCode);
+            await using (var account = CreateCommand(connection, transaction,
+                "SELECT COUNT(*) FROM chart_of_accounts WHERE company_id = @company AND account_code = @code AND "
+                + (_provider == "PostgreSQL"
+                    ? "is_postable = TRUE AND is_active = TRUE AND is_deleted = FALSE"
+                    : "is_postable = 1 AND is_active = 1 AND is_deleted = 0")))
+            {
+                Add(account, "@company", FormatGuid(companyGuid));
+                Add(account, "@code", payoutCode);
+                if (Convert.ToInt64(await account.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 1)
+                    throw new AppError(ErrorCodes.SupplierAdvanceInvalid,
+                        $"The refund cash account {payoutCode} is missing or not postable in this company.",
+                        payoutCode);
+            }
+
+            var date = refundDate ?? DateOnly.FromDateTime(DateTime.Today);
+            var refundId = Guid.NewGuid();
+            var journal = GlPosting.PostInTransaction(connection, transaction, _provider,
+                new GlDocumentRequest(
+                    companyGuid, date,
+                    $"Supplier advance refund {advanceDocNo ?? advanceLedgerId.ToString(CultureInfo.InvariantCulture)}",
+                    "ADV_REFUND", refundId.ToString("D"),
+                    advanceDocNo ?? advanceLedgerId.ToString(CultureInfo.InvariantCulture),
+                    currency, storedRate,
+                    new[]
+                    {
+                        new GlLineRequest(payoutCode, amount, 0m),
+                        new GlLineRequest(GlAccounts.SupplierAdvances, 0m, amount)
+                    }),
+                userId);
+
+            PartyLedger.WriteEntry(connection, transaction, _provider,
+                companyId.Trim(), "S", partyId, "ADR", null, advanceDocNo,
+                date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                0m, amount, currency,
+                string.IsNullOrWhiteSpace(note) ? "Supplier advance refund" : note.Trim(),
+                journal.JournalEntryId.ToString("D"),
+                exchangeRate: storedRate);
+
+            await using (var insert = CreateCommand(connection, transaction, """
+                INSERT INTO supplier_advance_refunds
+                    (refund_id, company_id, party_id, advance_ledger_id, amount, currency_code,
+                     cash_account_code, journal_entry_id, status, note, refunded_by)
+                VALUES
+                    (@id, @company, @party, @advance, @amount, @currency,
+                     @cash, @journal, 'Posted', @note, @user)
+                """))
+            {
+                Add(insert, "@id", refundId.ToString("D"));
+                Add(insert, "@company", companyId.Trim());
+                Add(insert, "@party", partyId);
+                Add(insert, "@advance", advanceLedgerId);
+                Add(insert, "@amount", amount);
+                Add(insert, "@currency", currency);
+                Add(insert, "@cash", payoutCode);
+                Add(insert, "@journal", journal.JournalEntryId.ToString("D"));
+                Add(insert, "@note", (object?)NullIfBlank(note) ?? DBNull.Value);
+                Add(insert, "@user", userId.Trim());
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await AuditTx.WriteAsync(connection, transaction, _provider,
+                companyId, userId, "SUPPLIER_ADVANCE_REFUND",
                 $"advance_ledger_id={advanceLedgerId}; doc_no={advanceDocNo}; amount={amount.ToString(CultureInfo.InvariantCulture)} {currency}; cash_account={payoutCode}; journal={journal.JournalEntryId:D}; refund={refundId:D}",
                 cancellationToken).ConfigureAwait(false);
 

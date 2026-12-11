@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain;
+using ShouTech.Domain.Entities;
 
 namespace ShouTech.Infrastructure;
 
@@ -58,10 +59,15 @@ public sealed record WarrantyRecord(
 }
 
 /// <summary>One warranty claim (swa_warranty_claims). An Approved claim
-/// with Action = Return carries the RMA it created in RmaId.</summary>
+/// with Action = Return carries the RMA it created in RmaId. Migration
+/// 182 execution facts: a Replace approval records the replacement
+/// serial / warehouse and the GL journal that expensed it; a Repair
+/// approval with a cost records that cost and its journal.</summary>
 public sealed record WarrantyClaimRecord(
     long Id, long WarrantyId, string ClaimDate, string Issue, string Decision,
-    string? Action, string? ResolutionNote, string? DecidedBy, string? DecidedAt, long? RmaId);
+    string? Action, string? ResolutionNote, string? DecidedBy, string? DecidedAt, long? RmaId,
+    string? ReplacementSerialNo = null, long? ReplacementWarehouseId = null,
+    string? JournalEntryId = null, decimal RepairCost = 0m);
 
 /// <summary>The outcome of a document registration scan: how many
 /// warranties were newly registered and how many sold serials were
@@ -153,9 +159,12 @@ public sealed class WarrantyService
     {
         RequireCompany(companyId);
         using var connection = OpenConnection();
+        var hasExecution = PartyLedger.ColumnExists(connection, null, _provider,
+            "swa_warranty_claims", "replacement_serial_no");
         using var cmd = connection.CreateCommand();
         var sql = $"""
             SELECT claim_id, warranty_id, claim_date, issue, decision, action, resolution_note, decided_by, decided_at, rma_id
+                   {(hasExecution ? ", replacement_serial_no, replacement_warehouse_id, journal_entry_id, repair_cost" : ", NULL, NULL, NULL, 0")}
             FROM swa_warranty_claims
             WHERE company_id = @c AND {NotDeleted}
             """;
@@ -527,53 +536,167 @@ public sealed class WarrantyService
         }
     }
 
-    /// <summary>Decides a Pending claim. Approval requires an action
-    /// (Repair / Replace / Return); a Return approval must carry the
-    /// RMA it created (<paramref name="rmaId"/>, created by the caller
-    /// through the RMA workflow so the returns machinery owns it).
-    /// Deciding a claim that is not Pending is SAL-7026.</summary>
+    /// <summary>Decides a Pending claim and EXECUTES an approval in
+    /// the same transaction (P1, migration 182):
+    /// - Replace requires the replacement serial and its warehouse;
+    ///   the serial must be the claimed material, in stock at that
+    ///   warehouse, and not the claimed unit. It leaves stock through
+    ///   StockValuationEngine and its cost is expensed Dr material
+    ///   acc_cogs (fallback COGS 401 — no dedicated warranty-expense
+    ///   account exists in the seeded charts) / Cr material
+    ///   acc_inventory (fallback Inventory 1203). Cover transfers to
+    ///   the replacement for the ORIGINAL remaining term (same expiry).
+    /// - Repair with a positive cost posts Dr acc_cogs/401 /
+    ///   Cr the caller-chosen credit account (payable/cash/bank the
+    ///   window shows explicitly); a zero-cost repair stays note-only.
+    /// - Return must carry the RMA created by the caller through the
+    ///   returns machinery, which owns its stock/GL.
+    /// Deciding a claim that is not Pending is SAL-7026. Any execution
+    /// failure rolls the decision back with it.</summary>
     public void DecideClaim(string companyId, long claimId, bool approve, string? action,
-        string? resolutionNote, string decidedBy, long? rmaId = null)
+        string? resolutionNote, string decidedBy, long? rmaId = null,
+        string? replacementSerialNo = null, long? replacementWarehouseId = null,
+        decimal repairCost = 0m, string? repairCreditAccountCode = null,
+        DateOnly? decisionDate = null)
     {
         RequireCompany(companyId);
         RequireUser(decidedBy);
+        if (claimId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(claimId));
+        if (repairCost < 0m)
+            throw new ArgumentOutOfRangeException(nameof(repairCost), "Repair cost cannot be negative.");
+        repairCost = decimal.Round(repairCost, 2, MidpointRounding.AwayFromZero);
+        var replacementSerial = NullIfBlank(replacementSerialNo);
+        var creditAccount = NullIfBlank(repairCreditAccountCode);
         if (approve)
         {
             if (action is not (WarrantyClaimActions.Repair or WarrantyClaimActions.Replace or WarrantyClaimActions.Return))
-                throw new AppError(ErrorCodes.WarrantyClaimInvalid,
-                    "An approved claim requires an action: Repair, Replace or Return.", claimId.ToString(CultureInfo.InvariantCulture));
+                throw InvalidClaim(claimId, "An approved claim requires an action: Repair, Replace or Return.");
             if (action == WarrantyClaimActions.Return && rmaId is not > 0)
-                throw new AppError(ErrorCodes.WarrantyClaimInvalid,
-                    "A Return claim must link the RMA created for it before it can be approved.", claimId.ToString(CultureInfo.InvariantCulture));
+                throw InvalidClaim(claimId, "A Return claim must link the RMA created for it before it can be approved.");
+            if (action == WarrantyClaimActions.Replace)
+            {
+                if (replacementSerial is null || replacementWarehouseId is not > 0)
+                    throw InvalidClaim(claimId, "A Replace approval requires the replacement serial number and its warehouse.");
+                if (repairCost > 0m || creditAccount is not null)
+                    throw InvalidClaim(claimId, "Repair cost fields apply only to a Repair approval.");
+            }
+            else if (replacementSerial is not null || replacementWarehouseId is not null)
+                throw InvalidClaim(claimId, "Replacement serial/warehouse apply only to a Replace approval.");
+            if (action == WarrantyClaimActions.Repair)
+            {
+                if (repairCost > 0m && creditAccount is null)
+                    throw InvalidClaim(claimId, "A repair cost requires the credit account (payable, cash or bank) it is booked against.");
+                if (repairCost == 0m && creditAccount is not null)
+                    throw InvalidClaim(claimId, "A repair credit account requires a positive repair cost.");
+            }
+            else if (repairCost > 0m || creditAccount is not null)
+                throw InvalidClaim(claimId, "Repair cost fields apply only to a Repair approval.");
         }
-        else if (string.IsNullOrWhiteSpace(resolutionNote))
-            throw new ArgumentException("A rejection requires a resolution note stating why.", nameof(resolutionNote));
+        else
+        {
+            if (string.IsNullOrWhiteSpace(resolutionNote))
+                throw new ArgumentException("A rejection requires a resolution note stating why.", nameof(resolutionNote));
+            if (replacementSerial is not null || replacementWarehouseId is not null
+                || repairCost > 0m || creditAccount is not null)
+                throw InvalidClaim(claimId, "Execution fields apply only to an approved claim.");
+        }
+        var effectiveDate = decisionDate ?? DateOnly.FromDateTime(DateTime.Today);
 
         using var connection = OpenConnection();
         using var tx = connection.BeginTransaction();
         try
         {
-            using var cmd = connection.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = $"""
+            var company = companyId.Trim();
+            // Load + lock the claim and its warranty inside the decision
+            // transaction; every execution fact comes from these rows,
+            // never from caller-supplied material/party data.
+            long warrantyId;
+            string claimDateText, decision;
+            using (var cmd = Command(connection, tx, $"""
+                SELECT warranty_id, claim_date, decision FROM swa_warranty_claims
+                WHERE company_id = @c AND claim_id = @id AND {NotDeleted}
+                {(IsPg ? "FOR UPDATE" : string.Empty)}
+                """))
+            {
+                Add(cmd, "@c", company);
+                Add(cmd, "@id", claimId);
+                using var reader = cmd.ExecuteReader();
+                if (!reader.Read())
+                    throw InvalidClaim(claimId, "The claim does not exist for this company.");
+                warrantyId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                claimDateText = DatePart(Text(reader, 1)) ?? string.Empty;
+                decision = Text(reader, 2) ?? WarrantyClaimDecisions.Pending;
+            }
+            if (decision != WarrantyClaimDecisions.Pending)
+                throw InvalidClaim(claimId, "The claim is not pending (it was already decided).");
+            var claimDay = ParseDay(claimDateText, nameof(claimId));
+            if (effectiveDate < claimDay)
+                throw InvalidClaim(claimId, "The decision date cannot precede the claim date.");
+            var warranty = LoadWarranty(connection, tx, company, warrantyId)
+                ?? throw InvalidClaim(claimId, "The claim's warranty does not exist for this company.");
+            if (warranty.StoredStatus == WarrantyStatuses.Void
+                || warranty.EffectiveStatus(claimDay) == WarrantyStatuses.Expired)
+                throw InvalidClaim(claimId,
+                    $"Warranty for serial '{warranty.SerialNo}' was not in force on the claim date.");
+
+            var executes = approve && (action == WarrantyClaimActions.Replace
+                || (action == WarrantyClaimActions.Repair && repairCost > 0m));
+            var hasExecution = PartyLedger.ColumnExists(connection, tx, _provider,
+                "swa_warranty_claims", "replacement_serial_no")
+                && PartyLedger.ColumnExists(connection, tx, _provider,
+                    "swa_warranty_claims", "journal_entry_id");
+            if (executes && !hasExecution)
+                throw InvalidClaim(claimId,
+                    "Warranty execution requires migration 182; the claim was not decided.");
+
+            string? journalEntryId = null;
+            if (approve && action == WarrantyClaimActions.Replace)
+                journalEntryId = ExecuteReplacement(connection, tx, company, claimId,
+                    warranty, replacementSerial!, replacementWarehouseId!.Value,
+                    effectiveDate, decidedBy.Trim());
+            else if (approve && action == WarrantyClaimActions.Repair && repairCost > 0m)
+                journalEntryId = ExecuteRepairCost(connection, tx, company, claimId,
+                    warranty, repairCost, creditAccount!, effectiveDate, decidedBy.Trim());
+
+            using (var cmd = Command(connection, tx, $"""
                 UPDATE swa_warranty_claims
                 SET decision = @decision, action = @action, resolution_note = @note,
-                    decided_by = @by, decided_at = @at, rma_id = @rma,
+                    decided_by = @by, decided_at = @at, rma_id = @rma
+                    {(hasExecution ? ", replacement_serial_no = @replSerial, replacement_warehouse_id = @replWh, journal_entry_id = @journal, repair_cost = @repairCost" : string.Empty)},
                     updated_by = @by, updated_at = {NowExpr}
                 WHERE company_id = @c AND claim_id = @id AND decision = 'Pending' AND {NotDeleted}
-                """;
-            Add(cmd, "@decision", approve ? WarrantyClaimDecisions.Approved : WarrantyClaimDecisions.Rejected);
-            Add(cmd, "@action", approve ? (object)action! : DBNull.Value);
-            Add(cmd, "@note", (object?)NullIfBlank(resolutionNote) ?? DBNull.Value);
-            Add(cmd, "@by", decidedBy.Trim());
-            Add(cmd, "@at", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
-            Add(cmd, "@rma", approve && action == WarrantyClaimActions.Return ? (object)rmaId!.Value : DBNull.Value);
-            Add(cmd, "@c", companyId.Trim());
-            Add(cmd, "@id", claimId);
-            if (cmd.ExecuteNonQuery() == 0)
-                throw new AppError(ErrorCodes.WarrantyClaimInvalid,
-                    "The claim is not pending (it was already decided, or it does not exist).",
-                    claimId.ToString(CultureInfo.InvariantCulture));
+                """))
+            {
+                Add(cmd, "@decision", approve ? WarrantyClaimDecisions.Approved : WarrantyClaimDecisions.Rejected);
+                Add(cmd, "@action", approve ? (object)action! : DBNull.Value);
+                Add(cmd, "@note", (object?)NullIfBlank(resolutionNote) ?? DBNull.Value);
+                Add(cmd, "@by", decidedBy.Trim());
+                Add(cmd, "@at", effectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                    + " " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
+                Add(cmd, "@rma", approve && action == WarrantyClaimActions.Return ? (object)rmaId!.Value : DBNull.Value);
+                if (hasExecution)
+                {
+                    Add(cmd, "@replSerial", approve && action == WarrantyClaimActions.Replace
+                        ? (object)replacementSerial! : DBNull.Value);
+                    Add(cmd, "@replWh", approve && action == WarrantyClaimActions.Replace
+                        ? (object)replacementWarehouseId!.Value : DBNull.Value);
+                    Add(cmd, "@journal", (object?)journalEntryId ?? DBNull.Value);
+                    Add(cmd, "@repairCost", approve && action == WarrantyClaimActions.Repair ? repairCost : 0m);
+                }
+                Add(cmd, "@c", company);
+                Add(cmd, "@id", claimId);
+                if (cmd.ExecuteNonQuery() != 1)
+                    throw InvalidClaim(claimId, "The claim changed while it was being decided.");
+            }
+
+            AuditTx.Write(connection, tx, _provider, company, decidedBy.Trim(),
+                approve ? "WARRANTY_CLAIM_APPROVED" : "WARRANTY_CLAIM_REJECTED",
+                $"claim={claimId}; warranty={warrantyId}; serial={warranty.SerialNo}; "
+                + $"action={(approve ? action : "-")}; replacement={replacementSerial ?? "-"}; "
+                + $"warehouse={(replacementWarehouseId?.ToString(CultureInfo.InvariantCulture) ?? "-")}; "
+                + $"repairCost={repairCost.ToString("0.00", CultureInfo.InvariantCulture)}; "
+                + $"journal={journalEntryId ?? "-"}; rma={(rmaId?.ToString(CultureInfo.InvariantCulture) ?? "-")}");
             tx.Commit();
         }
         catch
@@ -581,6 +704,214 @@ public sealed class WarrantyService
             tx.Rollback();
             throw;
         }
+    }
+
+    private string ExecuteReplacement(
+        DbConnection connection, DbTransaction tx, string company, long claimId,
+        WarrantyRecord warranty, string replacementSerialNo, long warehouseId,
+        DateOnly decisionDate, string actor)
+    {
+        if (string.Equals(replacementSerialNo, warranty.SerialNo, StringComparison.OrdinalIgnoreCase))
+            throw InvalidClaim(claimId, "The replacement cannot be the claimed serial itself.");
+
+        // Warehouse must be a live warehouse of THIS company.
+        using (var cmd = Command(connection, tx, $"""
+            SELECT COUNT(*) FROM warehouses
+            WHERE company_id = @c AND warehouse_id = @w
+              AND is_active = {(IsPg ? "TRUE" : "1")} AND {NotDeleted}
+            """))
+        {
+            Add(cmd, "@c", company);
+            Add(cmd, "@w", warehouseId);
+            if (Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
+                throw InvalidClaim(claimId, $"Warehouse {warehouseId} is not an active warehouse of this company.");
+        }
+
+        // Replacement identity: same company + material, in stock at
+        // the chosen warehouse. The stock engine re-checks status and
+        // warehouse when it issues, inside this same transaction.
+        long replacementSerialId;
+        using (var cmd = Command(connection, tx, $"""
+            SELECT serial_id, status, current_warehouse_id FROM stock_serials
+            WHERE company_id = @c AND material_id = @m AND serial_no = @serial AND {NotDeleted}
+            {(IsPg ? "FOR UPDATE" : string.Empty)}
+            """))
+        {
+            Add(cmd, "@c", company);
+            Add(cmd, "@m", warranty.MaterialId);
+            Add(cmd, "@serial", replacementSerialNo);
+            using var reader = cmd.ExecuteReader();
+            if (!reader.Read())
+                throw InvalidClaim(claimId,
+                    $"Replacement serial '{replacementSerialNo}' was not found for material '{warranty.MaterialCode}' in this company.");
+            replacementSerialId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+            var status = Text(reader, 1) ?? string.Empty;
+            var currentWarehouse = reader.IsDBNull(2) ? (long?)null
+                : Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture);
+            if (!string.Equals(status, "InStock", StringComparison.OrdinalIgnoreCase)
+                || currentWarehouse != warehouseId)
+                throw InvalidClaim(claimId,
+                    $"Replacement serial '{replacementSerialNo}' is {status} and is not in stock at warehouse {warehouseId}.");
+        }
+        if (replacementSerialId == warranty.SerialId)
+            throw InvalidClaim(claimId, "The replacement cannot be the claimed serial itself.");
+
+        var (companyGuid, currency) = ResolveCompanyForGl(connection, tx, company, claimId);
+        var (inventoryAccount, expenseAccount) = MaterialAccounts(
+            connection, tx, company, companyGuid, warranty.MaterialId);
+
+        var docNo = $"WARR-{claimId}";
+        var movement = StockValuationEngine.Apply(connection, tx, _provider,
+            new StockMovementRequest(
+                company, warehouseId, warranty.MaterialId,
+                decisionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                "WARR", docNo, QtyIn: 0m, QtyOut: 1m,
+                Note: $"Warranty claim {claimId} replacement for serial {warranty.SerialNo}",
+                Serials: new[] { new SerialSelection(replacementSerialNo) },
+                PartyId: warranty.PartyId, Actor: actor));
+        var cost = decimal.Round(Math.Abs(movement.CostAmount), 2, MidpointRounding.AwayFromZero);
+        if (cost <= 0m)
+            throw InvalidClaim(claimId,
+                "The replacement unit carries no stock cost; value the material before approving a replacement.");
+
+        var journal = GlPosting.PostInTransaction(connection, tx, _provider,
+            new GlDocumentRequest(companyGuid, decisionDate,
+                $"Warranty replacement claim {claimId}: serial {warranty.SerialNo} replaced by {replacementSerialNo}",
+                "WARR", claimId.ToString(CultureInfo.InvariantCulture), docNo,
+                currency, 1m,
+                new[]
+                {
+                    new GlLineRequest(expenseAccount, cost, 0m, null,
+                        $"Warranty claim {claimId} replacement cost"),
+                    new GlLineRequest(inventoryAccount, 0m, cost, null,
+                        $"Warranty claim {claimId} replacement stock")
+                }),
+            actor);
+
+        // Remaining cover transfers to the replacement: same expiry as
+        // the claimed unit, never a fresh full term. An existing live
+        // warranty row for that serial is left untouched (unique key).
+        using (var cmd = Command(connection, tx, """
+            INSERT INTO swa_warranties (company_id, serial_id, serial_no, material_id, material_code,
+                party_id, party_name, source_doc_kind, source_doc_id, source_doc_no,
+                sale_date, warranty_months, expiry_date, status, terms, created_by)
+            VALUES (@c, @serial, @serialNo, @material, @code, @party, @partyName,
+                'WARR', @claim, @docNo, @sale, @months, @expiry, 'Active', @terms, @user)
+            ON CONFLICT (company_id, serial_id) DO NOTHING
+            """))
+        {
+            Add(cmd, "@c", company);
+            Add(cmd, "@serial", replacementSerialId);
+            Add(cmd, "@serialNo", replacementSerialNo);
+            Add(cmd, "@material", warranty.MaterialId);
+            Add(cmd, "@code", warranty.MaterialCode);
+            Add(cmd, "@party", (object?)warranty.PartyId ?? DBNull.Value);
+            Add(cmd, "@partyName", warranty.PartyName);
+            Add(cmd, "@claim", claimId);
+            Add(cmd, "@docNo", docNo);
+            Add(cmd, "@sale", decisionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            Add(cmd, "@months", warranty.WarrantyMonths);
+            Add(cmd, "@expiry", warranty.ExpiryDate);
+            Add(cmd, "@terms", (object?)warranty.Terms ?? DBNull.Value);
+            Add(cmd, "@user", actor);
+            cmd.ExecuteNonQuery();
+        }
+        return journal.JournalEntryId.ToString("D");
+    }
+
+    private string ExecuteRepairCost(
+        DbConnection connection, DbTransaction tx, string company, long claimId,
+        WarrantyRecord warranty, decimal repairCost, string creditAccount,
+        DateOnly decisionDate, string actor)
+    {
+        var (companyGuid, currency) = ResolveCompanyForGl(connection, tx, company, claimId);
+        var (_, expenseAccount) = MaterialAccounts(
+            connection, tx, company, companyGuid, warranty.MaterialId);
+        if (GlPosting.TryResolveAccount(connection, tx, _provider, companyGuid, creditAccount) is null)
+            throw InvalidClaim(claimId,
+                $"Repair credit account '{creditAccount}' is missing, inactive, deleted, or not postable for this company.");
+        if (string.Equals(creditAccount, expenseAccount, StringComparison.OrdinalIgnoreCase))
+            throw InvalidClaim(claimId, "The repair credit account cannot be the warranty expense account itself.");
+        var journal = GlPosting.PostInTransaction(connection, tx, _provider,
+            new GlDocumentRequest(companyGuid, decisionDate,
+                $"Warranty repair claim {claimId}: serial {warranty.SerialNo}",
+                "WARR", claimId.ToString(CultureInfo.InvariantCulture), $"WARR-{claimId}",
+                currency, 1m,
+                new[]
+                {
+                    new GlLineRequest(expenseAccount, repairCost, 0m, null,
+                        $"Warranty claim {claimId} repair cost"),
+                    new GlLineRequest(creditAccount, 0m, repairCost, null,
+                        $"Warranty claim {claimId} repair payable")
+                }),
+            actor);
+        return journal.JournalEntryId.ToString("D");
+    }
+
+    /// <summary>Company Guid + base currency for GL posting, resolved
+    /// from the companies registry by code or Guid text. Execution
+    /// refuses to guess either value.</summary>
+    private (Guid CompanyGuid, string Currency) ResolveCompanyForGl(
+        DbConnection connection, DbTransaction tx, string company, long claimId)
+    {
+        using var cmd = Command(connection, tx, """
+            SELECT company_id, currency_code FROM companies
+            WHERE company_code = @c OR CAST(company_id AS TEXT) = @c
+            LIMIT 1
+            """);
+        Add(cmd, "@c", company);
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read()
+            || !Guid.TryParse(Text(reader, 0), out var guid) || guid == Guid.Empty)
+            throw InvalidClaim(claimId, "The company could not be resolved for warranty GL posting.");
+        var currency = Text(reader, 1)?.Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(currency) || currency.Length != 3)
+            throw InvalidClaim(claimId, "The company base currency is not configured for warranty GL posting.");
+        return (guid, currency);
+    }
+
+    /// <summary>The material's inventory / COGS accounts (acc_inventory
+    /// / acc_cogs) when they resolve to postable chart accounts, else
+    /// the canonical Inventory 1203 / COGS 401 fallbacks every stock
+    /// posting uses. A configured-but-unpostable code falls back rather
+    /// than stranding the claim, matching the manufacturing pattern.</summary>
+    private (string Inventory, string Expense) MaterialAccounts(
+        DbConnection connection, DbTransaction tx, string company, Guid companyGuid, long materialId)
+    {
+        string? accInventory = null, accCogs = null;
+        using (var cmd = Command(connection, tx, $"""
+            SELECT acc_inventory, acc_cogs FROM materials
+            WHERE company_id = @c AND material_id = @m AND {NotDeleted}
+            LIMIT 1
+            """))
+        {
+            Add(cmd, "@c", company);
+            Add(cmd, "@m", materialId);
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                accInventory = NullIfBlank(Text(reader, 0));
+                accCogs = NullIfBlank(Text(reader, 1));
+            }
+        }
+        string Pick(string? configured, string fallback)
+            => configured is not null
+               && GlPosting.TryResolveAccount(connection, tx, _provider, companyGuid, configured) is not null
+                ? configured
+                : fallback;
+        return (Pick(accInventory, GlAccounts.Inventory), Pick(accCogs, GlAccounts.Cogs));
+    }
+
+    private static AppError InvalidClaim(long claimId, string message)
+        => new(ErrorCodes.WarrantyClaimInvalid, message,
+            claimId.ToString(CultureInfo.InvariantCulture));
+
+    private static DbCommand Command(DbConnection connection, DbTransaction tx, string sql)
+    {
+        var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        return cmd;
     }
 
     // ------------------------------------------------------------------
@@ -657,7 +988,11 @@ public sealed class WarrantyService
         Text(reader, 6),
         Text(reader, 7),
         Text(reader, 8),
-        reader.IsDBNull(9) ? null : Convert.ToInt64(reader.GetValue(9), CultureInfo.InvariantCulture));
+        reader.IsDBNull(9) ? null : Convert.ToInt64(reader.GetValue(9), CultureInfo.InvariantCulture),
+        Text(reader, 10),
+        reader.IsDBNull(11) ? null : Convert.ToInt64(reader.GetValue(11), CultureInfo.InvariantCulture),
+        Text(reader, 12),
+        reader.IsDBNull(13) ? 0m : Convert.ToDecimal(reader.GetValue(13), CultureInfo.InvariantCulture));
 
     /// <summary>The company's Guid key from the companies registry
     /// (the SrtRepo.ResolveGuidKey pattern); falls back to the code

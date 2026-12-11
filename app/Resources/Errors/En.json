@@ -1683,5 +1683,47 @@
     "name": "ApprovalRequestStateInvalid",
     "message": "The approval request state does not allow this operation.",
     "hint": "Refresh the approval inbox and check the request status."
+  },
+  "ARC-8607": {
+    "code": "ARC-8607",
+    "name": "LegalHoldBlocksMutation",
+    "message": "The document '{0}' is under legal hold and cannot be changed, cancelled or reversed.",
+    "hint": "Release the legal hold first, then repeat the operation."
+  },
+  "PUR-1019": {
+    "code": "PUR-1019",
+    "name": "SupplierAdvanceInvalid",
+    "message": "The selected entry '{0}' is not a live supplier advance of this company.",
+    "hint": "Select an unapplied supplier advance and try again."
+  },
+  "PUR-1020": {
+    "code": "PUR-1020",
+    "name": "SupplierAdvanceRefundExceedsAvailable",
+    "message": "The refund exceeds the unapplied remainder of supplier advance '{0}'.",
+    "hint": "Refund at most the unapplied, unrefunded remainder."
+  },
+  "PUR-1021": {
+    "code": "PUR-1021",
+    "name": "PurchaseOrderCancelBlockedByAdvance",
+    "message": "Purchase order '{0}' cannot be cancelled while a supplier advance against it is still unapplied.",
+    "hint": "Refund or apply the supplier advance first, then cancel the order."
+  },
+  "MFG-1013": {
+    "code": "MFG-1013",
+    "name": "BomVersionInUse",
+    "message": "Bill of materials '{0}' is referenced by manufacturing orders and cannot be deleted.",
+    "hint": "Deactivate this version and create a new version instead."
+  },
+  "HR-1019": {
+    "code": "HR-1019",
+    "name": "HrAttendancePostedPeriod",
+    "message": "Attendance for '{0}' falls in a posted payroll period and cannot be changed.",
+    "hint": "Reverse the posted payroll run first, then correct attendance and regenerate."
+  },
+  "HR-1020": {
+    "code": "HR-1020",
+    "name": "HrLoanOverRecovery",
+    "message": "Loan recovery for '{0}' would exceed the outstanding principal.",
+    "hint": "Regenerate the payroll run so recoveries are recalculated."
   }
 }
