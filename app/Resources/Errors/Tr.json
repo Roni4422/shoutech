@@ -1355,6 +1355,12 @@
     "message": "Hizmet / stok dışı malzeme stok hareketi yapamaz.",
     "hint": "Malzemeyi stok belgesinden çıkarın veya kartını stoklu malzeme yapın."
   },
+  "INV-6021": {
+    "code": "INV-6021",
+    "name": "MaterialUnitInvalid",
+    "message": "'{0}' ölçü birimi bu malzeme için tanımlı değil.",
+    "hint": "Malzeme kartında tanımlı bir birim seçin veya kaydetmeden önce birimi ve dönüşüm katsayısını ekleyin."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",
