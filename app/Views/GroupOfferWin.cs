@@ -144,14 +144,14 @@ public sealed class GroupOfferWin : BaseWin
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
         _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
         _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
-        _grid.Columns.Add(Column(T("GroupPromotions.Name"), nameof(GroupPromotionRepo.PromotionRec.Title), 220));
-        _grid.Columns.Add(Column(T("GroupPromotions.Type"), nameof(GroupPromotionRepo.PromotionRec.OfferType), 90));
-        _grid.Columns.Add(Column(T("GroupPromotions.DiscountPct"), nameof(GroupPromotionRepo.PromotionRec.DiscountPct), 90));
-        _grid.Columns.Add(Column(T("GroupPromotions.MinQty"), nameof(GroupPromotionRepo.PromotionRec.MinQty), 90));
-        _grid.Columns.Add(Column(T("GroupPromotions.GiftMaterial"), nameof(GroupPromotionRepo.PromotionRec.GiftMaterialCode), 120));
-        _grid.Columns.Add(Column(T("GroupPromotions.GiftQty"), nameof(GroupPromotionRepo.PromotionRec.GiftQty), 80));
-        _grid.Columns.Add(Column(T("GroupPromotions.Priority"), nameof(GroupPromotionRepo.PromotionRec.Priority), 70));
-        _grid.Columns.Add(Column(T("GroupPromotions.Active"), nameof(GroupPromotionRepo.PromotionRec.IsActive), 70));
+        _grid.Columns.Add(Column(T("GroupPromotions.Name"), nameof(GroupPromotionRepo.PromotionRec.Title), 130));
+        _grid.Columns.Add(Column(T("GroupPromotions.Type"), nameof(GroupPromotionRepo.PromotionRec.OfferType), 60));
+        _grid.Columns.Add(Column(T("GroupPromotions.DiscountPct"), nameof(GroupPromotionRepo.PromotionRec.DiscountPct), 65));
+        _grid.Columns.Add(Column(T("GroupPromotions.MinQty"), nameof(GroupPromotionRepo.PromotionRec.MinQty), 60));
+        _grid.Columns.Add(Column(T("GroupPromotions.GiftMaterial"), nameof(GroupPromotionRepo.PromotionRec.GiftMaterialCode), 85));
+        _grid.Columns.Add(Column(T("GroupPromotions.GiftQty"), nameof(GroupPromotionRepo.PromotionRec.GiftQty), 55));
+        _grid.Columns.Add(Column(T("GroupPromotions.Priority"), nameof(GroupPromotionRepo.PromotionRec.Priority), 50));
+        _grid.Columns.Add(Column(T("GroupPromotions.Active"), nameof(GroupPromotionRepo.PromotionRec.IsActive), 55));
         _grid.SelectionChanged += (_, _) =>
         {
             if (!_loading && _grid.SelectedItem is GroupPromotionRepo.PromotionRec selected)
