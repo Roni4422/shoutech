@@ -1471,3 +1471,33 @@ WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'CRM.SERVICE.VIEW';
+-- @shoutech-migration 159_group_promotions.sql 22D4F36A559E9328A5B28EFE719BE2D2F19D61219130B732E607298E92EA76EB E5A78DA3D48555716927C08E970D6049080C7DC48C058BDAC5671235481A8952 E5A78DA3D48555716927C08E970D6049080C7DC48C058BDAC5671235481A8952 E5A78DA3D48555716927C08E970D6049080C7DC48C058BDAC5671235481A8952
+-- Group-scoped sales promotions. Rules are independent of material card prices.
+CREATE TABLE IF NOT EXISTS group_promotion_rules (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    group_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    offer_type TEXT NOT NULL CHECK (offer_type IN ('DISCOUNT','GIFT')),
+    discount_pct NUMERIC NOT NULL DEFAULT 0 CHECK (discount_pct >= 0 AND discount_pct <= 100),
+    min_qty NUMERIC NOT NULL DEFAULT 0 CHECK (min_qty >= 0),
+    gift_material_code TEXT,
+    gift_qty NUMERIC NOT NULL DEFAULT 0 CHECK (gift_qty >= 0),
+    customer_code TEXT,
+    valid_from TEXT,
+    valid_to TEXT,
+    priority INTEGER NOT NULL DEFAULT 100,
+    is_active INTEGER NOT NULL DEFAULT 0,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_by TEXT,
+    updated_at TEXT,
+    CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_from <= valid_to),
+    CHECK ((offer_type = 'DISCOUNT' AND discount_pct > 0 AND gift_qty = 0)
+        OR (offer_type = 'GIFT' AND gift_material_code IS NOT NULL AND gift_material_code <> '' AND gift_qty > 0 AND discount_pct = 0))
+);
+CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_match
+    ON group_promotion_rules(company_id, group_id, is_active, is_deleted, priority, valid_from, valid_to);
+CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
+    ON group_promotion_rules(company_id, customer_code, is_active, is_deleted);
