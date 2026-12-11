@@ -343,6 +343,46 @@ public class ManufacturingBuildTests
         Assert.Equal(1000m, PurchaseOrderLineQty(db, docId, "LEAF"));
     }
 
+    [Fact]
+    public async Task Planning_Run_UsesRemainingSalesOrderQuantityAfterPartialDelivery()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 1, "RAW", "G", 1m, "KG", 1000m, avgCost: 0.01m);
+        SeedMaterial(db, 2, "FIN", "PCS", 1m, null, 0m);
+        SeedBalance(db, materialId: 2, qty: 2m, avg: 12.5m);
+
+        var boms = new BomRepository("SQLite", db.ConnectionString);
+        await boms.SaveAsync(Company, new Bom
+        {
+            MaterialCode = "FIN", Version = 1, IsActive = true, IsDefault = true,
+            OutputQty = 1m, OutputUnit = "PCS",
+            Lines = new List<BomLine>
+            {
+                new() { ComponentCode = "RAW", Qty = 0.5m, UnitCode = "KG" }
+            }
+        }, Actor);
+
+        SeedSalesOrder(db, "FIN", 5m, "PCS");
+        var orderId = Convert.ToInt64(Scalar(db,
+            "SELECT doc_id FROM sales_documents WHERE doc_no = 'SO-1'"), CultureInfo.InvariantCulture);
+        SeedPartialDelivery(db, orderId, 2, "FIN", 2m, "PCS");
+
+        var orderRepository = new OrderDocumentRepository("SQLite", db.ConnectionString);
+        var progress = await orderRepository.GetProgressAsync(CommercialDocSide.Sales, orderId);
+        Assert.Equal(2m, Assert.Single(progress.Lines).FulfilledQty);
+
+        var planning = new PlanningRepository("SQLite", db.ConnectionString);
+        var run = await planning.RunPlanningAsync(Company, Actor);
+
+        var planned = Assert.Single(run.PlannedOrders);
+        Assert.Equal("FIN", planned.MaterialCode);
+        Assert.Equal(3m, planned.Qty); // 5 ordered - 2 delivered; delivered stock is no longer on hand.
+
+        var suggestion = Assert.Single(run.Suggestions);
+        Assert.Equal("RAW", suggestion.MaterialCode);
+        Assert.Equal(1500m, suggestion.Qty); // 3 FIN x 0.5 KG, converted to the RAW base unit (G).
+    }
+
     // ------------------------------------------------------------------
     // Fixtures + helpers
     // ------------------------------------------------------------------
@@ -412,6 +452,70 @@ public class ManufacturingBuildTests
             INSERT INTO sales_document_lines (doc_id, line_no, material_code, description, unit, qty)
             VALUES ((SELECT doc_id FROM sales_documents WHERE doc_no = 'SO-1'), 1, '{materialCode}', '{materialCode}', '{unit}', {Num(qty)});
             """);
+    }
+
+    private static void SeedPartialDelivery(
+        TestDb db, long sourceOrderId, long materialId, string materialCode, decimal qty, string unit)
+    {
+        using var connection = new SqliteConnection(db.ConnectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        using (var header = connection.CreateCommand())
+        {
+            header.Transaction = transaction;
+            header.CommandText = """
+                INSERT INTO sales_documents
+                    (company_id, doc_kind, doc_no, doc_date, status, delivery_date, warehouse_id)
+                VALUES ($company, 'DLV', 'DLV-MRP-1', '2026-03-11', 'Posted', '2026-03-11', 1);
+                """;
+            header.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
+            header.ExecuteNonQuery();
+        }
+
+        long deliveryId;
+        using (var id = connection.CreateCommand())
+        {
+            id.Transaction = transaction;
+            id.CommandText = "SELECT last_insert_rowid();";
+            deliveryId = Convert.ToInt64(id.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+
+        using (var line = connection.CreateCommand())
+        {
+            line.Transaction = transaction;
+            line.CommandText = """
+                INSERT INTO sales_document_lines (doc_id, line_no, material_code, description, unit, qty)
+                VALUES ($doc, 1, $code, $description, $unit, $qty);
+                """;
+            line.Parameters.AddWithValue("$doc", deliveryId);
+            line.Parameters.AddWithValue("$code", materialCode);
+            line.Parameters.AddWithValue("$description", materialCode);
+            line.Parameters.AddWithValue("$unit", unit);
+            line.Parameters.AddWithValue("$qty", qty);
+            line.ExecuteNonQuery();
+        }
+
+        using (var link = connection.CreateCommand())
+        {
+            link.Transaction = transaction;
+            link.CommandText = """
+                INSERT INTO document_links
+                    (company_id, source_doc_kind, source_doc_id, target_doc_kind, target_doc_id, created_by)
+                VALUES ($company, 'SO', $source, 'DLV', $target, $actor);
+                """;
+            link.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
+            link.Parameters.AddWithValue("$source", sourceOrderId);
+            link.Parameters.AddWithValue("$target", deliveryId);
+            link.Parameters.AddWithValue("$actor", Actor);
+            link.ExecuteNonQuery();
+        }
+
+        StockValuationEngine.Apply(connection, transaction, "SQLite",
+            new StockMovementRequest(
+                Company, 1, materialId, "2026-03-11", "DLV", "DLV-MRP-1",
+                QtyIn: 0m, QtyOut: qty, Note: "Partial sales order delivery", Actor: Actor));
+        transaction.Commit();
     }
 
     private static void SeedPurchaseOrder(TestDb db, string materialCode, decimal qty, string unit)
