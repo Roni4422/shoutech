@@ -1355,6 +1355,12 @@
     "message": "Un article de service / hors stock ne peut pas mouvementer le stock.",
     "hint": "Retirez l'article du document de stock ou passez sa fiche en article stocké."
   },
+  "INV-6021": {
+    "code": "INV-6021",
+    "name": "MaterialUnitInvalid",
+    "message": "L’unité « {0} » n’est pas définie pour cet article.",
+    "hint": "Choisissez une unité définie sur la fiche article ou ajoutez l’unité et son facteur de conversion avant la comptabilisation."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",
