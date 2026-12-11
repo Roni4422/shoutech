@@ -613,6 +613,31 @@ namespace ShouTech.App.Views
                 picker.IsDropDownOpen = true;
         }
 
+        private void BtnOffers_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current is null || _isNew || _current.Id <= 0)
+            {
+                ShowToast(false,
+                    L("SaveGroupBeforeOffers", "Save the material group before defining its promotions."),
+                    ErrSaveFailed);
+                return;
+            }
+
+            try
+            {
+                var window = new GroupOfferWin(_current.Id, _current.Name)
+                {
+                    Owner = this
+                };
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.BtnOffers_Click");
+                ShowToast(false, L("PromotionsOpenFailed", "Could not open group promotions."), ErrSaveFailed, ex.Message);
+            }
+        }
+
         private void MaterialPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isLoading || _isBusy || _current is null || sender is not ComboBox picker ||
