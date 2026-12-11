@@ -27,28 +27,35 @@ public sealed class MWinResT
     public void Startup_theme_dictionaries_load_and_header_template_applies()
     {
         Exception? failure = null;
+        var stage = "thread startup";
         var thread = new Thread(() =>
         {
             try
             {
+                stage = "application initialization";
                 if (Application.Current == null)
                     _ = new Application();
 
+                stage = "visual identity dictionary load";
                 var visuId = LoadDictionary("Themes/VisuId.xaml");
+                stage = "ribbon dictionary load";
                 var ribbon = LoadDictionary("Themes/ShRibn.xaml");
                 Application.Current!.Resources.MergedDictionaries.Add(visuId);
                 Application.Current.Resources.MergedDictionaries.Add(ribbon);
 
+                stage = "ribbon header style lookup";
                 var style = Assert.IsType<Style>(ribbon["RibbonTabHeaderStyle"]);
                 var header = new RibbonTabHeader
                 {
                     Style = style,
                     Content = "Menu"
                 };
+                stage = "ribbon header template application";
                 Assert.True(header.ApplyTemplate());
                 header.Measure(new Size(200, 40));
                 header.Arrange(new Rect(0, 0, 200, 40));
 
+                stage = "ribbon header template metrics";
                 var border = Assert.IsType<Border>(
                     header.Template.FindName("PART_OuterBorder", header));
                 // Owner metric: 4px padding each side keeps the
@@ -59,17 +66,20 @@ public sealed class MWinResT
                 // Opened ribbon menu must not cover the clock:
                 // only the clock shifts below it; daily
                 // information and the clock side do not move.
+                stage = "dashboard construction and named elements";
                 var dashboard = new DashVw();
                 var clock = Assert.IsType<StackPanel>(dashboard.FindName("ClockPanel"));
                 var facts = Assert.IsType<StackPanel>(dashboard.FindName("FactsPanel"));
                 var clockSide = clock.HorizontalAlignment;
                 var factsSide = facts.HorizontalAlignment;
+                stage = "dashboard ribbon dropdown offset";
                 dashboard.SetRibbonDropDownOffset(80);
                 var transform = Assert.IsType<TranslateTransform>(clock.RenderTransform);
                 Assert.Equal(80d, transform.Y);
                 Assert.True(facts.RenderTransform?.Value.IsIdentity == true);
                 Assert.Equal(clockSide, clock.HorizontalAlignment);
                 Assert.Equal(factsSide, facts.HorizontalAlignment);
+                stage = "dashboard ribbon dropdown reset";
                 dashboard.SetRibbonDropDownOffset(0);
                 Assert.True(clock.RenderTransform?.Value.IsIdentity == true);
             }
@@ -84,7 +94,7 @@ public sealed class MWinResT
             "Resource load test timed out.");
         if (failure != null)
             throw new InvalidOperationException(
-                "Startup/main-window resource load failed: " + failure.Message,
+                "Startup/main-window resource load failed during " + stage + ": " + failure,
                 failure);
     }
 
