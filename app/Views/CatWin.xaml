@@ -313,6 +313,8 @@
                     </DataGrid>
                 </DockPanel>
             </Border>
+            <TreeView x:Name="TreeGroups" Visibility="Collapsed"
+                      SelectedItemChanged="TreeGroups_SelectedItemChanged"/>
         </Grid>
 
         <!-- =========================================================
