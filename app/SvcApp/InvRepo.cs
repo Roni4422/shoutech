@@ -1007,8 +1007,6 @@ public static class InvRepo
                 StoredTaxAmount = reader.IsDBNull(reader.GetOrdinal("tax_amount")) ? null : Convert.ToDecimal(reader.GetValue(reader.GetOrdinal("tax_amount")), CultureInfo.InvariantCulture),
                 StoredGrandTotal = reader.IsDBNull(reader.GetOrdinal("grand_total")) ? null : Convert.ToDecimal(reader.GetValue(reader.GetOrdinal("grand_total")), CultureInfo.InvariantCulture),
             };
-            if (hasPosKey)
-                doc.PosIdempotencyKey = ReadString(reader, "pos_idempotency_key") is { Length: > 0 } posKey ? posKey : null;
             if (hasW6Header)
             {
                 doc.ReturnReasonCode = ReadString(reader, "return_reason_code");
@@ -3162,6 +3160,8 @@ public static class InvRepo
                 ValidTill = ParseValidTill(reader),
                 DueDate = isSales ? null : ReadDateNullable(reader, "due_date"),
             };
+            if (hasPosKey)
+                doc.PosIdempotencyKey = ReadString(reader, "pos_idempotency_key") is { Length: > 0 } posKey ? posKey : null;
             if (hasW6Header)
             {
                 doc.ReturnReasonCode = ReadString(reader, "return_reason_code");
