@@ -231,10 +231,11 @@ public sealed class JrnWin : BaseWin
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 3);
-        AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
-        AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
-        AddFormField(headerForm, 0, 2, "Vouchers.RefNo", _txtRefNo);
-        AddFormField(headerForm, 0, 3, "Vouchers.Currency", _txtCur);
+        // Serial group lives in the central record bar above, pinned
+        // to the reading-direction end; no duplicate number field here.
+        AddFormField(headerForm, 0, 0, "Vouchers.Date", _dtDate);
+        AddFormField(headerForm, 0, 1, "Vouchers.RefNo", _txtRefNo);
+        AddFormField(headerForm, 0, 2, "Vouchers.Currency", _txtCur);
         AddFormField(headerForm, 1, 0, "Vouchers.ExchangeRate", _txtRate);
         AddFormField(headerForm, 1, 1, "Vouchers.CostCenter", _txtCc);
         AddFormField(headerForm, 1, 2, "Vouchers.Memo", _txtMemo, spanPairs: 2);

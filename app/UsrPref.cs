@@ -343,9 +343,10 @@ public sealed class UsrPref
  /// card (default on, photo-observed).</summary>
  public bool CardCodeIncrement { get; set; } = true;
 
- /// <summary>MatCard: pre-fill the next numeric barcode on a
- /// new card (default on, photo-observed).</summary>
- public bool CardBarcodeIncrement { get; set; } = true;
+ /// <summary>MatCard: after a save, pre-fill the next numeric
+ /// barcode on the following new card. Default off: New clears
+ /// the previous barcode unless the user opts in here.</summary>
+ public bool CardBarcodeIncrement { get; set; }
 
  // ---- Numbers additions (Al-Ameen evidence).
 

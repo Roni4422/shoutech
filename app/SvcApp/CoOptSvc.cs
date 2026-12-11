@@ -42,7 +42,10 @@ public static class CoOptSvc
                        allow_duplicate_material_name, expiry_fifo, group_invoices_by_type,
                        restore_price_on_unit_change, scale_price_by_factor_on_unit_change,
                        scrap_policy_mode, scrap_normal_allowance_pct,
-                       scrap_expense_account_code, scrap_warehouse_code
+                       scrap_expense_account_code, scrap_warehouse_code,
+                       default_warehouse_name, default_currency_code,
+                       default_payment_kind, default_due_days,
+                       default_sales_rep_name, default_cost_center
                 FROM company_options WHERE company_id = @company;
                 """;
             Add(command, "@company", company);
@@ -69,7 +72,13 @@ public static class CoOptSvc
                 TextOr(reader.GetValue(12), "Absorb"),
                 Decimal(reader.GetValue(13)),
                 TextOrNull(reader.GetValue(14)),
-                TextOrNull(reader.GetValue(15)));
+                TextOrNull(reader.GetValue(15)),
+                TextOrNull(reader.GetValue(16)),
+                TextOrNull(reader.GetValue(17)),
+                TextOrNull(reader.GetValue(18)),
+                Int(reader.GetValue(19)),
+                TextOrNull(reader.GetValue(20)),
+                TextOrNull(reader.GetValue(21)));
             _cachedCompany = company;
             return _cached;
         }
@@ -96,11 +105,16 @@ public static class CoOptSvc
                  restore_price_on_unit_change, scale_price_by_factor_on_unit_change,
                  scrap_policy_mode, scrap_normal_allowance_pct,
                  scrap_expense_account_code, scrap_warehouse_code,
+                 default_warehouse_name, default_currency_code,
+                 default_payment_kind, default_due_days,
+                 default_sales_rep_name, default_cost_center,
                  updated_by, updated_at)
             VALUES
                 (@company, @lock, @grace, @enforce, @reqwh, @reqexp, @reqcat, @reqcc,
                  @dupname, @fifo, @group, @restore, @scale,
-                 @scrapMode, @scrapPct, @scrapAccount, @scrapWarehouse, @actor, CURRENT_TIMESTAMP)
+                 @scrapMode, @scrapPct, @scrapAccount, @scrapWarehouse,
+                 @defWarehouse, @defCurrency, @defPayment, @defDueDays,
+                 @defSalesRep, @defCostCenter, @actor, CURRENT_TIMESTAMP)
             ON CONFLICT(company_id) DO UPDATE SET
                 ops_lock_date = excluded.ops_lock_date,
                 ops_lock_grace_days = excluded.ops_lock_grace_days,
@@ -118,6 +132,12 @@ public static class CoOptSvc
                 scrap_normal_allowance_pct = excluded.scrap_normal_allowance_pct,
                 scrap_expense_account_code = excluded.scrap_expense_account_code,
                 scrap_warehouse_code = excluded.scrap_warehouse_code,
+                default_warehouse_name = excluded.default_warehouse_name,
+                default_currency_code = excluded.default_currency_code,
+                default_payment_kind = excluded.default_payment_kind,
+                default_due_days = excluded.default_due_days,
+                default_sales_rep_name = excluded.default_sales_rep_name,
+                default_cost_center = excluded.default_cost_center,
                 updated_by = excluded.updated_by,
                 updated_at = CURRENT_TIMESTAMP;
             """;
@@ -138,6 +158,12 @@ public static class CoOptSvc
         Add(command, "@scrapPct", Math.Clamp(rec.ScrapNormalAllowancePct, 0m, 100m));
         Add(command, "@scrapAccount", NullIfBlank(rec.ScrapExpenseAccountCode));
         Add(command, "@scrapWarehouse", NullIfBlank(rec.ScrapWarehouseCode));
+        Add(command, "@defWarehouse", NullIfBlank(rec.DefaultWarehouseName));
+        Add(command, "@defCurrency", NullIfBlank(rec.DefaultCurrencyCode)?.ToUpperInvariant());
+        Add(command, "@defPayment", NormalizePaymentKind(rec.DefaultPaymentKind));
+        Add(command, "@defDueDays", Math.Clamp(rec.DefaultDueDays, 0, 3650));
+        Add(command, "@defSalesRep", NullIfBlank(rec.DefaultSalesRepName));
+        Add(command, "@defCostCenter", NullIfBlank(rec.DefaultCostCenter));
         Add(command, "@actor", actor);
         command.ExecuteNonQuery();
         _cached = rec;
@@ -172,6 +198,14 @@ public static class CoOptSvc
         "AllowanceExpense" => "AllowanceExpense",
         "AllowanceWarehouse" => "AllowanceWarehouse",
         _ => "Absorb"
+    };
+
+    private static string? NormalizePaymentKind(string? kind) => kind?.Trim() switch
+    {
+        "Cash" => "Cash",
+        "Credit" => "Credit",
+        "Checks" => "Checks",
+        _ => null
     };
 
     private static string? NullIfBlank(string? value) =>

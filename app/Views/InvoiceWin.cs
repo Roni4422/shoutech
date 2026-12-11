@@ -82,7 +82,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private DataGridTextColumn _unitFactorColumn = new();
     private readonly List<Button> _navButtons = new();
     private Grid? _docNoHost;
-    private readonly List<(System.Windows.Shapes.Path Path, bool PointToStart)> _docNoChevrons = new();
     private readonly Button _btnColumns = new();
     private readonly Button _btnCollect = new();
     private readonly TextBox _txtQuickSearch = new();
@@ -203,15 +202,38 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (kind == InvDocKind.PosSale)
             throw new ArgumentException("Point-of-sale documents must use the POS checkout workflow.", nameof(kind));
 
+        // Company entry defaults (Options -> Company, migration
+        // 162): blank fields keep the program/user default.
+        var companyDefaults = CoOptSvc.Load();
+        var defaultPayment = companyDefaults.DefaultPaymentKind switch
+        {
+            "Credit" => InvPaymentMethod.Credit,
+            "Checks" => InvPaymentMethod.Checks,
+            _ => InvPaymentMethod.Cash
+        };
         _doc = new InvDoc
         {
             Kind = kind,
             TaxProgramCode = TaxSvc.GetDefaultProgramCode(),
-            CurrencyCode = UsrPref.Load().CurrencyCode,
-            WarehouseName = InvDoc.DefaultWarehouseName(),
+            CurrencyCode = string.IsNullOrWhiteSpace(companyDefaults.DefaultCurrencyCode)
+                ? UsrPref.Load().CurrencyCode
+                : companyDefaults.DefaultCurrencyCode.Trim().ToUpperInvariant(),
+            WarehouseName = string.IsNullOrWhiteSpace(companyDefaults.DefaultWarehouseName)
+                ? InvDoc.DefaultWarehouseName()
+                : companyDefaults.DefaultWarehouseName.Trim(),
             GoodsAccountName = InvDoc.DefaultGoodsAccountName(kind),
-            PaymentMethod = InvPaymentMethod.Cash,
-            PartyAccountName = InvDoc.DefaultCashAccountName()
+            PaymentMethod = defaultPayment,
+            PartyAccountName = defaultPayment switch
+            {
+                InvPaymentMethod.Checks => InvDoc.DefaultBankAccountName(),
+                InvPaymentMethod.Credit => string.Empty,
+                _ => InvDoc.DefaultCashAccountName()
+            },
+            SalesRepName = companyDefaults.DefaultSalesRepName?.Trim() ?? string.Empty,
+            CostCenter = companyDefaults.DefaultCostCenter?.Trim() ?? string.Empty,
+            DueDate = companyDefaults.DefaultDueDays > 0
+                ? DateTime.Today.AddDays(companyDefaults.DefaultDueDays)
+                : null
         };
         _doc.DefaultTaxRate = TaxSvc.GetDefaultRate(_doc.TaxProgramCode, _doc.DocDate);
         _taxPrograms = TaxSvc.LoadPrograms();
@@ -225,6 +247,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Title = WindowTitleFor(kind);
 
         BuildUi();
+        _syncingPayment = true;
+        try
+        {
+            var paymentTag = _doc.PaymentMethod.ToString();
+            var paymentIndex = _cmbPayment.Items.Cast<ComboBoxItem>()
+                .ToList().FindIndex(x => string.Equals(
+                    x.Tag?.ToString(), paymentTag, StringComparison.Ordinal));
+            if (paymentIndex >= 0) _cmbPayment.SelectedIndex = paymentIndex;
+        }
+        finally { _syncingPayment = false; }
         AttachSerialSearch(
             _txtDocNo,
             typed => Task.FromResult(FetchTypedDocumentNumber(typed)),
@@ -244,6 +276,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtCurrency.Text = _doc.CurrencyCode;
         RefreshEquivalence();
         _txtWarehouse.Text = _doc.WarehouseName;
+        _txtSalesRep.Text = _doc.SalesRepName;
+        _txtCostCenter.Text = _doc.CostCenter;
+        _dtDueDate.SelectedDate = _doc.DueDate;
         _txtGoodsAccount.Text = _doc.GoodsAccountName;
         _txtPartyAccount.Text = _doc.PartyAccountName;
         ApplyAccountGate();
@@ -1359,61 +1394,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        Button Nav(string geometryKey, bool pointToStart, string key, int delta)
+        Button Nav(int delta)
         {
-            var path = new System.Windows.Shapes.Path
-            {
-                Width = 14,
-                Height = 14,
-                Stretch = Stretch.Uniform,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            path.SetResourceReference(System.Windows.Shapes.Path.DataProperty, geometryKey);
-            // Fill follows the button foreground: enabled chevrons use
-            // the standard text color, disabled ones the disabled text
-            // color — visible in both states. (The previous resource
-            // key "TextPrimaryBrush" does not exist — the token is
-            // "TextPrimary" — so the fill never resolved and the
-            // arrows rendered invisible.)
-            path.SetBinding(System.Windows.Shapes.Shape.FillProperty, new Binding("Foreground")
-            {
-                RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(Button), 1)
-            });
-            // Geometries point right; start-pointing chevrons mirror
-            // with the window direction (left in LTR, right in RTL).
-            // Direction is applied by ApplyDocNoDirection from the
-            // central shell context — at build and again on every
-            // live language switch, never from a local language check.
-            _docNoChevrons.Add((path, pointToStart));
-
-            var button = new Button
-            {
-                Content = path,
-                Width = 22,
-                MinWidth = 22,
-                Padding = new Thickness(0),
-                Margin = new Thickness(1, 0, 1, 0),
-                ToolTip = T(key),
-                Tag = delta,
-                Focusable = true
-            };
-            button.SetResourceReference(StyleProperty, "VisuButtonStyle");
-            System.Windows.Automation.AutomationProperties.SetName(button, T(key));
-            button.Click += (_, _) => NavigateDocuments(delta);
+            var button = CreateNavArrowButton(delta, NavigateDocuments);
             _navButtons.Add(button);
             return button;
         }
 
         var buttons = new[]
         {
-            Nav("NavChevronBar", pointToStart: true, "Common.First", int.MinValue),
-            Nav("NavChevronDouble", pointToStart: true, "RecordNavigation.PreviousTen", -10),
-            Nav("NavChevronSingle", pointToStart: true, "RecordNavigation.PreviousOne", -1),
-            null,
-            Nav("NavChevronSingle", pointToStart: false, "RecordNavigation.NextOne", 1),
-            Nav("NavChevronDouble", pointToStart: false, "RecordNavigation.NextTen", 10),
-            Nav("NavChevronBar", pointToStart: false, "Common.Last", int.MaxValue)
+            Nav(int.MinValue), Nav(-10), Nav(-1), null,
+            Nav(1), Nav(10), Nav(int.MaxValue)
         };
         for (var i = 0; i < buttons.Length; i++)
         {
@@ -1439,15 +1430,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// </summary>
     private void ApplyDocNoDirection()
     {
-        var rtl = ShellContext.IsRtl;
         if (_docNoHost is not null)
-            _docNoHost.HorizontalAlignment = rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        foreach (var (path, pointToStart) in _docNoChevrons)
-        {
-            var pointRight = pointToStart == rtl;
-            path.RenderTransformOrigin = new Point(0.5, 0.5);
-            path.RenderTransform = pointRight ? null : new ScaleTransform(-1, 1);
-        }
+            FlowAlign.End(_docNoHost);
+        foreach (var button in _navButtons)
+            if (NavArrowOffset(button.Tag as string) is int offset)
+                StyleNavArrowButton(button, offset);
     }
 
     protected override void OnLanguageChanged() => ApplyDocNoDirection();
@@ -1487,8 +1474,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         foreach (var button in _navButtons)
         {
-            var delta = button.Tag is int value ? value : 0;
-            button.IsEnabled = delta < 0 ? hasPrevious : hasNext;
+            var delta = NavArrowOffset(button.Tag as string) ?? 0;
+            // Last also fetches from the blank new document.
+            button.IsEnabled = delta < 0 || delta == int.MaxValue
+                ? hasPrevious
+                : hasNext;
         }
     }
 
@@ -4332,26 +4322,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnOriginal.Content = Tf("Invoice.Original", "Original");
 
         foreach (var button in _navButtons)
-        {
-            var key = button.Tag is int delta ? delta switch
-            {
-                int.MinValue => "Common.First",
-                -10 => "RecordNavigation.PreviousTen",
-                -1 => "RecordNavigation.PreviousOne",
-                1 => "RecordNavigation.NextOne",
-                10 => "RecordNavigation.NextTen",
-                int.MaxValue => "Common.Last",
-                _ => "RecordNavigation.Title"
-            } : "RecordNavigation.Title";
-            button.ToolTip = T(key);
-            System.Windows.Automation.AutomationProperties.SetName(button, T(key));
-            if (button.Content is System.Windows.Shapes.Path path && button.Tag is int navDelta)
-            {
-                var pointRight = (navDelta < 0) == (FlowDirection == FlowDirection.RightToLeft);
-                path.RenderTransformOrigin = new Point(0.5, 0.5);
-                path.RenderTransform = pointRight ? Transform.Identity : new ScaleTransform(-1, 1);
-            }
-        }
+            if (NavArrowOffset(button.Tag as string) is int offset)
+                StyleNavArrowButton(button, offset);
 
         // Rebuild payment combo captions without losing selection
         var payIdx = _cmbPayment.SelectedIndex;

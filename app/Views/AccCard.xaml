@@ -82,8 +82,8 @@
                  First/Previous/Next/Last order mirrors under RTL like the
                  rest of the window. The serial box inside is centered
                  numeric text and needs no direction pin. -->
-            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"
-                        local:FlowAlign.AlignStart="True" VerticalAlignment="Center" Margin="0,5,0,0"
+            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal"
+                        local:FlowAlign.AlignEnd="True" VerticalAlignment="Center" Margin="0,5,0,0"
                         Tag="RecordNavigationBar">
                 <Button x:Name="BtnFirst" Tag="Common.First" Click="First_Click" Style="{StaticResource NavArrowStyle}" loc:LocProps.ToolTipKey="Common.First" Margin="0,0,10,0">
                     <Path Width="30" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"

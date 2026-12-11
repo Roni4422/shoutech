@@ -67,11 +67,15 @@ public sealed class MWinResT
                 dashboard.SetRibbonDropDownOffset(80);
                 var transform = Assert.IsType<TranslateTransform>(clock.RenderTransform);
                 Assert.Equal(80d, transform.Y);
-                Assert.Null(facts.RenderTransform);
+                // WPF coerces a null RenderTransform to Identity;
+                // the daily-information panel must stay unshifted.
+                Assert.True(facts.RenderTransform is null ||
+                    facts.RenderTransform.Value.IsIdentity);
                 Assert.Equal(clockSide, clock.HorizontalAlignment);
                 Assert.Equal(factsSide, facts.HorizontalAlignment);
                 dashboard.SetRibbonDropDownOffset(0);
-                Assert.Null(clock.RenderTransform);
+                Assert.True(clock.RenderTransform is null ||
+                    clock.RenderTransform.Value.IsIdentity);
             }
             catch (Exception ex)
             {

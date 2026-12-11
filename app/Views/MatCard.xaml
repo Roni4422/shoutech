@@ -752,7 +752,7 @@
                         <StackPanel Grid.Column="1"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Top"
-                                    local:FlowAlign.AlignStart="True"
+                                    local:FlowAlign.AlignEnd="True"
                                     Tag="RecordNavigationBar"
                                     Margin="9,1,0,0">
 

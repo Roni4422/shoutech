@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Input;
 using System.Windows.Automation;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using ShouTech.App.Services;
 using ShouTech.App.Configuration;
 using ShouTech.App.Localization;
@@ -847,20 +848,25 @@ public abstract class BaseWin : Window
         if (recordCount <= 0) return -1;
         if (offset == int.MinValue) return 0;
         if (offset == int.MaxValue) return recordCount - 1;
+        // The blank new record sits at index recordCount; Next from
+        // there stays on the new record instead of jumping back.
+        if (currentIndex >= recordCount && offset > 0) return recordCount;
         return Math.Clamp(currentIndex + offset, 0, recordCount - 1);
     }
 
     /// <summary>
     /// Builds the shared compact record-number strip for data-entry windows.
-    /// Order is fixed physically: next 10, next 1, number, previous 1, previous 10.
-    /// Navigation and typed-number fetch are delegated to the owning
-    /// window; this class owns the UI contract.
+    /// The whole serial group sits at the END of the reading direction
+    /// (physical right in LTR, physical left in RTL) through the central
+    /// FlowAlign.End binding. Navigation and typed-number fetch are
+    /// delegated to the owning window; this class owns the UI contract.
     /// </summary>
     protected StackPanel CreateRecordNumberBar(
         TextBox numberBox,
         Action<int> navigate,
         Func<string, Task<bool>> fetchByNumber,
-        Func<string> currentNumber)
+        Func<string> currentNumber,
+        bool includeLabel = true)
     {
         ArgumentNullException.ThrowIfNull(numberBox);
         ArgumentNullException.ThrowIfNull(navigate);
@@ -868,7 +874,7 @@ public abstract class BaseWin : Window
         numberBox.Width = 80;
         numberBox.MinWidth = 80;
         numberBox.SetResourceReference(HeightProperty, "FieldHeight");
-        numberBox.Margin = new Thickness(0);
+        numberBox.Margin = new Thickness(2, 0, 2, 0);
         numberBox.TextAlignment = TextAlignment.Center;
         ApplyFieldStyle(numberBox);
         AttachSerialSearch(numberBox, fetchByNumber, currentNumber);
@@ -876,52 +882,111 @@ public abstract class BaseWin : Window
         var bar = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            FlowDirection = this.FlowDirection,
+            FlowDirection = FlowDirection,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0),
             Tag = "RecordNavigationBar"
         };
-        FlowAlign.Start(bar);
-
-        var label = new TextBlock
+        FlowAlign.End(bar);
+        if (includeLabel)
         {
-            Text = T("RecordNavigation.Number"),
-            Tag = "RecordNavigation.Number",
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0)
-        };
-        label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-        bar.Children.Add(label);
-
-        static Button MakeButton(string glyph, string key, int delta, Action<int> onNavigate)
-        {
-            var button = new Button
+            var label = new TextBlock
             {
-                Content = glyph,
-                Tag = key,
-                Width = 23,
-                MinWidth = 23,
-                Padding = new Thickness(0),
-                Margin = new Thickness(0),
-                ToolTip = T(key),
-                Focusable = true
+                Text = T("RecordNavigation.Number"),
+                Tag = "RecordNavigation.Number",
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 4, 0)
             };
-            button.SetResourceReference(StyleProperty, "VisuButtonStyle");
-            System.Windows.Automation.AutomationProperties.SetName(button, T(key));
-            button.Click += (_, _) => onNavigate(delta);
-            return button;
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            bar.Children.Add(label);
         }
-
-        // Each window owns its own numbering source and sequence.
-        // Sentinels navigate to the first/last record; +/-1 and +/-10 are relative.
-        bar.Children.Add(MakeButton(this.FlowDirection == FlowDirection.RightToLeft ? "⇥" : "⇤", "Common.First", int.MinValue, navigate));
-        bar.Children.Add(MakeButton("≪", "RecordNavigation.PreviousTen", -10, navigate));
-        bar.Children.Add(MakeButton("‹", "RecordNavigation.PreviousOne", -1, navigate));
+        // One central order in every window: first, previous 10,
+        // previous, number, next, next 10, last. The panel mirrors
+        // as a whole under RTL and each chevron points with the
+        // reading direction.
+        bar.Children.Add(CreateNavArrowButton(int.MinValue, navigate));
+        bar.Children.Add(CreateNavArrowButton(-10, navigate));
+        bar.Children.Add(CreateNavArrowButton(-1, navigate));
         bar.Children.Add(numberBox);
-        bar.Children.Add(MakeButton("›", "RecordNavigation.NextOne", 1, navigate));
-        bar.Children.Add(MakeButton("≫", "RecordNavigation.NextTen", 10, navigate));
-        bar.Children.Add(MakeButton(this.FlowDirection == FlowDirection.RightToLeft ? "⇤" : "⇥", "Common.Last", int.MaxValue, navigate));
+        bar.Children.Add(CreateNavArrowButton(1, navigate));
+        bar.Children.Add(CreateNavArrowButton(10, navigate));
+        bar.Children.Add(CreateNavArrowButton(int.MaxValue, navigate));
         return bar;
+    }
+
+    /// <summary>The one navigation-arrow shape for every window:
+    /// central NavChevron geometries (single = step 1, double =
+    /// step 10, chevron-with-bar = first/last), 22px button,
+    /// mirrored with the window direction.</summary>
+    protected Button CreateNavArrowButton(int offset, Action<int> navigate)
+    {
+        var button = new Button { Tag = NavArrowKey(offset), Focusable = true };
+        StyleNavArrowButton(button, offset);
+        button.Click += (_, _) => navigate(offset);
+        return button;
+    }
+
+    internal static string NavArrowKey(int offset) => offset switch
+    {
+        int.MinValue => "Common.First",
+        -10 => "RecordNavigation.PreviousTen",
+        -1 => "RecordNavigation.PreviousOne",
+        1 => "RecordNavigation.NextOne",
+        10 => "RecordNavigation.NextTen",
+        int.MaxValue => "Common.Last",
+        _ => "RecordNavigation.Title"
+    };
+
+    internal static int? NavArrowOffset(string? key) => key switch
+    {
+        "Common.First" => int.MinValue,
+        "RecordNavigation.PreviousTen" => -10,
+        "RecordNavigation.PreviousOne" or "Common.Prev" => -1,
+        "RecordNavigation.NextOne" or "Common.Next" => 1,
+        "RecordNavigation.NextTen" => 10,
+        "Common.Last" => int.MaxValue,
+        _ => null
+    };
+
+    /// <summary>Restyles any navigation button (central bar, XAML
+    /// card, invoice strip) to the shared arrow shape for the
+    /// current direction. Idempotent; safe on every language switch.</summary>
+    protected void StyleNavArrowButton(Button button, int offset)
+    {
+        var key = NavArrowKey(offset);
+        button.Tag = key;
+        button.Width = 22;
+        button.MinWidth = 22;
+        button.Height = 22;
+        button.MinHeight = 22;
+        button.Padding = new Thickness(0);
+        button.Margin = new Thickness(1, 0, 1, 0);
+        button.ToolTip = T(key);
+        button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        AutomationProperties.SetName(button, T(key));
+
+        var path = new System.Windows.Shapes.Path
+        {
+            Width = 14,
+            Height = 14,
+            Stretch = Stretch.Uniform,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        path.SetResourceReference(System.Windows.Shapes.Path.DataProperty,
+            offset is int.MinValue or int.MaxValue ? "NavChevronBar"
+            : Math.Abs(offset) == 10 ? "NavChevronDouble"
+            : "NavChevronSingle");
+        path.SetBinding(System.Windows.Shapes.Shape.FillProperty, new Binding("Foreground")
+        {
+            RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(Button), 1)
+        });
+        // Geometries point right; previous-side arrows point to the
+        // reading start (left in LTR, right in RTL).
+        var pointRight = (offset < 0) == (FlowDirection == FlowDirection.RightToLeft);
+        path.RenderTransformOrigin = new Point(0.5, 0.5);
+        path.RenderTransform = pointRight ? Transform.Identity : new ScaleTransform(-1, 1);
+        button.Content = path;
     }
 
     /// <summary>Applies RTL/LTR according to the active language code.</summary>
@@ -935,9 +1000,9 @@ public abstract class BaseWin : Window
         // language.
         ShellContext.ApplyToWindow(this);
 
-        // Navigation strips belong to the form edge opposite the active
-        // reading direction; do not leave them stranded at the physical left
-        // when the window switches to an RTL language.
+        // Navigation strips belong at the END of the reading direction
+        // (right in LTR, left in RTL); ApplyRecordNavigationBar pins
+        // them centrally on every direction/language switch.
         var pending = new Stack<DependencyObject>();
         pending.Push(this);
         while (pending.Count > 0)
@@ -954,6 +1019,11 @@ public abstract class BaseWin : Window
                      string.Equals(panel.Tag as string, "RecordNavigationBar", StringComparison.Ordinal))
             {
                 ApplyRecordNavigationBar(panel);
+            }
+            else if (current is Button navButton &&
+                     NavArrowOffset(navButton.Tag as string) is int navOffset)
+            {
+                StyleNavArrowButton(navButton, navOffset);
             }
             else if (current is Grid formGrid &&
                      string.Equals(formGrid.Tag as string, "SharedFormGrid", StringComparison.Ordinal))
@@ -974,29 +1044,49 @@ public abstract class BaseWin : Window
 
     private void ApplyRecordNavigationBar(StackPanel panel)
     {
-        var rtl = FlowDirection == FlowDirection.RightToLeft;
         panel.FlowDirection = FlowDirection;
-        FlowAlign.Start(panel);
+        // Serial group at reading-direction END in every window:
+        // right in LTR, left in RTL, live on language switch.
+        FlowAlign.End(panel);
 
-        foreach (UIElement child in panel.Children)
+        // Shared order even where XAML declared next-10 before
+        // next: label, first, previous 10, previous, number,
+        // next, next 10, last.
+        var children = panel.Children.Cast<UIElement>().ToList();
+        int Rank(UIElement child) => child switch
         {
-            if (child is Button button)
-            {
-                button.Content = (button.Tag as string) switch
+            TextBlock => 0,
+            Button button when NavArrowOffset(button.Tag as string) is int offset =>
+                offset switch
                 {
-                    "Common.First" => rtl ? "▶|" : "|◀",
-                    "RecordNavigation.PreviousTen" => rtl ? "▶▶" : "◀◀",
-                    "RecordNavigation.PreviousOne" => rtl ? "▶" : "◀",
-                    "RecordNavigation.NextOne" => rtl ? "◀" : "▶",
-                    "RecordNavigation.NextTen" => rtl ? "◀◀" : "▶▶",
-                    "Common.Last" => rtl ? "|◀" : "▶|",
-                    _ => button.Content
-                };
-            }
+                    int.MinValue => 1,
+                    -10 => 2,
+                    -1 => 3,
+                    1 => 5,
+                    10 => 6,
+                    int.MaxValue => 7,
+                    _ => 8
+                },
+            TextBox => 4,
+            _ => 8
+        };
+        var ordered = children.OrderBy(Rank).ToList();
+        if (!children.SequenceEqual(ordered))
+        {
+            panel.Children.Clear();
+            foreach (var child in ordered)
+                panel.Children.Add(child);
+        }
+        foreach (var child in ordered)
+        {
+            if (child is Button button &&
+                NavArrowOffset(button.Tag as string) is int offset)
+                StyleNavArrowButton(button, offset);
             else if (child is TextBlock label &&
                      string.Equals(label.Tag as string, "RecordNavigation.Number", StringComparison.Ordinal))
             {
-                label.Margin = new Thickness(0);
+                label.Text = T("RecordNavigation.Number");
+                label.Margin = new Thickness(0, 0, 4, 0);
             }
         }
     }

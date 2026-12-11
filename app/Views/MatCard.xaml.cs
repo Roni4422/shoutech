@@ -497,13 +497,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private void UpdateNavigationArrows()
     {
-        var rtl = IsRtl;
-        BtnNavFirst.Content = rtl ? "▶|" : "|◀";
-        BtnNavPrev.Content = rtl ? "▶" : "◀";
-        BtnNavPrevTen.Content = rtl ? "▶▶" : "◀◀";
-        BtnNavNext.Content = rtl ? "◀" : "▶";
-        BtnNavNextTen.Content = rtl ? "◀◀" : "▶▶";
-        BtnNavLast.Content = rtl ? "|◀" : "▶|";
+        // Arrow shape/direction: central BaseWin styling.
 
         // A new card sits one position past the last saved record.
         // Its arrows must still reach the saved records: first,
@@ -1964,7 +1958,16 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // After a successful save, immediately prepare the next new card.
             // The committed code is permanent; the next displayed code is only
             // a preview and is not consumed unless another save succeeds.
+            var savedBarcode = record.Unit1Barcode;
             New_Click(this, new RoutedEventArgs());
+            // Options -> Card barcode increment: only when the user
+            // opted in, the following card starts with the saved
+            // numeric barcode + 1 (width preserved). Otherwise New
+            // leaves every barcode cell blank.
+            if (ShouTech.App.Configuration.UsrPref.Load().CardBarcodeIncrement &&
+                IncrementNumericBarcode(savedBarcode) is { } nextBarcode &&
+                _units.Count > 0)
+                _units[0].Barcode = nextBarcode;
 
             MessageBox.Show(this,
                 L("MatCard.Saved", "Saved successfully."),
@@ -2128,11 +2131,27 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         return DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDiscard", "Discard the unsaved changes to this material?"), Title, "Common.Discard", "Discard");
     }
 
+    /// <summary>Numeric barcode + 1 preserving leading-zero width;
+    /// non-numeric barcodes are never altered.</summary>
+    internal static string? IncrementNumericBarcode(string? barcode)
+    {
+        var text = ToWesternDigits(barcode?.Trim() ?? string.Empty);
+        if (text.Length == 0 || !text.All(char.IsDigit)) return null;
+        if (!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ||
+            value == long.MaxValue)
+            return null;
+        return (value + 1).ToString("D" + text.Length.ToString(CultureInfo.InvariantCulture),
+            CultureInfo.InvariantCulture);
+    }
+
     internal static int ResolveNavigationTarget(int currentIndex, int recordCount, int offset)
     {
         if (recordCount <= 0) return -1;
         if (offset == int.MinValue) return 0;
         if (offset == int.MaxValue) return recordCount - 1;
+        // The blank new record sits at index recordCount; Next from
+        // there stays on the new record instead of jumping back.
+        if (currentIndex >= recordCount && offset > 0) return recordCount;
         return Math.Clamp(currentIndex + offset, 0, recordCount - 1);
     }
 

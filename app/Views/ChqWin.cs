@@ -228,9 +228,13 @@ public sealed class ChqWin : BaseWin, IWindowMode
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 2);
-        AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
+        AddFormField(headerForm, 0, 0, "Vouchers.Treasury", _txtBox);
         AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
-        AddFormField(headerForm, 0, 2, "Vouchers.Treasury", _txtBox);
+        // Serial group at reading-direction end (central FlowAlign.End).
+        AddFormField(headerForm, 0, 2, "Vouchers.VoucherNo",
+            CreateRecordNumberBar(_txtDocNo, offset => _ = NavigateBatchesAsync(offset),
+                FetchTypedBatchNumberAsync, CurrentSerialNumber, includeLabel: false),
+            spanPairs: 2);
         _boxAccountSuggest = new LookupSuggest<AccRepo.AccRec>(
             _txtBox,
             query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
@@ -249,7 +253,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
             AccRepo.FormatAccountDisplay,
             account => _txtBox.Text = account.Code,
             query => ContextSearch.Account(this, query, account => _txtBox.Text = account.Code));
-        AddFormField(headerForm, 0, 3, "Vouchers.Currency", _txtCur);
+        AddFormField(headerForm, 2, 1, "Vouchers.Currency", _txtCur);
         AddFormField(headerForm, 1, 0, "Vouchers.Memo", _txtMemo, spanPairs: 2);
         AddFormField(headerForm, 1, 2, "Cheques.DepositBankAccount", _txtDepositBank);
         _depositBankSuggest = new LookupSuggest<AccRepo.AccRec>(
@@ -418,6 +422,33 @@ public sealed class ChqWin : BaseWin, IWindowMode
             AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "ChqWin.FetchTypedBatchNumber");
             ReportFailure("FetchTypedBatchNumber", ex);
             return false;
+        }
+    }
+
+    private async Task NavigateBatchesAsync(int offset)
+    {
+        try
+        {
+            if (AppHost.Cheques is not { } service) return;
+            var direction = _kind == ChqKind.Incoming ? ChequeDirections.In : ChequeDirections.Out;
+            var numbers = (await service.GetAllAsync(CurrentCompanyCode, direction: direction))
+                .Select(x => LangDirSv.WesternDigits(x.BatchDocNo))
+                .Where(x => x.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x, TreeHierarchy.CodeComparer)
+                .ToList();
+            var index = _saved
+                ? numbers.FindIndex(x => string.Equals(x, CurrentSerialNumber(), StringComparison.OrdinalIgnoreCase))
+                : numbers.Count;
+            if (index < 0) index = numbers.Count;
+            var target = ResolveSerialNavigationTarget(index, numbers.Count, offset);
+            if (target >= 0 && target < numbers.Count)
+                await FetchTypedBatchNumberAsync(numbers[target]);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "ChqWin.NavigateBatches");
+            ReportFailure("NavigateBatches", ex);
         }
     }
 

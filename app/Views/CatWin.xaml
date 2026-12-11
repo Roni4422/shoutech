@@ -141,8 +141,9 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Card number badge -->
-                <StackPanel Grid.Column="0"
+                <StackPanel Grid.Column="2"
                             Orientation="Horizontal"
+                            local:FlowAlign.AlignEnd="True"
                             VerticalAlignment="Center"
                             Tag="RecordNavigationBar">
                     <TextBlock Text="Card No."
@@ -150,9 +151,9 @@
                                Style="{StaticResource FieldLabel}"
                                VerticalAlignment="Center"
                                Margin="0,0,8,0"/>
-                    <Button x:Name="BtnNavFirst" Content="|◀" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,2,0" Style="{StaticResource FooterButton}" Click="NavFirst_Click" loc:LocProps.ToolTipKey="Common.First"/>
-                    <Button x:Name="BtnNavPrevTen" Content="≪" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,2,0" Style="{StaticResource FooterButton}" Click="NavPrevTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
-                    <Button x:Name="BtnNavPrev" Content="‹" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,4,0" Style="{StaticResource FooterButton}" Click="NavPrev_Click" loc:LocProps.ToolTipKey="Common.Prev"/>
+                    <Button x:Name="BtnNavFirst" Tag="Common.First" Content="|◀" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,2,0" Style="{StaticResource FooterButton}" Click="NavFirst_Click" loc:LocProps.ToolTipKey="Common.First"/>
+                    <Button x:Name="BtnNavPrevTen" Tag="RecordNavigation.PreviousTen" Content="≪" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,2,0" Style="{StaticResource FooterButton}" Click="NavPrevTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
+                    <Button x:Name="BtnNavPrev" Tag="RecordNavigation.PreviousOne" Content="‹" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,4,0" Style="{StaticResource FooterButton}" Click="NavPrev_Click" loc:LocProps.ToolTipKey="Common.Prev"/>
                     <TextBox x:Name="TxtCardNo"
                              FontWeight="SemiBold"
                              FontSize="{DynamicResource FontSize11}"
@@ -165,9 +166,9 @@
                              MinWidth="70"
                              TextAlignment="Center"
                              VerticalContentAlignment="Center"/>
-                    <Button x:Name="BtnNavNext" Content="›" Width="28" MinWidth="28" Height="28" Padding="0" Margin="4,0,2,0" Style="{StaticResource FooterButton}" Click="NavNext_Click" loc:LocProps.ToolTipKey="Common.Next"/>
-                    <Button x:Name="BtnNavNextTen" Content="≫" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,2,0" Style="{StaticResource FooterButton}" Click="NavNextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
-                    <Button x:Name="BtnNavLast" Content="▶|" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0" Style="{StaticResource FooterButton}" Click="NavLast_Click" loc:LocProps.ToolTipKey="Common.Last"/>
+                    <Button x:Name="BtnNavNext" Tag="RecordNavigation.NextOne" Content="›" Width="28" MinWidth="28" Height="28" Padding="0" Margin="4,0,2,0" Style="{StaticResource FooterButton}" Click="NavNext_Click" loc:LocProps.ToolTipKey="Common.Next"/>
+                    <Button x:Name="BtnNavNextTen" Tag="RecordNavigation.NextTen" Content="≫" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0,0,2,0" Style="{StaticResource FooterButton}" Click="NavNextTen_Click" loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
+                    <Button x:Name="BtnNavLast" Tag="Common.Last" Content="▶|" Width="28" MinWidth="28" Height="28" Padding="0" Margin="0" Style="{StaticResource FooterButton}" Click="NavLast_Click" loc:LocProps.ToolTipKey="Common.Last"/>
                 </StackPanel>
 
                 <!-- Search box -->

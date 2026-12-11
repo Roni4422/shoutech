@@ -5703,7 +5703,17 @@
     "ScrapPolicy.AllowanceWarehouse": "Normal allowance absorbed, excess to scrap warehouse",
     "ScrapAllowancePct": "Normal scrap allowance % of planned qty",
     "ScrapExpenseAccount": "Scrap expense account code (blank = variance)",
-    "ScrapWarehouse": "Scrap warehouse code (blank = order warehouse)"
+    "ScrapWarehouse": "Scrap warehouse code (blank = order warehouse)",
+    "DefaultWarehouse": "Default warehouse (blank = program)",
+    "DefaultCurrency": "Default currency (blank = user)",
+    "DefaultPayment": "Default payment",
+    "DefaultPayment.Program": "Program default",
+    "DefaultPayment.Cash": "Cash",
+    "DefaultPayment.Credit": "Credit",
+    "DefaultPayment.Checks": "Checks",
+    "DefaultDueDays": "Default due days (0 = none)",
+    "DefaultSalesRep": "Default sales rep",
+    "DefaultCostCenter": "Default cost center"
   },
   "Print": {
     "Tel": "Tel",

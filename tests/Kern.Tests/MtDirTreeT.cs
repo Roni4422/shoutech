@@ -129,7 +129,7 @@ public sealed class MaterialDirectoryTreeTests
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
             dir = dir.Parent;
         Assert.NotNull(dir);
-        var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
+        var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs")).Replace("\r\n", "\n");
 
         Assert.Contains("_index = _cache.Count;", code);
         Assert.Contains("SetEditMode(true);\n            UpdateNav();", code);
@@ -174,7 +174,7 @@ public sealed class MaterialDirectoryTreeTests
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
             dir = dir.Parent;
         Assert.NotNull(dir);
-        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray())).Replace("\r\n", "\n");
 
         var baseWin = Read("app", "Views", "BaseWin.cs");
         Assert.Contains("LangDirSv.WesternDigits(numberBox.Text", baseWin);
@@ -192,6 +192,23 @@ public sealed class MaterialDirectoryTreeTests
             Assert.Contains("AttachSerialSearch(", Read("app", "Views", file));
         foreach (var file in new[] { "CshWin.cs", "JrnWin.cs" })
             Assert.Contains("CreateRecordNumberBar(", Read("app", "Views", file));
+
+        // Owner 2026-12-11: serial group at END of reading direction
+        // (right LTR, left RTL), pinned centrally in BaseWin.
+        Assert.Contains("FlowAlign.End(bar);", baseWin);
+        Assert.Contains("FlowAlign.End(panel);", baseWin);
+        Assert.DoesNotContain("FlowAlign.Start(bar)", baseWin);
+        Assert.DoesNotContain("FlowAlign.Start(panel)", baseWin);
+        Assert.Contains("FlowAlign.End(_docNoHost);", Read("app", "Views", "InvoiceWin.cs"));
+        foreach (var file in new[] { "OrdWin.cs", "MfgWin.cs", "ChqWin.cs" })
+            Assert.Contains("headerForm, 0, 2,", Read("app", "Views", file));
+        Assert.Contains("AddField(header,2,0,", Read("app", "Views", "PurRqW.cs"));
+        foreach (var file in new[] { "MatCard.xaml", "AccCard.xaml", "CatWin.xaml", "WhsWin.xaml" })
+        {
+            var xaml = Read("app", "Views", file);
+            var bar = xaml.Substring(xaml.IndexOf("RecordNavigationBar", StringComparison.Ordinal) - 400, 400);
+            Assert.Contains("AlignEnd", bar);
+        }
 
         // Typed search text is never the stored identity.
         Assert.DoesNotContain("DocNo = _txtDocNo.Text", Read("app", "Views", "InvoiceWin.cs"));
@@ -216,7 +233,7 @@ public sealed class MaterialDirectoryTreeTests
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
             dir = dir.Parent;
         Assert.NotNull(dir);
-        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray())).Replace("\r\n", "\n");
 
         var xaml = Read("app", "Views", "MtDrW.xaml");
         var code = Read("app", "Views", "MtDrW.xaml.cs");
