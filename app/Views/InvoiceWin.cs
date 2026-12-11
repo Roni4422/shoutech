@@ -2700,6 +2700,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyName = string.Empty;
             if (_doc.PaymentMethod == InvPaymentMethod.Credit)
                 _txtPartyAccount.Clear();
+            RefreshSalesPricing();
+            RefreshTotals();
             return;
         }
         (long? Id, string Code, string Name)? found;
@@ -2718,6 +2720,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyName = string.Empty;
             if (_doc.PaymentMethod == InvPaymentMethod.Credit)
                 _txtPartyAccount.Clear();
+            RefreshSalesPricing();
+            RefreshTotals();
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
