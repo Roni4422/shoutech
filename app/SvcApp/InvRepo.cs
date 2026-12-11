@@ -183,8 +183,10 @@ public static class InvRepo
             .Select(l => l.MaterialId!.Value));
         foreach (var line in doc.Lines)
         {
-            if (line.UnitPrice == 0m && line.MaterialId is > 0 && paidMaterials.Contains(line.MaterialId.Value))
-                continue; // regenerated below
+            if (line.UnitPrice == 0m
+                && ((line.MaterialId is > 0 && paidMaterials.Contains(line.MaterialId.Value))
+                    || GroupPromotionMath.IsGeneratedGiftDescription(line.Description)))
+                continue; // generated gift companions are regenerated below
             surviving.Add(line);
         }
         foreach (var free in expanded.Skip(surviving.Count))
@@ -214,8 +216,7 @@ public static class InvRepo
             doc.Lines.Select(l => new PriceGuardLine(
                 l.LineNo, l.MaterialId, l.MaterialCode, l.Qty, l.UnitPrice, l.DiscountPct,
                 IsBonusFree: l.UnitPrice == 0m &&
-                    (l.Description.EndsWith("(Bonus)", StringComparison.OrdinalIgnoreCase)
-                     || l.Description.Contains("(Promotion:", StringComparison.OrdinalIgnoreCase)))).ToList(),
+                    GroupPromotionMath.IsGeneratedGiftDescription(l.Description))).ToList(),
             CurrentPriceOverride());
     }
 
