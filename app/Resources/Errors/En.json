@@ -1373,6 +1373,18 @@
     "message": "A service / non-stock material cannot move stock.",
     "hint": "Remove the material from the stock document, or change its card to a stocked material."
   },
+  "INV-6021": {
+    "code": "INV-6021",
+    "name": "StockDocumentNotReversible",
+    "message": "Stock document '{0}' cannot be reversed.",
+    "hint": "Only a posted stock entry, stock exit or opening stock document with complete movement history can be reversed, and only once."
+  },
+  "INV-6022": {
+    "code": "INV-6022",
+    "name": "StockDocumentReversalBlocked",
+    "message": "Reversing stock document '{0}' is blocked by its current state.",
+    "hint": "Resolve the blocking state named in the error first, then reverse the document."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",

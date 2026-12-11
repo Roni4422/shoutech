@@ -1511,6 +1511,217 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(stockBefore + 5m, StockQty(db));
     }
 
+
+    // ------------------------------------------------------------ stock document reversal (ENT/EXT/OPN)
+
+    private static decimal StockValue(TestDb db)
+        => Scalar(db, "SELECT COALESCE(stock_value, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 1 AND material_id = 42;");
+
+    [Fact]
+    public async Task StockInReversal_CreatesLinkedStockOut_AtOriginalMovementCost()
+    {
+        using var db = await SeededAsync();
+        // Seed: 1,000 @ 40 = 40,000. ENT adds 5 @ 10 = 50.
+        var doc = BuildDoc(InvDocKind.StockIn, null, string.Empty,
+            qty: 5m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+        Assert.Equal(1005m, StockQty(db));
+        Assert.Equal(40050m, StockValue(db));
+
+        var reversalId = InvRepo.ReversePostedInvoice(
+            doc.DocId, InvDocKind.StockIn, "Entered twice", Actor);
+
+        // Quantity AND value return exactly to the pre-ENT position:
+        // the reversal issue removes the original 50, not 5 at the
+        // blended average (~199).
+        Assert.Equal(1000m, StockQty(db));
+        Assert.Equal(40000m, StockValue(db));
+        var reversal = InvRepo.Load(reversalId, InvDocKind.StockOut);
+        Assert.NotNull(reversal);
+        Assert.Equal(InvDocStatus.Posted, reversal!.Status);
+        Assert.Equal(doc.DocId, reversal.OriginalDocId);
+        Assert.Equal(InvDocKind.StockIn, reversal.OriginalDocKind);
+        Assert.Equal(doc.DocNo, reversal.OriginalDocNo);
+        // Original stays Posted; the pair nets.
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, InvDocKind.StockIn)!.Status);
+        Assert.Equal(-50m, Scalar(db,
+            $"SELECT cost_amount FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{reversal.DocNo}' AND movement_type = 'EXT';"));
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'StockIn' AND original_doc_id = {doc.DocId} AND reversal_doc_kind = 'StockOut' AND reversal_doc_id = {reversalId} AND status = 'Completed' AND reason = 'Entered twice' AND actor = '{Actor}';"));
+        // Inventory-only: no journal, no party ledger for either side.
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_id IN ('{doc.DocId}', '{reversalId}');"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM party_ledger WHERE doc_id IN ({doc.DocId}, {reversalId});"));
+        Assert.True(InvRepo.HasCompletedReversal(doc.DocId, InvDocKind.StockIn));
+
+        // Double reversal and reversing the reversal are both refused.
+        var again = Assert.Throws<AppError>(() => InvRepo.ReversePostedInvoice(
+            doc.DocId, InvDocKind.StockIn, "Again", Actor));
+        Assert.Equal(ErrorCodes.StockDocumentNotReversible, again.Code);
+        var reverseReversal = Assert.Throws<AppError>(() => InvRepo.ReversePostedInvoice(
+            reversalId, InvDocKind.StockOut, "Undo the undo", Actor));
+        Assert.Equal(ErrorCodes.StockDocumentReversalBlocked, reverseReversal.Code);
+        Assert.Equal(1000m, StockQty(db));
+        Assert.Equal(40000m, StockValue(db));
+    }
+
+    [Theory]
+    [InlineData(InvDocKind.StockOut, InvDocKind.StockIn)]
+    [InlineData(InvDocKind.OpeningStock, InvDocKind.StockOut)]
+    public async Task StockOutAndOpeningReversal_NetQuantityAndValue(
+        InvDocKind kind, InvDocKind reversalKind)
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(kind, null, string.Empty,
+            qty: 5m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+        var qtyAfterPost = StockQty(db);
+        var valueAfterPost = StockValue(db);
+        Assert.NotEqual(1000m, qtyAfterPost);
+        Assert.NotEqual(40000m, valueAfterPost);
+
+        var reversalId = InvRepo.ReverseStockDocument(doc.DocId, kind, "Wrong document", Actor);
+
+        Assert.Equal(1000m, StockQty(db));
+        Assert.Equal(40000m, StockValue(db));
+        var reversal = InvRepo.Load(reversalId, reversalKind);
+        Assert.NotNull(reversal);
+        Assert.Equal(InvDocStatus.Posted, reversal!.Status);
+        Assert.Equal(doc.DocNo, reversal.OriginalDocNo);
+        // Movement costs net to zero across the pair.
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no IN ('{doc.DocNo}', '{reversal.DocNo}');"));
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {doc.DocId} AND reversal_doc_id = {reversalId} AND status = 'Completed';"));
+    }
+
+    [Fact]
+    public async Task StockDocumentReversal_DraftAndMissingReason_AreRefused()
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(InvDocKind.StockIn, null, string.Empty,
+            qty: 5m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(doc);
+
+        var draft = Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.StockIn, "Too early", Actor));
+        Assert.Equal(ErrorCodes.StockDocumentNotReversible, draft.Code);
+        Assert.Throws<ArgumentException>(() => InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.StockIn, "  ", Actor));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {doc.DocId};"));
+        Assert.Equal(1000m, StockQty(db));
+    }
+
+    [Fact]
+    public async Task StockInReversal_WhenStockConsumed_BlocksAndRollsBack()
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(InvDocKind.StockIn, null, string.Empty,
+            qty: 5m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+        // Consume almost everything: only 2 remain, the ENT's 5 cannot
+        // be issued back out.
+        var consume = BuildDoc(InvDocKind.StockOut, null, string.Empty,
+            qty: 1003m, price: 0m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(consume);
+        InvRepo.Post(consume.DocId, consume.Kind, Actor);
+        Assert.Equal(2m, StockQty(db));
+
+        Assert.Throws<AppError>(() => InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.StockIn, "Entered twice", Actor));
+
+        // One transaction: no compensating document, no reversal row,
+        // stock untouched.
+        Assert.Equal(2m, StockQty(db));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {doc.DocId};"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM purchase_documents WHERE original_doc_id = {doc.DocId};"));
+    }
+
+    [Fact]
+    public async Task StockInReversal_MirrorsBatchAndSerialAllocations()
+    {
+        using var db = await SeededAsync();
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"UPDATE materials SET has_batch = 1, has_serial = 1 WHERE company_id = '{CompanyCode}' AND material_id = 42;";
+            cmd.ExecuteNonQuery();
+        }
+        var doc = BuildDoc(InvDocKind.StockIn, null, string.Empty,
+            qty: 2m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor, new Dictionary<int, LineBatchSerialCapture>
+        {
+            [1] = new(
+                new List<BatchAllocationRequest> { new("B-REV", 2m, "2027-01-01") },
+                new List<SerialSelection> { new("S-REV-1"), new("S-REV-2") },
+                false)
+        });
+        Assert.Equal(1002m, StockQty(db));
+
+        var reversalId = InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.StockIn, "Wrong batch received", Actor);
+
+        Assert.Equal(1000m, StockQty(db));
+        Assert.Equal(40000m, StockValue(db));
+        // The original batch is emptied and the original serials left
+        // stock — no substitutes were allocated.
+        Assert.Equal(0m, Scalar(db, """
+            SELECT COALESCE(bb.qty_on_hand, 0) FROM stock_batch_balances bb
+            JOIN stock_batches b ON b.batch_id = bb.batch_id
+            WHERE b.batch_no = 'B-REV' AND bb.warehouse_id = 1;
+            """));
+        Assert.Equal(2m, Scalar(db,
+            "SELECT COUNT(*) FROM stock_serials WHERE serial_no IN ('S-REV-1', 'S-REV-2') AND status = 'Delivered';"));
+        var reversal = InvRepo.Load(reversalId, InvDocKind.StockOut);
+        Assert.Equal(-20m, Scalar(db,
+            $"SELECT cost_amount FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{reversal!.DocNo}' AND movement_type = 'EXT';"));
+    }
+
+    [Fact]
+    public async Task StockReversalCost_SurvivesRecalculateCosts()
+    {
+        using var db = await SeededAsync();
+        // Build the whole position from movements so the replay has a
+        // complete history: empty the seed, opening 1,000 @ 40, ENT
+        // 5 @ 10, then reverse the ENT at its exact 50.
+        var empty = BuildDoc(InvDocKind.StockOut, null, string.Empty,
+            qty: 1000m, price: 0m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(empty);
+        InvRepo.Post(empty.DocId, empty.Kind, Actor);
+        var opening = BuildDoc(InvDocKind.OpeningStock, null, string.Empty,
+            qty: 1000m, price: 40m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(opening);
+        InvRepo.Post(opening.DocId, opening.Kind, Actor);
+        var doc = BuildDoc(InvDocKind.StockIn, null, string.Empty,
+            qty: 5m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+        var reversalId = InvRepo.ReverseStockDocument(
+            doc.DocId, InvDocKind.StockIn, "Entered twice", Actor);
+        var reversal = InvRepo.Load(reversalId, InvDocKind.StockOut);
+        Assert.Equal(40000m, StockValue(db));
+
+        var service = new StockRecalculationService("SQLite", db.ConnectionString);
+        await service.RecalculateAsync(
+            CompanyCode, null, 42, new DateOnly(2026, 1, 1), "reversal cost check", Actor);
+
+        // Replay keeps the reversal issue at exactly 50 instead of
+        // re-pricing it at the blended average.
+        Assert.Equal(1000m, StockQty(db));
+        Assert.Equal(40000m, StockValue(db));
+        Assert.Equal(-50m, Scalar(db,
+            $"SELECT cost_amount FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{reversal!.DocNo}' AND movement_type = 'EXT';"));
+    }
+
     // Step 9 (F-1 closure): TRN/CNT are no longer blocked with
     // ACC-5014 — they post through their dedicated engines.
     [Fact]

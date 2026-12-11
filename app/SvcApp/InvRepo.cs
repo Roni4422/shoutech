@@ -3395,6 +3395,13 @@ public static class InvRepo
         reason = reason.Trim();
         if (reason.Length > 1000) throw new ArgumentException("The reversal reason cannot exceed 1000 characters.", nameof(reason));
 
+        // Stock documents (ENT/EXT/OPN) reverse through their own
+        // one-transaction compensating-document workflow below; this
+        // entry point stays the single reversal door for InvoiceWin
+        // and DocSearchWin.
+        if (originalKind is InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.OpeningStock)
+            return ReverseStockDocument(originalDocId, originalKind, reason, userId);
+
         var reversalKind = originalKind switch
         {
             InvDocKind.SalesInvoice or InvDocKind.PosSale => InvDocKind.SalesReturn,
@@ -3671,6 +3678,480 @@ public static class InvRepo
                 }
             }
             throw new InvalidOperationException("Invoice reversal did not complete successfully. Verify the invoice and reversal history before retrying.", ex);
+        }
+    }
+
+    /// <summary>
+    /// Reverses a posted stock document (ENT stock in / EXT stock out /
+    /// OPN opening stock) as a linked compensating document in ONE
+    /// transaction — gap 1 of docs/REVERSAL_MATRIX.md. These kinds are
+    /// inventory-only by the owner rule (no journal voucher, no party
+    /// ledger), so the reversal is inventory-only too:
+    /// - ENT/OPN reverse into a posted EXT, EXT into a posted ENT,
+    ///   copying header context and lines, pointing back through
+    ///   original_doc_*; the original stays Posted and the pair nets
+    ///   in movement history and document reports.
+    /// - Stock is mirrored PER ORIGINAL MOVEMENT (material, warehouse,
+    ///   base quantity), never re-derived from the lines, so a QC
+    ///   quarantine diversion or a quarantine draw reverses from the
+    ///   warehouse the stock actually sits in. The reversal movement
+    ///   carries the original movement's exact cost_amount
+    ///   (ReceiptCostAmount on the way in, IssueCostAmount on the way
+    ///   out), so the pair's stock value nets to zero instead of
+    ///   revaluing at today's average.
+    /// - Batch/serial allocations mirror the original movement's own
+    ///   allocation rows (explicit slices + OriginalDocumentNo), so
+    ///   consumed batches/serials block through the allocator
+    ///   (INV-6006/6007) instead of silently substituting others.
+    /// - document_reversals (Completed, mandatory reason/actor) is the
+    ///   audit record and the double-reversal lock; a Reversed
+    ///   document event is written in the same transaction.
+    /// Guards (INV-6021 not reversible / INV-6022 blocked, all before
+    /// any write unless noted): not Posted, no lines, already reversed
+    /// or a reversal in progress, reversing a generated reversal,
+    /// a linked QC inspection (quarantine/inspection state cannot be
+    /// unwound here — the RCV rule), incomplete movement history for
+    /// the stockable lines, a closed period covering the reversal
+    /// date (today, like the invoice reversal). Insufficient or
+    /// reserved stock blocks through the valuation engine, and an
+    /// exact-cost issue that would strand residual value at zero
+    /// quantity blocks with INV-6022 from the engine.
+    /// </summary>
+    public static long ReverseStockDocument(long originalDocId, InvDocKind originalKind, string reason, string userId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(originalDocId);
+        if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A reversal reason is required.", nameof(reason));
+        reason = reason.Trim();
+        if (reason.Length > 1000) throw new ArgumentException("The reversal reason cannot exceed 1000 characters.", nameof(reason));
+        var reversalKind = originalKind switch
+        {
+            InvDocKind.StockIn or InvDocKind.OpeningStock => InvDocKind.StockOut,
+            InvDocKind.StockOut => InvDocKind.StockIn,
+            _ => throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                $"Only a posted stock entry (ENT), stock exit (EXT) or opening stock (OPN) document can be reversed through this workflow; '{originalKind}' cannot.",
+                originalKind.ToString())
+        };
+        var actor = string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim();
+
+        DocSchema.Ensure();
+        EnsureReversalSchema();
+        var company = Company;
+        if (string.IsNullOrWhiteSpace(company)) throw new InvalidOperationException("No current company is selected.");
+        var original = Load(originalDocId, originalKind)
+            ?? throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                "The original stock document was not found in the current company.",
+                originalDocId.ToString(CultureInfo.InvariantCulture));
+        if (original.Status != InvDocStatus.Posted)
+            throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                $"Only a posted stock document can be reversed; '{original.DocNo}' is {original.Status}.",
+                original.DocNo);
+        if (original.Lines.Count == 0)
+            throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                $"Stock document '{original.DocNo}' has no lines to reverse.", original.DocNo);
+
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("No database connection.");
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        var isPg = DatabaseRuntime.IsPostgreSql();
+        var notDeleted = isPg ? "is_deleted = FALSE" : "is_deleted = 0";
+        var originalCode = original.KindCode;
+        var reversalCode = new InvDoc { Kind = reversalKind }.KindCode;
+        var isReceiptOriginal = originalKind is InvDocKind.StockIn or InvDocKind.OpeningStock;
+
+        using var connection = Open(cs);
+        using var tx = connection is SqliteConnection sqliteConnection
+            ? sqliteConnection.BeginTransaction(deferred: false)
+            : connection.BeginTransaction();
+        try
+        {
+            var guidKey = ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? company;
+
+            long Count(string sql, params (string Name, object? Value)[] parameters)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = sql;
+                foreach (var (name, value) in parameters) Add(cmd, name, value);
+                return Convert.ToInt64(cmd.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture);
+            }
+
+            // Revalidate under the transaction (row lock on PostgreSQL;
+            // SQLite serializes writers), so a status change between
+            // Load and here cannot slip a second reversal through.
+            if (Count($"""
+                    SELECT COUNT(*) FROM purchase_documents
+                    WHERE doc_id=$id AND (company_id=$company OR company_id=$guid)
+                      AND doc_kind=$code AND status='Posted' AND {notDeleted}
+                    """,
+                    ("$id", originalDocId), ("$company", company),
+                    ("$guid", guidKey), ("$code", originalCode)) != 1)
+                throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                    $"Stock document '{original.DocNo}' is no longer posted and cannot be reversed.",
+                    original.DocNo);
+
+            // Double-reversal lock: any recorded reversal (either kind
+            // spelling, either company key) refuses a second attempt.
+            if (Count("""
+                    SELECT COUNT(*) FROM document_reversals
+                    WHERE company_id IN ($company, $guid)
+                      AND original_doc_kind IN ($kind, $code)
+                      AND original_doc_id=$id
+                    """,
+                    ("$company", company), ("$guid", guidKey),
+                    ("$kind", originalKind.ToString()), ("$code", originalCode),
+                    ("$id", originalDocId)) > 0)
+                throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                    $"Stock document '{original.DocNo}' has already been reversed.",
+                    original.DocNo);
+
+            // A generated reversal is terminal: reversing it would
+            // re-instate the original while its reversal record stands.
+            // Create a fresh stock document instead (the SRT rule).
+            if (Count("""
+                    SELECT COUNT(*) FROM document_reversals
+                    WHERE company_id IN ($company, $guid)
+                      AND reversal_doc_kind IN ($kind, $code)
+                      AND reversal_doc_id=$id AND status='Completed'
+                    """,
+                    ("$company", company), ("$guid", guidKey),
+                    ("$kind", originalKind.ToString()), ("$code", originalCode),
+                    ("$id", originalDocId)) > 0)
+                throw new AppError(ErrorCodes.StockDocumentReversalBlocked,
+                    $"Stock document '{original.DocNo}' was generated by reversing another stock document and cannot itself be reversed; create a new stock document instead.",
+                    original.DocNo);
+
+            // QC: a linked inspection means stock sits in quarantine or
+            // was released/consumed by inspection state this reversal
+            // cannot unwind (the purchase-receipt reversal rule).
+            if (PartyLedger.TableExists(connection, tx, provider, "quality_inspections")
+                && Count($"""
+                    SELECT COUNT(*) FROM quality_inspections
+                    WHERE company_id=$company AND ref_doc_kind=$code AND ref_doc_no=$docNo
+                      AND {notDeleted}
+                    """,
+                    ("$company", company), ("$code", originalCode),
+                    ("$docNo", original.DocNo)) > 0)
+                throw new AppError(ErrorCodes.StockDocumentReversalBlocked,
+                    $"Stock document '{original.DocNo}' cannot be reversed: a quality inspection is linked to it and its stock sits in quarantine or was released by inspection.",
+                    original.DocNo);
+
+            // Original movements (bin mirrors excluded: a binned and
+            // restored document carries BIN: neutralize/reinstate pairs
+            // under the same number; only the posting movements are
+            // the document's own).
+            var movements = new List<(long Id, long MaterialId, long WarehouseId, decimal Qty, decimal Cost)>();
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = $"""
+                    SELECT stock_movement_id, material_id, warehouse_id,
+                           {(isReceiptOriginal ? "qty_in" : "qty_out")},
+                           COALESCE(cost_amount,
+                               unit_cost * {(isReceiptOriginal ? "qty_in" : "qty_out")}, 0),
+                           {(isReceiptOriginal ? "qty_out" : "qty_in")}
+                    FROM material_stock_movements
+                    WHERE company_id=$company AND document_no=$docNo
+                      AND movement_type=$code AND {notDeleted}
+                      AND (note IS NULL OR note NOT LIKE 'BIN:%')
+                    ORDER BY stock_movement_id;
+                    """;
+                Add(cmd, "$company", company);
+                Add(cmd, "$docNo", original.DocNo);
+                Add(cmd, "$code", originalCode);
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    var qty = Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture);
+                    var opposite = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture);
+                    if (qty <= 0m || opposite > 0m)
+                        throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                            $"Stock document '{original.DocNo}' cannot be reversed: its stock movement history is inconsistent with its kind.",
+                            original.DocNo);
+                    movements.Add((
+                        Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                        Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                        Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture),
+                        qty,
+                        Math.Abs(Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture))));
+                }
+            }
+
+            // Movement history must cover every stockable line exactly
+            // (per material, base units): a legacy document without
+            // movements would strand stock while its compensating
+            // document claims the reversal happened. Service /
+            // non-stock lines never moved stock and expect none.
+            var expectedByMaterial = new Dictionary<long, decimal>();
+            foreach (var line in original.Lines)
+            {
+                if (line.Qty <= 0m) continue;
+                var materialId = line.MaterialId is > 0
+                    ? line.MaterialId.Value
+                    : StkPost.ResolveMaterialId(connection, tx, company, line.MaterialCode)
+                      ?? throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                          $"Stock document '{original.DocNo}' cannot be reversed: material '{line.MaterialCode}' does not exist in the current company.",
+                          original.DocNo);
+                if (!StkPost.TryGetStockableMaterial(connection, tx, company, materialId, line.MaterialCode, out _))
+                    continue;
+                var equivalent = StkPost.ResolveUnitEquivalent(connection, tx, company, materialId, line.Unit);
+                expectedByMaterial[materialId] =
+                    expectedByMaterial.GetValueOrDefault(materialId) + line.Qty * equivalent;
+            }
+            foreach (var (materialId, expected) in expectedByMaterial)
+            {
+                var moved = movements.Where(m => m.MaterialId == materialId).Sum(m => m.Qty);
+                if (Math.Abs(moved - expected) > 0.000001m)
+                    throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                        $"Stock document '{original.DocNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
+                        original.DocNo);
+            }
+            if (movements.Any(m => !expectedByMaterial.ContainsKey(m.MaterialId)))
+                throw new AppError(ErrorCodes.StockDocumentNotReversible,
+                    $"Stock document '{original.DocNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
+                    original.DocNo);
+
+            var reversalDate = DateTime.Today;
+            StkPost.EnsurePeriodOpenForStock(connection, tx, reversalDate);
+
+            // Compensating document: same header context and lines,
+            // posted, no paid amount (stock documents settle nothing),
+            // pointing back at the original.
+            var reversal = new InvDoc
+            {
+                Kind = reversalKind,
+                DocNo = AllocateDocNo(connection, tx, reversalKind),
+                DocDate = reversalDate,
+                PartyId = original.PartyId,
+                PartyCode = original.PartyCode,
+                PartyName = original.PartyName,
+                WarehouseId = original.WarehouseId,
+                WarehouseName = original.WarehouseName,
+                CurrencyCode = original.CurrencyCode,
+                ExchangeRate = original.ExchangeRate,
+                TaxCode = original.TaxCode,
+                TaxProgramCode = original.TaxProgramCode,
+                DefaultTaxRate = original.DefaultTaxRate,
+                LinesDiscountAmount = original.LinesDiscountAmount,
+                LinesExtraAmount = original.LinesExtraAmount,
+                PaidAmount = 0m,
+                PaymentMethod = original.PaymentMethod,
+                Reference = original.Reference,
+                BranchName = original.BranchName,
+                SalesRepName = original.SalesRepName,
+                CostCenter = original.CostCenter,
+                PartyAccountName = original.PartyAccountName,
+                GoodsAccountName = original.GoodsAccountName,
+                OriginalDocId = original.DocId,
+                OriginalDocKind = original.Kind,
+                OriginalDocNo = original.DocNo,
+                Notes = $"Automatic reversal of {original.DocNo} (ID {original.DocId}). Reason: {reason}",
+                Lines = original.Lines.Select(line => new InvLine
+                {
+                    LineNo = line.LineNo,
+                    MaterialId = line.MaterialId,
+                    MaterialCode = line.MaterialCode,
+                    Description = line.Description,
+                    Unit = line.Unit,
+                    Qty = line.Qty,
+                    UnitPrice = line.UnitPrice,
+                    DiscountPct = line.DiscountPct,
+                    TaxCode = line.TaxCode,
+                    TaxRate = line.TaxRate,
+                    TaxCalculationMode = line.TaxCalculationMode,
+                    WarehouseId = line.WarehouseId,
+                    WarehouseName = line.WarehouseName,
+                    Notes = line.Notes
+                }).ToList()
+            };
+
+            var hasW6Header = PartyLedger.ColumnExists(connection, tx, provider, "purchase_documents", "return_reason_code");
+            var hasW6Lines = PartyLedger.ColumnExists(connection, tx, provider, "purchase_document_lines", "return_condition");
+            var hasLineNotes = PartyLedger.ColumnExists(connection, tx, provider, "purchase_document_lines", "notes");
+            var hasTaxProgram = PartyLedger.ColumnExists(connection, tx, provider, "purchase_documents", "tax_program_code");
+
+            long reversalId;
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                var w6Columns = hasW6Header
+                    ? ", return_reason_code, return_source_kind, no_invoice, inspection_status, approval_status"
+                    : string.Empty;
+                var w6Values = hasW6Header
+                    ? ", $rreason, $rsource, $noinv, $insp, $appr"
+                    : string.Empty;
+                var taxProgramColumns = hasTaxProgram ? ", tax_program_code" : string.Empty;
+                var taxProgramValues = hasTaxProgram ? ", $tprog" : string.Empty;
+                cmd.CommandText = $"""
+                    INSERT INTO purchase_documents
+                    (company_id, doc_kind, doc_no, doc_date, party_id, party_code, party_name, warehouse_id,
+                     warehouse_name, currency_code, exchange_rate, subtotal, discount_amount, extra_amount,
+                     tax_amount, grand_total, paid_amount, status, tax_code, tax_rate, notes,
+                     payment_method, receipt_no, reference_no, supplier_credit_note_ref, branch_name, sales_rep_name, cost_center,
+                     party_account_name, goods_account_name,
+                     original_doc_id, original_doc_kind, original_doc_no, journal_doc_no,
+                     target_warehouse_id, target_warehouse_name, valid_till,
+                     created_by, posted_by, posted_at, is_deleted{w6Columns}{taxProgramColumns})
+                    VALUES
+                    ($company, $kind, $no, $date, $party, $pcode, $pname, $wh,
+                     $whname, $cur, $fx, $sub, $disc, $extra,
+                     $tax, $grand, $paid, 'Posted', $tcode, $trate, $notes,
+                     $pay, $receipt, $ref, $cnref, $branch, $rep, $cc,
+                     $pacc, $gacc,
+                     $origId, $origKind, $origNo, $jrn,
+                     $twh, $twhname, $validTill,
+                     $user, $user, {(isPg ? "NOW()" : "datetime('now')")}, {(isPg ? "FALSE" : "0")}{w6Values}{taxProgramValues})
+                    {(isPg ? "RETURNING doc_id" : "; SELECT last_insert_rowid();")};
+                    """;
+                BindHeader(cmd, reversal);
+                // BindHeader stamps the session user; the reversal actor
+                // of record is the caller-supplied userId.
+                foreach (DbParameter parameter in cmd.Parameters)
+                    if (parameter.ParameterName == "$user") parameter.Value = actor;
+                if (hasW6Header) BindW6Header(cmd, reversal);
+                reversalId = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            }
+            reversal.DocId = reversalId;
+
+            foreach (var line in reversal.Lines)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = $"""
+                    INSERT INTO purchase_document_lines
+                    (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+                     discount_pct, tax_code, tax_rate, tax_calculation_mode, line_subtotal, line_tax, line_total, warehouse_id, warehouse_name
+                     {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)})
+                    VALUES
+                    ($doc, $no, $mid, $mcode, $desc, $unit, $qty, $price,
+                     $disc, $tcode, $trate, $taxMode, $sub, $ltax, $ltot, $wh, $whname
+                     {(hasW6Lines ? ", $rcond, $rreason" : string.Empty)}{(hasLineNotes ? ", $notes" : string.Empty)});
+                    """;
+                if (hasW6Lines)
+                {
+                    Add(cmd, "$rcond", "Good");
+                    Add(cmd, "$rreason", null);
+                }
+                if (hasLineNotes)
+                    Add(cmd, "$notes", line.Notes);
+                Add(cmd, "$doc", reversalId);
+                Add(cmd, "$no", line.LineNo);
+                Add(cmd, "$mid", line.MaterialId);
+                Add(cmd, "$mcode", line.MaterialCode);
+                Add(cmd, "$desc", line.Description);
+                Add(cmd, "$unit", line.Unit);
+                Add(cmd, "$qty", line.Qty);
+                Add(cmd, "$price", line.UnitPrice);
+                Add(cmd, "$disc", line.DiscountPct);
+                Add(cmd, "$tcode", line.TaxCode ?? string.Empty);
+                Add(cmd, "$trate", line.TaxRate);
+                Add(cmd, "$taxMode", line.TaxCalculationMode);
+                Add(cmd, "$sub", line.LineSubtotal);
+                Add(cmd, "$ltax", line.LineTax);
+                Add(cmd, "$ltot", line.LineTotal);
+                Add(cmd, "$wh", line.WarehouseId ?? reversal.WarehouseId);
+                Add(cmd, "$whname", string.IsNullOrWhiteSpace(line.WarehouseName) ? reversal.WarehouseName : line.WarehouseName);
+                cmd.ExecuteNonQuery();
+            }
+
+            // Mirror each original movement at its exact cost, with its
+            // own batch/serial allocations pinned explicitly.
+            foreach (var movement in movements)
+            {
+                var batchAllocs = new List<BatchAllocationRequest>();
+                var serials = new List<SerialSelection>();
+                if (PartyLedger.TableExists(connection, tx, provider, "stock_movement_allocations"))
+                {
+                    using var alloc = connection.CreateCommand();
+                    alloc.Transaction = tx;
+                    alloc.CommandText = """
+                        SELECT b.batch_no, b.expiry_date, s.serial_no, a.qty,
+                               a.batch_id, a.serial_id
+                        FROM stock_movement_allocations a
+                        LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
+                        LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
+                        WHERE a.stock_movement_id=$mid
+                        ORDER BY a.allocation_id;
+                        """;
+                    Add(alloc, "$mid", movement.Id);
+                    using var reader = alloc.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        var allocQty = Math.Abs(Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture));
+                        if (!reader.IsDBNull(5))
+                        {
+                            if (!reader.IsDBNull(2))
+                                serials.Add(new SerialSelection(
+                                    Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture)!,
+                                    reader.IsDBNull(0) ? null : Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)));
+                        }
+                        else if (!reader.IsDBNull(4) && !reader.IsDBNull(0))
+                        {
+                            batchAllocs.Add(new BatchAllocationRequest(
+                                Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!,
+                                allocQty,
+                                reader.IsDBNull(1) ? null : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture)));
+                        }
+                    }
+                }
+
+                StockValuationEngine.Apply(connection, tx, provider,
+                    new StockMovementRequest(
+                        company, movement.WarehouseId, movement.MaterialId,
+                        reversalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        reversalCode, reversal.DocNo,
+                        QtyIn: isReceiptOriginal ? 0m : movement.Qty,
+                        QtyOut: isReceiptOriginal ? movement.Qty : 0m,
+                        ReceiptCostAmount: isReceiptOriginal ? null : movement.Cost,
+                        Note: $"Reversal of {originalCode} {original.DocNo}: {reason}",
+                        BatchAllocations: batchAllocs.Count > 0 ? batchAllocs : null,
+                        Serials: serials.Count > 0 ? serials : null,
+                        OriginalDocumentNo: original.DocNo,
+                        // Removing expired stock by reversal must not be
+                        // refused for the expiry the receipt recorded.
+                        AllowExpiredBatchIssue: true,
+                        PartyId: original.PartyId,
+                        Actor: actor,
+                        IssueCostAmount: isReceiptOriginal ? movement.Cost : null));
+            }
+
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = """
+                    INSERT INTO document_reversals
+                    (reversal_id, company_id, original_doc_kind, original_doc_id, reversal_doc_kind,
+                     reversal_doc_id, reason, actor, created_at, status)
+                    VALUES ($rid, $company, $originalKind, $originalId, $reversalKind,
+                            $reversalId, $reason, $actor, $createdAt, 'Completed');
+                    """;
+                Add(cmd, "$rid", Guid.NewGuid().ToString("N"));
+                Add(cmd, "$company", company);
+                Add(cmd, "$originalKind", originalKind.ToString());
+                Add(cmd, "$originalId", originalDocId);
+                Add(cmd, "$reversalKind", reversalKind.ToString());
+                Add(cmd, "$reversalId", reversalId);
+                Add(cmd, "$reason", reason);
+                Add(cmd, "$actor", actor);
+                Add(cmd, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                cmd.ExecuteNonQuery();
+            }
+
+            DocEvents.Write(connection, tx, provider,
+                guidKey, "PURCHASE", originalCode, original.DocId, original.DocNo,
+                DocEventTypes.Reversed, actor,
+                $"Reversed by {reversalCode} {reversal.DocNo} (ID {reversalId}). Reason: {reason}");
+
+            tx.Commit();
+            return reversalId;
+        }
+        catch (AppError)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                "Stock document reversal did not complete successfully. Verify the document and reversal history before retrying.", ex);
         }
     }
 

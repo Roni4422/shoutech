@@ -1373,6 +1373,18 @@
     "message": "Un article de service / hors stock ne peut pas mouvementer le stock.",
     "hint": "Retirez l'article du document de stock ou passez sa fiche en article stocké."
   },
+  "INV-6021": {
+    "code": "INV-6021",
+    "name": "StockDocumentNotReversible",
+    "message": "Le document de stock '{0}' ne peut pas être contrepassé.",
+    "hint": "Seul un document d'entrée, de sortie ou de stock d'ouverture validé, avec un historique de mouvements complet, peut être contrepassé, une seule fois."
+  },
+  "INV-6022": {
+    "code": "INV-6022",
+    "name": "StockDocumentReversalBlocked",
+    "message": "La contrepassation du document de stock '{0}' est bloquée par son état actuel.",
+    "hint": "Résolvez d'abord l'état bloquant nommé dans l'erreur, puis contrepassez le document."
+  },
   "LIC-8002": {
     "code": "LIC-8002",
     "name": "ModuleNotLicensed",

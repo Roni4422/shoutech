@@ -427,11 +427,32 @@ public static class DocBinSvc
         // payment_allocations keys documents by side, not by table name
         // (CHECK constraint: doc_table IN ('SALES','PURCHASE')).
         var allocTable = table == "sales_documents" ? "SALES" : "PURCHASE";
+        // document_reversals kind spelling differs by writer: the
+        // invoice/stock family stores the InvDocKind enum name
+        // (StockIn), the chain family the kind code (RCV). Match both,
+        // or binning a reversed ENT/SAL would neutralize it a second
+        // time on top of its compensating document.
+        var enumKind = kindCode switch
+        {
+            "SAL" => "SalesInvoice",
+            "SRT" => "SalesReturn",
+            "POS" => "PosSale",
+            "PUR" => "PurchaseInvoice",
+            "PRT" => "PurchaseReturn",
+            "ENT" => "StockIn",
+            "EXT" => "StockOut",
+            "TRN" => "StockTransfer",
+            "OPN" => "OpeningStock",
+            "CNT" => "InventoryCount",
+            "QUO" => "Quotation",
+            _ => kindCode
+        };
         long Count(string sql)
         {
             using var cmd = Cmd(c, tx, sql);
             Add(cmd, "$id", docId);
             Add(cmd, "$kind", kindCode);
+            Add(cmd, "$enumKind", enumKind);
             Add(cmd, "$table", allocTable);
             Add(cmd, "$company", Company);
             Add(cmd, "$guid", guid);
@@ -451,8 +472,8 @@ public static class DocBinSvc
         if (Count("""
             SELECT COUNT(*) FROM document_reversals
             WHERE (company_id=$company OR company_id=$guid) AND status='Completed'
-              AND ((original_doc_kind=$kind AND original_doc_id=$id)
-                OR (reversal_doc_kind=$kind AND reversal_doc_id=$id));
+              AND (((original_doc_kind=$kind OR original_doc_kind=$enumKind) AND original_doc_id=$id)
+                OR ((reversal_doc_kind=$kind OR reversal_doc_kind=$enumKind) AND reversal_doc_id=$id));
             """) > 0)
             throw new AppError(ErrorCodes.BinBlockedByLinks,
                 "The document cannot be moved to the recycle bin because it takes part in a completed reversal.");
