@@ -20,6 +20,7 @@ public sealed class GroupOfferWin : BaseWin
     private readonly long _groupId;
     private readonly string _groupName;
     private readonly ObservableCollection<GroupPromotionRepo.PromotionRec> _rows = new();
+    private readonly System.Collections.Generic.List<MatRepo.CatMatRec> _materials = new();
     private readonly DataGrid _grid = new();
     private readonly TextBox _title = new();
     private readonly ComboBox _type = new();
@@ -113,8 +114,8 @@ public sealed class GroupOfferWin : BaseWin
         AddFormField(form, 1, 1, "GroupPromotions.MinQty", _minQty);
         AddFormField(form, 1, 2, "GroupPromotions.Customer", _customer);
 
-        var materials = MatRepo.LoadCategoryMaterials();
-        _giftMaterial.ItemsSource = materials;
+        _materials.AddRange(MatRepo.LoadCategoryMaterials());
+        _giftMaterial.ItemsSource = _materials;
         _giftMaterial.DisplayMemberPath = "Name";
         _giftMaterial.SelectedValuePath = "Code";
         _giftMaterial.IsEditable = true;
@@ -127,14 +128,9 @@ public sealed class GroupOfferWin : BaseWin
         datePanel.Children.Add(_to);
         AddFormField(form, 2, 2, "GroupPromotions.Validity", datePanel);
 
-        var activePanel = new StackPanel { Orientation = Orientation.Horizontal };
-        activePanel.Children.Add(_active);
-        var activeLabel = new TextBlock { Text = T("GroupPromotions.Active"), VerticalAlignment = VerticalAlignment.Center };
-        activePanel.Children.Add(activeLabel);
+        AddFormField(form, 3, 0, "GroupPromotions.Active", _active);
         Grid.SetRow(form, 0);
         body.Children.Add(form);
-        Grid.SetRow(activePanel, 0);
-        Grid.SetColumnSpan(activePanel, 6);
 
         _type.SelectionChanged += (_, _) => UpdateTypeFields();
         _grid.AutoGenerateColumns = false;
@@ -238,9 +234,12 @@ public sealed class GroupOfferWin : BaseWin
             var discount = ParseDecimal(_discount.Text);
             var minQty = ParseDecimal(_minQty.Text);
             var giftQty = ParseDecimal(_giftQty.Text);
-            var giftCode = _giftMaterial.SelectedValue?.ToString();
-            if (string.IsNullOrWhiteSpace(giftCode))
-                giftCode = _giftMaterial.Text.Trim();
+            var giftText = _giftMaterial.SelectedValue?.ToString();
+            if (string.IsNullOrWhiteSpace(giftText))
+                giftText = _giftMaterial.Text.Trim();
+            var giftCode = _materials.FirstOrDefault(m =>
+                string.Equals(m.Code, giftText, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(m.Name, giftText, StringComparison.CurrentCultureIgnoreCase))?.Code;
             var row = new GroupPromotionRepo.PromotionRec(
                 _editingId ?? Guid.NewGuid().ToString("N"), _groupId, _title.Text.Trim(),
                 type, type == "DISCOUNT" ? discount : 0m, minQty,
@@ -304,7 +303,7 @@ public sealed class GroupOfferWin : BaseWin
         button.Margin = new Thickness(3, 2, 3, 2);
         button.Padding = new Thickness(10, 4, 10, 4);
         button.Click += handler;
-        button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+
     }
 
     private static DataGridTextColumn Column(string header, string path, double width)
