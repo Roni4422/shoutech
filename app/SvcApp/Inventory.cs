@@ -1578,9 +1578,10 @@ internal static class MatRepo
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
+        var activeMaterialPredicate = ActiveMaterialPredicate();
         command.CommandText = excludeId is null
-            ? "SELECT COUNT(1) FROM materials WHERE company_id=$company AND code=$code AND is_deleted=0"
-            : "SELECT COUNT(1) FROM materials WHERE company_id=$company AND code=$code AND material_id<>$id AND is_deleted=0";
+            ? $"SELECT COUNT(1) FROM materials WHERE company_id=$company AND code=$code AND {activeMaterialPredicate}"
+            : $"SELECT COUNT(1) FROM materials WHERE company_id=$company AND code=$code AND material_id<>$id AND {activeMaterialPredicate}";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "$code", code.Trim());
         if (excludeId is not null) Add(command, "$id", excludeId.Value);
