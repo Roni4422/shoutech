@@ -129,23 +129,26 @@ public static class MatGroupRepo
             throw new ArgumentOutOfRangeException(nameof(materialIds), "Material identifiers must be positive.");
 
         using var connection = OpenConnection();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = connection is SqliteConnection sqliteConnection
+            ? sqliteConnection.BeginTransaction(deferred: false)
+            : connection.BeginTransaction();
 
         try
         {
             using (var groupCheck = connection.CreateCommand())
             {
                 groupCheck.Transaction = transaction;
-                groupCheck.CommandText = """
-                    SELECT COUNT(*)
+                var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
+                groupCheck.CommandText = $"""
+                    SELECT group_id
                     FROM material_groups
                     WHERE company_id = @company
                       AND group_id = @groupId
-                      AND COALESCE(is_deleted, 0) = 0;
+                      AND COALESCE(is_deleted, 0) = 0{lockClause};
                     """;
                 Add(groupCheck, "@company", company);
                 Add(groupCheck, "@groupId", groupId);
-                if (Convert.ToInt32(groupCheck.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) != 1)
+                if (groupCheck.ExecuteScalar() is null)
                     throw new InvalidOperationException("The selected material group is no longer available.");
             }
 
