@@ -717,7 +717,7 @@ public sealed class SalesPriceResolver
                     bonusUnit = bonusMaterial.Value.Unit;
             }
             var giftDescription = resolution.PromotionTitle is { Length: > 0 } title
-                ? $"{bonusName} ({title})"
+                ? $"{bonusName} (Promotion: {title})"
                 : $"{bonusName} (Bonus)";
             result.Add(new CommercialLineDraft(
                 bonusId, bonusCode, giftDescription, bonusUnit,
