@@ -540,11 +540,15 @@ namespace ShouTech.App.Views
             if (idx >= 0 && ConfirmDiscardEdits())
                 ShowCard(idx);
             else if (_current is not null)
+            {
                 SelectTreeNode(_current.Id);
-            RefreshMaterialsGrid();
+                RefreshMaterialsGrid();
+            }
             else
+            {
                 ClearTreeSelection();
-            RefreshMaterialsGrid();
+                RefreshMaterialsGrid();
+            }
         }
 
         // ================================================================
