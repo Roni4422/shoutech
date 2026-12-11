@@ -110,6 +110,11 @@ public sealed class JrnWin : BaseWin
         ResetVoucher();
     }
 
+    /// <summary>DocSearch open: load THE journal voucher carrying
+    /// this number (JV-… source number or central JRN number).</summary>
+    public Task<bool> LoadByNumberAsync(string documentNumber)
+        => LoadVoucherAsync(documentNumber, showSuccess: false);
+
     private void BuildUi()
     {
         var root = new DockPanel { Margin = new Thickness(8) };
