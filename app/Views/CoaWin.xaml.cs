@@ -1170,7 +1170,11 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
                     row.Name ?? string.Empty, row.NameEn ?? string.Empty,
                     postingMode, "Active", "Low", "Unspecified",
                     false, false, false, false, false, false,
-                    0m, string.Empty, 0m, 0m, 0m);
+                    0m, string.Empty, 0m, 0m, 0m,
+                    // Carry the file's type when it names a statement
+                    // family; "Group"/"Account" normalize to null in
+                    // AccRepo, which then inherits the parent's type.
+                    AccountType: row.Type);
                 batch.Add((null, created));
             }
         }

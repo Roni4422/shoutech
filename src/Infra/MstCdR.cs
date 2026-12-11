@@ -1529,7 +1529,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
 
     /// <summary>
     /// Posts the party's opening balance in ONE transaction: a GL journal
-    /// through GlPosting (Dr party control / Cr retained earnings 32 for
+    /// through GlPosting (Dr party control / Cr retained earnings 2104 for
     /// a customer debit opening; mirrored for credits and for suppliers),
     /// the matching party_ledger row (doc_kind 'OPN'), and the marker on
     /// the party row. The marker is the one-opening guard: while it is
@@ -1569,6 +1569,8 @@ public sealed class MasterCardRepository : IMasterCardRepository
             var controlAccount = !string.IsNullOrWhiteSpace(party.GlAccountCode)
                 ? party.GlAccountCode!.Trim()
                 : partyKind == PartyKinds.Customer ? GlAccounts.Receivable : GlAccounts.Payable;
+            var openingEquity = GlPosting.ResolveOpeningBalanceEquity(
+                connection, transaction, _provider, companyGuid);
             var amount = Math.Abs(signedAmount);
             // Orientation: a customer opening DEBIT (receivable) is
             // Dr control / Cr equity; a customer credit opening mirrors.
@@ -1577,7 +1579,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
             var lines = new[]
             {
                 new GlLineRequest(controlAccount, controlIsDebit ? amount : 0m, controlIsDebit ? 0m : amount, null, $"Opening balance — {party.Code}"),
-                new GlLineRequest(GlAccounts.OpeningBalanceEquity, controlIsDebit ? 0m : amount, controlIsDebit ? amount : 0m, null, $"Opening balance — {party.Code}")
+                new GlLineRequest(openingEquity, controlIsDebit ? 0m : amount, controlIsDebit ? amount : 0m, null, $"Opening balance — {party.Code}")
             };
             var sourceNo = $"OPN-{partyKind}-{party.Code}";
             var result = GlPosting.PostInTransaction(connection, transaction, _provider,

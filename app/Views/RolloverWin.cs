@@ -15,9 +15,12 @@ namespace ShouTech.App.Views;
 /// AppHost, so the real operations run through OperationsService over the
 /// same fiscal_years table the app itself writes: list years, create the
 /// next year (day after the latest end date, same length), and close a year
-/// (roll forward). The ledger is continuous, so account balances carry
-/// forward automatically — closing only locks the year; the window states
-/// this instead of pretending to post carry-forward journals.
+/// (roll forward). Closing runs through the checked year-end engine
+/// (OperationsRepository -> AccountingStructureRepository): all 12 periods
+/// closed, no drafts, posted journals balanced, and revenue/expense
+/// balances cleared by a posted closing entry — otherwise the close is
+/// refused and the year stays open. The ledger is continuous, so balance-
+/// sheet balances carry forward automatically once the year locks.
 /// </summary>
 public sealed class RolloverWin : BaseWin
 {
