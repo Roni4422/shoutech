@@ -67,11 +67,11 @@ public sealed class MWinResT
                 dashboard.SetRibbonDropDownOffset(80);
                 var transform = Assert.IsType<TranslateTransform>(clock.RenderTransform);
                 Assert.Equal(80d, transform.Y);
-                Assert.Equal(Transform.Identity, facts.RenderTransform);
+                Assert.True(facts.RenderTransform?.Value.IsIdentity == true);
                 Assert.Equal(clockSide, clock.HorizontalAlignment);
                 Assert.Equal(factsSide, facts.HorizontalAlignment);
                 dashboard.SetRibbonDropDownOffset(0);
-                Assert.Equal(Transform.Identity, clock.RenderTransform);
+                Assert.True(clock.RenderTransform?.Value.IsIdentity == true);
             }
             catch (Exception ex)
             {
