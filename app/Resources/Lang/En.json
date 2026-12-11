@@ -6390,7 +6390,7 @@
     "Gift": "Free gift",
     "Priority": "Priority",
     "DiscountPct": "Discount (%)",
-    "MinQty": "Minimum quantity",
+    "MinQty": "Minimum quantity per line",
     "Customer": "Customer code (optional)",
     "GiftMaterial": "Gift material",
     "GiftQty": "Gift quantity",
