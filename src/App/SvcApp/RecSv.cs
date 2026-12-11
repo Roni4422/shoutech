@@ -146,6 +146,29 @@ public sealed class ReconciliationService
         return _repository.UnallocateLatestAdvanceAsync(companyId, paymentLedgerId, docTable, docId, userId, cancellationToken);
     }
 
+    /// <summary>Refunds a customer advance's unapplied remainder
+    /// (migration 165). The window checks ACC.PAYREC.REFUND_ADVANCE
+    /// through the audited PermServ.Require; a direct service caller
+    /// without that authorization is refused here too, so cash can
+    /// never leave unaudited. The repository re-validates the
+    /// available balance inside the refund transaction.</summary>
+    public Task<Guid> RefundCustomerAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, bool refundAuthorized = false, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (advanceLedgerId <= 0)
+            throw new ArgumentException("A customer advance entry is required.", nameof(advanceLedgerId));
+        if (amount <= 0)
+            throw new InvalidOperationException("Refund amount must be greater than zero.");
+        if (string.IsNullOrWhiteSpace(cashAccountCode))
+            throw new InvalidOperationException("A cash/bank account is required for the refund.");
+        if (!refundAuthorized)
+            throw new InvalidOperationException(
+                "Refunding a customer advance requires the ACC.PAYREC.REFUND_ADVANCE permission.");
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new InvalidOperationException("A current user is required for audited writes.");
+        return _repository.RefundCustomerAdvanceAsync(companyId, advanceLedgerId, amount, cashAccountCode.Trim(), userId, note, null, cancellationToken);
+    }
+
     private static string RequireCompany(string companyId)
     {
         if (string.IsNullOrWhiteSpace(companyId))

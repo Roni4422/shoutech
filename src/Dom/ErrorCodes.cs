@@ -432,4 +432,12 @@ public static class ErrorCodes
     // postable chart account, so sales posting refuses instead of
     // silently falling back to the 1201 control account.
     public const string CustomerSettlementAccountInvalid = "SAL-7031";
+    // Customer advances (migration 165): the advance voucher/refund is
+    // malformed (wrong party kind, missing 2206 liability account, or a
+    // refund target that is not a live customer advance).
+    public const string CustomerAdvanceInvalid = "SAL-7032";
+    // Customer advance refund exceeds the unapplied, unrefunded
+    // remainder — allocated or already-refunded money cannot be paid
+    // back out.
+    public const string CustomerAdvanceRefundExceedsAvailable = "SAL-7033";
 }

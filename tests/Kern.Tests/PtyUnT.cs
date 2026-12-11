@@ -431,6 +431,143 @@ public sealed class PartyUnificationTests
         Assert.Equal(0m, balance.Balance);
     }
 
+    // ------------------------------------------------------------ customer advances (migration 165)
+
+    private static async Task<Guid> CustomerAdvanceVoucherAsync(TestDb db, JournalService journal, JournalRepository journalRepo, Party customer, string docNo, decimal amount, string creditAccount = "2206")
+    {
+        var cashId = await journalRepo.ResolveAccountIdAsync(db.CompanyId, "131");
+        var creditId = await journalRepo.ResolveAccountIdAsync(db.CompanyId, creditAccount);
+        var id = await journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 3, 5),
+            $"Customer advance {docNo}", Actor,
+            new[]
+            {
+                new JournalLineRequest(cashId, amount, 0m),
+                new JournalLineRequest(creditId, 0m, amount)
+            },
+            documentNumber: docNo,
+            partyLink: new VoucherPartyLinkRequest(CompanyCode, "C", customer.LedgerId,
+                customer.Code, "RCV", docNo, amount, "SAR", null, IsAdvance: true));
+        await journal.PostAsync(id, Actor);
+        return id;
+    }
+
+    private static long InsertSalesDoc(TestDb db, string docNo, long partyId, string partyName, decimal total)
+        => (long)ExecScalar(db,
+            $"INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, grand_total, paid_amount, status) VALUES ('{CompanyCode}', 'SAL', '{docNo}', '2026-03-01', {partyId}, '{partyName}', 'SAR', {total.ToString(CultureInfo.InvariantCulture)}, 0, 'Posted'); SELECT last_insert_rowid();");
+
+    [Fact]
+    public async Task CustomerAdvance_PostsCreditLiability_NotReceivable_AllocatesAndRefunds()
+    {
+        using var db = await SeededAsync();
+        var customer = await SavePartyAsync(db, "CUST-ADV", "Advance Customer", creditLimit: 0m);
+        var journalRepo = new JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(journalRepo);
+        var voucherId = await CustomerAdvanceVoucherAsync(db, journal, journalRepo, customer, "RCV-ADV-1", 1000m);
+
+        // GL: the advance credits the 2206 liability, never receivable.
+        Assert.Equal(-1000m, GlAccountNetDebit(db, "2206"));
+        Assert.Equal(0m, GlAccountNetDebit(db, "1201"));
+        Assert.Equal(1m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_kind = 'C' AND party_id = {customer.LedgerId} AND doc_kind = 'ADV' AND credit = 1000 AND journal_entry_id IS NOT NULL;"));
+
+        var recon = new ReconciliationRepository("SQLite", db.ConnectionString);
+        var advance = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "C"));
+        Assert.True(advance.IsAdvance);
+        Assert.Equal(1000m, advance.Available);
+
+        // Allocate 600 to a sales invoice: clearing Dr 2206 / Cr 1201.
+        var invoiceId = InsertSalesDoc(db, "SAL-ADV-1", customer.LedgerId, "Advance Customer", 800m);
+        var allocationId = await recon.AllocateAsync(CompanyCode, "C", advance.LedgerId, "SALES", invoiceId, 600m, Actor, "Advance applied");
+        Assert.Equal(600m, ExecScalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {invoiceId};"));
+        Assert.Equal(-400m, GlAccountNetDebit(db, "2206"));
+        Assert.Equal(-600m, GlAccountNetDebit(db, "1201"));
+        Assert.Equal(1m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM payment_allocations WHERE company_id = '{CompanyCode}' AND allocation_id = '{allocationId:D}' AND source_kind = 'ADVANCE' AND clearing_journal_id IS NOT NULL AND amount = 600;"));
+
+        // Over-allocation beyond the remainder is refused.
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            recon.AllocateAsync(CompanyCode, "C", advance.LedgerId, "SALES", invoiceId, 401m, Actor));
+
+        // Refund of the allocated part is refused (SAL-7033); refunding
+        // the unapplied 400 pays cash out and extinguishes 2206.
+        var tooMuch = await Assert.ThrowsAsync<AppError>(() =>
+            recon.RefundCustomerAdvanceAsync(CompanyCode, advance.LedgerId, 401m, "131", Actor));
+        Assert.Equal(ErrorCodes.CustomerAdvanceRefundExceedsAvailable, tooMuch.Code);
+        var refundJournalId = await recon.RefundCustomerAdvanceAsync(CompanyCode, advance.LedgerId, 400m, "131", Actor, "Customer asked for the remainder back");
+        Assert.Equal(0m, GlAccountNetDebit(db, "2206"));
+        Assert.Equal(600m, GlAccountNetDebit(db, "131")); // 1000 in, 400 back out
+        Assert.Equal(1m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM customer_advance_refunds WHERE company_id = '{CompanyCode}' AND advance_ledger_id = {advance.LedgerId} AND amount = 400 AND status = 'Posted' AND journal_entry_id = '{refundJournalId:D}' AND refunded_by = '{Actor}';"));
+        Assert.Equal(1m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM security_audit_log WHERE company_id = '{CompanyCode}' AND event_type = 'CUSTOMER_ADVANCE_REFUND';"));
+        Assert.Empty(await recon.GetPaymentsAsync(CompanyCode, "C"));
+
+        // While consumed/refunded, the advance voucher cannot reverse.
+        var blocked = await Assert.ThrowsAsync<AppError>(() => journal.ReverseAsync(voucherId, Actor));
+        Assert.Equal(ErrorCodes.AdvanceReversalBlockedWhileConsumed, blocked.Code);
+
+        // Reversing the refund journal restores the available balance.
+        await journal.ReverseAsync(refundJournalId, Actor);
+        Assert.Equal(-400m, GlAccountNetDebit(db, "2206"));
+        var restored = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "C"));
+        Assert.Equal(400m, restored.Available);
+        Assert.Equal(0m, restored.Refunded);
+
+        // Unallocating restores the full advance; then the voucher
+        // itself reverses and the liability disappears.
+        await recon.UnallocateAsync(CompanyCode, allocationId, Actor);
+        Assert.Equal(0m, ExecScalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {invoiceId};"));
+        Assert.Equal(-1000m, GlAccountNetDebit(db, "2206"));
+        Assert.Equal(0m, GlAccountNetDebit(db, "1201"));
+        await journal.ReverseAsync(voucherId, Actor);
+        Assert.Equal(0m, GlAccountNetDebit(db, "2206"));
+        Assert.Empty(await recon.GetPaymentsAsync(CompanyCode, "C"));
+    }
+
+    [Fact]
+    public async Task CustomerAdvance_CreditingReceivable_IsRejected()
+    {
+        using var db = await SeededAsync();
+        var customer = await SavePartyAsync(db, "CUST-ADV", "Advance Customer", creditLimit: 0m);
+        var journalRepo = new JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(journalRepo);
+        // An advance-flagged receipt crediting receivable 1201 (the old
+        // shape) must fail the in-transaction control enforcement.
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CustomerAdvanceVoucherAsync(db, journal, journalRepo, customer, "RCV-ADV-BAD", 400m, creditAccount: "1201"));
+        Assert.Equal(0m, ExecScalar(db,
+            $"SELECT COUNT(*) FROM party_ledger WHERE company_id = '{CompanyCode}' AND doc_kind = 'ADV';"));
+    }
+
+    [Fact]
+    public async Task CustomerAdvance_RefundGuards()
+    {
+        using var db = await SeededAsync();
+        var customer = await SavePartyAsync(db, "CUST-ADV", "Advance Customer", creditLimit: 0m);
+        var journalRepo = new JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(journalRepo);
+        await CustomerAdvanceVoucherAsync(db, journal, journalRepo, customer, "RCV-ADV-1", 500m);
+        var recon = new ReconciliationRepository("SQLite", db.ConnectionString);
+        var advance = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "C"));
+
+        // Payout to the liability/receivable accounts is refused.
+        var badAccount = await Assert.ThrowsAsync<AppError>(() =>
+            recon.RefundCustomerAdvanceAsync(CompanyCode, advance.LedgerId, 100m, "2206", Actor));
+        Assert.Equal(ErrorCodes.CustomerAdvanceInvalid, badAccount.Code);
+        // Unknown ledger entry is not a customer advance.
+        var unknown = await Assert.ThrowsAsync<AppError>(() =>
+            recon.RefundCustomerAdvanceAsync(CompanyCode, advance.LedgerId + 999, 100m, "131", Actor));
+        Assert.Equal(ErrorCodes.CustomerAdvanceInvalid, unknown.Code);
+        // Partial refunds accumulate against availability.
+        await recon.RefundCustomerAdvanceAsync(CompanyCode, advance.LedgerId, 200m, "131", Actor);
+        var after = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "C"));
+        Assert.Equal(200m, after.Refunded);
+        Assert.Equal(300m, after.Available);
+        var tooMuch = await Assert.ThrowsAsync<AppError>(() =>
+            recon.RefundCustomerAdvanceAsync(CompanyCode, advance.LedgerId, 301m, "131", Actor));
+        Assert.Equal(ErrorCodes.CustomerAdvanceRefundExceedsAvailable, tooMuch.Code);
+    }
+
     // ------------------------------------------------------------ invoice / POS paid at posting
 
     [Fact]
@@ -814,7 +951,8 @@ public sealed class PartyUnificationTests
         {
             ("131", "Cash"), ("1201", "Receivable"), ("1203", "Inventory"),
             ("1215", "Advances to Suppliers"),
-            ("2201", "Payable"), ("301", "Sales"), ("401", "COGS"), ("32", "Retained Earnings")
+            ("2201", "Payable"), ("2206", "Customer Advances"),
+            ("301", "Sales"), ("401", "COGS"), ("32", "Retained Earnings")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(

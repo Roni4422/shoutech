@@ -65,8 +65,10 @@ public sealed class CshWin : BaseWin, IWindowMode
     private readonly TextBox _txtRefNo = new();
     private readonly TextBox _txtCc = new();
     private readonly TextBox _txtMemo = new();
-    // Supplier advances (migration 110, Payment mode only): flag the
-    // voucher as an advance for one PO; posting debits Advances (1215).
+    // Advances: supplier (migration 110, Payment mode) flags the
+    // voucher as an advance for one PO, posting debits Advances
+    // (1215); customer (migration 165, Receipt mode) flags it as a
+    // customer advance, posting credits Customer Advances (2206).
     private readonly CheckBox _chkAdvance = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBox _txtPoNo = new();
 
@@ -307,6 +309,12 @@ public sealed class CshWin : BaseWin, IWindowMode
         {
             AddFormField(headerForm, 4, 0, "Vouchers.AdvanceForPo", _chkAdvance);
             AddFormField(headerForm, 4, 1, "Vouchers.PurchaseOrderNo", _txtPoNo);
+        }
+        else
+        {
+            // Same row/place as the payment advance flag (voucher
+            // family uniformity); a customer advance names no order.
+            AddFormField(headerForm, 4, 0, "Vouchers.CustomerAdvance", _chkAdvance);
         }
         var recordBar = CreateRecordNumberBar(
             _txtDocNo,
@@ -594,11 +602,14 @@ public sealed class CshWin : BaseWin, IWindowMode
             var total = 0m;
             foreach (var line in validLines)
             {
-                // An advance voucher's settlement line is the Advances
+                // An advance voucher's settlement line is the advance
                 // account by definition; default an empty account to it
-                // (posting re-validates the debit lands on 1215 exactly).
+                // (posting re-validates the amount lands exactly on
+                // 1215 for a supplier advance, 2206 for a customer one).
                 if (_chkAdvance.IsChecked == true && string.IsNullOrWhiteSpace(line.AccountCode))
-                    line.AccountCode = GlAccounts.SupplierAdvances;
+                    line.AccountCode = _kind == CshKind.Receipt
+                        ? GlAccounts.CustomerAdvances
+                        : GlAccounts.SupplierAdvances;
                 if (string.IsNullOrWhiteSpace(line.AccountCode))
                     throw new InvalidOperationException($"{T("Vouchers.AccountCode")} — {line.LineNo}");
                 var accountId = await store.ResolveAccountIdAsync(companyId, line.AccountCode.Trim());
@@ -623,14 +634,26 @@ public sealed class CshWin : BaseWin, IWindowMode
             // posting a GL-only entry with a free-text name (B-03/L-7).
             PartyLedgerSvc.VoucherPartyLink? partyLink = null;
             if (_chkAdvance.IsChecked == true && string.IsNullOrWhiteSpace(_txtPartyCode.Text))
-                throw new InvalidOperationException(T("CashVoucher.AdvanceSupplierOnly"));
+                throw new InvalidOperationException(T(_kind == CshKind.Receipt
+                    ? "CashVoucher.AdvanceCustomerOnly"
+                    : "CashVoucher.AdvanceSupplierOnly"));
             if (!string.IsNullOrWhiteSpace(_txtPartyCode.Text))
             {
                 var resolved = PartyLedgerSvc.ResolveParty(_txtPartyCode.Text.Trim(), PartyKind)
                     ?? throw new InvalidOperationException($"{T("CashVoucher.PartyNotFound")}: {_txtPartyCode.Text.Trim()}");
                 long? advancePoId = null;
                 string? advancePoNo = null;
-                if (_chkAdvance.IsChecked == true)
+                var isAdvance = false;
+                if (_chkAdvance.IsChecked == true && _kind == CshKind.Receipt)
+                {
+                    // Customer advance (165): receipt from a customer,
+                    // no order named; posting credits 2206 and
+                    // re-validates in-transaction.
+                    if (PartyKind != "C")
+                        throw new InvalidOperationException(T("CashVoucher.AdvanceCustomerOnly"));
+                    isAdvance = true;
+                }
+                else if (_chkAdvance.IsChecked == true)
                 {
                     // Advance marking (Y1): the PO must resolve in this
                     // company, be Posted, and belong to the same supplier
@@ -643,11 +666,12 @@ public sealed class CshWin : BaseWin, IWindowMode
                     if (po.PartyId != resolved.LedgerId || po.Status != "Posted")
                         throw new InvalidOperationException($"{T("CashVoucher.AdvancePoInvalid")}: {advancePoNo}");
                     advancePoId = po.DocId;
+                    isAdvance = true;
                 }
                 partyLink = new PartyLedgerSvc.VoucherPartyLink(
                     PartyKind, resolved.LedgerId, _txtPartyCode.Text.Trim(),
                     _kind == CshKind.Receipt ? "RCV" : "PAY", _storedDocNo, total, currency,
-                    PoDocId: advancePoId, IsAdvance: advancePoId is not null, PoDocNo: advancePoNo);
+                    PoDocId: advancePoId, IsAdvance: isAdvance, PoDocNo: advancePoNo);
                 if (string.IsNullOrWhiteSpace(_txtParty.Text))
                     _txtParty.Text = resolved.Name;
             }

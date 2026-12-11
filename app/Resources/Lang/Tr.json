@@ -2804,6 +2804,7 @@
     "SaveFailedMsg": "İşlem başarısız oldu ve başarılı olarak gösterilmedi.\n[{0}] {1}",
     "SaveFailedTitle": "Kayıt Kaydedilemedi",
     "AdvanceForPo": "Satın alma siparişi avansı",
+    "CustomerAdvance": "Müşteri avansı",
     "PurchaseOrderNo": "Satın Alma Sipariş No.",
     "AccountNotMatched": "Hesap eşleşmedi: {0}"
   },
@@ -3130,7 +3131,13 @@
     "AdvancePo": "Avans Siparişi",
     "UnallocateAdvance": "Avans dağıtımını geri al",
     "UnallocatedOk": "Avans dağıtımı geri alındı; avans bakiyesi geri yüklendi.",
-    "SelectAdvancePair": "Önce bir avans ve dağıtıldığı belgeyi seçin."
+    "SelectAdvancePair": "Önce bir avans ve dağıtıldığı belgeyi seçin.",
+    "RefundAdvance": "Avansı iade et",
+    "RefundAccount": "İade kasa/banka hesabı",
+    "Refunded": "İade edilen",
+    "SelectCustomerAdvance": "Önce bir müşteri avansı seçin.",
+    "RefundConfirm": "{1} müşteri avansından {0} tutarı {2} hesabına iade edilsin mi?",
+    "RefundedOk": "Müşteri avansı iade edildi; yükümlülük azaltıldı."
   },
   "Projects": {
     "Title": "Projeler",
@@ -3231,6 +3238,7 @@
     "AmountInWords": "Tutar yaziyla",
     "NotFound": "Aktif sirkette bu numarayla makbuz bulunamadi",
     "AdvanceSupplierOnly": "Avans, taraf kodu olan bir tedarikçiye ait ödeme belgesi olmalıdır.",
+    "AdvanceCustomerOnly": "Müşteri avansı, taraf kodu olan bir müşteriye ait tahsilat belgesi olmalıdır.",
     "PurchaseOrderNotFound": "Satın alma siparişi bulunamadı",
     "AdvancePoInvalid": "Satın alma siparişi bu tedarikçinin onaylanmış siparişi değil"
   },

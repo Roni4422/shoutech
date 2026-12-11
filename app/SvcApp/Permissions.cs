@@ -326,6 +326,9 @@ namespace ShouTech.App.Services
 
             public const string PaymentReconciliationView = "ACC.PAYREC.VIEW";
             public const string PaymentReconciliationAllocate = "ACC.PAYREC.ALLOCATE";
+            // Customer advance refund (migration 165): pays cash out,
+            // sensitive like the settlement-discount permission.
+            public const string PaymentReconciliationRefundAdvance = "ACC.PAYREC.REFUND_ADVANCE";
 
             // Phase B 055 budgets (migration 055 seeds).
             public const string BudgetView = "ACC.BUDGET.VIEW";

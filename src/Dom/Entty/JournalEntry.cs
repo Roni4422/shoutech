@@ -99,8 +99,11 @@ public sealed record VoucherPartyLinkRequest(
     string DocNo,
     decimal Amount,
     string CurrencyCode,
-    // Supplier advance (migration 110): PAY link naming the PO it
-    // advances; posting debits Supplier Advances instead of AP.
+    // Advances: a supplier advance (migration 110) is a PAY link
+    // naming the PO it advances (posting debits Supplier Advances
+    // instead of AP); a customer advance (migration 165) is an RCV
+    // link with no PO (posting credits Customer Advances 2206
+    // instead of the receivable control).
     long? PoDocId = null,
     bool IsAdvance = false);
 

@@ -244,5 +244,7 @@ public class Phase3ServiceTests
             => Task.FromResult(Guid.NewGuid());
         public Task<Guid> UnallocateLatestAdvanceAsync(string companyId, long paymentLedgerId, string docTable, long docId, string userId, CancellationToken cancellationToken = default)
             => Task.FromResult(Guid.NewGuid());
+        public Task<Guid> RefundCustomerAdvanceAsync(string companyId, long advanceLedgerId, decimal amount, string cashAccountCode, string userId, string? note = null, DateOnly? refundDate = null, CancellationToken cancellationToken = default)
+            => Task.FromResult(Guid.NewGuid());
     }
 }

@@ -48,12 +48,16 @@ public sealed record UnallocatedPaymentRow(
     decimal Allocated,
     string? PartyName = null,
     string CurrencyCode = "SAR",
-    // Supplier advances (migration 110): an 'ADV' ledger entry is an
-    // advance against one PO; PoDocId/PoDocNo name that PO and the row
-    // may only be allocated to invoices of that PO.
+    // Advances (migrations 110/165): an 'ADV' ledger entry is a party
+    // advance. For suppliers PoDocId/PoDocNo name its PO and the row
+    // may only be allocated to invoices of that PO; for customers it
+    // is an independent liability (2206) allocatable to the customer's
+    // sales invoices, and Refunded is the part already paid back out
+    // (customer_advance_refunds), which is never available again.
     bool IsAdvance = false,
     long? PoDocId = null,
-    string? PoDocNo = null)
+    string? PoDocNo = null,
+    decimal Refunded = 0m)
 {
-    public decimal Available => Amount - Allocated;
+    public decimal Available => Amount - Allocated - Refunded;
 }

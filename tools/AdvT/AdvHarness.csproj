@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- AdvHarness: headless proof for customer advances (migration
+       165): receipt voucher credits the 2206 liability, PayRecWin
+       allocation clears it against a sales invoice, the unapplied
+       remainder refunds to cash, and every guard/reversal restores
+       exactly. Runs the REAL JournalService/JournalRepository and
+       ReconciliationRepository against a SchemaMigrator-built SQLite
+       database. On Linux the WindowsDesktop framework entry is
+       stripped from the generated runtimeconfig before execution
+       (the exercised code paths load no WPF types). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>AdvHarness</AssemblyName>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ShouTech.ERP.csproj" />
+  </ItemGroup>
+
+</Project>

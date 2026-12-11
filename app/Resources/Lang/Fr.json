@@ -2804,6 +2804,7 @@
     "SaveFailedMsg": "L'opération n'a pas abouti et n'a pas été présentée comme un succès.\n[{0}] {1}",
     "SaveFailedTitle": "Échec de l'enregistrement de l'écriture",
     "AdvanceForPo": "Avance sur commande d'achat",
+    "CustomerAdvance": "Avance client",
     "PurchaseOrderNo": "N° de commande d'achat",
     "AccountNotMatched": "Compte introuvable : {0}"
   },
@@ -3130,7 +3131,13 @@
     "AdvancePo": "Commande de l'avance",
     "UnallocateAdvance": "Annuler l'affectation de l'avance",
     "UnallocatedOk": "Affectation de l'avance annulée ; le solde de l'avance a été restauré.",
-    "SelectAdvancePair": "Sélectionnez d'abord une avance et le document auquel elle a été affectée."
+    "SelectAdvancePair": "Sélectionnez d'abord une avance et le document auquel elle a été affectée.",
+    "RefundAdvance": "Rembourser l'avance",
+    "RefundAccount": "Compte caisse/banque du remboursement",
+    "Refunded": "Remboursé",
+    "SelectCustomerAdvance": "Sélectionnez d'abord une avance client.",
+    "RefundConfirm": "Rembourser {0} de l'avance client {1} sur le compte {2} ?",
+    "RefundedOk": "Avance client remboursée ; le passif a été réduit."
   },
   "Projects": {
     "Title": "Projets",
@@ -3231,6 +3238,7 @@
     "AmountInWords": "Montant en lettres",
     "NotFound": "Aucun bon trouve avec ce numero dans la societe active",
     "AdvanceSupplierOnly": "Une avance doit être un bon de paiement pour un fournisseur, avec un code tiers.",
+    "AdvanceCustomerOnly": "Une avance client doit être un bon d'encaissement pour un client, avec un code tiers.",
     "PurchaseOrderNotFound": "Commande d'achat introuvable",
     "AdvancePoInvalid": "La commande d'achat n'est pas une commande validée de ce fournisseur"
   },
