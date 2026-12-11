@@ -908,7 +908,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         if (found is null)
         {
-            _partyId = null; _partyCode = code; _partyName = string.Empty;
+            _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("CustomerNotFoundShort", "Customer not found");
             RepriceCart();
             return;
