@@ -92,8 +92,8 @@ public sealed class ApprWin : BaseWin
     {
         Width = 980;
         Height = 620;
-        MinWidth = 720;
-        MinHeight = 420;
+        MinWidth = 660;
+        MinHeight = 360;
         BuildUi();
         Loaded += async (_, _) => await RefreshAsync();
     }

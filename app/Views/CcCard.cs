@@ -56,7 +56,7 @@ public sealed class CcCard : BaseWin
         Width = 630;
         Height = 416;
         MinWidth = 620;
-        MinHeight = 386;
+        MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
