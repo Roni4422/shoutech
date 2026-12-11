@@ -102,6 +102,11 @@ jobs:
           ctest --test-dir build/sec -C Release --output-on-failure
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Run focused regression tests
+        run: >-
+          dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-build
+          --filter "FullyQualifiedName~UnitEquivalents_Resolve_TheInvoiceRule|FullyQualifiedName~CodeComparerSortsCategoriesAndMaterialsAscending|FullyQualifiedName~Startup_theme_dictionaries_load_and_header_template_applies|FullyQualifiedName~SerialNavigation_FromNewLastPlusOneFetchesExisting|FullyQualifiedName~MaterialCardArrowsRefreshAfterCacheLoadAndNumberStaysInSync|FullyQualifiedName~SerialFieldsEverywhereAreSearchOnlyAndOpeningIsNew"
+
       - name: Run tests
         run: dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-build --results-directory artifacts/test-results --logger "trx;LogFileName=tests.trx" --blame-hang-timeout 15m --blame-hang-dump-type mini
 
