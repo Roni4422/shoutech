@@ -1061,6 +1061,18 @@
     "message": "Stopaj kodu '{0}' için bu şirkette belge tarihinde aktif bir stopaj kuralı yok.",
     "hint": "Vergi Yapılandırması'nda bu kodla bir stopaj kuralı oluşturun veya etkinleştirin ya da belgedeki stopaj kodunu kaldırın."
   },
+  "PUR-1017": {
+    "code": "PUR-1017",
+    "name": "PurchaseReceiptReversalBlocked",
+    "message": "'{0}' belgesi, kendisine bağlı sonraki satın alma belgeleri varken ters çevrilemez.",
+    "hint": "Önce eşleşen satın alma faturasını, mal kabul iadesini veya ek maliyet fişini ters çevirin."
+  },
+  "PUR-1018": {
+    "code": "PUR-1018",
+    "name": "PurchaseReceiptNotReversible",
+    "message": "'{0}' belgesi mevcut durumunda ters çevrilemez.",
+    "hint": "Yalnızca stok ve büyük defter geçmişi eksiksiz olan kaydedilmiş mal kabul veya mal kabul iadesi ters çevrilebilir."
+  },
   "DSG-8101": {
     "code": "DSG-8101",
     "name": "DesignFileInvalid",

@@ -164,6 +164,9 @@ public interface IOrderDocumentRepository
     /// <summary>Creates a posted pre-invoice goods return against an original receipt, consuming only quantities not yet invoiced or returned.</summary>
     Task<long> CreatePurchaseReceiptReturnAsync(Guid companyId, long receiptId, string returnDocNo, DateOnly returnDate, IReadOnlyList<CommercialLineDraft> returnedLines, string userId, string? reason = null, CancellationToken cancellationToken = default);
 
+    /// <summary>Reverses a posted goods receipt (RCV) or goods receipt return (RCR) in one transaction: stock mirrored per original movement, GL compensated (RCV valuation variance to Purchase Returns), document Cancelled, document_reversals audit row, PO progress recomputed. Guards: PUR-1017 (matched invoice / posted return / landed cost / QC inspection downstream), PUR-1018 (kind/status/history not reversible).</summary>
+    Task ReversePurchaseReceiptDocumentAsync(Guid companyId, long docId, string reason, string actor, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Moves a document to Closed / Cancelled / Lost / Expired with transition
     /// guards. A move to Cancelled persists <paramref name="cancelReason"/>

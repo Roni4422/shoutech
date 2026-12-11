@@ -1942,6 +1942,464 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         }
     }
 
+    /// <summary>
+    /// Reverses a posted purchase receipt (RCV) or purchase receipt
+    /// return (RCR) in ONE transaction — the purchase-chain counterpart
+    /// of CommercialDocumentRepository.ReverseChainDocumentAsync (DLV):
+    /// - RCV: the receipt's stock movements are issued back out per
+    ///   original movement (OriginalDocumentNo + source line, so
+    ///   batch/serial allocations mirror the receipt and consumed
+    ///   batches/serials block), its GRNI journal is reversed with a
+    ///   compensating journal, and any difference between the original
+    ///   inventory debit and the valuation cost of the reversal issue
+    ///   is posted to Purchase Returns — the same variance treatment
+    ///   CreatePurchaseReceiptReturnAsync applies, so GL inventory and
+    ///   stock value stay aligned. The document is marked Cancelled,
+    ///   which drops it from PO received progress / returnable /
+    ///   GRNI-aging reads (all Posted-only).
+    /// - RCR: the return's stock movements are received back in at the
+    ///   ORIGINAL movement cost (ReceiptCostAmount, batch/serial mirror
+    ///   via OriginalDocumentNo), its journal (including its variance
+    ///   leg) is mirrored exactly, and the document is marked
+    ///   Cancelled, which restores the receipt's returnable quantity
+    ///   and the PO's net received progress.
+    /// A document_reversals row (reason + actor mandatory, Completed)
+    /// is the audit record and double-reversal lock; the source PO's
+    /// stored progress is recomputed in the same transaction.
+    /// Guards (all before any write, PUR-1017 downstream / PUR-1018
+    /// state): RCV with a Draft/Posted matched purchase invoice, a
+    /// posted receipt return, a posted landed-cost voucher, or a QC
+    /// inspection (stock diverted to quarantine / inspection state
+    /// cannot be unwound here); RCR whose source receipt is no longer
+    /// Posted or carries posted landed cost; either kind with
+    /// incomplete stock-movement history for its stockable lines, or
+    /// a positive subtotal but no live GL entry (legacy/inconsistent
+    /// posting — reversing would strand GRNI). A closed original
+    /// fiscal period blocks through GlPosting.ReverseInTransaction.
+    /// </summary>
+    public async Task ReversePurchaseReceiptDocumentAsync(
+        Guid companyId, long docId, string reason, string actor,
+        CancellationToken cancellationToken = default)
+    {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
+        if (docId <= 0) throw new ArgumentException("Document is required.", nameof(docId));
+        if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A reversal reason is required.", nameof(reason));
+        reason = reason.Trim();
+        if (reason.Length > 1000) throw new ArgumentException("The reversal reason cannot exceed 1000 characters.", nameof(reason));
+        if (string.IsNullOrWhiteSpace(actor)) throw new ArgumentException("Actor is required.", nameof(actor));
+        actor = actor.Trim();
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var companyText = companyId.ToString("D");
+            var isPg = _provider == "PostgreSQL";
+
+            async Task<long> CountAsync(string sql, params (string Name, object Value)[] parameters)
+            {
+                await using var command = CreateCommand(connection, transaction, sql);
+                foreach (var (name, value) in parameters) Add(command, name, value);
+                return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+            }
+
+            // Header first (unlocked) so the PO can be locked before the
+            // document — the same lock order receipt-return creation
+            // uses, so the two paths serialize instead of deadlocking.
+            string docKind, docNo, status, currencyCode;
+            string? costCenter;
+            DateOnly docDate;
+            decimal subtotal, exchangeRate;
+            await using (var header = CreateCommand(connection, transaction, """
+                SELECT doc_kind, doc_no, doc_date, status, currency_code,
+                       exchange_rate, subtotal, cost_center
+                FROM purchase_documents
+                WHERE doc_id = @doc AND company_id = @company
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                """))
+            {
+                Add(header, "@doc", docId);
+                Add(header, "@company", companyText);
+                await using var reader = await header.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                        $"Purchase document '{docId}' was not found and cannot be reversed.",
+                        docId.ToString(CultureInfo.InvariantCulture));
+                docKind = reader.GetString(0);
+                docNo = reader.GetString(1);
+                docDate = reader.GetValue(2) switch
+                {
+                    DateOnly d => d,
+                    DateTime dt => DateOnly.FromDateTime(dt),
+                    var v => DateOnly.Parse(Convert.ToString(v, CultureInfo.InvariantCulture)![..10],
+                        CultureInfo.InvariantCulture)
+                };
+                status = reader.GetString(3);
+                currencyCode = reader.GetString(4);
+                exchangeRate = reader.IsDBNull(5) ? 0m : Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture);
+                subtotal = Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture);
+                costCenter = reader.IsDBNull(7) ? null : reader.GetString(7);
+            }
+
+            if (status != CommercialDocumentStatus.Posted ||
+                docKind is not (CommercialDocKinds.PurchaseReceipt or CommercialDocKinds.PurchaseReceiptReturn))
+                throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                    $"Only a posted goods receipt or goods receipt return can be reversed; document '{docNo}' is a {docKind} in status '{status}'.",
+                    docNo);
+
+            if (await CountAsync("""
+                    SELECT COUNT(*) FROM document_reversals
+                    WHERE company_id = @company AND original_doc_kind = @kind AND original_doc_id = @doc
+                    """, ("@company", companyText), ("@kind", docKind), ("@doc", docId)) > 0)
+                throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                    $"Document '{docNo}' has already been reversed.", docNo);
+
+            var isReceipt = docKind == CommercialDocKinds.PurchaseReceipt;
+
+            // Source receipt (for an RCR) and source PO, via the chain links.
+            long receiptId = docId;
+            if (!isReceipt)
+            {
+                await using var source = CreateCommand(connection, transaction, """
+                    SELECT source_doc_id FROM document_links
+                    WHERE company_id = @company AND source_doc_kind = @receiptKind
+                      AND target_doc_kind = @returnKind AND target_doc_id = @doc
+                    ORDER BY link_id LIMIT 1
+                    """);
+                Add(source, "@company", companyText);
+                Add(source, "@receiptKind", CommercialDocKinds.PurchaseReceipt);
+                Add(source, "@returnKind", CommercialDocKinds.PurchaseReceiptReturn);
+                Add(source, "@doc", docId);
+                var value = await source.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (value is null or DBNull)
+                    throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                        $"Goods receipt return '{docNo}' is not linked to a goods receipt and cannot be reversed.",
+                        docNo);
+                receiptId = Convert.ToInt64(value, CultureInfo.InvariantCulture);
+            }
+
+            long? purchaseOrderId = null;
+            await using (var poLink = CreateCommand(connection, transaction, """
+                SELECT source_doc_id FROM document_links
+                WHERE company_id = @company AND source_doc_kind = @orderKind
+                  AND target_doc_kind = @receiptKind AND target_doc_id = @receipt
+                ORDER BY link_id LIMIT 1
+                """))
+            {
+                Add(poLink, "@company", companyText);
+                Add(poLink, "@orderKind", CommercialDocKinds.PurchaseOrder);
+                Add(poLink, "@receiptKind", CommercialDocKinds.PurchaseReceipt);
+                Add(poLink, "@receipt", receiptId);
+                var value = await poLink.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (value is not null and not DBNull)
+                    purchaseOrderId = Convert.ToInt64(value, CultureInfo.InvariantCulture);
+            }
+
+            // Lock PO, then the document (and the source receipt for an
+            // RCR), revalidating Posted under the lock on PostgreSQL;
+            // SQLite serializes writers at the database level.
+            async Task LockPostedAsync(long id, string kind)
+            {
+                await using var command = CreateCommand(connection, transaction,
+                    "SELECT doc_id FROM purchase_documents WHERE company_id = @company AND doc_id = @doc " +
+                    "AND doc_kind = @kind AND status = @posted AND CAST(is_deleted AS TEXT) IN ('0', 'false')" +
+                    (isPg ? " FOR UPDATE" : string.Empty));
+                Add(command, "@company", companyText);
+                Add(command, "@doc", id);
+                Add(command, "@kind", kind);
+                Add(command, "@posted", CommercialDocumentStatus.Posted);
+                if (await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is null)
+                    throw new AppError(ErrorCodes.PurchaseReceiptReversalBlocked,
+                        $"Document '{docNo}' cannot be reversed: its linked {kind} document is no longer posted.",
+                        docNo);
+            }
+
+            if (purchaseOrderId is long poId)
+                await LockPostedAsync(poId, CommercialDocKinds.PurchaseOrder).ConfigureAwait(false);
+            if (!isReceipt)
+                await LockPostedAsync(receiptId, CommercialDocKinds.PurchaseReceipt).ConfigureAwait(false);
+            await LockPostedAsync(docId, docKind).ConfigureAwait(false);
+
+            // ---- downstream guards ------------------------------------
+            if (isReceipt)
+            {
+                if (await CountAsync("""
+                        SELECT COUNT(*) FROM purchase_receipt_invoice_matches m
+                        INNER JOIN purchase_documents inv
+                          ON inv.company_id = m.company_id
+                         AND inv.doc_id = m.invoice_doc_id
+                         AND inv.doc_kind = @invoiceKind
+                         AND inv.status IN (@posted, @draft)
+                         AND CAST(inv.is_deleted AS TEXT) IN ('0', 'false')
+                        WHERE m.company_id = @company AND m.receipt_doc_id = @doc
+                        """, ("@invoiceKind", CommercialDocKinds.PurchaseInvoice),
+                        ("@posted", CommercialDocumentStatus.Posted),
+                        ("@draft", CommercialDocumentStatus.Draft),
+                        ("@company", companyText), ("@doc", docId)) > 0)
+                    throw new AppError(ErrorCodes.PurchaseReceiptReversalBlocked,
+                        $"Goods receipt '{docNo}' cannot be reversed while a purchase invoice is matched to it. Reverse the invoice first.",
+                        docNo);
+
+                if (await CountAsync("""
+                        SELECT COUNT(*) FROM purchase_receipt_return_line_allocations a
+                        JOIN purchase_documents d
+                          ON d.doc_id = a.return_doc_id AND d.company_id = a.company_id
+                         AND d.doc_kind = @returnKind AND d.status = @posted
+                         AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+                        WHERE a.company_id = @company AND a.original_doc_id = @doc
+                        """, ("@returnKind", CommercialDocKinds.PurchaseReceiptReturn),
+                        ("@posted", CommercialDocumentStatus.Posted),
+                        ("@company", companyText), ("@doc", docId)) > 0)
+                    throw new AppError(ErrorCodes.PurchaseReceiptReversalBlocked,
+                        $"Goods receipt '{docNo}' cannot be reversed while a posted goods receipt return is linked to it. Reverse the return first.",
+                        docNo);
+            }
+
+            // Posted landed cost has already revalued the receipt's
+            // movement cost / inventory; it must be reversed first
+            // (either direction: an RCR reversal re-enters stock the
+            // landed-cost allocation already consumed against).
+            if (PartyLedger.TableExists(connection, transaction, _provider, "purchase_landed_cost_receipts") &&
+                PartyLedger.TableExists(connection, transaction, _provider, "purchase_landed_costs") &&
+                await CountAsync("""
+                    SELECT COUNT(*) FROM purchase_landed_cost_receipts r
+                    JOIN purchase_landed_costs h ON h.landed_cost_id = r.landed_cost_id
+                    WHERE h.company_id = @company AND r.receipt_doc_id = @receipt
+                      AND h.status = @posted
+                    """, ("@company", companyText), ("@receipt", receiptId),
+                    ("@posted", CommercialDocumentStatus.Posted)) > 0)
+                throw new AppError(ErrorCodes.PurchaseReceiptReversalBlocked,
+                    $"Document '{docNo}' cannot be reversed while a posted landed-cost voucher covers its goods receipt. Reverse the landed-cost voucher first.",
+                    docNo);
+
+            var companyCode = await PartyLedger.ResolveCompanyCodeAsync(
+                connection, transaction, _provider, companyText, cancellationToken).ConfigureAwait(false);
+
+            if (isReceipt &&
+                PartyLedger.TableExists(connection, transaction, _provider, "quality_inspections") &&
+                await CountAsync("""
+                    SELECT COUNT(*) FROM quality_inspections
+                    WHERE company_id = @code AND ref_doc_kind = @kind AND ref_doc_no = @docNo
+                      AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                    """, ("@code", companyCode), ("@kind", docKind), ("@docNo", docNo)) > 0)
+                throw new AppError(ErrorCodes.PurchaseReceiptReversalBlocked,
+                    $"Goods receipt '{docNo}' cannot be reversed: a quality inspection is linked to it and its stock sits in quarantine or was released by inspection.",
+                    docNo);
+
+            // ---- stock mirror ------------------------------------------
+            var snapshot = await ReadSnapshotAsync(connection, transaction, CommercialDocSide.Purchase,
+                docId, companyId, docKind, null, cancellationToken).ConfigureAwait(false)
+                ?? throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                    $"Document '{docNo}' could not be loaded for reversal.", docNo);
+
+            var movements = new List<(long MaterialId, long WarehouseId, decimal Qty, decimal Cost, long? SourceLineId)>();
+            await using (var movementCmd = CreateCommand(connection, transaction, $"""
+                SELECT material_id, warehouse_id,
+                       {(isReceipt ? "qty_in" : "qty_out")}, COALESCE(cost_amount, 0),
+                       source_document_line_id
+                FROM material_stock_movements
+                WHERE company_id = @code AND document_no = @docNo AND movement_type = @kind
+                  AND {(isReceipt ? "qty_in" : "qty_out")} > 0
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                ORDER BY stock_movement_id
+                """))
+            {
+                Add(movementCmd, "@code", companyCode);
+                Add(movementCmd, "@docNo", docNo);
+                Add(movementCmd, "@kind", docKind);
+                await using var reader = await movementCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    movements.Add((
+                        Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                        Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                        Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture),
+                        Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture),
+                        reader.IsDBNull(4) ? null : Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture)));
+                }
+            }
+
+            // The movement history must cover every stockable line
+            // exactly; a legacy receipt without movements would strand
+            // stock in the warehouse while its GL unwinds.
+            var expectedByMaterial = new Dictionary<long, decimal>();
+            foreach (var line in snapshot.Lines)
+            {
+                if (line.MaterialId is not long materialId || line.Qty <= 0m)
+                    continue;
+                if (!await IsStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false))
+                    continue;
+                var equivalent = line.UomFactor is decimal factor && factor > 0m
+                    ? factor
+                    : await ResolveUnitEquivalentAsync(connection, transaction, materialId, line.Unit, cancellationToken).ConfigureAwait(false);
+                expectedByMaterial[materialId] =
+                    expectedByMaterial.GetValueOrDefault(materialId) + line.Qty * equivalent;
+            }
+            foreach (var (materialId, expected) in expectedByMaterial)
+            {
+                var moved = movements.Where(m => m.MaterialId == materialId).Sum(m => m.Qty);
+                if (Math.Abs(moved - expected) > 0.000001m)
+                    throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                        $"Document '{docNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
+                        docNo);
+            }
+            if (movements.Any(m => !expectedByMaterial.ContainsKey(m.MaterialId)))
+                throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                    $"Document '{docNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
+                    docNo);
+
+            // ---- GL -----------------------------------------------------
+            var glEntryId = GlPosting.FindEntryBySource(connection, transaction, _provider,
+                companyId, docKind, docId.ToString(CultureInfo.InvariantCulture));
+            if (glEntryId is null && subtotal > 0m)
+                throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                    $"Document '{docNo}' cannot be reversed: it has a positive total but no live general-ledger entry.",
+                    docNo);
+
+            decimal originalInventoryBase = 0m;
+            if (isReceipt && glEntryId is Guid entryId)
+            {
+                var hasLineBase = PartyLedger.ColumnExists(connection, transaction, _provider,
+                    "journal_entry_lines", "base_debit");
+                await using var inventoryCmd = CreateCommand(connection, transaction, $"""
+                    SELECT COALESCE(SUM({(hasLineBase
+                        ? "COALESCE(l.base_debit, l.debit * @rate) - COALESCE(l.base_credit, l.credit * @rate)"
+                        : "(l.debit - l.credit) * @rate")}), 0)
+                    FROM journal_entry_lines l
+                    JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = @company
+                    WHERE l.journal_entry_id = @entry AND a.account_code = @inventory
+                    """);
+                Add(inventoryCmd, "@rate", exchangeRate > 0m ? exchangeRate : 1m);
+                Add(inventoryCmd, "@company", isPg ? (object)companyId : companyText);
+                Add(inventoryCmd, "@entry", isPg ? (object)entryId : entryId.ToString("D"));
+                Add(inventoryCmd, "@inventory", GlAccounts.Inventory);
+                originalInventoryBase = Convert.ToDecimal(
+                    await inventoryCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+            }
+
+            decimal reversalIssueCostBase = 0m;
+            foreach (var movement in movements)
+            {
+                var result = StockValuationEngine.Apply(connection, transaction, _provider,
+                    new StockMovementRequest(companyCode, movement.WarehouseId, movement.MaterialId,
+                        docDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        docKind, docNo + "-REV",
+                        QtyIn: isReceipt ? 0m : movement.Qty,
+                        QtyOut: isReceipt ? movement.Qty : 0m,
+                        ReceiptCostAmount: isReceipt ? null : Math.Abs(movement.Cost),
+                        Note: $"Reversal of {docKind} {docNo}: {reason}",
+                        OriginalDocumentNo: docNo,
+                        Actor: actor,
+                        OriginalSourceDocumentLineId: movement.SourceLineId,
+                        PartyId: snapshot.PartyId));
+                if (isReceipt)
+                    reversalIssueCostBase += -result.CostAmount;
+            }
+
+            if (glEntryId is not null)
+                GlPosting.ReverseInTransaction(connection, transaction, _provider,
+                    glEntryId.Value, actor, $"Purchase receipt reversal of {docKind} {docNo}: {reason}");
+
+            // RCV only: the reversal issue leaves stock at current
+            // valuation, which may differ from the receipt's inventory
+            // debit (moving average / FIFO layers / standard cost).
+            // Post the difference to Purchase Returns, exactly as a
+            // receipt return does, so GL inventory tracks stock value.
+            if (isReceipt)
+            {
+                var varianceBase = decimal.Round(originalInventoryBase - reversalIssueCostBase, 6,
+                    MidpointRounding.AwayFromZero);
+                if (varianceBase != 0m)
+                {
+                    var fx = FxRates.Resolve(connection, transaction, _provider,
+                        companyId, currencyCode, docDate, exchangeRate);
+                    var varianceAmount = decimal.Round(Math.Abs(varianceBase) / fx.Rate, 6,
+                        MidpointRounding.AwayFromZero);
+                    if (varianceAmount > 0m)
+                    {
+                        var varianceLines = varianceBase > 0m
+                            ? new List<GlLineRequest>
+                            {
+                                new(GlAccounts.Inventory, varianceAmount, 0m, costCenter),
+                                new(GlAccounts.PurchaseReturns, 0m, varianceAmount, costCenter)
+                            }
+                            : new List<GlLineRequest>
+                            {
+                                new(GlAccounts.PurchaseReturns, varianceAmount, 0m, costCenter),
+                                new(GlAccounts.Inventory, 0m, varianceAmount, costCenter)
+                            };
+                        GlPosting.PostInTransaction(connection, transaction, _provider,
+                            new GlDocumentRequest(companyId, docDate,
+                                $"Valuation variance on reversal of goods receipt {docNo}",
+                                docKind, docId.ToString(CultureInfo.InvariantCulture) + "-REV",
+                                docNo + "-REV", currencyCode, fx.Rate, varianceLines),
+                            actor);
+                    }
+                }
+            }
+
+            await using (var update = CreateCommand(connection, transaction, """
+                UPDATE purchase_documents
+                SET status = @cancelled, cancel_reason = @reason,
+                    cancelled_by = @actor, cancelled_at = CURRENT_TIMESTAMP
+                WHERE doc_id = @doc AND company_id = @company AND status = @posted
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                """))
+            {
+                Add(update, "@cancelled", CommercialDocumentStatus.Cancelled);
+                Add(update, "@reason", reason);
+                Add(update, "@actor", actor);
+                Add(update, "@doc", docId);
+                Add(update, "@company", companyText);
+                Add(update, "@posted", CommercialDocumentStatus.Posted);
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
+                        $"Document '{docNo}' changed status while its reversal was being recorded.", docNo);
+            }
+
+            await using (var reversal = CreateCommand(connection, transaction, """
+                INSERT INTO document_reversals
+                    (reversal_id, company_id, original_doc_kind, original_doc_id,
+                     reversal_doc_kind, reversal_doc_id, reason, actor, created_at, status)
+                VALUES (@rid, @company, @kind, @doc, @kind, NULL, @reason, @actor, @createdAt, 'Completed')
+                """))
+            {
+                Add(reversal, "@rid", Guid.NewGuid().ToString("N"));
+                Add(reversal, "@company", companyText);
+                Add(reversal, "@kind", docKind);
+                Add(reversal, "@doc", docId);
+                Add(reversal, "@reason", reason);
+                Add(reversal, "@actor", actor);
+                Add(reversal, "@createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                await reversal.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            if (purchaseOrderId is long orderId)
+                await RefreshStoredProgressAsync(connection, transaction, orderId, cancellationToken).ConfigureAwait(false);
+
+            DocEvents.Write(connection, transaction, _provider,
+                companyText, "PURCHASE", docKind, docId, docNo,
+                DocEventTypes.Reversed, actor, reason);
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            try
+            {
+                await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException)
+            {
+                // Transaction is already completed; do not mask the root error.
+            }
+            throw;
+        }
+    }
+
     // -------------------------------------------------------------- convert
 
     public Task<long> ConvertToInvoiceAsync(CommercialDocSide side, long orderDocId, string invoiceDocNo, DateOnly invoiceDate, string userId, CancellationToken cancellationToken = default)

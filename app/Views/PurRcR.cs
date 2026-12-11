@@ -33,11 +33,14 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
     private readonly Button _post = new();
     private readonly Button _receiptAttachments = new();
     private readonly Button _returnAttachments = new();
+    private readonly Button _reverseReceipt = new();
+    private readonly Button _reverseReturn = new();
     private readonly Button _close = new();
     private Guid _companyId;
     private long? _receiptId;
     private long? _returnId;
     private string _loadedReceiptNo = string.Empty;
+    private string _loadedReturnNo = string.Empty;
     private string _loadedSupplierName = string.Empty;
     private bool _busy;
 
@@ -61,7 +64,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("Purchasing.ReceiptReturn.Title");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _load, _post, _receiptAttachments, _returnAttachments, _close }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _load, _post, _reverseReceipt, _reverseReturn, _receiptAttachments, _returnAttachments, _close }, T);
         _receiptInfo.Text = _receiptId is null ? string.Empty : Tf("Purchasing.ReceiptReturn.Loaded", _loadedReceiptNo, _loadedSupplierName);
     }
 
@@ -98,17 +101,25 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         F2Ui.StyleButton(_post, "Purchasing.ReceiptReturn.PostReturn");
         F2Ui.StyleButton(_receiptAttachments, "PurchaseAttachments.Receipt");
         F2Ui.StyleButton(_returnAttachments, "PurchaseAttachments.Return");
+        F2Ui.StyleButton(_reverseReceipt, "Purchasing.ReceiptReturn.ReverseReceipt");
+        F2Ui.StyleButton(_reverseReturn, "Purchasing.ReceiptReturn.ReverseReturn");
         F2Ui.StyleButton(_close, "Common.Close");
         _post.IsEnabled = false;
+        _reverseReceipt.IsEnabled = false;
+        _reverseReturn.IsEnabled = false;
         _receiptAttachments.IsEnabled = false;
         _returnAttachments.IsEnabled = false;
         _receiptAttachments.Click += (_, _) => OpenAttachments(_receiptId);
         _returnAttachments.Click += (_, _) => OpenAttachments(_returnId);
         _load.Click += async (_, _) => await LoadReceiptAsync();
         _post.Click += async (_, _) => await PostReturnAsync();
+        _reverseReceipt.Click += async (_, _) => await ReverseAsync(isReturn: false);
+        _reverseReturn.Click += async (_, _) => await ReverseAsync(isReturn: true);
         _close.Click += (_, _) => Close();
         buttons.Children.Add(_load);
         buttons.Children.Add(_post);
+        buttons.Children.Add(_reverseReceipt);
+        buttons.Children.Add(_reverseReturn);
         buttons.Children.Add(_receiptAttachments);
         buttons.Children.Add(_returnAttachments);
         buttons.Children.Add(_close);
@@ -177,7 +188,28 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
             var receipt = await AppHost.Orders.FindByNumberAsync(
                 CommercialDocSide.Purchase, _companyId, CommercialDocKinds.PurchaseReceipt, _receiptNo.Text.Trim());
             if (receipt is null || receipt.Status != CommercialDocumentStatus.Posted)
-                throw new InvalidOperationException(T("Purchasing.ReceiptReturn.PostedReceiptRequired"));
+            {
+                // A posted receipt RETURN number loads for reversal:
+                // reversing it re-enters the goods and restores GRNI.
+                var receiptReturn = await AppHost.Orders.FindByNumberAsync(
+                    CommercialDocSide.Purchase, _companyId, CommercialDocKinds.PurchaseReceiptReturn, _receiptNo.Text.Trim());
+                if (receiptReturn is null || receiptReturn.Status != CommercialDocumentStatus.Posted)
+                    throw new InvalidOperationException(T("Purchasing.ReceiptReturn.PostedReceiptRequired"));
+                _receiptId = null;
+                _returnId = receiptReturn.DocId;
+                _receiptAttachments.IsEnabled = false;
+                _returnAttachments.IsEnabled = true;
+                _loadedReceiptNo = receiptReturn.DocNo;
+                _loadedReturnNo = receiptReturn.DocNo;
+                _loadedSupplierName = receiptReturn.PartyName ?? receiptReturn.PartyCode ?? string.Empty;
+                _lines.Clear();
+                _post.IsEnabled = false;
+                _reverseReceipt.IsEnabled = false;
+                _reverseReturn.IsEnabled = true;
+                _receiptInfo.Text = Tf("Purchasing.ReceiptReturn.Loaded", _loadedReceiptNo, _loadedSupplierName);
+                _status.Text = _receiptInfo.Text;
+                return;
+            }
             var available = await AppHost.Orders.GetPurchaseReceiptReturnableLinesAsync(_companyId, receipt.DocId);
             _receiptId = receipt.DocId;
             _returnId = null;
@@ -205,6 +237,8 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
                 });
             _receiptInfo.Text = Tf("Purchasing.ReceiptReturn.Loaded", _loadedReceiptNo, _loadedSupplierName);
             _post.IsEnabled = _lines.Any(x => x.ReturnableQty > 0m);
+            _reverseReceipt.IsEnabled = true;
+            _reverseReturn.IsEnabled = false;
             UpdateStatus();
         }
         catch (Exception ex)
@@ -214,6 +248,8 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
             _returnId = null;
             _receiptAttachments.IsEnabled = false;
             _returnAttachments.IsEnabled = false;
+            _reverseReceipt.IsEnabled = false;
+            _reverseReturn.IsEnabled = false;
             _lines.Clear();
             _receiptInfo.Text = string.Empty;
             _loadedReceiptNo = string.Empty;
@@ -272,7 +308,9 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
             var result = await AppHost.Orders.CreatePurchaseReceiptReturnAsync(
                 _companyId, receiptId, DateOnly.FromDateTime(DateTime.Today), drafts, CurrentUserId, _reason.Text.Trim());
             _returnId = result.ReturnId;
+            _loadedReturnNo = result.ReturnDocNo;
             _returnAttachments.IsEnabled = true;
+            _reverseReturn.IsEnabled = true;
             _lines.Clear();
             _post.IsEnabled = false;
             _status.Text = Tf("Purchasing.ReceiptReturn.Created", result.ReturnDocNo);
@@ -291,6 +329,68 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         {
             _busy = false;
             _post.IsEnabled = _receiptId is not null && _lines.Any(x => x.ReturnableQty > 0m);
+        }
+    }
+
+    /// <summary>Reverses the loaded goods receipt, or the loaded/posted
+    /// supplier return, with the reason field as the mandatory reversal
+    /// reason. Stock and GRNI are compensated and the document is
+    /// cancelled in one transaction (repository guards PUR-1017/1018
+    /// surface as the catalog message).</summary>
+    private async Task ReverseAsync(bool isReturn)
+    {
+        var documentId = isReturn ? _returnId : _receiptId;
+        if (_busy || documentId is not long docId || AppHost.Orders is null) return;
+        if (string.IsNullOrWhiteSpace(_reason.Text))
+        {
+            _status.Text = T("Purchasing.ReceiptReturn.ReasonRequired");
+            return;
+        }
+        if (!DlgSvc.Confirm(this, T("Purchasing.ReceiptReturn.ConfirmReverse"), Title)) return;
+
+        _busy = true;
+        _reverseReceipt.IsEnabled = false;
+        _reverseReturn.IsEnabled = false;
+        _post.IsEnabled = false;
+        try
+        {
+            await AppHost.Orders.ReversePurchaseReceiptDocumentAsync(
+                _companyId, docId, _reason.Text.Trim(), CurrentUserId);
+            var docNo = isReturn ? _loadedReturnNo : _loadedReceiptNo;
+            _receiptId = null;
+            _returnId = null;
+            _receiptAttachments.IsEnabled = false;
+            _returnAttachments.IsEnabled = false;
+            _lines.Clear();
+            _receiptInfo.Text = string.Empty;
+            _loadedReceiptNo = string.Empty;
+            _loadedSupplierName = string.Empty;
+            _reason.Clear();
+            _status.Text = Tf("Purchasing.ReceiptReturn.Reversed", docNo);
+            MessageBox.Show(this, _status.Text, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (AppError ex)
+        {
+            AppHost.Errors.Report(ex.Code, ex, "PurchaseReceiptReturnWin.ReverseAsync");
+            var info = AppHost.Errors.Resolve(ex.Code, ex.Args.ToArray());
+            _status.Text = info.Message;
+            MessageBox.Show(this, $"{info.Message} (Error {info.Code})", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            _reverseReceipt.IsEnabled = _receiptId is not null;
+            _reverseReturn.IsEnabled = _returnId is not null;
+            _post.IsEnabled = _receiptId is not null && _lines.Any(x => x.ReturnableQty > 0m);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PurchaseReceiptReturnWin.ReverseAsync");
+            _status.Text = T("Common.OperationUnavailable");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            _reverseReceipt.IsEnabled = _receiptId is not null;
+            _reverseReturn.IsEnabled = _returnId is not null;
+            _post.IsEnabled = _receiptId is not null && _lines.Any(x => x.ReturnableQty > 0m);
+        }
+        finally
+        {
+            _busy = false;
         }
     }
 

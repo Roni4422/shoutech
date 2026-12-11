@@ -284,6 +284,9 @@ public static class ErrorCodes
     public const string WithholdingConfigurationInvalid = "PUR-1014";
     public const string WithholdingExceedsPayable = "PUR-1015";
     public const string WithholdingRuleNotFound = "PUR-1016";
+    // Purchase receipt / receipt-return reversal (reversal matrix gap 1).
+    public const string PurchaseReceiptReversalBlocked = "PUR-1017";
+    public const string PurchaseReceiptNotReversible = "PUR-1018";
 
     // ---- DSG 8101-8199 (designer template files, reduce services phase)
     // Encrypted proprietary design files (.strd/.stid/.stld): the file

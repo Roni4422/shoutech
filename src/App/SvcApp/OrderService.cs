@@ -483,6 +483,25 @@ public sealed class OrderService
         return (returnId, docNo);
     }
 
+    /// <summary>
+    /// Reverses a posted goods receipt (RCV) or goods receipt return
+    /// (RCR): stock and GRNI compensated, document cancelled, reversal
+    /// audited with a mandatory reason. The repository enforces the
+    /// dependency guards (PUR-1017 downstream invoice/return/landed
+    /// cost/QC, PUR-1018 state/history).
+    /// </summary>
+    public async Task ReversePurchaseReceiptDocumentAsync(
+        Guid companyId, long documentId, string reason, string userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
+        if (documentId <= 0) throw new ArgumentOutOfRangeException(nameof(documentId));
+        if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A reversal reason is required.", nameof(reason));
+        if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
+        await _orders.ReversePurchaseReceiptDocumentAsync(
+            companyId, documentId, reason, userId, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<(long InvoiceId, string InvoiceDocNo)> CreatePurchaseInvoiceAsync(
         Guid companyId, long purchaseOrderId, DateOnly invoiceDate,
         IReadOnlyList<CommercialLineDraft> invoiceLines, string userId,
