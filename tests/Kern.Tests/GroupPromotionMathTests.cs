@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using ShouTech.Domain.Entities;
 using Xunit;
 
@@ -45,4 +46,23 @@ public sealed class GroupPromotionMathTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             GroupPromotionMath.GiftQuantity(5m, 1m, -1m));
     }
+    [Fact]
+    public void GroupPromotionRepository_UsesIntegerSoftDeleteFlagForMaterialGroups()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var source = File.ReadAllText(Path.Combine(
+            dir!.FullName, "app", "SvcApp", "GroupPromotionRepo.cs"));
+
+        // material_groups.is_deleted is INTEGER in both provider schemas.
+        Assert.Contains(
+            "const string groupNotDeleted = \"COALESCE(is_deleted, 0) = 0\";",
+            source);
+        Assert.DoesNotContain(
+            "var groupNotDeleted = DatabaseRuntime.IsPostgreSql() ? \"is_deleted = FALSE\"",
+            source);
+    }
+
 }
