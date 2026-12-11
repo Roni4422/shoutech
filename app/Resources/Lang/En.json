@@ -239,7 +239,10 @@
     "ErrorCode": "Error code: {0}",
     "CreateFailed": "Could not create the item.",
     "Parent": "Parent Category",
-    "NoParent": "(No parent)"
+    "NoParent": "(No parent)",
+    "GroupPromotions": "Promotions",
+    "SaveGroupBeforeOffers": "Save the material group before defining its promotions.",
+    "PromotionsOpenFailed": "Could not open group promotions."
   },
   "Common": {
     "Close": "Close",
@@ -6376,5 +6379,29 @@
     "Party": "Party",
     "Total": "Total",
     "Status": "Status"
+  },
+  "GroupPromotions": {
+    "Title": "Material Group Promotions",
+    "GroupPrefix": "Selected group:",
+    "PermissionDenied": "You do not have permission to manage sales promotions.",
+    "Name": "Promotion name",
+    "Type": "Offer type",
+    "Discount": "Discount",
+    "Gift": "Free gift",
+    "Priority": "Priority",
+    "DiscountPct": "Discount (%)",
+    "MinQty": "Minimum quantity",
+    "Customer": "Customer code (optional)",
+    "GiftMaterial": "Gift material",
+    "GiftQty": "Gift quantity",
+    "Validity": "Valid from / to",
+    "Active": "Active",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Saved": "Promotion saved.",
+    "SaveFailed": "Could not save promotion.",
+    "LoadFailed": "Could not load promotions.",
+    "Enabled": "Promotion enabled.",
+    "Disabled": "Promotion disabled."
   }
 }
