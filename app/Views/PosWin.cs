@@ -1105,7 +1105,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit,
             channel: "POS",
-            documentLines: _cart.Where(x => x.MaterialId is > 0
+            documentLines: _cart.Where(x => x.MaterialId is > 0 && x.Qty > 0m
                     && (x.Price > 0m || ReferenceEquals(x, line)))
                 .Select(x => (x.MaterialId!.Value, x.Qty)).ToList());
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
