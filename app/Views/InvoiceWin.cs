@@ -2650,30 +2650,33 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.PreviousUnit = line.Unit;
                 }
 
-                // W7a: a sales line whose material was just entered with
-                // no price yet is filled from the ONE price resolver
-                // (contract hook -> customer price -> price list by
-                // party tier -> tier column -> material card); the
-                // provenance shows in the status line, and the automatic
-                // discount % from discount_rules is applied when higher.
-                if (_doc.IsSalesSide && !string.IsNullOrWhiteSpace(line.MaterialCode))
+                // Re-evaluate every sales line after a line edit. A quantity
+                // change can make the whole material group eligible, so the
+                // discount must refresh on earlier as well as current lines.
+                if (_doc.IsSalesSide)
                 {
-                    line.MaterialId = CardStore.ResolveMaterial(line.MaterialCode)?.Id ?? line.MaterialId;
-                    var resolution = TaxSvc.ResolveSalesPrice(
-                        _doc.PartyCode, line.MaterialId, line.MaterialCode,
-                        ParseDec(line.QtyText, 1), line.Unit, _doc.CurrencyCode, _doc.DocDate,
-                        "INVOICE", DocumentGroupLines(line));
-                    if (resolution is not null)
+                    foreach (var pricingLine in _lines.Where(x => !string.IsNullOrWhiteSpace(x.MaterialCode)))
                     {
-                        if (ParseDec(line.UnitPriceText, 0) == 0 && resolution.Price > 0)
+                        pricingLine.MaterialId = CardStore.ResolveMaterial(pricingLine.MaterialCode)?.Id
+                            ?? pricingLine.MaterialId;
+                        var resolution = TaxSvc.ResolveSalesPrice(
+                            _doc.PartyCode, pricingLine.MaterialId, pricingLine.MaterialCode,
+                            ParseDec(pricingLine.QtyText, 1), pricingLine.Unit, _doc.CurrencyCode, _doc.DocDate,
+                            "INVOICE", DocumentGroupLines(pricingLine));
+                        if (resolution is null)
+                            continue;
+                        if (ParseDec(pricingLine.UnitPriceText, 0) == 0 && resolution.Price > 0)
                         {
-                            line.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
-                            _lblStatus.Text = Tf("Pricing.Resolved", "Price {0} from {1}")
-                                .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
-                                .Replace("{1}", resolution.Source);
+                            pricingLine.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
+                            if (ReferenceEquals(pricingLine, line))
+                            {
+                                _lblStatus.Text = Tf("Pricing.Resolved", "Price {0} from {1}")
+                                    .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
+                                    .Replace("{1}", resolution.Source);
+                            }
                         }
-                        var effectiveDiscount = Math.Max(line.ManualDiscountPct, resolution.DiscountPct);
-                        line.DiscountPctText = effectiveDiscount.ToString("0.##", CultureInfo.InvariantCulture);
+                        var effectiveDiscount = Math.Max(pricingLine.ManualDiscountPct, resolution.DiscountPct);
+                        pricingLine.DiscountPctText = effectiveDiscount.ToString("0.##", CultureInfo.InvariantCulture);
                     }
                 }
 
