@@ -844,14 +844,15 @@ public sealed class OperationsRepository : IOperationsRepository
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var resolvedCompanyId = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
         await using var cmd = CreateCommand(connection, null, $"""
             SELECT outbound_message_id, channel, recipient_address, COALESCE(subject, ''), status,
                    attempt_count, max_attempts, last_error, CAST(created_at AS TEXT), CAST(next_attempt_at AS TEXT)
             FROM outbound_messages
-            WHERE (company_id IS NULL OR company_id = @company)
+            WHERE (company_id IS NULL OR CAST(company_id AS TEXT) = @resolvedCompany)
             ORDER BY outbound_message_id DESC LIMIT {ListLimit}
             """);
-        Add(cmd, "@company", companyId.Trim());
+        Add(cmd, "@resolvedCompany", resolvedCompanyId);
         var result = new List<OutboundMessageRow>();
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -873,19 +874,24 @@ public sealed class OperationsRepository : IOperationsRepository
         return result;
     }
 
-    public async Task RetryOutboundMessageAsync(long messageId, CancellationToken cancellationToken = default)
+    public async Task RetryOutboundMessageAsync(string companyId, long messageId, CancellationToken cancellationToken = default)
     {
+        RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var resolvedCompanyId = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
         await using var cmd = CreateCommand(connection, null, $"""
             UPDATE outbound_messages
             SET status = 'QUEUED', attempt_count = 0, last_error = NULL,
                 next_attempt_at = {NowExpr}, updated_at = {NowExpr}
-            WHERE outbound_message_id = @id AND status = 'FAILED'
+            WHERE outbound_message_id = @id
+              AND status = 'FAILED'
+              AND (company_id IS NULL OR CAST(company_id AS TEXT) = @resolvedCompany)
             """);
         Add(cmd, "@id", messageId);
+        Add(cmd, "@resolvedCompany", resolvedCompanyId);
         if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Only a FAILED outbound message can be retried (it may have been sent or already re-queued).");
+            throw new InvalidOperationException("Only a FAILED outbound message belonging to the current company can be retried.");
     }
 
     // ------------------------------------------------------------ Audit viewers

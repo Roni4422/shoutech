@@ -166,7 +166,7 @@ public sealed class PosSyncWin : BaseWin
                 throw new InvalidOperationException(T("PosSync.SelectFailed"));
             if (row.Status != "FAILED")
                 throw new InvalidOperationException(T("PosSync.SelectFailed"));
-            await _service.RetryOutboundMessageAsync(row.Id);
+            await _service.RetryOutboundMessageAsync(CurrentCompanyCode, row.Id);
             MessageBox.Show(this, T("PosSync.Requeued"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }

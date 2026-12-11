@@ -86,7 +86,7 @@ public interface IOperationsRepository
     Task<IReadOnlyList<OutboundMessageRow>> GetOutboundMessagesAsync(string companyId, CancellationToken cancellationToken = default);
 
     /// <summary>Resets one FAILED outbound message to QUEUED for a real retry.</summary>
-    Task RetryOutboundMessageAsync(long messageId, CancellationToken cancellationToken = default);
+    Task RetryOutboundMessageAsync(string companyId, long messageId, CancellationToken cancellationToken = default);
 
     // ------------------------------------------------------------ Audit viewers
     Task<IReadOnlyList<SecurityAuditRow>> GetSecurityAuditAsync(string companyId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default);

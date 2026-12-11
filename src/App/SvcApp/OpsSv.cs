@@ -470,11 +470,12 @@ public sealed class OperationsService
     public Task<IReadOnlyList<OutboundMessageRow>> GetOutboundMessagesAsync(string companyId, CancellationToken ct = default)
         => _repository.GetOutboundMessagesAsync(RequireCompany(companyId), ct);
 
-    public Task RetryOutboundMessageAsync(long messageId, CancellationToken ct = default)
+    public Task RetryOutboundMessageAsync(string companyId, long messageId, CancellationToken ct = default)
     {
+        var company = RequireCompany(companyId);
         if (messageId <= 0)
             throw new ArgumentException("Message is required.", nameof(messageId));
-        return _repository.RetryOutboundMessageAsync(messageId, ct);
+        return _repository.RetryOutboundMessageAsync(company, messageId, ct);
     }
 
     public Task<IReadOnlyList<SecurityAuditRow>> GetSecurityAuditAsync(string companyId, DateOnly? from, DateOnly? to, CancellationToken ct = default)
