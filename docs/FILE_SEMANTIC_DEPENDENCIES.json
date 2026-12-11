@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "08c180bf7eb784d185c624cbdf1dc622d3b5c00e",
+  "generated_from_commit": "270024c1dc164a3aa48218390380e12130fe45c7",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 502,
+    "csharp_files": 503,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 592649,
+    "resolved_symbol_nodes": 592964,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4045,6 +4045,9 @@
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/OrdDcR.cs"
+    ],
+    "tests/Kern.Tests/GroupPromotionMathTests.cs": [
+      "src/Dom/Entty/Pricing.cs"
     ],
     "tests/Kern.Tests/HrPayT.cs": [
       "app/SvcApp/SchMig.cs",
@@ -9263,6 +9266,7 @@
       "src/Infra/ComDocRepo.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/SalesPricing.cs",
+      "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs"
     ],

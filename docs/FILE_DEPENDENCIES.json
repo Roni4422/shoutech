@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "08c180bf7eb784d185c624cbdf1dc622d3b5c00e",
+  "generated_from_commit": "270024c1dc164a3aa48218390380e12130fe45c7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -15,10 +15,10 @@
     },
     {
       "path": ".github/workflows/db-migrations-smoke.yml",
-      "bytes": 17251,
-      "lines": 249,
-      "sha256": "e531389a0fa503770a4ef174599a55247ccecc8360d501cd8dd6bdefe89fabb7",
-      "git_blob": "a21cf8e581001ed94fc64538e000de39f4f9e02a",
+      "bytes": 19907,
+      "lines": 268,
+      "sha256": "4546c4cfa5a74f51a149f936e6fae9f401f91a9645874e72239d0ad8df039b7a",
+      "git_blob": "e392228d41b057371d3b9536c78363ac0a29d2e1",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 360172,
-      "lines": 6549,
-      "sha256": "72baa4db79eafde76476c8a4981dc666c72a2f819655827807b02a586d4da124",
-      "git_blob": "75fcb90ae2f79740236a5cdb7998f417b9148b4f",
+      "bytes": 360849,
+      "lines": 6554,
+      "sha256": "224e88f67d0d4fc40d1dbdb2815b04b67625bc6288db76102dba72608709233f",
+      "git_blob": "410aa69831531c2e73c7c1ff70a703ee8b118f20",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 269997,
-      "lines": 6407,
-      "sha256": "3f9ee7c19714930fd9388cd1b76fa0045538ac7edbd73421298fbcb9d903c445",
-      "git_blob": "e740ef7681fb73d5e90a65cf6ffb71b955584bd7",
+      "bytes": 270473,
+      "lines": 6412,
+      "sha256": "6ecef18d95e20412244f411ac4ad1473c90dd4b884e87708dc9df248d46a7445",
+      "git_blob": "a2ef34d29223a4a21e652cdaf05a287ac76429cc",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 300002,
-      "lines": 6419,
-      "sha256": "ef5a0c24ca6e50cd6c3790e4bc644be7af03779a6e85fc11bda93ae80751c592",
-      "git_blob": "853315473ce99bc1c6cbade719f795b02b010e01",
+      "bytes": 300579,
+      "lines": 6424,
+      "sha256": "6365893b1feb3e120262d671c5dd8d9a86ee2220c5e8dada5ceff154c75609f0",
+      "git_blob": "d7413c6672dba1acd12dd27372046cf4b470fd7d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 282801,
-      "lines": 6419,
-      "sha256": "47b01aeeb337875c0eb62df62afa34bd14782429a8068d22ac691846a67eb4c1",
-      "git_blob": "e1ec76319f597790aa63cd71f5564d5164977f64",
+      "bytes": 283317,
+      "lines": 6424,
+      "sha256": "f3164b82ae77dad2717d77620ce52b530e6dd2e784973baf7c227fd90962bfc2",
+      "git_blob": "4ab5313f2cc6037b4a8c08e7f097c455e56e7776",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1015,10 +1015,10 @@
     },
     {
       "path": "app/SvcApp/GroupPromotionRepo.cs",
-      "bytes": 10992,
-      "lines": 207,
-      "sha256": "1f5fe970915e8ed8220fd082e8f1cc69530973f1b5b7f105e2a61dfc6899a28a",
-      "git_blob": "d71d94a9fb0880fa9c46f93f16ef2f77f94ef895",
+      "bytes": 12999,
+      "lines": 243,
+      "sha256": "317f6e9062ce0acb6011e3b972782ed66784fd1a5967430e0d0f7efd08ed8f58",
+      "git_blob": "bcf2a3db1c4b222e5fd0619529cb0ee443c2a4a0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares GroupPromotionRepo, PromotionRec"
@@ -1055,10 +1055,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 360752,
-      "lines": 6248,
-      "sha256": "bc77e647c47b911472ca263951819b7b5333f9495bd94726779c7aabb9cce1ea",
-      "git_blob": "6dfce3d597839c902f3323e4756ce25505e632f1",
+      "bytes": 360781,
+      "lines": 6249,
+      "sha256": "258185c3d8227ab5d1ca81d78714770697764b6f24c30230df1b5ae5c7a3586e",
+      "git_blob": "82eca9a6f206fc03b698ef9d903ca596d2baae95",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -2235,10 +2235,10 @@
     },
     {
       "path": "app/Views/GroupOfferWin.cs",
-      "bytes": 14990,
-      "lines": 339,
-      "sha256": "c3a60d489ab2e13350e542cebfbd6934a09b0448e2661f634607861b7d96a47c",
-      "git_blob": "27af421fae405692bbec53138b9f2b75916cf7c3",
+      "bytes": 17219,
+      "lines": 386,
+      "sha256": "36331ded5ec6f789a195b0ab1b4fd0618c400bac18668d6b289918db27fed722",
+      "git_blob": "974c901ffa84ee6ef0cbf17a15b86a6620710c9f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Maintains promotions owned by one material group. The group is the qualifying set; a gift can be a different material. Rules are disabled by default and only become active after the user explicitly enables them."
@@ -4167,8 +4167,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 714377,
       "lines": 16679,
-      "sha256": "e500403c4745108855c86b7475668c035eea320ebb4b62e746bb57d52435eab9",
-      "git_blob": "9c7cf5d2c745ebaef84ec00ffe29cbe44bfded42",
+      "sha256": "5440222f36f14b8c55869daed09407418ca22d6f6b56d04264d501ac796c9565",
+      "git_blob": "b8de5e00580bdaa96ec482e351aa2f7774a2d070",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "30123b32f23464bfa1802945cf6fb4864ec5991a17080656dd4c35f1e3234fbb",
-      "git_blob": "c9afda521da2b80167e6519f70c1e581ac07521b",
+      "sha256": "7293c1a0981f0364a37fe5c35f07c93d5cef9a7c74cad754daa750958e5d38e8",
+      "git_blob": "e5f0e566a53d0de9ff4342d12c684d9a9f91ae65",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246007,
       "lines": 956,
-      "sha256": "1e3c01a9c30688ba4ef6f3a8b67122c9b70b94daf03b9a391150b97d2ce52c83",
-      "git_blob": "ad97ca0a4d96837c0f79a90b2459a66f36126571",
+      "sha256": "6f8f18a9d458f23d950f4f8baa3b2f7ff103310278ffb8b38a95c5af7edff4a1",
+      "git_blob": "21e27533279292740993d901fc0ac7811b84fd59",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396007,
       "lines": 12886,
-      "sha256": "573048fac3105e547e120f39ff49e6c9786bd173dea2bebddc635edacfa54e33",
-      "git_blob": "34401dd117acfb6138a30530f562ade2817c3091",
+      "sha256": "c36bae79988f51b3b3d9b28a0bb06626e828924775579e5189c710639e3a712d",
+      "git_blob": "85cd42c474a27ee98f563c0570c96b21d6972b6d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4265,10 +4265,10 @@
     },
     {
       "path": "docs/GROUP_PROMOTIONS.md",
-      "bytes": 3426,
-      "lines": 39,
-      "sha256": "59ddc3ea0fb13c9bc3dc9b3cce486ef2ff6ce1a5044958f8e2e09af09585c04f",
-      "git_blob": "743b67055c4a7feccb661390c1ee92592d41086d",
+      "bytes": 5963,
+      "lines": 50,
+      "sha256": "2652e4f556ff26139c83a93ac1cd75d3f08a867250ab65ecf1e6b9e1918aee8d",
+      "git_blob": "85ae5f1bc95fdf0d2da29aa6e50ad88a5a913b54",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Material Group Promotions"
@@ -6115,10 +6115,10 @@
     },
     {
       "path": "src/Dom/Entty/Pricing.cs",
-      "bytes": 2000,
-      "lines": 53,
-      "sha256": "506c4f9be988aba6e7e5811935ffd29164cb4fbe8fcff41d8f01040046de9c7c",
-      "git_blob": "be5069ec04441af7a66855c49ac062ed90dc89f5",
+      "bytes": 3223,
+      "lines": 77,
+      "sha256": "dec6f2b08f7cce1af6aed90c44c9decfab11d5a514c026cf411ad6cffda2bd99",
+      "git_blob": "1b6c0d1524374faeb085d53e20e34a546327a6fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Which resolution level produced a price (provenance)."
@@ -6755,10 +6755,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 56303,
+      "bytes": 56360,
       "lines": 1142,
-      "sha256": "40d78331dc5bb9bcfa3a75bf322920a6df2c4cf6466d30b22f10fcc1184a30fe",
-      "git_blob": "eb02ca3281966bd789a59bc3aff4427b4d30cb04",
+      "sha256": "5e0f81df30e5a6ca60197f7b72c1c4e3403a0f7db62577b705af5f21bf9d5695",
+      "git_blob": "8ee5a559d739acb7b20d01d540a308db2e868945",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -7102,6 +7102,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Purchase-cycle completion, workstream A2 (Y2 GRNI exceptions + Y3 payable aging by due date), against real migrated SQLite databases: * the GRNI detail query returns an aged open receipt with its remaining qty/value and reports ZERO remaini"
+    },
+    {
+      "path": "tests/Kern.Tests/GroupPromotionMathTests.cs",
+      "bytes": 1587,
+      "lines": 48,
+      "sha256": "4e7e4cb1a379105f0c279194a62f6b1572e59f754e0c053a83414ba50d257fd1",
+      "git_blob": "e8f11afcc93d95168cb299dc0b90b73c8d891325",
+      "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares GroupPromotionMathTests"
     },
     {
       "path": "tests/Kern.Tests/HrPayT.cs",
