@@ -2,7 +2,7 @@ name: Database migration smoke tests
 
 on:
   push:
-    branches: [main, work/full-app-stabilization-2026-11-18, reduce-2-upgrade]
+    branches: [main, v3, work/full-app-stabilization-2026-11-18, reduce-2-upgrade]
     paths:
       - 'dba/mig/**'
       - 'tools/SqlMig/**'
@@ -17,7 +17,7 @@ on:
       - 'ShouTech.ERP.csproj'
       - '.github/workflows/db-migrations-smoke.yml'
   pull_request:
-    branches: [main, reduce-2-upgrade]
+    branches: [main, v3, reduce-2-upgrade]
     paths:
       - 'dba/mig/**'
       - 'tools/SqlMig/**'
