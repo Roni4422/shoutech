@@ -1252,16 +1252,26 @@ internal static class MatRepo
 
         if (string.IsNullOrWhiteSpace(groupCode))
         {
-            // An empty group field explicitly means the material is ungrouped.
-            using var clear = connection.CreateCommand();
-            clear.Transaction = transaction;
-            clear.CommandText = """
-                DELETE FROM material_group_items
-                WHERE company_id = $company AND material_id = $material;
-                """;
-            Add(clear, "$company", company);
-            Add(clear, "$material", value.Id);
-            clear.ExecuteNonQuery();
+            // The card owns one primary group. Clearing it must not erase
+            // additional memberships assigned independently in MatGroupWin.
+            if (!string.IsNullOrWhiteSpace(previousGroupCode))
+            {
+                using var clearPrimary = connection.CreateCommand();
+                clearPrimary.Transaction = transaction;
+                clearPrimary.CommandText = """
+                    DELETE FROM material_group_items
+                    WHERE company_id = $company
+                      AND material_id = $material
+                      AND group_id IN (
+                          SELECT group_id FROM material_groups
+                          WHERE company_id = $company AND group_code = $previousGroup
+                      );
+                    """;
+                Add(clearPrimary, "$company", company);
+                Add(clearPrimary, "$material", value.Id);
+                Add(clearPrimary, "$previousGroup", previousGroupCode);
+                clearPrimary.ExecuteNonQuery();
+            }
             return;
         }
 
