@@ -53,7 +53,8 @@ public partial class MatGroupWin : BaseWin
         BtnClose.Content = L("Close", "Close");
         GridGroups.Columns[0].Header = L("Code", "Code");
         GridGroups.Columns[1].Header = L("Group", "Material group");
-        GridGroups.Columns[2].Header = L("Materials", "Materials");
+        GridGroups.Columns[2].Header = L("ParentGroup", "Parent group");
+        GridGroups.Columns[3].Header = L("Materials", "Materials");
         GridMaterials.Columns[0].Header = L("Assigned", "Assigned");
         GridMaterials.Columns[1].Header = L("Code", "Code");
         GridMaterials.Columns[2].Header = L("Material", "Material");
@@ -95,19 +96,53 @@ public partial class MatGroupWin : BaseWin
                 {
                     Id = group.Id,
                     Code = group.Code,
-                    DisplayName = ResolveGroupName(group),
+                    Name = ResolveGroupName(group),
+                    ParentCode = group.ParentCode,
                     MemberCount = memberCounts.GetValueOrDefault(group.Id)
                 })
-                .OrderBy(group => group.Code, StringComparer.Ordinal)
                 .ToList();
 
+            // Present material groups in parent/child order, matching the
+            // hierarchical catalogs used by ERPNext and Al Ameen. Orphaned
+            // and cyclic legacy nodes are retained at the root, never hidden.
+            var childrenByParent = groups
+                .GroupBy(group => group.ParentCode?.Trim() ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.OrderBy(item => item.Code, StringComparer.Ordinal).ToList(), StringComparer.OrdinalIgnoreCase);
+            var orderedGroups = new List<GroupOption>();
+            var visited = new HashSet<long>();
+            void AppendChildren(string parentCode, int depth)
+            {
+                if (!childrenByParent.TryGetValue(parentCode, out var children))
+                    return;
+                foreach (var child in children)
+                {
+                    if (!visited.Add(child.Id))
+                        continue;
+                    child.Depth = depth;
+                    child.DisplayName = string.Concat(Enumerable.Repeat("\u00A0\u00A0", depth)) + child.Name;
+                    orderedGroups.Add(child);
+                    AppendChildren(child.Code, depth + 1);
+                }
+            }
+
+            AppendChildren(string.Empty, 0);
+            foreach (var orphan in groups.OrderBy(group => group.Code, StringComparer.Ordinal))
+            {
+                if (!visited.Add(orphan.Id))
+                    continue;
+                orphan.Depth = 0;
+                orphan.DisplayName = orphan.Name;
+                orderedGroups.Add(orphan);
+                AppendChildren(orphan.Code, 1);
+            }
+
             _groups.Clear();
-            foreach (var group in groups) _groups.Add(group);
-            var selected = groups.FirstOrDefault(group => group.Id == preferredGroupId)
-                ?? groups.FirstOrDefault();
+            foreach (var group in orderedGroups) _groups.Add(group);
+            var selected = orderedGroups.FirstOrDefault(group => group.Id == preferredGroupId)
+                ?? orderedGroups.FirstOrDefault();
             GridGroups.SelectedItem = selected;
             _isNewGroup = false;
-            TxtGroupName.Text = selected?.DisplayName ?? string.Empty;
+            TxtGroupName.Text = selected?.Name ?? string.Empty;
 
             if (selected is null)
             {
@@ -224,7 +259,7 @@ public partial class MatGroupWin : BaseWin
             return;
         }
         _isNewGroup = false;
-        TxtGroupName.Text = group.DisplayName;
+        TxtGroupName.Text = group.Name;
         LoadGroupMaterials(group.Id);
     }
 
@@ -324,7 +359,7 @@ public partial class MatGroupWin : BaseWin
             else
             {
                 groupId = group.Id;
-                if (!string.Equals(group.DisplayName, groupName, StringComparison.Ordinal))
+                if (!string.Equals(group.Name, groupName, StringComparison.Ordinal))
                 {
                     var record = MatRepo.LoadGroups().FirstOrDefault(item => item.Id == groupId);
                     if (record is not null)
@@ -395,7 +430,10 @@ public partial class MatGroupWin : BaseWin
     {
         public long Id { get; init; }
         public string Code { get; init; } = string.Empty;
-        public string DisplayName { get; init; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
+        public string? ParentCode { get; init; }
+        public string DisplayName { get; set; } = string.Empty;
+        public int Depth { get; set; }
         public int MemberCount { get; init; }
     }
 
