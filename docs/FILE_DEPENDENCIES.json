@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "54992ec23312f7432bfd87102e8136645428a5c1",
+  "generated_from_commit": "0499226b0b8909c087df17ddf9a20f981c2075c3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1717,8 +1717,8 @@
       "path": "app/Views/ApprWin.cs",
       "bytes": 22585,
       "lines": 466,
-      "sha256": "5a4ebc3957469dbfb1e8d3dcf6267f405496c594b1bbb2fad9b640accbb038b0",
-      "git_blob": "f0558edff173d3cba78306bb668f4e7dc937b4a4",
+      "sha256": "d7ccc3775ab92aa0294abb52c6850aec32e8419b013645d4c24f2eed507009aa",
+      "git_blob": "0ff16553dac7d0f91603862442e3601ac9410b22",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Unified approval window (migration 176): pending inbox with approve/reject, per-kind policy editor (amount tiers, sequential steps, escalation/expiry), time-boxed delegations, and a submit form for documents whose window has no submit butto"
@@ -1847,8 +1847,8 @@
       "path": "app/Views/BnkCard.cs",
       "bytes": 12472,
       "lines": 300,
-      "sha256": "10a51e4ab695b61ebaf842fbd4e4b23955f2640ed6e216db4755c1c091b1078b",
-      "git_blob": "5151c48061191ed2561ab40f7125d3c690a5a5d8",
+      "sha256": "f29d32023588e7104f336f1736a9ba07033fd96480f573114e672e0765285152",
+      "git_blob": "a00da1cc2edf52f969516ab56984b2a64207754d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Bank account card (ribbon chunk B): fully persisted through . Load by code, save (insert/update), delete, and a live balance computed from the linked GL account's posted journal lines. Actions live in the bottom command bar."
@@ -1917,8 +1917,8 @@
       "path": "app/Views/CcCard.cs",
       "bytes": 14256,
       "lines": 362,
-      "sha256": "1912f4305d5b7981e57e22ed250422af5280ff33323c269eceadfd1c9a5f4ce8",
-      "git_blob": "e6e11470700d0330eb011dec4ec083578f104727",
+      "sha256": "599c8b947f11ee841627aaac9da6698972b35f3345ae12e796f38bec2bed4583",
+      "git_blob": "4f0f71b135f64c3a54139d49b09326a1bb4de129",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cost center card (ribbon chunk B): fully persisted through . Load by code, save (insert/update), guarded delete, parent lookup from the company's cost centers, and live debit/credit/balance from posted journal lines. Actions live in the Exp"
@@ -2157,8 +2157,8 @@
       "path": "app/Views/CstCard.cs",
       "bytes": 44026,
       "lines": 879,
-      "sha256": "8284dcc6ca832415697d9e55bba81b6de0adf569f683bef86a57712fe1bc271c",
-      "git_blob": "cd4b91c7a8d9045ed91d652f06227ccba2dd2b31",
+      "sha256": "4966714fb3c5b3552ee94e79a8ca0e3bfcf73868f0a2c2028612edd4847026f0",
+      "git_blob": "8d553fae27556bd081ccd8b40f0a799417920db6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer/supplier card (ribbon chunk B): fully persisted to the parties table through . The parameterless constructor defaults to Customer (the existing RptNav routing for both cards); or selects Supplier. Group lookup comes from party_grou"
@@ -2167,8 +2167,8 @@
       "path": "app/Views/CurCard.cs",
       "bytes": 20069,
       "lines": 444,
-      "sha256": "3e03231094f3f6a2144432cd76a19b8412c540dd867aba33fe41a3a4112dc9b7",
-      "git_blob": "ddd5f1b88a04169c3a434e671ca39e5fbbae020f",
+      "sha256": "fc980520bef5223be47e35210b8f9d585be3b19f63eea61378e3b01800a34d9a",
+      "git_blob": "0145b759a89be65e5353533b31f1a941ea38e342",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Currency card (ribbon chunk B): the currency master is persisted through , and the rate grid is the real dated history from currency_rates (newest first). Add Rate saves a dated rate row; the company base currency rate is enforced as 1."
@@ -4475,10 +4475,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 756375,
-      "lines": 17619,
-      "sha256": "9e9e20a4bd5d63d7d52035c0f0242f5970f221ec759881a92e113c785f9b18fc",
-      "git_blob": "8c09f9c4437e0842ecc8d6cef3669963e14ed138",
+      "bytes": 764405,
+      "lines": 17769,
+      "sha256": "14955a6d1d3278731bf2657bb6fa834942172d6831961d029cab78ef4e2881ad",
+      "git_blob": "fcd34a8f2c9b780c606597ee81aabf77a5775656",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4487,28 +4487,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "4b0a4d95879205845dc94a1fad496dd415e8b9e95d056b82c9b9cdf6bf9231cd",
-      "git_blob": "bc5a217b414d1346f216818b04f63e9993613e23",
+      "sha256": "7dd6bbf057a0b5a08af7a506e9e9f0da482dc5ac9daf9167df66373686d51735",
+      "git_blob": "9d343c5e281b006226a22421b3eef9b0d4035da6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 260539,
-      "lines": 1011,
-      "sha256": "073d00cfc8040677091dce19beebd3b1bdc0746b80052109160b4489e78df0f0",
-      "git_blob": "da3140baee0545d8e12f22cac6b49d3ed81cd1fa",
+      "bytes": 264773,
+      "lines": 1025,
+      "sha256": "7ea292b1258c2cddf86448c9335e3077446b55ae8f4f2bd10f9d897d81ff59fb",
+      "git_blob": "612ba24f61109dab7159103d23a0efc1e12f9623",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 408820,
-      "lines": 13303,
-      "sha256": "d1d09639d0944632ea27192ffa16129f0ddd08c58c93644c080f9b12e2f06083",
-      "git_blob": "f48d252004b1b56ae0892b099990af27e9cfa36c",
+      "bytes": 413043,
+      "lines": 13442,
+      "sha256": "3b651e1db0c050a9c608038c548d661c69e6ee7b855099520ace638dba9d3314",
+      "git_blob": "cb545dc1497af074dac4d7f11a6c4d3abb66e8fa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7485,10 +7485,10 @@
     },
     {
       "path": "tests/Kern.Tests/DocSrchT.cs",
-      "bytes": 18312,
-      "lines": 340,
-      "sha256": "bc69ca09ee87cd3afffb56e5274c245427e6e695970dd7988261615e7756b851",
-      "git_blob": "023533baff675bb810a53dfe073544a4cac356d8",
+      "bytes": 18625,
+      "lines": 343,
+      "sha256": "40a15b8c8f6262ea0f5266fcf18505339fc8c6746284437a7d5adbf6bc5d3837",
+      "git_blob": "a2307f97f9e85e2fefb275e2ee2ed7f36870f38e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Document search coverage: the unified DocSearchService behind DocSearchWin must find every document family (commercial invoices/returns/quotations/orders, delivery notes, purchase receipts, stock documents, POS sales, journals, receipt/paym"
@@ -9035,10 +9035,10 @@
     },
     {
       "path": "tools/verify_screenfit.py",
-      "bytes": 11383,
-      "lines": 273,
-      "sha256": "22bf16dff43dfe0606742f61409d7c12ea246360764158fe5c09d83b2d522809",
-      "git_blob": "f4d2bfa9adb627f53943ad51c38f7986dfc814c9",
+      "bytes": 12234,
+      "lines": 289,
+      "sha256": "39ebef9fcb61b5310783f1e1cfcd424b8d86c8ec47e922dc79300638179b21f8",
+      "git_blob": "88403817e3d3fb78dec2e890a313fc7c82202664",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -9877,6 +9877,7 @@
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
       "app/Views/AiWin.cs",
+      "app/Views/ApprWin.cs",
       "app/Views/AppState.cs",
       "app/Views/AssetWin.cs",
       "app/Views/BankRecWin.cs",
@@ -10085,6 +10086,8 @@
       "dba/mig/source/174_purchase_grni_closing.sqlite.sql",
       "dba/mig/source/175_audit_hash_chain.postgresql.sql",
       "dba/mig/source/175_audit_hash_chain.sqlite.sql",
+      "dba/mig/source/176_unified_approval.postgresql.sql",
+      "dba/mig/source/176_unified_approval.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10112,6 +10115,7 @@
       "docs/ALAMEEN_OPTIONS_STUDY.md",
       "docs/ALL_SECTIONS_UPGRADE_STUDY.md",
       "docs/ANALYSIS_2026-12-09.md",
+      "docs/APPROVAL_ENGINE.md",
       "docs/ARCHITECTURE.md",
       "docs/AUDIT_CHAIN.md",
       "docs/BANK_IMPORT_STUDY.md",
@@ -10206,6 +10210,7 @@
       "docs/REDUCE_PLAN.md",
       "docs/REFACTOR.md",
       "docs/RELEASE_STAGE12_2026-12-08.md",
+      "docs/REPORTS_CATALOG_2026-12-11.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
       "docs/REVERSAL_MATRIX.md",
@@ -10316,6 +10321,7 @@
       "src/Dom/BarcodeTpl.cs",
       "src/Dom/DateSeg.cs",
       "src/Dom/Dom.csproj",
+      "src/Dom/Entty/Appr.cs",
       "src/Dom/Entty/Bom.cs",
       "src/Dom/Entty/Budget.cs",
       "src/Dom/Entty/Cheque.cs",
@@ -10366,6 +10372,7 @@
       "src/Dom/ProtPack.cs",
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
+      "src/Infra/ApprSvc.cs",
       "src/Infra/AstRp.cs",
       "src/Infra/AuditChain.cs",
       "src/Infra/AuditTx.cs",
@@ -10385,6 +10392,7 @@
       "src/Infra/DocArc.cs",
       "src/Infra/DocAttRepo.cs",
       "src/Infra/DocEvents.cs",
+      "src/Infra/DocSrch.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/HrRepository.cs",
@@ -10425,6 +10433,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -10437,6 +10446,7 @@
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
+      "tests/Kern.Tests/DocSrchT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/DtSegT.cs",
       "tests/Kern.Tests/EinvT.cs",
@@ -10488,6 +10498,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
@@ -10508,6 +10519,8 @@
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
+      "tools/ApprT/ApprHarness.csproj",
+      "tools/ApprT/Program.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
       "tools/audit_window_context.py",
@@ -10787,6 +10800,7 @@
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
       "app/Views/AiWin.cs",
+      "app/Views/ApprWin.cs",
       "app/Views/AppState.cs",
       "app/Views/AssetWin.cs",
       "app/Views/BankRecWin.cs",
@@ -10995,6 +11009,8 @@
       "dba/mig/source/174_purchase_grni_closing.sqlite.sql",
       "dba/mig/source/175_audit_hash_chain.postgresql.sql",
       "dba/mig/source/175_audit_hash_chain.sqlite.sql",
+      "dba/mig/source/176_unified_approval.postgresql.sql",
+      "dba/mig/source/176_unified_approval.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11022,6 +11038,7 @@
       "docs/ALAMEEN_OPTIONS_STUDY.md",
       "docs/ALL_SECTIONS_UPGRADE_STUDY.md",
       "docs/ANALYSIS_2026-12-09.md",
+      "docs/APPROVAL_ENGINE.md",
       "docs/ARCHITECTURE.md",
       "docs/AUDIT_CHAIN.md",
       "docs/BANK_IMPORT_STUDY.md",
@@ -11116,6 +11133,7 @@
       "docs/REDUCE_PLAN.md",
       "docs/REFACTOR.md",
       "docs/RELEASE_STAGE12_2026-12-08.md",
+      "docs/REPORTS_CATALOG_2026-12-11.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
       "docs/REVERSAL_MATRIX.md",
@@ -11226,6 +11244,7 @@
       "src/Dom/BarcodeTpl.cs",
       "src/Dom/DateSeg.cs",
       "src/Dom/Dom.csproj",
+      "src/Dom/Entty/Appr.cs",
       "src/Dom/Entty/Bom.cs",
       "src/Dom/Entty/Budget.cs",
       "src/Dom/Entty/Cheque.cs",
@@ -11276,6 +11295,7 @@
       "src/Dom/ProtPack.cs",
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
+      "src/Infra/ApprSvc.cs",
       "src/Infra/AstRp.cs",
       "src/Infra/AuditChain.cs",
       "src/Infra/AuditTx.cs",
@@ -11295,6 +11315,7 @@
       "src/Infra/DocArc.cs",
       "src/Infra/DocAttRepo.cs",
       "src/Infra/DocEvents.cs",
+      "src/Infra/DocSrch.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/HrRepository.cs",
@@ -11335,6 +11356,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -11347,6 +11369,7 @@
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
+      "tests/Kern.Tests/DocSrchT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/DtSegT.cs",
       "tests/Kern.Tests/EinvT.cs",
@@ -11398,6 +11421,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
@@ -11418,6 +11442,8 @@
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
+      "tools/ApprT/ApprHarness.csproj",
+      "tools/ApprT/Program.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
       "tools/audit_window_context.py",
@@ -11627,6 +11653,7 @@
       "app/Views/ActLgW.cs",
       "app/Views/AddonsWin.cs",
       "app/Views/AiWin.cs",
+      "app/Views/ApprWin.cs",
       "app/Views/AppState.cs",
       "app/Views/AssetWin.cs",
       "app/Views/BankRecWin.cs",
@@ -11870,6 +11897,7 @@
       "src/Dom/BarcodeTpl.cs",
       "src/Dom/DateSeg.cs",
       "src/Dom/Dom.csproj",
+      "src/Dom/Entty/Appr.cs",
       "src/Dom/Entty/Bom.cs",
       "src/Dom/Entty/Budget.cs",
       "src/Dom/Entty/Cheque.cs",
@@ -11919,6 +11947,7 @@
       "src/Dom/ProtPack.cs",
       "src/Dom/WarnRules.cs",
       "src/Infra/AccStR.cs",
+      "src/Infra/ApprSvc.cs",
       "src/Infra/AstRp.cs",
       "src/Infra/AuditChain.cs",
       "src/Infra/AuditTx.cs",
@@ -11938,6 +11967,7 @@
       "src/Infra/DocArc.cs",
       "src/Infra/DocAttRepo.cs",
       "src/Infra/DocEvents.cs",
+      "src/Infra/DocSrch.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/HrRepository.cs",
@@ -11977,6 +12007,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -11989,12 +12020,14 @@
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
+      "tests/Kern.Tests/DocSrchT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/DtSegT.cs",
       "tests/Kern.Tests/EinvT.cs",
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -12038,6 +12071,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/SalChT.cs",
@@ -12057,6 +12091,8 @@
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
+      "tools/ApprT/ApprHarness.csproj",
+      "tools/ApprT/Program.cs",
       "tools/AudT/AudHarness.csproj",
       "tools/AudT/Program.cs",
       "tools/BankT/BankHarness.csproj",
@@ -13618,6 +13654,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/Views/ApprWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/Views/AssetWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -14870,6 +14911,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/176_unified_approval.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/176_unified_approval.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -15000,6 +15049,10 @@
     ],
     "docs/ANALYSIS_2026-12-09.md": [
       "app/Rptng/Pivot.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/APPROVAL_ENGINE.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -15558,6 +15611,10 @@
       "docs/RIBBON_COMPLETION_INVENTORY.md"
     ],
     "docs/RELEASE_STAGE12_2026-12-08.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/REPORTS_CATALOG_2026-12-11.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -16175,7 +16232,10 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Appr.cs": [
-      "docs/APPROVAL_ENGINE.md"
+      "docs/APPROVAL_ENGINE.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Bom.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16440,6 +16500,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "src/Infra/ApprSvc.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "src/Infra/AstRp.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -16548,6 +16613,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tests/Kern.Tests/AudChainT.cs"
+    ],
+    "src/Infra/DocSrch.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/FxRates.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16790,6 +16860,9 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/ApprT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tools/ApprT/Program.cs"
     ],
     "tests/Kern.Tests/AudChainT.cs": [
@@ -16862,6 +16935,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/DocSrchT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/DtExT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -16901,7 +16979,8 @@
     ],
     "tests/Kern.Tests/FamT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/GlPstT.cs": [
       "docs/FILE_ABBR.md",
@@ -17162,6 +17241,9 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/RptCatT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/REPORTS_CATALOG_2026-12-11.md"
     ],
     "tests/Kern.Tests/RptFrmT.cs": [
@@ -17273,6 +17355,16 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/AdvT/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/ApprT/ApprHarness.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/ApprT/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
