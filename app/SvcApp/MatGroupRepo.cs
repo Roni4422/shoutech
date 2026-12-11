@@ -139,12 +139,15 @@ public static class MatGroupRepo
             {
                 groupCheck.Transaction = transaction;
                 var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
+                var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
+                    ? "is_deleted = FALSE"
+                    : "COALESCE(is_deleted, 0) = 0";
                 groupCheck.CommandText = $"""
                     SELECT group_id
                     FROM material_groups
                     WHERE company_id = @company
                       AND group_id = @groupId
-                      AND COALESCE(is_deleted, 0) = 0{lockClause};
+                      AND {activeGroupPredicate}{lockClause};
                     """;
                 Add(groupCheck, "@company", company);
                 Add(groupCheck, "@groupId", groupId);
