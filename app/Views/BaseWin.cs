@@ -1169,6 +1169,7 @@ public abstract class BaseWin : Window
 
             if (!insideDataGrid && current is Panel panel &&
                 !string.Equals(panel.Tag as string, "SharedFormGrid", StringComparison.Ordinal) &&
+                !string.Equals(panel.Tag as string, "RecordNavigationBar", StringComparison.Ordinal) &&
                 PanelContainsField(panel))
             {
                 foreach (UIElement child in panel.Children)
