@@ -1201,66 +1201,104 @@ internal static class MatRepo
     }
 
     private static void SyncMaterialGroupMembership(
-        DbConnection connection, DbTransaction transaction, MatRec value)
+        DbConnection connection, DbTransaction transaction, MatRec value,
+        string? previousGroupCode = null)
     {
         var company = AppState.CurrentCompanyCode ?? string.Empty;
         var groupCode = value.GroupCode?.Trim();
+        previousGroupCode = previousGroupCode?.Trim();
         long? groupId = null;
+        string? groupStatus = null;
 
         if (!string.IsNullOrWhiteSpace(groupCode))
         {
-            var activePredicate = DatabaseRuntime.IsPostgreSql()
-                ? "is_deleted = FALSE"
-                : "COALESCE(is_deleted, 0) = 0";
+            // is_deleted is INTEGER in both provider schemas. Keep this
+            // predicate provider-neutral; INTEGER = FALSE is invalid in PostgreSQL.
             using var lookup = connection.CreateCommand();
             lookup.Transaction = transaction;
-            lookup.CommandText = $"""
-                SELECT group_id
+            lookup.CommandText = """
+                SELECT group_id, status
                 FROM material_groups
                 WHERE company_id = $company
                   AND group_code = $groupCode
-                  AND {activePredicate}
+                  AND COALESCE(is_deleted, 0) = 0
                 ORDER BY group_id;
                 """;
             Add(lookup, "$company", company);
             Add(lookup, "$groupCode", groupCode);
             using var reader = lookup.ExecuteReader();
             if (reader.Read())
+            {
                 groupId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                groupStatus = reader.IsDBNull(1) ? "Active" : reader.GetValue(1)?.ToString();
+            }
             if (reader.Read())
                 throw new InvalidOperationException(
                     $"More than one active material group uses code '{groupCode}'. Resolve the duplicate group codes before assigning this material.");
+            if (!groupId.HasValue)
+                throw new InvalidOperationException("The selected material group no longer exists or has been deleted.");
+            if (!string.Equals(groupStatus, "Active", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(previousGroupCode, groupCode, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("An inactive material group cannot be newly assigned.");
         }
 
-        using (var remove = connection.CreateCommand())
+        if (string.IsNullOrWhiteSpace(groupCode))
         {
-            remove.Transaction = transaction;
-            remove.CommandText = """
+            // An empty group field explicitly means the material is ungrouped.
+            using var clear = connection.CreateCommand();
+            clear.Transaction = transaction;
+            clear.CommandText = """
                 DELETE FROM material_group_items
                 WHERE company_id = $company AND material_id = $material;
                 """;
-            Add(remove, "$company", company);
-            Add(remove, "$material", value.Id);
-            remove.ExecuteNonQuery();
+            Add(clear, "$company", company);
+            Add(clear, "$material", value.Id);
+            clear.ExecuteNonQuery();
+            return;
         }
 
-        if (groupId.HasValue)
+        // The card owns one primary group. Remove only the previous primary
+        // membership on change; memberships managed through MatGroupWin remain.
+        if (!string.IsNullOrWhiteSpace(previousGroupCode)
+            && !string.Equals(previousGroupCode, groupCode, StringComparison.OrdinalIgnoreCase))
         {
-            using var insert = connection.CreateCommand();
-            insert.Transaction = transaction;
-            insert.CommandText = """
-                INSERT INTO material_group_items
-                    (company_id, group_id, material_id, created_at, created_by)
-                VALUES ($company, $group, $material, CURRENT_TIMESTAMP, $actor);
+            using var removePrevious = connection.CreateCommand();
+            removePrevious.Transaction = transaction;
+            removePrevious.CommandText = """
+                DELETE FROM material_group_items
+                WHERE company_id = $company
+                  AND material_id = $material
+                  AND group_id IN (
+                      SELECT group_id FROM material_groups
+                      WHERE company_id = $company AND group_code = $previousGroup
+                  );
                 """;
-            Add(insert, "$company", company);
-            Add(insert, "$group", groupId.Value);
-            Add(insert, "$material", value.Id);
-            Add(insert, "$actor", string.IsNullOrWhiteSpace(value.UpdatedBy)
-                ? AppState.CurrentUser?.Username ?? "system"
-                : value.UpdatedBy);
-            insert.ExecuteNonQuery();
+            Add(removePrevious, "$company", company);
+            Add(removePrevious, "$material", value.Id);
+            Add(removePrevious, "$previousGroup", previousGroupCode);
+            removePrevious.ExecuteNonQuery();
         }
+
+        using var insert = connection.CreateCommand();
+        insert.Transaction = transaction;
+        insert.CommandText = """
+            INSERT INTO material_group_items
+                (company_id, group_id, material_id, created_at, created_by)
+            SELECT $company, $group, $material, CURRENT_TIMESTAMP, $actor
+            WHERE NOT EXISTS (
+                SELECT 1 FROM material_group_items
+                WHERE company_id = $company
+                  AND group_id = $group
+                  AND material_id = $material
+            );
+            """;
+        Add(insert, "$company", company);
+        Add(insert, "$group", groupId!.Value);
+        Add(insert, "$material", value.Id);
+        Add(insert, "$actor", string.IsNullOrWhiteSpace(value.UpdatedBy)
+            ? AppState.CurrentUser?.Username ?? "system"
+            : value.UpdatedBy);
+        insert.ExecuteNonQuery();
     }
 
     public static MatRec Save(MatRec value, bool isNew)
@@ -1303,9 +1341,7 @@ internal static class MatRepo
             {
                 using var parentCheck = connection.CreateCommand();
                 parentCheck.Transaction = transaction;
-                var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
-                    ? "is_deleted = FALSE"
-                    : "COALESCE(is_deleted, 0)=0";
+                const string activeGroupPredicate = "COALESCE(is_deleted, 0) = 0";
                 parentCheck.CommandText = $"""
                     SELECT COUNT(1)
                     FROM material_groups
@@ -1342,7 +1378,7 @@ internal static class MatRepo
             idCmd.Transaction = transaction;
             idCmd.CommandText = DatabaseRuntime.IsPostgreSql() ? "SELECT currval(pg_get_serial_sequence('materials','material_id'))" : "SELECT last_insert_rowid()";
             value.Id = Convert.ToInt64(idCmd.ExecuteScalar(), CultureInfo.InvariantCulture);
-            SyncMaterialGroupMembership(connection, transaction, value);
+            SyncMaterialGroupMembership(connection, transaction, value, previousGroupCode);
             SaveChildren(connection, transaction, value);
             transaction.Commit();
             return value;
@@ -1350,6 +1386,18 @@ internal static class MatRepo
         else
         {
             if (CodeExistsOn(connection, transaction, value.Code, value.Id)) throw new InvalidOperationException("Material code already exists: " + value.Code);
+            // Preserve the previous primary group so the membership update
+            // remains atomic with this material update.
+            string? previousGroupCode;
+            using (var oldGroupCommand = connection.CreateCommand())
+            {
+                oldGroupCommand.Transaction = transaction;
+                oldGroupCommand.CommandText = "SELECT group_code FROM materials WHERE company_id=$company AND material_id=$id AND COALESCE(is_deleted, 0)=0";
+                Add(oldGroupCommand, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+                Add(oldGroupCommand, "$id", value.Id);
+                previousGroupCode = oldGroupCommand.ExecuteScalar()?.ToString();
+            }
+
             // W7a price-change history: capture the stored prices
             // BEFORE the update so changed values can be recorded
             // old -> new in spr_price_history (same transaction).
