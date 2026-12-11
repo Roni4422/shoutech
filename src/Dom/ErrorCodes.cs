@@ -34,6 +34,7 @@ public static class ErrorCodes
     public const string StartupFailed = "SYS-0009";
     public const string SettingsLoadFailed = "SYS-0010";
     public const string SettingsSaveFailed = "SYS-0011";
+    public const string AuditChainBroken = "SYS-0012";
 
     // ---- DB 1000-1999 --------------------------------------------------
     public const string DatabaseConnectionFailed = "DB-1001";

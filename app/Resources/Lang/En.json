@@ -3716,7 +3716,11 @@
     "Event": "Event",
     "Details": "Details",
     "Entry": "Journal entry",
-    "Filter": "Filter"
+    "Filter": "Filter",
+    "VerifyChain": "Verify audit chain",
+    "ChainOk": "Audit chain OK: {0} chained security rows, {1} chained document rows; {2} legacy rows before the chain.",
+    "ChainBroken": "Audit chain BROKEN ({0}): {1}",
+    "ChainNoPermission": "You do not have permission to verify the audit chain."
   },
   "Maintenance": {
     "Title": "Maintenance",

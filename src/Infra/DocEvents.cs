@@ -61,22 +61,56 @@ public static class DocEvents
     {
         if (!PartyLedger.TableExists(connection, transaction, provider, "sau_document_events"))
             return;
+        var eventId = Guid.NewGuid().ToString("D");
+        var company = companyKey.Trim();
+        var side = docSide.Trim().ToUpperInvariant();
+        var kind = docKind.Trim();
+        var docNoValue = NullIfBlank(docNo);
+        var type = eventType.Trim();
+        var actorValue = string.IsNullOrWhiteSpace(actor) ? string.Empty : actor.Trim();
+        var detailsValue = NullIfBlank(details);
+        // Migration 179: hash-chain the event (stream DOC) in the
+        // caller's transaction; pre-179 databases keep the legacy shape.
+        var stamp = AuditChain.Begin(connection, transaction, provider, AuditChain.StreamDocument);
+        var rowHash = stamp is null ? null : AuditChain.Hash(
+            AuditChain.StreamDocument, stamp,
+            eventId, company, side, kind,
+            docId.ToString(CultureInfo.InvariantCulture),
+            docNoValue, type, actorValue, detailsValue);
         using var command = GlPosting.CreateCommand(connection, transaction,
-            """
-            INSERT INTO sau_document_events
-                (event_id, company_id, doc_side, doc_kind, doc_id, doc_no, event_type, actor, details)
-            VALUES (@id, @company, @side, @kind, @doc, @docNo, @type, @actor, @details)
-            """);
-        GlPosting.Add(command, "@id", Guid.NewGuid().ToString("D"));
-        GlPosting.Add(command, "@company", companyKey.Trim());
-        GlPosting.Add(command, "@side", docSide.Trim().ToUpperInvariant());
-        GlPosting.Add(command, "@kind", docKind.Trim());
+            stamp is null
+                ? """
+                  INSERT INTO sau_document_events
+                      (event_id, company_id, doc_side, doc_kind, doc_id, doc_no, event_type, actor, details)
+                  VALUES (@id, @company, @side, @kind, @doc, @docNo, @type, @actor, @details)
+                  """
+                : """
+                  INSERT INTO sau_document_events
+                      (event_id, company_id, doc_side, doc_kind, doc_id, doc_no, event_type, actor, details,
+                       created_at, chain_seq, prev_hash, row_hash)
+                  VALUES (@id, @company, @side, @kind, @doc, @docNo, @type, @actor, @details,
+                          @at, @seq, @prev, @hash)
+                  """);
+        GlPosting.Add(command, "@id", eventId);
+        GlPosting.Add(command, "@company", company);
+        GlPosting.Add(command, "@side", side);
+        GlPosting.Add(command, "@kind", kind);
         GlPosting.Add(command, "@doc", docId);
-        GlPosting.Add(command, "@docNo", (object?)NullIfBlank(docNo) ?? DBNull.Value);
-        GlPosting.Add(command, "@type", eventType.Trim());
-        GlPosting.Add(command, "@actor", string.IsNullOrWhiteSpace(actor) ? string.Empty : actor.Trim());
-        GlPosting.Add(command, "@details", (object?)NullIfBlank(details) ?? DBNull.Value);
+        GlPosting.Add(command, "@docNo", (object?)docNoValue ?? DBNull.Value);
+        GlPosting.Add(command, "@type", type);
+        GlPosting.Add(command, "@actor", actorValue);
+        GlPosting.Add(command, "@details", (object?)detailsValue ?? DBNull.Value);
+        if (stamp is not null)
+        {
+            GlPosting.Add(command, "@at", AuditChain.AtParameter(provider, stamp.At));
+            GlPosting.Add(command, "@seq", stamp.Seq);
+            GlPosting.Add(command, "@prev", stamp.PrevHash);
+            GlPosting.Add(command, "@hash", rowHash!);
+        }
         command.ExecuteNonQuery();
+        if (stamp is not null)
+            AuditChain.Advance(connection, transaction, provider,
+                AuditChain.StreamDocument, stamp, rowHash!);
     }
 
     /// <summary>Writes one event on its own short-lived connection (the

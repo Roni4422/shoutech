@@ -227,7 +227,8 @@ public sealed class PosCashRptWin : RptBase
 /// </summary>
 public sealed class PosPerfRptWin : RptBase
 {
-    protected override string? ScheduleTintName => "Damson";
+    // Report family tint (Silver) comes from RptBase — family rule:
+    // reports resemble reports, no per-report tint override.
 
     protected override RptDef BuildDefinition() => new()
     {
@@ -285,7 +286,7 @@ public sealed class PosPerfRptWin : RptBase
 /// </summary>
 public sealed class PosZReportWin : RptBase
 {
-    protected override string? ScheduleTintName => "Juniper";
+    // Report family tint (Silver) comes from RptBase (see PosPerfRptWin).
 
     protected override RptDef BuildDefinition() => new()
     {

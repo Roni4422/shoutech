@@ -42,6 +42,10 @@ public sealed class ChqWin : BaseWin, IWindowMode
 {
     protected override string? ScheduleTintName => "Periwinkle";
 
+    // Voucher family: purpose verbs stay visible, the rest overflow.
+    protected override string[]? EssentialActionKeys => new[]
+        { "Common.New", "Common.Save", "Cheques.Deposit", "Cheques.Clear", "Invoice.Print" };
+
     private readonly ChqKind _kind;
 
     private readonly TextBox _txtDocNo = new();

@@ -19,6 +19,7 @@ using ShouTech.App.Common;
 using ShouTech.App.Configuration;
 
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 namespace ShouTech.App.Services
 {
 
@@ -647,17 +648,49 @@ public static class SecurityAuditLog
                     return;
             }
 
+            // Migration 179: the row is hash-chained (AuditChain SEC)
+            // in its own transaction so the head lock, the row and the
+            // head advance commit together; pre-179 keeps legacy shape.
+            using var tx = connection.BeginTransaction();
+            var provider = isPostgreSql ? "PostgreSQL" : "SQLite";
+            var companyGuid = ResolveCompanyGuid(connection, tx, companyCode);
+            var userGuid = ConvertUserGuid(userId);
+            var user = string.IsNullOrWhiteSpace(username) ? "(unknown)" : username.Trim();
+            var stamp = AuditChain.Begin(connection, tx, provider, AuditChain.StreamSecurity);
+            var rowHash = stamp is null ? null : AuditChain.Hash(
+                AuditChain.StreamSecurity, stamp,
+                AuditChain.NormalizeId(companyGuid), AuditChain.NormalizeId(userGuid),
+                user, eventType, details);
             using var command = connection.CreateCommand();
-            command.CommandText = """
-                INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-                VALUES ((SELECT company_id FROM companies WHERE company_code = @code), @uid, @user, @event, @details)
-                """;
-            Add(command, "@code", (object?)companyCode ?? DBNull.Value);
-            Add(command, "@uid", ConvertUserId(userId, isPostgreSql));
-            Add(command, "@user", string.IsNullOrWhiteSpace(username) ? "(unknown)" : username.Trim());
+            command.Transaction = tx;
+            command.CommandText = stamp is null
+                ? """
+                  INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
+                  VALUES (@company, @uid, @user, @event, @details)
+                  """
+                : """
+                  INSERT INTO security_audit_log
+                      (company_id, user_id, username, event_type, details,
+                       occurred_at, chain_seq, prev_hash, row_hash)
+                  VALUES (@company, @uid, @user, @event, @details,
+                          @at, @seq, @prev, @hash)
+                  """;
+            Add(command, "@company", IdParameter(companyGuid, isPostgreSql));
+            Add(command, "@uid", IdParameter(userGuid, isPostgreSql));
+            Add(command, "@user", user);
             Add(command, "@event", eventType);
             Add(command, "@details", (object?)details ?? DBNull.Value);
+            if (stamp is not null)
+            {
+                Add(command, "@at", AuditChain.AtParameter(provider, stamp.At));
+                Add(command, "@seq", stamp.Seq);
+                Add(command, "@prev", stamp.PrevHash);
+                Add(command, "@hash", rowHash!);
+            }
             command.ExecuteNonQuery();
+            if (stamp is not null)
+                AuditChain.Advance(connection, tx, provider, AuditChain.StreamSecurity, stamp, rowHash!);
+            tx.Commit();
         }
         catch (Exception ex)
         {
@@ -683,17 +716,46 @@ public static class SecurityAuditLog
             if (!await TableExistsAsync(connection, isPostgreSql))
                 return;
 
+            await using var tx = await connection.BeginTransactionAsync();
+            var provider = isPostgreSql ? "PostgreSQL" : "SQLite";
+            var companyGuid = ResolveCompanyGuid(connection, tx, companyCode);
+            var userGuid = ConvertUserGuid(userId);
+            var user = string.IsNullOrWhiteSpace(username) ? "(unknown)" : username.Trim();
+            var stamp = await AuditChain.BeginAsync(connection, tx, provider, AuditChain.StreamSecurity);
+            var rowHash = stamp is null ? null : AuditChain.Hash(
+                AuditChain.StreamSecurity, stamp,
+                AuditChain.NormalizeId(companyGuid), AuditChain.NormalizeId(userGuid),
+                user, eventType, details);
             await using var command = connection.CreateCommand();
-            command.CommandText = """
-                INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
-                VALUES ((SELECT company_id FROM companies WHERE company_code = @code), @uid, @user, @event, @details)
-                """;
-            Add(command, "@code", (object?)companyCode ?? DBNull.Value);
-            Add(command, "@uid", ConvertUserId(userId, isPostgreSql));
-            Add(command, "@user", string.IsNullOrWhiteSpace(username) ? "(unknown)" : username.Trim());
+            command.Transaction = tx;
+            command.CommandText = stamp is null
+                ? """
+                  INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
+                  VALUES (@company, @uid, @user, @event, @details)
+                  """
+                : """
+                  INSERT INTO security_audit_log
+                      (company_id, user_id, username, event_type, details,
+                       occurred_at, chain_seq, prev_hash, row_hash)
+                  VALUES (@company, @uid, @user, @event, @details,
+                          @at, @seq, @prev, @hash)
+                  """;
+            Add(command, "@company", IdParameter(companyGuid, isPostgreSql));
+            Add(command, "@uid", IdParameter(userGuid, isPostgreSql));
+            Add(command, "@user", user);
             Add(command, "@event", eventType);
             Add(command, "@details", (object?)details ?? DBNull.Value);
+            if (stamp is not null)
+            {
+                Add(command, "@at", AuditChain.AtParameter(provider, stamp.At));
+                Add(command, "@seq", stamp.Seq);
+                Add(command, "@prev", stamp.PrevHash);
+                Add(command, "@hash", rowHash!);
+            }
             await command.ExecuteNonQueryAsync();
+            if (stamp is not null)
+                await AuditChain.AdvanceAsync(connection, tx, provider, AuditChain.StreamSecurity, stamp, rowHash!);
+            await tx.CommitAsync();
         }
         catch (Exception ex)
         {
@@ -702,13 +764,25 @@ public static class SecurityAuditLog
         }
     }
 
-    private static object ConvertUserId(object? userId, bool isPostgreSql)
+    private static Guid? ConvertUserGuid(object? userId)
+        => userId is not null && Guid.TryParse(userId.ToString(), out var guid) ? guid : null;
+
+    private static object IdParameter(Guid? id, bool isPostgreSql)
+        => id is null ? DBNull.Value : isPostgreSql ? id.Value : id.Value.ToString("D");
+
+    private static Guid? ResolveCompanyGuid(DbConnection connection, DbTransaction tx, string? companyCode)
     {
-        if (userId is null)
-            return DBNull.Value;
-        if (!isPostgreSql)
-            return userId.ToString() ?? (object)DBNull.Value;
-        return Guid.TryParse(userId.ToString(), out var guid) ? guid : DBNull.Value;
+        if (string.IsNullOrWhiteSpace(companyCode)) return null;
+        using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText = "SELECT company_id FROM companies WHERE company_code = @code";
+        Add(command, "@code", companyCode.Trim());
+        var value = command.ExecuteScalar();
+        if (value is null or DBNull) return null;
+        return value is Guid guid
+            ? guid
+            : Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out var parsed)
+                ? parsed : null;
     }
 
     private static async Task<bool> TableExistsAsync(DbConnection connection, bool isPostgreSql)

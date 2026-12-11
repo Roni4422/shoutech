@@ -367,6 +367,11 @@
     "name": "SettingsSaveFailed",
     "message": "Ayarlar kaydedilemedi."
   },
+  "SYS-0012": {
+    "code": "SYS-0012",
+    "name": "AuditChainBroken",
+    "message": "Denetim özet zinciri bozuk; denetim günlüğü kurcalanmış olabilir."
+  },
   "UI-7001": {
     "code": "UI-7001",
     "name": "WindowOperationFailed",

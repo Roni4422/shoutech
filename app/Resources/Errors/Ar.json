@@ -367,6 +367,11 @@
     "name": "SettingsSaveFailed",
     "message": "تعذر حفظ الإعدادات."
   },
+  "SYS-0012": {
+    "code": "SYS-0012",
+    "name": "AuditChainBroken",
+    "message": "سلسلة بصمة سجل التدقيق مكسورة؛ قد يكون سجل التدقيق قد تعرض للعبث."
+  },
   "UI-7001": {
     "code": "UI-7001",
     "name": "WindowOperationFailed",

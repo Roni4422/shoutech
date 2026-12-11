@@ -3712,7 +3712,11 @@
     "Event": "Olay",
     "Details": "Ayrıntılar",
     "Entry": "Yevmiye kaydı",
-    "Filter": "Filtre"
+    "Filter": "Filtre",
+    "VerifyChain": "Denetim zincirini doğrula",
+    "ChainOk": "Denetim zinciri sağlam: {0} zincirli güvenlik satırı, {1} zincirli belge satırı; zincir öncesi {2} eski satır.",
+    "ChainBroken": "Denetim zinciri BOZUK ({0}): {1}",
+    "ChainNoPermission": "Denetim zincirini doğrulama yetkiniz yok."
   },
   "Maintenance": {
     "Title": "Bakım",

@@ -9,6 +9,7 @@ using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
+using ShouTech.Infrastructure;
 
 namespace ShouTech.App.Views;
 
@@ -38,6 +39,7 @@ public sealed class ActivityLogWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
+    private readonly Button _verifyButton = new();
 
     public ActivityLogWin()
     {
@@ -69,10 +71,12 @@ public sealed class ActivityLogWin : BaseWin
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
+        F2Ui.StyleButton(_verifyButton, "ActivityLog.VerifyChain");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _refreshButton.Click += async (_, _) => await RefreshAsync();
+        _verifyButton.Click += (_, _) => VerifyChain();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_refreshButton, _verifyButton, _closeButton));
 
         var content = new DockPanel();
         var filter = F2Ui.CreateFormGrid(2);
@@ -113,8 +117,61 @@ public sealed class ActivityLogWin : BaseWin
         Title = T("ActivityLog.Title");
         _securityTab.Header = T("ActivityLog.SecurityTab");
         _journalTab.Header = T("ActivityLog.JournalTab");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _refreshButton, _verifyButton, _closeButton }, T);
         UpdateStatus();
+    }
+
+    /// <summary>Verifies both audit hash chains (migration 179) under
+    /// the sensitive AUDIT.CHAIN.VERIFY permission and records the
+    /// verification itself as a chained security event.</summary>
+    private void VerifyChain()
+    {
+        if (!AppHost.Permissions.Has(PermCat.Audit.ChainVerify))
+        {
+            MessageBox.Show(this, T("ActivityLog.ChainNoPermission"), Title,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            var cs = DatabaseRuntime.GetConnectionString();
+            if (string.IsNullOrWhiteSpace(cs))
+            {
+                _statusBar.Text = T("ActivityLog.ServiceUnavailable");
+                return;
+            }
+            var isPg = DatabaseRuntime.IsPostgreSql();
+            var provider = isPg ? "PostgreSQL" : "SQLite";
+            using System.Data.Common.DbConnection connection = isPg
+                ? new Npgsql.NpgsqlConnection(cs)
+                : new Microsoft.Data.Sqlite.SqliteConnection(
+                    DatabaseRuntime.NormalizeSqliteConnectionString(cs));
+            connection.Open();
+            var sec = AuditChain.Verify(connection, provider, AuditChain.StreamSecurity);
+            var doc = AuditChain.Verify(connection, provider, AuditChain.StreamDocument);
+            var broken = !sec.Ok ? sec : !doc.Ok ? doc : null;
+            SecurityAuditLog.Write(CurrentCompanyCode, null, CurrentUserId,
+                broken is null ? "AUDIT_CHAIN_VERIFIED" : "AUDIT_CHAIN_BROKEN",
+                $"SEC chained={sec.ChainedRows} legacy={sec.LegacyRows} ok={sec.Ok}; " +
+                $"DOC chained={doc.ChainedRows} legacy={doc.LegacyRows} ok={doc.Ok}" +
+                (broken is null ? string.Empty : $"; broken {broken.Stream} seq={broken.FirstBrokenSeq} {broken.Reason}"));
+            _statusBar.Text = broken is null
+                ? T("ActivityLog.ChainOk")
+                    .Replace("{0}", sec.ChainedRows.ToString(CultureInfo.InvariantCulture))
+                    .Replace("{1}", doc.ChainedRows.ToString(CultureInfo.InvariantCulture))
+                    .Replace("{2}", (sec.LegacyRows + doc.LegacyRows).ToString(CultureInfo.InvariantCulture))
+                : T("ActivityLog.ChainBroken")
+                    .Replace("{0}", broken.Stream)
+                    .Replace("{1}", broken.Reason ?? string.Empty);
+            if (broken is not null)
+                AppHost.Errors.Report(ErrorCodes.AuditChainBroken,
+                    new InvalidOperationException(_statusBar.Text), "ActivityLogWin.VerifyChain");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ActivityLogWin.VerifyChain");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private async Task RefreshAsync()
