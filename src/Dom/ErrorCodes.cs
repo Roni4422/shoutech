@@ -377,6 +377,7 @@ public static class ErrorCodes
     public const string PosDenominationInvalid = "POS-1017";
     public const string PosTerminalTaskInvalid = "POS-1018";
     public const string PosEntryPasswordInvalid = "POS-1019";
+    public const string PosIdempotencyConflict = "POS-1020";
 
     // ---- SAL 7001-7999 (sales cycle upgrade, feat/sales-cycle-erpnext) --
     // Chain conversion / progress / reversal violations for the
