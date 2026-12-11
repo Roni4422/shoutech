@@ -6402,6 +6402,8 @@
     "SaveFailed": "Could not save promotion.",
     "LoadFailed": "Could not load promotions.",
     "Enabled": "Promotion enabled.",
-    "Disabled": "Promotion disabled."
+    "Disabled": "Promotion disabled.",
+    "TierHint": "Each saved rule is one quantity tier. Create several rules with the same priority to define increasing slabs; the highest eligible minimum quantity wins. Quantity is checked per material line.",
+    "InvalidPriority": "Priority must be a whole number from 1 to 9999."
   }
 }
