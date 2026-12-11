@@ -210,7 +210,7 @@ namespace Kern.Tests
             changed.GroupCode = null;
             MatRepo.Save(changed, isNew: false);
 
-            Assert.Empty(MatGroupRepo.LoadMembership().Where(item => item.MaterialId == material.Id));
+            Assert.DoesNotContain(MatGroupRepo.LoadMembership(), item => item.MaterialId == material.Id);
         }
 
         [Fact]
@@ -225,7 +225,7 @@ namespace Kern.Tests
             // The group editor only shows active materials. Saving its visible
             // selection must not erase links belonging to items in the recycle bin.
             MatGroupRepo.SaveMembers(group.Id, Array.Empty<long>());
-            Assert.Empty(MatGroupRepo.LoadMembership().Where(item => item.MaterialId == material.Id));
+            Assert.DoesNotContain(MatGroupRepo.LoadMembership(), item => item.MaterialId == material.Id);
 
             using (var connection = new SqliteConnection($"Data Source={ctx.DatabasePath};"))
             {
