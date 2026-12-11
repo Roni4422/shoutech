@@ -707,7 +707,7 @@
                                 <TextBox x:Name="TxtGroupName"
                                          Style="{StaticResource FieldBox}"
                                          IsReadOnly="True"
-                                         ToolTip="{DynamicResource MatCard.GroupSearchHint}"/>
+                                         loc:LocProps.ToolTipKey="MatCard.GroupSearchHint"/>
                                 <Button Grid.Column="1"
                                         Width="34"
                                         Margin="4,0,0,0"
@@ -715,8 +715,8 @@
                                         Content="&#xE721;"
                                         FontFamily="Segoe MDL2 Assets"
                                         Click="GroupSearch_Click"
-                                        ToolTip="{DynamicResource MatCard.SearchGroup}"
-                                        AutomationProperties.Name="{DynamicResource MatCard.SearchGroup}"/>
+                                        loc:LocProps.ToolTipKey="MatCard.SearchGroup"
+                                        AutomationProperties.Name="Search material groups"/>
                             </Grid>
 
 
