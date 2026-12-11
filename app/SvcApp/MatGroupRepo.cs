@@ -103,6 +103,92 @@ public static class MatGroupRepo
         return result;
     }
 
+    /// <summary>
+    /// Sets the single primary material-group membership selected on the
+    /// material card. A null code removes the material from every group.
+    /// The membership change is atomic and scoped to the active company.
+    /// </summary>
+    public static void SetMaterialGroup(long materialId, string? groupCode)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(materialId);
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
+
+        try
+        {
+            long? groupId = null;
+            if (!string.IsNullOrWhiteSpace(groupCode))
+            {
+                using var lookup = connection.CreateCommand();
+                lookup.Transaction = transaction;
+                lookup.CommandText = """
+                    SELECT group_id
+                    FROM material_groups
+                    WHERE company_id = @company
+                      AND group_code = @groupCode
+                      AND COALESCE(is_deleted, 0) = 0
+                      AND LOWER(COALESCE(status, 'Active')) = 'active'
+                    LIMIT 1;
+                    """;
+                Add(lookup, "@company", company);
+                Add(lookup, "@groupCode", groupCode.Trim());
+                var value = lookup.ExecuteScalar();
+                if (value is null || value == DBNull.Value)
+                    throw new InvalidOperationException("The selected material group is no longer available.");
+                groupId = Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            using (var delete = connection.CreateCommand())
+            {
+                delete.Transaction = transaction;
+                delete.CommandText = """
+                    DELETE FROM material_group_items
+                    WHERE company_id = @company
+                      AND material_id = @materialId;
+                    """;
+                Add(delete, "@company", company);
+                Add(delete, "@materialId", materialId);
+                delete.ExecuteNonQuery();
+            }
+
+            if (groupId.HasValue)
+            {
+                using var insert = connection.CreateCommand();
+                var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+                    ? "is_deleted = FALSE"
+                    : "COALESCE(is_deleted, 0) = 0";
+                insert.Transaction = transaction;
+                insert.CommandText = $"""
+                    INSERT INTO material_group_items
+                        (company_id, group_id, material_id, created_at, created_by)
+                    SELECT @company, @groupId, material_id, @createdAt, @createdBy
+                    FROM materials
+                    WHERE company_id = @company
+                      AND material_id = @materialId
+                      AND {activeMaterialPredicate};
+                    """;
+                Add(insert, "@company", company);
+                Add(insert, "@groupId", groupId.Value);
+                Add(insert, "@materialId", materialId);
+                Add(insert, "@createdAt", DatabaseRuntime.IsPostgreSql()
+                    ? DateTimeOffset.UtcNow
+                    : DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+                Add(insert, "@createdBy", AppState.CurrentUser?.Username ?? string.Empty);
+                if (insert.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException("The material is not available in the selected company.");
+            }
+
+            transaction.Commit();
+        }
+        catch
+        {
+            try { transaction.Rollback(); }
+            catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatGroupRepo.SetMaterialGroup"); }
+            throw;
+        }
+    }
+
     public static void SaveMembers(long groupId, IEnumerable<long> materialIds)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(groupId);
