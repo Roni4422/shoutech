@@ -75,6 +75,9 @@ public static class CommSourceKinds
     public const string SalesInvoice = "SAL";
     public const string SalesReturn = "SRT";
     public const string Allocation = "ALLOC";
+    /// <summary>Chain/native invoice reversal clawback: a negative
+    /// mirror of every entry the reversed invoice earned.</summary>
+    public const string SalesReversal = "SREV";
 }
 
 /// <summary>One commission rate definition (migration 097,

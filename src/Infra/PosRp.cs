@@ -1275,10 +1275,18 @@ public sealed class PosRepository : IPosRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var status = await ScalarStringAsync(connection, transaction,
-                $"SELECT status FROM pos_sessions WHERE company_id = @company AND id = @id AND {NotDeleted}",
-                ("@company", companyId.Trim()), ("@id", FormatGuid(sessionId))).ConfigureAwait(false)
-                ?? throw new AppError(ErrorCodes.PosSessionStateInvalid, "The POS session was not found for this company.");
+            string status, sessionCurrency;
+            await using (var sessionCmd = CreateCommand(connection, transaction,
+                $"SELECT status, COALESCE(currency_code, '') FROM pos_sessions WHERE company_id = @company AND id = @id AND {NotDeleted}"))
+            {
+                Add(sessionCmd, "@company", companyId.Trim());
+                Add(sessionCmd, "@id", FormatGuid(sessionId));
+                await using var sessionReader = await sessionCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await sessionReader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new AppError(ErrorCodes.PosSessionStateInvalid, "The POS session was not found for this company.");
+                status = ReadString(sessionReader, 0) ?? string.Empty;
+                sessionCurrency = ReadString(sessionReader, 1) ?? string.Empty;
+            }
             if (!string.Equals(status, PosSessionStatuses.Open, StringComparison.Ordinal))
                 throw new AppError(ErrorCodes.PosSessionStateInvalid, "Drawer movements can only be recorded against an open session.", status);
             var year = DateTime.Today.Year;
@@ -1305,6 +1313,49 @@ public sealed class PosRepository : IPosRepository
                 ("@session", FormatGuid(sessionId)), ("@no", expense.ExpenseNo), ("@kind", kind),
                 ("@amount", expense.Amount), ("@reason", expense.Reason),
                 ("@ref", (object?)expense.ReferenceNo ?? DBNull.Value), ("@user", userId)).ConfigureAwait(false);
+
+            // Drawer GL (migration 180), same transaction: cash that
+            // leaves/enters the drawer is an accounting event, not
+            // only a Z-report reconciliation line. OUT pays a till
+            // expense from cash; IN tops the float up against the
+            // drawer clearing account. A missing account or closed
+            // fiscal period refuses the movement whole.
+            var companyGuidText = await ScalarStringAsync(connection, transaction,
+                "SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @company",
+                ("@company", companyId.Trim())).ConfigureAwait(false);
+            if (!Guid.TryParse(companyGuidText, out var companyGuid))
+                throw new AppError(ErrorCodes.PosSessionStateInvalid, "The POS session company was not found.");
+            var glLines = kind == PosDrawerMovementKinds.In
+                ? new List<GlLineRequest>
+                  {
+                      new(GlAccounts.Cash, amount, 0m, Note: expense.Reason),
+                      new(GlAccounts.PosDrawerClearing, 0m, amount, Note: expense.Reason)
+                  }
+                : new List<GlLineRequest>
+                  {
+                      new(GlAccounts.MiscellaneousExpenses, amount, 0m, Note: expense.Reason),
+                      new(GlAccounts.Cash, 0m, amount, Note: expense.Reason)
+                  };
+            // The drawer amount is in session currency. Base-currency
+            // sessions (and legacy companies with no base currency on
+            // file) journal at rate 1; a foreign-currency session
+            // resolves its rate from the master, never silently at 1.
+            var drawerCurrency = string.IsNullOrWhiteSpace(sessionCurrency) ? "SAR" : sessionCurrency.Trim();
+            var baseCurrency = FxRates.ResolveBaseCurrency(connection, transaction, _provider, companyGuid);
+            var drawerRate = baseCurrency is null
+                || string.Equals(drawerCurrency, baseCurrency, StringComparison.OrdinalIgnoreCase) ? 1m : 0m;
+            var gl = GlPosting.PostInTransaction(connection, transaction, _provider,
+                new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(DateTime.Today),
+                    $"POS drawer {(kind == PosDrawerMovementKinds.In ? "paid-in" : "paid-out")} {expense.ExpenseNo}: {expense.Reason}",
+                    "PDR", expense.Id.ToString("D"), expense.ExpenseNo,
+                    drawerCurrency, drawerRate, glLines),
+                userId);
+            expense.JournalRef = gl.DocumentNumber;
+            if (PartyLedger.ColumnExists(connection, transaction, _provider, "pos_session_expenses", "journal_ref"))
+                await ExecAsync(connection, transaction,
+                    "UPDATE pos_session_expenses SET journal_ref = @journal WHERE company_id = @company AND id = @id",
+                    ("@journal", gl.DocumentNumber), ("@company", companyId.Trim()),
+                    ("@id", (object)FormatGuid(expense.Id))).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return expense;
         }
@@ -1321,8 +1372,10 @@ public sealed class PosRepository : IPosRepository
 
     private async Task<List<PosSessionExpense>> ReadSessionExpensesAsync(DbConnection connection, DbTransaction? transaction, string companyId, Guid sessionId)
     {
+        var journalColumn = PartyLedger.ColumnExists(connection, transaction, _provider, "pos_session_expenses", "journal_ref")
+            ? "journal_ref" : "NULL";
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT id, session_id, expense_no, amount, reason, reference_no, created_by, CAST(created_at AS TEXT), movement_kind
+            SELECT id, session_id, expense_no, amount, reason, reference_no, created_by, CAST(created_at AS TEXT), movement_kind, {journalColumn}
             FROM pos_session_expenses
             WHERE company_id = @company AND session_id = @session AND {NotDeleted}
             ORDER BY created_at, expense_no
@@ -1338,7 +1391,8 @@ public sealed class PosRepository : IPosRepository
                 ExpenseNo = ReadString(reader, 2) ?? string.Empty, Amount = ReadDecimal(reader, 3),
                 Reason = ReadString(reader, 4) ?? string.Empty, ReferenceNo = ReadString(reader, 5),
                 CreatedBy = ReadString(reader, 6), CreatedAt = ReadString(reader, 7),
-                MovementKind = ReadString(reader, 8) ?? PosDrawerMovementKinds.Out
+                MovementKind = ReadString(reader, 8) ?? PosDrawerMovementKinds.Out,
+                JournalRef = ReadString(reader, 9)
             });
         return result;
     }

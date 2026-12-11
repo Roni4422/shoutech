@@ -408,10 +408,21 @@ public class PosBuildTests
             Assert.Equal(1, cmd.ExecuteNonQuery());
         }
 
+        var returnKey = PosPosting.NewIdempotencyKey();
         var returned = PosPosting.CreatePosReturn(original!, new Dictionary<int, decimal> { [1] = 1m },
-            cashRefund: 50m, cardRefund: 0m, session.Id, "customer changed mind", Actor, NoCapture);
+            cashRefund: 50m, cardRefund: 0m, session.Id, "customer changed mind", Actor, NoCapture,
+            idempotencyKey: returnKey);
         Assert.Equal(InvDocStatus.Posted, returned.Status);
         Assert.Equal(999m, StockQty(db)); // one unit back in stock
+        // Retry with the same attempt key returns the same return:
+        // no second SRT, no second refund, stock unchanged.
+        var retried = PosPosting.CreatePosReturn(original!, new Dictionary<int, decimal> { [1] = 1m },
+            cashRefund: 50m, cardRefund: 0m, session.Id, "customer changed mind", Actor, NoCapture,
+            idempotencyKey: returnKey);
+        Assert.Equal(returned.DocId, retried.DocId);
+        Assert.Equal(999m, StockQty(db));
+        Assert.Equal(1m, ScalarDecimal(db,
+            $"SELECT COUNT(*) FROM sales_documents WHERE doc_kind = 'SRT' AND status = 'Posted' AND original_doc_id = {posted.DocId}"));
 
         // The sale/return pair nets to zero for the refunded amount.
         // The separate 25 receipt credit and its allocation remain intact.
@@ -534,6 +545,14 @@ public class PosBuildTests
 
         var expense = await service.RecordSessionExpenseAsync(CompanyCode, session.Id, 30m, "Cleaning supplies", "RCPT-9", Actor);
         Assert.StartsWith("EXP-", expense.ExpenseNo);
+        // Drawer GL (migration 180): Dr 518 / Cr 131, journal stamped.
+        Assert.False(string.IsNullOrWhiteSpace(expense.JournalRef));
+        var drawerEntry = SingleEntry(db, "PDR", expense.Id);
+        AssertBalanced(drawerEntry);
+        Assert.Equal(30m, Line(drawerEntry, "518").Debit);
+        Assert.Equal(30m, Line(drawerEntry, "131").Credit);
+        Assert.Equal(expense.JournalRef, ScalarString(db,
+            $"SELECT journal_ref FROM pos_session_expenses WHERE expense_no = '{expense.ExpenseNo}'"));
         Assert.Equal(30m, Assert.Single(await repo.GetSessionExpensesAsync(CompanyCode, session.Id)).Amount);
 
         // Expected cash: 200 opening + 100 cash sale - 30 paid-out = 270.
@@ -570,6 +589,11 @@ public class PosBuildTests
             PosDrawerMovementKinds.In, 50m, "Float top-up", "TOP-1", Actor);
         Assert.StartsWith("PIN-", paidIn.ExpenseNo);
         Assert.Equal(PosDrawerMovementKinds.In, paidIn.MovementKind);
+        // Paid-in GL: Dr 131 / Cr 1217 drawer clearing.
+        var paidInEntry = SingleEntry(db, "PDR", paidIn.Id);
+        AssertBalanced(paidInEntry);
+        Assert.Equal(50m, Line(paidInEntry, "131").Debit);
+        Assert.Equal(50m, Line(paidInEntry, "1217").Credit);
         await service.RecordSessionExpenseAsync(CompanyCode, session.Id, 30m, "Cleaning supplies", null, Actor);
 
         // Expected cash: 200 opening + 50 paid-in - 30 paid-out = 220.
@@ -613,8 +637,10 @@ public class PosBuildTests
         Assert.NotNull(original);
         var newSale = BuildSale(qty: 1m, price: 80m, partyId: null);
         var netTenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 30m, TenderedAmount = 30m } };
+        var exchangeKey = PosPosting.NewIdempotencyKey();
         var result = PosPosting.CompleteExchange(original!, new Dictionary<int, decimal> { [1] = 1m },
-            newSale, netTenders, cashRefund: 0m, cardRefund: 0m, session.Id, "wrong size", Actor, NoCapture);
+            newSale, netTenders, cashRefund: 0m, cardRefund: 0m, session.Id, "wrong size", Actor, NoCapture,
+            idempotencyKey: exchangeKey);
 
         Assert.Equal(InvDocStatus.Posted, result.ReturnDoc.Status);
         Assert.Equal(InvDocStatus.Posted, result.SaleDoc.Status);
@@ -643,6 +669,18 @@ public class PosBuildTests
         // Drawer: 200 opening + 100 original cash + 30 net cash = 330.
         var z = await service.GetZReportAsync(CompanyCode, session.Id);
         Assert.Equal(330m, z.ExpectedCash);
+        // Retry of the same exchange attempt returns the same pair:
+        // no twin return/sale, same exchange reference, stock same.
+        var retrySale = BuildSale(qty: 1m, price: 80m, partyId: null);
+        var retried = PosPosting.CompleteExchange(original!, new Dictionary<int, decimal> { [1] = 1m },
+            retrySale, netTenders, cashRefund: 0m, cardRefund: 0m, session.Id, "wrong size", Actor, NoCapture,
+            idempotencyKey: exchangeKey);
+        Assert.Equal(result.ReturnDoc.DocId, retried.ReturnDoc.DocId);
+        Assert.Equal(result.SaleDoc.DocId, retried.SaleDoc.DocId);
+        Assert.Equal(result.ExchangeRef, retried.ExchangeRef);
+        Assert.Equal(998m, StockQty(db));
+        Assert.Equal(1m, ScalarDecimal(db,
+            $"SELECT COUNT(*) FROM sales_documents WHERE doc_kind = 'SRT' AND status = 'Posted' AND original_doc_id = {posted.DocId}"));
     }
 
     [Fact]
@@ -1052,7 +1090,7 @@ public class PosBuildTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'POS Test Co', 'POS Test Co');";
+            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ($id, $code, 'POS Test Co', 'POS Test Co', 'SAR');";
             cmd.Parameters.AddWithValue("$id", companyId.ToString("D"));
             cmd.Parameters.AddWithValue("$code", CompanyCode);
             cmd.ExecuteNonQuery();
@@ -1060,12 +1098,16 @@ public class PosBuildTests
 
         var structure = new AccountingStructureRepository("SQLite", connectionString);
         await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
+        // Drawer movements journal at today's date (migration 180).
+        if (DateTime.Today.Year != 2026)
+            await structure.CreateFiscalYearAsync(companyId, DateTime.Today.Year, Actor);
 
         foreach (var (code, name) in new[]
         {
             ("131", "Cash"), ("132", "Bank"), ("1201", "Receivable"), ("1203", "Inventory"),
             ("2201", "Payable"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
-            ("402", "Purchases"), ("403", "Purchase Returns")
+            ("402", "Purchases"), ("403", "Purchase Returns"),
+            ("518", "Miscellaneous Expenses"), ("1217", "POS Drawer Clearing")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(

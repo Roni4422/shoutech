@@ -209,7 +209,7 @@ namespace ShouTech.App.Services
             });
             services.AddScoped<PosService>(sp => {
                 var db = GetCompanyDb(sp);
-                return new PosService(new PosRepository(db.Provider, db.Connection));
+                return new PosService(new PosRepository(db.Provider, db.Connection), Permissions.Has);
             });
             services.AddScoped<ProjectService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -394,7 +394,7 @@ namespace ShouTech.App.Services
             Contracts = CreatePhase3Service((provider, connection) => new ContractService(new ContractRepository(provider, connection)), "Contracts");
             Recurring = CreatePhase3Service((provider, connection) => new RecurService(new RecurRepository(provider, connection), new CommercialDocumentRepository(provider, connection), new OrderDocumentRepository(provider, connection)), "Recurring Sales");
             Hr = CreatePhase3Service((provider, connection) => new HrService(new HrRepository(provider, connection)), "HR");
-            Pos = CreatePhase3Service((provider, connection) => new PosService(new PosRepository(provider, connection)), "POS");
+            Pos = CreatePhase3Service((provider, connection) => new PosService(new PosRepository(provider, connection), Permissions.Has), "POS");
             Projects = CreatePhase3Service((provider, connection) => new ProjectService(new ProjectRepository(provider, connection)), "Projects");
             Assets = CreatePhase3Service((provider, connection) => new AssetService(new AssetRepository(provider, connection), Permissions.Has), "Fixed Assets");
             Reconciliation = CreatePhase3Service((provider, connection) => new ReconciliationService(new ReconciliationRepository(provider, connection)), "Payment Reconciliation");
@@ -529,7 +529,7 @@ namespace ShouTech.App.Services
             Contracts = CreatePhase3Service((provider, connection) => new ContractService(new ContractRepository(provider, connection)), "Contracts");
             Recurring = CreatePhase3Service((provider, connection) => new RecurService(new RecurRepository(provider, connection), new CommercialDocumentRepository(provider, connection), new OrderDocumentRepository(provider, connection)), "Recurring Sales");
             Hr = CreatePhase3Service((provider, connection) => new HrService(new HrRepository(provider, connection)), "HR");
-            Pos = CreatePhase3Service((provider, connection) => new PosService(new PosRepository(provider, connection)), "POS");
+            Pos = CreatePhase3Service((provider, connection) => new PosService(new PosRepository(provider, connection), Permissions.Has), "POS");
                 Projects = CreatePhase3Service((provider, connection) => new ProjectService(new ProjectRepository(provider, connection)), "Projects");
                 Assets = CreatePhase3Service((provider, connection) => new AssetService(new AssetRepository(provider, connection), Permissions.Has), "Fixed Assets");
                 Reconciliation = CreatePhase3Service((provider, connection) => new ReconciliationService(new ReconciliationRepository(provider, connection)), "Payment Reconciliation");

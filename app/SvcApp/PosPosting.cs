@@ -171,6 +171,7 @@ public static class PosPosting
         var kind = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) switch
         {
             "SAL" => InvDocKind.SalesInvoice,
+            "SRT" => InvDocKind.SalesReturn,
             _ => InvDocKind.PosSale
         };
         var status = (Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? string.Empty)
@@ -281,10 +282,21 @@ public static class PosPosting
         decimal cashRefund, decimal cardRefund, Guid? sessionId,
         string reason, string userId,
         Func<InvDoc, IReadOnlyDictionary<int, LineBatchSerialCapture>?> captureBatchSerial,
-        decimal pointsRefund = 0m)
+        decimal pointsRefund = 0m, string? idempotencyKey = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(newSale);
+        // Idempotent per exchange attempt: the return and sale legs
+        // carry derived keys, so a retry after either leg posted
+        // returns those documents instead of posting twins, and the
+        // exchange reference is derived from the attempt key.
+        var exchangeKey = string.IsNullOrWhiteSpace(idempotencyKey)
+            ? NewIdempotencyKey() : idempotencyKey.Trim();
+        if (exchangeKey.Length > 120)
+            throw new AppError(ErrorCodes.PosIdempotencyConflict,
+                "The exchange attempt key is too long.", exchangeKey[..32]);
+        if (string.IsNullOrWhiteSpace(newSale.PosIdempotencyKey))
+            newSale.PosIdempotencyKey = exchangeKey + "-S";
         ArgumentNullException.ThrowIfNull(netTenders);
         if (newSale.Kind is not (InvDocKind.PosSale or InvDocKind.SalesInvoice))
             throw new InvalidOperationException("An exchange's new document must be a POS sale (or a sales invoice for terminals bound to SAL).");
@@ -302,7 +314,7 @@ public static class PosPosting
         // entered is checked against the posted total, and a split
         // that exceeds the excess is refused BEFORE the sale leg).
         var returnDoc = CreatePosReturn(original, qtyByLineNo, cashRefund, cardRefund,
-            sessionId, reason, userId, captureBatchSerial, pointsRefund);
+            sessionId, reason, userId, captureBatchSerial, pointsRefund, exchangeKey + "-R");
         if (returnDoc.Status != InvDocStatus.Posted) return new PosExchangeResult(returnDoc, newSale, string.Empty, 0m); // capture cancelled; draft stands
 
         var returnTotal = returnDoc.GrandTotal;
@@ -331,7 +343,9 @@ public static class PosPosting
         if (postedSale.Status != InvDocStatus.Posted) return new PosExchangeResult(returnDoc, postedSale, string.Empty, net); // capture cancelled
 
         // 3) Link the pair.
-        var exchangeRef = "EXC-" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
+        var exchangeRef = "EXC-" + Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(exchangeKey)))[..12];
         StampExchangeRef(returnDoc.DocId, postedSale.DocId, exchangeRef);
         return new PosExchangeResult(returnDoc, postedSale, exchangeRef, net);
     }
@@ -534,16 +548,54 @@ public static class PosPosting
     /// <summary>Creates and posts a POS return against an original
     /// bill. qtyByLineNo is keyed by the ORIGINAL line numbers (the
     /// return lines keep them, which is what makes the
-    /// already-returned accounting in PosRepository exact).</summary>
+    /// already-returned accounting in PosRepository exact).
+    /// Idempotent per return attempt (migration 159 key, the sale
+    /// contract): a retry with the same key returns the already
+    /// posted return, a retry after a crash adopts the same draft,
+    /// and a key naming another bill's return or a cancelled
+    /// document is refused POS-1020.</summary>
     public static InvDoc CreatePosReturn(
         PosOriginalBill original, IReadOnlyDictionary<int, decimal> qtyByLineNo,
         decimal cashRefund, decimal cardRefund, Guid? sessionId,
         string reason, string userId,
         Func<InvDoc, IReadOnlyDictionary<int, LineBatchSerialCapture>?> captureBatchSerial,
-        decimal pointsRefund = 0m)
+        decimal pointsRefund = 0m, string? idempotencyKey = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(qtyByLineNo);
+        var key = string.IsNullOrWhiteSpace(idempotencyKey)
+            ? NewIdempotencyKey() : idempotencyKey.Trim();
+        if (key.Length > 128)
+            throw new AppError(ErrorCodes.PosIdempotencyConflict,
+                "The return attempt key is too long.", key[..32]);
+        var existing = FindByIdempotencyKey(key);
+        long? adoptDocId = null;
+        string? adoptDocNo = null;
+        if (existing is not null)
+        {
+            if (existing.Value.Kind != InvDocKind.SalesReturn)
+                throw new AppError(ErrorCodes.PosIdempotencyConflict,
+                    $"Return attempt {key} already produced document {existing.Value.DocNo}, which is not a return.",
+                    existing.Value.DocNo);
+            if (existing.Value.Status == InvDocStatus.Posted)
+            {
+                var postedExisting = LoadExisting(existing.Value, key);
+                if (postedExisting.OriginalDocId != original.DocId)
+                    throw new AppError(ErrorCodes.PosIdempotencyConflict,
+                        $"Return attempt {key} already produced return {existing.Value.DocNo} against a different bill.",
+                        existing.Value.DocNo);
+                return postedExisting;
+            }
+            if (existing.Value.Status != InvDocStatus.Draft)
+                throw new AppError(ErrorCodes.PosIdempotencyConflict,
+                    $"Return attempt {key} already produced document {existing.Value.DocNo} in status {existing.Value.Status}; it cannot be completed again.",
+                    existing.Value.DocNo);
+            adoptDocId = existing.Value.DocId;
+            adoptDocNo = existing.Value.DocNo;
+        }
+        // Quantities validate against what remains returnable; on a
+        // retry adopting its own draft the draft has posted nothing,
+        // so the same validation holds.
         PosTenderMath.ValidateReturnQuantities(original, qtyByLineNo);
 
         var lines = new List<InvLine>();
@@ -594,8 +646,15 @@ public static class PosPosting
             ReturnReasonCode = "OTHER",
             ReturnSourceKind = "INV",
             Notes = $"POS return of {original.DocNo}. Reason: {reason}".Trim(),
+            PosIdempotencyKey = key,
             Lines = lines
         };
+        if (adoptDocId is long draftId)
+        {
+            returnDoc.DocId = draftId;
+            returnDoc.DocNo = adoptDocNo ?? returnDoc.DocNo;
+            returnDoc.Status = InvDocStatus.Draft;
+        }
         // SaveDraft renumbers lines 1..n in original-line ORDER — the
         // return's already-returned accounting needs the ORIGINAL line
         // numbers, so they are captured here and restored in storage
@@ -606,13 +665,26 @@ public static class PosPosting
         for (var i = 0; i < returnDoc.Lines.Count; i++)
             returnDoc.Lines[i].LineNo = originalLineNos[i];
 
+        var stamped = StampIdempotencyKey(returnDoc, key);
+        if (stamped is not null) return stamped; // a concurrent twin won
         var captures = captureBatchSerial(returnDoc);
-        if (captures is null) return returnDoc; // capture cancelled
+        if (captures is null) return returnDoc; // capture cancelled; draft + key stand for the retry
         var tenders = BuildRefundTenders(returnDoc.GrandTotal, cashRefund, cardRefund, pointsRefund,
             LoadOriginalTenders(original.DocId), LoadAlreadyRefunded(original.DocId));
-        InvRepo.Post(returnDoc.DocId, returnDoc.Kind, userId, captures,
-            new PosPostingContext(sessionId, tenders));
+        try
+        {
+            InvRepo.Post(returnDoc.DocId, returnDoc.Kind, userId, captures,
+                new PosPostingContext(sessionId, tenders));
+        }
+        catch (Exception)
+        {
+            var after = FindByIdempotencyKey(key);
+            if (after is { Status: InvDocStatus.Posted })
+                return LoadExisting(after.Value, key);
+            throw;
+        }
         var postedReturn = InvRepo.Load(returnDoc.DocId, returnDoc.Kind) ?? returnDoc;
+        postedReturn.PosIdempotencyKey = key;
         PosSyncEngine.EnqueuePosted(postedReturn, "POS_RETURN");
         _ = PosSyncEngine.ProcessDueAsync();
         return postedReturn;

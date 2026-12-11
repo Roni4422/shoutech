@@ -480,11 +480,14 @@ public sealed class CommRepository : ICommRepository
     /// <summary>Generates Sales- and Profit-basis entries for one POSTED
     /// sales invoice (either posting path — the document row is the
     /// seam). Per line, the most specific matching policy is resolved;
-    /// lines sharing a policy aggregate into one entry. Sales basis =
-    /// line totals against the stored grand total as slab base; Profit
-    /// basis = (line subtotal) − the line material's share of the
-    /// posting's movement COGS, against the document gross profit as
-    /// slab base. Returns the number of entries created.</summary>
+    /// lines sharing a policy aggregate into one entry. Bases are
+    /// NET OF TAX and in BASE currency: Sales basis = line subtotal
+    /// scaled by the header net (subtotal − discount + extra) and
+    /// converted at the document's effective rate, slab-judged on
+    /// the document net base amount; Profit basis = that net base
+    /// revenue − the line material's share of the posting's movement
+    /// COGS (already base currency), slab-judged on document gross
+    /// profit. Returns the number of entries created.</summary>
     public async Task<int> GenerateForInvoiceAsync(string companyKey, long docId, string userId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(companyKey)) throw new ArgumentException("Company is required.", nameof(companyKey));
@@ -518,6 +521,12 @@ public sealed class CommRepository : ICommRepository
 
             var created = 0;
             var periodDate = DatePart(doc.DocDate);
+            var fxRate = await ResolveDocRateAsync(connection, transaction, company,
+                doc.CurrencyCode, doc.DocDate, doc.ExchangeRate, cancellationToken).ConfigureAwait(false);
+            var linesSubtotal = lines.Sum(l => l.LineSubtotal);
+            var netScale = linesSubtotal > 0m ? doc.NetAmount / linesSubtotal : 1m;
+            decimal NetBase(decimal lineSubtotal) => FxRates.ToBase(lineSubtotal * netScale, fxRate);
+            var documentNetBase = FxRates.ToBase(doc.NetAmount, fxRate);
 
             // ---- Sales basis ------------------------------------------
             var salesByPolicy = new Dictionary<Guid, (CommPolicy Policy, decimal Basis)>();
@@ -526,13 +535,14 @@ public sealed class CommRepository : ICommRepository
                 var policy = CommPolicyResolver.Resolve(policies, CommBases.Sales, repCode,
                     line.MaterialId, line.GroupCode, doc.PartyId, null, periodDate);
                 if (policy is null) continue;
+                var lineBasis = NetBase(line.LineSubtotal);
                 salesByPolicy[policy.Id] = salesByPolicy.TryGetValue(policy.Id, out var acc)
-                    ? (policy, acc.Basis + line.LineTotal)
-                    : (policy, line.LineTotal);
+                    ? (policy, acc.Basis + lineBasis)
+                    : (policy, lineBasis);
             }
             foreach (var (policy, basis) in salesByPolicy.Values)
             {
-                var rate = CommPolicyResolver.ResolveRate(policy, doc.GrandTotal);
+                var rate = CommPolicyResolver.ResolveRate(policy, documentNetBase);
                 created += await InsertEntryIfAbsentAsync(connection, transaction, company, new CommEntry
                 {
                     PolicyId = policy.Id,
@@ -543,7 +553,7 @@ public sealed class CommRepository : ICommRepository
                     PartyId = doc.PartyId,
                     PartyName = doc.PartyName,
                     Basis = CommBases.Sales,
-                    BasisAmount = basis,
+                    BasisAmount = Math.Round(basis, 2),
                     RatePct = rate,
                     CommissionAmount = Math.Round(basis * rate / 100m, 2),
                     Status = CommEntryStatuses.Pending,
@@ -555,7 +565,7 @@ public sealed class CommRepository : ICommRepository
             if (policies.Any(p => string.Equals(p.Basis, CommBases.Profit, StringComparison.OrdinalIgnoreCase)))
             {
                 var cogsByMaterial = await ReadCogsByMaterialAsync(connection, transaction, company, doc, docId, cancellationToken).ConfigureAwait(false);
-                var totalRevenue = lines.Sum(l => l.LineSubtotal);
+                var totalRevenue = documentNetBase;
                 // Gross profit per material = revenue − COGS; a material
                 // appearing on several lines shares its movement COGS
                 // across those lines in proportion to line revenue.
@@ -573,7 +583,7 @@ public sealed class CommRepository : ICommRepository
                             ? Math.Round(materialCogs * line.LineSubtotal / materialRevenue, 2)
                             : materialCogs;
                     }
-                    var profit = line.LineSubtotal - lineCogs;
+                    var profit = NetBase(line.LineSubtotal) - lineCogs;
                     profitByPolicy[policy.Id] = profitByPolicy.TryGetValue(policy.Id, out var acc)
                         ? (policy, acc.Basis + profit)
                         : (policy, profit);
@@ -592,7 +602,7 @@ public sealed class CommRepository : ICommRepository
                         PartyId = doc.PartyId,
                         PartyName = doc.PartyName,
                         Basis = CommBases.Profit,
-                        BasisAmount = basis,
+                        BasisAmount = Math.Round(basis, 2),
                         RatePct = rate,
                         CommissionAmount = Math.Round(basis * rate / 100m, 2),
                         Status = CommEntryStatuses.Pending,
@@ -659,7 +669,11 @@ public sealed class CommRepository : ICommRepository
                     return 0;
                 }
             }
-            var share = Math.Abs(ret.GrandTotal) / original.GrandTotal;
+            // Net-of-tax share: tax proportion differences between
+            // return and original must not skew the clawback.
+            var share = original.NetAmount > 0m
+                ? Math.Abs(ret.NetAmount) / original.NetAmount
+                : Math.Abs(ret.GrandTotal) / original.GrandTotal;
             if (share > 1m) share = 1m;
 
             var originals = new List<CommEntry>();
@@ -736,10 +750,13 @@ public sealed class CommRepository : ICommRepository
                 return 0;
             }
 
-            var allocations = new List<(string AllocationId, long DocId, string? DocNo, decimal Amount, string AllocatedAt, string DocCompanyKey, string? RepName, long? PartyId, string? PartyName)>();
+            var allocations = new List<(string AllocationId, long DocId, string? DocNo, decimal Amount, string AllocatedAt, string DocCompanyKey, string? RepName, long? PartyId, string? PartyName, decimal NetAmount, decimal GrandTotal, string CurrencyCode, decimal ExchangeRate, string DocDate)>();
             await using (var command = CreateCommand(connection, transaction, """
                 SELECT CAST(a.allocation_id AS TEXT), a.doc_id, a.doc_no, a.amount, CAST(a.allocated_at AS TEXT),
-                       d.company_id, d.sales_rep_name, d.party_id, d.party_name
+                       d.company_id, d.sales_rep_name, d.party_id, d.party_name,
+                       COALESCE(d.subtotal, 0) - COALESCE(d.discount_amount, 0) + COALESCE(d.extra_amount, 0),
+                       COALESCE(d.grand_total, 0), COALESCE(d.currency_code, ''),
+                       COALESCE(d.exchange_rate, 0), CAST(d.doc_date AS TEXT)
                 FROM payment_allocations a
                 JOIN sales_documents d ON d.doc_id = a.doc_id
                 WHERE a.doc_table = 'SALES' AND a.party_kind = 'C'
@@ -761,7 +778,12 @@ public sealed class CommRepository : ICommRepository
                         ReadString(reader, 5) ?? string.Empty,
                         ReadString(reader, 6),
                         reader.IsDBNull(7) ? null : Convert.ToInt64(reader.GetValue(7), CultureInfo.InvariantCulture),
-                        ReadString(reader, 8)));
+                        ReadString(reader, 8),
+                        ReadDecimalOrNull(reader, 9) ?? 0m,
+                        ReadDecimalOrNull(reader, 10) ?? 0m,
+                        ReadString(reader, 11) ?? string.Empty,
+                        ReadDecimalOrNull(reader, 12) ?? 0m,
+                        ReadString(reader, 13) ?? string.Empty));
                 }
             }
 
@@ -782,7 +804,15 @@ public sealed class CommRepository : ICommRepository
                 var policy = CommPolicyResolver.Resolve(policies, CommBases.Collection, repCode,
                     null, null, allocation.PartyId, null, periodDate);
                 if (policy is null) continue;
-                var rate = CommPolicyResolver.ResolveRate(policy, allocation.Amount);
+                // Net-of-tax, base-currency collected amount: the
+                // allocation settles the tax-inclusive total, so only
+                // its net share earns, converted at the invoice rate.
+                var netShare = allocation.GrandTotal > 0m
+                    ? allocation.NetAmount / allocation.GrandTotal : 1m;
+                var fxRate = await ResolveDocRateAsync(connection, transaction, company,
+                    allocation.CurrencyCode, allocation.DocDate, allocation.ExchangeRate, cancellationToken).ConfigureAwait(false);
+                var basis = Math.Round(FxRates.ToBase(allocation.Amount * netShare, fxRate), 2);
+                var rate = CommPolicyResolver.ResolveRate(policy, basis);
                 created += await InsertEntryIfAbsentAsync(connection, transaction, company, new CommEntry
                 {
                     PolicyId = policy.Id,
@@ -794,9 +824,9 @@ public sealed class CommRepository : ICommRepository
                     PartyId = allocation.PartyId,
                     PartyName = allocation.PartyName,
                     Basis = CommBases.Collection,
-                    BasisAmount = allocation.Amount,
+                    BasisAmount = basis,
                     RatePct = rate,
-                    CommissionAmount = Math.Round(allocation.Amount * rate / 100m, 2),
+                    CommissionAmount = Math.Round(basis * rate / 100m, 2),
                     Status = CommEntryStatuses.Pending,
                     PeriodDate = periodDate
                 }, userId, cancellationToken).ConfigureAwait(false);
@@ -811,19 +841,136 @@ public sealed class CommRepository : ICommRepository
         }
     }
 
+    /// <summary>
+    /// Commission clawback for a reversed sales invoice, inside the
+    /// reversal's own transaction (called by the chain repository):
+    /// every non-Rejected entry the invoice earned — Sales/Profit
+    /// (SAL), Collection (ALLOC) and the negative return adjustments
+    /// (SRT) already booked against it — is mirrored negated as a
+    /// Pending SREV entry, so the rep's net for the invoice returns
+    /// to zero even when part was already settled (the clawback then
+    /// offsets the next settlement). Idempotent per original entry
+    /// (source_ref carries its id under the source unique index).
+    /// </summary>
+    public static async Task<int> ClawbackForReversalAsync(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, long invoiceDocId, string invoiceDocNo,
+        string periodDate, string actor, CancellationToken cancellationToken = default)
+    {
+        var isPg = GlPosting.NormalizeProvider(provider) == "PostgreSQL";
+        var notDeleted = isPg ? "is_deleted = false" : "is_deleted = 0";
+        if (!PartyLedger.TableExists(connection, transaction, provider, "sco_commission_entries"))
+            return 0;
+        var originals = new List<(string Id, string PolicyId, string Rep, long? PartyId, string? PartyName,
+            string Basis, decimal BasisAmount, decimal Rate, decimal Amount)>();
+        await using (var command = CreateCommand(connection, transaction, $"""
+            SELECT CAST(entry_id AS TEXT), CAST(policy_id AS TEXT), rep_code, party_id, party_name,
+                   basis, basis_amount, rate_pct, commission_amount
+            FROM sco_commission_entries
+            WHERE company_id = @c AND status <> 'Rejected' AND {notDeleted}
+              AND ((source_doc_kind IN ('SAL', 'ALLOC') AND source_doc_id = @doc)
+                   OR (source_doc_kind = 'SRT' AND source_ref IN (
+                       SELECT CAST(entry_id AS TEXT) FROM sco_commission_entries
+                       WHERE company_id = @c AND source_doc_kind = 'SAL' AND source_doc_id = @doc)))
+            """))
+        {
+            Add(command, "@c", companyCode);
+            Add(command, "@doc", invoiceDocId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                originals.Add((
+                    ReadString(reader, 0) ?? string.Empty,
+                    ReadString(reader, 1) ?? string.Empty,
+                    ReadString(reader, 2) ?? string.Empty,
+                    reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
+                    ReadString(reader, 4),
+                    ReadString(reader, 5) ?? CommBases.Sales,
+                    ReadDecimalOrNull(reader, 6) ?? 0m,
+                    ReadDecimalOrNull(reader, 7) ?? 0m,
+                    ReadDecimalOrNull(reader, 8) ?? 0m));
+        }
+        var created = 0;
+        foreach (var entry in originals)
+        {
+            if (entry.Amount == 0m && entry.BasisAmount == 0m) continue;
+            await using var insert = CreateCommand(connection, transaction, $"""
+                INSERT INTO sco_commission_entries
+                    (entry_id, company_id, policy_id, rep_code, source_doc_kind, source_doc_id, source_doc_no, source_ref,
+                     party_id, party_name, basis, basis_amount, rate_pct, commission_amount, status, period_date, notes, created_by)
+                SELECT @id, @c, @p, @rep, 'SREV', @doc, @docNo, @ref,
+                       @party, @partyName, @basis, @basisAmount, @rate, @amount, 'Pending', @period, @notes, @user
+                WHERE NOT EXISTS (SELECT 1 FROM sco_commission_entries
+                                  WHERE company_id = @c AND policy_id = @p AND source_doc_kind = 'SREV'
+                                    AND source_doc_id = @doc AND COALESCE(source_ref, '') = @ref AND {notDeleted})
+                """);
+            Add(insert, "@id", isPg ? (object)Guid.NewGuid() : Guid.NewGuid().ToString("D"));
+            Add(insert, "@c", companyCode);
+            Add(insert, "@p", isPg && Guid.TryParse(entry.PolicyId, out var policyGuid) ? policyGuid : entry.PolicyId);
+            Add(insert, "@rep", entry.Rep);
+            Add(insert, "@doc", invoiceDocId);
+            Add(insert, "@docNo", invoiceDocNo);
+            Add(insert, "@ref", entry.Id);
+            Add(insert, "@party", entry.PartyId is null ? DBNull.Value : entry.PartyId.Value);
+            Add(insert, "@partyName", entry.PartyName is null ? DBNull.Value : entry.PartyName);
+            Add(insert, "@basis", entry.Basis);
+            Add(insert, "@basisAmount", -entry.BasisAmount);
+            Add(insert, "@rate", entry.Rate);
+            Add(insert, "@amount", -entry.Amount);
+            Add(insert, "@period", periodDate);
+            Add(insert, "@notes", $"Reversal clawback for {invoiceDocNo}");
+            Add(insert, "@user", actor);
+            created += await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        return created;
+    }
+
     // ------------------------------------------------------------------
     // Generation internals
     // ------------------------------------------------------------------
     private sealed record DocHead(string CompanyKey, string DocKind, string DocNo, string DocDate,
-        long? PartyId, string? PartyName, string? RepName, decimal GrandTotal, string Status, long? OriginalDocId);
+        long? PartyId, string? PartyName, string? RepName, decimal GrandTotal, string Status, long? OriginalDocId,
+        decimal Subtotal = 0m, decimal DiscountAmount = 0m, decimal ExtraAmount = 0m,
+        string CurrencyCode = "", decimal ExchangeRate = 0m)
+    {
+        /// <summary>Net-of-tax document amount in transaction
+        /// currency: lines subtotal less header discount plus header
+        /// extra charges (the revenue the commission bases judge;
+        /// tax collected for the state never earns commission).</summary>
+        public decimal NetAmount => Subtotal - DiscountAmount + ExtraAmount;
+    }
 
     private sealed record DocLine(long? MaterialId, string? GroupCode, decimal LineSubtotal, decimal LineTotal);
+
+    /// <summary>Effective rate to BASE currency for a document
+    /// (FxRates precedence: base currency 1, document rate, master,
+    /// else ACC-5015). Commission amounts are base-currency amounts;
+    /// a foreign document with no rate anywhere earns no entry
+    /// rather than a wrong one at rate 1.</summary>
+    private async Task<decimal> ResolveDocRateAsync(DbConnection connection, DbTransaction transaction,
+        string companyCode, string currencyCode, string docDate, decimal exchangeRate, CancellationToken cancellationToken)
+    {
+        Guid companyGuid = Guid.Empty;
+        await using (var command = CreateCommand(connection, transaction,
+            "SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @c"))
+        {
+            Add(command, "@c", companyCode);
+            var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            if (value is not null and not DBNull)
+                Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out companyGuid);
+        }
+        var date = DateOnly.TryParse(DatePart(docDate), CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : DateOnly.FromDateTime(DateTime.Today);
+        return FxRates.Resolve(connection, transaction, _provider, companyGuid,
+            string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode, date, exchangeRate).Rate;
+    }
 
     private async Task<DocHead?> ReadSalesDocAsync(DbConnection connection, DbTransaction transaction, long docId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
             SELECT company_id, doc_kind, doc_no, CAST(doc_date AS TEXT), party_id, party_name,
-                   sales_rep_name, grand_total, status, original_doc_id
+                   sales_rep_name, grand_total, status, original_doc_id,
+                   COALESCE(subtotal, 0), COALESCE(discount_amount, 0), COALESCE(extra_amount, 0),
+                   COALESCE(currency_code, ''), COALESCE(exchange_rate, 0)
             FROM sales_documents
             WHERE doc_id = @id AND {NotDeleted}
             """);
@@ -840,7 +987,12 @@ public sealed class CommRepository : ICommRepository
             ReadString(reader, 6),
             ReadDecimalOrNull(reader, 7) ?? 0m,
             ReadString(reader, 8) ?? string.Empty,
-            reader.IsDBNull(9) ? null : Convert.ToInt64(reader.GetValue(9), CultureInfo.InvariantCulture));
+            reader.IsDBNull(9) ? null : Convert.ToInt64(reader.GetValue(9), CultureInfo.InvariantCulture),
+            ReadDecimalOrNull(reader, 10) ?? 0m,
+            ReadDecimalOrNull(reader, 11) ?? 0m,
+            ReadDecimalOrNull(reader, 12) ?? 0m,
+            ReadString(reader, 13) ?? string.Empty,
+            ReadDecimalOrNull(reader, 14) ?? 0m);
     }
 
     private async Task<List<DocLine>> ReadDocLinesAsync(DbConnection connection, DbTransaction transaction, long docId, CancellationToken cancellationToken)

@@ -1926,6 +1926,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         SourceDocumentLineId: returnLineIds[returnLineIndex + 1],
                         PartyId: receipt.PartyId));
                 inventoryCostBase += -movement.CostAmount;
+                await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                    companyCode, warehouseId, materialId, line.Qty * equivalent, inbound: false,
+                    returnDocNo.Trim(), userId, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             var varianceBase = grniBase - inventoryCostBase - nonStockBase;
@@ -2352,6 +2355,12 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         PartyId: snapshot.PartyId));
                 if (isReceipt)
                     reversalIssueCostBase += -result.CostAmount;
+                // Bin mirror of the reversed movement: a receipt
+                // reversal picks back out, a return reversal puts back.
+                await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                    companyCode, movement.WarehouseId, movement.MaterialId, movement.Qty,
+                    inbound: !isReceipt, docNo + "-REV", actor,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             if (glEntryId is not null)
@@ -2713,19 +2722,43 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             var carriedExtra = decimal.Round(order.ExtraAmount * carryRatio, 2);
             var grandTotal = decimal.Round(invoiceSubtotal - carriedDiscount + invoiceTax + carriedExtra, 2);
 
-            // Unified approval gate (migration 176): a chain purchase
-            // invoice is born Posted, so the gate runs before it is
-            // inserted. It is keyed by invoice number (NO:<docNo>)
-            // because no doc_id exists yet; with a PUR policy enabled
-            // the invoice must be approved under that key first (the
-            // manual InvRepo path keys by doc_id). No policy = the
-            // conversion behaves exactly as before.
-            if (side == CommercialDocSide.Purchase)
-                await ApprSvc.GateAsync(connection, transaction, _provider,
-                    order.CompanyId.ToString("D"), ApprKinds.PurchaseInvoice,
-                    "NO:" + invoiceDocNo.Trim(), invoiceDocNo.Trim(),
-                    grandTotal * (order.ExchangeRate > 0m ? order.ExchangeRate : 1m),
-                    userId, cancellationToken).ConfigureAwait(false);
+            // Approval gates: a converted invoice is born Posted, so
+            // BOTH gates a draft invoice would pass run here, before
+            // it is inserted, on either side. The unified gate
+            // (migration 176) is keyed by invoice number (NO:<docNo>)
+            // because no doc_id exists yet; with a SAL/PUR policy
+            // enabled the invoice must be approved under that key
+            // first (the draft paths key by doc_id). The amount is
+            // the BASE total at the resolved effective rate. No
+            // policy = the conversion behaves exactly as before.
+            var gateFx = FxRates.Resolve(connection, transaction, _provider,
+                order.CompanyId, order.CurrencyCode, invoiceDate, order.ExchangeRate);
+            await ApprSvc.GateAsync(connection, transaction, _provider,
+                order.CompanyId.ToString("D"),
+                side == CommercialDocSide.Sales ? ApprKinds.SalesInvoice : ApprKinds.PurchaseInvoice,
+                "NO:" + invoiceDocNo.Trim(), invoiceDocNo.Trim(),
+                FxRates.ToBase(grandTotal, gateFx.Rate),
+                userId, cancellationToken).ConfigureAwait(false);
+            // Sales-approval policy (W23, migration 098): when the
+            // company requires approval, a born-Posted conversion has
+            // no draft to approve, so it must not bypass the policy —
+            // the invoice goes through the delivery-note draft path
+            // (submit -> approve -> post) instead.
+            if (side == CommercialDocSide.Sales
+                && PartyLedger.TableExists(connection, transaction, _provider, "sau_sales_settings"))
+            {
+                var approvalCompanyCode = await PartyLedger.ResolveCompanyCodeAsync(
+                    connection, transaction, _provider, order.CompanyId.ToString("D"), cancellationToken).ConfigureAwait(false);
+                await using var settings = CreateCommand(connection, transaction,
+                    "SELECT require_approval FROM sau_sales_settings WHERE company_code = @code");
+                Add(settings, "@code", approvalCompanyCode);
+                var flag = await settings.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                var required = flag is bool b ? b : flag is not null and not DBNull && Convert.ToInt32(flag, CultureInfo.InvariantCulture) != 0;
+                if (required)
+                    throw new AppError(ErrorCodes.ApprovalStateInvalid,
+                        $"Document '{invoiceDocNo.Trim()}' requires approval before posting; create it as a draft from the delivery note, submit it for approval, then post it.",
+                        invoiceDocNo.Trim(), SalesApprovalState.NotRequired);
+            }
 
             var invoiceDraft = new CommercialDocumentDraft(
                 order.CompanyId, invoiceKind, invoiceDocNo.Trim(), invoiceDate,
@@ -3761,6 +3794,16 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         order.CompanyId, order.DocId, sourceLineNo, warehouseId, materialId, baseQty,
                         actor ?? string.Empty, cancellationToken).ConfigureAwait(false)
                     : null;
+                // Bin pick (FEFO, own order hold consumed) in the same
+                // transaction, before the reservation consumption
+                // record reconciles the bin hold to what remains.
+                await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                    companyCode, warehouseId, materialId, baseQty, inbound: false,
+                    invoiceDocNo, actor,
+                    CommercialDocKinds.SalesOrder,
+                    order.DocId.ToString(CultureInfo.InvariantCulture),
+                    line.SourceLineNo ?? 0,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
                 var issued = StockValuationEngine.Apply(connection, transaction, _provider,
                     new StockMovementRequest(companyCode, warehouseId, materialId,
                         movementDate, CommercialDocKinds.SalesInvoice, invoiceDocNo,
@@ -3831,6 +3874,16 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         PartyId: order.PartyId,
                         Actor: actor,
                         SourceDocumentLineId: sourceLineId));
+
+                // Bin putaway where the stock actually landed (the
+                // quarantine warehouse for a QC-diverted receipt).
+                await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
+                    companyCode, effectiveWarehouseId, materialId, baseQty, inbound: true,
+                    invoiceDocNo, actor,
+                    batchAllocations: line.BatchAllocations?
+                        .Select(a => ((string?)a.BatchNo, a.ExpiryDate,
+                            decimal.Round(a.Qty * equivalent, 6, MidpointRounding.AwayFromZero))).ToList(),
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 if (diverted)
                 {
