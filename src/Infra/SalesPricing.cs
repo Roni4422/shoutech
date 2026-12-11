@@ -384,6 +384,11 @@ public sealed class SalesPriceResolver
                     ON gi.company_id = r.company_id
                    AND gi.group_id = r.group_id
                    AND gi.material_id = @materialId
+                INNER JOIN material_groups mg
+                    ON mg.company_id = r.company_id
+                   AND mg.group_id = r.group_id
+                   AND COALESCE(mg.is_deleted, 0) = 0
+                   AND LOWER(TRIM(COALESCE(mg.status, 'Active'))) = 'active'
                 WHERE r.company_id IN ({inList})
                   AND {activeGroupRule}
                   AND {notDeletedGroupRule}
