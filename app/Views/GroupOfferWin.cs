@@ -220,6 +220,16 @@ public sealed class GroupOfferWin : BaseWin
     private static string TagOf(ComboBox combo, string fallback)
         => (combo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? fallback;
 
+    private static void RelabelCombo(ComboBox combo, params (string Tag, string Key)[] items)
+    {
+        foreach (var (tag, key) in items)
+        {
+            var item = combo.Items.Cast<ComboBoxItem>()
+                .FirstOrDefault(candidate => string.Equals(candidate.Tag?.ToString(), tag, StringComparison.Ordinal));
+            if (item is not null) item.Content = T(key);
+        }
+    }
+
     private static void SelectTag(ComboBox combo, string tag)
     {
         for (var i = 0; i < combo.Items.Count; i++)
@@ -371,6 +381,9 @@ public sealed class GroupOfferWin : BaseWin
             ((ComboBoxItem)_type.Items[0]).Content = T("GroupPromotions.Discount");
             ((ComboBoxItem)_type.Items[1]).Content = T("GroupPromotions.Gift");
         }
+        RelabelCombo(_channel, ("ALL", "GroupPromotions.ChannelAll"), ("INVOICE", "GroupPromotions.ChannelInvoice"), ("POS", "GroupPromotions.ChannelPos"));
+        RelabelCombo(_qtyMode, ("LINE", "GroupPromotions.QtyLine"), ("GROUP", "GroupPromotions.QtyGroup"));
+        RelabelCombo(_concurrency, ("BEST", "GroupPromotions.ConcurrencyBest"), ("EXCLUSIVE", "GroupPromotions.ConcurrencyExclusive"));
         var headers = new[] { "Name", "Type", "DiscountPct", "MinQty", "GiftMaterial", "GiftQty", "Priority", "Active" };
         for (var i = 0; i < Math.Min(headers.Length, _grid.Columns.Count); i++)
             _grid.Columns[i].Header = T("GroupPromotions." + headers[i]);
