@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "33f76c3d3a610079fc770465b99f1d4f342de162",
+  "generated_from_commit": "6d1a2542932774ffc12f42f73e12896006c2cdd4",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 503,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 593910,
+    "resolved_symbol_nodes": 593987,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2313,9 +2313,11 @@
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/MatGroupRepo.cs",
+      "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/CatWin.xaml.cs",
+      "app/Views/GroupOfferWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/MWin.xaml.cs": [
@@ -6745,6 +6747,7 @@
       "app/Views/MfgPlanWin.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
+      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
@@ -7889,7 +7892,8 @@
       "app/SvcApp/RptNav.cs"
     ],
     "app/Views/GroupOfferWin.cs": [
-      "app/Views/CatWin.xaml.cs"
+      "app/Views/CatWin.xaml.cs",
+      "app/Views/MtGrW.xaml.cs"
     ],
     "app/Views/GrpMgW.cs": [
       "app/SvcApp/RibbonNav.cs"
@@ -10360,7 +10364,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1188,
+    "resource_key_links": 1190,
     "source_path_links": 0
   },
   "native_metrics": {
