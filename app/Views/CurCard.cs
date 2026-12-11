@@ -52,7 +52,7 @@ public sealed class CurCard : BaseWin
         Width = 775;
         Height = 476;
         MinWidth = 660;
-        MinHeight = 386;
+        MinHeight = 384;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
