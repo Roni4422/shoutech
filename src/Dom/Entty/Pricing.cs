@@ -35,8 +35,10 @@ public static class GroupPromotionMath
 {
     public static decimal GiftQuantity(decimal qualifyingQuantity, decimal minimumQuantity, decimal giftQuantity)
     {
-        if (minimumQuantity < 0m || giftQuantity < 0m)
+        if (minimumQuantity < 0m)
             throw new ArgumentOutOfRangeException(nameof(minimumQuantity), "Promotion quantities cannot be negative.");
+        if (giftQuantity < 0m)
+            throw new ArgumentOutOfRangeException(nameof(giftQuantity), "Promotion quantities cannot be negative.");
         if (qualifyingQuantity <= 0m || giftQuantity == 0m)
             return 0m;
         if (minimumQuantity == 0m)
