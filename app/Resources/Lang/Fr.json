@@ -3215,7 +3215,10 @@
     "ServiceUnavailable": "Le service des immobilisations est indisponible (aucune connexion à la base de données).",
     "PostDepreciation": "Comptabiliser l'amortissement",
     "DepreciationPosted": "Amortissement comptabilisé au grand livre : {0}",
-    "DepreciationNone": "Aucun nouvel amortissement à comptabiliser pour cet actif."
+    "DepreciationNone": "Aucun nouvel amortissement à comptabiliser pour cet actif.",
+    "ReverseDepreciation": "Contre-passer l'amortissement",
+    "ReverseDepreciationReason": "Motif de la contre-passation (obligatoire)",
+    "DepreciationReversed": "Amortissement contre-passé au grand livre : {0}"
   },
   "MasterCards": {
     "Active": "Actif",

@@ -1389,7 +1389,7 @@
     "code": "INV-6021",
     "name": "StockDocumentNotReversible",
     "message": "Stock document '{0}' cannot be reversed.",
-    "hint": "Only a posted stock entry, stock exit or opening stock document with complete movement history can be reversed, and only once."
+    "hint": "Only a posted stock entry, stock exit, opening stock, stock transfer or inventory count document with complete movement history can be reversed, and only once."
   },
   "INV-6022": {
     "code": "INV-6022",

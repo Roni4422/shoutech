@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 
@@ -16,11 +17,31 @@ public sealed record DepreciationYearRow(int Year, decimal Depreciation, decimal
 /// </summary>
 public sealed class AssetService
 {
-    private readonly IAssetRepository _repository;
+    /// <summary>RBAC code (PermCat.Assets.Update) gating depreciation
+    /// posting and reversal at this service entry: the composition
+    /// root passes its session predicate (AppHost.Permissions.Has)
+    /// and a denied call writes nothing.</summary>
+    public const string DepreciationPermission = "AST.ASSET.UPDATE";
 
-    public AssetService(IAssetRepository repository)
+    private readonly IAssetRepository _repository;
+    private readonly Func<string, bool>? _hasPermission;
+
+    /// <param name="hasPermission">Session predicate from the
+    /// composition root; when supplied, depreciation posting and
+    /// reversal gate here, not only in AssetWin. Null only for
+    /// trusted internal/test hosts.</param>
+    public AssetService(IAssetRepository repository, Func<string, bool>? hasPermission = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    private void RequireDepreciationPermission()
+    {
+        if (_hasPermission is not null && !_hasPermission(DepreciationPermission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{DepreciationPermission}' permission.",
+                DepreciationPermission);
     }
 
     public Task<IReadOnlyList<FixedAsset>> GetAllAsync(string companyId, CancellationToken cancellationToken = default)
@@ -43,6 +64,7 @@ public sealed class AssetService
     /// nothing remained to post.</summary>
     public async Task<string?> PostDepreciationAsync(string companyId, Guid assetId, DateOnly asOf, string userId, CancellationToken cancellationToken = default)
     {
+        RequireDepreciationPermission();
         RequireCompany(companyId);
         if (assetId == Guid.Empty)
             throw new ArgumentException("Asset is required.", nameof(assetId));
@@ -51,6 +73,35 @@ public sealed class AssetService
             ?? throw new InvalidOperationException("Asset was not found for this company.");
         var accumulated = AccumulatedDepreciation(asset, asOf);
         return await _repository.PostDepreciationAsync(companyId, assetId, accumulated, asOf, RequireUser(userId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Reverses the asset's latest live depreciation run
+    /// (or the named run, which must be that latest one) as a linked
+    /// compensating journal at the original entry's exact amounts —
+    /// the accumulated-depreciation figure derived from the GL in
+    /// PostDepreciationAsync drops by exactly the reversed run, so a
+    /// later re-post re-creates the increment instead of double
+    /// counting. The mandatory reason is recorded in the journal
+    /// audit trail. Returns the reversal journal document number.</summary>
+    public async Task<string> ReverseDepreciationAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default)
+        => await ReverseDepreciationAsync(companyId, assetId, null, reason, userId, cancellationToken).ConfigureAwait(false);
+
+    public async Task<string> ReverseDepreciationAsync(string companyId, Guid assetId, Guid? journalEntryId, string reason, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireDepreciationPermission();
+        RequireCompany(companyId);
+        if (assetId == Guid.Empty)
+            throw new ArgumentException("Asset is required.", nameof(assetId));
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("A reversal reason is required.", nameof(reason));
+        reason = reason.Trim();
+        if (reason.Length > 1000)
+            throw new ArgumentException("The reversal reason cannot exceed 1000 characters.", nameof(reason));
+        var assets = await _repository.GetAllAsync(companyId, cancellationToken).ConfigureAwait(false);
+        _ = assets.FirstOrDefault(a => a.Id == assetId)
+            ?? throw new InvalidOperationException("Asset was not found for this company.");
+        return await _repository.ReverseDepreciationAsync(
+            companyId, assetId, journalEntryId, reason, RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 
     public Task DeleteAsync(string companyId, Guid assetId, string userId, CancellationToken cancellationToken = default)

@@ -1389,7 +1389,7 @@
     "code": "INV-6021",
     "name": "StockDocumentNotReversible",
     "message": "Le document de stock '{0}' ne peut pas être contrepassé.",
-    "hint": "Seul un document d'entrée, de sortie ou de stock d'ouverture validé, avec un historique de mouvements complet, peut être contrepassé, une seule fois."
+    "hint": "Seul un document d'entrée, de sortie, de stock d'ouverture, de transfert de stock ou d'inventaire validé, avec un historique de mouvements complet, peut être contrepassé, une seule fois."
   },
   "INV-6022": {
     "code": "INV-6022",

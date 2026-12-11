@@ -3428,7 +3428,10 @@
     "ServiceUnavailable": "خدمة الأصول الثابتة غير متاحة (لا يوجد اتصال بقاعدة البيانات).",
     "PostDepreciation": "ترحيل الإهلاك",
     "DepreciationPosted": "تم ترحيل الإهلاك إلى دفتر الأستاذ العام: {0}",
-    "DepreciationNone": "لا يوجد إهلاك جديد لترحيله لهذا الأصل."
+    "DepreciationNone": "لا يوجد إهلاك جديد لترحيله لهذا الأصل.",
+    "ReverseDepreciation": "عكس الإهلاك",
+    "ReverseDepreciationReason": "سبب العكس (إلزامي)",
+    "DepreciationReversed": "تم عكس الإهلاك في دفتر الأستاذ العام: {0}"
   },
   "MasterCards": {
     "Active": "نشط",

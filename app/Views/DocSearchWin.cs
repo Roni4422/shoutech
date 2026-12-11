@@ -459,7 +459,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             return;
         var isPurchaseReturn = row.Side == CommercialDocSide.Purchase && row.DocKind == "PRT";
         var isStockDocument = row.Side == CommercialDocSide.Purchase &&
-            row.DocKind is "ENT" or "EXT" or "OPN";
+            row.DocKind is "ENT" or "EXT" or "OPN" or "TRN" or "CNT";
         var isSalesReturn = row.Side == CommercialDocSide.Sales && row.DocKind == "SRT";
         var isSalesInvoice = row.Side == CommercialDocSide.Sales &&
             row.DocKind == CommercialDocKinds.SalesInvoice && AppHost.Orders is not null;
@@ -483,7 +483,10 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             }
             else if (isStockDocument)
             {
-                if (!AppHost.Permissions.Require(PermCat.Inventory.StockAdjust,
+                if (!AppHost.Permissions.Require(
+                        row.DocKind == "TRN"
+                            ? PermCat.Inventory.StockTransfer
+                            : PermCat.Inventory.StockAdjust,
                         "PURCHASE", row.DocKind, row.DocId, row.DocNo))
                     return;
                 InvRepo.ReversePostedInvoice(
@@ -492,9 +495,11 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                     {
                         "ENT" => InvDocKind.StockIn,
                         "EXT" => InvDocKind.StockOut,
+                        "TRN" => InvDocKind.StockTransfer,
+                        "CNT" => InvDocKind.InventoryCount,
                         _ => InvDocKind.OpeningStock
                     },
-                    input[0], CurrentUserId);
+                    input[0], CurrentUserId, AppHost.Permissions.Has);
             }
             else if (row.Side == CommercialDocSide.Sales && row.DocKind == "SRT")
             {

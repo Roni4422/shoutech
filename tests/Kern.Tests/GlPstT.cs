@@ -537,6 +537,98 @@ public class GlPostingTests
         Assert.Equal(600m, Line(entry2, "505").Debit);
     }
 
+    [Fact]
+    public async Task AssetDepreciationReversal_MirrorsLatestRun_AndRepostRecreatesIncrement()
+    {
+        using var db = await SeededAsync();
+        var repo = new AssetRepository("SQLite", db.ConnectionString);
+        var service = new AssetService(repo);
+        var asset = new FixedAsset
+        {
+            Code = "FA-REV", Name = "Machine", PurchaseDate = new DateOnly(2026, 1, 1),
+            Cost = 1200m, SalvageValue = 0m, UsefulLifeYears = 1,
+            DepreciationMethod = DepreciationMethods.StraightLine, Status = AssetStatuses.Active
+        };
+        await service.SaveAsync(CompanyCode, asset, Actor);
+        await service.PostDepreciationAsync(CompanyCode, asset.Id, new DateOnly(2026, 4, 1), Actor);
+        await service.PostDepreciationAsync(CompanyCode, asset.Id, new DateOnly(2026, 10, 1), Actor);
+        var first = SingleEntry(db, "AST-DEP", asset.Id.ToString("D") + "@2026-04-01");
+        var second = SingleEntry(db, "AST-DEP", asset.Id.ToString("D") + "@2026-10-01");
+
+        decimal Scalar(string sql)
+        {
+            using var connection = new SqliteConnection(db.ConnectionString);
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = sql;
+            return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+        decimal AccumulatedNet() => Scalar("""
+            SELECT COALESCE(SUM(l.credit - l.debit), 0)
+            FROM journal_entry_lines l
+            JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+            JOIN chart_of_accounts a ON a.account_id = l.account_id
+            WHERE e.source_doc_type = 'AST-DEP' AND e.status IN (1, 2) AND a.account_code = '1190';
+            """);
+        Assert.Equal(900m, AccumulatedNet());
+
+        // Mandatory reason + service-layer permission.
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.ReverseDepreciationAsync(CompanyCode, asset.Id, "  ", Actor));
+        var deniedService = new AssetService(repo, _ => false);
+        var denied = await Assert.ThrowsAsync<AppError>(() =>
+            deniedService.ReverseDepreciationAsync(CompanyCode, asset.Id, "Wrong life", Actor));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
+
+        // Downstream guard: the April run cannot reverse while the
+        // October increment stands on it.
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ReverseDepreciationAsync(
+                CompanyCode, asset.Id, Guid.Parse(first.Id), "Wrong life", Actor));
+        Assert.Equal(900m, AccumulatedNet());
+
+        var reversalNo = await service.ReverseDepreciationAsync(
+            CompanyCode, asset.Id, "Useful life corrected", Actor);
+        Assert.False(string.IsNullOrWhiteSpace(reversalNo));
+
+        // Exact mirror: accumulated depreciation nets back to the
+        // April figure, the October entry is Reversed, and the
+        // reversal entry links back to it with swapped lines.
+        Assert.Equal(300m, AccumulatedNet());
+        Assert.Equal(2m, Scalar(
+            $"SELECT status FROM journal_entries WHERE journal_entry_id = '{second.Id}';"));
+        Assert.Equal(1m, Scalar(
+            $"SELECT COUNT(*) FROM journal_entries WHERE reversal_of_entry_id = '{second.Id}' AND status = 1 AND document_number = '{reversalNo}';"));
+        Assert.Equal(600m, Scalar($"""
+            SELECT l.debit FROM journal_entry_lines l
+            JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+            JOIN chart_of_accounts a ON a.account_id = l.account_id
+            WHERE e.reversal_of_entry_id = '{second.Id}' AND a.account_code = '1190';
+            """));
+        Assert.Equal(1m, Scalar(
+            $"SELECT COUNT(*) FROM journal_audit_events WHERE journal_entry_id = '{second.Id}' AND event_type = 3 AND actor = '{Actor}' AND details LIKE '%Useful life corrected%';"));
+
+        // Already-reversed entry is refused by name.
+        var already = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ReverseDepreciationAsync(
+                CompanyCode, asset.Id, Guid.Parse(second.Id), "Again", Actor));
+        Assert.Contains("already been reversed", already.Message);
+
+        // Re-posting to October re-creates exactly the 600 increment
+        // (the GL-derived already-posted figure saw the reversal).
+        var reposted = await service.PostDepreciationAsync(
+            CompanyCode, asset.Id, new DateOnly(2026, 10, 1), Actor);
+        Assert.NotNull(reposted);
+        Assert.Equal(900m, AccumulatedNet());
+
+        // LIFO all the way down, then nothing live remains.
+        await service.ReverseDepreciationAsync(CompanyCode, asset.Id, "Undo October", Actor);
+        await service.ReverseDepreciationAsync(CompanyCode, asset.Id, "Undo April", Actor);
+        Assert.Equal(0m, AccumulatedNet());
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ReverseDepreciationAsync(CompanyCode, asset.Id, "Nothing left", Actor));
+    }
+
     // ------------------------------------------------------------ helpers
 
     private sealed record EntryRow(string Id, string DocumentNumber, string SourceNo,
