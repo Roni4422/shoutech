@@ -736,6 +736,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
         }
+        // A GROUP policy can qualify previously entered cart lines when a new
+        // member is scanned; refresh every line before recalculating the total.
+        foreach (var cartLine in _cart.ToArray())
+            ApplyResolvedPricing(cartLine);
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale."); _scan.Focus();
         _ = RefreshLineStockAsync(existing, material.Value.Id, code);
     }
@@ -1255,6 +1259,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
             _cart.Add(new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty });
         }
+        // Re-evaluate the whole cart: a newly added group member can make
+        // earlier lines eligible for the same mixed-group discount.
+        foreach (var cartLine in _cart.ToArray())
+            ApplyResolvedPricing(cartLine);
         UpdateTotals();
         SetStatus($"Added {product.Name} to the sale.");
         _scan.Focus();
