@@ -1450,5 +1450,11 @@
     "code": "ONL-8506",
     "name": "BackupUploadFailed",
     "message": "Günlük yedek yüklemesi tamamlanamadı."
+  },
+  "POS-1020": {
+    "code": "POS-1020",
+    "name": "PosIdempotencyConflict",
+    "message": "POS ödeme girişimi önceki bir girişimle çakışıyor: {0}",
+    "hint": "Özgün belgeyi almak için aynı satışı yeniden deneyin veya yeni bir satış başlatmak için sepeti temizleyin."
   }
 }
