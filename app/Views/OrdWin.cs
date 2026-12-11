@@ -607,7 +607,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             {
                 var resolution = TaxSvc.ResolveSalesPrice(
                     _txtPartyCode.Text.Trim(), material.Id, line.ItemCode.Trim(),
-                    line.Qty <= 0m ? 1m : line.Qty, line.Unit);
+                    line.Qty <= 0m ? 1m : line.Qty, line.Unit, asOfDate: docDate);
                 if (resolution is not null)
                 {
                     if (resolution.Price > 0m) line.UnitPrice = resolution.Price;
