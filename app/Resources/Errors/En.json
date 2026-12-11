@@ -3,7 +3,7 @@
     "code": "ACC-5001",
     "name": "JournalNotBalanced",
     "message": "Journal entry debit and credit totals must balance.",
-    "hint": "Use at least 8 characters. Letters, digits, symbols, or any combination are accepted."
+    "hint": "Use at least 4 characters. Letters, digits, symbols, or any combination are accepted."
   },
   "ACC-5002": {
     "code": "ACC-5002",

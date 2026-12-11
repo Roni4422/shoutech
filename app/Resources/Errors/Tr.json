@@ -3,7 +3,7 @@
     "code": "ACC-5001",
     "name": "JournalNotBalanced",
     "message": "Yevmiye kaydının borç ve alacak toplamları dengeli olmalıdır.",
-    "hint": "En az 8 karakter kullanın. Harf, rakam, sembol veya bunların herhangi bir birleşimi kabul edilir."
+    "hint": "En az 4 karakter kullanın. Harf, rakam, sembol veya bunların herhangi bir birleşimi kabul edilir."
   },
   "ACC-5002": {
     "code": "ACC-5002",
