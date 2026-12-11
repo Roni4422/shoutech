@@ -103,6 +103,15 @@ public partial class MatGroupWin : BaseWin
                 })
                 .ToList();
 
+            var groupNamesByCode = groups
+                .GroupBy(group => group.Code, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.First().Name, StringComparer.OrdinalIgnoreCase);
+            foreach (var group in groups)
+                group.ParentName = !string.IsNullOrWhiteSpace(group.ParentCode)
+                    && groupNamesByCode.TryGetValue(group.ParentCode.Trim(), out var parentName)
+                        ? parentName
+                        : string.Empty;
+
             // Present material groups in parent/child order, matching the
             // hierarchical catalogs used by ERPNext and Al Ameen. Orphaned
             // and cyclic legacy nodes are retained at the root, never hidden.
@@ -433,6 +442,7 @@ public partial class MatGroupWin : BaseWin
         public string Code { get; init; } = string.Empty;
         public string Name { get; init; } = string.Empty;
         public string? ParentCode { get; init; }
+        public string ParentName { get; set; } = string.Empty;
         public string DisplayName { get; set; } = string.Empty;
         public int Depth { get; set; }
         public int MemberCount { get; init; }
