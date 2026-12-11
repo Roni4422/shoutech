@@ -172,7 +172,8 @@ public static class InvRepo
             l.MaterialId, l.MaterialCode, l.Description, l.Unit, l.Qty, l.UnitPrice,
             l.DiscountPct, l.TaxRate, l.WarehouseId, l.LineNo)).ToList();
         var documentLines = doc.Lines
-            .Where(line => line.MaterialId is > 0)
+            .Where(line => line.MaterialId is > 0 && line.UnitPrice > 0m
+                && !GroupPromotionMath.IsGeneratedGiftDescription(line.Description))
             .Select(line => (MaterialId: line.MaterialId!.Value, Qty: line.Qty))
             .ToArray();
         var channel = doc.Kind == InvDocKind.PosSale || !string.IsNullOrWhiteSpace(doc.PosIdempotencyKey)
