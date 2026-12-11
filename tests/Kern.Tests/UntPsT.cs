@@ -9,6 +9,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using ShouTech.App.Views;
+using ShouTech.Domain;
 using Xunit;
 
 namespace Kern.Tests
@@ -87,10 +88,10 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void SalesInvoice_UnknownUnit_PostsRawQuantity()
+        public void SalesInvoice_UnknownUnit_IsRejectedWithoutStockMovement()
         {
             using var ctx = CreateContext(unitsJson: UnitsJson, balanceQty: 10m, balanceAvg: 8m);
-            ctx.Post(new InvDoc
+            var error = Assert.Throws<AppError>(() => ctx.Post(new InvDoc
             {
                 Kind = InvDocKind.SalesInvoice,
                 DocNo = "S-EQ-3",
@@ -99,12 +100,11 @@ namespace Kern.Tests
                 {
                     new InvLine { MaterialId = 1, MaterialCode = "MAT-EQ", Unit = "crate", Qty = 2m, UnitPrice = 10m }
                 }
-            });
+            }));
 
-            // A unit that is not on the material card cannot be converted:
-            // the quantity is treated as already expressed in base units.
-            Assert.Equal(2m, ctx.ScalarDecimal("SELECT qty_out FROM material_stock_movements WHERE document_no='S-EQ-3'"));
-            Assert.Equal(8m, ctx.BalanceQty());
+            Assert.Equal(ErrorCodes.MaterialUnitInvalid, error.Code);
+            Assert.Equal(0m, ctx.ScalarDecimal("SELECT COUNT(*) FROM material_stock_movements WHERE document_no='S-EQ-3'"));
+            Assert.Equal(10m, ctx.BalanceQty());
         }
 
         [Fact]
