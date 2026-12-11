@@ -3079,7 +3079,10 @@
     "GroupName": "Grup adı",
     "Materials": "Malzemeler",
     "EnterName": "Önce grup adını girin.",
-    "NewHint": "Grup adını girin, malzemelerini seçin, sonra kaydedin."
+    "NewHint": "Grup adını girin, malzemelerini seçin, sonra kaydedin.",
+    "Promotions": "Promosyonlar ve koşullar",
+    "PromotionsHint": "Bu grup satış faturalarında veya POS'ta kullanıldığında uygulanacak kuralları tanımlayın.",
+    "PromotionPermission": "Satış promosyonlarını yönetme izniniz yok."
   },
   "PaymentReconciliation": {
     "Currency": "Para Birimi",
