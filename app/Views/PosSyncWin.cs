@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -164,7 +165,7 @@ public sealed class PosSyncWin : BaseWin
         try
         {
             var sent = await PosSyncEngine.ProcessDueAsync();
-            MessageBox.Show(this, string.Format(T("PosSync.Synced"), sent), Title,
+            MessageBox.Show(this, Tf("PosSync.Synced", sent), Title,
                 MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }

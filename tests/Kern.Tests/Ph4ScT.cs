@@ -114,10 +114,10 @@ public class Phase4SecurityTests
     [InlineData("a")]
     [InlineData("12")]
     [InlineData("abc")]
-    public void Policy_RejectsNonEmptyPasswordsShorterThanFourCharacters(string password)
+    public void Policy_RejectsNonEmptyPasswordsShorterThanEightCharacters(string password)
     {
         var errors = PwdPolicy.Validate(password, EnterprisePolicy(), "alice");
-        Assert.Contains(errors, e => e.Contains("at least 4", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(errors, e => e.Contains("at least 8", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -159,9 +159,9 @@ public class Phase4SecurityTests
         policy.MaxLength = 2048;
 
         Assert.Contains(PwdPolicy.Validate("ab", policy),
-            e => e.Contains("at least 4", StringComparison.OrdinalIgnoreCase));
+            e => e.Contains("at least 8", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(PwdPolicy.Validate("abc", policy),
-            e => e.Contains("at least 4", StringComparison.OrdinalIgnoreCase));
+            e => e.Contains("at least 8", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(PwdPolicy.Validate(new string('x', 129), policy),
             e => e.Contains("not exceed 128", StringComparison.OrdinalIgnoreCase));
     }
@@ -178,14 +178,14 @@ public class Phase4SecurityTests
     public void Policy_DefaultsAllowUserChosenComposition()
     {
         var policy = new PasswordPolicySettings();
-        Assert.Equal(4, policy.MinLength);
+        Assert.Equal(8, policy.MinLength);
         Assert.Equal(128, policy.MaxLength);
         Assert.False(policy.RequireUppercase);
         Assert.False(policy.RequireLowercase);
         Assert.False(policy.RequireDigit);
         Assert.False(policy.RequireSpecialChar);
-        Assert.Empty(PwdPolicy.Validate("abcd", policy));
-        Assert.Contains(PwdPolicy.Validate("abc", policy), e => e.Contains("at least 4", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(PwdPolicy.Validate("abcd1234", policy));
+        Assert.Contains(PwdPolicy.Validate("abc", policy), e => e.Contains("at least 8", StringComparison.OrdinalIgnoreCase));
     }
 
     // ---------------------------------------------------------- LoginLockout

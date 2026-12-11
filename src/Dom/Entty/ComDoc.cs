@@ -41,6 +41,7 @@ public static class SalesApprovalAction
     public const string Approved = "Approved";
     public const string Rejected = "Rejected";
     public const string Amended = "Amended";
+    public const string EditedAfterApproval = "EditedAfterApproval";
 }
 
 /// <summary>Statuses stored in the commercial document status column (TEXT).</summary>

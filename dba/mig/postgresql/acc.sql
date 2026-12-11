@@ -1037,3 +1037,38 @@ UPDATE chart_of_accounts SET name_ar = 'عمالة الإشراف بالمصنع
 UPDATE chart_of_accounts SET name_ar = 'مرافق وطاقة المصنع' WHERE account_code = '522' AND account_name = 'Factory Utilities and Energy' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'إهلاك معدات التصنيع' WHERE account_code = '523' AND account_name = 'Manufacturing Equipment Depreciation' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'الحسابات الختامية' WHERE account_code = '6' AND account_name = 'Closing Accounts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+-- @shoutech-migration 169_split_1215_supplier_advances.sql F2F8BF4EEF3B8ADEDA6FAEE4C0DFCCA048CDA4416B6E5129D43399A1EA636E67 E011FEBB31F6ADB79E8C4C09E9AC57258200FF700693A5A6A5F67A44A21AE0CF E011FEBB31F6ADB79E8C4C09E9AC57258200FF700693A5A6A5F67A44A21AE0CF E011FEBB31F6ADB79E8C4C09E9AC57258200FF700693A5A6A5F67A44A21AE0CF
+-- 169 - Split account 1215 (PostgreSQL): 1215 is Stock Delivered But Not
+-- Billed only; supplier advances move to 1216. Historical journal lines
+-- identifiable as supplier advances (advance voucher journals and advance
+-- clearing journals) are reclassified from 1215 to 1216 so each control
+-- account reconciles separately. Delivery/invoice 1215 lines are untouched.
+INSERT INTO chart_of_accounts
+    (account_id, company_id, account_code, account_name, name_ar, account_type,
+     parent_account_id, is_postable, is_active, is_deleted)
+SELECT md5(c.company_id::text || ':169:' || '1216')::uuid,
+       c.company_id, '1216', 'Advances to Suppliers', 'سلف الموردين', 'ASSET',
+       (SELECT p.parent_account_id FROM chart_of_accounts p
+         WHERE p.company_id = c.company_id AND p.account_code = '1203'),
+       TRUE, TRUE, FALSE
+FROM companies c
+WHERE EXISTS (SELECT 1 FROM chart_of_accounts a
+              WHERE a.company_id = c.company_id AND a.account_code IN ('402','1215'))
+ON CONFLICT (company_id, account_code) DO NOTHING;
+
+UPDATE journal_entry_lines l
+SET account_id = n.account_id
+FROM journal_entries je, chart_of_accounts n, chart_of_accounts o
+WHERE je.journal_entry_id = l.journal_entry_id
+  AND n.company_id = je.company_id AND n.account_code = '1216'
+  AND o.company_id = je.company_id AND o.account_code = '1215'
+  AND l.account_id = o.account_id
+  AND l.journal_entry_id IN (
+      SELECT journal_entry_id FROM voucher_party_links WHERE is_advance = TRUE AND party_kind = 'S'
+      UNION
+      SELECT clearing_journal_id FROM payment_allocations
+       WHERE source_kind = 'ADVANCE' AND party_kind = 'S' AND clearing_journal_id IS NOT NULL);
+
+UPDATE chart_of_accounts
+SET account_name = 'Stock Delivered But Not Billed', name_ar = 'بضاعة مسلّمة غير مفوترة'
+WHERE account_code = '1215' AND account_name = 'Advances to Suppliers';

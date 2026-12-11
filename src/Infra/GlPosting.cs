@@ -58,12 +58,13 @@ public static class GlAccounts
     // reportable. Seeded by migration 108 into existing companies and by
     // the COA templates (cod/app/src/Resources/COA/*.shc) for new ones.
     public const string PurchasePriceVariance = "415";
-    // Supplier advances (migration 110): a PAY- voucher flagged as an
-    // advance against a PO debits this current-asset account instead of
-    // AP control (2201); allocation of the advance to that PO's invoice
-    // clears it (Dr 2201 / Cr 1215). Seeded by migration 110 into
-    // existing companies and by the COA templates for new ones.
-    public const string SupplierAdvances = "1215";
+    // Supplier advances (migration 110, account split by migration 169):
+    // a PAY- voucher flagged as an advance against a PO debits this
+    // current-asset account instead of AP control (2201); allocation of
+    // the advance to that PO's invoice clears it (Dr 2201 / Cr 1216).
+    // 1215 is Stock Delivered But Not Billed only; the two meanings must
+    // never share a code again (guarded by tests).
+    public const string SupplierAdvances = "1216";
     // Customer advances (migration 165): an RCV voucher flagged as a
     // customer advance credits this current-liability account instead
     // of the receivable control (1201) — the money is owed back (goods,

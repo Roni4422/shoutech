@@ -26,7 +26,7 @@ public static class PartyLedgerSvc
         string PartyKind, long PartyId, string PartyCode,
         string DocKind, string DocNo, decimal Amount, string CurrencyCode,
         // Supplier advances (migration 110): a PAY link may name the PO
-        // it is an advance for; posting then debits Advances (1215).
+        // it is an advance for; posting then debits Advances (1216).
         long? PoDocId = null, bool IsAdvance = false, string? PoDocNo = null)
     {
         /// <summary>G23: the domain request JournalRepository writes

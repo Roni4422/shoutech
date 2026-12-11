@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 
@@ -8,10 +9,23 @@ public sealed record JournalLineRequest(Guid AccountId, decimal Debit, decimal C
 public sealed class JournalService
 {
     private readonly IJournalRepository _repository;
+    private readonly Func<string, bool>? _hasPermission;
 
-    public JournalService(IJournalRepository repository)
+    /// <param name="hasPermission">Session permission predicate supplied by
+    /// the composition root (AppHost.Permissions.Has). When supplied, every
+    /// mutation is gated at this service entry — a window check alone is
+    /// never the barrier. Null only for trusted internal/test hosts.</param>
+    public JournalService(IJournalRepository repository, Func<string, bool>? hasPermission = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    private void Require(string permission)
+    {
+        if (_hasPermission is not null && !_hasPermission(permission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{permission}' permission.");
     }
 
     public Task<JournalEntrySnapshot?> FindByIdAsync(
@@ -76,6 +90,7 @@ public sealed class JournalService
         string? documentNumber = null,
         VoucherPartyLinkRequest? partyLink = null)
     {
+        Require("ACC.JOURNAL.CREATE");
         ArgumentNullException.ThrowIfNull(lines);
 
         var entry = new JournalEntry(entryDate, description, referenceNumber, currencyCode, exchangeRate, documentNumber);
@@ -99,6 +114,7 @@ public sealed class JournalService
         string currencyCode = "SAR",
         decimal exchangeRate = 1m)
     {
+        Require("ACC.JOURNAL.UPDATE");
         if (journalEntryId == Guid.Empty) throw new ArgumentException("Journal entry is required.", nameof(journalEntryId));
         ArgumentNullException.ThrowIfNull(lines);
 
@@ -115,6 +131,7 @@ public sealed class JournalService
         string userId,
         CancellationToken cancellationToken = default)
     {
+        Require("ACC.JOURNAL.POST");
         if (journalEntryId == Guid.Empty) throw new ArgumentException("Journal entry is required.", nameof(journalEntryId));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         return _repository.PostAsync(journalEntryId, userId, cancellationToken);
@@ -126,6 +143,7 @@ public sealed class JournalService
         string? details = null,
         CancellationToken cancellationToken = default)
     {
+        Require("ACC.JOURNAL.REVERSE");
         if (journalEntryId == Guid.Empty) throw new ArgumentException("Journal entry is required.", nameof(journalEntryId));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         return _repository.ReverseAsync(journalEntryId, userId, details, cancellationToken);

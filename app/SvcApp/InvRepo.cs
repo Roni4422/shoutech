@@ -491,11 +491,10 @@ public static class InvRepo
                 doc.InspectionStatus = needsInspection ? "PendingInspection" : "NotRequired";
             if (settings.ApprovalRequired)
             {
-                // An Approved stamp survives re-saves; a Rejected
-                // return that is edited goes back to PendingApproval
-                // (resubmission), as does any undecided one.
-                if (doc.ApprovalStatus != "Approved")
-                    doc.ApprovalStatus = "PendingApproval";
+                // Editing an existing return voids any Approved stamp:
+                // the approver approved other content. It returns to
+                // PendingApproval for a fresh decision.
+                doc.ApprovalStatus = "PendingApproval";
             }
             else if (doc.ApprovalStatus == "PendingApproval")
             {
@@ -647,6 +646,47 @@ public static class InvRepo
                 del.CommandText = $"DELETE FROM {lineTable} WHERE doc_id=$id;";
                 Add(del, "$id", docId);
                 del.ExecuteNonQuery();
+            }
+        }
+
+        // Approval integrity (native path): editing a Pending/Approved
+        // sales draft voids the approval in the same transaction.
+        if (isSales && doc.DocId > 0
+            && PartyLedger.ColumnExists(connection, tx, w6Provider, headerTable, "approval_state"))
+        {
+            string? priorState = null; string? priorCompany = null;
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = "SELECT approval_state, company_id FROM sales_documents WHERE doc_id=$id AND is_deleted=0";
+                Add(cmd, "$id", docId);
+                using var reader = cmd.ExecuteReader();
+                if (reader.Read())
+                {
+                    priorState = reader.IsDBNull(0) ? null : reader.GetString(0);
+                    priorCompany = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture);
+                }
+            }
+            if (priorState is "Pending" or "Approved")
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = "UPDATE sales_documents SET approval_state='NotRequired' WHERE doc_id=$id AND approval_state=$from";
+                Add(cmd, "$id", docId); Add(cmd, "$from", priorState);
+                cmd.ExecuteNonQuery();
+                using var hist = connection.CreateCommand();
+                hist.Transaction = tx;
+                hist.CommandText = """
+                    INSERT INTO sau_approval_history
+                        (history_id, company_id, doc_id, doc_kind, action, from_state, to_state, actor, reason)
+                    VALUES ($id, $company, $doc, $kind, 'EditedAfterApproval', $from, 'NotRequired', $actor, NULL)
+                    """;
+                Add(hist, "$id", Guid.NewGuid().ToString("D"));
+                Add(hist, "$company", priorCompany ?? Company);
+                Add(hist, "$doc", docId); Add(hist, "$kind", doc.KindCode);
+                Add(hist, "$from", priorState);
+                Add(hist, "$actor", AppState.CurrentUser?.Username ?? Environment.UserName);
+                hist.ExecuteNonQuery();
             }
         }
 
@@ -855,6 +895,31 @@ public static class InvRepo
             throw new AppError(ErrorCodes.ApprovalStateInvalid,
                 $"Document '{docNo}' in status '{status}' with approval state '{fromState}' cannot perform '{action}'.",
                 docNo, fromState);
+        if (action is "Approved" or "Rejected")
+        {
+            string? submitter = null; string? creator = null;
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = "SELECT actor FROM sau_approval_history WHERE doc_id=$doc AND action='Submitted' ORDER BY created_at DESC LIMIT 1";
+                Add(cmd, "$doc", docId);
+                var v = cmd.ExecuteScalar();
+                submitter = v is null or DBNull ? null : Convert.ToString(v, CultureInfo.InvariantCulture);
+            }
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = "SELECT created_by FROM sales_documents WHERE doc_id=$id";
+                Add(cmd, "$id", docId);
+                var v = cmd.ExecuteScalar();
+                creator = v is null or DBNull ? null : Convert.ToString(v, CultureInfo.InvariantCulture);
+            }
+            if (string.Equals(submitter?.Trim(), userId.Trim(), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(creator?.Trim(), userId.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new AppError(ErrorCodes.ApprovalStateInvalid,
+                    $"Document '{docNo}' cannot be approved or rejected by its submitter or creator '{userId.Trim()}'; a different approver is required.",
+                    docNo, fromState);
+        }
         using (var cmd = connection.CreateCommand())
         {
             cmd.Transaction = tx;
@@ -1582,6 +1647,11 @@ public static class InvRepo
                 isSales ? "SALES" : "PURCHASE", doc.KindCode, docId, doc.DocNo,
                 DocEventTypes.Posted, userId,
                 $"grand_total={doc.GrandTotal.ToString(CultureInfo.InvariantCulture)} {doc.CurrencyCode}");
+
+        // Warehouse bins (migration 166): putaway on receipts, directed
+        // picking on issues, inside this posting transaction.
+        if (doc is not null)
+            BinRepo.ApplyPostingEffects(connection, tx, postProvider, Company, doc, userId);
 
         tx.Commit();
     }
@@ -3387,6 +3457,23 @@ public static class InvRepo
     }
 
 
+    private static bool HasPendingReversalReservation(string company, InvDocKind kind, long originalDocId)
+    {
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("No database connection.");
+        using var connection = Open(cs);
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT COUNT(*) FROM document_reversals
+            WHERE company_id=$company AND original_doc_kind=$kind
+              AND original_doc_id=$id AND status='Pending'
+            """;
+        Add(cmd, "$company", company);
+        Add(cmd, "$kind", kind.ToString());
+        Add(cmd, "$id", originalDocId);
+        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+    }
+
     /// <summary>Creates a linked credit/return document for a posted invoice without deleting the source.</summary>
     public static long ReversePostedInvoice(long originalDocId, InvDocKind originalKind, string reason, string userId)
     {
@@ -3436,8 +3523,39 @@ public static class InvRepo
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No database connection.");
 
+        // Resumable saga: a Pending reservation from a crashed attempt is
+        // resumed, never locked forever. NULL draft -> create it; Draft ->
+        // post it; Posted -> finalize only.
+        long resumeDraftId = 0;
+        var resumePosted = false;
+        using (var probe = Open(cs))
+        using (var cmd = probe.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT reversal_doc_id FROM document_reversals
+                WHERE company_id=$company AND original_doc_kind=$kind
+                  AND original_doc_id=$id AND status='Pending'
+                """;
+            Add(cmd, "$company", company);
+            Add(cmd, "$kind", originalKind.ToString());
+            Add(cmd, "$id", originalDocId);
+            var v = cmd.ExecuteScalar();
+            if (v is not null and not DBNull)
+                resumeDraftId = Convert.ToInt64(v, CultureInfo.InvariantCulture);
+        }
+        InvDoc? resumeDoc = null;
+        if (resumeDraftId > 0)
+        {
+            resumeDoc = Load(resumeDraftId, reversalKind)
+                ?? throw new InvalidOperationException("Pending reversal draft is missing; reconcile before retrying.");
+            resumePosted = resumeDoc.Status == InvDocStatus.Posted;
+            if (!resumePosted && resumeDoc.Status != InvDocStatus.Draft)
+                throw new InvalidOperationException("Pending reversal document is in an unexpected state; reconcile before retrying.");
+        }
+        var hasPendingReservation = resumeDraftId > 0 || HasPendingReversalReservation(company, originalKind, originalDocId);
+
         // Reuse a failed reservation only when no reversal draft was ever created.
-        // A reservation linked to a draft is intentionally locked for reconciliation.
+        if (!hasPendingReservation)
         using (var connection = Open(cs))
         using (var tx = connection.BeginTransaction())
         using (var cmd = connection.CreateCommand())
@@ -3556,6 +3674,13 @@ public static class InvRepo
                 }).ToList()
             };
 
+            if (resumeDoc is not null)
+            {
+                reversal = resumeDoc;
+                reversalDraftId = resumeDraftId;
+            }
+            else
+            {
             SaveDraft(reversal);
             reversalDraftId = reversal.DocId;
             if (reversalKind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn)
@@ -3582,7 +3707,9 @@ public static class InvRepo
                     throw new InvalidOperationException("The reversal draft was saved but could not be linked to its reservation. Reconcile before retrying.");
             }
 
-            Post(reversalDraftId, reversal.Kind, userId);
+            }
+            if (!resumePosted)
+                Post(reversalDraftId, reversal.Kind, userId);
             reversalId = reversalDraftId;
 
             using var connection = Open(cs);

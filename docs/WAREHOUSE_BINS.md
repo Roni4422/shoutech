@@ -41,3 +41,12 @@ ShouTech implementation, no copied code or text.
   step. Warehouse totals remain the stock engine's authority.
 - No bin-level reservation or FEFO-by-bin yet.
 - PostgreSQL 166 not run live here; Windows visual/RTL proof owed.
+
+## Posting integration (2026-12-11)
+InvRepo.Post applies bin effects inside the posting transaction via
+BinRepo.ApplyPostingEffects: purchase/sales-return/stock-in/opening
+put away into the suggested bin; sales/POS/purchase-return/stock-out
+pick directed from fullest bins, splitting across bins. No-bin
+warehouses untouched unless bin-mandatory (posting refused).
+Service/non-stock lines never touch bins. Legacy un-binned shortfall
+in non-mandatory warehouses stays un-binned.

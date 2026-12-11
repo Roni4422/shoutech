@@ -443,6 +443,34 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 await deleteLines.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             await InsertLinesAsync(connection, transaction, side, docId, draft.Lines, computed, cancellationToken).ConfigureAwait(false);
+            // Approval integrity: editing a Pending/Approved sales draft
+            // voids the approval — the approver approved other content.
+            // Reset + history in the same transaction; posting then
+            // requires a fresh submit/approve cycle.
+            if (side == CommercialDocSide.Sales
+                && existing.ApprovalState is SalesApprovalState.Pending or SalesApprovalState.Approved)
+            {
+                await using var reset = CreateCommand(connection, transaction,
+                    "UPDATE sales_documents SET approval_state = @to WHERE doc_id = @doc AND approval_state = @from");
+                Add(reset, "@to", SalesApprovalState.NotRequired);
+                Add(reset, "@doc", docId);
+                Add(reset, "@from", existing.ApprovalState);
+                await reset.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                await using var hist = CreateCommand(connection, transaction, """
+                    INSERT INTO sau_approval_history
+                        (history_id, company_id, doc_id, doc_kind, action, from_state, to_state, actor, reason)
+                    VALUES (@id, @company, @doc, @kind, @action, @from, @to, @actor, NULL)
+                    """);
+                Add(hist, "@id", Guid.NewGuid().ToString("D"));
+                Add(hist, "@company", existing.CompanyId.ToString("D"));
+                Add(hist, "@doc", docId);
+                Add(hist, "@kind", existing.DocKind);
+                Add(hist, "@action", SalesApprovalAction.EditedAfterApproval);
+                Add(hist, "@from", existing.ApprovalState);
+                Add(hist, "@to", SalesApprovalState.NotRequired);
+                Add(hist, "@actor", userId.Trim());
+                await hist.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
