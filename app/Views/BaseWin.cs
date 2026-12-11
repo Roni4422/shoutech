@@ -881,7 +881,7 @@ public abstract class BaseWin : Window
             Margin = new Thickness(0),
             Tag = "RecordNavigationBar"
         };
-        FlowAlign.Start(bar);
+        FlowAlign.End(bar);
 
         var label = new TextBlock
         {
@@ -970,7 +970,7 @@ public abstract class BaseWin : Window
     private void ApplyRecordNavigationBar(StackPanel panel)
     {
         panel.FlowDirection = FlowDirection;
-        FlowAlign.Start(panel);
+        FlowAlign.End(panel);
 
         foreach (UIElement child in panel.Children)
         {
