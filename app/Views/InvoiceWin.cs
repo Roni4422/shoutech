@@ -1336,11 +1336,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// The read-only invoice-number field with its record-navigation
-    /// chevrons (owner arrow spec 2026-12-01): three arrows on each
-    /// side — step 1 (single chevron), step 10 (double chevron) and
-    /// first/last (chevron-with-bar) — drawn from the central
-    /// NavChevron geometries and mirrored with FlowDirection.
+    /// Builds the invoice-number field with the shared six-button
+    /// record navigator. Glyphs and direction are supplied by the
+    /// common RecordNavButtonStyle used by record cards and vouchers.
     /// </summary>
     private Grid BuildDocNoField()
     {
