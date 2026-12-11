@@ -148,6 +148,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     // ---- Notes / grid / actions ----
     private readonly TextBox _txtNotes = new() { AcceptsReturn = true };
     private readonly DataGrid _grid = new();
+    private LineVm? _discountEditLine;
+    private decimal? _discountEditOriginal;
     private readonly Button _btnSave = new();
     private readonly Button _btnPost = new();
     private readonly Button _btnReverse = new();
@@ -1817,6 +1819,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         ApplySavedColumnLayout();
 
+        _grid.BeginningEdit += (_, e) =>
+        {
+            if (ReferenceEquals(e.Column, _discountColumn) && e.Row.Item is LineVm editingLine)
+            {
+                _discountEditLine = editingLine;
+                _discountEditOriginal = ParseDec(editingLine.DiscountPctText, 0m);
+            }
+        };
         _grid.CellEditEnding += OnCellEditEnding;
         _grid.PreparingCellForEdit += AttachMaterialSuggestions;
         _grid.PreviewKeyDown += OnInvoiceGridPreviewKeyDown;
@@ -1946,6 +1956,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         if (_doc.Status != InvDocStatus.Draft || _grid.SelectedItem is not LineVm line) return;
         _lines.Remove(line);
+        RefreshSalesPricing();
         RefreshTotals();
     }
 
@@ -1953,8 +1964,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         if (_doc.Status != InvDocStatus.Draft || _grid.SelectedItem is not LineVm source) return;
         var copy = LineVm.FromLine(source.ToLine());
+        // A duplicated row inherits the user's manual discount, not the
+        // effective value that may currently include an automatic offer.
+        copy.ManualDiscountPct = source.ManualDiscountPct;
         var index = _lines.IndexOf(source);
         _lines.Insert(index + 1, copy);
+        RefreshSalesPricing(copy);
         _grid.SelectedItem = copy;
         _grid.CurrentCell = new DataGridCellInfo(copy, _descColumn);
         RefreshTotals();
@@ -2501,6 +2516,50 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             ApplyInvoiceUnit(line, selectedUnit);
     }
 
+    private System.Collections.Generic.List<(long MaterialId, decimal Qty)> DocumentGroupLines(LineVm? currentLine = null)
+        => _lines.Where(x => x.MaterialId is > 0
+                && ParseDec(x.QtyText, 0m) > 0m
+                && (ParseDec(x.UnitPriceText, 0m) > 0m || ReferenceEquals(x, currentLine))
+                && !GroupPromotionMath.IsGeneratedGiftDescription(x.Description))
+            .Select(x => (x.MaterialId!.Value, ParseDec(x.QtyText, 0)))
+            .ToList();
+
+    private void RefreshSalesPricing(LineVm? statusLine = null)
+    {
+        if (!_doc.IsSalesSide)
+            return;
+        foreach (var pricingLine in _lines.Where(x => !string.IsNullOrWhiteSpace(x.MaterialCode)))
+        {
+            pricingLine.MaterialId = CardStore.ResolveMaterial(pricingLine.MaterialCode)?.Id
+                ?? pricingLine.MaterialId;
+            var resolution = TaxSvc.ResolveSalesPrice(
+                _doc.PartyCode, pricingLine.MaterialId, pricingLine.MaterialCode,
+                ParseDec(pricingLine.QtyText, 1), pricingLine.Unit, _doc.CurrencyCode, _doc.DocDate,
+                "INVOICE", DocumentGroupLines(pricingLine));
+            if (resolution is null)
+            {
+                // A group threshold or customer/channel rule may stop matching
+                // after edits. Remove the previous automatic discount while
+                // retaining any manually entered discount.
+                pricingLine.DiscountPctText = pricingLine.ManualDiscountPct
+                    .ToString("0.##", CultureInfo.InvariantCulture);
+                continue;
+            }
+            if (ParseDec(pricingLine.UnitPriceText, 0) == 0 && resolution.Price > 0)
+            {
+                pricingLine.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
+                if (ReferenceEquals(pricingLine, statusLine))
+                {
+                    _lblStatus.Text = Tf("Pricing.Resolved", "Price {0} from {1}")
+                        .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
+                        .Replace("{1}", resolution.Source);
+                }
+            }
+            var effectiveDiscount = Math.Max(pricingLine.ManualDiscountPct, resolution.DiscountPct);
+            pricingLine.DiscountPctText = effectiveDiscount.ToString("0.##", CultureInfo.InvariantCulture);
+        }
+    }
+
     private void ApplyInvoiceUnit(LineVm line, InvoiceUnitOption selected)
     {
         var oldUnit = line.Unit;
@@ -2514,12 +2573,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             var resolution = TaxSvc.ResolveSalesPrice(
                 _doc.PartyCode, line.MaterialId, line.MaterialCode,
-                ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode, _doc.DocDate);
+                ParseDec(line.QtyText, 1), selected.Unit, _doc.CurrencyCode, _doc.DocDate,
+                "INVOICE", DocumentGroupLines(line));
             if (resolution is not null)
             {
                 if (resolution.Price > 0)
                     price = resolution.Price;
                 line.DiscountPctText = Math.Max(line.ManualDiscountPct, resolution.DiscountPct)
+                    .ToString("0.##", CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                line.DiscountPctText = line.ManualDiscountPct
                     .ToString("0.##", CultureInfo.InvariantCulture);
             }
         }
@@ -2533,6 +2598,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         line.TaxCode = selected.TaxCode;
         line.TaxRate = selected.TaxRate;
         ApplyUnitMetadata(line, selected);
+        RefreshSalesPricing(line);
         line.NotifyTotals();
         WarnDirty = true;
         RefreshTotals();
@@ -2605,7 +2671,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.TaxCalculationMode = selectedTax?.CalculationMode ?? "Exclusive";
                 }
                 if (ReferenceEquals(e.Column, _discountColumn))
-                    line.ManualDiscountPct = ParseDec(line.DiscountPctText, 0);
+                {
+                    var editedDiscount = ParseDec(line.DiscountPctText, 0m);
+                    if (ReferenceEquals(_discountEditLine, line)
+                        && _discountEditOriginal is decimal originalDiscount
+                        && editedDiscount != originalDiscount)
+                        line.ManualDiscountPct = editedDiscount;
+                    _discountEditLine = null;
+                    _discountEditOriginal = null;
+                }
 
                 // Company file options: price behavior on unit
                 // change — scale by the equivalent factor, else
@@ -2642,31 +2716,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.PreviousUnit = line.Unit;
                 }
 
-                // W7a: a sales line whose material was just entered with
-                // no price yet is filled from the ONE price resolver
-                // (contract hook -> customer price -> price list by
-                // party tier -> tier column -> material card); the
-                // provenance shows in the status line, and the automatic
-                // discount % from discount_rules is applied when higher.
-                if (_doc.IsSalesSide && !string.IsNullOrWhiteSpace(line.MaterialCode))
-                {
-                    line.MaterialId = CardStore.ResolveMaterial(line.MaterialCode)?.Id ?? line.MaterialId;
-                    var resolution = TaxSvc.ResolveSalesPrice(
-                        _doc.PartyCode, line.MaterialId, line.MaterialCode,
-                        ParseDec(line.QtyText, 1), line.Unit, _doc.CurrencyCode, _doc.DocDate);
-                    if (resolution is not null)
-                    {
-                        if (ParseDec(line.UnitPriceText, 0) == 0 && resolution.Price > 0)
-                        {
-                            line.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
-                            _lblStatus.Text = Tf("Pricing.Resolved", "Price {0} from {1}")
-                                .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
-                                .Replace("{1}", resolution.Source);
-                        }
-                        var effectiveDiscount = Math.Max(line.ManualDiscountPct, resolution.DiscountPct);
-                        line.DiscountPctText = effectiveDiscount.ToString("0.##", CultureInfo.InvariantCulture);
-                    }
-                }
+                RefreshSalesPricing(line);
 
                 line.NotifyTotals();
                 RefreshTotals();
@@ -2686,6 +2736,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyName = string.Empty;
             if (_doc.PaymentMethod == InvPaymentMethod.Credit)
                 _txtPartyAccount.Clear();
+            RefreshSalesPricing();
+            RefreshTotals();
             return;
         }
         (long? Id, string Code, string Name)? found;
@@ -2704,6 +2756,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyName = string.Empty;
             if (_doc.PaymentMethod == InvPaymentMethod.Credit)
                 _txtPartyAccount.Clear();
+            RefreshSalesPricing();
+            RefreshTotals();
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -2739,6 +2793,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_doc.PaymentMethod == InvPaymentMethod.Credit)
             _txtPartyAccount.Text = name;
         PublishInfoSelection();
+        RefreshSalesPricing();
+        RefreshTotals();
     }
 
     /// <summary>Opens the party search window (the customer field's

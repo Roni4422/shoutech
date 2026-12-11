@@ -53,6 +53,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
     };
     private readonly ObservableCollection<PosLine> _cart = new();
+    private PosLine? _discountEditLine;
+    private decimal _discountEditOriginal;
     private readonly DataGrid _grid = new() { AutoGenerateColumns = false, CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.Column, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow };
     private readonly TextBlock _subtotal = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Foreground = Ink };
     private readonly TextBlock _tax = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Foreground = Ink };
@@ -242,7 +244,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
         if (e.Key == Key.F2) { _scan.Focus(); _scan.SelectAll(); e.Handled = true; }
         else if (e.Key == Key.Delete && _grid.SelectedItem is PosLine selected)
-        { _cart.Remove(selected); UpdateTotals(); e.Handled = true; }
+        { _cart.Remove(selected); RefreshCartPricing(); UpdateTotals(); e.Handled = true; }
         else if (e.Key == Key.Escape && _cart.Count > 0)
         {
             if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
@@ -322,7 +324,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             if (!AppHost.Permissions.Has(PermCat.Pos.ItemDelete))
             { SetStatus(Local("StatusItemDeleteDenied", "Removing a cart line needs the POS item-delete permission."), true); return; }
-            if (_grid.SelectedItem is PosLine line) { _cart.Remove(line); UpdateTotals(); }
+            if (_grid.SelectedItem is PosLine line) { _cart.Remove(line); RefreshCartPricing(); UpdateTotals(); }
             _scan.Focus();
         };
         // The Phenix information-window button: opens the global
@@ -363,14 +365,27 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.Columns.Add(new DataGridTextColumn { Header = "DISC %", Binding = new System.Windows.Data.Binding(nameof(PosLine.DiscountPct)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N2" }, Width = 70, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "TAX", Binding = new System.Windows.Data.Binding(nameof(PosLine.TaxAmount)) { StringFormat = "N2" }, IsReadOnly = true, Width = 80, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "LINE TOTAL", Binding = new System.Windows.Data.Binding(nameof(PosLine.Total)) { StringFormat = "N2" }, IsReadOnly = true, Width = 100, ElementStyle = numericStyle });
+        _grid.BeginningEdit += (_, e) =>
+        {
+            if (e.Column.DisplayIndex == 5 && e.Row.Item is PosLine editingLine)
+            {
+                _discountEditLine = editingLine;
+                _discountEditOriginal = editingLine.DiscountPct;
+            }
+        };
         _grid.CellEditEnding += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
         {
             if (e.Row.Item is PosLine edited)
             {
                 if (e.Column.DisplayIndex == 5)
-                    edited.ManualDiscountPct = edited.DiscountPct;
+                {
+                    if (ReferenceEquals(_discountEditLine, edited)
+                        && edited.DiscountPct != _discountEditOriginal)
+                        edited.ManualDiscountPct = edited.DiscountPct;
+                    _discountEditLine = null;
+                }
                 if (e.Column.DisplayIndex is 3 or 5)
-                    ApplyResolvedPricing(edited);
+                    RefreshCartPricing();
             }
             ClampDiscountValues();
             UpdateTotals();
@@ -725,13 +740,20 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // (walk-in sale: no party, so customer-specific rules fall
             // through to the price list / material card) — the card
             // price from ResolveMaterial is only the fallback.
-            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, qtyDelta, material.Value.Unit);
+            var documentLines = _cart.Where(x => x.MaterialId is > 0 && x.Price > 0m)
+                .Select(x => (x.MaterialId!.Value, x.Qty))
+                .Append((material.Value.Id.GetValueOrDefault(), qtyDelta)).ToList();
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, qtyDelta, material.Value.Unit,
+                channel: "POS", documentLines: documentLines);
             var tax = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
                 ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
                 : TaxSvc.ResolveRateForMaterial(material.Value.TaxRate, taxProgram, DateTime.Today);
             existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
         }
+        // A GROUP policy can qualify previously entered cart lines when a new
+        // member is scanned; refresh every line before recalculating the total.
+        RefreshCartPricing();
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale."); _scan.Focus();
         _ = RefreshLineStockAsync(existing, material.Value.Id, code);
     }
@@ -1063,14 +1085,29 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.Items.Refresh();
     }
 
+    private void RefreshCartPricing()
+    {
+        // Mixed-group thresholds are document-wide. Re-resolve every line
+        // after quantity edits or removals so no stale automatic discount
+        // remains on a line whose group no longer qualifies.
+        foreach (var cartLine in _cart.ToArray())
+            ApplyResolvedPricing(cartLine);
+    }
+
     private void ApplyResolvedPricing(PosLine line)
     {
         if (line.MaterialId is not long materialId || materialId <= 0
             || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
+        {
+            line.AutoPromotionDiscountPct = 0m;
+            line.DiscountPct = line.ManualDiscountPct;
             return;
-        // Keep the v3 pricing contract; POS group-channel and mixed-cart
-        // evaluation are handled in the dedicated promotion-engine phase.
-        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit);
+        }
+        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit,
+            channel: "POS",
+            documentLines: _cart.Where(x => x.MaterialId is > 0 && x.Qty > 0m
+                    && (x.Price > 0m || ReferenceEquals(x, line)))
+                .Select(x => (x.MaterialId!.Value, x.Qty)).ToList());
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
         if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
             line.Price = resolution.Price;
@@ -1241,10 +1278,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         else
         {
             // W7a: same resolver consultation as the scan path.
-            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit);
+            var documentLines = _cart.Where(x => x.MaterialId is > 0 && x.Price > 0m)
+                .Select(x => (x.MaterialId!.Value, x.Qty))
+                .Append((product.MaterialId, 1m)).ToList();
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit,
+                channel: "POS", documentLines: documentLines);
             var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
             _cart.Add(new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty });
         }
+        // Re-evaluate the whole cart: a newly added group member can make
+        // earlier lines eligible for the same mixed-group discount.
+        RefreshCartPricing();
         UpdateTotals();
         SetStatus($"Added {product.Name} to the sale.");
         _scan.Focus();
@@ -1582,6 +1626,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var next = line.Qty + delta;
         if (next <= 0) { _cart.Remove(line); }
         else line.Qty = next;
+        RefreshCartPricing();
         UpdateTotals();
     }
 

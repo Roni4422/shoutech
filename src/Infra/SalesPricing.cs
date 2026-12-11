@@ -74,7 +74,9 @@ public sealed class SalesPriceResolver
     public PriceResolution Resolve(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyKey, string? partyCode, long materialId, string? materialCode,
-        decimal qty, string? unit = null, string? currency = null, string? asOfDate = null)
+        decimal qty, string? unit = null, string? currency = null, string? asOfDate = null,
+        string channel = "ALL",
+        IReadOnlyList<(long MaterialId, decimal Qty)>? documentLines = null)
     {
         if (materialId <= 0 && string.IsNullOrWhiteSpace(materialCode))
             return new PriceResolution(0m, PriceSources.None, 0m, 0m, null, null);
@@ -370,65 +372,116 @@ public sealed class SalesPriceResolver
         // may accompany an independently eligible price discount.
         string? promotionId = null;
         string? promotionTitle = null;
+        var groupGiftOnce = false;
         if (matId > 0
             && PartyLedger.TableExists(connection, transaction, provider, "group_promotion_rules")
             && PartyLedger.TableExists(connection, transaction, provider, "material_group_items"))
         {
             var activeGroupRule = isPg ? "r.is_active = TRUE" : "r.is_active = 1";
             var notDeletedGroupRule = isPg ? "r.is_deleted = FALSE" : "r.is_deleted = 0";
+            var groupNotDeleted = isPg ? "mg.is_deleted = FALSE" : "COALESCE(mg.is_deleted, 0) = 0";
             using var groupRule = Create($"""
                 SELECT r.id, r.title, r.offer_type, r.discount_pct,
-                       r.gift_material_code, r.gift_qty, r.min_qty
+                       r.gift_material_code, r.gift_qty, r.min_qty,
+                       r.company_id, r.group_id, r.channel, r.qty_mode, r.concurrency
                 FROM group_promotion_rules r
+                INNER JOIN material_groups mg
+                    ON mg.company_id = r.company_id
+                   AND mg.group_id = r.group_id
+                   AND {groupNotDeleted}
+                   AND LOWER(TRIM(COALESCE(mg.status, 'Active'))) = 'active'
                 INNER JOIN material_group_items gi
                     ON gi.company_id = r.company_id
                    AND gi.group_id = r.group_id
                    AND gi.material_id = @materialId
-                INNER JOIN material_groups mg
-                    ON mg.company_id = r.company_id
-                   AND mg.group_id = r.group_id
-                   AND COALESCE(mg.is_deleted, 0) = 0
-                   AND LOWER(TRIM(COALESCE(mg.status, 'Active'))) = 'active'
                 WHERE r.company_id IN ({inList})
                   AND {activeGroupRule}
                   AND {notDeletedGroupRule}
                   AND (r.customer_code IS NULL OR TRIM(r.customer_code) = '' OR r.customer_code = @party)
                   AND (r.valid_from IS NULL OR r.valid_from <= @date)
                   AND (r.valid_to IS NULL OR r.valid_to >= @date)
-                  AND @qty >= r.min_qty
+                  AND (r.channel = 'ALL' OR r.channel = @channel)
                 ORDER BY r.priority ASC, r.min_qty DESC, COALESCE(r.valid_from, '') DESC, r.id
-                LIMIT 1
                 """);
             AddKeys(groupRule);
             Add(groupRule, "@materialId", matId);
             Add(groupRule, "@party", partyCode?.Trim() ?? string.Empty);
             Add(groupRule, "@date", date);
-            Add(groupRule, "@qty", qty);
-            using var groupReader = groupRule.ExecuteReader();
-            if (groupReader.Read())
+            Add(groupRule, "@channel", string.IsNullOrWhiteSpace(channel) ? "ALL" : channel.Trim().ToUpperInvariant());
+            var candidates = new List<(string? Id, string? Title, string? Type, decimal Discount,
+                string? GiftCode, decimal GiftQty, decimal MinQty, string CompanyId, long GroupId,
+                string QtyMode, string Concurrency)>();
+            using (var groupReader = groupRule.ExecuteReader())
             {
-                var ruleId = Convert.ToString(groupReader.GetValue(0), CultureInfo.InvariantCulture);
-                var ruleTitle = Convert.ToString(groupReader.GetValue(1), CultureInfo.InvariantCulture);
-                var offerType = Convert.ToString(groupReader.GetValue(2), CultureInfo.InvariantCulture);
-                var groupDiscount = groupReader.IsDBNull(3) ? 0m : Convert.ToDecimal(groupReader.GetValue(3), CultureInfo.InvariantCulture);
-                var giftCode = groupReader.IsDBNull(4) ? null : Convert.ToString(groupReader.GetValue(4), CultureInfo.InvariantCulture);
-                var groupGiftQty = groupReader.IsDBNull(5) ? 0m : Convert.ToDecimal(groupReader.GetValue(5), CultureInfo.InvariantCulture);
-                var groupMinQty = groupReader.IsDBNull(6) ? 0m : Convert.ToDecimal(groupReader.GetValue(6), CultureInfo.InvariantCulture);
-
-                if (string.Equals(offerType, "GIFT", StringComparison.OrdinalIgnoreCase)
-                    && groupGiftQty > 0m && !string.IsNullOrWhiteSpace(giftCode))
+                while (groupReader.Read())
                 {
-                    freeQty = GroupPromotionMath.GiftQuantity(qty, groupMinQty, groupGiftQty);
-                    bonusItemCode = giftCode.Trim();
-                    promotionId = ruleId;
-                    promotionTitle = ruleTitle;
+                    candidates.Add((
+                        Convert.ToString(groupReader.GetValue(0), CultureInfo.InvariantCulture),
+                        Convert.ToString(groupReader.GetValue(1), CultureInfo.InvariantCulture),
+                        Convert.ToString(groupReader.GetValue(2), CultureInfo.InvariantCulture),
+                        groupReader.IsDBNull(3) ? 0m : Convert.ToDecimal(groupReader.GetValue(3), CultureInfo.InvariantCulture),
+                        groupReader.IsDBNull(4) ? null : Convert.ToString(groupReader.GetValue(4), CultureInfo.InvariantCulture),
+                        groupReader.IsDBNull(5) ? 0m : Convert.ToDecimal(groupReader.GetValue(5), CultureInfo.InvariantCulture),
+                        groupReader.IsDBNull(6) ? 0m : Convert.ToDecimal(groupReader.GetValue(6), CultureInfo.InvariantCulture),
+                        Convert.ToString(groupReader.GetValue(7), CultureInfo.InvariantCulture) ?? string.Empty,
+                        Convert.ToInt64(groupReader.GetValue(8), CultureInfo.InvariantCulture),
+                        Convert.ToString(groupReader.GetValue(10), CultureInfo.InvariantCulture) ?? "LINE",
+                        Convert.ToString(groupReader.GetValue(11), CultureInfo.InvariantCulture) ?? "BEST"));
                 }
-                else if (string.Equals(offerType, "DISCOUNT", StringComparison.OrdinalIgnoreCase)
-                    && groupDiscount > discount)
+            }
+            // Central group policy (membership / conditions / caller are
+            // separate): channel already filtered; qty_mode GROUP adds the
+            // quantities of every document line whose material belongs to
+            // the rule's group (mixed quantities), LINE uses this line only.
+            // First qualifying rule in priority order wins; EXCLUSIVE takes
+            // the group discount even when an independent discount is higher.
+            foreach (var rule in candidates)
+            {
+                var effectiveQty = qty;
+                var isFirstGroupLine = true;
+                if (string.Equals(rule.QtyMode, "GROUP", StringComparison.OrdinalIgnoreCase)
+                    && documentLines is { Count: > 0 })
                 {
-                    discount = groupDiscount;
-                    promotionId = ruleId;
-                    promotionTitle = ruleTitle;
+                    var memberIds = new HashSet<long>();
+                    using var members = Create($"""
+                        SELECT material_id FROM material_group_items
+                        WHERE company_id = @ruleCompany AND group_id = @groupId
+                        """);
+                    Add(members, "@ruleCompany", rule.CompanyId);
+                    Add(members, "@groupId", rule.GroupId);
+                    using var memberReader = members.ExecuteReader();
+                    while (memberReader.Read())
+                        memberIds.Add(Convert.ToInt64(memberReader.GetValue(0), CultureInfo.InvariantCulture));
+                    effectiveQty = documentLines
+                        .Where(line => memberIds.Contains(line.MaterialId))
+                        .Sum(line => line.Qty);
+                    var first = documentLines.FirstOrDefault(line => memberIds.Contains(line.MaterialId));
+                    isFirstGroupLine = first.MaterialId == matId;
+                }
+                if (effectiveQty < rule.MinQty)
+                    continue;
+                if (string.Equals(rule.Type, "GIFT", StringComparison.OrdinalIgnoreCase)
+                    && rule.GiftQty > 0m && !string.IsNullOrWhiteSpace(rule.GiftCode))
+                {
+                    // A mixed-group gift is earned once per document, on the
+                    // first group line; other lines must not duplicate it.
+                    if (!isFirstGroupLine)
+                        continue;
+                    freeQty = GroupPromotionMath.GiftQuantity(effectiveQty, rule.MinQty, rule.GiftQty);
+                    bonusItemCode = rule.GiftCode.Trim();
+                    promotionId = rule.Id;
+                    promotionTitle = rule.Title;
+                    groupGiftOnce = string.Equals(rule.QtyMode, "GROUP", StringComparison.OrdinalIgnoreCase);
+                    break;
+                }
+                if (string.Equals(rule.Type, "DISCOUNT", StringComparison.OrdinalIgnoreCase)
+                    && (rule.Discount > discount
+                        || string.Equals(rule.Concurrency, "EXCLUSIVE", StringComparison.OrdinalIgnoreCase)))
+                {
+                    discount = rule.Discount;
+                    promotionId = rule.Id;
+                    promotionTitle = rule.Title;
+                    break;
                 }
             }
         }
@@ -436,7 +489,7 @@ public sealed class SalesPriceResolver
         return new PriceResolution(
             price ?? 0m, source, discount, freeQty,
             string.IsNullOrWhiteSpace(bonusItemCode) ? null : bonusItemCode.Trim(),
-            tier, promotionId, promotionTitle);
+            tier, promotionId, promotionTitle, groupGiftOnce);
     }
 
     /// <summary>
@@ -686,7 +739,8 @@ public sealed class SalesPriceResolver
     /// </summary>
     public IReadOnlyList<CommercialLineDraft> ExpandBonusLines(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyKey, string? partyCode, IReadOnlyList<CommercialLineDraft> lines, string? asOfDate = null)
+        string companyKey, string? partyCode, IReadOnlyList<CommercialLineDraft> lines, string? asOfDate = null,
+        string channel = "ALL", IReadOnlyList<(long MaterialId, decimal Qty)>? documentLines = null)
     {
         var paidMaterials = new HashSet<long>(lines
             .Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
@@ -697,14 +751,19 @@ public sealed class SalesPriceResolver
                     || GroupPromotionMath.IsGeneratedGiftDescription(l.Description))))
             .ToList();
         var result = new List<CommercialLineDraft>(kept);
+        var appliedGroupGifts = new HashSet<string>(StringComparer.Ordinal);
         foreach (var line in kept)
         {
             if (line.MaterialId is not > 0 || line.UnitPrice <= 0m || line.Qty <= 0m)
                 continue;
             var resolution = Resolve(connection, transaction, provider, companyKey,
                 partyCode, line.MaterialId.Value, line.MaterialCode, line.Qty, line.Unit,
-                asOfDate: asOfDate);
+                asOfDate: asOfDate, channel: channel, documentLines: documentLines);
             if (resolution.BonusFreeQty <= 0m)
+                continue;
+            if (resolution.GroupGiftOnce
+                && !string.IsNullOrWhiteSpace(resolution.PromotionId)
+                && !appliedGroupGifts.Add(resolution.PromotionId))
                 continue;
             long? bonusId = line.MaterialId;
             var bonusCode = line.MaterialCode;

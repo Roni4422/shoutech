@@ -1505,3 +1505,11 @@ CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
 INSERT INTO permissions (permission_code, permission_name, is_active)
 VALUES ('SALES.PROMOTION.MANAGE', 'Manage sales promotions', 1)
 ON CONFLICT (permission_code) DO UPDATE SET permission_name = EXCLUDED.permission_name, is_active = EXCLUDED.is_active;
+-- @shoutech-migration 160_sales_group_policy.sqlite.sql 161359CB07CA43EBD08881CFA9281542DD201C220536D5F864DD82B9A889C637 7FA95736D1C077FFBAF0D4F8C3B0EEB82ED8D05F7815E73147B2DEEC19FA35CE 7FA95736D1C077FFBAF0D4F8C3B0EEB82ED8D05F7815E73147B2DEEC19FA35CE 7FA95736D1C077FFBAF0D4F8C3B0EEB82ED8D05F7815E73147B2DEEC19FA35CE
+-- Group promotion policy: scope, quantity basis and discount concurrency.
+-- @if-column-missing group_promotion_rules.channel
+ALTER TABLE group_promotion_rules ADD COLUMN channel TEXT NOT NULL DEFAULT 'ALL' CHECK (channel IN ('ALL','INVOICE','POS'));
+-- @if-column-missing group_promotion_rules.qty_mode
+ALTER TABLE group_promotion_rules ADD COLUMN qty_mode TEXT NOT NULL DEFAULT 'LINE' CHECK (qty_mode IN ('LINE','GROUP'));
+-- @if-column-missing group_promotion_rules.concurrency
+ALTER TABLE group_promotion_rules ADD COLUMN concurrency TEXT NOT NULL DEFAULT 'BEST' CHECK (concurrency IN ('BEST','EXCLUSIVE'));

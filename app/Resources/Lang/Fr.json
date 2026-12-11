@@ -247,7 +247,8 @@
     "MaterialMoveCompleted": "Historique transféré. Enregistrements : {0}",
     "MaterialDiscounts": "Remises sur les Matières",
     "PurchaseRequisitions": "Demandes d’achat",
-    "LandedCosts": "Coûts d’approche"  },
+    "LandedCosts": "Coûts d’approche"
+  },
   "Accounts": {
     "Title": "Comptes",
     "ChartOfAccounts": "Plan Comptable",
@@ -6419,10 +6420,20 @@
     "LoadFailed": "Impossible de charger les promotions.",
     "Enabled": "Promotion activée.",
     "Disabled": "Promotion désactivée.",
-    "TierHint": "Chaque règle enregistrée représente un palier de quantité. Créez plusieurs règles avec la même priorité pour définir des paliers croissants ; le seuil minimal admissible le plus élevé est retenu. La quantité est vérifiée par ligne d’article.",
+    "TierHint": "Choisissez le canal de vente (tous, facture ou POS), la base de quantité (par ligne ou total des articles du groupe) et la coexistence des remises. GROUP additionne les quantités saisies sans conversion d’unités ; utilisez-le uniquement avec des unités compatibles. Les règles sont choisies selon la priorité et le seuil admissible le plus élevé.",
     "InvalidPriority": "La priorité doit être un nombre entier compris entre 1 et 9999.",
     "Archive": "Archiver",
     "ArchiveConfirm": "Archiver cette promotion ? Elle sera masquée des promotions actives mais conservée dans la base de données.",
-    "Archived": "Promotion archivée."
+    "Archived": "Promotion archivée.",
+    "Channel": "Canal de vente",
+    "ChannelAll": "Tous les canaux",
+    "ChannelInvoice": "Facture de vente",
+    "ChannelPos": "Point de vente",
+    "QtyMode": "Base de quantité",
+    "QtyLine": "Par ligne",
+    "QtyGroup": "Groupe entier (mixte)",
+    "Concurrency": "Avec autres remises",
+    "ConcurrencyBest": "Meilleure remise",
+    "ConcurrencyExclusive": "Règle du groupe exclusive"
   }
 }

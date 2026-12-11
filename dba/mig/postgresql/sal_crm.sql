@@ -1188,3 +1188,8 @@ CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
 INSERT INTO permissions (permission_code, permission_name, is_active)
 VALUES ('SALES.PROMOTION.MANAGE', 'Manage sales promotions', TRUE)
 ON CONFLICT (permission_code) DO UPDATE SET permission_name = EXCLUDED.permission_name, is_active = EXCLUDED.is_active;
+-- @shoutech-migration 160_sales_group_policy.postgresql.sql D935A87158B586E20CAF630DF08CDB04CD2EC70AE66483AC98236BA9BC194639 0A75B27B1CEE5C2932D16073D6EDDE65E3A228D8F7C114F1B754B81177F70886 0A75B27B1CEE5C2932D16073D6EDDE65E3A228D8F7C114F1B754B81177F70886 0A75B27B1CEE5C2932D16073D6EDDE65E3A228D8F7C114F1B754B81177F70886
+-- Group promotion policy: scope, quantity basis and discount concurrency.
+ALTER TABLE group_promotion_rules ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'ALL' CHECK (channel IN ('ALL','INVOICE','POS'));
+ALTER TABLE group_promotion_rules ADD COLUMN IF NOT EXISTS qty_mode TEXT NOT NULL DEFAULT 'LINE' CHECK (qty_mode IN ('LINE','GROUP'));
+ALTER TABLE group_promotion_rules ADD COLUMN IF NOT EXISTS concurrency TEXT NOT NULL DEFAULT 'BEST' CHECK (concurrency IN ('BEST','EXCLUSIVE'));

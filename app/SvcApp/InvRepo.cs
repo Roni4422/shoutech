@@ -171,9 +171,17 @@ public static class InvRepo
         var drafts = doc.Lines.Select(l => new CommercialLineDraft(
             l.MaterialId, l.MaterialCode, l.Description, l.Unit, l.Qty, l.UnitPrice,
             l.DiscountPct, l.TaxRate, l.WarehouseId, l.LineNo)).ToList();
+        var documentLines = doc.Lines
+            .Where(line => line.MaterialId is > 0 && line.UnitPrice > 0m
+                && !GroupPromotionMath.IsGeneratedGiftDescription(line.Description))
+            .Select(line => (MaterialId: line.MaterialId!.Value, Qty: line.Qty))
+            .ToArray();
+        var channel = doc.Kind == InvDocKind.PosSale || !string.IsNullOrWhiteSpace(doc.PosIdempotencyKey)
+            ? "POS" : "INVOICE";
         var expanded = SalesPriceResolver.Default.ExpandBonusLines(
             connection, tx, provider, Company, doc.PartyCode, drafts,
-            doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            channel, documentLines);
         // ExpandBonusLines keeps the surviving originals first (in
         // order) and appends the free lines; rebuild the doc lines from
         // the surviving originals plus the appended companions.
