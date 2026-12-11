@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e76f66741c1c95153b1aecde66ce4b1a8c85a7b6",
+  "generated_from_commit": "24b032f4b5b95efc001899acaa0a0527ffc60f60",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1405,10 +1405,10 @@
     },
     {
       "path": "app/SvcApp/StkPost.cs",
-      "bytes": 66903,
+      "bytes": 66939,
       "lines": 1356,
-      "sha256": "1aaf87a62dd61bc62aa47b8a87bbe13ebefadd6b2987cc949a53c74a1f6d5730",
-      "git_blob": "20f0e95c477141613e60112c24f23ba7874f0d1a",
+      "sha256": "5ea70d28f9924b362026e3d53e9e2e2fdbf48355ce5f1f20476c3ad56dbdd6cf",
+      "git_blob": "24ac172867beb0568dccd37960a7358201984109",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posts inventory effects for commercial documents. Sales: qty out; Sales return: qty in; Purchase: qty in; Purchase return: qty out. Updates the material stock ledger and appends movement audit rows."
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "6f28954f870dd46e39a0591342b26088583a54facd73e5c0268b17f6b1f6a6ea",
-      "git_blob": "03fe1d7375eedbc0ef9252f6d609e87dab26289b",
+      "sha256": "69ffe9f00aa7e6f8b39f834d1be0be97d9c458f7cdfa39b9dd7f0832215fc898",
+      "git_blob": "d98522ad537db2e4a69ff1584522560ccc1501e8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "6fbee85b9a9a03cdd117edc0531df1b76ce52869c2ea44ae2742d1cbe4bf1d7a",
-      "git_blob": "44724ff3a6f0676d3acb950990a10fa3d2ef4217",
+      "sha256": "9b7052efa8e9e3999d2574a5b47fbc6e376e08f719265cfecc2d05509c8698cd",
+      "git_blob": "7a5289bb274ff12d07c735447ae9261ae10d712b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,18 +4197,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "ff0c755ae2bf946a3b0adba52f690a6d33b6c29fc2f8397324512dbfe23e8270",
-      "git_blob": "9157bdf0cc8f7c3a59ccf1e867430464a0df3a54",
+      "sha256": "ce18398f5619abc52d2634f30dd8de0ede20f664ef0e9bfca6ee3f6be7d821ec",
+      "git_blob": "b761b4b1c1d0623c7bfda7f242f78def43d93b62",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 397065,
-      "lines": 12918,
-      "sha256": "d86294920cd29e323f2d1ab806071bfbd904c9bc2816fe0583188c4a05bbad0b",
-      "git_blob": "eb9d3a61b2775e385baa48c8a4b42509257d9dc0",
+      "bytes": 397418,
+      "lines": 12930,
+      "sha256": "2fd8118263776b9c416717500617f7d8d1b50bb516cf80ca4c1ef7428000f6f8",
+      "git_blob": "313d00740bc72759608bab950a47efb552d93901",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6815,10 +6815,10 @@
     },
     {
       "path": "src/Infra/UntEq.cs",
-      "bytes": 7428,
-      "lines": 166,
-      "sha256": "35a3a7bb6dfa8d28e688e17d2956069f0666a9775ea6520e8b1c2855ef06649e",
-      "git_blob": "38617e220bcc17e0df1ccabc8c48fa6257791647",
+      "bytes": 7418,
+      "lines": 164,
+      "sha256": "3daf230846aff92f75fda352236f8f96fb62e59160bb74379011816ecc5a3503",
+      "git_blob": "9f450b1173220bd48b1f2a5c976aac49a933998b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "THE unit-equivalent resolution for the infrastructure layer (Fix Phase Step 11). Stock is kept in the material's FIRST (base) unit; a quantity expressed in another unit moves qty × equivalent(chosen unit), and a unit price quoted per chosen"
