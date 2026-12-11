@@ -3457,6 +3457,23 @@ public static class InvRepo
     }
 
 
+    private static bool HasPendingReversalReservation(string company, InvDocKind kind, long originalDocId)
+    {
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("No database connection.");
+        using var connection = Open(cs);
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT COUNT(*) FROM document_reversals
+            WHERE company_id=$company AND original_doc_kind=$kind
+              AND original_doc_id=$id AND status='Pending'
+            """;
+        Add(cmd, "$company", company);
+        Add(cmd, "$kind", kind.ToString());
+        Add(cmd, "$id", originalDocId);
+        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+    }
+
     /// <summary>Creates a linked credit/return document for a posted invoice without deleting the source.</summary>
     public static long ReversePostedInvoice(long originalDocId, InvDocKind originalKind, string reason, string userId)
     {
@@ -3506,8 +3523,39 @@ public static class InvRepo
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No database connection.");
 
+        // Resumable saga: a Pending reservation from a crashed attempt is
+        // resumed, never locked forever. NULL draft -> create it; Draft ->
+        // post it; Posted -> finalize only.
+        long resumeDraftId = 0;
+        var resumePosted = false;
+        using (var probe = Open(cs))
+        using (var cmd = probe.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT reversal_doc_id FROM document_reversals
+                WHERE company_id=$company AND original_doc_kind=$kind
+                  AND original_doc_id=$id AND status='Pending'
+                """;
+            Add(cmd, "$company", company);
+            Add(cmd, "$kind", originalKind.ToString());
+            Add(cmd, "$id", originalDocId);
+            var v = cmd.ExecuteScalar();
+            if (v is not null and not DBNull)
+                resumeDraftId = Convert.ToInt64(v, CultureInfo.InvariantCulture);
+        }
+        InvDoc? resumeDoc = null;
+        if (resumeDraftId > 0)
+        {
+            resumeDoc = Load(resumeDraftId, reversalKind)
+                ?? throw new InvalidOperationException("Pending reversal draft is missing; reconcile before retrying.");
+            resumePosted = resumeDoc.Status == InvDocStatus.Posted;
+            if (!resumePosted && resumeDoc.Status != InvDocStatus.Draft)
+                throw new InvalidOperationException("Pending reversal document is in an unexpected state; reconcile before retrying.");
+        }
+        var hasPendingReservation = resumeDraftId > 0 || HasPendingReversalReservation(company, originalKind, originalDocId);
+
         // Reuse a failed reservation only when no reversal draft was ever created.
-        // A reservation linked to a draft is intentionally locked for reconciliation.
+        if (!hasPendingReservation)
         using (var connection = Open(cs))
         using (var tx = connection.BeginTransaction())
         using (var cmd = connection.CreateCommand())
@@ -3626,6 +3674,13 @@ public static class InvRepo
                 }).ToList()
             };
 
+            if (resumeDoc is not null)
+            {
+                reversal = resumeDoc;
+                reversalDraftId = resumeDraftId;
+            }
+            else
+            {
             SaveDraft(reversal);
             reversalDraftId = reversal.DocId;
             if (reversalKind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn)
@@ -3652,7 +3707,9 @@ public static class InvRepo
                     throw new InvalidOperationException("The reversal draft was saved but could not be linked to its reservation. Reconcile before retrying.");
             }
 
-            Post(reversalDraftId, reversal.Kind, userId);
+            }
+            if (!resumePosted)
+                Post(reversalDraftId, reversal.Kind, userId);
             reversalId = reversalDraftId;
 
             using var connection = Open(cs);

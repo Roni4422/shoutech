@@ -171,7 +171,7 @@ namespace ShouTech.App.Services
                 var db = GetCompanyDb(sp);
                 return new JournalRepository(db.Provider, db.Connection);
             });
-            services.AddScoped<JournalService>(sp => new JournalService(sp.GetRequiredService<JournalRepository>()));
+            services.AddScoped<JournalService>(sp => new JournalService(sp.GetRequiredService<JournalRepository>(), Permissions.Has));
 
             services.AddScoped<BudgetService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -251,7 +251,7 @@ namespace ShouTech.App.Services
                 var db = GetCompanyDb(sp);
                 var orders = new OrderService(
                     new OrderDocumentRepository(db.Provider, db.Connection),
-                    new CommercialDocumentRepository(db.Provider, db.Connection));
+                    new CommercialDocumentRepository(db.Provider, db.Connection), Permissions.Has);
                 orders.CommissionHook = async (companyKey, docId, userId, cancellationToken) => {
                     try {
                         await sp.GetRequiredService<CommService>()
@@ -739,7 +739,7 @@ namespace ShouTech.App.Services
             try
             {
                 JournalStore = new JournalRepository(provider, connection);
-                return new JournalService(JournalStore);
+                return new JournalService(JournalStore, Permissions.Has);
             }
             catch (System.Exception ex)
             {
@@ -759,7 +759,7 @@ namespace ShouTech.App.Services
         {
             var orders = new OrderService(
                 new OrderDocumentRepository(provider, connection),
-                new CommercialDocumentRepository(provider, connection));
+                new CommercialDocumentRepository(provider, connection), Permissions.Has);
             orders.CommissionHook = async (companyKey, docId, userId, cancellationToken) =>
             {
                 try

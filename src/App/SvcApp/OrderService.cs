@@ -37,11 +37,42 @@ public sealed class OrderService
 
     private readonly IOrderDocumentRepository _orders;
     private readonly ICommercialDocumentRepository _chain;
+    private readonly Func<string, bool>? _hasPermission;
 
-    public OrderService(IOrderDocumentRepository orders, ICommercialDocumentRepository chain)
+    /// <param name="hasPermission">Session predicate from the composition
+    /// root; when supplied, mutations gate here, not only in windows.
+    /// Null only for trusted internal/test hosts.</param>
+    public OrderService(IOrderDocumentRepository orders, ICommercialDocumentRepository chain,
+        Func<string, bool>? hasPermission = null)
     {
         _orders = orders ?? throw new ArgumentNullException(nameof(orders));
         _chain = chain ?? throw new ArgumentNullException(nameof(chain));
+        _hasPermission = hasPermission;
+    }
+
+    private void Require(string permission)
+    {
+        if (_hasPermission is not null && !_hasPermission(permission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{permission}' permission.");
+    }
+
+    private void RequireForKind(string docKind, string action)
+    {
+        var code = (docKind, action) switch
+        {
+            (CommercialDocKinds.SalesQuotation, "CREATE") => "SALES.QUOTATION.CREATE",
+            (CommercialDocKinds.SalesQuotation, "UPDATE") => "SALES.QUOTATION.UPDATE",
+            (CommercialDocKinds.SalesInvoice, "CREATE") => "SALES.INVOICE.CREATE",
+            (CommercialDocKinds.SalesInvoice, "UPDATE") => "SALES.INVOICE.UPDATE",
+            (CommercialDocKinds.PurchaseInvoice, "CREATE") => "PURCH.INVOICE.CREATE",
+            (CommercialDocKinds.PurchaseInvoice, "UPDATE") => "PURCH.INVOICE.UPDATE",
+            (_, "CREATE") when SideFor(docKind) == CommercialDocSide.Sales => "SALES.ORDER.CREATE",
+            (_, "UPDATE") when SideFor(docKind) == CommercialDocSide.Sales => "SALES.ORDER.UPDATE",
+            (_, "CREATE") => "PURCH.ORDER.CREATE",
+            _ => "PURCH.ORDER.UPDATE",
+        };
+        Require(code);
     }
 
     internal IOrderDocumentRepository Orders => _orders;
@@ -79,6 +110,7 @@ public sealed class OrderService
     /// guard in spr_price_overrides instead of blocking SAL-7018/7019/7020).</summary>
     public async Task<long> CreateOrderAsync(CommercialDocumentDraft draft, string userId, PriceOverrideContext? priceOverride, CancellationToken cancellationToken = default)
     {
+        RequireForKind(draft.DocKind, "CREATE");
         ValidateOrderDraft(draft);
         return await _orders.CreateDraftAsync(SideFor(draft.DocKind), draft, userId, cancellationToken, priceOverride).ConfigureAwait(false);
     }
@@ -89,6 +121,7 @@ public sealed class OrderService
     /// <summary>Updates an order draft with an optional authorized W7a price override (see CreateOrderAsync).</summary>
     public async Task UpdateOrderAsync(long docId, CommercialDocumentDraft draft, string userId, PriceOverrideContext? priceOverride, CancellationToken cancellationToken = default)
     {
+        RequireForKind(draft.DocKind, "UPDATE");
         ValidateOrderDraft(draft);
         await _orders.UpdateDraftAsync(SideFor(draft.DocKind), docId, draft, userId, cancellationToken, priceOverride).ConfigureAwait(false);
     }
@@ -111,7 +144,7 @@ public sealed class OrderService
     }
 
     public Task PostOrderAsync(CommercialDocSide side, long docId, string userId, CancellationToken cancellationToken = default)
-        => _orders.PostOrderAsync(side, docId, userId, cancellationToken);
+    { Require(side == CommercialDocSide.Sales ? "SALES.ORDER.CREATE" : "PURCH.ORDER.CREATE"); return _orders.PostOrderAsync(side, docId, userId, cancellationToken); }
 
     /// <summary>
     /// Posts an order with an optional authorized credit override (W1):
@@ -380,6 +413,7 @@ public sealed class OrderService
     /// </summary>
     public async Task ReverseSalesChainDocumentAsync(long documentId, string reason, string userId, CancellationToken cancellationToken = default)
     {
+        Require("SALES.INVOICE.REVERSE");
         if (documentId <= 0) throw new ArgumentOutOfRangeException(nameof(documentId));
         if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A reversal reason is required.", nameof(reason));
         var document = await _chain.FindSalesByIdAsync(documentId, cancellationToken).ConfigureAwait(false)
@@ -578,7 +612,11 @@ public sealed class OrderService
     /// <summary>Sets the company sales-approval policy flag
     /// (sau_sales_settings.require_approval).</summary>
     public Task SetSalesApprovalRequiredAsync(Guid companyId, bool required, string userId, CancellationToken cancellationToken = default)
-        => _chain.SetApprovalRequiredAsync(companyId, required, userId, cancellationToken);
+    {
+        // Flipping the approval policy itself is a sensitive control.
+        Require("SALES.INVOICE.APPROVE");
+        return _chain.SetApprovalRequiredAsync(companyId, required, userId, cancellationToken);
+    }
 
     /// <summary>
     /// AUTHORIZED SHORTCUT (W23): creates a sales invoice draft directly
