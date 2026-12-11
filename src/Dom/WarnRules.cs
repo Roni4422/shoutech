@@ -262,7 +262,13 @@ public sealed record CompanyOptions(
  string ScrapPolicyMode = "Absorb",
  decimal ScrapNormalAllowancePct = 0m,
  string? ScrapExpenseAccountCode = null,
- string? ScrapWarehouseCode = null)
+ string? ScrapWarehouseCode = null,
+ string? DefaultWarehouseName = null,
+ string? DefaultCurrencyCode = null,
+ string? DefaultPaymentKind = null,
+ int DefaultDueDays = 0,
+ string? DefaultSalesRepName = null,
+ string? DefaultCostCenter = null)
 {
  /// <summary>Photo-observed states: enforce lock on manager,
  /// duplicate material names allowed, restore price on unit

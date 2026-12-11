@@ -245,6 +245,14 @@ public sealed class OptWin : BaseWin
     private readonly TextBox _txtScrapAllowancePct = new();
     private readonly TextBox _txtScrapAccount = new();
     private readonly TextBox _txtScrapWarehouse = new();
+    // Company entry defaults (migration 162): applied to every
+    // new invoice; blank keeps the program/user default.
+    private readonly TextBox _txtDefWarehouse = new();
+    private readonly TextBox _txtDefCurrency = new();
+    private readonly ComboBox _cmbDefPayment = new();
+    private readonly TextBox _txtDefDueDays = new();
+    private readonly TextBox _txtDefSalesRep = new();
+    private readonly TextBox _txtDefCostCenter = new();
     private int _companySection = -1;
     private bool _companyLoaded;
 
@@ -444,6 +452,14 @@ public sealed class OptWin : BaseWin
         AddField(company, "Options.ScrapAllowancePct", _txtScrapAllowancePct);
         AddField(company, "Options.ScrapExpenseAccount", _txtScrapAccount);
         AddField(company, "Options.ScrapWarehouse", _txtScrapWarehouse);
+        AddField(company, "Options.DefaultWarehouse", _txtDefWarehouse);
+        AddField(company, "Options.DefaultCurrency", _txtDefCurrency);
+        AddField(company, "Options.DefaultPayment", _cmbDefPayment);
+        foreach (var kind in new[] { "", "Cash", "Credit", "Checks" })
+            _cmbDefPayment.Items.Add(new ComboBoxItem { Content = kind, Tag = kind });
+        AddField(company, "Options.DefaultDueDays", _txtDefDueDays);
+        AddField(company, "Options.DefaultSalesRep", _txtDefSalesRep);
+        AddField(company, "Options.DefaultCostCenter", _txtDefCostCenter);
         AddCheck(company, _chkSalesApproval, "Options.SalesApprovalRequired");
         AddCheck(company, _chkReturnApproval, "Options.ReturnApprovalRequired");
 
@@ -750,6 +766,12 @@ public sealed class OptWin : BaseWin
         _txtScrapAllowancePct.Text = options.ScrapNormalAllowancePct.ToString(CultureInfo.InvariantCulture);
         _txtScrapAccount.Text = options.ScrapExpenseAccountCode ?? string.Empty;
         _txtScrapWarehouse.Text = options.ScrapWarehouseCode ?? string.Empty;
+        _txtDefWarehouse.Text = options.DefaultWarehouseName ?? string.Empty;
+        _txtDefCurrency.Text = options.DefaultCurrencyCode ?? string.Empty;
+        SelectByTag(_cmbDefPayment, options.DefaultPaymentKind ?? string.Empty);
+        _txtDefDueDays.Text = options.DefaultDueDays.ToString(CultureInfo.InvariantCulture);
+        _txtDefSalesRep.Text = options.DefaultSalesRepName ?? string.Empty;
+        _txtDefCostCenter.Text = options.DefaultCostCenter ?? string.Empty;
     }
 
     private bool SaveCompanyOptions()
@@ -771,6 +793,13 @@ public sealed class OptWin : BaseWin
         }
         if (!TryInt(_txtOpsLockGrace, "Options.OpsLockGrace", out var grace))
             return false;
+        if (!TryInt(_txtDefDueDays, "Options.DefaultDueDays", out var dueDays) || dueDays < 0)
+        {
+            MessageBox.Show(this, Tf("Options.InvalidNumber", T("Options.DefaultDueDays")), Title,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            _txtDefDueDays.Focus();
+            return false;
+        }
         if (!TryDecimal(_txtScrapAllowancePct, "Options.ScrapAllowancePct", out var scrapPct)
             || scrapPct is < 0 or > 100)
         {
@@ -795,7 +824,13 @@ public sealed class OptWin : BaseWin
             SelectedTag(_cmbScrapPolicy),
             scrapPct,
             string.IsNullOrWhiteSpace(_txtScrapAccount.Text) ? null : _txtScrapAccount.Text.Trim(),
-            string.IsNullOrWhiteSpace(_txtScrapWarehouse.Text) ? null : _txtScrapWarehouse.Text.Trim());
+            string.IsNullOrWhiteSpace(_txtScrapWarehouse.Text) ? null : _txtScrapWarehouse.Text.Trim(),
+            string.IsNullOrWhiteSpace(_txtDefWarehouse.Text) ? null : _txtDefWarehouse.Text.Trim(),
+            string.IsNullOrWhiteSpace(_txtDefCurrency.Text) ? null : _txtDefCurrency.Text.Trim().ToUpperInvariant(),
+            SelectedTag(_cmbDefPayment),
+            dueDays,
+            string.IsNullOrWhiteSpace(_txtDefSalesRep.Text) ? null : _txtDefSalesRep.Text.Trim(),
+            string.IsNullOrWhiteSpace(_txtDefCostCenter.Text) ? null : _txtDefCostCenter.Text.Trim());
         try
         {
             CoOptSvc.Save(options, AppState.CurrentUser?.Username ?? Environment.UserName);
@@ -1934,6 +1969,10 @@ public sealed class OptWin : BaseWin
         foreach (var item in _cmbScrapPolicy.Items)
             if (item is ComboBoxItem scrapItem)
                 scrapItem.Content = T("Options.ScrapPolicy." + scrapItem.Tag);
+        foreach (var item in _cmbDefPayment.Items)
+            if (item is ComboBoxItem paymentItem)
+                paymentItem.Content = T("Options.DefaultPayment." +
+                    (string.IsNullOrEmpty(paymentItem.Tag as string) ? "Program" : paymentItem.Tag));
         foreach (var (check, key) in _checkKeys)
             check.Content = T(key);
     }

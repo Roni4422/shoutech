@@ -181,6 +181,29 @@ public sealed class MfgWin : BaseWin
         return await LoadOrderAsync(docNo, suppressNotFound: false);
     }
 
+    private async Task NavigateOrdersAsync(int offset)
+    {
+        try
+        {
+            if (AppHost.Manufacturing is not { } service) return;
+            var numbers = (await service.GetAllAsync(CurrentCompanyCode))
+                .Select(x => x.DocNo).OrderBy(x => x).ToList();
+            var index = _currentId is null
+                ? numbers.Count
+                : numbers.IndexOf(_storedDocNo);
+            if (index < 0) index = numbers.Count;
+            var target = ResolveSerialNavigationTarget(index, numbers.Count, offset);
+            if (target >= 0 && target < numbers.Count)
+                await FetchTypedOrderNumberAsync(
+                    numbers[target].ToString(CultureInfo.InvariantCulture));
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "MfgWin.NavigateOrders");
+            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private async Task RefreshNextDocNoAsync()
     {
         try
@@ -374,10 +397,14 @@ public sealed class MfgWin : BaseWin
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 3);
-        AddFormField(headerForm, 0, 0, "MfgOrder.OrderNo", _txtDocNo);
+        AddFormField(headerForm, 0, 0, "MfgOrder.TargetMaterial", _txtItem);
         AddFormField(headerForm, 0, 1, "MfgOrder.Date", _dtDate);
-        AddFormField(headerForm, 0, 2, "MfgOrder.TargetMaterial", _txtItem);
-        AddFormField(headerForm, 0, 3, "Invoice.Col.Description", _txtItemName);
+        // Serial group at reading-direction end (central FlowAlign.End).
+        AddFormField(headerForm, 0, 2, "MfgOrder.OrderNo",
+            CreateRecordNumberBar(_txtDocNo, offset => _ = NavigateOrdersAsync(offset),
+                FetchTypedOrderNumberAsync, CurrentSerialNumber, includeLabel: false),
+            spanPairs: 2);
+        AddFormField(headerForm, 6, 0, "Invoice.Col.Description", _txtItemName, spanPairs: 4);
         AddFormField(headerForm, 1, 0, "MfgOrder.Quantity", _txtQty);
         AddFormField(headerForm, 1, 1, "MfgOrder.Unit", _txtUnit);
         AddFormField(headerForm, 1, 2, "Invoice.Warehouse", _txtWhs);

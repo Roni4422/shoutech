@@ -5703,7 +5703,17 @@
     "ScrapPolicy.AllowanceWarehouse": "Normal tolerans yedirilir, fazlası fire deposuna",
     "ScrapAllowancePct": "Planlanan miktarın normal fire toleransı %",
     "ScrapExpenseAccount": "Fire gider hesabı kodu (boş = sapma)",
-    "ScrapWarehouse": "Fire deposu kodu (boş = emir deposu)"
+    "ScrapWarehouse": "Fire deposu kodu (boş = emir deposu)",
+    "DefaultWarehouse": "Varsayılan depo (boş = program)",
+    "DefaultCurrency": "Varsayılan para birimi (boş = kullanıcı)",
+    "DefaultPayment": "Varsayılan ödeme",
+    "DefaultPayment.Program": "Program varsayılanı",
+    "DefaultPayment.Cash": "Nakit",
+    "DefaultPayment.Credit": "Veresiye",
+    "DefaultPayment.Checks": "Çek",
+    "DefaultDueDays": "Varsayılan vade günü (0 = yok)",
+    "DefaultSalesRep": "Varsayılan satış temsilcisi",
+    "DefaultCostCenter": "Varsayılan maliyet merkezi"
   },
   "Print": {
     "Tel": "Tel",

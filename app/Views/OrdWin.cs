@@ -343,12 +343,16 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // full-width row (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 2);
-        AddFormField(headerForm, 0, 0, "OrderDoc.OrderNo", _txtDocNo);
-        AddFormField(headerForm, 0, 1, "OrderDoc.Date", _dtDate);
-        AddFormField(headerForm, 0, 2, IsRfq ? "OrderDoc.ValidTill" : "OrderDoc.DeliveryDate", _dtDeliveryDate);
-        AddFormField(headerForm, 0, 3, _kind == OrdKind.Sales ? "Invoice.CustomerCode" : "Invoice.SupplierCode", _txtPartyCode);
+        AddFormField(headerForm, 0, 0, "OrderDoc.Date", _dtDate);
+        AddFormField(headerForm, 0, 1, IsRfq ? "OrderDoc.ValidTill" : "OrderDoc.DeliveryDate", _dtDeliveryDate);
+        // Serial group at reading-direction end (central FlowAlign.End).
+        AddFormField(headerForm, 0, 2, "OrderDoc.OrderNo",
+            CreateRecordNumberBar(_txtDocNo, offset => _ = NavigateOrdersAsync(offset),
+                FetchTypedOrderNumberAsync, CurrentSerialNumber, includeLabel: false),
+            spanPairs: 2);
         AddFormField(headerForm, 1, 0, _kind == OrdKind.Sales ? "Invoice.CustomerName" : "Invoice.SupplierName", _txtPartyName, spanPairs: 2);
         AddFormField(headerForm, 1, 2, "Invoice.Warehouse", _txtWhs);
+        AddFormField(headerForm, 1, 3, _kind == OrdKind.Sales ? "Invoice.CustomerCode" : "Invoice.SupplierCode", _txtPartyCode);
         AddFormField(headerForm, 2, 0, "Invoice.Notes", _txtNotes, spanPairs: 4);
         if (_kind != OrdKind.Sales)
         {
@@ -678,6 +682,31 @@ public sealed class OrdWin : BaseWin, IWindowMode
             AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "OrdWin.FetchTypedOrderNumber");
             ShowWarningMessage(ex.Message);
             return false;
+        }
+    }
+
+    private async Task NavigateOrdersAsync(int offset)
+    {
+        if (AppHost.Orders is null || _companyId == Guid.Empty) return;
+        try
+        {
+            var numbers = (await AppHost.Orders.SearchAsync(
+                    Side, _companyId, DocKindCode, null, null, null, null, limit: 100000))
+                .Select(x => LangDirSv.WesternDigits(x.DocNo))
+                .OrderBy(x => x, TreeHierarchy.CodeComparer)
+                .ToList();
+            var index = _docId is null
+                ? numbers.Count
+                : numbers.FindIndex(x => string.Equals(x, CurrentSerialNumber(), StringComparison.OrdinalIgnoreCase));
+            if (index < 0) index = numbers.Count;
+            var target = ResolveSerialNavigationTarget(index, numbers.Count, offset);
+            if (target >= 0 && target < numbers.Count)
+                await FetchTypedOrderNumberAsync(numbers[target]);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "OrdWin.NavigateOrders");
+            ShowWarningMessage(ex.Message);
         }
     }
 

@@ -27,6 +27,11 @@ public static class TreeHierarchy
         if (a.Length == 0 || b.Length == 0)
             return a.Length.CompareTo(b.Length);
 
+        // Pure numeric codes first (1, 2, 10), then composite
+        // numeric codes (01-2, 01-10), then letter-led codes.
+        var rank = CodeRank(a).CompareTo(CodeRank(b));
+        if (rank != 0) return rank;
+
         var i = 0;
         var j = 0;
         while (i < a.Length && j < b.Length)
@@ -58,6 +63,9 @@ public static class TreeHierarchy
             ? byRemaining
             : string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static int CodeRank(string code) =>
+        code.All(char.IsDigit) ? 0 : char.IsDigit(code[0]) ? 1 : 2;
 
     public static HashSet<string> GetNestedCodes(
         IEnumerable<(string Code, string? ParentCode)> groups)

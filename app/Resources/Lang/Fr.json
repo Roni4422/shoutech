@@ -5703,7 +5703,17 @@
     "ScrapPolicy.AllowanceWarehouse": "Tolérance normale absorbée, excédent en entrepôt de rebut",
     "ScrapAllowancePct": "Tolérance normale de rebut % de la quantité prévue",
     "ScrapExpenseAccount": "Code du compte de charge de rebut (vide = écart)",
-    "ScrapWarehouse": "Code de l'entrepôt de rebut (vide = entrepôt de l'ordre)"
+    "ScrapWarehouse": "Code de l'entrepôt de rebut (vide = entrepôt de l'ordre)",
+    "DefaultWarehouse": "Entrepôt par défaut (vide = programme)",
+    "DefaultCurrency": "Devise par défaut (vide = utilisateur)",
+    "DefaultPayment": "Paiement par défaut",
+    "DefaultPayment.Program": "Défaut du programme",
+    "DefaultPayment.Cash": "Espèces",
+    "DefaultPayment.Credit": "Crédit",
+    "DefaultPayment.Checks": "Chèques",
+    "DefaultDueDays": "Jours d’échéance par défaut (0 = aucun)",
+    "DefaultSalesRep": "Commercial par défaut",
+    "DefaultCostCenter": "Centre de coûts par défaut"
   },
   "Print": {
     "Tel": "Tél",

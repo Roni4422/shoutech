@@ -5845,7 +5845,17 @@
     "ScrapPolicy.AllowanceWarehouse": "سماح طبيعي يُمتص والزائد لمستودع الهالك",
     "ScrapAllowancePct": "نسبة السماح الطبيعي % من الكمية المخططة",
     "ScrapExpenseAccount": "رمز حساب مصروف الهالك (فارغ = الانحراف)",
-    "ScrapWarehouse": "رمز مستودع الهالك (فارغ = مستودع الأمر)"
+    "ScrapWarehouse": "رمز مستودع الهالك (فارغ = مستودع الأمر)",
+    "DefaultWarehouse": "المستودع الافتراضي (فارغ = البرنامج)",
+    "DefaultCurrency": "العملة الافتراضية (فارغ = المستخدم)",
+    "DefaultPayment": "الدفع الافتراضي",
+    "DefaultPayment.Program": "افتراضي البرنامج",
+    "DefaultPayment.Cash": "نقدي",
+    "DefaultPayment.Credit": "آجل",
+    "DefaultPayment.Checks": "شيكات",
+    "DefaultDueDays": "أيام الاستحقاق الافتراضية (0 = بلا)",
+    "DefaultSalesRep": "المندوب الافتراضي",
+    "DefaultCostCenter": "مركز التكلفة الافتراضي"
   },
   "Print": {
     "Tel": "هاتف",
