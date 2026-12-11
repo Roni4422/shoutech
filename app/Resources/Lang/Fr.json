@@ -247,9 +247,7 @@
     "MaterialMoveCompleted": "Historique transféré. Enregistrements : {0}",
     "MaterialDiscounts": "Remises sur les Matières",
     "PurchaseRequisitions": "Demandes d’achat",
-    "LandedCosts": "Coûts d’approche",
-    "StatusCartRestored": "Vente inachevée restaurée."
-  },
+    "LandedCosts": "Coûts d’approche"  },
   "Accounts": {
     "Title": "Comptes",
     "ChartOfAccounts": "Plan Comptable",
@@ -588,7 +586,8 @@
     "ZPointsRefunded": "Points remboursés",
     "ZReportKind": "Type de rapport",
     "ClearSaleConfirm": "Effacer tous les articles de cette vente ?",
-    "CustomerCodeTip": "Code client (vide = client de passage)"
+    "CustomerCodeTip": "Code client (vide = client de passage)",
+    "StatusCartRestored": "Vente inachevée restaurée."
   },
   "Orders": {
     "RecurringSchedules": "Planifications récurrentes",
