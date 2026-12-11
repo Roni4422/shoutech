@@ -14,10 +14,11 @@ namespace ShouTech.App.Views;
 /// Change Password window. There is NO ChangePassword API on IAuthSvc and no
 /// password API at all in the src/ Application layer (UsrSvc only creates
 /// users / toggles active), so this window composes the existing app-layer
-/// primitives exactly like AuthServ does: PwdPolicy.ValidateConfigured
-/// (Phase 4 policy: min 12 + upper/lower/digit/symbol + deny-list),
-/// PwdHash.Verify for the current password and PwdHash.Create for the new
-/// one. It covers both credential stores AuthServ authenticates against:
+/// primitives exactly like AuthServ does:
+/// PwdPolicy.ValidateConfigured (the company-configured password policy;
+/// defaults to a four-character minimum and can be strengthened by the
+/// administrator), PwdHash.Verify for the current password and PwdHash.Create
+/// for the new one. It covers both credential stores AuthServ authenticates against:
 /// the database users table first, then the local company-administrator
 /// record (CoLocalStore). The change is audited (security_audit_log via
 /// SecurityAuditLog + AppHost.Audit). Passwords are never logged.
@@ -185,17 +186,23 @@ public sealed class ChangePasswordWin : BaseWin
 
         var created = PwdHash.Create(next);
         await using var update = connection.CreateCommand();
+        // Compare the credential values read above as part of the update.
+        // This optimistic concurrency guard prevents a stale password-change
+        // request from overwriting a password changed by another session
+        // after the current password was verified.
         update.CommandText = isPg
-            ? "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE user_id = @id::uuid"
-            : "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE user_id = @id";
+            ? "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE user_id = @id::uuid AND password_hash = @oldHash AND password_salt = @oldSalt"
+            : "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE user_id = @id AND password_hash = @oldHash AND password_salt = @oldSalt";
         // SQLite user_id is TEXT; PostgreSQL user_id may be uuid or text — the
         // @id::uuid cast only applies when the stored id parses as a Guid;
         // fall back to a plain text comparison otherwise.
         if (isPg && !Guid.TryParse(userId, out _))
-            update.CommandText = "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE CAST(user_id AS TEXT) = @id";
+            update.CommandText = "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE CAST(user_id AS TEXT) = @id AND password_hash = @oldHash AND password_salt = @oldSalt";
         Add(update, "@hash", created.Hash);
         Add(update, "@salt", created.Salt);
         Add(update, "@id", userId);
+        Add(update, "@oldHash", hash);
+        Add(update, "@oldSalt", salt);
         return await update.ExecuteNonQueryAsync() == 1;
     }
 
