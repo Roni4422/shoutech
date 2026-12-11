@@ -912,7 +912,14 @@
       "MaterialCount": "المواد",
       "ValueIn": "قيمة الوارد",
       "ValueOut": "قيمة الصادر",
-      "NetValue": "الصافي"
+      "NetValue": "الصافي",
+      "Gross": "الإجمالي قبل الخصم",
+      "DiscountPct": "نسبة الخصم %",
+      "MinPrice": "أدنى سعر",
+      "MaxPrice": "أعلى سعر",
+      "OrderedValue": "قيمة المطلوب",
+      "RemainingValue": "القيمة المتبقية",
+      "PaymentPct": "نسبة المدفوع %"
     },
     "Filter": {
       "All": "الكل",
@@ -940,7 +947,9 @@
       "Supplier": "المورد",
       "Rep": "مندوب المبيعات",
       "CostCenter": "مركز الكلفة",
-      "Currency": "العملة"
+      "Currency": "العملة",
+      "Material": "المادة",
+      "MaterialGroup": "مجموعة المواد"
     },
     "CustomerAging": "أعمار ديون العملاء",
     "SupplierAging": "أعمار ديون الموردين",
@@ -1032,7 +1041,17 @@
     "AgingByDueDate": "تاريخ الاستحقاق — لكل فاتورة",
     "GroupMoves": "حركة المواد حسب المجموعات",
     "Ungrouped": "بدون مجموعة",
-    "ScheduledReports": "التقارير المجدولة"
+    "ScheduledReports": "التقارير المجدولة",
+    "SalesPricing": "تحليل الأسعار والخصومات",
+    "SalesOrdersOpen": "أوامر البيع المفتوحة",
+    "SalesDeliveriesOpen": "التسليمات المفتوحة",
+    "CustomerCollections": "تحصيلات العملاء",
+    "PurchasePricing": "تحليل أسعار الشراء",
+    "PurchaseOrdersOpen": "أوامر الشراء المفتوحة",
+    "SupplierPayments": "مدفوعات الموردين",
+    "StateOpen": "مفتوح",
+    "StateOverdue": "متأخر",
+    "StateCompleted": "مكتمل"
   },
   "Tools": {
     "Title": "أدوات",

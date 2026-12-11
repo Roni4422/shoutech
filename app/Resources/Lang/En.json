@@ -1496,7 +1496,14 @@
       "MaterialCount": "Materials",
       "ValueIn": "Value in",
       "ValueOut": "Value out",
-      "NetValue": "Net value"
+      "NetValue": "Net value",
+      "Gross": "Gross",
+      "DiscountPct": "Discount %",
+      "MinPrice": "Min Price",
+      "MaxPrice": "Max Price",
+      "OrderedValue": "Ordered Value",
+      "RemainingValue": "Remaining Value",
+      "PaymentPct": "Paid %"
     },
     "Filter": {
       "All": "All",
@@ -1524,7 +1531,9 @@
       "Supplier": "Supplier",
       "Rep": "Sales Rep",
       "CostCenter": "Cost Center",
-      "Currency": "Currency"
+      "Currency": "Currency",
+      "Material": "Material",
+      "MaterialGroup": "Material Group"
     },
     "CustomerAging": "Customer aging",
     "SupplierAging": "Supplier aging",
@@ -1616,7 +1625,17 @@
     "AgingByDueDate": "Due date — per invoice",
     "GroupMoves": "Material group movement",
     "Ungrouped": "Ungrouped",
-    "ScheduledReports": "Scheduled reports"
+    "ScheduledReports": "Scheduled reports",
+    "SalesPricing": "Price and Discount Analysis",
+    "SalesOrdersOpen": "Open Sales Orders",
+    "SalesDeliveriesOpen": "Open Deliveries",
+    "CustomerCollections": "Customer Collections",
+    "PurchasePricing": "Purchase Price Analysis",
+    "PurchaseOrdersOpen": "Open Purchase Orders",
+    "SupplierPayments": "Supplier Payments",
+    "StateOpen": "Open",
+    "StateOverdue": "Overdue",
+    "StateCompleted": "Completed"
   },
   "RestoreCompany": {
     "Close": "Close",

@@ -105,11 +105,11 @@ public abstract class RptBase : BaseWin
 
     /// <summary>Optional: choices for warehouse filters (id + display text).</summary>
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadWarehouseChoices()
-        => Array.Empty<KeyValuePair<string, string>>();
+        => RptQuery.WarehouseChoices();
 
     /// <summary>Optional: choices for material-group filters (id + display text).</summary>
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
-        => Array.Empty<KeyValuePair<string, string>>();
+        => RptQuery.MaterialGroupChoices();
 
     // Sales filters (S2-R1): choices come from the company masters
     // through RptQuery by default; a window may override.

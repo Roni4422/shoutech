@@ -911,7 +911,14 @@
       "MaterialCount": "Malzemeler",
       "ValueIn": "Giriş değeri",
       "ValueOut": "Çıkış değeri",
-      "NetValue": "Net değer"
+      "NetValue": "Net değer",
+      "Gross": "Brüt",
+      "DiscountPct": "İskonto %",
+      "MinPrice": "En Düşük Fiyat",
+      "MaxPrice": "En Yüksek Fiyat",
+      "OrderedValue": "Sipariş Değeri",
+      "RemainingValue": "Kalan Değer",
+      "PaymentPct": "Ödenen %"
     },
     "Filter": {
       "All": "Tümü",
@@ -939,7 +946,9 @@
       "Supplier": "Tedarikçi",
       "Rep": "Satış Temsilcisi",
       "CostCenter": "Maliyet Merkezi",
-      "Currency": "Para Birimi"
+      "Currency": "Para Birimi",
+      "Material": "Malzeme",
+      "MaterialGroup": "Malzeme Grubu"
     },
     "CustomerAging": "Müşteri yaşlandırma",
     "SupplierAging": "Tedarikçi yaşlandırma",
@@ -1031,7 +1040,17 @@
     "GroupMoves": "Malzeme grubu hareketi",
     "Ungrouped": "Grupsuz",
     "CurrentEarnings": "Dönem kârı",
-    "ScheduledReports": "Zamanlanmış raporlar"
+    "ScheduledReports": "Zamanlanmış raporlar",
+    "SalesPricing": "Fiyat ve İskonto Analizi",
+    "SalesOrdersOpen": "Açık Satış Siparişleri",
+    "SalesDeliveriesOpen": "Açık Teslimatlar",
+    "CustomerCollections": "Müşteri Tahsilatları",
+    "PurchasePricing": "Alış Fiyatı Analizi",
+    "PurchaseOrdersOpen": "Açık Satınalma Siparişleri",
+    "SupplierPayments": "Tedarikçi Ödemeleri",
+    "StateOpen": "Açık",
+    "StateOverdue": "Gecikmiş",
+    "StateCompleted": "Tamamlandı"
   },
   "Tools": {
     "Title": "Araçlar",

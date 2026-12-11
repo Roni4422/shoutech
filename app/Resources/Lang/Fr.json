@@ -911,7 +911,14 @@
       "MaterialCount": "Articles",
       "ValueIn": "Valeur entrée",
       "ValueOut": "Valeur sortie",
-      "NetValue": "Valeur nette"
+      "NetValue": "Valeur nette",
+      "Gross": "Brut",
+      "DiscountPct": "Remise %",
+      "MinPrice": "Prix min",
+      "MaxPrice": "Prix max",
+      "OrderedValue": "Valeur commandée",
+      "RemainingValue": "Valeur restante",
+      "PaymentPct": "Payé %"
     },
     "Filter": {
       "All": "Tous",
@@ -939,7 +946,9 @@
       "Supplier": "Fournisseur",
       "Rep": "Commercial",
       "CostCenter": "Centre de coûts",
-      "Currency": "Devise"
+      "Currency": "Devise",
+      "Material": "Article",
+      "MaterialGroup": "Groupe d'articles"
     },
     "CustomerAging": "Balance âgée clients",
     "SupplierAging": "Balance âgée fournisseurs",
@@ -1031,7 +1040,17 @@
     "GroupMoves": "Mouvements par groupe d’articles",
     "Ungrouped": "Sans groupe",
     "CurrentEarnings": "Bénéfice de la période",
-    "ScheduledReports": "Rapports planifiés"
+    "ScheduledReports": "Rapports planifiés",
+    "SalesPricing": "Analyse des prix et remises",
+    "SalesOrdersOpen": "Commandes de vente ouvertes",
+    "SalesDeliveriesOpen": "Livraisons ouvertes",
+    "CustomerCollections": "Encaissements clients",
+    "PurchasePricing": "Analyse des prix d'achat",
+    "PurchaseOrdersOpen": "Commandes d'achat ouvertes",
+    "SupplierPayments": "Paiements fournisseurs",
+    "StateOpen": "Ouvert",
+    "StateOverdue": "En retard",
+    "StateCompleted": "Terminé"
   },
   "Tools": {
     "Title": "Outils",
