@@ -683,7 +683,7 @@ public sealed class SalesPriceResolver
     /// </summary>
     public IReadOnlyList<CommercialLineDraft> ExpandBonusLines(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyKey, string? partyCode, IReadOnlyList<CommercialLineDraft> lines)
+        string companyKey, string? partyCode, IReadOnlyList<CommercialLineDraft> lines, string? asOfDate = null)
     {
         var paidMaterials = new HashSet<long>(lines
             .Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
@@ -697,7 +697,8 @@ public sealed class SalesPriceResolver
             if (line.MaterialId is not > 0 || line.UnitPrice <= 0m || line.Qty <= 0m)
                 continue;
             var resolution = Resolve(connection, transaction, provider, companyKey,
-                partyCode, line.MaterialId.Value, line.MaterialCode, line.Qty, line.Unit);
+                partyCode, line.MaterialId.Value, line.MaterialCode, line.Qty, line.Unit,
+                asOfDate: asOfDate);
             if (resolution.BonusFreeQty <= 0m)
                 continue;
             long? bonusId = line.MaterialId;
