@@ -3,7 +3,7 @@
     "code": "ACC-5001",
     "name": "JournalNotBalanced",
     "message": "Les totaux débit et crédit de l'écriture comptable doivent être équilibrés.",
-    "hint": "Utilisez au moins 4 caractères. Les lettres, chiffres, symboles ou toute combinaison sont acceptés."
+    "hint": "Utilisez au moins 8 caractères. Les lettres, chiffres, symboles ou toute combinaison sont acceptés."
   },
   "ACC-5002": {
     "code": "ACC-5002",

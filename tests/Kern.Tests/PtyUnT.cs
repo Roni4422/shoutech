@@ -271,7 +271,7 @@ public sealed class PartyUnificationTests
         => Exec(db,
             $"INSERT INTO document_links (company_id, source_doc_kind, source_doc_id, target_doc_kind, target_doc_id, created_by) VALUES ('{db.CompanyId:D}', 'PO', {poId}, 'PUR', {invoiceId}, '{Actor}');");
 
-    private static async Task<Guid> AdvanceVoucherAsync(TestDb db, JournalService journal, JournalRepository journalRepo, Party supplier, long poId, string docNo, decimal amount, string debitAccount = "1215")
+    private static async Task<Guid> AdvanceVoucherAsync(TestDb db, JournalService journal, JournalRepository journalRepo, Party supplier, long poId, string docNo, decimal amount, string debitAccount = "1216")
     {
         var cashId = await journalRepo.ResolveAccountIdAsync(db.CompanyId, "131");
         var debitId = await journalRepo.ResolveAccountIdAsync(db.CompanyId, debitAccount);
@@ -306,8 +306,8 @@ public sealed class PartyUnificationTests
         var journal = new JournalService(journalRepo);
         await AdvanceVoucherAsync(db, journal, journalRepo, supplier, poId, "PAY-ADV-1", 400m);
 
-        // GL: the advance debits 1215 and never touches AP 2201.
-        Assert.Equal(400m, GlAccountNetDebit(db, "1215"));
+        // GL: the advance debits 1216 and never touches AP 2201.
+        Assert.Equal(400m, GlAccountNetDebit(db, "1216"));
         Assert.Equal(0m, GlAccountNetDebit(db, "2201"));
         // Party ledger: one ADV settlement entry (debit) for the supplier.
         Assert.Equal(1m, ExecScalar(db,
@@ -334,7 +334,7 @@ public sealed class PartyUnificationTests
         var journalRepo = new JournalRepository("SQLite", db.ConnectionString);
         var journal = new JournalService(journalRepo);
         // An advance-flagged voucher that debits AP 2201 (the old shape)
-        // must fail the in-transaction control enforcement for 1215.
+        // must fail the in-transaction control enforcement for 1216.
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             AdvanceVoucherAsync(db, journal, journalRepo, supplier, poId, "PAY-ADV-BAD", 400m, debitAccount: "2201"));
         Assert.Equal(0m, ExecScalar(db,
@@ -366,7 +366,7 @@ public sealed class PartyUnificationTests
         Assert.Equal(ErrorCodes.AdvancePurchaseOrderMismatch, error.Code);
         Assert.Equal(0m, ExecScalar(db, $"SELECT paid_amount FROM purchase_documents WHERE doc_id = {invoiceB};"));
         Assert.Equal(0m, ExecScalar(db, $"SELECT COUNT(*) FROM payment_allocations WHERE company_id = '{CompanyCode}';"));
-        Assert.Equal(400m, GlAccountNetDebit(db, "1215"));
+        Assert.Equal(400m, GlAccountNetDebit(db, "1216"));
     }
 
     [Fact]
@@ -389,9 +389,9 @@ public sealed class PartyUnificationTests
         Assert.Equal(250m, ExecScalar(db, $"SELECT paid_amount FROM purchase_documents WHERE doc_id = {invoiceId};"));
         Assert.Equal(1m, ExecScalar(db,
             $"SELECT COUNT(*) FROM payment_allocations WHERE company_id = '{CompanyCode}' AND allocation_id = '{allocationId:D}' AND source_kind = 'ADVANCE' AND advance_po_doc_id = {poId} AND clearing_journal_id IS NOT NULL AND amount = 250;"));
-        // Clearing: Dr AP 2201 / Cr Advances 1215 in the allocation txn.
+        // Clearing: Dr AP 2201 / Cr Advances 1216 in the allocation txn.
         Assert.Equal(250m, GlAccountNetDebit(db, "2201"));
-        Assert.Equal(150m, GlAccountNetDebit(db, "1215"));
+        Assert.Equal(150m, GlAccountNetDebit(db, "1216"));
         // The advance remains offered with exactly its unconsumed part.
         var after = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "S"));
         Assert.Equal(150m, after.Available);
@@ -428,7 +428,7 @@ public sealed class PartyUnificationTests
         Assert.Equal(0m, ExecScalar(db, $"SELECT COUNT(*) FROM payment_allocations WHERE company_id = '{CompanyCode}';"));
         Assert.Equal(1m, ExecScalar(db,
             $"SELECT COUNT(*) FROM payment_allocation_reversal_audit WHERE company_id = '{CompanyCode}' AND allocation_id = '{allocationId:D}' AND amount = 250 AND released_by = '{Actor}';"));
-        Assert.Equal(400m, GlAccountNetDebit(db, "1215"));
+        Assert.Equal(400m, GlAccountNetDebit(db, "1216"));
         Assert.Equal(0m, GlAccountNetDebit(db, "2201"));
         var restored = Assert.Single(await recon.GetPaymentsAsync(CompanyCode, "S"));
         Assert.Equal(400m, restored.Available);
@@ -437,7 +437,7 @@ public sealed class PartyUnificationTests
         // the advance settlement: the supplier prepayment disappears.
         await journal.ReverseAsync(voucherId, Actor);
         Assert.Empty(await recon.GetPaymentsAsync(CompanyCode, "S"));
-        Assert.Equal(0m, GlAccountNetDebit(db, "1215"));
+        Assert.Equal(0m, GlAccountNetDebit(db, "1216"));
         var balance = await new MasterCardRepository("SQLite", db.ConnectionString)
             .GetPartyBalanceAsync(CompanyCode, "S", "SUP-A");
         Assert.Equal(0m, balance.Balance);
@@ -962,7 +962,7 @@ public sealed class PartyUnificationTests
         foreach (var (code, name) in new[]
         {
             ("131", "Cash"), ("1201", "Receivable"), ("1203", "Inventory"),
-            ("1215", "Advances to Suppliers"),
+            ("1216", "Advances to Suppliers"),
             ("2201", "Payable"), ("2206", "Customer Advances"),
             ("301", "Sales"), ("401", "COGS"), ("32", "Retained Earnings")
         })

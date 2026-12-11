@@ -708,7 +708,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             var allocationIdForJournal = Guid.NewGuid();
 
             // Advance clearing, inside THIS allocation transaction.
-            // Supplier (110): Dr AP control 2201 / Cr Advances 1215.
+            // Supplier (110): Dr AP control 2201 / Cr Advances 1216.
             // Customer (165): Dr Customer Advances 2206 (the liability
             // is extinguished) / Cr the customer's settlement account
             // (the account their invoices debit). The entry id is

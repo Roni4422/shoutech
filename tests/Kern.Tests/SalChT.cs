@@ -724,6 +724,44 @@ namespace Kern.Tests
         }
 
         [Fact]
+        public async Task Approval_SelfApprovalDenied_AndEditAfterApprovalVoidsIt()
+        {
+            var (service, repository, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                await service.SetApprovalRequiredAsync(companyId, true, "appr-test");
+                var draftId = await repository.CreateSalesDraftAsync(
+                    Quotation(companyId, "QT-APPR-9", 10m, 25m), "appr-test");
+                await service.SubmitForApprovalAsync(draftId, "appr-test");
+
+                // Maker/checker: submitter cannot approve own document.
+                var self = await Assert.ThrowsAsync<AppError>(() =>
+                    service.ApproveAsync(draftId, "appr-test", _ => true));
+                Assert.Equal(ErrorCodes.ApprovalStateInvalid, self.Code);
+
+                await service.ApproveAsync(draftId, "boss", _ => true);
+                Assert.Equal(SalesApprovalState.Approved,
+                    (await repository.FindSalesByIdAsync(draftId))!.ApprovalState);
+
+                // Editing the approved draft voids the approval.
+                var orders = new OrderDocumentRepository("SQLite", connectionString);
+                await orders.UpdateDraftAsync(CommercialDocSide.Sales, draftId,
+                    Quotation(companyId, "QT-APPR-9", 10m, 30m), "appr-test");
+                Assert.Equal(SalesApprovalState.NotRequired,
+                    (await repository.FindSalesByIdAsync(draftId))!.ApprovalState);
+                var blocked = await Assert.ThrowsAsync<AppError>(() =>
+                    service.PostAsync(draftId, "appr-test"));
+                Assert.Equal(ErrorCodes.ApprovalStateInvalid, blocked.Code);
+                var history = await service.GetApprovalHistoryAsync(draftId);
+                Assert.Contains(history, h => h.Action == SalesApprovalAction.EditedAfterApproval);
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
         public async Task ApprovalRejection_RequiresReasonAndBlocksPosting()
         {
             var (service, repository, companyId, _, cleanup) = await CreateAsync();

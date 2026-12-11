@@ -2,7 +2,7 @@
 // FILE: app/Configuration/AppConfig.cs
 // PROJECT: SHOUTECH ERP V10 - Central Configuration
 // Merged: AppCfgSvc + AppSetng + AppPaths
-// RESTORED from 5b87ec2 with PasswordPolicySettings.MinLength = 4
+// RESTORED from 5b87ec2 with PasswordPolicySettings.MinLength = 8
 // ========================================================================
 
 #nullable enable
@@ -121,7 +121,7 @@ namespace ShouTech.App.Configuration
             settings.Security ??= new SecuritySettings();
             settings.Security.PasswordPolicy ??= new PasswordPolicySettings();
             var policy = settings.Security.PasswordPolicy;
-            policy.MinLength = Math.Clamp(policy.MinLength, 4, 128);
+            policy.MinLength = Math.Clamp(policy.MinLength, 8, 128);
             policy.MaxLength = Math.Clamp(policy.MaxLength, policy.MinLength, 128);
         }
 
@@ -186,7 +186,7 @@ namespace ShouTech.App.Configuration
                 {
                     SessionTimeoutMinutes = 30,
                     MaxLoginAttempts = 5,
-                    PasswordPolicy = new PasswordPolicySettings { MinLength = 4, MaxLength = 128 }
+                    PasswordPolicy = new PasswordPolicySettings { MinLength = 8, MaxLength = 128 }
                 },
                 Company = new CompanySettings
                 {
@@ -511,7 +511,7 @@ namespace ShouTech.App.Configuration
 
     public class PasswordPolicySettings
     {
-        public int MinLength { get; set; } = 4;
+        public int MinLength { get; set; } = 8;
         public int MaxLength { get; set; } = 128;
         public bool RequireUppercase { get; set; }
         public bool RequireLowercase { get; set; }

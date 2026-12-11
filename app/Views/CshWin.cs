@@ -67,7 +67,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     private readonly TextBox _txtMemo = new();
     // Advances: supplier (migration 110, Payment mode) flags the
     // voucher as an advance for one PO, posting debits Advances
-    // (1215); customer (migration 165, Receipt mode) flags it as a
+    // (1216); customer (migration 165, Receipt mode) flags it as a
     // customer advance, posting credits Customer Advances (2206).
     private readonly CheckBox _chkAdvance = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBox _txtPoNo = new();
@@ -605,7 +605,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                 // An advance voucher's settlement line is the advance
                 // account by definition; default an empty account to it
                 // (posting re-validates the amount lands exactly on
-                // 1215 for a supplier advance, 2206 for a customer one).
+                // 1216 for a supplier advance, 2206 for a customer one).
                 if (_chkAdvance.IsChecked == true && string.IsNullOrWhiteSpace(line.AccountCode))
                     line.AccountCode = _kind == CshKind.Receipt
                         ? GlAccounts.CustomerAdvances

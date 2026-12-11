@@ -2484,6 +2484,37 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     $"Document '{docNo}' in status '{status}' with approval state '{approvalState}' cannot perform '{action}'.",
                     docNo, approvalState);
 
+            // Maker/checker: the submitter (or creator) cannot approve or
+            // reject their own document.
+            if (action is SalesApprovalAction.Approved or SalesApprovalAction.Rejected)
+            {
+                string? submitter = null;
+                await using (var sub = CreateCommand(connection, transaction, """
+                    SELECT actor FROM sau_approval_history
+                    WHERE doc_id = @doc AND action = @submitted
+                    ORDER BY created_at DESC LIMIT 1
+                    """))
+                {
+                    Add(sub, "@doc", docId);
+                    Add(sub, "@submitted", SalesApprovalAction.Submitted);
+                    var v = await sub.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                    submitter = v is null or DBNull ? null : Convert.ToString(v, CultureInfo.InvariantCulture);
+                }
+                string? creator = null;
+                await using (var cre = CreateCommand(connection, transaction,
+                    "SELECT created_by FROM sales_documents WHERE doc_id = @doc"))
+                {
+                    Add(cre, "@doc", docId);
+                    var v = await cre.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                    creator = v is null or DBNull ? null : Convert.ToString(v, CultureInfo.InvariantCulture);
+                }
+                if (string.Equals(submitter?.Trim(), userId.Trim(), StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(creator?.Trim(), userId.Trim(), StringComparison.OrdinalIgnoreCase))
+                    throw new AppError(ErrorCodes.ApprovalStateInvalid,
+                        $"Document '{docNo}' cannot be approved or rejected by its submitter or creator '{userId.Trim()}'; a different approver is required.",
+                        docNo, approvalState);
+            }
+
             await using (var update = CreateCommand(connection, transaction,
                 "UPDATE sales_documents SET approval_state = @to WHERE doc_id = @doc AND approval_state = @from AND status = @draft AND is_deleted = 0"))
             {

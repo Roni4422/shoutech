@@ -926,7 +926,7 @@ public sealed partial class JournalRepository : IJournalRepository
                     // Advance exception (Y1): a PAY voucher flagged as an
                     // advance must name a live PO of THIS company whose
                     // supplier is the linked party; its settlement debit
-                    // then goes to Advances to Suppliers (1215), never to
+                    // then goes to Advances to Suppliers (1216), never to
                     // AP control (2201) — the money is a prepayment asset
                     // until PayRecWin allocation clears it against an
                     // invoice of that same PO.

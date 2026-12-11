@@ -387,6 +387,14 @@
       "cardType": null
     },
     {
+      "code": "1216",
+      "parent": "12",
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": null
+    },
+    {
       "code": "2205",
       "parent": "22",
       "type": "Liability",
