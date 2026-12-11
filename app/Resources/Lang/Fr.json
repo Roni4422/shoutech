@@ -247,7 +247,8 @@
     "MaterialMoveCompleted": "Historique transféré. Enregistrements : {0}",
     "MaterialDiscounts": "Remises sur les Matières",
     "PurchaseRequisitions": "Demandes d’achat",
-    "LandedCosts": "Coûts d’approche"  },
+    "LandedCosts": "Coûts d’approche"
+  },
   "Accounts": {
     "Title": "Comptes",
     "ChartOfAccounts": "Plan Comptable",
@@ -6423,6 +6424,16 @@
     "InvalidPriority": "La priorité doit être un nombre entier compris entre 1 et 9999.",
     "Archive": "Archiver",
     "ArchiveConfirm": "Archiver cette promotion ? Elle sera masquée des promotions actives mais conservée dans la base de données.",
-    "Archived": "Promotion archivée."
+    "Archived": "Promotion archivée.",
+    "Channel": "Canal de vente",
+    "ChannelAll": "Tous les canaux",
+    "ChannelInvoice": "Facture de vente",
+    "ChannelPos": "Point de vente",
+    "QtyMode": "Base de quantité",
+    "QtyLine": "Par ligne",
+    "QtyGroup": "Groupe entier (mixte)",
+    "Concurrency": "Avec autres remises",
+    "ConcurrencyBest": "Meilleure remise",
+    "ConcurrencyExclusive": "Règle du groupe exclusive"
   }
 }
