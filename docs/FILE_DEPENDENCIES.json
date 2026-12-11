@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7f045b7cf60f4cdce4ae8319f631112d0e6a224f",
+  "generated_from_commit": "edab02c2ec33d0bc899cb1204bdd28387f317c89",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -785,10 +785,10 @@
     },
     {
       "path": "app/SvcApp/BinRepo.cs",
-      "bytes": 3193,
-      "lines": 78,
-      "sha256": "eccc5d37b03e629ed00e9958497d7b78401a782eac3823ec74cb6727ae3a3dd5",
-      "git_blob": "87e2cd452a5b33f1fea281a59f13634579865d09",
+      "bytes": 7829,
+      "lines": 169,
+      "sha256": "8e64daad54f54dc131a43e53b9faa068acac9581a59eed1d272e4fb9ca765caa",
+      "git_blob": "76cc1e977b4065281c44166616868aa847942f2c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "App-layer entry to warehouse bins / putaway / goods in transit (migration 166). All rules live centrally in ; this repo only binds the live company database, the actor and the permission gate, in one transaction."
@@ -1065,10 +1065,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 422446,
-      "lines": 7303,
-      "sha256": "152fc885e1954f282957567c41598ff8a21947edd928e767bdc54c5e71fa7fdb",
-      "git_blob": "3721d8d028ed9eb1629f73b0b4d658cd9bcb9e11",
+      "bytes": 422710,
+      "lines": 7308,
+      "sha256": "ec6ac9778c140a5b9ca0cd360f655b5ce70da4c5b1746315a00c4aaff50139d5",
+      "git_blob": "dc368ae00937afc96dfc51e415c8fe0d7968878f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -2775,10 +2775,10 @@
     },
     {
       "path": "app/Views/PosSyncWin.cs",
-      "bytes": 8444,
-      "lines": 198,
-      "sha256": "35dace2c6ca0f0d352875d67bcd512396e8518eec79dbc172ae389069b52a5e1",
-      "git_blob": "772814058018c54c8b69b7cf2da90bf1f74075d3",
+      "bytes": 8459,
+      "lines": 199,
+      "sha256": "da1e8ab1ee8a409fbaf428fed12f10120e02eeba42f260d4ba4991fd379a93c9",
+      "git_blob": "7ee915036a50afb0c50ae784b3afe52ccc16d52e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS sync / outbox window: a real viewer over outbound_messages (migration 006) — channel, recipient, subject, status, attempts, last error and schedule. Retry performs a real write: a FAILED row is reset to QUEUED with attempts cleared so t"
@@ -3467,8 +3467,8 @@
       "path": "dba/mig/checksums.json",
       "bytes": 122104,
       "lines": 2672,
-      "sha256": "0df0db7c36c272cb915163673090b34fbfa287e676dfb6213cd344a13660dfc7",
-      "git_blob": "eac56eb6a16fad5beeaaeb2974009ad2b22b6ccf",
+      "sha256": "9bdfc13789cfdcefc73aef55352c4058e4649487a81efa3be3dc12967dedfa4a",
+      "git_blob": "4c9f45a701bc3e7948f94af34797f248337c0a72",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3505,10 +3505,10 @@
     },
     {
       "path": "dba/mig/postgresql/inv.sql",
-      "bytes": 50172,
+      "bytes": 50253,
       "lines": 843,
-      "sha256": "e828154f9b263198a397f133080b25f99fdc341c8f22da5ed0f61fe481ec6e31",
-      "git_blob": "7d79abf5d3a5a630b1bccfcea02ba105d86733e0",
+      "sha256": "e0fa97585705d96d9e4a6beffd4ce384b9db2d8ba80a89b32a49f2dc9e970884",
+      "git_blob": "4a976344e8408adcbf2740006ab27acdaae3e973",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4285,10 +4285,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 736613,
-      "lines": 17175,
-      "sha256": "d8dbf82a80361f94ad6f2850bfa7b1850dfc3c02e5551d8f0453d0aa17fe8cf9",
-      "git_blob": "0e21551251c922c4f63690f8b4943817d06cc61f",
+      "bytes": 735129,
+      "lines": 17147,
+      "sha256": "37f405806e2433262c61003495662c0dbf5cc47e7b549b89980513add4313fac",
+      "git_blob": "e2c39355915d0fd9c746bdbe2b3ce3a6fc1b559e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4297,28 +4297,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "f7c0d92e07daa784cbe9819dd0afd5a580a03f199dcf35731e077963bffac65e",
-      "git_blob": "7e19bfd282c433729ac163839bf67adc6a89462a",
+      "sha256": "71624a83ab68b76eb8b01ba1746e59c98b83495a82bd3dcbf18e600373efa2ad",
+      "git_blob": "3071407aa39404bf5df42ce622cc4d7d143eccd1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 254139,
-      "lines": 988,
-      "sha256": "11bc89afac650f94804306fa20d886fb69a5bc7007feb31406bf7c71815d4ae0",
-      "git_blob": "6204019d53f533ce93fcc15bcfea16a7b8af837f",
+      "bytes": 253316,
+      "lines": 984,
+      "sha256": "00e21a02a874d8317ed0e85a7c60c7dc9b9e7c72d74aff7b9c37927a9b577618",
+      "git_blob": "6a60fde75c5852d0e8b7cc78e2f49c4b4240275d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 401797,
-      "lines": 13074,
-      "sha256": "075d8967f4feea73bfa8a6b9d7cc5bf8b64958065530c98162eb05ea1b89ccd0",
-      "git_blob": "0c208a1533e96688eed201183a16efa683800207",
+      "bytes": 402434,
+      "lines": 13096,
+      "sha256": "9564ed50f6aaa12008c94da3522d5ffb7928c0d62fb8151791b15048c53d0716",
+      "git_blob": "b6e7bd1e0fd6e935a730f4abfd63278259bfd0a0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5255,10 +5255,10 @@
     },
     {
       "path": "docs/WAREHOUSE_BINS.md",
-      "bytes": 3390,
-      "lines": 43,
-      "sha256": "dde788e568f89d3d93cc58f12b1f1c26f7ab82741c2baf857b1e6fbbf95f64d0",
-      "git_blob": "61e9412461a6d121d785ac7faf390e3a6ebbf967",
+      "bytes": 3879,
+      "lines": 52,
+      "sha256": "d06f14fe930ae420af5cde8b7b47cef086c8c7584835508f9711011a87671924",
+      "git_blob": "1f0c11b21171081e23e1af9505c63aad4127809c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Warehouse bins, putaway, goods in transit — comparison and choice"
@@ -11128,6 +11128,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosDraft.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/PosSync.cs",
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrCtR.cs",
       "app/SvcApp/PrefReset.cs",
@@ -11571,6 +11572,7 @@
       "tests/Kern.Tests/Ph4ScT.cs",
       "tests/Kern.Tests/PivotT.cs",
       "tests/Kern.Tests/PosBdT.cs",
+      "tests/Kern.Tests/PosSyncT.cs",
       "tests/Kern.Tests/PrMtT.cs",
       "tests/Kern.Tests/PrnDesT.cs",
       "tests/Kern.Tests/ProtPackT.cs",
@@ -12847,7 +12849,8 @@
     ],
     "app/SvcApp/PosSync.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PosTermRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16505,7 +16508,8 @@
     ],
     "tests/Kern.Tests/PosSyncT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PrMtT.cs": [
       "docs/FILE_ABBR.md",
