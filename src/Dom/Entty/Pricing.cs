@@ -47,6 +47,11 @@ public static class GroupPromotionMath
             return 0m;
         return decimal.Floor(qualifyingQuantity / minimumQuantity) * giftQuantity;
     }
+
+    public static bool IsGeneratedGiftDescription(string? description)
+        => !string.IsNullOrWhiteSpace(description)
+           && (description.EndsWith("(Bonus)", System.StringComparison.OrdinalIgnoreCase)
+               || description.Contains("(Promotion:", System.StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>One document line as the price guard sees it.</summary>
