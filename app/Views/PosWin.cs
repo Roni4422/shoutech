@@ -970,9 +970,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void ApplyResolvedPricing(PosLine line)
     {
-        if (line.MaterialId <= 0 || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
+        if (line.MaterialId is not long materialId || materialId <= 0
+            || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
             return;
-        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, line.MaterialId, line.Code, line.Qty, line.Unit);
+        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit);
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
         if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
             line.Price = resolution.Price;
