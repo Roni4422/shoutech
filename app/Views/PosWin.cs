@@ -94,6 +94,16 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private readonly TextBlock _statusClock = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted };
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly Dictionary<DataGridColumn, string> _columnOriginalHeaders = new();
+    // Cart draft recovery + sale idempotency (migration 159): one
+    // checkout-attempt key per cart, persisted with the cart draft
+    // on every change and restored on reopen, so a crash mid-sale
+    // neither loses the cart nor can post it twice. _draftReady
+    // stays false until session init + restore have run, so the
+    // build/restore passes never overwrite the saved draft.
+    private string _cartKey = PosPosting.NewIdempotencyKey();
+    private bool _draftReady;
+    private bool _draftSaveFailed;
+    private bool _draftPersisted;
 
 
     public PosWin(bool standalone = false, string? terminalCode = null)
@@ -120,7 +130,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         BuildUi();
         PreviewKeyDown += HandleHotkeys;
-        Loaded += async (_, _) => { RefreshContextStatus(); await InitSessionAsync(); _scan.Focus(); };
+        Loaded += async (_, _) =>
+        {
+            RefreshContextStatus();
+            await InitSessionAsync();
+            RestoreCartDraft();
+            _draftReady = true;
+            _scan.Focus();
+        };
         _clockTimer.Tick += (_, _) => _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
         _clockTimer.Start();
         Closed += (_, _) => _clockTimer.Stop();
@@ -229,7 +246,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         else if (e.Key == Key.Escape && _cart.Count > 0)
         {
             if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
-            { _cart.Clear(); UpdateTotals(); }
+            { _cart.Clear(); _cartKey = PosPosting.NewIdempotencyKey(); UpdateTotals(); }
             e.Handled = true;
         }
         else if (e.Key == Key.F12) { Checkout(); e.Handled = true; }
@@ -532,6 +549,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         _selectedPaymentMethod = method.Code;
         UpdatePaymentButtons();
+        SaveCartDraft();
         // The drawer opens when a cash sale completes, not when
         // the Cash button is merely selected.
         SetStatus($"Payment method selected: {method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage())}.");
@@ -760,6 +778,81 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _count.Text = $"{_cart.Count} line(s)  ·  {_cart.Sum(x => x.Qty):N3} item(s)";
         if (_cart.Count == 0) SetStatus("Scan a barcode or enter an item code or name to begin.");
         PublishInfoSelection();
+        SaveCartDraft();
+    }
+
+    /// <summary>Persists the live cart (migration 159) so reopening
+    /// the till restores this sale with its idempotency key. An
+    /// empty cart clears the draft. A persistence failure is
+    /// reported centrally once per window and never blocks selling:
+    /// the in-memory cart and the posting idempotency key still
+    /// protect this attempt; only crash recovery is degraded.</summary>
+    private void SaveCartDraft()
+    {
+        if (!_draftReady) return;
+        try
+        {
+            if (_cart.Count == 0)
+            {
+                if (!_draftPersisted) return;
+                PosCartDraftStore.Clear(_terminal, CurrentUserId);
+                _draftPersisted = false;
+                return;
+            }
+            PosCartDraftStore.Save(_terminal, CurrentUserId, new PosCartDraft(
+                _cartKey, _partyId, _partyCode, _partyName,
+                UsrPref.Load().CurrencyCode, BillDiscountValue(), _selectedPaymentMethod,
+                _cart.Select(x => new PosCartDraftLine(
+                    x.MaterialId, x.Code, x.Name, x.Unit, x.Qty, x.Price,
+                    x.DiscountPct, x.TaxRate, x.TaxCode, x.TaxCalculationMode)).ToList()));
+            _draftPersisted = true;
+        }
+        catch (Exception ex)
+        {
+            if (_draftSaveFailed) return;
+            _draftSaveFailed = true;
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.SaveCartDraft");
+        }
+    }
+
+    /// <summary>Restores the persisted cart draft (migration 159)
+    /// on open: same lines, customer, bill discount, payment method
+    /// and — critically — the same idempotency key, so completing a
+    /// cart that was interrupted after posting returns the original
+    /// sale instead of posting a second one.</summary>
+    private void RestoreCartDraft()
+    {
+        try
+        {
+            if (_cart.Count > 0) return;
+            var draft = PosCartDraftStore.Load(_terminal, CurrentUserId);
+            if (draft is null) return;
+            _draftPersisted = true;
+            foreach (var line in draft.Lines)
+                _cart.Add(new PosLine
+                {
+                    MaterialId = line.MaterialId, Code = line.MaterialCode, Name = line.Description,
+                    Unit = line.Unit, Qty = line.Qty, Price = line.UnitPrice,
+                    DiscountPct = line.DiscountPct, TaxRate = line.TaxRate,
+                    TaxCode = line.TaxCode, TaxCalculationMode = line.TaxCalculationMode
+                });
+            _cartKey = draft.IdempotencyKey;
+            _partyId = draft.PartyId; _partyCode = draft.PartyCode; _partyName = draft.PartyName;
+            _customerCode.Text = _partyCode; _customerName.Text = _partyName;
+            _billDiscount.Text = draft.BillDiscount.ToString(CultureInfo.InvariantCulture);
+            if (!string.IsNullOrWhiteSpace(draft.PaymentMethodCode)
+                && _paymentMethods.Any(m => string.Equals(m.Code, draft.PaymentMethodCode, StringComparison.OrdinalIgnoreCase)))
+            {
+                _selectedPaymentMethod = draft.PaymentMethodCode;
+                UpdatePaymentButtons();
+            }
+            UpdateTotals();
+            SetStatus(Local("StatusCartRestored", "Unfinished sale restored."));
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.RestoreCartDraft");
+        }
     }
 
     // ---- Global Information Window provider (INFO_WINDOW_STUDY) ----
@@ -890,6 +983,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("WalkIn", "Walk-in");
             RepriceCart();
+            SaveCartDraft();
             return;
         }
         (long? Id, string Name)? found;
@@ -944,6 +1038,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _partyId = found.Value.Id; _partyCode = code; _partyName = found.Value.Name;
         _customerName.Text = found.Value.Name;
         RepriceCart();
+        SaveCartDraft();
     }
 
     /// <summary>Edit-time hygiene only (W9): out-of-range discount
@@ -973,7 +1068,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (line.MaterialId is not long materialId || materialId <= 0
             || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
             return;
-        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit);
+        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit,
+            channel: "POS",
+            documentLines: _cart.Where(x => x.MaterialId is > 0)
+                .Select(x => (x.MaterialId!.Value, x.Qty)).ToList());
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
         if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
             line.Price = resolution.Price;
@@ -1175,6 +1273,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             };
             var held = await service.HoldBillAsync(CurrentCompanyCode, bill, CurrentUserId);
             _cart.Clear();
+            _cartKey = PosPosting.NewIdempotencyKey();
             _billDiscount.Text = "0";
             UpdateTotals();
             SetStatus($"{Local("StatusBillHeld", "Bill held")}: {held.HeldNo}");
@@ -1220,6 +1319,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 {
                     var recalled = await service.RecallHeldBillAsync(CurrentCompanyCode, chosen.Id, CurrentUserId);
                     _cart.Clear();
+                    _cartKey = PosPosting.NewIdempotencyKey();
                     foreach (var line in recalled.Lines)
                     {
                         var tax = TaxSvc.ResolveRateForMaterial(line.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
@@ -1490,7 +1590,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         if (_cart.Count == 0) return;
         if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
-        { _cart.Clear(); UpdateTotals(); SetStatus("Sale cleared."); }
+        { _cart.Clear(); _cartKey = PosPosting.NewIdempotencyKey(); UpdateTotals(); SetStatus("Sale cleared."); }
         _scan.Focus();
     }
 
@@ -1593,6 +1693,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             TaxCode = TaxSvc.GetDefaultCode(taxProgram, DateTime.Today),
             DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, DateTime.Today),
             LinesDiscountAmount = BillDiscountValue(),
+            PosIdempotencyKey = _cartKey,
             Notes = $"POS sale {DateTime.Now:yyyy-MM-dd HH:mm:ss}; user: {CurrentUserDisplay}; company: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? ""}); session: {sessionNo ?? "session-less"}; terminal: {_terminal}.",
             Lines = _cart.Select((x, i) => new InvLine
             {
@@ -1614,6 +1715,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             if (_selectedPaymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase))
                 CashDrawerService.TryOpenDrawer(out _);
             _cart.Clear();
+            _cartKey = PosPosting.NewIdempotencyKey();
             _billDiscount.Text = "0";
             UpdateTotals();
             SetStatus(Local("StatusSalePosted", "POS sale posted."));
