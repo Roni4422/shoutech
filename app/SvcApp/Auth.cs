@@ -498,7 +498,7 @@ public interface IAuthSvc
     // ========== PwdPolicy.cs (Phase 4) ==========
 /// <summary>
 /// Central password policy enforcement. Company administrator passwords
-/// must contain at least eight characters; users choose the characters and
+/// must contain at least four characters; users choose the characters and
 /// may use letters, digits, symbols, or any combination. A maximum length
 /// still protects storage and hashing operations. Validation never throws
 /// for a weak password.
@@ -518,7 +518,7 @@ public static class PwdPolicy
 
         // Honor the configured minimum while keeping the product safety
         // floor and documented maximum. Character composition remains optional.
-        var minLength = Math.Clamp(policy.MinLength, 8, 128);
+        var minLength = Math.Clamp(policy.MinLength, 4, 128);
         var maxLength = Math.Clamp(policy.MaxLength, minLength, 128);
         if (password.Length < minLength)
             errors.Add($"Password must be at least {minLength} characters long.");

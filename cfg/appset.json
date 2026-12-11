@@ -864,7 +864,7 @@
     "MaxLoginAttempts": 5,
     "LockoutDurationMinutes": 15,
     "PasswordPolicy": {
-      "MinLength": 8,
+      "MinLength": 4,
       "MaxLength": 128,
       "RequireUpperCase": false,
       "RequireLowerCase": false,
