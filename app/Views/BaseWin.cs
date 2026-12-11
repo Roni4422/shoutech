@@ -175,6 +175,14 @@ public abstract class BaseWin : Window
         if (e.Key != Key.F9 || e.IsRepeat || this is InfoWin || this is HelpWin)
             return;
 
+        // A designated lookup field owns F9 (its contextual search);
+        // only otherwise does F9 open the Information window.
+        if (ContextualSearchRegistry.TryOpen(Keyboard.FocusedElement as DependencyObject))
+        {
+            e.Handled = true;
+            return;
+        }
+
         e.Handled = true;
         try
         {

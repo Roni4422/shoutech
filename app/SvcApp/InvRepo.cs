@@ -854,21 +854,21 @@ public static class InvRepo
             ShouTech.Domain.Entities.SalesApprovalState.Pending, ShouTech.Domain.Entities.SalesApprovalAction.Submitted, null);
 
     /// <summary>Approves a Pending native sales invoice/quotation.</summary>
-    public static void ApproveSalesDocument(long docId, string userId) =>
+    public static void ApproveSalesDocument(long docId, string userId, Func<string, bool>? permissionCheck = null) =>
         TransitionSalesApproval(docId, userId,
             new[] { ShouTech.Domain.Entities.SalesApprovalState.Pending },
-            ShouTech.Domain.Entities.SalesApprovalState.Approved, ShouTech.Domain.Entities.SalesApprovalAction.Approved, null);
+            ShouTech.Domain.Entities.SalesApprovalState.Approved, ShouTech.Domain.Entities.SalesApprovalAction.Approved, null, permissionCheck);
 
     /// <summary>Rejects a Pending native sales invoice/quotation; reason mandatory.</summary>
-    public static void RejectSalesDocument(long docId, string userId, string reason)
+    public static void RejectSalesDocument(long docId, string userId, string reason, Func<string, bool>? permissionCheck = null)
     {
         if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("A rejection reason is required.", nameof(reason));
         TransitionSalesApproval(docId, userId,
             new[] { ShouTech.Domain.Entities.SalesApprovalState.Pending },
-            ShouTech.Domain.Entities.SalesApprovalState.Rejected, ShouTech.Domain.Entities.SalesApprovalAction.Rejected, reason.Trim());
+            ShouTech.Domain.Entities.SalesApprovalState.Rejected, ShouTech.Domain.Entities.SalesApprovalAction.Rejected, reason.Trim(), permissionCheck);
     }
 
-    private static void TransitionSalesApproval(long docId, string userId, string[] allowedFrom, string toState, string action, string? reason)
+    private static void TransitionSalesApproval(long docId, string userId, string[] allowedFrom, string toState, string action, string? reason, Func<string, bool>? permissionCheck = null)
     {
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         DocSchema.Ensure();
@@ -897,6 +897,17 @@ public static class InvRepo
                 docNo, fromState);
         if (action is "Approved" or "Rejected")
         {
+            // Permission is enforced at the service, not only by UI
+            // enablement: the kind's APPROVE permission is required.
+            var permission = docKind switch
+            {
+                "QUO" => "SALES.QUOTATION.APPROVE",
+                "SO" => "SALES.ORDER.APPROVE",
+                _ => "SALES.INVOICE.APPROVE",
+            };
+            if (!(permissionCheck ?? AppHost.Permissions.Has)(permission))
+                throw new UnauthorizedAccessException(
+                    $"Deciding this document requires the '{permission}' permission.");
             string? submitter = null; string? creator = null;
             using (var cmd = connection.CreateCommand())
             {

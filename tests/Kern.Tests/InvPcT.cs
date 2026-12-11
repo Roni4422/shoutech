@@ -661,7 +661,18 @@ public sealed class InvPostCorrectnessTests
         // Rejection requires a reason.
         Assert.Throws<ArgumentException>(() => SrtRepo.Reject(gated.DocId, Actor, " ", _ => true));
 
-        SrtRepo.Approve(gated.DocId, Actor, _ => true);
+        // Separation of duties: the creator cannot approve own return.
+        using (var c = new SqliteConnection($"Data Source={db.DbPath};"))
+        {
+            c.Open();
+            using var u = c.CreateCommand();
+            u.CommandText = "UPDATE sales_documents SET created_by = $a WHERE doc_id = $id";
+            u.Parameters.AddWithValue("$a", Actor);
+            u.Parameters.AddWithValue("$id", gated.DocId);
+            u.ExecuteNonQuery();
+        }
+        Assert.Throws<ShouTech.Domain.AppError>(() => SrtRepo.Approve(gated.DocId, Actor, _ => true));
+        SrtRepo.Approve(gated.DocId, "approver-2", _ => true);
         InvRepo.Post(gated.DocId, InvDocKind.SalesReturn, Actor);
         Assert.Equal(997m, StockQty(db));
     }

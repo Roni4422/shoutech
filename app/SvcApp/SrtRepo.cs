@@ -220,11 +220,12 @@ public static class SrtRepo
         using var connection = Open(cs);
         using var tx = connection.BeginTransaction();
         EnsureDraftReturn(connection, tx, docId);
+        EnsureNotCreator(connection, tx, docId, userId);
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = IsPg
-            ? "UPDATE sales_documents SET approval_status = 'Approved', approved_by = $by, approved_at = NOW(), rejection_reason = NULL WHERE doc_id = $id AND (company_id = $company OR company_id = $guid) AND approval_status IN ('PendingApproval', 'Rejected');"
-            : "UPDATE sales_documents SET approval_status = 'Approved', approved_by = $by, approved_at = datetime('now'), rejection_reason = NULL WHERE doc_id = $id AND (company_id = $company OR company_id = $guid) AND approval_status IN ('PendingApproval', 'Rejected');";
+            ? "UPDATE sales_documents SET approval_status = 'Approved', approved_by = $by, approved_at = NOW(), rejection_reason = NULL WHERE doc_id = $id AND (company_id = $company OR company_id = $guid) AND approval_status = 'PendingApproval';"
+            : "UPDATE sales_documents SET approval_status = 'Approved', approved_by = $by, approved_at = datetime('now'), rejection_reason = NULL WHERE doc_id = $id AND (company_id = $company OR company_id = $guid) AND approval_status = 'PendingApproval';";
         Add(cmd, "$by", userId);
         Add(cmd, "$id", docId);
         Add(cmd, "$company", Company);
@@ -246,6 +247,7 @@ public static class SrtRepo
         using var connection = Open(cs);
         using var tx = connection.BeginTransaction();
         EnsureDraftReturn(connection, tx, docId);
+        EnsureNotCreator(connection, tx, docId, userId);
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = IsPg
@@ -841,6 +843,23 @@ public static class SrtRepo
             $"Permission {PermCat.Sales.ReturnApprove} is required for this sales return action.");
         AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, denied, "SrtRepo.EnsureApprovePermission");
         throw denied;
+    }
+
+    /// <summary>Separation of duties: the return's creator may not
+    /// approve or reject it; a different approver is required.</summary>
+    private static void EnsureNotCreator(DbConnection connection, DbTransaction tx, long docId, string userId)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT created_by FROM sales_documents WHERE doc_id = $id";
+        Add(cmd, "$id", docId);
+        var creator = cmd.ExecuteScalar() is { } v and not DBNull
+            ? Convert.ToString(v, CultureInfo.InvariantCulture) : null;
+        if (!string.IsNullOrWhiteSpace(creator)
+            && string.Equals(creator.Trim(), userId.Trim(), StringComparison.OrdinalIgnoreCase))
+            throw new AppError(ErrorCodes.ApprovalStateInvalid,
+                "This return cannot be approved or rejected by its creator; a different approver is required.",
+                docId.ToString(CultureInfo.InvariantCulture), "PendingApproval");
     }
 
     private static void EnsureDraftReturn(DbConnection connection, DbTransaction tx, long docId)

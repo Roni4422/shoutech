@@ -11,6 +11,28 @@ using System.Windows.Threading;
 
 namespace ShouTech.App.Views;
 
+/// <summary>Central F9 dispatch: a designated lookup field registers
+/// its contextual-search opener here so BaseWin's window-level F9
+/// (Information) routes to the field's search instead of swallowing
+/// the key in the preview tunnel.</summary>
+internal static class ContextualSearchRegistry
+{
+    private static readonly DependencyProperty HandlerProperty =
+        DependencyProperty.RegisterAttached("Handler", typeof(Func<bool>),
+            typeof(ContextualSearchRegistry), new PropertyMetadata(null));
+
+    public static void Register(TextBox target, Func<bool> open)
+        => target.SetValue(HandlerProperty, open);
+
+    public static bool TryOpen(DependencyObject? focused)
+    {
+        for (var node = focused; node is not null; node = VisualTreeHelper.GetParent(node))
+            if (node.GetValue(HandlerProperty) is Func<bool> open)
+                return open();
+        return false;
+    }
+}
+
 /// <summary>
 /// Lightweight keyboard-first suggestion popup for a designated
 /// lookup field or grid cell. Typing narrows the list; Enter places
@@ -105,6 +127,9 @@ internal sealed class LookupSuggest<T> where T : class
         };
         _debounce.Tick += OnDebounceTick;
         _target.TextChanged += OnTextChanged;
+        if (_openSearch is not null)
+            ContextualSearchRegistry.Register(_target,
+                () => { OpenContextualSearch(_target.Text.Trim()); return true; });
         _target.PreviewKeyDown += OnPreviewKeyDown;
         _target.SizeChanged += OnTargetSizeChanged;
         _target.Unloaded += OnTargetUnloaded;
