@@ -2502,7 +2502,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     private System.Collections.Generic.List<(long MaterialId, decimal Qty)> DocumentGroupLines()
-        => _lines.Where(x => x.MaterialId is > 0)
+        => _lines.Where(x => x.MaterialId is > 0
+                && ParseDec(x.UnitPriceText, 0m) > 0m
+                && !GroupPromotionMath.IsGeneratedGiftDescription(x.Description))
             .Select(x => (x.MaterialId!.Value, ParseDec(x.QtyText, 0)))
             .ToList();
 
