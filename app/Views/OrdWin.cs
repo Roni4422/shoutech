@@ -123,7 +123,6 @@ public sealed class OrdWin : BaseWin, IWindowMode
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
-        AttachSerialSearch(_txtDocNo, FetchTypedOrderNumberAsync, CurrentSerialNumber);
         ApplyLocalizedText();
         Loaded += OnLoaded;
     }
@@ -343,7 +342,12 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // full-width row (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 2);
-        AddFormField(headerForm, 0, 0, "OrderDoc.OrderNo", _txtDocNo);
+        var recordNumberBar = CreateRecordNumberBar(
+            _txtDocNo,
+            delta => _ = NavigateRecordsAsync(delta),
+            FetchTypedOrderNumberAsync,
+            CurrentSerialNumber);
+        AddFormField(headerForm, 0, 0, "OrderDoc.OrderNo", recordNumberBar);
         AddFormField(headerForm, 0, 1, "OrderDoc.Date", _dtDate);
         AddFormField(headerForm, 0, 2, IsRfq ? "OrderDoc.ValidTill" : "OrderDoc.DeliveryDate", _dtDeliveryDate);
         AddFormField(headerForm, 0, 3, _kind == OrdKind.Sales ? "Invoice.CustomerCode" : "Invoice.SupplierCode", _txtPartyCode);
@@ -617,6 +621,44 @@ public sealed class OrdWin : BaseWin, IWindowMode
     }
 
     private string CurrentSerialNumber() => LangDirSv.WesternDigits(_storedDocNo);
+
+    private async Task NavigateRecordsAsync(int delta)
+    {
+        try
+        {
+            if (AppHost.Orders is null || _companyId == Guid.Empty)
+                return;
+            if (!ConfirmDiscardEdits())
+                return;
+
+            var records = (await AppHost.Orders.SearchAsync(
+                    Side, _companyId, DocKindCode, null, null, null, null, 5000))
+                .OrderBy(record => record.DocNo, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (records.Count == 0)
+                return;
+
+            var currentIndex = _docId.HasValue
+                ? records.FindIndex(record => record.DocId == _docId.Value)
+                : records.Count;
+            if (currentIndex < 0)
+                currentIndex = records.Count;
+            if (currentIndex == records.Count && delta > 0)
+                return;
+
+            var targetIndex = ResolveSerialNavigationTarget(currentIndex, records.Count, delta);
+            if (targetIndex < 0 || targetIndex == currentIndex || targetIndex >= records.Count)
+                return;
+
+            await LoadOrderAsync(records[targetIndex].DocId);
+            _editSnapshot = CaptureEditState();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "OrdWin.NavigateRecords");
+            ShowWarningMessage(ex.Message);
+        }
+    }
 
     private string CaptureEditState()
         => string.Join("\u001f",
