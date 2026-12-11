@@ -607,6 +607,12 @@ namespace ShouTech.App.Views
                 .ToString(CultureInfo.InvariantCulture);
         }
 
+        private void MaterialPicker_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (sender is ComboBox picker && picker.IsEditable)
+                picker.IsDropDownOpen = true;
+        }
+
         private void MaterialPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isLoading || _isBusy || _current is null || sender is not ComboBox picker ||
