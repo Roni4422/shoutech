@@ -698,22 +698,31 @@ public sealed class SalesPriceResolver
                 continue;
             long? bonusId = line.MaterialId;
             var bonusCode = line.MaterialCode;
+            var bonusName = line.Description;
+            var bonusUnit = line.Unit;
             if (resolution.BonusMaterialCode is { } otherCode
                 && !string.Equals(otherCode, line.MaterialCode, StringComparison.OrdinalIgnoreCase))
             {
-                bonusId = ResolveMaterialId(connection, transaction, provider, companyKey, otherCode);
-                if (bonusId is null)
+                var bonusMaterial = ResolveMaterialInfo(connection, transaction, provider, companyKey, otherCode);
+                if (bonusMaterial is null)
                     continue; // Bonus material card missing: no free line rather than a broken one.
+                bonusId = bonusMaterial.Value.Id;
                 bonusCode = otherCode;
+                bonusName = bonusMaterial.Value.Name;
+                if (!string.IsNullOrWhiteSpace(bonusMaterial.Value.Unit))
+                    bonusUnit = bonusMaterial.Value.Unit;
             }
+            var giftDescription = resolution.PromotionTitle is { Length: > 0 } title
+                ? $"{bonusName} ({title})"
+                : $"{bonusName} (Bonus)";
             result.Add(new CommercialLineDraft(
-                bonusId, bonusCode, $"{line.Description} (Bonus)", line.Unit,
+                bonusId, bonusCode, giftDescription, bonusUnit,
                 resolution.BonusFreeQty, 0m, 0m, line.TaxRate, line.WarehouseId, line.SourceLineNo));
         }
         return result;
     }
 
-    private static long? ResolveMaterialId(
+    private static (long Id, string Name, string Unit)? ResolveMaterialInfo(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyKey, string materialCode)
     {
@@ -722,7 +731,15 @@ public sealed class SalesPriceResolver
         var inList = string.Join(", ", keys.Select((_, i) => $"@co{i}"));
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
-        cmd.CommandText = $"SELECT material_id FROM materials WHERE company_id IN ({inList}) AND code = @code AND {(isPg ? "is_deleted = FALSE" : "is_deleted = 0")} LIMIT 1";
+        cmd.CommandText = $"""
+            SELECT material_id,
+                   COALESCE(NULLIF(pos_name, ''), NULLIF(name_en, ''), NULLIF(name, ''), code),
+                   COALESCE(default_unit, unit1, '')
+            FROM materials
+            WHERE company_id IN ({inList}) AND code = @code
+              AND {(isPg ? "is_deleted = FALSE" : "is_deleted = 0")}
+            LIMIT 1
+            """;
         for (var i = 0; i < keys.Count; i++)
         {
             var p = cmd.CreateParameter();
@@ -734,8 +751,13 @@ public sealed class SalesPriceResolver
         cp.ParameterName = "@code";
         cp.Value = materialCode;
         cmd.Parameters.Add(cp);
-        var value = cmd.ExecuteScalar();
-        return value is null or DBNull ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+        return (
+            Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+            Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? materialCode,
+            Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty);
     }
 
     internal static bool IsPg(string provider)
