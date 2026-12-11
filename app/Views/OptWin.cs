@@ -39,6 +39,7 @@ public sealed class OptWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly Button _saveButton = new();
     private readonly Button _posButton = new();
+    private readonly Button _approvalButton = new();
     private readonly Button _posDefineButton = new();
     // POS section (L4/L5): company POS behaviours + loyalty rates.
     private readonly CheckBox _chkPosSessionless = new();
@@ -469,6 +470,15 @@ public sealed class OptWin : BaseWin
         AddField(company, "Options.DocArchiveAfterDays", _txtDocArchiveAfterDays);
         AddCheck(company, _chkSalesApproval, "Options.SalesApprovalRequired");
         AddCheck(company, _chkReturnApproval, "Options.ReturnApprovalRequired");
+        // Unified approval engine (migration 176): policies, inbox and
+        // delegations live in ApprWin; policies are off until enabled.
+        F2Ui.StyleButton(_approvalButton, "Options.ApprovalPolicies");
+        _approvalButton.Click += (_, _) =>
+        {
+            var approval = new ApprWin { Owner = this };
+            approval.ShowDialog();
+        };
+        AddField(company, "Options.ApprovalPolicies", _approvalButton);
 
         // ---- Session & startup --------------------------------------
         var session = BeginSection("Options.Session", "Options.ScopePersonal");
@@ -1976,7 +1986,7 @@ public sealed class OptWin : BaseWin
         _settingsSearchLabel.Text = T("Options.SearchSettings");
         AutomationProperties.SetName(_settingsSearch, T("Options.SearchSettings"));
         F2Ui.ApplyTexts(_labels, new List<(DataGridColumn, string)>(),
-            new[] { _saveButton, _posButton, _closeButton, _resetPositionsButton, _resetLayoutsButton, _resetAllButton, _btnBackup, _btnLogoPick, _btnLogoClear, _btnTestPage }, T);
+            new[] { _saveButton, _posButton, _approvalButton, _closeButton, _resetPositionsButton, _resetLayoutsButton, _resetAllButton, _btnBackup, _btnLogoPick, _btnLogoClear, _btnTestPage }, T);
         _printerDefaultItem.Content = T("Options.PrintSystemDefault");
         for (var i = 0; i < _sectionKeys.Count && i < _rail.Items.Count; i++)
             if (_rail.Items[i] is ListBoxItem item)

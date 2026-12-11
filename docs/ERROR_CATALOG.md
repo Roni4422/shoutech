@@ -278,6 +278,14 @@ change and not yet converted.
 | UI-7002 | ShellOperationFailed | A main window operation could not be completed. | Default code for failures caught inside the main shell (MWin) and its view model. |
 | UI-7003 | WindowLoadFailed | The window could not be loaded. | Window failed to load (catalogued for window-load paths; wired incrementally). |
 | UI-7004 | NavigationFailed | Navigation could not be completed. | Navigation/report routing failed (RptNav). |
+| APR-8701 | ApprovalRequired | Document requires approval before posting. | Unified approval gate (migration 176): enabled policy tier applies, no approved request covers the amount. |
+| APR-8702 | ApprovalAlreadyPending | A pending approval request already exists. | Duplicate submit refused. |
+| APR-8703 | ApprovalSelfDecision | Creator/submitter cannot decide. | Segregation of duties in the approval engine. |
+| APR-8704 | ApprovalStepNotYours | Step not assigned to this user / permission missing. | Approver, role, permission or delegation check failed. |
+| APR-8705 | ApprovalExpired | Approval request expired. | Expiry window passed before a decision. |
+| APR-8706 | ApprovalLimitExceeded | Amount exceeds approver authority limit. | Escalate to a higher tier. |
+| APR-8707 | ApprovalPolicyInvalid | Approval policy/request invalid. | Steps, tiers or delegation window malformed. |
+| APR-8708 | ApprovalRequestStateInvalid | Request state does not allow the operation. | Deciding a non-pending or missing request. |
 
 ## 4. The reporting helper (one line per file)
 
