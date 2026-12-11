@@ -292,6 +292,167 @@ namespace Kern.Tests
         }
 
         [Fact]
+        public async Task PurchaseReceiptReversal_CancelsReceipt_NetsGrni_PostsVariance_AndFreesPoQuantity()
+        {
+            var (service, orders, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.PurchaseOrder, "PO-REV-01",
+                        new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m),
+                        partyId: 9, partyCode: "SUP-1"), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+
+                var (receiptId, receiptNo) = await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 2),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 3m, 12m) }, Actor);
+                Assert.Equal(103m, BalanceQty(connectionString, 42));
+                Assert.Equal(1036m, BalanceValue(connectionString, 42));
+
+                await service.ReversePurchaseReceiptDocumentAsync(
+                    companyId, receiptId, "Wrong goods received", Actor);
+
+                var receipt = await orders.FindByIdAsync(CommercialDocSide.Purchase, receiptId);
+                Assert.Equal(CommercialDocumentStatus.Cancelled, receipt!.Status);
+                Assert.Equal(100m, BalanceQty(connectionString, 42));
+                // Issue leaves at moving-average cost; stock value and
+                // GL inventory move by the same amount, GRNI nets to
+                // zero, and the difference lands in Purchase Returns.
+                var reversalCost = MovementCost(connectionString, receiptNo + "-REV", 42);
+                Assert.True(reversalCost < 0m);
+                Assert.Equal(1036m + reversalCost, BalanceValue(connectionString, 42));
+                Assert.Equal(0m, Scalar(connectionString, """
+                    SELECT COALESCE(SUM(l.debit - l.credit), 0)
+                    FROM journal_entry_lines l
+                    JOIN chart_of_accounts a ON a.account_id = l.account_id
+                    WHERE a.account_code = '2203';
+                    """));
+                Assert.Equal(36m + reversalCost, Scalar(connectionString, """
+                    SELECT COALESCE(SUM(l.debit - l.credit), 0)
+                    FROM journal_entry_lines l
+                    JOIN chart_of_accounts a ON a.account_id = l.account_id
+                    WHERE a.account_code = '1203';
+                    """));
+                Assert.Equal(-(36m + reversalCost), Scalar(connectionString, """
+                    SELECT COALESCE(SUM(l.debit - l.credit), 0)
+                    FROM journal_entry_lines l
+                    JOIN chart_of_accounts a ON a.account_id = l.account_id
+                    WHERE a.account_code = '403';
+                    """));
+                Assert.Equal(1m, Scalar(connectionString,
+                    $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'RCV' AND original_doc_id = {receiptId} AND status = 'Completed' AND reason = 'Wrong goods received';"));
+                Assert.Equal(0m, (await service.GetProgressAsync(CommercialDocSide.Purchase, orderId)).PerFulfilled);
+                Assert.Equal(0m, Scalar(connectionString,
+                    $"SELECT per_received FROM purchase_documents WHERE doc_id = {orderId};"));
+
+                // Double reversal is refused with the catalog code, and
+                // the freed PO quantity can be received again in full.
+                var error = await Assert.ThrowsAsync<AppError>(() =>
+                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId, "Again", Actor));
+                Assert.Equal(ErrorCodes.PurchaseReceiptNotReversible, error.Code);
+                var (secondReceiptId, _) = await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 3),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) }, Actor);
+                Assert.True(secondReceiptId > 0);
+                Assert.Equal(105m, BalanceQty(connectionString, 42));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task PurchaseReceiptReturnReversal_RestoresStockGrniAndReturnableQty()
+        {
+            var (service, orders, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.PurchaseOrder, "PO-REV-02",
+                        new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m),
+                        partyId: 9, partyCode: "SUP-1"), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+                var (receiptId, _) = await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 2),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 3m, 12m) }, Actor);
+                var (returnId, returnNo) = await service.CreatePurchaseReceiptReturnAsync(
+                    companyId, receiptId, new DateOnly(2026, 11, 3),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 1m, 12m, SourceLineNo: 1) }, Actor);
+                Assert.Equal(102m, BalanceQty(connectionString, 42));
+                var valueAfterReturn = BalanceValue(connectionString, 42);
+                var returnCost = MovementCost(connectionString, returnNo, 42);
+                Assert.True(returnCost < 0m);
+
+                // The receipt itself is blocked while the return stands.
+                var blocked = await Assert.ThrowsAsync<AppError>(() =>
+                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId, "Undo receipt", Actor));
+                Assert.Equal(ErrorCodes.PurchaseReceiptReversalBlocked, blocked.Code);
+                Assert.Equal(102m, BalanceQty(connectionString, 42));
+
+                await service.ReversePurchaseReceiptDocumentAsync(
+                    companyId, returnId, "Return was a mistake", Actor);
+
+                var receiptReturn = await orders.FindByIdAsync(CommercialDocSide.Purchase, returnId);
+                Assert.Equal(CommercialDocumentStatus.Cancelled, receiptReturn!.Status);
+                Assert.Equal(103m, BalanceQty(connectionString, 42));
+                // Re-entry at the original return movement cost exactly.
+                Assert.Equal(valueAfterReturn - returnCost, BalanceValue(connectionString, 42));
+                Assert.Equal(-returnCost, MovementCost(connectionString, returnNo + "-REV", 42));
+                // GRNI is back to the full receipt accrual.
+                Assert.Equal(-36m, Scalar(connectionString, """
+                    SELECT COALESCE(SUM(l.debit - l.credit), 0)
+                    FROM journal_entry_lines l
+                    JOIN chart_of_accounts a ON a.account_id = l.account_id
+                    WHERE a.account_code = '2203';
+                    """));
+                Assert.Equal(3m, Assert.Single(
+                    await service.GetPurchaseReceiptReturnableLinesAsync(companyId, receiptId)).ReturnableQty);
+                Assert.Equal(60m, (await service.GetProgressAsync(CommercialDocSide.Purchase, orderId)).PerFulfilled);
+                Assert.Equal(1m, Scalar(connectionString,
+                    $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'RCR' AND original_doc_id = {returnId} AND status = 'Completed';"));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task PurchaseReceiptReversal_BlockedByMatchedInvoice_LeavesEverythingUntouched()
+        {
+            var (service, orders, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.PurchaseOrder, "PO-REV-03",
+                        new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m),
+                        partyId: 9, partyCode: "SUP-1"), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+                var (receiptId, _) = await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 2),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 3m, 12m) }, Actor);
+                await service.CreatePurchaseInvoiceAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 3),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 2m, 12m) }, Actor);
+
+                var error = await Assert.ThrowsAsync<AppError>(() =>
+                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId, "Undo receipt", Actor));
+                Assert.Equal(ErrorCodes.PurchaseReceiptReversalBlocked, error.Code);
+
+                var receipt = await orders.FindByIdAsync(CommercialDocSide.Purchase, receiptId);
+                Assert.Equal(CommercialDocumentStatus.Posted, receipt!.Status);
+                Assert.Equal(103m, BalanceQty(connectionString, 42));
+                Assert.Equal(0m, Scalar(connectionString,
+                    $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {receiptId};"));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
         public async Task PurchaseReceiptMatching_IgnoresRetainedMatchesForInactiveInvoices()
         {
             var (service, _, companyId, connectionString, cleanup) = await CreateAsync();

@@ -88,8 +88,8 @@ draft linked is intentionally unretryable, see Atomicity):
 | Chain sales invoice SAL | Yes | Same method: GL + party-ledger mirror, Cancelled. Blocked if paid/allocated (SAL-7006). Note: different convention from native SAL reversal (cancel vs compensating SRT). | One transaction |
 | Sales order SO / Purchase order PO | Partial | Cancel (Draft or Posted) only with no posted downstream; draft downstream cascade-cancelled; SO reservations released. No compensating document (commitment only). | One transaction |
 | Quotation QUO / RFQ / SQ | Partial | Cancel/lost/expire as commitments, same downstream guard. | One transaction |
-| **Purchase receipt RCV** | **No (gap)** | Only partial correction: purchase receipt return RCR (goods back to supplier, GRNI relief) for quantities still returnable. No full reversal of a posted RCV (stock + GRNI + PO progress + match state), and no reversal of an RCR itself. Workaround: RCR for the full received quantity, then a fresh receipt. Blockers for a true reversal: linked/matched PUR, landed-cost consumption, stock already consumed/returned. | RCR creation is one transaction |
-| Purchase receipt return RCR | No (gap) | As above; workaround is a fresh RCV. | — |
+| Purchase receipt RCV | **Yes (this change), guarded** | `OrdDcR.ReversePurchaseReceiptDocumentAsync`: stock issued back per original movement (batch/serial mirror), GRNI journal mirrored, valuation difference to Purchase Returns (RCR variance treatment), Cancelled + `document_reversals`, PO progress recomputed. Blocked (PUR-1017): matched Draft/Posted PUR, posted RCR, posted landed cost, QC inspection. Blocked (PUR-1018): incomplete movement history, positive total with no live GL. UI: PurchaseReceiptReturnWin reverse button. | One transaction |
+| Purchase receipt return RCR | **Yes (this change), guarded** | Same method: stock received back at original movement cost (batch/serial mirror), journal incl. variance leg mirrored exactly, Cancelled + `document_reversals`; returnable qty and PO net progress restored. Blocked if source RCV no longer Posted or posted landed cost covers it (PUR-1017). | One transaction |
 | Purchase requisition PRQ | Partial | Workflow cancel with reason (`PurReqWfRepo.CancelAsync`); no posted financial effects. | One transaction |
 | Picking | Partial | Cancel picking (pre-delivery); no stock/GL effects yet. | One transaction |
 
@@ -133,7 +133,8 @@ draft linked is intentionally unretryable, see Atomicity):
 
 ## Atomicity — honest state
 
-- **Single-transaction reversals**: journal, chain DLV/SAL, landed cost,
+- **Single-transaction reversals**: journal, chain DLV/SAL, purchase
+  receipt RCV/RCR, landed cost,
   advance unallocation, manufacturing cancel, payroll run, commitment
   cancel. A crash mid-way rolls back everything.
 - **Multi-transaction reversals**: native invoice-family reversal
@@ -162,18 +163,15 @@ draft linked is intentionally unretryable, see Atomicity):
 
 ## Remaining gaps (priority order)
 
-1. Purchase receipt RCV full reversal (+ RCR reversal) — needs guards for
-   matched PUR, landed-cost consumption, consumed stock; single
-   transaction in `OrdDcR` following the DLV pattern.
-2. Stock document reversals ENT/EXT/OPN/TRN/CNT as linked compensating
+1. Stock document reversals ENT/EXT/OPN/TRN/CNT as linked compensating
    documents at original movement cost (batch/serial mirror), instead of
    unlinked opposite documents / bin neutralize.
-3. SRT reversal guards above: POS-sourced, DLV-sourced, no-invoice,
+2. SRT reversal guards above: POS-sourced, DLV-sourced, no-invoice,
    damaged/quarantine, batch/serial-tracked, discounted/FX allocations.
-4. Invoice-family reversal crash window (3) recovery (resume finalize
+3. Invoice-family reversal crash window (3) recovery (resume finalize
    from Pending + posted reversal doc) and crash-injection tests for it
    and for cheque transitions.
-5. Cleared-cheque reversal, asset depreciation unpost, PRT
+4. Cleared-cheque reversal, asset depreciation unpost, PRT
    stays-Posted/report-netting inconsistency, commission generation for
    a reversed SAL if entries were never generated before reversal,
    e-invoice submission of the SRT re-invoice is a manual user step

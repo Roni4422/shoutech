@@ -1061,6 +1061,18 @@
     "message": "Le code de retenue '{0}' n'a aucune règle de retenue active pour cette société à la date du document.",
     "hint": "Créez ou activez une règle de retenue portant ce code dans la Configuration fiscale, ou retirez le code de retenue du document."
   },
+  "PUR-1017": {
+    "code": "PUR-1017",
+    "name": "PurchaseReceiptReversalBlocked",
+    "message": "Le document '{0}' ne peut pas être contrepassé tant que des documents d'achat en aval y sont liés.",
+    "hint": "Contrepassez d'abord la facture d'achat rapprochée, le retour de réception ou le bon de frais d'approche."
+  },
+  "PUR-1018": {
+    "code": "PUR-1018",
+    "name": "PurchaseReceiptNotReversible",
+    "message": "Le document '{0}' ne peut pas être contrepassé dans son état actuel.",
+    "hint": "Seuls une réception de marchandises ou un retour de réception comptabilisés, avec un historique de stock et de grand livre complet, peuvent être contrepassés."
+  },
   "DSG-8101": {
     "code": "DSG-8101",
     "name": "DesignFileInvalid",

@@ -1061,6 +1061,18 @@
     "message": "Withholding tax code '{0}' has no active withholding rule for this company on the document date.",
     "hint": "Create or activate a withholding tax rule with this code in Tax Configuration, or remove the withholding code from the document."
   },
+  "PUR-1017": {
+    "code": "PUR-1017",
+    "name": "PurchaseReceiptReversalBlocked",
+    "message": "Document '{0}' cannot be reversed while downstream purchase documents are linked to it.",
+    "hint": "Reverse the matched purchase invoice, goods receipt return or landed-cost voucher first."
+  },
+  "PUR-1018": {
+    "code": "PUR-1018",
+    "name": "PurchaseReceiptNotReversible",
+    "message": "Document '{0}' cannot be reversed in its current state.",
+    "hint": "Only a posted goods receipt or goods receipt return with complete stock and general-ledger history can be reversed."
+  },
   "DSG-8101": {
     "code": "DSG-8101",
     "name": "DesignFileInvalid",
