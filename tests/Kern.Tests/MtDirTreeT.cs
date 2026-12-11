@@ -250,4 +250,36 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("MatDirWin.CreateDirectory()", Read("app", "Views", "MWin.xaml.cs"));
         Assert.Contains("public bool OpenCategory(long categoryId", Read("app", "Views", "CatWin.xaml.cs"));
     }
+
+    [Fact]
+    public void MaterialGroupsWindowHasTwoVerticalEdgeTightSections()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray())).Replace("\r\n", "\n");
+
+        var xaml = Read("app", "Views", "MtGrW.xaml");
+        var code = Read("app", "Views", "MtGrW.xaml.cs");
+        // Section 1 (groups) above section 2 (linked materials): vertical, not side by side.
+        Assert.True(xaml.IndexOf("GrpGroups", StringComparison.Ordinal)
+            < xaml.IndexOf("GrpMaterials", StringComparison.Ordinal));
+        Assert.Contains("GrpGroups\" Grid.Row=\"0\"", xaml);
+        Assert.Contains("GrpMaterials\" Grid.Row=\"1\"", xaml);
+        // Group fields and table live in section 1; search and materials table in section 2.
+        var section1 = xaml[xaml.IndexOf("GrpGroups", StringComparison.Ordinal)..xaml.IndexOf("GrpMaterials", StringComparison.Ordinal)];
+        Assert.Contains("TxtGroupName", section1);
+        Assert.Contains("GridGroups", section1);
+        var section2 = xaml[xaml.IndexOf("GrpMaterials", StringComparison.Ordinal)..];
+        Assert.Contains("TxtSearch", section2);
+        Assert.Contains("GridMaterials", section2);
+        // Tables start at the window edge and stretch full width, never centered.
+        Assert.Contains("GridGroups\" Grid.Row=\"1\"", xaml);
+        Assert.True(xaml.Split("HorizontalAlignment=\"Stretch\" VerticalAlignment=\"Stretch\"").Length - 1 >= 4);
+        // Each group loads and saves only its own linked materials.
+        Assert.Contains("LoadMemberIds(groupId)", code);
+        Assert.Contains("SaveMembers(groupId", code);
+        Assert.Contains("SectionMaterials", code);
+    }
 }

@@ -3059,6 +3059,8 @@
   "JrnWin.SavedTitle": "Enregistré",
   "MatGroupWin": {
     "Title": "Groupes d'Articles",
+    "SectionGroups": "Groupes d'articles",
+    "SectionMaterials": "Articles liés à ce groupe",
     "Subtitle": "Attribuez les articles existants à des groupes réutilisables. Un article peut appartenir à plusieurs groupes.",
     "Group": "Groupe d'articles",
     "Search": "Rechercher",

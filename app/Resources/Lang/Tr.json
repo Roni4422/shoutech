@@ -3059,6 +3059,8 @@
   "JrnWin.SavedTitle": "Kaydedildi",
   "MatGroupWin": {
     "Title": "Malzeme Grupları",
+    "SectionGroups": "Malzeme grupları",
+    "SectionMaterials": "Bu gruba bağlı malzemeler",
     "Subtitle": "Mevcut malzemeleri yeniden kullanılabilir gruplara atayın. Bir malzeme birden fazla gruba ait olabilir.",
     "Group": "Malzeme grubu",
     "Search": "Ara",

@@ -3131,6 +3131,8 @@
   "JrnWin.SavedTitle": "Saved",
   "MatGroupWin": {
     "Title": "Material Groups",
+    "SectionGroups": "Material groups",
+    "SectionMaterials": "Materials linked to this group",
     "Subtitle": "Assign existing materials to reusable groups. A material may belong to more than one group.",
     "Group": "Material group",
     "Search": "Search",

@@ -42,6 +42,8 @@ public partial class MatGroupWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = L("Title", "Material Groups");
+        GrpGroups.Header = L("SectionGroups", "Material groups");
+        GrpMaterials.Header = L("SectionMaterials", "Materials linked to this group");
         LblGroup.Text = L("GroupName", "Group name");
         LblSearch.Text = L("Search", "Search");
         BtnSelectVisible.Content = L("SelectVisible", "Select visible");
