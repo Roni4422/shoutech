@@ -157,7 +157,7 @@
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                Margin="0,0,0,8"/>
-                    <WrapPanel Grid.Row="1" HorizontalAlignment="Right">
+                    <WrapPanel Grid.Row="1" local:FlowAlign.AlignEnd="True">
                         <Button x:Name="BtnNew" Content="New" MinWidth="82" Margin="3"
                                 Style="{DynamicResource VisuButtonStyle}" Click="BtnNew_Click"/>
                         <Button x:Name="BtnEdit" Content="Edit" MinWidth="82" Margin="3"
