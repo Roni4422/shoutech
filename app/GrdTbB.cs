@@ -484,6 +484,8 @@ public static class DataGridTableBehavior
         if (editor is not (TextBox or ComboBox or DatePicker or PasswordBox))
             return;
 
+        if (editor is TextBox textEditor)
+            textEditor.SetResourceReference(FrameworkElement.StyleProperty, "VisuDataGridEditingTextBoxStyle");
         editor.SetResourceReference(FrameworkElement.HeightProperty, "TableRowHeight");
         editor.SetResourceReference(Control.FontSizeProperty, "TableFontSize");
         editor.Padding = new Thickness(3, 0, 3, 0);
@@ -562,7 +564,7 @@ public static class DataGridTableBehavior
             grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column);
             if (!cell.IsEditing)
                 grid.BeginEdit();
-        }), System.Windows.Threading.DispatcherPriority.Background);
+        }), System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private static void Grid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
