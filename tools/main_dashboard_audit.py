@@ -281,14 +281,15 @@ check("all numbers use Western digits 1234567890",
       and '"hhmm", System.Globalization.CultureInfo.InvariantCulture' in code)
 catwin = (ROOT / "app" / "Views" / "CatWin.xaml.cs").read_text(encoding="utf-8")
 matdir = (ROOT / "app" / "Views" / "MtDrW.xaml.cs").read_text(encoding="utf-8")
-check("category tree folders, materials under category, ascending",
-      "\\U0001F4C2" in catwin
-      and "\\U0001F4C1" in catwin
-      and "LoadCategoryMaterials" in catwin
-      and "CreateMaterialNode" in catwin
-      and "TreeHierarchy.CodeComparer" in catwin
+check("category hierarchy uses category master; offer groups remain separate",
+      "MatRepo.LoadProductCategories(includeInactive: true)" in matdir
+      and "categoryNodes" in matdir
       and "TreeHierarchy.CodeComparer" in matdir
-      and "ResolveCategoryCode(material.Category)" in matdir)
+      and "ResolveCategoryCode(material.Category)" in matdir
+      and "ResolveCategoryCode(material.GroupCode)" not in matdir
+      and "MatRepo.LoadGroups()" not in matdir
+      and "MatRepo.SaveProductCategory(record, _isNew)" in catwin
+      and "MatRepo.SoftDeleteProductCategory(deletedId)" in catwin)
 
 print(f"\nDashboard audit: {len(failures)} failure(s)")
 sys.exit(1 if failures else 0)
