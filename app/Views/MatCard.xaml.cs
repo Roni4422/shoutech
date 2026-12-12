@@ -868,7 +868,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var options = _groupOptions.Where(item => _activeGroupCodes.Contains(item.Key)).ToList();
             var dialog = new Window
             {
-                Title = L("MatCard.SelectMaterialGroup", "Select material material group"),
+                Title = L("MatCard.SelectMaterialGroup", "Select material group"),
                 Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 460,

@@ -42,6 +42,7 @@ public partial class CatWin : BaseWin
             return false;
         if (IsLoaded && !ConfirmDiscardChanges())
             return false;
+        _isDirty = false;
         _pendingOpenId = categoryId.Trim();
         _pendingBeginEdit = beginEdit;
         if (!IsLoaded)
