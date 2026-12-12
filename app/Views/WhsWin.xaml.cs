@@ -986,7 +986,6 @@ namespace ShouTech.App.Views
         {
             var has = GetTreeContextWarehouse() != null && !_isNew;
             if (CtxEdit != null)        CtxEdit.IsEnabled = has;
-            if (CtxDelete != null)      CtxDelete.IsEnabled = has && _repoAvailable;
             var canPostStock = has && GetTreeContextWarehouse()?.IsActive == true;
             if (CtxStockCount != null)  CtxStockCount.IsEnabled = canPostStock;
             if (CtxStockAdjust != null) CtxStockAdjust.IsEnabled = canPostStock;
