@@ -1038,17 +1038,13 @@ internal static class MatRepo
             : "COALESCE(is_deleted, 0) = 0";
 
     private static string NotDeletedSql(string column)
-        => DatabaseRuntime.IsPostgreSql()
-            ? $"{column} = FALSE"
-            : $"COALESCE({column}, 0) = 0";
+        => $"COALESCE({column}, 0) = 0";
 
     private static string ActiveSql(string column)
-        => DatabaseRuntime.IsPostgreSql()
-            ? $"{column} = TRUE"
-            : $"{column} = 1";
+        => $"{column} = 1";
 
-    private static object DatabaseBool(bool value)
-        => DatabaseRuntime.IsPostgreSql() ? value : (value ? 1 : 0);
+    private static object DatabaseFlag(bool value)
+        => value ? 1 : 0;
 
     private static object DatabaseTimestamp(DateTimeOffset value)
         => DatabaseRuntime.IsPostgreSql()
@@ -1241,7 +1237,7 @@ internal static class MatRepo
 
         if (!string.IsNullOrWhiteSpace(groupCode))
         {
-            // SQLite stores deletion flags as integers; PostgreSQL stores booleans.
+            Material-group deletion flags are integer values in both provider schemas.
             using var lookup = connection.CreateCommand();
             lookup.Transaction = transaction;
             var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
@@ -2988,8 +2984,8 @@ internal static class MatRepo
 				Add(insert, "$code", code);
 				Add(insert, "$name", name);
 				Add(insert, "$level", categoryLevel);
-				Add(insert, "$active", DatabaseBool(record.IsActive));
-				Add(insert, "$deleted", DatabaseBool(false));
+				Add(insert, "$active", DatabaseFlag(record.IsActive));
+				Add(insert, "$deleted", DatabaseFlag(false));
 				Add(insert, "$createdAt", now);
 				Add(insert, "$createdBy", actor);
 				insert.ExecuteNonQuery();
@@ -3022,7 +3018,7 @@ internal static class MatRepo
 				Add(update, "$code", code);
 				Add(update, "$name", name);
 				Add(update, "$level", categoryLevel);
-				Add(update, "$active", DatabaseBool(record.IsActive));
+				Add(update, "$active", DatabaseFlag(record.IsActive));
 				Add(update, "$modifiedAt", now);
 				Add(update, "$modifiedBy", actor);
 				Add(update, "$companyId", companyId);
@@ -3121,8 +3117,8 @@ internal static class MatRepo
 				""";
 			Add(update, "$companyId", companyId);
 			Add(update, "$id", categoryId);
-			Add(update, "$deleted", DatabaseBool(true));
-			Add(update, "$inactive", DatabaseBool(false));
+			Add(update, "$deleted", DatabaseFlag(true));
+			Add(update, "$inactive", DatabaseFlag(false));
 			Add(update, "$deletedAt", DatabaseTimestamp(DateTimeOffset.UtcNow));
 			Add(update, "$deletedBy", AppState.CurrentUser?.Username ?? string.Empty);
 			if (update.ExecuteNonQuery() != 1)
@@ -3642,8 +3638,8 @@ internal static class MatRepo
 				Add(cmd, "$no", rec.Notes ?? "");
 				Add(cmd, "$gs", rec.GeneralSpecs ?? "");
 				Add(cmd, "$img", (object?)rec.ImagePath ?? DBNull.Value);
-				Add(cmd, "$sc", DatabaseBool(rec.IsSalesClass));
-				Add(cmd, "$deleted", DatabaseBool(false));
+				Add(cmd, "$sc", DatabaseFlag(rec.IsSalesClass));
+				Add(cmd, "$deleted", DatabaseFlag(false));
 				Add(cmd, "$st", rec.Status ?? "Active");
 				Add(cmd, "$uby", user);
 				Add(cmd, "$uat", now);
@@ -3727,7 +3723,7 @@ internal static class MatRepo
 				Add(cmd, "$no", rec.Notes ?? "");
 				Add(cmd, "$gs", rec.GeneralSpecs ?? "");
 				Add(cmd, "$img", (object?)rec.ImagePath ?? DBNull.Value);
-				Add(cmd, "$sc", DatabaseBool(rec.IsSalesClass));
+				Add(cmd, "$sc", DatabaseFlag(rec.IsSalesClass));
 				Add(cmd, "$st", rec.Status ?? "Active");
 				Add(cmd, "$uby", user);
 				Add(cmd, "$uat", now);
@@ -3878,7 +3874,7 @@ internal static class MatRepo
 			""";
 		Add(cmd, "$co", companyCode);
 		Add(cmd, "$id", id);
-		Add(cmd, "$deleted", DatabaseBool(true));
+		Add(cmd, "$deleted", DatabaseFlag(true));
 		Add(cmd, "$deletedAt", DatabaseTimestamp(DateTimeOffset.UtcNow));
 		Add(cmd, "$deletedBy", AppState.CurrentUser?.Username);
 

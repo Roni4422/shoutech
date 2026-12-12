@@ -376,7 +376,7 @@ public sealed class SalesPriceResolver
         {
             var activeGroupRule = isPg ? "r.is_active = TRUE" : "r.is_active = 1";
             var notDeletedGroupRule = isPg ? "r.is_deleted = FALSE" : "r.is_deleted = 0";
-            var notDeletedMaterialGroup = isPg ? "mg.is_deleted = FALSE" : "COALESCE(mg.is_deleted, 0) = 0";
+            const string notDeletedMaterialGroup = "COALESCE(mg.is_deleted, 0) = 0";
             using var groupRule = Create($"""
                 SELECT r.id, r.title, r.offer_type, r.discount_pct,
                        r.gift_cls_code, r.gift_qty, r.min_qty
