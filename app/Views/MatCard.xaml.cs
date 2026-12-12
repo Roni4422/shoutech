@@ -173,6 +173,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private List<MatRepo.MatRec> _cache = new();
     private List<MatCategoryOption> _categoryOptions = new();
     private List<MatComboOption> _groupOptions = new();
+    private List<MatRepo.MatGroupRec> _directoryGroups = new();
+    private List<MatRepo.CatMatRec> _directoryMaterials = new();
+    private bool _directoryLoaded;
+    private bool _suppressDirectorySelection;
+
     private HashSet<string> _activeGroupCodes = new(StringComparer.OrdinalIgnoreCase);
     private string? _selectedGroupCode;
     private List<string> _unitSuggestions = new();
@@ -333,6 +338,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             InitCombos();
             EnsureUnitRows(UnitWorkspaceRows);
             ReloadCache();
+            _directoryLoaded = true;
+            RefreshMaterialDirectory();
 
             // Data-entry windows open ready for a new record. Existing
             // records remain available through the navigator/directory;
@@ -380,8 +387,287 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             ReloadCache();
             idx = _cache.FindIndex(x => x.Id == materialId);
         }
-        if (idx >= 0)
-            NavigateToIndex(idx);
+        if (idx >= 0 && NavigateToIndex(idx))
+            SelectDirectoryMaterial(materialId);
+    }
+
+    private void RefreshMaterialDirectory(long? selectMaterialId = null)
+    {
+        if (TreeMaterials == null) return;
+        try
+        {
+            var previousId = selectMaterialId ?? (_currentId > 0 ? _currentId : (long?)null);
+            _directoryGroups = MatRepo.LoadGroups()
+                .Where(x => x != null && !x.IsDeleted)
+                .OrderBy(x => x.Code, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+            _directoryMaterials = MatRepo.LoadCategoryMaterials()
+                .OrderBy(x => x.Code, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(x => x.Id)
+                .ToList();
+            BuildMaterialDirectory(previousId);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.RefreshMaterialDirectory");
+            TreeMaterials.Items.Clear();
+            TxtDirectoryCount.Text = L("MatCard.DirectoryLoadFailed", "Could not load the material directory.");
+        }
+    }
+
+    private void BuildMaterialDirectory(long? selectMaterialId = null)
+    {
+        _suppressDirectorySelection = true;
+        try
+        {
+            TreeMaterials.Items.Clear();
+            var query = (TxtDirectorySearch?.Text ?? string.Empty).Trim();
+            var byCode = _directoryGroups
+                .Where(x => !string.IsNullOrWhiteSpace(x.Code))
+                .GroupBy(x => x.Code.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(x => x.Key, x => x.First(), StringComparer.OrdinalIgnoreCase);
+            var roots = _directoryGroups
+                .Where(x => string.IsNullOrWhiteSpace(x.ParentCode) ||
+                            !byCode.ContainsKey(x.ParentCode.Trim()))
+                .ToList();
+
+            TreeViewItem? selectedNode = null;
+            foreach (var category in roots)
+            {
+                var node = BuildDirectoryCategoryNode(category, query, 0, new HashSet<string>(StringComparer.OrdinalIgnoreCase), selectMaterialId, ref selectedNode);
+                if (node != null) TreeMaterials.Items.Add(node);
+            }
+
+            var unassigned = _directoryMaterials
+                .Where(m => ResolveDirectoryCategory(m) == null)
+                .Where(m => MatchesDirectoryMaterial(m, query))
+                .ToList();
+            if (unassigned.Count > 0)
+            {
+                var group = new TreeViewItem
+                {
+                    Header = L("MatCard.UnassignedMaterials", "Unassigned materials"),
+                    IsExpanded = true,
+                    IsEnabled = true
+                };
+                foreach (var material in unassigned)
+                {
+                    var child = CreateDirectoryMaterialNode(material);
+                    group.Items.Add(child);
+                    if (selectMaterialId == material.Id) selectedNode = child;
+                }
+                TreeMaterials.Items.Add(group);
+            }
+
+            if (TreeMaterials.Items.Count == 0)
+            {
+                TreeMaterials.Items.Add(new TreeViewItem
+                {
+                    Header = L("MatCard.DirectoryNoResults", "No matching categories or materials"),
+                    IsEnabled = false
+                });
+            }
+
+            if (selectedNode != null)
+            {
+                selectedNode.IsSelected = true;
+                selectedNode.BringIntoView();
+            }
+            TxtDirectoryCount.Text = string.Format(
+                CultureInfo.CurrentCulture,
+                L("MatCard.DirectoryCount", "{0} materials"),
+                _directoryMaterials.Count);
+        }
+        finally
+        {
+            _suppressDirectorySelection = false;
+        }
+    }
+
+    private TreeViewItem? BuildDirectoryCategoryNode(
+        MatRepo.MatGroupRec category,
+        string query,
+        int depth,
+        HashSet<string> ancestry,
+        long? selectMaterialId,
+        ref TreeViewItem? selectedNode)
+    {
+        var code = category.Code?.Trim() ?? string.Empty;
+        if (code.Length == 0 || !ancestry.Add(code)) return null;
+
+        var categoryMatches = MatchesDirectoryCategory(category, query);
+        var childNodes = new List<TreeViewItem>();
+        foreach (var childCategory in _directoryGroups
+            .Where(x => string.Equals(x.ParentCode?.Trim(), code, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(x => x.Code, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var childNode = BuildDirectoryCategoryNode(childCategory, query, depth + 1,
+                new HashSet<string>(ancestry, StringComparer.OrdinalIgnoreCase), selectMaterialId, ref selectedNode);
+            if (childNode != null) childNodes.Add(childNode);
+        }
+
+        foreach (var material in _directoryMaterials.Where(m =>
+            string.Equals(ResolveDirectoryCategory(m), code, StringComparison.OrdinalIgnoreCase)))
+        {
+            if (query.Length > 0 && !categoryMatches && !MatchesDirectoryMaterial(material, query))
+                continue;
+            var materialNode = CreateDirectoryMaterialNode(material);
+            childNodes.Add(materialNode);
+            if (selectMaterialId == material.Id) selectedNode = materialNode;
+        }
+
+        if (query.Length > 0 && !categoryMatches && childNodes.Count == 0)
+            return null;
+
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        header.Children.Add(new TextBlock
+        {
+            Text = "\\U0001F4C2",
+            FontSize = 14,
+            Margin = new Thickness(2, 0, 4, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        header.Children.Add(new TextBlock
+        {
+            Text = LangDirSv.WesternDigits(category.Display),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+
+        var node = new TreeViewItem
+        {
+            Header = header,
+            Tag = category,
+            IsExpanded = query.Length > 0 || depth == 0
+        };
+        foreach (var child in childNodes) node.Items.Add(child);
+        return node;
+    }
+
+    private TreeViewItem CreateDirectoryMaterialNode(MatRepo.CatMatRec material)
+    {
+        var label = string.IsNullOrWhiteSpace(material.Code)
+            ? material.Name
+            : $"{material.Code.Trim()} - {material.Name}";
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        header.Children.Add(new TextBlock
+        {
+            Text = "\\uE8A5",
+            FontFamily = new FontFamily("Segoe MDL2 Assets"),
+            FontSize = 12,
+            Margin = new Thickness(3, 0, 4, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        header.Children.Add(new TextBlock
+        {
+            Text = LangDirSv.WesternDigits(label),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        return new TreeViewItem { Header = header, Tag = material };
+    }
+
+    private bool MatchesDirectoryCategory(MatRepo.MatGroupRec category, string query)
+    {
+        if (query.Length == 0) return true;
+        return new[] { category.Code, category.Name, category.NameEn }
+            .Any(value => value?.Contains(query, StringComparison.CurrentCultureIgnoreCase) == true);
+    }
+
+    private static bool MatchesDirectoryMaterial(MatRepo.CatMatRec material, string query)
+    {
+        if (query.Length == 0) return true;
+        return new[] { material.Code, material.Name, material.Category, material.GroupCode }
+            .Any(value => value?.Contains(query, StringComparison.CurrentCultureIgnoreCase) == true);
+    }
+
+    private string? ResolveDirectoryCategory(MatRepo.CatMatRec material)
+    {
+        foreach (var value in new[] { material.Category, material.GroupCode })
+        {
+            if (string.IsNullOrWhiteSpace(value)) continue;
+            var needle = value.Trim();
+            var match = _directoryGroups.FirstOrDefault(x =>
+                string.Equals(x.Code?.Trim(), needle, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(x.Name?.Trim(), needle, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(x.NameEn?.Trim(), needle, StringComparison.OrdinalIgnoreCase));
+            if (match != null) return match.Code?.Trim();
+        }
+        return null;
+    }
+
+    private void SelectDirectoryMaterial(long materialId)
+    {
+        if (TreeMaterials == null) return;
+        _suppressDirectorySelection = true;
+        try
+        {
+            var node = FindDirectoryMaterialNode(TreeMaterials.Items, materialId);
+            if (node != null)
+            {
+                node.IsSelected = true;
+                node.BringIntoView();
+            }
+        }
+        finally
+        {
+            _suppressDirectorySelection = false;
+        }
+    }
+
+    private static TreeViewItem? FindDirectoryMaterialNode(ItemCollection items, long materialId)
+    {
+        foreach (var entry in items)
+        {
+            if (entry is not TreeViewItem node) continue;
+            if (node.Tag is MatRepo.CatMatRec material && material.Id == materialId)
+                return node;
+            var nested = FindDirectoryMaterialNode(node.Items, materialId);
+            if (nested != null) return nested;
+        }
+        return null;
+    }
+
+    private void DirectorySearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_directoryLoaded) BuildMaterialDirectory(_currentId > 0 ? _currentId : null);
+    }
+
+    private void TreeMaterials_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        if (_suppressDirectorySelection || e.NewValue is not TreeViewItem node) return;
+        if (node.Tag is MatRepo.CatMatRec material)
+            OpenMaterial(material.Id);
+    }
+
+    private void TreeMaterials_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && TreeMaterials.SelectedItem is TreeViewItem node &&
+            node.Tag is MatRepo.CatMatRec material)
+        {
+            OpenMaterial(material.Id);
+            e.Handled = true;
+        }
+    }
+
+    private void ExpandDirectory_Click(object sender, RoutedEventArgs e)
+        => SetDirectoryExpansion(true);
+
+    private void CollapseDirectory_Click(object sender, RoutedEventArgs e)
+        => SetDirectoryExpansion(false);
+
+    private void SetDirectoryExpansion(bool expanded)
+    {
+        foreach (var item in TreeMaterials.Items.OfType<TreeViewItem>())
+            SetDirectoryExpansion(item, expanded);
+    }
+
+    private static void SetDirectoryExpansion(TreeViewItem node, bool expanded)
+    {
+        node.IsExpanded = expanded;
+        foreach (var child in node.Items.OfType<TreeViewItem>())
+            SetDirectoryExpansion(child, expanded);
     }
 
     public void SetNewGroup(string? groupCode)
@@ -446,6 +732,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         // Every DataTrigger in the styles that binds to Window.FlowDirection
         // fires automatically, so no manual per-control alignment is needed.
         LangDirSv.ApplyToWindow(this, App.CurrentLanguageCode);
+        if (DirectoryPanel != null && CardContent != null)
+        {
+            Grid.SetColumn(DirectoryPanel, IsRtl ? 0 : 1);
+            Grid.SetColumn(CardContent, IsRtl ? 1 : 0);
+        }
 
         // Window title (already localized through LocProps, kept here for
         // title bar refresh on live language switch).
@@ -462,6 +753,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
 
         RefreshLocalizedTexts();
+        if (_directoryLoaded)
+            RefreshMaterialDirectory(_currentId > 0 ? _currentId : null);
         UpdateNavigationArrows();
         UpdateStatusBar();
     }
@@ -2083,6 +2376,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             _isNew = false;
             _currentId = saved.Id;
             ReloadCache();
+            RefreshMaterialDirectory(saved.Id);
             InitUnitSuggestions();
 
             // After a successful save, immediately prepare the next new card.
@@ -2228,6 +2522,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             MatRepo.SoftDelete(_currentId);
             ReloadCache();
+            RefreshMaterialDirectory();
             if (_cache.Count == 0)
                 New_Click(this, new RoutedEventArgs());
             else { _index = Math.Min(_index, _cache.Count - 1); LoadCurrent(); }

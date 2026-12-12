@@ -477,9 +477,9 @@ public static class DataGridTableBehavior
     private static void Grid_PreparingCellForEdit(object? sender, DataGridPreparingCellForEditEventArgs e)
     {
         // Central schedule-editor contract: local column editor styles
-        // cannot widen the editor beyond the 18px row or change its
-        // compact padding. The cell border carries the edit outline.
-        if (e.EditingElement is not Control editor)
+        // cannot widen the editor beyond the compact row or change its
+        // padding. The cell border carries the edit outline.
+        if (sender is not DataGrid grid || e.EditingElement is not Control editor)
             return;
         if (editor is not (TextBox or ComboBox or DatePicker or PasswordBox))
             return;
