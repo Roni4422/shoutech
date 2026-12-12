@@ -254,6 +254,8 @@ public partial class CatWin : BaseWin
 
     private void BtnNew_Click(object sender, RoutedEventArgs e)
     {
+        if (!ConfirmDiscardChanges())
+            return;
         if (!AppHost.Permissions.Has(PermCat.Inventory.CategoryCreate))
         {
             MessageBox.Show(this, L("PermissionDenied", "You do not have permission to manage categories."), Title,
@@ -298,6 +300,7 @@ public partial class CatWin : BaseWin
                 IsActive = ChkActive.IsChecked == true
             };
             var saved = MatRepo.SaveProductCategory(record, _isNew);
+            _isDirty = false;
             Reload(saved.Id);
             TxtStatus.Text = L("Saved", "Category saved.");
         }
@@ -313,6 +316,8 @@ public partial class CatWin : BaseWin
     {
         if (_current is null || !AppHost.Permissions.Has(PermCat.Inventory.CategoryDelete))
             return;
+        if (!ConfirmDiscardChanges())
+            return;
         if (!DlgSvc.ConfirmDestructive(this,
                 L("DeleteConfirm", "Delete this category?") + " " + _current.Code + " - " + _current.Name,
                 Title))
@@ -321,6 +326,7 @@ public partial class CatWin : BaseWin
         {
             var deletedId = _current.Id;
             MatRepo.SoftDeleteProductCategory(deletedId);
+            _isDirty = false;
             Reload();
             if (_items.Count > 0)
                 SelectCategory(_items[0].Id, false);
@@ -360,7 +366,41 @@ public partial class CatWin : BaseWin
             SelectCategory(match.Id, false);
     }
 
-    private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
+    private void EditorChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading || !_isEditing)
+            return;
+        _isDirty = true;
+        TxtStatus.Text = L("UnsavedChanges", "Unsaved category changes.");
+    }
+
+    private bool ConfirmDiscardChanges()
+    {
+        if (!_isDirty)
+            return true;
+        return MessageBox.Show(
+            this,
+            L("DiscardConfirm", "Discard unsaved category changes?"),
+            Title,
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning) == MessageBoxResult.Yes;
+    }
+
+    private void RestoreCurrentTreeSelection()
+    {
+        if (_current is null || !_treeItems.TryGetValue(_current.Id, out var node))
+            return;
+        _loading = true;
+        node.IsSelected = true;
+        node.BringIntoView();
+        _loading = false;
+    }
+
+    private void BtnClose_Click(object sender, RoutedEventArgs e)
+    {
+        if (ConfirmDiscardChanges())
+            Close();
+    }
 
     protected override void ApplyLocalizedText()
     {
