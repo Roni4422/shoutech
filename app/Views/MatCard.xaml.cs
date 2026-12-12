@@ -436,7 +436,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             TreeViewItem? selectedNode = null;
             foreach (var category in roots)
             {
-                var node = BuildDirectoryCategoryNode(category, query, 0, new HashSet<string>(StringComparer.OrdinalIgnoreCase), selectMaterialId, ref selectedNode);
+                var node = BuildDirectoryCategoryNode(category, query, 0, false, new HashSet<string>(StringComparer.OrdinalIgnoreCase), selectMaterialId, ref selectedNode);
                 if (node != null) TreeMaterials.Items.Add(node);
             }
 
@@ -490,6 +490,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         MatRepo.MatGroupRec category,
         string query,
         int depth,
+        bool ancestorMatches,
         HashSet<string> ancestry,
         long? selectMaterialId,
         ref TreeViewItem? selectedNode)
@@ -497,14 +498,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var code = category.Code?.Trim() ?? string.Empty;
         if (code.Length == 0 || !ancestry.Add(code)) return null;
 
-        var categoryMatches = MatchesDirectoryCategory(category, query);
+        var categoryMatches = ancestorMatches || MatchesDirectoryCategory(category, query);
         var childNodes = new List<TreeViewItem>();
         foreach (var childCategory in _directoryGroups
             .Where(x => string.Equals(x.ParentCode?.Trim(), code, StringComparison.OrdinalIgnoreCase))
             .OrderBy(x => x.Code, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
         {
-            var childNode = BuildDirectoryCategoryNode(childCategory, query, depth + 1,
+            var childNode = BuildDirectoryCategoryNode(childCategory, query, depth + 1, categoryMatches,
                 new HashSet<string>(ancestry, StringComparer.OrdinalIgnoreCase), selectMaterialId, ref selectedNode);
             if (childNode != null) childNodes.Add(childNode);
         }
