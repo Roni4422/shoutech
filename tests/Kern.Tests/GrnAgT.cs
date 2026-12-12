@@ -360,14 +360,14 @@ public sealed class GrniPayableAgingTests
         // receipt fully invoiced through a 078 match, one left open.
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, exchange_rate, grand_total, status, is_deleted) VALUES (100, '{guid}', 'PO', 'PO-A2', '2025-11-20', 9, 'StepA2 Supplier', 'SAR', 1, 300, 'Posted', 0);");
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, exchange_rate, grand_total, status, is_deleted) VALUES (101, '{guid}', 'RCV', 'RCV-AGED', '2025-12-01', 9, 'StepA2 Supplier', 'SAR', 1, 200, 'Posted', 0);");
-        Exec($"INSERT INTO purchase_document_lines (line_id, doc_id, line_no, material_id, material_code, description, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (1001, 101, 1, 42, 'MAT-42', 'Item 42', 10, 20, 200, 0, 200);");
+        Exec($"INSERT INTO purchase_document_lines (line_id, doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (1001, 101, 1, 42, 'MAT-42', 'Item 42', 10, 20, 200, 0, 200);");
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, exchange_rate, grand_total, status, is_deleted) VALUES (102, '{guid}', 'RCV', 'RCV-DONE', '2025-12-05', 9, 'StepA2 Supplier', 'SAR', 1, 100, 'Posted', 0);");
-        Exec($"INSERT INTO purchase_document_lines (line_id, doc_id, line_no, material_id, material_code, description, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (1002, 102, 1, 42, 'MAT-42', 'Item 42', 5, 20, 100, 0, 100);");
+        Exec($"INSERT INTO purchase_document_lines (line_id, doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (1002, 102, 1, 42, 'MAT-42', 'Item 42', 5, 20, 100, 0, 100);");
         Exec($"INSERT INTO document_links (company_id, source_doc_kind, source_doc_id, target_doc_kind, target_doc_id, created_by) VALUES ('{guid}', 'PO', 100, 'RCV', 101, '{Actor}');");
         Exec($"INSERT INTO document_links (company_id, source_doc_kind, source_doc_id, target_doc_kind, target_doc_id, created_by) VALUES ('{guid}', 'PO', 100, 'RCV', 102, '{Actor}');");
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, exchange_rate, grand_total, paid_amount, status, is_deleted) VALUES (103, '{guid}', 'PUR', 'PUR-CHAIN', '2025-12-06', 9, 'StepA2 Supplier', 'SAR', 1, 100, 0, 'Posted', 0);");
-        Exec($"INSERT INTO purchase_document_lines (line_id, doc_id, line_no, material_id, material_code, description, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (1003, 103, 1, 42, 'MAT-42', 'Item 42', 5, 20, 100, 0, 100);");
-        Exec($"INSERT INTO purchase_receipt_invoice_matches (match_id, company_id, purchase_order_id, receipt_doc_id, receipt_line_id, invoice_doc_id, invoice_line_id, material_id, matched_qty, receipt_unit_cost, receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate, receipt_base_amount, invoice_base_amount, variance_base_amount, created_by) VALUES ('{Guid.NewGuid():D}', '{guid}', 100, 102, 1002, 103, 1003, 42, 5, 20, 1, 20, 1, 100, 100, 0, '{Actor}');");
+        Exec($"INSERT INTO purchase_document_lines (line_id, doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (1003, 103, 1, 42, 'MAT-42', 'Item 42', 5, 20, 100, 0, 100);");
+        Exec($"INSERT INTO purchase_receipt_invoice_matches (match_id, company_id, purchase_order_id, receipt_doc_id, receipt_line_id, invoice_doc_id, invoice_line_id, cls_id, matched_qty, receipt_unit_cost, receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate, receipt_base_amount, invoice_base_amount, variance_base_amount, created_by) VALUES ('{Guid.NewGuid():D}', '{guid}', 100, 102, 1002, 103, 1003, 42, 5, 20, 1, 20, 1, 100, 100, 0, '{Actor}');");
 
         // Manual-path documents (code company key), as InvRepo writes them.
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, exchange_rate, grand_total, paid_amount, status, is_deleted, due_date) VALUES (104, '{CompanyCode}', 'PUR', 'PUR-M-AGED', '2026-01-01', 9, 'StepA2 Supplier', 'SAR', 1, 500, 0, 'Posted', 0, '2026-01-31');");
@@ -417,8 +417,8 @@ public sealed class GrniPayableAgingTests
             Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{guid}', '{code}', '{name}', '{type}', 1, 1, 0);");
         }
         Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
-        Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
-        Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 0, 10, 10, 1000, 0);");
+        Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
+        Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 0, 10, 10, 1000, 0);");
     }
 
     private static void PointAppAt(string sqlitePath)
