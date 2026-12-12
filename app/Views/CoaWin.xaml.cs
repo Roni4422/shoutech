@@ -480,12 +480,6 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         OpenSelectedAccount(node);
     }
 
-    private void AddChild_Click(object sender, RoutedEventArgs e)
-    {
-        var node = GetContextAccount(sender) ?? _selected;
-        OpenNewChildAccount(node);
-    }
-
     private static AccountNode? GetContextAccount(object sender)
     {
         if (sender is not MenuItem menuItem)
