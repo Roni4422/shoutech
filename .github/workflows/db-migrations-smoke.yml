@@ -78,7 +78,7 @@ jobs:
           if group_table != 1:
               raise SystemExit("SQLite material_group_items table is missing")
           group_indexes = {row[1] for row in con.execute("PRAGMA index_list('material_group_items')")}
-          if "ix_material_group_items_cls" not in group_indexes:
+          if "ix_itm_grp_cls_cls" not in group_indexes:
               raise SystemExit("SQLite class-group membership index is missing")
           promotion_columns = {row[1] for row in con.execute("PRAGMA table_info(group_promotion_rules)")}
           required_promotion = {"id", "company_id", "group_id", "title", "offer_type", "discount_pct", "min_qty", "gift_material_code", "gift_qty", "customer_code", "valid_from", "valid_to", "priority", "is_active", "is_deleted"}
@@ -86,7 +86,7 @@ jobs:
           if missing_promotion:
               raise SystemExit(f"SQLite group_promotion_rules is missing columns: {missing_promotion}")
           promotion_indexes = {row[1] for row in con.execute("PRAGMA index_list('group_promotion_rules')")}
-          if not {"ix_group_promotion_rules_match", "ix_group_promotion_rules_customer"}.issubset(promotion_indexes):
+          if not {"ix_itm_grp_promo_rule_match", "ix_itm_grp_promo_rule_customer"}.issubset(promotion_indexes):
               raise SystemExit("SQLite group promotion indexes are incomplete")
           promotion_permission = con.execute("SELECT count(*) FROM permissions WHERE permission_code='SALES.PROMOTION.MANAGE'").fetchone()[0]
           if promotion_permission != 1:
@@ -98,7 +98,7 @@ jobs:
           if return_table != 1:
               raise SystemExit("SQLite purchase-return line allocation table is missing")
           return_columns = {row[1] for row in con.execute("PRAGMA table_info(purchase_return_line_allocations)")}
-          required_return = {"allocation_id", "company_id", "return_doc_id", "return_line_id", "original_doc_id", "original_line_id", "cls_id", "returned_qty", "created_by", "created_at"}
+          required_return = {"allocation_id", "company_id", "return_doc_id", "return_line_id", "original_doc_id", "original_line_id", "material_id", "returned_qty", "created_by", "created_at"}
           missing_return = sorted(required_return - return_columns)
           if missing_return:
               raise SystemExit(f"SQLite purchase-return allocation table is missing columns: {missing_return}")
