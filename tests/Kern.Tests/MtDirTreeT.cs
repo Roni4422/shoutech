@@ -80,6 +80,16 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("const string activeGroupPredicate = \"COALESCE(is_deleted, 0) = 0\";", groups);
         var promotions = Read("app", "SvcApp", "GroupPromotionRepo.cs");
         Assert.Contains("const string groupNotDeleted = \"COALESCE(is_deleted, 0) = 0\";", promotions);
+
+        var categoryInventory = Read("app", "SvcApp", "Inventory.cs");
+        Assert.Contains("private static string NotDeletedSql(string column)", categoryInventory);
+        Assert.Contains("=> $"COALESCE({column}, 0) = 0";", categoryInventory);
+        Assert.Contains("=> $"{column} = 1";", categoryInventory);
+        Assert.Contains("DatabaseFlag(record.IsActive)", categoryInventory);
+
+        var pricing = Read("src", "Infra", "SalesPricing.cs");
+        Assert.Contains("const string notDeletedMaterialGroup = \"COALESCE(mg.is_deleted, 0) = 0\";", pricing);
+        Assert.Contains("r.is_deleted = FALSE", pricing);
     }
 
     [Fact]
