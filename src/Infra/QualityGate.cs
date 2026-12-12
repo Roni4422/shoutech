@@ -73,7 +73,7 @@ public static class QualityGate
         var isPg = prov == "PostgreSQL";
         if (!PartyLedger.TableExists(connection, transaction, prov, "quality_inspections"))
             return new QcProfile(false, false, null, null, materialId.ToString(CultureInfo.InvariantCulture));
-        var hasOutgoing = PartyLedger.ColumnExists(connection, transaction, prov, "materials", "qc_outgoing_required");
+        var hasOutgoing = PartyLedger.ColumnExists(connection, transaction, prov, "cls", "qc_outgoing_required");
         var cols = hasOutgoing
             ? "code, COALESCE(quality_check_required, 0), COALESCE(qc_outgoing_required, 0), qc_template_in_id, qc_template_out_id"
             : "code, COALESCE(quality_check_required, 0), 0, NULL, NULL";
