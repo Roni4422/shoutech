@@ -737,6 +737,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             Grid.SetColumn(DirectoryPanel, IsRtl ? 0 : 1);
             Grid.SetColumn(CardContent, IsRtl ? 1 : 0);
+            DirectoryColumn.Width = new GridLength(IsRtl ? 3 : 7, GridUnitType.Star);
+            CardColumn.Width = new GridLength(IsRtl ? 7 : 3, GridUnitType.Star);
+            DirectoryPanel.BorderThickness = IsRtl
+                ? new Thickness(0, 0, 1, 0)
+                : new Thickness(1, 0, 0, 0);
         }
 
         // Window title (already localized through LocProps, kept here for
