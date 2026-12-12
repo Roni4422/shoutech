@@ -1432,9 +1432,9 @@ internal static class SqliteSchemaBootstrapper
                 SELECT COUNT(*)
                 FROM sqlite_master
                 WHERE type = 'table'
-                  AND name IN ('companies', 'users', 'fiscal_years', 'roles', 'permissions', 'user_roles', 'role_permissions', 'units_of_measure', 'product_categories', 'brands', 'products', 'journal_entries', 'journal_entry_lines', 'journal_audit_events', 'stock_balances', 'stock_movements')
+                  AND name IN ('companies', 'users', 'fiscal_years', 'roles', 'permissions', 'user_roles', 'role_permissions', 'units_of_measure', 'cls_cat', 'brands', 'products', 'journal_entries', 'journal_entry_lines', 'journal_audit_events', 'cls', 'cls_stock_balances', 'cls_stock_movements')
                 """;
-            if (Convert.ToInt32(schemaCheck.ExecuteScalar() ?? 0, System.Globalization.CultureInfo.InvariantCulture) != 16)
+            if (Convert.ToInt32(schemaCheck.ExecuteScalar() ?? 0, System.Globalization.CultureInfo.InvariantCulture) != 17)
                 throw new InvalidOperationException(
                     "Core database schema is incomplete. Apply the SQLite migrations under dba/mig before opening the company database.");
         }
