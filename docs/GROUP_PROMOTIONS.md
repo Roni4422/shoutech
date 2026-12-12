@@ -4,6 +4,19 @@
 
 A material group is a reusable qualifying set. Promotions are stored separately from material master prices and are scoped to the active company and one material group. Editing or disabling a promotion never rewrites a material's base price.
 
+## Material group and category separation
+
+A material group is a named, flat collection of selected materials. It is not
+a category and does not create parent/child relationships in the material
+directory. Material categories are maintained separately in CatWin and stored
+in `product_categories`. Group headers are stored in `material_groups`,
+their selected materials in `material_group_items`, and their commercial
+rules in `group_promotion_rules`.
+
+MatCard's Material Group picker searches group names and codes only. Invoices
+apply group rules to the materials explicitly linked through membership; a
+group selection must never change a material's category.
+
 ## Current promotion types
 
 - **Group discount:** a percentage discount on qualifying material lines.

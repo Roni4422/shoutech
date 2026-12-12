@@ -320,6 +320,40 @@ public sealed class SchemaMigratorTests
             Assert.Contains("name", columns);
             Assert.DoesNotContain("category_name_ar", columns);
             Assert.DoesNotContain("category_name_en", columns);
+            await reader.DisposeAsync();
+
+            command.CommandText = """
+                SELECT COUNT(*)
+                FROM sqlite_master
+                WHERE type = 'table'
+                  AND name IN (
+                    'materials',
+                    'material_groups',
+                    'material_group_items',
+                    'group_promotion_rules',
+                    'product_categories',
+                    'material_stock_balances',
+                    'material_stock_movements');
+                """;
+            Assert.Equal(7L, (long)(await command.ExecuteScalarAsync() ?? 0L));
+
+            command.CommandText = "PRAGMA table_info(materials);";
+            await using var materialReader = await command.ExecuteReaderAsync();
+            var materialColumns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (await materialReader.ReadAsync())
+                materialColumns.Add(materialReader.GetString(1));
+            Assert.Contains("material_id", materialColumns);
+            Assert.Contains("group_code", materialColumns);
+
+            await materialReader.DisposeAsync();
+            command.CommandText = "PRAGMA table_info(material_groups);";
+            await using var groupReader = await command.ExecuteReaderAsync();
+            var groupColumns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (await groupReader.ReadAsync())
+                groupColumns.Add(groupReader.GetString(1));
+            Assert.Contains("group_id", groupColumns);
+            Assert.Contains("group_code", groupColumns);
+            Assert.Contains("parent_code", groupColumns);
         }
         finally
         {

@@ -126,7 +126,8 @@
                              Height="{StaticResource ControlHeight}"
                              Margin="0,3"
                              Style="{DynamicResource VisuTextBoxStyle}"
-                             VerticalContentAlignment="Center"/>
+                             VerticalContentAlignment="Center"
+                             TextChanged="EditorChanged"/>
 
                     <TextBlock x:Name="LblName" Grid.Row="1" Grid.Column="0"
                                Text="Category Name"
@@ -147,7 +148,8 @@
                               Margin="0,3"
                               Style="{DynamicResource VisuComboBoxStyle}"
                               DisplayMemberPath="Display"
-                              SelectedValuePath="Id"/>
+                              SelectedValuePath="Id"
+                              SelectionChanged="EditorChanged"/>
 
                     <TextBlock x:Name="LblActive" Grid.Row="3" Grid.Column="0"
                                Text="Status"
@@ -155,6 +157,8 @@
                                VerticalAlignment="Center"/>
                     <CheckBox x:Name="ChkActive" Grid.Row="3" Grid.Column="1"
                               Content="Active"
+                              Checked="EditorChanged"
+                              Unchecked="EditorChanged"
                               VerticalAlignment="Center"
                               Margin="0,4"/>
                 </Grid>

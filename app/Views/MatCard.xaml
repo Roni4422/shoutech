@@ -720,8 +720,8 @@
 
                             <TextBlock Grid.Row="1"
                                        Grid.Column="0"
-                                       Text="Offer Group"
-                                       loc:LocProps.Key="MatCard.OfferGroup"
+                                       Text="Material Group"
+                                       loc:LocProps.Key="MatCard.MaterialGroup"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
                             <Grid Grid.Row="1" Grid.Column="1" Margin="0,3,12,3">
@@ -732,7 +732,7 @@
                                 <TextBox x:Name="TxtGroupName"
                                          Style="{StaticResource FieldBox}"
                                          IsReadOnly="True"
-                                         loc:LocProps.ToolTipKey="MatCard.OfferGroupSearchHint"/>
+                                         loc:LocProps.ToolTipKey="MatCard.MaterialGroupSearchHint"/>
                                 <Button Grid.Column="1"
                                         Width="34"
                                         Margin="4,0,0,0"
@@ -740,8 +740,8 @@
                                         Content="&#xE721;"
                                         FontFamily="Segoe MDL2 Assets"
                                         Click="GroupSearch_Click"
-                                        loc:LocProps.ToolTipKey="MatCard.SearchOfferGroup"
-                                        AutomationProperties.Name="Search material offer groups"/>
+                                        loc:LocProps.ToolTipKey="MatCard.SearchMaterialGroup"
+                                        AutomationProperties.Name="Search material groups"/>
                             </Grid>
 
 

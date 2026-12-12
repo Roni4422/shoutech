@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
@@ -370,6 +371,8 @@ public partial class CatWin : BaseWin
         LblName.Text = L("Name", "Category Name");
         LblParent.Text = L("Parent", "Parent Category");
         LblActive.Text = L("Status", "Status");
+        TxtGoto.ToolTip = L("SerialSearchHint", "Enter a category code to navigate.");
+        AutomationProperties.SetName(TxtGoto, L("SearchByCategoryCode", "Find category by code"));
         TxtHint.Text = L("Hint", "Categories organize materials hierarchically. Offer groups are managed separately.");
         ChkActive.Content = L("Active", "Active");
         BtnNew.Content = L("New", "New");

@@ -868,7 +868,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var options = _groupOptions.Where(item => _activeGroupCodes.Contains(item.Key)).ToList();
             var dialog = new Window
             {
-                Title = L("MatCard.SelectOfferGroup", "Select material offer group"),
+                Title = L("MatCard.SelectMaterialGroup", "Select material material group"),
                 Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 460,
@@ -893,7 +893,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 Margin = new Thickness(0, 0, 0, 8),
                 Height = 32,
                 VerticalContentAlignment = VerticalAlignment.Center,
-                ToolTip = L("MatCard.SearchOfferGroup", "Search offer groups by name or code")
+                ToolTip = L("MatCard.SearchMaterialGroup", "Search material groups by name or code")
             };
             Grid.SetRow(search, 0);
             root.Children.Add(search);
@@ -939,7 +939,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             };
             var clear = new Button
             {
-                Content = L("MatCard.NoOfferGroup", "No offer group"),
+                Content = L("MatCard.NoMaterialGroup", "No material group"),
                 MinWidth = 90,
                 Margin = new Thickness(0, 0, 8, 0)
             };

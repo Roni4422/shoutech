@@ -1,22 +1,26 @@
-# MatCard Fixes — Navigator, Group/Category Sources, Status Bar, Unit Autocomplete, Equivalent
+# Material Card and Category/Group Corrections
 
-Branch: `fix/matcard-navigator-groups` (from main @ `3dbfb3f`). Eight defects
-reported by the owner from a live Windows run of the Material Card (MatCard),
-fixed on this branch. Not pushed / not merged — owner approval pending.
+Active development branch: `v3`.
 
-Files touched:
+This file records the Material Card navigation, terminology, data-source,
+status-bar, unit autocomplete, equivalent-unit, and posting fixes. Older
+defect notes below are retained as implementation history; current source
+paths are under `app/` and `src/`.
 
-- `cod/app/src/Views/MatCard.xaml` / `MatCard.xaml.cs` — defects 1, 2, 3, 4, 5 (labels)
-- `cod/app/src/Services/Inventory.cs` — `MatRepo.LoadUnitNameSuggestions()` (defect 4)
-- `cod/app/src/Services/StkPost.cs` — unit-equivalent conversion in document posting (defect 5)
-- `src/ShouTech.Infrastructure/CommercialDocumentRepository.cs` — same conversion for delivery notes (defect 5); service-material skip (defect 7)
-- `src/ShouTech.Infrastructure/MfgOrderRepository.cs` — service-material skip in manufacturing post/cancel (defect 7 expansion)
-- `cod/app/src/Resources/Lang/{En,Ar,Fr,Tr}.json` — new key + renamed labels
-- `tests/Kern.Tests/UnitEquivalentPostingTests.cs` (new), `tests/Kern.Tests/SalesChainPostingTests.cs` — defect 5 facts
-- `tests/Kern.Tests/MaterialCardRoundTripTests.cs` (new) — defect 6 round-trip + isolation facts
-- `tests/Kern.Tests/ServiceMaterialPostingTests.cs` (new) — defect 7 service-material facts
+Current terminology is explicit:
 
-No migration was added.
+- **Material category**: the parent/child classification tree in CatWin,
+  stored in `product_categories`.
+- **Material group**: a separate, flat collection of selected materials,
+  stored in `material_groups`; membership is in `material_group_items`.
+- **Group promotions**: commercial rules attached to a material group in
+  `group_promotion_rules`.
+
+The application continues to use these legacy schema identifiers until the
+application-wide SQL migration is complete. Migration 161 restores these
+identifiers after the experimental compact-name migration 160, so a database
+opened by the current application does not lose access to inventory tables.
+
 
 ---
 
@@ -46,65 +50,53 @@ number (`TxtItemNo`) sat in the header form next to the Inactive checkbox.
   shows the new localized warning `MatCard.RecordNumberNotFound`
   (added to all four catalogs).
 
-## Defect 2 — Group vs Category sources
+## Defect 2 — Category and material groups use separate masters
 
-### Storage trace (what backs what)
+### Current data model
 
-| Concept | Window | Storage | Key columns |
+| Concept | Window | Storage | Purpose |
 |---|---|---|---|
-| الأصناف (categories) | CatWin — "Category Card" (بطاقة صنف) | `material_groups` via `MatRepo.LoadGroups()` / `MatRepo.SaveGroup()` (`Services/Inventory.cs`) | `group_code`, `group_name`, `group_name_en`, `parent_code` (tree) |
-| مجموعات المواد (material groups) | MatGroupWin (مجموعات المواد) | **the same** `material_groups` via `MatRepo.LoadGroups()`; membership in `material_group_items` (migration 018) via `MatGroupRepo` | same rows; membership keyed by `group_code` |
-| (orphaned) product categories | — no window — | `product_categories` (sqlite mig 014 / pg mig 017), repo `ProductCategoryRepo` | `category_id`, `category_code`, names |
+| Material category | CatWin | `product_categories` | Hierarchical parent/child classification |
+| Material group | MatGroupWin | `material_groups` | Named, independent set of selected materials |
+| Group membership | MatGroupWin / MatGroupRepo | `material_group_items` | Many-to-many membership between groups and materials |
+| Group promotion | GroupOfferWin / GroupPromotionRepo | `group_promotion_rules` | Discounts, gifts and promotion conditions |
 
-Findings, with references:
+### Current v3 behavior
 
-- **CatWin is the sole creator of `material_groups` rows** (`SaveGroup` is
-  called only from CatWin); it presents them as a tree built from
-  `parent_code` (CatWin `LoadCards`/`BuildTree`). MatGroupWin reads the
-  same full list flat and manages which materials belong to each group
-  (`material_group_items`, backfilled from `materials.group_code` by
-  migration 018). Its "Manage group cards" button opens CatWin.
-- **`product_categories` is orphaned**: `ProductCategoryRepo` has zero
-  callers; no window populates the table; the only other references are a
-  DataExportSvc dataset and the recycle bin. MatCard's old Category source
-  (`MatRepo.LoadProductCategories()`) therefore listed a table nothing
-  maintains — in practice an empty combo.
-- **No discriminator exists** between "categories" and "groups" in
-  storage: both windows read every non-deleted `material_groups` row.
-  The `is_sales_class` flag on the table is never set by any UI (dead).
-  Membership (`material_group_items`) distinguishes *member materials*,
-  not kinds of groups.
+- MatCard's Category field loads category records from
+  `MatRepo.LoadProductCategories()` and saves the category code to
+  `materials.category`.
+- MatCard's Material Group field loads material groups from
+  `MatRepo.LoadGroups()` and saves the selected group code to
+  `materials.group_code`. Its search dialog filters only the material-group
+  list by group name or code; it does not search or select material records.
+- CatWin manages the category tree through the category repository.
+- MatGroupWin manages independent groups and their selected material
+  membership. Group promotions remain associated with the group record.
+- The material directory's parent hierarchy is based on category records,
+  never on material-group membership or `group_code`.
+- Clearing the card's primary material-group selection does not delete
+  unrelated many-to-many membership links.
 
-### Resolution (minimal honest separation — no migration)
+### Schema transition guard
 
-- **الصنف (`CmbCategory`)** now lists the cards CatWin manages:
-  `InitCategories()` reads `MatRepo.LoadGroups()`, presents them in
-  CatWin's tree order (new `OrderCardsAsTree` helper: roots first, each
-  followed by its children depth-first), option key = `group_code`,
-  display language-aware "code - name". Selection still persists to
-  **`materials.category`** via the existing `Collect()`/`SetCategory()`
-  paths, and the pre-existing stored-value fallback is preserved: a stored
-  value missing from the list (e.g. a legacy `product_categories` id) is
-  added as a single fallback option so it displays and re-saves instead of
-  being silently cleared.
-- **المجموعة (`CmbGroup`)** keeps listing MatGroupWin's operational
-  groups: `MatRepo.LoadGroups()` → persists to **`materials.group_code`**
-  (unchanged). The wholesale `"[Auto]"` fallback (every distinct
-  `materials.group_code` presented as a competing source) is **removed**;
-  `InitGroups(preferredValue)` now mirrors `InitCategories`: a stored
-  value missing from the list survives only as a single fallback entry.
-- `MatRepo.LoadProductCategories()` remains in place (now unused by
-  MatCard) for the export/recycle-bin surface that still references the
-  table.
+Migration 160 renamed inventory tables and columns before the application SQL
+had been migrated to those names. That caused a focused test to fail with
+`no such table: materials`, and would have broken existing inventory
+repositories. Migration 161 is a forward-only compatibility step that
+restores the identifiers currently consumed by the application while
+preserving the data and the flat material-group model. A future schema
+renaming must update every repository, report, posting service, import/export
+path and test before its rename migration is enabled.
 
-**Ambiguity the owner should know:** because CatWin and MatGroupWin share
-one table with no discriminator, the two combos now draw on the same card
-store — they differ in *role and persistence column* (classification →
-`materials.category`; operational group → `materials.group_code`), which
-is the separation the current data model supports. A true store-level
-separation (adopting the orphaned `product_categories` for الصنف, or a
-card-kind discriminator column on `material_groups`) requires a migration
-and a data decision — deliberately **not** done here, per the task gate.
+### Design comparison
+
+This separation follows the standard ERP distinction between product
+classification and commercial grouping used in Microsoft Dynamics, ERPNext
+and Odoo. The same distinction must remain clear when comparing Al Ameen ERP
+v10 and Phenix ERP v10: category ancestry controls where a material appears
+in the directory; group membership controls which materials participate in
+a promotion or invoice rule.
 
 ## Defect 3 — UserInfo type name in MatCard's status bar
 

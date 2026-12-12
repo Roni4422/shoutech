@@ -1294,6 +1294,14 @@
       ],
       "content": "B875CDAA6B72A31335071F26B0E1E9604514B8D19EEF51AF993700DA24F538F6",
       "id": "160_material_class_names.sql"
+    },
+    "161_inventory_schema_compatibility.sql": {
+      "id": "161_inventory_schema_compatibility.sql",
+      "content": "73880BDCA3E4130646E6D1584A7FF95F297C0EB05A13A394113FA38BC9D7D597",
+      "accepted": [
+        "436580716D829ED27C71B22D68CB9C96EE87A271EDACEF67AB087C3BA6969B9F",
+        "73880BDCA3E4130646E6D1584A7FF95F297C0EB05A13A394113FA38BC9D7D597"
+      ]
     }
   },
   "sqlite": {
@@ -2556,6 +2564,14 @@
       ],
       "content": "9C0C8237EA1EB2282811D2B20D71DB4642B9C30CBF03A1B4FEF41784CC9D5CEB",
       "id": "160_material_class_names.sql"
+    },
+    "161_inventory_schema_compatibility.sql": {
+      "id": "161_inventory_schema_compatibility.sql",
+      "content": "73880BDCA3E4130646E6D1584A7FF95F297C0EB05A13A394113FA38BC9D7D597",
+      "accepted": [
+        "436580716D829ED27C71B22D68CB9C96EE87A271EDACEF67AB087C3BA6969B9F",
+        "73880BDCA3E4130646E6D1584A7FF95F297C0EB05A13A394113FA38BC9D7D597"
+      ]
     }
   }
 }
