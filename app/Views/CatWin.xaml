@@ -370,19 +370,10 @@
                                                             <ColumnDefinition Width="1*"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="{Binding MaterialName}"
+                                                        <TextBlock x:Name="MaterialNameText" Grid.Column="0" Text="{Binding MaterialName}"
                                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                                                            <TextBlock.Style>
-                                                                <Style TargetType="TextBlock">
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsEntry}" Value="True">
-                                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </TextBlock.Style>
                                                         </TextBlock>
-                                                        <ComboBox Grid.Column="0" IsEditable="True" IsTextSearchEnabled="True"
+                                                        <ComboBox x:Name="MaterialPicker" Grid.Column="0" IsEditable="True" IsTextSearchEnabled="True"
                                                                   StaysOpenOnEdit="True" TextSearch.TextPath="Name"
                                                                   ItemsSource="{Binding MaterialSuggestions, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                                                                   DisplayMemberPath="Name" SelectedValuePath="Id"
@@ -390,16 +381,6 @@
                                                                   SelectionChanged="MaterialPicker_SelectionChanged"
                                                                   GotKeyboardFocus="MaterialPicker_GotKeyboardFocus"
                                                                   MinWidth="150">
-                                                            <ComboBox.Style>
-                                                                <Style TargetType="ComboBox">
-                                                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsEntry}" Value="True">
-                                                                            <Setter Property="Visibility" Value="Visible"/>
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </ComboBox.Style>
                                                         </ComboBox>
                                                         <TextBlock Grid.Column="1" Text="{Binding Code}" VerticalAlignment="Center"
                                                                    TextTrimming="CharacterEllipsis" Margin="8,0"/>
@@ -407,21 +388,19 @@
                                                                    TextTrimming="CharacterEllipsis" Margin="8,0"/>
                                                         <TextBlock Grid.Column="3" Text="{Binding GroupCode}" VerticalAlignment="Center"
                                                                    TextTrimming="CharacterEllipsis" Margin="8,0"/>
-                                                        <Button Grid.Column="4" Content="Remove" loc:LocProps.Key="Buttons.Delete"
+                                                        <Button x:Name="RemoveMemberButton" Grid.Column="4" Content="Remove" loc:LocProps.Key="Buttons.Delete"
                                                                 Click="RemoveMember_Click" Padding="8,2" MinWidth="64">
-                                                            <Button.Style>
-                                                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsEntry}" Value="True">
-                                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Button.Style>
-                                                        </Button>
+                                                            </Button>
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                                                    <Setter TargetName="MaterialNameText" Property="Visibility" Value="Collapsed"/>
+                                                    <Setter TargetName="MaterialPicker" Property="Visibility" Value="Visible"/>
+                                                    <Setter TargetName="RemoveMemberButton" Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </ScrollViewer>
