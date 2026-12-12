@@ -209,12 +209,12 @@
              MAIN CONTENT
              ============================================================= -->
         <Grid Grid.Row="1" Margin="12,10">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="1.1*"/>
-                <RowDefinition Height="10"/>
-                <RowDefinition Height="0.9*"/>
-            </Grid.RowDefinitions>
-            <Border Grid.Row="0" Style="{StaticResource CardBorder}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="7*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="3*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
                 <DockPanel LastChildFill="True">
                     <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
@@ -282,7 +282,7 @@
                     </ScrollViewer>
                 </DockPanel>
             </Border>
-            <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" CornerRadius="4">
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
