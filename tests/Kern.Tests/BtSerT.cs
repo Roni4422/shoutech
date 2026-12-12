@@ -120,7 +120,7 @@ public class BatchSerialEngineTests
         Assert.Equal("Delivered", SerialStatus(db, "SN-LINE-1"));
         Assert.Equal("InStock", SerialStatus(db, "SN-LINE-2"));
         Assert.Equal(101m, Scalar(db,
-            "SELECT original_source_document_line_id FROM material_stock_movements WHERE document_no = 'RCR-TRACK-01';"));
+            "SELECT original_source_document_line_id FROM cls_stock_movements WHERE document_no = 'RCR-TRACK-01';"));
     }
 
     [Fact]
@@ -182,8 +182,8 @@ public class BatchSerialEngineTests
         using var connection = new SqliteConnection($"Data Source={db.DbPath};");
         connection.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT (SELECT COUNT(*) FROM material_stock_movements),"
-            + " (SELECT COUNT(*) FROM material_stock_balances),"
+        cmd.CommandText = "SELECT (SELECT COUNT(*) FROM cls_stock_movements),"
+            + " (SELECT COUNT(*) FROM cls_stock_balances),"
             + " (SELECT COUNT(*) FROM stock_batches),"
             + " (SELECT COUNT(*) FROM stock_movement_allocations);";
         using var reader = cmd.ExecuteReader();
@@ -282,7 +282,7 @@ public class BatchSerialEngineTests
     {
         var db = await SeededAsync();
         SeedMaterial(db, 71, hasSerial: true);
-        ExecSql(db, "UPDATE materials SET warranty_months = 24 WHERE material_id = 71;");
+        ExecSql(db, "UPDATE cls SET warranty_months = 24 WHERE cls_id = 71;");
         Apply(db, Req(71, "2026-01-10", "PUR", "P-W1", qtyIn: 2m, receiptCost: 50m,
             serials: new[] { new SerialSelection("SN-W1"), new SerialSelection("SN-W2") }));
         // The posted invoice the serials leave on (header row only —
@@ -406,7 +406,7 @@ public class BatchSerialEngineTests
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
         cmd.CommandText = $"""
-            INSERT INTO materials (material_id, company_id, code, name,
+            INSERT INTO cls (cls_id, company_id, code, name,
                 is_stocked, is_service, cost_method, allow_negative, is_deleted,
                 has_batch, has_serial, has_expiry, shelf_life_days, alert_before_expiry_days,
                 removal_strategy)
@@ -422,7 +422,7 @@ public class BatchSerialEngineTests
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
-        cmd.CommandText = $"SELECT available_qty, stock_value FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = {materialId};";
+        cmd.CommandText = $"SELECT available_qty, stock_value FROM cls_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND cls_id = {materialId};";
         using var reader = cmd.ExecuteReader();
         Assert.True(reader.Read());
         return (reader.GetDecimal(0), reader.GetDecimal(1));
