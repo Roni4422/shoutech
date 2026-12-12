@@ -704,7 +704,7 @@ ALTER TABLE product_categories DROP COLUMN category_name_en;
 -- district; party_addresses gains both columns.
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS building_no TEXT;
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS district TEXT;
--- @shoutech-migration 160_material_class_names.sql 5E8059E5C455DDDC55E93FA062F77122512FBDCC8F1D38184B4E8423D64C3346 5E6FF377E8B4BBD2BC83EC4DB7786A90824EB4F1CFFFC235030E4F16C0862856 5E6FF377E8B4BBD2BC83EC4DB7786A90824EB4F1CFFFC235030E4F16C0862856 5E6FF377E8B4BBD2BC83EC4DB7786A90824EB4F1CFFFC235030E4F16C0862856
+-- @shoutech-migration 160_material_class_names.sql A0F87EEF35075915DA3245EACECA49F990125DFFA492D517EE8CD755D46966B4 CCEF7478488657F10F0B80EA66E1BBDE85AD0E1D543CEEBFDE08337F7A151C1F CCEF7478488657F10F0B80EA66E1BBDE85AD0E1D543CEEBFDE08337F7A151C1F CCEF7478488657F10F0B80EA66E1BBDE85AD0E1D543CEEBFDE08337F7A151C1F
 -- Rename inventory concepts to the approved compact identifiers.
 -- Development schema reset is accepted; these renames establish the canonical schema.
 ALTER TABLE materials RENAME TO cls;
@@ -787,3 +787,40 @@ ALTER TABLE sales_document_lines RENAME COLUMN material_code TO cls_code;
 ALTER TABLE purchase_document_lines RENAME COLUMN material_code TO cls_code;
 ALTER TABLE manufacturing_order_lines RENAME COLUMN material_code TO cls_code;
 ALTER TABLE manufacturing_order_lines RENAME COLUMN material_name TO cls_name;
+
+DROP INDEX IF EXISTS ux_material_groups_id_company;
+CREATE UNIQUE INDEX ux_itm_grp_id_company ON itm_grp(itm_grp_id, company_id);
+DROP INDEX IF EXISTS ux_materials_id_company;
+CREATE UNIQUE INDEX ux_cls_id_company ON cls(cls_id, company_id);
+DROP INDEX IF EXISTS ix_material_group_items_material;
+CREATE INDEX ix_itm_grp_cls_cls ON itm_grp_cls(company_id, cls_id);
+DROP INDEX IF EXISTS ix_materials_code;
+CREATE INDEX ix_cls_code ON cls(company_id, code);
+DROP INDEX IF EXISTS ix_materials_group;
+CREATE INDEX ix_cls_itm_grp ON cls(company_id, itm_grp_code);
+DROP INDEX IF EXISTS ix_material_stock_balances_wh_mat;
+CREATE INDEX ix_cls_stock_balances_wh_cls ON cls_stock_balances(company_id, warehouse_id, cls_id) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_material_stock_movements_wh_mat_date;
+CREATE INDEX ix_cls_stock_movements_wh_cls_date ON cls_stock_movements(company_id, warehouse_id, cls_id, movement_date);
+DROP INDEX IF EXISTS ux_material_groups_company_card;
+CREATE UNIQUE INDEX ux_itm_grp_company_card ON itm_grp(company_id, card_no);
+DROP INDEX IF EXISTS ix_stock_batches_material;
+CREATE INDEX ix_stock_batches_cls ON stock_batches(company_id, cls_id, is_deleted);
+DROP INDEX IF EXISTS ix_stock_serials_material_status;
+CREATE INDEX ix_stock_serials_cls_status ON stock_serials(company_id, cls_id, status, is_deleted);
+DROP INDEX IF EXISTS ix_sct_lines_material;
+CREATE INDEX ix_sct_lines_cls ON sct_contract_lines(company_id, cls_id) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_group_promotion_rules_match;
+CREATE INDEX ix_itm_grp_promo_rule_match ON itm_grp_promo_rule(company_id, itm_grp_id, is_active, is_deleted, priority, valid_from, valid_to);
+DROP INDEX IF EXISTS ix_group_promotion_rules_customer;
+CREATE INDEX ix_itm_grp_promo_rule_customer ON itm_grp_promo_rule(company_id, customer_code, is_active, is_deleted);
+DROP INDEX IF EXISTS ix_quality_inspections_material;
+CREATE INDEX ix_quality_inspections_cls ON quality_inspections(company_id, cls_id, status) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ux_mfg_boms_company_material_version;
+CREATE UNIQUE INDEX ux_mfg_boms_company_cls_version ON mfg_boms(company_id, cls_code, version) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_mfg_boms_company_material;
+CREATE INDEX ix_mfg_boms_company_cls ON mfg_boms(company_id, cls_code, is_active, is_default) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_lc_stock_adj_material;
+CREATE INDEX ix_lc_stock_adj_cls ON purchase_landed_cost_stock_adjustments(company_id, cls_id, warehouse_id, created_at);
+DROP INDEX IF EXISTS ux_customer_prices_company_party_material;
+CREATE UNIQUE INDEX ux_customer_prices_company_party_cls ON customer_prices(company_id, party_code, cls_code) WHERE is_deleted = 0;
