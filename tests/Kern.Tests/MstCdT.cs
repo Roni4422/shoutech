@@ -483,7 +483,7 @@ public class MasterCardServiceTests
             await db.ExecuteAsync("""
                 CREATE TABLE permissions (
                     permission_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    permission_code TEXT UNIQUE, permission_name TEXT, group_code TEXT,
+                    permission_code TEXT UNIQUE, permission_name TEXT, itm_grp_code TEXT,
                     feature_code TEXT, operation_code TEXT, name_ar TEXT, name_en TEXT,
                     description TEXT, display_order INTEGER, is_sensitive INTEGER, is_active INTEGER DEFAULT 1
                 );
