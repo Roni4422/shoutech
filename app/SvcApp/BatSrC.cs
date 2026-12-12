@@ -176,8 +176,8 @@ public static class BatchSerialCaptureSvc
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT is_stocked, is_service, has_batch, has_lot, has_serial FROM materials WHERE material_id = $m AND is_deleted = FALSE LIMIT 1;"
-            : "SELECT is_stocked, is_service, has_batch, has_lot, has_serial FROM materials WHERE material_id = $m AND is_deleted = 0 LIMIT 1;";
+            ? "SELECT is_stocked, is_service, has_batch, has_lot, has_serial FROM cls WHERE cls_id = $m AND is_deleted = FALSE LIMIT 1;"
+            : "SELECT is_stocked, is_service, has_batch, has_lot, has_serial FROM cls WHERE cls_id = $m AND is_deleted = 0 LIMIT 1;";
         Add(cmd, "$m", materialId);
         using var reader = cmd.ExecuteReader();
         if (!reader.Read()) return null;
@@ -195,8 +195,8 @@ public static class BatchSerialCaptureSvc
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT material_id FROM materials WHERE company_id = $c AND code = $code AND is_deleted = FALSE LIMIT 1;"
-            : "SELECT material_id FROM materials WHERE company_id = $c AND code = $code AND is_deleted = 0 LIMIT 1;";
+            ? "SELECT cls_id FROM cls WHERE company_id = $c AND code = $code AND is_deleted = FALSE LIMIT 1;"
+            : "SELECT cls_id FROM cls WHERE company_id = $c AND code = $code AND is_deleted = 0 LIMIT 1;";
         Add(cmd, "$c", company);
         Add(cmd, "$code", code.Trim());
         var value = cmd.ExecuteScalar();
@@ -221,8 +221,8 @@ public static class BatchSerialCaptureSvc
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT available_qty FROM material_stock_balances WHERE company_id = $c AND warehouse_id = $w AND material_id = $m AND is_deleted = FALSE LIMIT 1;"
-            : "SELECT available_qty FROM material_stock_balances WHERE company_id = $c AND warehouse_id = $w AND material_id = $m AND is_deleted = 0 LIMIT 1;";
+            ? "SELECT available_qty FROM cls_stock_balances WHERE company_id = $c AND warehouse_id = $w AND cls_id = $m AND is_deleted = FALSE LIMIT 1;"
+            : "SELECT available_qty FROM cls_stock_balances WHERE company_id = $c AND warehouse_id = $w AND cls_id = $m AND is_deleted = 0 LIMIT 1;";
         Add(cmd, "$c", company);
         Add(cmd, "$w", warehouseId.Value);
         Add(cmd, "$m", materialId);
@@ -237,8 +237,8 @@ public static class BatchSerialCaptureSvc
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT serial_no FROM stock_serials WHERE company_id = $c AND material_id = $m AND status = 'InStock' AND current_warehouse_id = $w AND is_deleted = FALSE ORDER BY serial_id;"
-            : "SELECT serial_no FROM stock_serials WHERE company_id = $c AND material_id = $m AND status = 'InStock' AND current_warehouse_id = $w AND is_deleted = 0 ORDER BY serial_id;";
+            ? "SELECT serial_no FROM stock_serials WHERE company_id = $c AND cls_id = $m AND status = 'InStock' AND current_warehouse_id = $w AND is_deleted = FALSE ORDER BY serial_id;"
+            : "SELECT serial_no FROM stock_serials WHERE company_id = $c AND cls_id = $m AND status = 'InStock' AND current_warehouse_id = $w AND is_deleted = 0 ORDER BY serial_id;";
         Add(cmd, "$c", company);
         Add(cmd, "$m", materialId);
         Add(cmd, "$w", warehouseId);
