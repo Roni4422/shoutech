@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5c9c68a9c7ef6c2475f5b765cd1d54d363d1a395",
+  "generated_from_commit": "a5d206ac6b1c4fc17bb165604376db4558dd4413",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 361738,
-      "lines": 6563,
-      "sha256": "a29f2dc18bb02fc7e290d4844ee1c5b09c0aefee6642d893cb86075054783920",
-      "git_blob": "8e3dd69dd37554bee4234a99e472d844f2f75058",
+      "bytes": 362799,
+      "lines": 6580,
+      "sha256": "dbea316cbf25b07ae0267a928a439218171dda58618e34a1169273bd99d7d29a",
+      "git_blob": "5adff1ae5e9399d3ddedfc56cae6a5ca91627706",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 271105,
-      "lines": 6421,
-      "sha256": "7d32299a323c477aa292d96c3fda65fc18881081d7622d437cb5ecd324c591ad",
-      "git_blob": "abef38501c369beea1ce1e06cc5d0171046f9916",
+      "bytes": 271900,
+      "lines": 6438,
+      "sha256": "ffa45fe68e2d6cd78c2bab14233797fa628098866fb23288e73154e0fc16434e",
+      "git_blob": "a2b0e614794ecbb4d6b26fa410738ccb5d86646f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 301352,
-      "lines": 6433,
-      "sha256": "c8004af43f3ffd565cc0d331b49170a3f78f5acf4fb3bb58a6557f22b91140a3",
-      "git_blob": "b2adeec4d9eb3632540dc1b9a764a316be695df3",
+      "bytes": 302311,
+      "lines": 6450,
+      "sha256": "8f444ac888a3522b502d2cd75f60bee90bd9ac96a7182ff6656cb159ed4c9716",
+      "git_blob": "aa0f299960320a39c5689baa511a7947d80fcee8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 284018,
-      "lines": 6433,
-      "sha256": "f8bc34444682f9a03ad200f85196603c7d98a202c0e7a1247aa5f51b019929ca",
-      "git_blob": "cb9691de3ac4e31913fc20050b79cb716c1951f5",
+      "bytes": 284871,
+      "lines": 6450,
+      "sha256": "929d71f3dc9de7e6efdd3ef2766f70d585a666e1d7384ea7da64bb00d4f4207b",
+      "git_blob": "ea59be6ac6112934f3e94a1186e76ede7f70f3ab",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1845,20 +1845,20 @@
     },
     {
       "path": "app/Views/CatWin.xaml",
-      "bytes": 10271,
-      "lines": 191,
-      "sha256": "bbf351055efc352df23814596bbea3fdf12964e031fb3621895ba2a4a3beb5f7",
-      "git_blob": "95e3b578e089a553522f889a6327e76ae079c04c",
+      "bytes": 10505,
+      "lines": 195,
+      "sha256": "c0a478acb9288798b1e27741b4102f3eb37bab7723b602dd7a6c77632936b647",
+      "git_blob": "4406b12b351c299927063d6459cd40129afadb34",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.CatWin"
     },
     {
       "path": "app/Views/CatWin.xaml.cs",
-      "bytes": 14022,
-      "lines": 382,
-      "sha256": "71569fc02ce3b328032e9dbfc51ba128ca5844f06b81a1043f37f67ba31f80c1",
-      "git_blob": "d559b9cc89e26ba5f295e24a105442035f815c03",
+      "bytes": 14244,
+      "lines": 385,
+      "sha256": "0204a1156c22ba46e6b1bd4c1328fb37abb51bdef9218053988773f8ce0cdf74",
+      "git_blob": "28a7b0763b596ad38db794cd2bb660803f49cdf1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares CatWin"
@@ -2495,20 +2495,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 97048,
+      "bytes": 97054,
       "lines": 2063,
-      "sha256": "8a481ac1fa00937f4bc3aad0038853977a0be6d7c031a5e4c609dcbe61ddbfe4",
-      "git_blob": "deb36aee4aa8576b35ce111724edcb2b4fc92faf",
+      "sha256": "725de712593c7c506d3a64727aadf7a5f45259f0a337c364e171e0d45b29c9ac",
+      "git_blob": "14e00f704fdcbc7836344df7d8650bd47a3d4e4a",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 110826,
+      "bytes": 110844,
       "lines": 2674,
-      "sha256": "cb52cf40c3646a106f603a91613c301ab15659efab2cfd4baf1d905af2a2a980",
-      "git_blob": "3282280a01abe72f2657adfb355d6c412d1361af",
+      "sha256": "819cdecf07dff9fcc3bfde51bcd0b67b873ba85bd4f4601330da0b399f616e4a",
+      "git_blob": "b46364b7e2dbc37f02b8bef1524daad5bf3619c1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -3435,10 +3435,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 117207,
-      "lines": 2561,
-      "sha256": "5a5fd816023100771cfa70f10ce1c94710364f86e7ebe4ccc21e2308bb432daa",
-      "git_blob": "a479490e658b5902d63b087e88a15a792746d69f",
+      "bytes": 117969,
+      "lines": 2577,
+      "sha256": "5f3e7883dfa6face8affa484d5bbcae38d204f81b97d9a4bc987e3af92309386",
+      "git_blob": "73ea327c5b99690fd28b126e64dd5dc2da731bba",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3455,10 +3455,10 @@
     },
     {
       "path": "dba/mig/postgresql/card.sql",
-      "bytes": 38732,
-      "lines": 826,
-      "sha256": "1317298c61bf24cf01bfb1cf3b2f88a8cbf366657d522dc06dc38e7b92e016a5",
-      "git_blob": "833852f89843d94f069478348c7bf29e10d43dad",
+      "bytes": 44412,
+      "lines": 903,
+      "sha256": "615b5cd744ca819ebcc30823cb50312c0d626f77cba86e776a6c4f9cf3417650",
+      "git_blob": "19fef57677b197b05e00f48b09fb2d46822a2e21",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3584,6 +3584,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/161_inventory_schema_compatibility.postgresql.sql",
+      "bytes": 5440,
+      "lines": 78,
+      "sha256": "73880bdca3e4130646e6d1584a7ff95f297c0eb05a13a394113fa38bc9d7d597",
+      "git_blob": "f8fe2147bcba2b2b11f70adcb3aeb69da392e2c5",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/161_inventory_schema_compatibility.sqlite.sql",
+      "bytes": 5440,
+      "lines": 78,
+      "sha256": "73880bdca3e4130646e6d1584a7ff95f297c0eb05a13a394113fa38bc9d7d597",
+      "git_blob": "f8fe2147bcba2b2b11f70adcb3aeb69da392e2c5",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 108334,
       "lines": 1461,
@@ -3595,10 +3615,10 @@
     },
     {
       "path": "dba/mig/sqlite/card.sql",
-      "bytes": 40053,
-      "lines": 851,
-      "sha256": "1d376e3a28a95cbd7e88f0e0b3bcaa3b2fef50f64d83ac4243891ca9688905bc",
-      "git_blob": "95a4888cdfe03544dae9286227b16f8f94c9e496",
+      "bytes": 45815,
+      "lines": 930,
+      "sha256": "eecfd5f3298f6503b321b15427c8e9df069c8e1d54d80471560d8f5503bf4f22",
+      "git_blob": "65e36ee9d1c2f4e4f3da70774d8ff1a7e987a28a",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4197,8 +4217,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 717298,
       "lines": 16747,
-      "sha256": "6e288d29254ca1eb70d2be0c2d419f0e53e4fb60839acf9a19bdb46ab9bc2715",
-      "git_blob": "e5f256f8e40d4b614e3e6790781e83b508682110",
+      "sha256": "ff9028c0003708322cd4092eef1e3f63adfbf34459800eb826540f1bfca764f8",
+      "git_blob": "da8f13c032caf53d91303ab0c00702514765a44d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4207,8 +4227,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "a9b6f90d5acf1f46bb849a97533c42be552d628f477b7f72b3219038a6106a01",
-      "git_blob": "ab1bd83de7b9b5622dcb93ba58d221395793448f",
+      "sha256": "fe6d0317007aeb295876c74343485e80175f4f46c67c4969110dc95d9c1efa9f",
+      "git_blob": "82864881cf11630c655113b9f46f8e13f138d42a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4217,8 +4237,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246789,
       "lines": 960,
-      "sha256": "2c6c13e716da8004d7425d98de72b1dfd41e42c3ae90454ead8b0601e928197b",
-      "git_blob": "e1f435606f9f9178be2420bc8c21b3f1ff18086d",
+      "sha256": "33d95b5c0310baf22fe97f82fa23b5b1de5362b59fd9e2caa3b0863633da1dfb",
+      "git_blob": "70a891278070d2e96c783bda233ab79a66ad2e78",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4227,8 +4247,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396874,
       "lines": 12912,
-      "sha256": "4587de317340b252301e9f3728c5c833fa8ddbcfd52c14e5a8bcbda159753f0d",
-      "git_blob": "8cf742ffb60d4e83de8d221778f48b6c5be09486",
+      "sha256": "0e5ecd86aa491f6eb4bce50bb4fe647e05263b1771d7205feab8cc38a10a3c25",
+      "git_blob": "434d7a4d46a3b3073c84c1723fd1efc67da625b2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4295,10 +4315,10 @@
     },
     {
       "path": "docs/GROUP_PROMOTIONS.md",
-      "bytes": 6032,
-      "lines": 50,
-      "sha256": "dff6f6cac35b22086ee88514c63d6bb8da6a4025453a2a889f2aee85d7b940db",
-      "git_blob": "cc9bf67d8788098ff17e007df773a8eedde655fa",
+      "bytes": 6709,
+      "lines": 63,
+      "sha256": "cd9e0ce537d9407db8aea40fd954968a739ab70fc2f978ba38d5650532bdbe76",
+      "git_blob": "57ebd69040190cc0ea626c209727c5cb14bf8b2a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Material Group Promotions"
@@ -4405,13 +4425,13 @@
     },
     {
       "path": "docs/MATCARD_FIXES.md",
-      "bytes": 38963,
-      "lines": 588,
-      "sha256": "49b6da8a18b04fb7d3fd2a22469716ce6db713c4830befd05d8aa27a305b164a",
-      "git_blob": "7687d474f1a96a1815027a8fc3128409702af4d8",
+      "bytes": 37358,
+      "lines": 580,
+      "sha256": "994643ea0617f2ac27ab6d597fd1264c93d9a68f2e31ef80adbeb84e3d989e6b",
+      "git_blob": "4ad65bfc1373347ce537793babc9a0bd0e269773",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: MatCard Fixes — Navigator, Group/Category Sources, Status Bar, Unit Autocomplete, Equivalent"
+      "description": "Documentation: Material Card and Category/Group Corrections"
     },
     {
       "path": "docs/MATDIR_ONE_WINDOW_STUDY.md",
@@ -7555,10 +7575,10 @@
     },
     {
       "path": "tests/Kern.Tests/SchMgT.cs",
-      "bytes": 17004,
-      "lines": 390,
-      "sha256": "1eaeb1ccee3086c01818f76bd546d8dc05930648e1acec79f298574cdb7b6191",
-      "git_blob": "b27560856673ac6717b78685ff7059a6e2f40204",
+      "bytes": 18753,
+      "lines": 424,
+      "sha256": "ed91d8d4f22376bd3ad536807cc2d4e492edd10a3224946ac99e2bb76100c2ae",
+      "git_blob": "8164b4c4a1557c57bbbf5068f35c73295371f54c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares SchemaMigratorTests, ErpPlanTests, BudgetServicePermissionTests"
