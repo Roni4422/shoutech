@@ -3624,13 +3624,13 @@ internal static class MatRepo
 						$gs,
 						$img,
 						$sc,
-						0,
+						$deleted,
 						$st,
 						$uby,
 						$uat
 					);";
 
-				var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+				var now = DatabaseTimestamp(DateTimeOffset.UtcNow);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
@@ -3642,7 +3642,8 @@ internal static class MatRepo
 				Add(cmd, "$no", rec.Notes ?? "");
 				Add(cmd, "$gs", rec.GeneralSpecs ?? "");
 				Add(cmd, "$img", (object?)rec.ImagePath ?? DBNull.Value);
-				Add(cmd, "$sc", rec.IsSalesClass ? 1 : 0);
+				Add(cmd, "$sc", DatabaseBool(rec.IsSalesClass));
+				Add(cmd, "$deleted", DatabaseBool(false));
 				Add(cmd, "$st", rec.Status ?? "Active");
 				Add(cmd, "$uby", user);
 				Add(cmd, "$uat", now);
@@ -3685,7 +3686,8 @@ internal static class MatRepo
 				using (var oldCmd = conn.CreateCommand())
 				{
 					oldCmd.Transaction = tx;
-					oldCmd.CommandText = "SELECT itm_grp_code FROM itm_grp WHERE company_id = $co AND itm_grp_id = $id;";
+					var notDeleted = NotDeletedSql("is_deleted");
+					oldCmd.CommandText = $"SELECT itm_grp_code FROM itm_grp WHERE company_id = $co AND itm_grp_id = $id AND {notDeleted};";
 					Add(oldCmd, "$co", company);
 					Add(oldCmd, "$id", rec.Id);
 					oldCode = oldCmd.ExecuteScalar()?.ToString();
@@ -3696,7 +3698,7 @@ internal static class MatRepo
 				using var cmd = conn.CreateCommand();
 				cmd.Transaction = tx;
 
-				cmd.CommandText = @"
+				cmd.CommandText = $@"
 					UPDATE itm_grp
 					SET
 						itm_grp_code = $c,
@@ -3711,7 +3713,7 @@ internal static class MatRepo
 						updated_by = $uby,
 						updated_at = $uat
 					WHERE company_id = $co
-					  AND itm_grp_id = $id;";
+					  AND itm_grp_id = $id AND {NotDeletedSql("is_deleted")};";
 
 				var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
 				var user = AppState.CurrentUser?.Username ?? "";
@@ -3725,7 +3727,7 @@ internal static class MatRepo
 				Add(cmd, "$no", rec.Notes ?? "");
 				Add(cmd, "$gs", rec.GeneralSpecs ?? "");
 				Add(cmd, "$img", (object?)rec.ImagePath ?? DBNull.Value);
-				Add(cmd, "$sc", rec.IsSalesClass ? 1 : 0);
+				Add(cmd, "$sc", DatabaseBool(rec.IsSalesClass));
 				Add(cmd, "$st", rec.Status ?? "Active");
 				Add(cmd, "$uby", user);
 				Add(cmd, "$uat", now);
@@ -3839,7 +3841,8 @@ internal static class MatRepo
 		{
 			lookup.Transaction = transaction;
 			var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
-			lookup.CommandText = $"SELECT itm_grp_code FROM itm_grp WHERE company_id = $co AND itm_grp_id = $id AND COALESCE(is_deleted, 0) = 0{lockClause}";
+			var notDeleted = NotDeletedSql("is_deleted");
+			lookup.CommandText = $"SELECT itm_grp_code FROM itm_grp WHERE company_id = $co AND itm_grp_id = $id AND {notDeleted}{lockClause}";
 			Add(lookup, "$co", companyCode);
 			Add(lookup, "$id", id);
 			groupCode = lookup.ExecuteScalar()?.ToString();
@@ -3864,18 +3867,19 @@ internal static class MatRepo
 
 		using var cmd = conn.CreateCommand();
 		cmd.Transaction = transaction;
-		cmd.CommandText = """
+		cmd.CommandText = $"""
 			UPDATE itm_grp
-			SET is_deleted = 1,
+			SET is_deleted = $deleted,
 			    deleted_at = $deletedAt,
 			    deleted_by = $deletedBy
 			WHERE company_id = $co
 			  AND itm_grp_id = $id
-			  AND COALESCE(is_deleted, 0) = 0;
+			  AND {notDeleted};
 			""";
 		Add(cmd, "$co", companyCode);
 		Add(cmd, "$id", id);
-		Add(cmd, "$deletedAt", DateTimeOffset.UtcNow);
+		Add(cmd, "$deleted", DatabaseBool(true));
+		Add(cmd, "$deletedAt", DatabaseTimestamp(DateTimeOffset.UtcNow));
 		Add(cmd, "$deletedBy", AppState.CurrentUser?.Username);
 
 		var affected = cmd.ExecuteNonQuery();
