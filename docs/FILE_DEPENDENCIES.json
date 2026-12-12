@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ba5d6b3d7b2c809f6a3efbef6e31d5ce787fb243",
+  "generated_from_commit": "ec4533f9176845ff3253d26d1fef530654839520",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 79321,
+      "bytes": 79347,
       "lines": 1980,
-      "sha256": "bf78e571a40730957b66b2905dd423876a2034e361982bd0fee7a0bba462a31c",
-      "git_blob": "6110b7f9428177a11781ed046aecb8ea6b208836",
+      "sha256": "dd4a647ca432725acdd587207b04364ab3309eda07905839baaef10edea742ba",
+      "git_blob": "c2b739b010e9ce4e25ef02bf029e9043c6f71251",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -2495,20 +2495,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 95054,
-      "lines": 2031,
-      "sha256": "97414a119797fe75b45b9210f674e23c56b76be10cc01222d0675e9999d8382f",
-      "git_blob": "addb35309085c4dcbc9b6f018f1b97d83b738d6e",
+      "bytes": 92300,
+      "lines": 1923,
+      "sha256": "e74fde7fa5b67d2bac49ae1172375be3655aaa444878d35d9762801f132c5afd",
+      "git_blob": "6f40752ddd60ba7b2755242e9ee7375b5c45a30e",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 111427,
-      "lines": 2680,
-      "sha256": "65f210939ecd69b166316b5e821a9bba6f05800556fcbcdf02dc157238905d3d",
-      "git_blob": "17e78ebf24073a632b821dab757d42d1cc5924d4",
+      "bytes": 123448,
+      "lines": 2975,
+      "sha256": "660c5c2ed5889dbc1038a809bfafbfe725ac0d3e6dcdec8f80ab0acaf0cef31c",
+      "git_blob": "c3f6bc86ecf0b000779283a7967fb164e8f730d5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "b98f9ada4b0e7fe03d921bc3300bf8bb55218707800dc1df0e5b345e2711206e",
-      "git_blob": "d80c418743703bc030bd9f0b2f599b98a5a55dcd",
+      "sha256": "2a57cc1c32ba950e663948620ec126a102abd1c88a4b1d87dddafe8a089d4daa",
+      "git_blob": "5782969006637c1d7c992886b69cc25adf546af6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "b780aba92afa2d10094af3ae3ed33dcba042c56cad7d39d74a03536f403a50b3",
-      "git_blob": "8b299a3e06022969dc6fc2cdd0938589f2cd7ba0",
+      "sha256": "aa655d07ded55277f2fee743ed9f0f67e34c65ae919f45688a4a81d8875cf263",
+      "git_blob": "5c1133a7a71413c07076cf261627c94f21247187",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "58c5b965a913dde29a3e7891d9feefdf2598eab4150d1438d3f0263c65c4afe1",
-      "git_blob": "bc94c5a0585178c9dd0fb38722faf0a1d89902aa",
+      "sha256": "a5583ab8bcec8297009ac2a822a84e65d1ad3d914d7749085ae9240b378960a6",
+      "git_blob": "e83aeac32dab799aef73beab7376a37fa00e3af8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397485,
       "lines": 12932,
-      "sha256": "9daef01659b89cc114f8ee0946d846db5fcf31553abad7a2f0dd223328f255d2",
-      "git_blob": "16eba47e7137b87bbeb04ea340d0bea65191b6af",
+      "sha256": "b3b439adc34d9aa3cc8b7da4c3ea3fbdd16bafd7877663f95c7074c3de4e399b",
+      "git_blob": "2c11043e727a6950bf9bdafa786ec65a1216155d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
