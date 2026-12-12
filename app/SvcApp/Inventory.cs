@@ -1043,7 +1043,7 @@ internal static class MatRepo
     private static string ActiveSql(string column)
         => $"{column} = 1";
 
-    private static object DatabaseFlag(bool value)
+    private static int DatabaseFlag(bool value)
         => value ? 1 : 0;
 
     private static object DatabaseTimestamp(DateTimeOffset value)
