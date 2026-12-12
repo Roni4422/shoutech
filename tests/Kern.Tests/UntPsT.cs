@@ -43,9 +43,9 @@ namespace Kern.Tests
             });
 
             // 4 x 0.25 = exactly 1 kg out; unit cost restated per base unit (2.5 / 0.25 = 10).
-            Assert.Equal(1m, ctx.ScalarDecimal("SELECT qty_out FROM material_stock_movements WHERE document_no='S-EQ-1'"));
+            Assert.Equal(1m, ctx.ScalarDecimal("SELECT qty_out FROM cls_stock_movements WHERE document_no='S-EQ-1'"));
             // Outbound issues use stored average cost (8), not the sales price (10).
-            Assert.Equal(8m, ctx.ScalarDecimal("SELECT unit_cost FROM material_stock_movements WHERE document_no='S-EQ-1'"));
+            Assert.Equal(8m, ctx.ScalarDecimal("SELECT unit_cost FROM cls_stock_movements WHERE document_no='S-EQ-1'"));
             Assert.Equal(9m, ctx.BalanceQty());
         }
 
@@ -64,7 +64,7 @@ namespace Kern.Tests
                 }
             });
 
-            Assert.Equal(1m, ctx.ScalarDecimal("SELECT qty_in FROM material_stock_movements WHERE document_no='P-EQ-1'"));
+            Assert.Equal(1m, ctx.ScalarDecimal("SELECT qty_in FROM cls_stock_movements WHERE document_no='P-EQ-1'"));
             Assert.Equal(11m, ctx.BalanceQty());
         }
 
@@ -83,7 +83,7 @@ namespace Kern.Tests
                 }
             });
 
-            Assert.Equal(3m, ctx.ScalarDecimal("SELECT qty_out FROM material_stock_movements WHERE document_no='S-EQ-2'"));
+            Assert.Equal(3m, ctx.ScalarDecimal("SELECT qty_out FROM cls_stock_movements WHERE document_no='S-EQ-2'"));
             Assert.Equal(7m, ctx.BalanceQty());
         }
 
@@ -103,7 +103,7 @@ namespace Kern.Tests
             }));
 
             Assert.Equal(ErrorCodes.MaterialUnitInvalid, error.Code);
-            Assert.Equal(0m, ctx.ScalarDecimal("SELECT COUNT(*) FROM material_stock_movements WHERE document_no='S-EQ-3'"));
+            Assert.Equal(0m, ctx.ScalarDecimal("SELECT COUNT(*) FROM cls_stock_movements WHERE document_no='S-EQ-3'"));
             Assert.Equal(10m, ctx.BalanceQty());
         }
 
@@ -123,7 +123,7 @@ namespace Kern.Tests
                 }
             });
 
-            Assert.Equal(1m, ctx.ScalarDecimal("SELECT qty_out FROM material_stock_movements WHERE document_no='S-EQ-4'"));
+            Assert.Equal(1m, ctx.ScalarDecimal("SELECT qty_out FROM cls_stock_movements WHERE document_no='S-EQ-4'"));
             Assert.Equal(9m, ctx.BalanceQty());
         }
 
@@ -150,7 +150,7 @@ namespace Kern.Tests
             Assert.Equal(firstResult, replayResult);
             Assert.Equal(7m, ctx.BalanceQty());
             Assert.Equal(1m, ctx.ScalarDecimal(
-                "SELECT COUNT(*) FROM material_stock_movements WHERE movement_type='COUNT_CLOSE';"));
+                "SELECT COUNT(*) FROM cls_stock_movements WHERE movement_type='COUNT_CLOSE';"));
             Assert.Equal(1m, ctx.ScalarDecimal(
                 "SELECT COUNT(*) FROM stock_posting_operations WHERE company_id='TEST-EQUIV' AND operation_key='INV:InventoryCount:replay-test';"));
         }
@@ -169,9 +169,9 @@ namespace Kern.Tests
                 "INV:StockTransfer:replay-test");
 
             Assert.Equal(8m, ctx.ScalarDecimal(
-                "SELECT available_qty FROM material_stock_balances WHERE warehouse_id=1 AND material_id=1;"));
+                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=1 AND cls_id=1;"));
             Assert.Equal(2m, ctx.ScalarDecimal(
-                "SELECT available_qty FROM material_stock_balances WHERE warehouse_id=2 AND material_id=1;"));
+                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=2 AND cls_id=1;"));
 
             ctx.Execute("UPDATE warehouses SET is_active=0 WHERE company_id='TEST-EQUIV' AND warehouse_id=2;");
 
@@ -181,11 +181,11 @@ namespace Kern.Tests
 
             Assert.Equal(firstDocumentNo, replayDocumentNo);
             Assert.Equal(8m, ctx.ScalarDecimal(
-                "SELECT available_qty FROM material_stock_balances WHERE warehouse_id=1 AND material_id=1;"));
+                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=1 AND cls_id=1;"));
             Assert.Equal(2m, ctx.ScalarDecimal(
-                "SELECT available_qty FROM material_stock_balances WHERE warehouse_id=2 AND material_id=1;"));
+                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=2 AND cls_id=1;"));
             Assert.Equal(2m, ctx.ScalarDecimal(
-                "SELECT COUNT(*) FROM material_stock_movements WHERE document_no='" + firstDocumentNo + "';"));
+                "SELECT COUNT(*) FROM cls_stock_movements WHERE document_no='" + firstDocumentNo + "';"));
         }
 
         [Fact]
@@ -257,7 +257,7 @@ namespace Kern.Tests
             }
 
             public decimal BalanceQty() =>
-                ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=1");
+                ScalarDecimal("SELECT available_qty FROM cls_stock_balances WHERE cls_id=1");
 
             public void Execute(string sql)
             {
@@ -315,14 +315,14 @@ namespace Kern.Tests
                         VALUES
                           (1, 'TEST-EQUIV', 1, 'Main warehouse', 1, 0),
                           (2, 'TEST-EQUIV', 2, 'Secondary warehouse', 1, 0);
-                        INSERT INTO materials
+                        INSERT INTO cls
                           (company_id, code, name, is_stocked, is_service, allow_negative,
                            unit1, unit1_factor, unit2, unit2_factor, units_json)
                         VALUES
                           ('TEST-EQUIV', 'MAT-EQ', 'Equivalent test', 1, 0, 0,
                            'kg', 1, 'g250', 0.25, $json);
-                        INSERT INTO material_stock_balances
-                          (company_id, warehouse_id, material_id, available_qty, reserved_qty,
+                        INSERT INTO cls_stock_balances
+                          (company_id, warehouse_id, cls_id, available_qty, reserved_qty,
                            average_cost, last_cost, is_deleted)
                         VALUES
                           ('TEST-EQUIV', 1, 1, $qty, 0, $avg, $avg, 0);
