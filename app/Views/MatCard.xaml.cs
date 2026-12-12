@@ -475,10 +475,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 selectedNode.IsSelected = true;
                 selectedNode.BringIntoView();
             }
-            TxtDirectoryCount.Text = string.Format(
-                CultureInfo.CurrentCulture,
-                L("MatCard.DirectoryCount", "{0} materials"),
-                _directoryMaterials.Count);
+            TxtDirectoryCount.Text = string.Concat(
+                _directoryMaterials.Count.ToString(CultureInfo.CurrentCulture),
+                " ",
+                L("MatCard.MaterialsLabel", "materials"));
         }
         finally
         {
@@ -547,7 +547,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         return node;
     }
 
-    private TreeViewItem CreateDirectoryMaterialNode(MatRepo.CatMatRec material)
+    private static TreeViewItem CreateDirectoryMaterialNode(MatRepo.CatMatRec material)
     {
         var label = string.IsNullOrWhiteSpace(material.Code)
             ? material.Name
@@ -569,7 +569,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         return new TreeViewItem { Header = header, Tag = material };
     }
 
-    private bool MatchesDirectoryCategory(MatRepo.MatGroupRec category, string query)
+    private static bool MatchesDirectoryCategory(MatRepo.MatGroupRec category, string query)
     {
         if (query.Length == 0) return true;
         return new[] { category.Code, category.Name, category.NameEn }
