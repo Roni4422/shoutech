@@ -511,15 +511,6 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         CardPanel.FocusName();
     }
 
-    private void OpenNewChildAccount(AccountNode? node)
-    {
-        if (node == null)
-            return;
-
-        _selected = node;
-        CardPanel.NewAccount(node.Code);
-    }
-
     private void NewAccount_Click(object sender, RoutedEventArgs e) => CardPanel.NewAccount(_selected?.Code);
 
     private void EditAccount_Click(object sender, RoutedEventArgs e) => CardPanel.BeginEdit();
