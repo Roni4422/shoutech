@@ -48,7 +48,6 @@ public partial class MatGroupWin : BaseWin
         BtnSelectVisible.Content = L("SelectVisible", "Select visible");
         BtnClearVisible.Content = L("ClearVisible", "Clear visible");
         BtnNew.Content = L("New", "New");
-        BtnManageGroups.Content = L("ManageGroups", "Manage group cards");
         BtnPromotions.Content = L("Promotions", "Promotions & conditions");
         BtnPromotions.ToolTip = L("PromotionsHint", "Define the rules applied when this group is used in sales invoices or POS.");
         UpdatePromotionButtonState();
@@ -57,8 +56,7 @@ public partial class MatGroupWin : BaseWin
         BtnClose.Content = L("Close", "Close");
         GridGroups.Columns[0].Header = L("Code", "Code");
         GridGroups.Columns[1].Header = L("Group", "Material group");
-        GridGroups.Columns[2].Header = L("ParentGroup", "Parent group");
-        GridGroups.Columns[3].Header = L("Materials", "Materials");
+        GridGroups.Columns[2].Header = L("Materials", "Materials");
         GridMaterials.Columns[0].Header = L("Assigned", "Assigned");
         GridMaterials.Columns[1].Header = L("Code", "Code");
         GridMaterials.Columns[2].Header = L("Material", "Material");
@@ -94,63 +92,23 @@ public partial class MatGroupWin : BaseWin
             var memberCounts = MatGroupRepo.LoadMembership()
                 .GroupBy(item => item.GroupId)
                 .ToDictionary(item => item.Key, item => item.Count());
-            var groups = MatRepo.LoadGroups()
+            var orderedGroups = MatRepo.LoadGroups()
                 .Where(group => !group.IsDeleted)
                 .Select(group => new GroupOption
                 {
                     Id = group.Id,
                     Code = group.Code,
                     Name = ResolveGroupName(group),
-                    ParentCode = group.ParentCode,
+                    DisplayName = ResolveGroupName(group),
                     MemberCount = memberCounts.GetValueOrDefault(group.Id)
                 })
+                .OrderBy(group => group.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(group => group.Code, StringComparer.Ordinal)
                 .ToList();
 
-            var groupNamesByCode = groups
-                .GroupBy(group => group.Code, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(group => group.Key, group => group.First().Name, StringComparer.OrdinalIgnoreCase);
-            foreach (var group in groups)
-                group.ParentName = !string.IsNullOrWhiteSpace(group.ParentCode)
-                    && groupNamesByCode.TryGetValue(group.ParentCode.Trim(), out var parentName)
-                        ? parentName
-                        : string.Empty;
-
-            // Present material groups in parent/child order, matching the
-            // hierarchical catalogs used by ERPNext and Al Ameen. Orphaned
-            // and cyclic legacy nodes are retained at the root, never hidden.
-            var childrenByParent = groups
-                .GroupBy(group => group.ParentCode?.Trim() ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(group => group.Key, group => group.OrderBy(item => item.Code, StringComparer.Ordinal).ToList(), StringComparer.OrdinalIgnoreCase);
-            var orderedGroups = new List<GroupOption>();
-            var visited = new HashSet<long>();
-            void AppendChildren(string parentCode, int depth)
-            {
-                if (!childrenByParent.TryGetValue(parentCode, out var children))
-                    return;
-                foreach (var child in children)
-                {
-                    if (!visited.Add(child.Id))
-                        continue;
-                    child.Depth = depth;
-                    child.DisplayName = string.Concat(Enumerable.Repeat("\u00A0\u00A0", depth)) + child.Name;
-                    orderedGroups.Add(child);
-                    AppendChildren(child.Code, depth + 1);
-                }
-            }
-
-            AppendChildren(string.Empty, 0);
-            foreach (var orphan in groups.OrderBy(group => group.Code, StringComparer.Ordinal))
-            {
-                if (!visited.Add(orphan.Id))
-                    continue;
-                orphan.Depth = 0;
-                orphan.DisplayName = orphan.Name;
-                orderedGroups.Add(orphan);
-                AppendChildren(orphan.Code, 1);
-            }
-
             _groups.Clear();
-            foreach (var group in orderedGroups) _groups.Add(group);
+            foreach (var group in orderedGroups)
+                _groups.Add(group);
             var selected = orderedGroups.FirstOrDefault(group => group.Id == preferredGroupId)
                 ?? orderedGroups.FirstOrDefault();
             GridGroups.SelectedItem = selected;
@@ -162,7 +120,7 @@ public partial class MatGroupWin : BaseWin
                 _rows.Clear();
                 _loadedGroupId = null;
                 _isDirty = false;
-                TxtStatus.Text = L("NoGroups", "No material groups yet. Choose New, enter a name such as Today offer, select materials, then Save.");
+                TxtStatus.Text = L("NoGroups", "No material groups yet. Choose New, enter a name, select materials, then Save.");
                 UpdateSelectionCount();
             }
         }
@@ -313,20 +271,6 @@ public partial class MatGroupWin : BaseWin
         foreach (var row in _rows.Where(FilterRow))
             row.IsAssigned = false;
         UpdateSelectionCount();
-    }
-
-    private void BtnManageGroups_Click(object sender, RoutedEventArgs e)
-    {
-        if (_isDirty && !ConfirmDiscard())
-            return;
-
-        var window = new CatWin
-        {
-            Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        };
-        window.ShowDialog();
-        ReloadGroups((GridGroups.SelectedItem as GroupOption)?.Id);
     }
 
     private void BtnPromotions_Click(object sender, RoutedEventArgs e)
@@ -481,10 +425,7 @@ public partial class MatGroupWin : BaseWin
         public long Id { get; init; }
         public string Code { get; init; } = string.Empty;
         public string Name { get; init; } = string.Empty;
-        public string? ParentCode { get; init; }
-        public string ParentName { get; set; } = string.Empty;
-        public string DisplayName { get; set; } = string.Empty;
-        public int Depth { get; set; }
+        public string DisplayName { get; init; } = string.Empty;
         public int MemberCount { get; init; }
     }
 

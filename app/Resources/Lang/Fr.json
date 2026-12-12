@@ -1894,6 +1894,7 @@
     "Type": "Type",
     "Group": "Groupe",
 "OfferGroup": "Groupe d’offres",
+    "OfferGroupSearchHint": "Rechercher par nom ou code du groupe d’offres.",
 "SelectOfferGroup": "Sélectionner un groupe d’offres",
 "SearchOfferGroup": "Rechercher les groupes d’offres par nom ou code",
 "NoOfferGroup": "Aucun groupe d’offres",

@@ -774,6 +774,7 @@
     "GridWholesale": "Grid Wholesale",
     "Group": "Group",
 "OfferGroup": "Offer group",
+    "OfferGroupSearchHint": "Search by offer group name or code.",
 "SelectOfferGroup": "Select material offer group",
 "SearchOfferGroup": "Search offer groups by name or code",
 "NoOfferGroup": "No offer group",

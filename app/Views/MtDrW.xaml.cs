@@ -18,13 +18,15 @@ public sealed class MatDirListItem
 public enum Kind
 {
 Material,
-Group
+Category
 }
 
 
 public Kind ItemKind { get; init; }
 
 public long Id { get; init; }
+
+public string? CategoryId { get; init; }
 
 public string Code { get; init; } = "";
 
@@ -36,9 +38,7 @@ public string? Category { get; init; }
 
 public string? GroupCode { get; init; }
 
-// Owner rule 2026-12-10: a material added to a category on its
-// material card appears under that category. Category therefore
-// wins; GroupCode is only a fallback for older records.
+// Only the product category controls directory ancestry.
 public string? DirectoryParentCode =>
     string.IsNullOrWhiteSpace(Category) ? null : Category.Trim();
 
@@ -92,7 +92,7 @@ public bool MatchesSearch(string? query) =>
 
 /// <summary>
 /// One node of the material directory tree (owner grid spec
-/// item 6): a group (category) node carries child groups and
+/// item 6): a category node carries child categories and
 /// materials; a material node is a leaf. IsExpanded binds two-way
 /// to the TreeViewItem so the template can swap the folder glyph
 /// (closed / open) — modern Segoe MDL2 glyphs, per the owner's
@@ -108,7 +108,7 @@ public sealed class MatDirNode : System.ComponentModel.INotifyPropertyChanged
 
     public ObservableCollection<MatDirNode> Children { get; } = new();
 
-    public bool IsGroup => Item.ItemKind == MatDirListItem.Kind.Group;
+    public bool IsCategory => Item.ItemKind == MatDirListItem.Kind.Category;
 
     private bool _isExpanded;
     public bool IsExpanded
@@ -160,7 +160,7 @@ private readonly ObservableCollection<MatDirListItem> _view = new();
 private readonly ObservableCollection<MatDirNode> _roots = new();
 
 // Category records are needed only to build the directory tree.
-private List<MatRepo.MatGroupRec> _groupRecords = new();
+private List<MatRepo.ProductCategoryRec> _categoryRecords = new();
 private MatDirNode? _loadedNode;
 private (MatDirListItem.Kind Kind, long Id)? _loadedSelection;
 private bool _suppressSelection;
@@ -278,56 +278,57 @@ public InfoRef? CurrentInfoRef
 
 public InfoContext? CurrentInfoContext => null;
 
-private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
+private void Reload(string? selectCategoryId = null, long? selectMaterialId = null)
 {
     var previous = _loadedSelection;
 
     _all.Clear();
-    _groupRecords = new();
+    _categoryRecords = new();
 
     try
     {
-        foreach (var m in MatRepo.LoadAll()
-                     .OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id))
+        foreach (var material in MatRepo.LoadAll()
+                     .OrderBy(item => item.Code, TreeHierarchy.CodeComparer)
+                     .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
+                     .ThenBy(item => item.Id))
         {
             _all.Add(new MatDirListItem
             {
                 ItemKind = MatDirListItem.Kind.Material,
-                Id = m.Id,
-                Code = m.Code,
-                Name = m.Name,
-                Category = m.Category,
-                GroupCode = m.GroupCode,
-                Status = m.Status,
-                ItemType = m.ItemType,
-                IsService = m.IsService,
-                IsStocked = m.IsStocked,
-                IsPurchased = m.IsPurchased,
-                IsSold = m.IsSold,
-                IsProduced = m.IsProduced,
-                DefaultUnit = FirstNonEmpty(m.DefaultUnit, m.SalesUnit, m.Unit1),
-                Barcode = FirstNonEmpty(m.Unit1Barcode, m.Unit2Barcode, m.Unit3Barcode, m.Unit4Barcode, m.Unit5Barcode),
-                QtyOnHand = m.QtyOnHand
+                Id = material.Id,
+                Code = material.Code,
+                Name = material.Name,
+                Category = material.Category,
+                GroupCode = material.GroupCode,
+                Status = material.Status,
+                ItemType = material.ItemType,
+                IsService = material.IsService,
+                IsStocked = material.IsStocked,
+                IsPurchased = material.IsPurchased,
+                IsSold = material.IsSold,
+                IsProduced = material.IsProduced,
+                DefaultUnit = FirstNonEmpty(material.DefaultUnit, material.SalesUnit, material.Unit1),
+                Barcode = FirstNonEmpty(material.Unit1Barcode, material.Unit2Barcode, material.Unit3Barcode, material.Unit4Barcode, material.Unit5Barcode),
+                QtyOnHand = material.QtyOnHand
             });
         }
 
-        _groupRecords = MatRepo.LoadGroups()
-            .Where(x => !x.IsDeleted)
-            .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
-            .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(x => x.CardNo)
+        _categoryRecords = MatRepo.LoadProductCategories(includeInactive: true)
+            .OrderBy(item => item.Code, TreeHierarchy.CodeComparer)
+            .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-        foreach (var g in _groupRecords)
+        foreach (var category in _categoryRecords)
         {
             _all.Add(new MatDirListItem
             {
-                ItemKind = MatDirListItem.Kind.Group,
-                Id = g.Id,
-                Code = g.Code,
-                Name = g.Name,
-                NameEn = g.NameEn,
-                Status = g.Status
+                ItemKind = MatDirListItem.Kind.Category,
+                Id = StableCategoryKey(category.Id),
+                CategoryId = category.Id,
+                Code = category.Code,
+                Name = category.Name,
+                NameEn = category.NameEn,
+                Status = category.IsActive ? "Active" : "Inactive"
             });
         }
     }
@@ -345,8 +346,8 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
     ApplyFilter(loadSelection: false);
 
     MatDirNode? target = null;
-    if (selectGroupId.HasValue)
-        target = FindNode(MatDirListItem.Kind.Group, selectGroupId.Value);
+    if (!string.IsNullOrWhiteSpace(selectCategoryId))
+        target = FindNode(MatDirListItem.Kind.Category, StableCategoryKey(selectCategoryId));
     else if (selectMaterialId.HasValue)
         target = FindNode(MatDirListItem.Kind.Material, selectMaterialId.Value);
     else if (previous.HasValue)
@@ -355,6 +356,20 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
     target ??= _roots.FirstOrDefault();
     if (target is not null)
         SelectNodeInternal(target);
+}
+
+private static long StableCategoryKey(string categoryId)
+{
+    unchecked
+    {
+        ulong hash = 14695981039346656037UL;
+        foreach (var character in categoryId)
+        {
+            hash ^= character;
+            hash *= 1099511628211UL;
+        }
+        return (long)(hash & 0x7FFFFFFFFFFFFFFFUL);
+    }
 }
 
 private static string FirstNonEmpty(params string?[] values)
@@ -385,28 +400,36 @@ private void ApplyFilter(bool loadSelection = true)
         var materialsById = _all
             .Where(x => x.ItemKind == MatDirListItem.Kind.Material)
             .ToDictionary(x => x.Id);
-        var groupItemsById = _all
-            .Where(x => x.ItemKind == MatDirListItem.Kind.Group)
-            .ToDictionary(x => x.Id);
+        var categoryItemsById = _all
+            .Where(x => x.ItemKind == MatDirListItem.Kind.Category)
+            .ToDictionary(x => x.CategoryId!, StringComparer.OrdinalIgnoreCase);
 
-        // Group nodes keyed by code (parent linkage is by code).
-        var groupNodes = new Dictionary<string, MatDirNode>(StringComparer.OrdinalIgnoreCase);
-        foreach (var g in _groupRecords.OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.CardNo))
+        // Category nodes come from product_categories; offer groups are not directory parents.
+        var categoryNodes = new Dictionary<string, MatDirNode>(StringComparer.OrdinalIgnoreCase);
+        foreach (var category in _categoryRecords)
         {
-            if (groupItemsById.TryGetValue(g.Id, out var item))
-                groupNodes[g.Code] = new MatDirNode(item);
+            if (categoryItemsById.TryGetValue(category.Id, out var item))
+                categoryNodes[category.Code] = new MatDirNode(item);
         }
 
-        // Nest valid sub-groups under their parents. Missing parents,
-        // self-links and cycle-closing edges remain visible as root nodes.
+        var categoryById = _categoryRecords.ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
+        var parentCodeByCategory = _categoryRecords.ToDictionary(
+            item => item.Code,
+            item => !string.IsNullOrWhiteSpace(item.ParentCategoryId)
+                && categoryById.TryGetValue(item.ParentCategoryId, out var parentCategory)
+                    ? parentCategory.Code
+                    : null,
+            StringComparer.OrdinalIgnoreCase);
         var nested = TreeHierarchy.GetNestedCodes(
-            _groupRecords.Select(g => (g.Code, g.ParentCode)));
-        foreach (var g in _groupRecords)
+            _categoryRecords.Select(item => (item.Code, parentCodeByCategory[item.Code])));
+
+        foreach (var category in _categoryRecords)
         {
-            if (nested.Contains(g.Code)
-                && !string.IsNullOrWhiteSpace(g.ParentCode)
-                && groupNodes.TryGetValue(g.ParentCode!, out var parent)
-                && groupNodes.TryGetValue(g.Code, out var child)
+            var parentCode = parentCodeByCategory[category.Code];
+            if (nested.Contains(category.Code)
+                && !string.IsNullOrWhiteSpace(parentCode)
+                && categoryNodes.TryGetValue(parentCode, out var parent)
+                && categoryNodes.TryGetValue(category.Code, out var child)
                 && !ReferenceEquals(parent, child))
             {
                 child.Parent = parent;
@@ -414,14 +437,15 @@ private void ApplyFilter(bool loadSelection = true)
             }
         }
 
-        // Only the category field controls directory ancestry.
-        // Offer-group membership is independent and never creates a category parent.
         var categorizedMaterialIds = new HashSet<long>();
-        foreach (var material in materialsById.Values.OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id))
+        foreach (var material in materialsById.Values
+                     .OrderBy(item => item.Code, TreeHierarchy.CodeComparer)
+                     .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
+                     .ThenBy(item => item.Id))
         {
             var parentCode = ResolveCategoryCode(material.Category);
             if (string.IsNullOrWhiteSpace(parentCode)
-                || !groupNodes.TryGetValue(parentCode, out var parent))
+                || !categoryNodes.TryGetValue(parentCode, out var parent))
                 continue;
 
             var node = new MatDirNode(material) { Parent = parent };
@@ -430,9 +454,11 @@ private void ApplyFilter(bool loadSelection = true)
         }
 
         var topLevel = new List<MatDirNode>();
-        foreach (var g in _groupRecords.OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.CardNo))
+        foreach (var category in _categoryRecords
+                     .OrderBy(item => item.Code, TreeHierarchy.CodeComparer)
+                     .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase))
         {
-            if (!nested.Contains(g.Code) && groupNodes.TryGetValue(g.Code, out var node))
+            if (!nested.Contains(category.Code) && categoryNodes.TryGetValue(category.Code, out var node))
                 topLevel.Add(node);
         }
         foreach (var m in materialsById.Values
@@ -474,7 +500,7 @@ private MatDirNode? Prune(MatDirNode node, string q)
 {
     var categorySearch = RbSearchCategory.IsChecked == true;
 
-    if (!node.IsGroup)
+    if (!node.IsCategory)
         return !categorySearch && Matches(node.Item, q) ? node : null;
 
     if (categorySearch && Matches(node.Item, q))
@@ -568,31 +594,26 @@ private void Tv_SelectedItemChanged(object sender, RoutedPropertyChangedEventArg
     PublishInfoSelection();
 }
 
-private static string DisplayGroupName(MatRepo.MatGroupRec record)
-{
-    var lang = App.CurrentLanguageCode ?? "en";
-    if (lang.StartsWith("ar", StringComparison.OrdinalIgnoreCase))
-        return string.IsNullOrWhiteSpace(record.Name) ? record.NameEn : record.Name;
-    return string.IsNullOrWhiteSpace(record.NameEn) ? record.Name : record.NameEn;
-}
+private static string DisplayCategoryName(MatRepo.ProductCategoryRec record)
+    => record.Name;
 
 private void DeleteCategory_Click(object sender, RoutedEventArgs e)
 {
-    if (_pickerMode || SelectedItem is not { ItemKind: MatDirListItem.Kind.Group } item)
+    if (_pickerMode || SelectedItem is not { ItemKind: MatDirListItem.Kind.Category } item)
         return;
-    var record = _groupRecords.FirstOrDefault(x => x.Id == item.Id);
+    var record = _categoryRecords.FirstOrDefault(x => string.Equals(x.Id, item.CategoryId, StringComparison.OrdinalIgnoreCase));
     if (record is null)
         return;
     if (!RequirePermission(PermCat.Inventory.CategoryDelete))
         return;
 
     
-        if (!DlgSvc.ConfirmDestructive(this, Tf("CatWin.DeleteConfirm", "Delete item {0} - {1}?", record.Code, DisplayGroupName(record)), T("CatWin.DeleteConfirmTitle", "Confirm Delete")))
+        if (!DlgSvc.ConfirmDestructive(this, Tf("CatWin.DeleteConfirm", "Delete category {0} - {1}?", record.Code, DisplayCategoryName(record)), T("CatWin.DeleteConfirmTitle", "Confirm Delete")))
         return;
 
     try
     {
-        MatRepo.SoftDeleteGroup(record.Id);
+        MatRepo.SoftDeleteProductCategory(record.Id);
         Reload();
         MessageBox.Show(this, T("CatWin.Deleted", "Item deleted."), Title, MessageBoxButton.OK, MessageBoxImage.Information);
     }
@@ -603,16 +624,18 @@ private void DeleteCategory_Click(object sender, RoutedEventArgs e)
     }
 }
 
-private string? ParentCodeForNewCategory()
+private string? ParentCategoryIdForNewCategory()
 {
     var node = SelectedNode ?? _loadedNode;
     if (node is null)
         return null;
-    if (node.IsGroup)
-        return node.Item.Code;
-    if (node.Parent is { IsGroup: true } parent)
-        return parent.Item.Code;
-    return ResolveCategoryCode(node.Item.DirectoryParentCode);
+    if (node.IsCategory)
+        return node.Item.CategoryId;
+    if (node.Parent is { IsCategory: true } parent)
+        return parent.Item.CategoryId;
+    var code = ResolveCategoryCode(node.Item.DirectoryParentCode);
+    return _categoryRecords.FirstOrDefault(item =>
+        string.Equals(item.Code, code, StringComparison.OrdinalIgnoreCase))?.Id;
 }
 
 private string? ResolveCategoryCode(string? category)
@@ -620,12 +643,12 @@ private string? ResolveCategoryCode(string? category)
     if (string.IsNullOrWhiteSpace(category))
         return null;
     var value = category.Trim();
-    var byCode = _groupRecords.FirstOrDefault(x => string.Equals(x.Code, value, StringComparison.OrdinalIgnoreCase));
+    var byCode = _categoryRecords.FirstOrDefault(item =>
+        string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase));
     if (byCode is not null)
         return byCode.Code;
-    if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
-        return _groupRecords.FirstOrDefault(x => x.Id == id)?.Code;
-    return null;
+    return _categoryRecords.FirstOrDefault(item =>
+        string.Equals(item.Id, value, StringComparison.OrdinalIgnoreCase))?.Code;
 }
 
 private void NewCategory_Click(object sender, RoutedEventArgs e)
@@ -640,7 +663,7 @@ private void NewCategory_Click(object sender, RoutedEventArgs e)
         Owner = this,
         WindowStartupLocation = WindowStartupLocation.CenterOwner
     };
-    window.SetNewParentCode(ParentCodeForNewCategory());
+    window.SetNewParentCategoryId(ParentCategoryIdForNewCategory());
     window.Closed += (_, _) => Reload();
     window.Show();
 }
@@ -652,8 +675,8 @@ private void OpenCategoryCard(MatDirListItem item, bool beginEdit = false)
         Owner = this,
         WindowStartupLocation = WindowStartupLocation.CenterOwner
     };
-    window.OpenCategory(item.Id, beginEdit);
-    window.Closed += (_, _) => Reload(selectGroupId: item.Id);
+    window.OpenCategory(item.CategoryId ?? string.Empty, beginEdit);
+    window.Closed += (_, _) => Reload(selectCategoryId: item.CategoryId);
     window.Show();
 }
 
@@ -667,9 +690,9 @@ private void NewMaterial_Click(object sender, RoutedEventArgs e)
     var selected = SelectedNode ?? _loadedNode;
     var parentCategoryCode = selected is null
         ? null
-        : selected.IsGroup
+        : selected.IsCategory
             ? selected.Item.Code
-            : selected.Parent is { IsGroup: true } parent
+            : selected.Parent is { IsCategory: true } parent
                 ? parent.Item.Code
                 : null;
 
@@ -789,7 +812,7 @@ private void Edit_Click(object sender, RoutedEventArgs e)
         return;
     if (SelectedItem is { ItemKind: MatDirListItem.Kind.Material } item)
         OpenMaterialCard(item);
-    else if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group } category)
+    else if (SelectedItem is { ItemKind: MatDirListItem.Kind.Category } category)
         OpenCategoryCard(category, beginEdit: true);
 }
 
@@ -807,7 +830,7 @@ private void Tv_KeyDown(object sender, KeyEventArgs e)
     }
     else if (e.Key == Key.Delete)
     {
-        if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group })
+        if (SelectedItem is { ItemKind: MatDirListItem.Kind.Category })
             DeleteCategory_Click(sender, e);
         else
             DeleteMaterial_Click(sender, e);
@@ -815,7 +838,7 @@ private void Tv_KeyDown(object sender, KeyEventArgs e)
     }
     else if (e.Key == Key.Insert)
     {
-        if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group })
+        if (SelectedItem is { ItemKind: MatDirListItem.Kind.Category })
             NewCategory_Click(sender, e);
         else
             NewMaterial_Click(sender, e);
@@ -907,7 +930,7 @@ private void Ctx_Opened(object sender, RoutedEventArgs e)
     CtxNewCategory.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.CategoryCreate);
     CtxNewMaterial.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.ItemCreate);
     CtxEdit.IsEnabled = normal && item is not null;
-    CtxDeleteCategory.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Group }
+    CtxDeleteCategory.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Category }
         && AppHost.Permissions.Has(PermCat.Inventory.CategoryDelete);
     CtxDeleteMaterial.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Material }
         && AppHost.Permissions.Has(PermCat.Inventory.ItemDelete);

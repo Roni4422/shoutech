@@ -2047,6 +2047,7 @@
     "Type": "النوع",
     "Group": "المجموعة",
 "OfferGroup": "مجموعة العروض",
+    "OfferGroupSearchHint": "ابحث باسم مجموعة العروض أو رمزها.",
 "SelectOfferGroup": "اختيار مجموعة العروض",
 "SearchOfferGroup": "البحث في مجموعات العروض بالاسم أو الرمز",
 "NoOfferGroup": "بدون مجموعة عروض",

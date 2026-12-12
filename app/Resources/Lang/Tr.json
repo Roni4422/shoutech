@@ -1894,6 +1894,7 @@
     "Type": "Tür",
     "Group": "Grup",
 "OfferGroup": "Kampanya grubu",
+    "OfferGroupSearchHint": "Kampanya grubu adı veya koduyla arayın.",
 "SelectOfferGroup": "Malzeme kampanya grubu seç",
 "SearchOfferGroup": "Kampanya gruplarında ad veya kodla ara",
 "NoOfferGroup": "Kampanya grubu yok",

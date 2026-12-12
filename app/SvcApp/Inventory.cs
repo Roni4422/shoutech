@@ -596,6 +596,8 @@ internal static class MatRepo
 		public string Name { get; set; } = "";
 		public string NameEn { get; set; } = "";
 		public string? ParentCategoryId { get; set; }
+		public bool IsActive { get; set; } = true;
+		public string Display => string.IsNullOrWhiteSpace(Name) ? Code : $"{Code} - {Name}";
 	}
 
     public sealed class MatGroupRec
@@ -2821,7 +2823,7 @@ internal static class MatRepo
 	// Material Groups (CatWin)
 	// ====================================================================
 
-	public static List<ProductCategoryRec> LoadProductCategories()
+	public static List<ProductCategoryRec> LoadProductCategories(bool includeInactive = false)
 	{
 		var result = new List<ProductCategoryRec>();
 		var cs = DatabaseRuntime.GetConnectionString();
@@ -2829,16 +2831,14 @@ internal static class MatRepo
 
 		using var conn = Open(cs);
 		using var cmd = conn.CreateCommand();
-		const string activeValue = "1";
-		const string notDeletedValue = "0";
+		var activeClause = includeInactive ? string.Empty : " AND is_active = 1";
 		cmd.CommandText = $@"
-			SELECT category_id, category_code, name, parent_category_id
+			SELECT category_id, category_code, name, parent_category_id, is_active
 			FROM product_categories
 			WHERE company_id = (
 				SELECT company_id FROM companies WHERE company_code = $company LIMIT 1
 			  )
-			  AND is_active = {activeValue}
-			  AND is_deleted = {notDeletedValue}
+			  AND is_deleted = 0{activeClause}
 			ORDER BY category_code;";
 		Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty);
 		using var reader = cmd.ExecuteReader();
@@ -2850,12 +2850,266 @@ internal static class MatRepo
 				Code = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
 				Name = reader.IsDBNull(2) ? "" : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
 				NameEn = "",
-				ParentCategoryId = reader.IsDBNull(3) ? null : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture)
+				ParentCategoryId = reader.IsDBNull(3) ? null : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture),
+				IsActive = !reader.IsDBNull(4) && Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture) != 0
 			});
 		}
 		return result;
 	}
 
+	public static ProductCategoryRec SaveProductCategory(ProductCategoryRec record, bool isNew)
+	{
+		ArgumentNullException.ThrowIfNull(record);
+		var company = AppState.CurrentCompanyCode?.Trim();
+		if (string.IsNullOrWhiteSpace(company))
+			throw new InvalidOperationException("Select a company before saving a product category.");
+		if (string.IsNullOrWhiteSpace(record.Code) || string.IsNullOrWhiteSpace(record.Name))
+			throw new InvalidOperationException("Category code and name are required.");
+		if (record.Code.Trim().Length > 40 || record.Name.Trim().Length > 160)
+			throw new InvalidOperationException("Category code or name exceeds the allowed length.");
+
+		var cs = DatabaseRuntime.GetConnectionString();
+		if (string.IsNullOrWhiteSpace(cs))
+			throw new InvalidOperationException("The active company database connection is not configured.");
+
+		using var connection = Open(cs);
+		using var transaction = connection is SqliteConnection sqlite
+			? sqlite.BeginTransaction(deferred: false)
+			: connection.BeginTransaction();
+		try
+		{
+			object companyId;
+			using (var companyLookup = connection.CreateCommand())
+			{
+				companyLookup.Transaction = transaction;
+				companyLookup.CommandText = "SELECT company_id FROM companies WHERE company_code = $company LIMIT 1;";
+				Add(companyLookup, "$company", company);
+				companyId = companyLookup.ExecuteScalar()
+					?? throw new InvalidOperationException("The selected company does not exist in the active database.");
+			}
+
+			var id = isNew || string.IsNullOrWhiteSpace(record.Id)
+				? Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
+				: record.Id.Trim();
+			var code = record.Code.Trim();
+			var name = record.Name.Trim();
+			var parentId = string.IsNullOrWhiteSpace(record.ParentCategoryId) ? null : record.ParentCategoryId.Trim();
+			var categoryLevel = 1;
+
+			using (var duplicate = connection.CreateCommand())
+			{
+				duplicate.Transaction = transaction;
+				duplicate.CommandText = """
+					SELECT COUNT(*) FROM product_categories
+					WHERE company_id = $companyId
+					  AND category_code = $code
+					  AND category_id <> $id;
+					""";
+				Add(duplicate, "$companyId", companyId);
+				Add(duplicate, "$code", code);
+				Add(duplicate, "$id", id);
+				if (Convert.ToInt64(duplicate.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0)
+					throw new InvalidOperationException("Another active category already uses this code.");
+			}
+
+			if (parentId is not null)
+			{
+				using var parent = connection.CreateCommand();
+				parent.Transaction = transaction;
+				parent.CommandText = """
+					SELECT category_level FROM product_categories
+					WHERE company_id = $companyId AND category_id = $parentId
+					  AND is_deleted = 0 AND is_active = 1;
+					""";
+				Add(parent, "$companyId", companyId);
+				Add(parent, "$parentId", parentId);
+				var parentLevel = parent.ExecuteScalar();
+				if (parentLevel is null)
+					throw new InvalidOperationException("The selected parent category is unavailable.");
+				categoryLevel = checked(Convert.ToInt32(parentLevel, CultureInfo.InvariantCulture) + 1);
+
+				var ancestorId = parentId;
+				var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+				while (!string.IsNullOrWhiteSpace(ancestorId))
+				{
+					if (string.Equals(ancestorId, id, StringComparison.OrdinalIgnoreCase)
+						|| !seen.Add(ancestorId))
+						throw new InvalidOperationException("A category cannot be assigned beneath itself or one of its descendants.");
+					using var ancestor = connection.CreateCommand();
+					ancestor.Transaction = transaction;
+					ancestor.CommandText = """
+						SELECT parent_category_id FROM product_categories
+						WHERE company_id = $companyId AND category_id = $categoryId AND is_deleted = 0;
+						""";
+					Add(ancestor, "$companyId", companyId);
+					Add(ancestor, "$categoryId", ancestorId);
+					ancestorId = ancestor.ExecuteScalar()?.ToString();
+				}
+			}
+
+			var now = DatabaseRuntime.IsPostgreSql()
+				? (object)DateTimeOffset.UtcNow
+				: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+			var actor = AppState.CurrentUser?.Username ?? string.Empty;
+			if (isNew)
+			{
+				using var insert = connection.CreateCommand();
+				insert.Transaction = transaction;
+				insert.CommandText = """
+					INSERT INTO product_categories
+					(category_id, company_id, parent_category_id, category_code, name,
+					 category_level, is_active, is_deleted, created_at, created_by)
+					VALUES
+					($id, $companyId, $parentId, $code, $name, $level, $active, 0, $createdAt, $createdBy);
+					""";
+				Add(insert, "$id", id);
+				Add(insert, "$companyId", companyId);
+				Add(insert, "$parentId", (object?)parentId ?? DBNull.Value);
+				Add(insert, "$code", code);
+				Add(insert, "$name", name);
+				Add(insert, "$level", categoryLevel);
+				Add(insert, "$active", record.IsActive ? 1 : 0);
+				Add(insert, "$createdAt", now);
+				Add(insert, "$createdBy", actor);
+				insert.ExecuteNonQuery();
+			}
+			else
+			{
+				string oldCode;
+				using (var old = connection.CreateCommand())
+				{
+					old.Transaction = transaction;
+					old.CommandText = "SELECT category_code FROM product_categories WHERE company_id = $companyId AND category_id = $id AND is_deleted = 0;";
+					Add(old, "$companyId", companyId);
+					Add(old, "$id", id);
+					oldCode = old.ExecuteScalar()?.ToString()
+						?? throw new InvalidOperationException("The category no longer exists.");
+				}
+				using var update = connection.CreateCommand();
+				update.Transaction = transaction;
+				update.CommandText = """
+					UPDATE product_categories
+					SET parent_category_id = $parentId, category_code = $code, name = $name,
+					    category_level = $level, is_active = $active,
+					    modified_at = $modifiedAt, modified_by = $modifiedBy
+					WHERE company_id = $companyId AND category_id = $id AND is_deleted = 0;
+					""";
+				Add(update, "$parentId", (object?)parentId ?? DBNull.Value);
+				Add(update, "$code", code);
+				Add(update, "$name", name);
+				Add(update, "$level", categoryLevel);
+				Add(update, "$active", record.IsActive ? 1 : 0);
+				Add(update, "$modifiedAt", now);
+				Add(update, "$modifiedBy", actor);
+				Add(update, "$companyId", companyId);
+				Add(update, "$id", id);
+				if (update.ExecuteNonQuery() != 1)
+					throw new InvalidOperationException("The category could not be updated because it no longer exists.");
+				if (!string.Equals(oldCode, code, StringComparison.Ordinal))
+				{
+					using var cascade = connection.CreateCommand();
+					cascade.Transaction = transaction;
+					cascade.CommandText = "UPDATE materials SET category = $newCode WHERE company_id = $company AND category = $oldCode;";
+					Add(cascade, "$newCode", code);
+					Add(cascade, "$company", company);
+					Add(cascade, "$oldCode", oldCode);
+					cascade.ExecuteNonQuery();
+				}
+			}
+
+			transaction.Commit();
+			record.Id = id;
+			record.Code = code;
+			record.Name = name;
+			record.ParentCategoryId = parentId;
+			return record;
+		}
+		catch
+		{
+			try { transaction.Rollback(); } catch (Exception rollbackError) {
+				AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, rollbackError, "MatRepo.SaveProductCategory.Rollback"); }
+			throw;
+		}
+	}
+
+	public static void SoftDeleteProductCategory(string categoryId)
+	{
+		if (string.IsNullOrWhiteSpace(categoryId))
+			throw new ArgumentException("A category identifier is required.", nameof(categoryId));
+		var company = AppState.CurrentCompanyCode?.Trim();
+		if (string.IsNullOrWhiteSpace(company))
+			throw new InvalidOperationException("Select a company before deleting a product category.");
+		var cs = DatabaseRuntime.GetConnectionString();
+		if (string.IsNullOrWhiteSpace(cs))
+			throw new InvalidOperationException("The active company database connection is not configured.");
+
+		using var connection = Open(cs);
+		using var transaction = connection is SqliteConnection sqlite
+			? sqlite.BeginTransaction(deferred: false)
+			: connection.BeginTransaction();
+		try
+		{
+			object companyId;
+			using (var companyLookup = connection.CreateCommand())
+			{
+				companyLookup.Transaction = transaction;
+				companyLookup.CommandText = "SELECT company_id FROM companies WHERE company_code = $company LIMIT 1;";
+				Add(companyLookup, "$company", company);
+				companyId = companyLookup.ExecuteScalar()
+					?? throw new InvalidOperationException("The selected company does not exist in the active database.");
+			}
+			string code;
+			using (var lookup = connection.CreateCommand())
+			{
+				lookup.Transaction = transaction;
+				lookup.CommandText = "SELECT category_code FROM product_categories WHERE company_id = $companyId AND category_id = $id AND is_deleted = 0;";
+				Add(lookup, "$companyId", companyId);
+				Add(lookup, "$id", categoryId);
+				code = lookup.ExecuteScalar()?.ToString()
+					?? throw new InvalidOperationException("The category was not found or has already been deleted.");
+			}
+			using (var guard = connection.CreateCommand())
+			{
+				guard.Transaction = transaction;
+				var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+					? "is_deleted = FALSE"
+					: "COALESCE(is_deleted, 0) = 0";
+				guard.CommandText = $"""
+					SELECT
+					 (SELECT COUNT(*) FROM product_categories WHERE company_id = $companyId AND parent_category_id = $id AND is_deleted = 0)
+					 + (SELECT COUNT(*) FROM materials WHERE company_id = $company AND category = $code AND {activeMaterialPredicate});
+					""";
+				Add(guard, "$companyId", companyId);
+				Add(guard, "$id", categoryId);
+				Add(guard, "$company", company);
+				Add(guard, "$code", code);
+				if (Convert.ToInt64(guard.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0)
+					throw new InvalidOperationException("A category with child categories or assigned materials cannot be deleted.");
+			}
+			using var update = connection.CreateCommand();
+			update.Transaction = transaction;
+			update.CommandText = """
+				UPDATE product_categories
+				SET is_deleted = 1, is_active = 0, deleted_at = $deletedAt, deleted_by = $deletedBy
+				WHERE company_id = $companyId AND category_id = $id AND is_deleted = 0;
+				""";
+			Add(update, "$companyId", companyId);
+			Add(update, "$id", categoryId);
+			Add(update, "$deletedAt", DatabaseRuntime.IsPostgreSql()
+				? DateTimeOffset.UtcNow
+				: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+			Add(update, "$deletedBy", AppState.CurrentUser?.Username ?? string.Empty);
+			if (update.ExecuteNonQuery() != 1)
+				throw new InvalidOperationException("The category was not deleted.");
+			transaction.Commit();
+		}
+		catch
+		{
+			try { transaction.Rollback(); } catch (Exception rollbackError) {
+				AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, rollbackError, "MatRepo.SoftDeleteProductCategory.Rollback"); }
+			throw;
+		}
+	}
 	/// <summary>
 	/// Unit-name suggestions for the material card's units grid autocomplete:
 	/// the units master (units_of_measure) merged with the distinct unit

@@ -24,7 +24,6 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Width="100" Binding="{Binding Code}"/>
                 <DataGridTextColumn Width="*" Binding="{Binding DisplayName}"/>
-                <DataGridTextColumn Width="120" Binding="{Binding ParentName}"/>
                 <DataGridTextColumn Width="110" Binding="{Binding MemberCount}"/>
             </DataGrid.Columns>
         </DataGrid>
@@ -55,7 +54,6 @@
             <Button x:Name="BtnNew" Tag="MatGroupWin.New" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnNew_Click" Style="{DynamicResource VisuButtonStyle}"/>
             <Button x:Name="BtnSave" Tag="MatGroupWin.Save" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnSave_Click" Style="{DynamicResource VisuAccentButtonStyle}"/>
             <Button x:Name="BtnRefresh" Tag="MatGroupWin.Refresh" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnRefresh_Click" Style="{DynamicResource VisuButtonStyle}"/>
-            <Button x:Name="BtnManageGroups" Tag="MatGroupWin.ManageGroups" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnManageGroups_Click" Style="{DynamicResource VisuButtonStyle}"/>
             <Button x:Name="BtnPromotions" Tag="MatGroupWin.Promotions" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnPromotions_Click" Style="{DynamicResource VisuButtonStyle}" IsEnabled="False"/>
             <Button x:Name="BtnClose" Tag="MatGroupWin.Close" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnClose_Click" Style="{DynamicResource VisuButtonStyle}"/>
         </WrapPanel>

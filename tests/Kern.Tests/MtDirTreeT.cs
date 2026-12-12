@@ -293,6 +293,30 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
+    public void MaterialDirectoryAndOfferGroupsUseIndependentMasters()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+
+        var directory = Read("app", "Views", "MtDrW.xaml.cs");
+        Assert.Contains("MatRepo.LoadProductCategories(includeInactive: true)", directory);
+        Assert.DoesNotContain("MatRepo.LoadGroups()", directory);
+        Assert.Contains("MatRepo.SoftDeleteProductCategory(record.Id)", directory);
+
+        var groups = Read("app", "Views", "MtGrW.xaml.cs");
+        Assert.DoesNotContain("new CatWin", groups);
+        Assert.DoesNotContain("ParentName", groups);
+        Assert.Contains("MatGroupRepo.SaveMembers", groups);
+
+        var categoryCard = Read("app", "Views", "CatWin.xaml.cs");
+        Assert.Contains("MatRepo.SaveProductCategory(record, _isNew)", categoryCard);
+        Assert.Contains("MatRepo.SoftDeleteProductCategory(deletedId)", categoryCard);
+    }
+
+    [Fact]
     public void MaterialsDirectoryIsTreeOnlyAndCategoryCardIsSeparate()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -310,10 +334,10 @@ public sealed class MaterialDirectoryTreeTests
         Assert.DoesNotContain("MaterialPanel", xaml);
         Assert.DoesNotContain("OneWindow", code);
         Assert.Contains("new CatWin", code);
-        Assert.Contains("window.OpenCategory(item.Id, beginEdit);", code);
-        Assert.Contains("window.SetNewParentCode(ParentCodeForNewCategory());", code);
+        Assert.Contains("window.OpenCategory(item.CategoryId ?? string.Empty, beginEdit);", code);
+        Assert.Contains("window.SetNewParentCategoryId(ParentCategoryIdForNewCategory());", code);
         Assert.Contains("OpenMaterialCard(item);", code);
         Assert.Contains("MatDirWin.CreateDirectory()", Read("app", "Views", "MWin.xaml.cs"));
-        Assert.Contains("public bool OpenCategory(long categoryId", Read("app", "Views", "CatWin.xaml.cs"));
+        Assert.Contains("public bool OpenCategory(string categoryId", Read("app", "Views", "CatWin.xaml.cs"));
     }
 }

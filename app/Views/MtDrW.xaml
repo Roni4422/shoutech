@@ -149,7 +149,7 @@
                                     <DataTrigger Binding="{Binding IsExpanded}" Value="True">
                                         <Setter TargetName="NodeGlyph" Property="Text" Value="&#xE838;"/>
                                     </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsGroup}" Value="False">
+                                    <DataTrigger Binding="{Binding IsCategory}" Value="False">
                                         <Setter TargetName="NodeGlyph" Property="Text" Value="&#xE8A5;"/>
                                         <Setter TargetName="NodeGlyph" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
                                     </DataTrigger>
