@@ -963,8 +963,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             else if (list.SelectedItem is MatComboOption choice)
                 SetSelectedGroup(choice.Key);
 
-            if (_isNew && _isEditing)
-                RefreshNewMaterialCodePreview();
         }
         catch (Exception ex)
         {

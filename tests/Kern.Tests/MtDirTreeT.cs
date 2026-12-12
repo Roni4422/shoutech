@@ -111,6 +111,52 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
+    public void MaterialCardRecordNavigatorUsesSharedRtlAwareControls()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+
+        var xaml = Read("app", "Views", "MatCard.xaml");
+        Assert.DoesNotContain("MatCardNavButtonStyle", xaml);
+        var navStart = xaml.IndexOf("Tag=\"RecordNavigationBar\"", StringComparison.Ordinal);
+        var navEnd = xaml.IndexOf("</StackPanel>", navStart, StringComparison.Ordinal);
+        Assert.True(navStart >= 0 && navEnd > navStart);
+        var nav = xaml.Substring(navStart, navEnd - navStart);
+        Assert.Contains("RecordNavButtonStyle", nav);
+        Assert.DoesNotContain("FlowAlign.LtrContent", nav);
+        Assert.DoesNotContain("FlowAlign.AlignEnd", nav);
+
+        var theme = Read("app", "Themes", "VisuId.xaml");
+        var styleStart = theme.IndexOf("x:Key=\"RecordNavButtonStyle\"", StringComparison.Ordinal);
+        var styleEnd = theme.IndexOf("</Style>", styleStart, StringComparison.Ordinal);
+        Assert.True(styleStart >= 0 && styleEnd > styleStart);
+        var sharedStyle = theme.Substring(styleStart, styleEnd - styleStart);
+        Assert.Contains("Value=\"RightToLeft\"", sharedStyle);
+        Assert.Contains("Value=\"▶|\"", sharedStyle);
+        Assert.Contains("Value=\"|◀\"", sharedStyle);
+    }
+
+    [Fact]
+    public void MaterialGroupPickerDoesNotRegenerateMaterialNumber()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
+        var start = code.IndexOf("private void GroupSearch_Click", StringComparison.Ordinal);
+        var end = code.IndexOf("\n    private ", start + 20, StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var handler = code.Substring(start, end - start);
+        Assert.Contains("_groupOptions.Where", handler);
+        Assert.Contains("_activeGroupCodes.Contains", handler);
+        Assert.DoesNotContain("RefreshNewMaterialCodePreview", handler);
+    }
+
+    [Fact]
     public void MaterialCardDefaultViewportShowsTheFullDescriptionForm()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

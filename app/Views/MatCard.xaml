@@ -237,30 +237,7 @@
         </Style>
 
 
-        <Style x:Key="MatCardNavButtonStyle"
-               TargetType="Button"
-               BasedOn="{StaticResource RecordNavButtonStyle}">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Common.First">
-                    <Setter Property="Content" Value="|◀"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.PreviousTen">
-                    <Setter Property="Content" Value="≪"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.PreviousOne">
-                    <Setter Property="Content" Value="◀"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.NextOne">
-                    <Setter Property="Content" Value="▶"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RecordNavigation.NextTen">
-                    <Setter Property="Content" Value="≫"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Common.Last">
-                    <Setter Property="Content" Value="▶|"/>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
+        
 
         <Style x:Key="FooterActions"
                TargetType="StackPanel">
@@ -788,17 +765,15 @@
 
                         <StackPanel Grid.Column="1"
                                     Orientation="Horizontal"
-                                    local:FlowAlign.LtrContent="True"
                                     VerticalAlignment="Top"
-                                    local:FlowAlign.AlignEnd="True"
                                     Tag="RecordNavigationBar"
                                     Margin="9,1,0,0">
 
-                            <Button x:Name="BtnNavFirst" Tag="Common.First" Style="{StaticResource MatCardNavButtonStyle}" Click="NavFirst_Click"/>
+                            <Button x:Name="BtnNavFirst" Tag="Common.First" Style="{StaticResource RecordNavButtonStyle}" Click="NavFirst_Click"/>
 
-                            <Button x:Name="BtnNavPrevTen" Tag="RecordNavigation.PreviousTen" Style="{StaticResource MatCardNavButtonStyle}" Click="NavPrevTen_Click"/>
+                            <Button x:Name="BtnNavPrevTen" Tag="RecordNavigation.PreviousTen" Style="{StaticResource RecordNavButtonStyle}" Click="NavPrevTen_Click"/>
 
-                            <Button x:Name="BtnNavPrev" Tag="RecordNavigation.PreviousOne" Style="{StaticResource MatCardNavButtonStyle}" Click="NavPrev_Click"/>
+                            <Button x:Name="BtnNavPrev" Tag="RecordNavigation.PreviousOne" Style="{StaticResource RecordNavButtonStyle}" Click="NavPrev_Click"/>
 
                             <!-- Item number (moved from the header form, owner
                                  directive 2026-11-17): shows the current record's
@@ -814,11 +789,11 @@
                                      VerticalContentAlignment="Center"
                                      loc:LocProps.ToolTipKey="MatCard.ItemNo"/>
 
-                            <Button x:Name="BtnNavNext" Tag="RecordNavigation.NextOne" Style="{StaticResource MatCardNavButtonStyle}" Click="NavNext_Click"/>
+                            <Button x:Name="BtnNavNext" Tag="RecordNavigation.NextOne" Style="{StaticResource RecordNavButtonStyle}" Click="NavNext_Click"/>
 
-                            <Button x:Name="BtnNavNextTen" Tag="RecordNavigation.NextTen" Style="{StaticResource MatCardNavButtonStyle}" Click="NavNextTen_Click"/>
+                            <Button x:Name="BtnNavNextTen" Tag="RecordNavigation.NextTen" Style="{StaticResource RecordNavButtonStyle}" Click="NavNextTen_Click"/>
 
-                            <Button x:Name="BtnNavLast" Tag="Common.Last" Style="{StaticResource MatCardNavButtonStyle}" Click="NavLast_Click"/>
+                            <Button x:Name="BtnNavLast" Tag="Common.Last" Style="{StaticResource RecordNavButtonStyle}" Click="NavLast_Click"/>
 
                         </StackPanel>
 

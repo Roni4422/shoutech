@@ -10,16 +10,17 @@ paths are under `app/` and `src/`.
 Current terminology is explicit:
 
 - **Material category**: the parent/child classification tree in CatWin,
-  stored in `cls_cat`.
+  stored in `cls_cat`; material records reference it through `cls.category`.
 - **Material group**: a separate, flat collection of selected materials,
   stored in `itm_grp`; membership is in `itm_grp_cls`.
 - **Group promotions**: commercial rules attached to a material group in
-  `group_promotion_rules`.
+  `itm_grp_promo_rule`.
 
-The application continues to use these legacy schema identifiers until the
-application-wide SQL migration is complete. Migration 161 restores these
-identifiers after the experimental compact-name migration 160, so a database
-opened by the current application does not lose access to inventory tables.
+The current application uses the compact inventory schema identifiers.
+Migration 160 introduces the compact names, migration 161 is a compatibility
+bridge for older application builds, and migration 162 restores the compact
+names used by the current repositories. Category ancestry and promotion-group
+membership remain separate throughout the sequence.
 
 
 ---

@@ -9,9 +9,9 @@ A material group is a reusable qualifying set. Promotions are stored separately 
 A material group is a named, flat collection of selected materials. It is not
 a category and does not create parent/child relationships in the material
 directory. Material categories are maintained separately in CatWin and stored
-in `product_categories`. Group headers are stored in `itm_grp`,
-their selected materials in `material_group_items`, and their commercial
-rules in `group_promotion_rules`.
+in `cls_cat`. Group headers are stored in `itm_grp`,
+their selected materials in `itm_grp_cls`, and their commercial
+rules in `itm_grp_promo_rule`.
 
 MatCard's Material Group picker searches group names and codes only. Invoices
 apply group rules to the materials explicitly linked through membership; a
@@ -28,7 +28,7 @@ Rules are disabled by default. The manager can enable or disable a saved rule wi
 
 ## Resolution behavior
 
-1. A material qualifies through its explicit `material_group_items` membership in the selected company.
+1. A material qualifies through its explicit `itm_grp_cls` membership in the selected company.
 2. Only active, non-deleted rules whose validity dates match are considered, and the owning material group must itself be active and not deleted.
 3. A customer-restricted rule requires the matching customer code.
 4. If a material belongs to multiple groups, one group rule wins: lowest numeric priority first, then the highest qualifying minimum quantity, then the latest validity start, then rule ID.
@@ -38,7 +38,7 @@ Rules are disabled by default. The manager can enable or disable a saved rule wi
 
 ## Data and migration
 
-Migration `159_group_promotions.sql` creates `group_promotion_rules` in both provider bundles. SQLite and PostgreSQL use matching columns and indexes; dates are stored as ISO `yyyy-MM-dd` text to keep provider behavior consistent. The migration also registers the dedicated permission. The active bundle and checksum manifest remain append-only.
+Migration `159_group_promotions.sql` creates `itm_grp_promo_rule` in both provider bundles. SQLite and PostgreSQL use matching columns and indexes; dates are stored as ISO `yyyy-MM-dd` text to keep provider behavior consistent. The migration also registers the dedicated permission. The active bundle and checksum manifest remain append-only.
 
 ## Competitive workflow review
 
