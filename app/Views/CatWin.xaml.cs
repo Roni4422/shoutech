@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Localization;
@@ -27,6 +28,7 @@ public partial class CatWin : BaseWin
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
+        AttachSerialSearch(TxtGoto, FetchCategoryByCodeAsync, CurrentCategoryCode);
         Loaded += OnLoaded;
         ApplyContentDirection();
         ApplyLocalizedText();
@@ -173,6 +175,19 @@ public partial class CatWin : BaseWin
         }
     }
 
+    private string CurrentCategoryCode()
+        => _current?.Code ?? string.Empty;
+
+    private Task<bool> FetchCategoryByCodeAsync(string code)
+    {
+        var record = _items.FirstOrDefault(item =>
+            string.Equals(item.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (record is null)
+            return Task.FromResult(false);
+        SelectCategory(record.Id, false);
+        return Task.FromResult(_current?.Id == record.Id);
+    }
+
     private void TreeCategories_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
         if (_loading || e.NewValue is not TreeViewItem { Tag: MatRepo.ProductCategoryRec record })
@@ -184,6 +199,7 @@ public partial class CatWin : BaseWin
     {
         _current = record;
         _isNew = false;
+        TxtGoto.Text = record.Code;
         TxtCode.Text = record.Code;
         TxtName.Text = record.Name;
         ChkActive.IsChecked = record.IsActive;
@@ -209,6 +225,7 @@ public partial class CatWin : BaseWin
     {
         _current = null;
         _isNew = true;
+        TxtGoto.Clear();
         TxtCode.Clear();
         TxtName.Clear();
         ChkActive.IsChecked = true;

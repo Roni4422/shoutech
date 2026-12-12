@@ -85,12 +85,27 @@
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <TextBlock x:Name="LblCardTitle"
-                           Text="Category Details"
-                           FontWeight="SemiBold"
-                           FontSize="{DynamicResource FontSize14}"
-                           Foreground="{DynamicResource AccentDarkBrush}"
-                           Margin="0,0,0,12"/>
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="LblCardTitle"
+                               Text="Category Details"
+                               FontWeight="SemiBold"
+                               FontSize="{DynamicResource FontSize14}"
+                               Foreground="{DynamicResource AccentDarkBrush}"
+                               VerticalAlignment="Center"/>
+                    <TextBox x:Name="TxtGoto"
+                             Grid.Column="1"
+                             Width="112"
+                             Height="{StaticResource ControlHeight}"
+                             Style="{DynamicResource VisuTextBoxStyle}"
+                             VerticalContentAlignment="Center"
+                             local:FlowAlign.AlignEnd="True"
+                             ToolTip="Enter a category code to navigate"
+                             AutomationProperties.Name="Find category by code"/>
+                </Grid>
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="150"/>
