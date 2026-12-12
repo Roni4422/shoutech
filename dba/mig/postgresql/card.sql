@@ -704,7 +704,7 @@ ALTER TABLE product_categories DROP COLUMN category_name_en;
 -- district; party_addresses gains both columns.
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS building_no TEXT;
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS district TEXT;
--- @shoutech-migration 160_material_class_names.sql A0F87EEF35075915DA3245EACECA49F990125DFFA492D517EE8CD755D46966B4 B875CDAA6B72A31335071F26B0E1E9604514B8D19EEF51AF993700DA24F538F6 B875CDAA6B72A31335071F26B0E1E9604514B8D19EEF51AF993700DA24F538F6 CCEF7478488657F10F0B80EA66E1BBDE85AD0E1D543CEEBFDE08337F7A151C1F B875CDAA6B72A31335071F26B0E1E9604514B8D19EEF51AF993700DA24F538F6
+-- @shoutech-migration 160_material_class_names.sql AB76BA6F89CF886D3715EA163CA427075BE9225AD058567612DB10DC0720271F D5B253915B5C4FF1AE6795F2E52B5430B2D865C781BEEE470566303472D591BB D5B253915B5C4FF1AE6795F2E52B5430B2D865C781BEEE470566303472D591BB A0F87EEF35075915DA3245EACECA49F990125DFFA492D517EE8CD755D46966B4 B875CDAA6B72A31335071F26B0E1E9604514B8D19EEF51AF993700DA24F538F6 CCEF7478488657F10F0B80EA66E1BBDE85AD0E1D543CEEBFDE08337F7A151C1F D5B253915B5C4FF1AE6795F2E52B5430B2D865C781BEEE470566303472D591BB
 -- Rename inventory concepts to the approved compact identifiers.
 -- Development schema reset is accepted; these renames establish the canonical schema.
 ALTER TABLE materials RENAME TO cls;
@@ -797,7 +797,7 @@ CREATE INDEX ix_cls_code ON cls(company_id, code);
 DROP INDEX IF EXISTS ix_materials_group;
 CREATE INDEX ix_cls_itm_grp ON cls(company_id, itm_grp_code);
 DROP INDEX IF EXISTS ix_material_stock_balances_wh_mat;
-CREATE INDEX ix_cls_stock_balances_wh_cls ON cls_stock_balances(company_id, warehouse_id, cls_id) WHERE is_deleted = 0;
+CREATE INDEX ix_cls_stock_balances_wh_cls ON cls_stock_balances(company_id, warehouse_id, cls_id) WHERE is_deleted = FALSE;
 DROP INDEX IF EXISTS ix_material_stock_movements_wh_mat_date;
 CREATE INDEX ix_cls_stock_movements_wh_cls_date ON cls_stock_movements(company_id, warehouse_id, cls_id, movement_date);
 DROP INDEX IF EXISTS ux_material_groups_company_card;
@@ -807,18 +807,18 @@ CREATE INDEX ix_stock_batches_cls ON stock_batches(company_id, cls_id, is_delete
 DROP INDEX IF EXISTS ix_stock_serials_material_status;
 CREATE INDEX ix_stock_serials_cls_status ON stock_serials(company_id, cls_id, status, is_deleted);
 DROP INDEX IF EXISTS ix_sct_lines_material;
-CREATE INDEX ix_sct_lines_cls ON sct_contract_lines(company_id, cls_id) WHERE is_deleted = 0;
+CREATE INDEX ix_sct_lines_cls ON sct_contract_lines(company_id, cls_id) WHERE is_deleted = FALSE;
 DROP INDEX IF EXISTS ix_group_promotion_rules_match;
 CREATE INDEX ix_itm_grp_promo_rule_match ON itm_grp_promo_rule(company_id, itm_grp_id, is_active, is_deleted, priority, valid_from, valid_to);
 DROP INDEX IF EXISTS ix_group_promotion_rules_customer;
 CREATE INDEX ix_itm_grp_promo_rule_customer ON itm_grp_promo_rule(company_id, customer_code, is_active, is_deleted);
 DROP INDEX IF EXISTS ix_quality_inspections_material;
-CREATE INDEX ix_quality_inspections_cls ON quality_inspections(company_id, cls_id, status) WHERE is_deleted = 0;
+CREATE INDEX ix_quality_inspections_cls ON quality_inspections(company_id, cls_id, status) WHERE is_deleted = FALSE;
 DROP INDEX IF EXISTS ux_mfg_boms_company_material_version;
-CREATE UNIQUE INDEX ux_mfg_boms_company_cls_version ON mfg_boms(company_id, cls_code, version) WHERE is_deleted = 0;
+CREATE UNIQUE INDEX ux_mfg_boms_company_cls_version ON mfg_boms(company_id, cls_code, version) WHERE is_deleted = FALSE;
 DROP INDEX IF EXISTS ix_mfg_boms_company_material;
-CREATE INDEX ix_mfg_boms_company_cls ON mfg_boms(company_id, cls_code, is_active, is_default) WHERE is_deleted = 0;
+CREATE INDEX ix_mfg_boms_company_cls ON mfg_boms(company_id, cls_code, is_active, is_default) WHERE is_deleted = FALSE;
 DROP INDEX IF EXISTS ix_lc_stock_adj_material;
 CREATE INDEX ix_lc_stock_adj_cls ON purchase_landed_cost_stock_adjustments(company_id, cls_id, warehouse_id, created_at);
 DROP INDEX IF EXISTS ux_customer_prices_company_party_material;
-CREATE UNIQUE INDEX ux_customer_prices_company_party_cls ON customer_prices(company_id, party_code, cls_code) WHERE is_deleted = 0;
+CREATE UNIQUE INDEX ux_customer_prices_company_party_cls ON customer_prices(company_id, party_code, cls_code) WHERE is_deleted = FALSE;
