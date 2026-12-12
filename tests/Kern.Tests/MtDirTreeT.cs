@@ -62,6 +62,27 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
+    public void MaterialGroupAndStockQueriesUseProviderCompatibleDeletePredicates()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+
+        var inventory = Read("app", "SvcApp", "Inventory.cs");
+        Assert.Contains("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", inventory);
+        Assert.Contains("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", inventory);
+        Assert.DoesNotContain("s.CAST(is_deleted AS TEXT)", inventory);
+        Assert.DoesNotContain("m.CAST(is_deleted AS TEXT)", inventory);
+
+        var groups = Read("app", "SvcApp", "MatGroupRepo.cs");
+        Assert.Contains("const string activeGroupPredicate = \"COALESCE(is_deleted, 0) = 0\";", groups);
+        var promotions = Read("app", "SvcApp", "GroupPromotionRepo.cs");
+        Assert.Contains("const string groupNotDeleted = \"COALESCE(is_deleted, 0) = 0\";", promotions);
+    }
+
+    [Fact]
     public void WarehouseAndCategoryDisplayNeverShowInternalType()
     {
         var warehouse = new MatRepo.WarehouseRec

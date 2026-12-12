@@ -869,9 +869,9 @@ internal static class MatRepo
               ON s.company_id = m.company_id
              AND s.cls_id = m.cls_id
              AND s.warehouse_id = $warehouse
-             AND s.CAST(is_deleted AS TEXT) IN ('0', 'false')
+             AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
             WHERE m.company_id = $company
-              AND m.CAST(is_deleted AS TEXT) IN ('0', 'false')
+              AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND m.is_stocked = 1
               AND m.is_service = 0
               AND LOWER(COALESCE(m.item_type, '')) <> 'service'
@@ -880,8 +880,8 @@ internal static class MatRepo
         if (DatabaseRuntime.IsPostgreSql())
         {
             command.CommandText = command.CommandText
-                .Replace("s.CAST(is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal)
-                .Replace("m.CAST(is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal)
+                .Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal)
+                .Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal)
                 .Replace("m.is_stocked = 1", "m.is_stocked = TRUE", StringComparison.Ordinal)
                 .Replace("m.is_service = 0", "m.is_service = FALSE", StringComparison.Ordinal);
         }
