@@ -186,7 +186,6 @@
                              so it must never be pinned to one language here. -->
                         <ContextMenu Opened="TreeContextMenu_Opened">
                             <MenuItem Header="Account card" loc:LocProps.Key="CoaWin.MenuAccountCard" loc:LocProps.ToolTipKey="CoaWin.TipAccountCard" Click="OpenAccount_Click"/>
-                            <MenuItem Header="Add child account" loc:LocProps.Key="CoaWin.MenuAddChild" loc:LocProps.ToolTipKey="CoaWin.TipAddChild" Click="AddChild_Click"/>
                             <Separator/>
                             <MenuItem Header="Account statement" loc:LocProps.Key="CoaWin.MenuStatement" loc:LocProps.ToolTipKey="CoaWin.TipStatement" Click="Statement_Click"/>
                             <Separator/>
