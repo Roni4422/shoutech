@@ -224,7 +224,7 @@ public class CrmPipelineTests
         Assert.Equal(0, db.ScalarLong($"SELECT COUNT(*) FROM party_ledger WHERE company_id = '{CO}'"));
         Assert.Equal(0, db.ScalarLong("SELECT COUNT(*) FROM journal_entries"));
         Assert.Equal(0, db.ScalarLong(
-            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CO}'"));
+            $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CO}'"));
 
         // The link reads back with the live document facts.
         var documents = await db.Crm.GetOpportunityDocumentsAsync(CO, conversion.OpportunityId);
@@ -393,7 +393,7 @@ public class CrmPipelineTests
         Assert.Equal(1, db.ScalarLong(
             $"SELECT COUNT(*) FROM sales_document_lines WHERE doc_id = {quote.DocId} AND line_no = 1 AND description = 'Implementation' AND qty = 2 AND unit_price = 100 AND discount_pct = 10 AND tax_rate = 15 AND line_subtotal = 180 AND line_tax = 27 AND line_total = 207"));
         Assert.Equal(1, db.ScalarLong(
-            $"SELECT COUNT(*) FROM sales_document_lines WHERE doc_id = {quote.DocId} AND line_no = 2 AND material_code = 'LIC-1' AND qty = 1 AND unit_price = 50 AND discount_pct = 0 AND tax_rate = 15 AND line_total = 57.5"));
+            $"SELECT COUNT(*) FROM sales_document_lines WHERE doc_id = {quote.DocId} AND line_no = 2 AND cls_code = 'LIC-1' AND qty = 1 AND unit_price = 50 AND discount_pct = 0 AND tax_rate = 15 AND line_total = 57.5"));
         // No fabricated title line.
         Assert.Equal(2, db.ScalarLong($"SELECT COUNT(*) FROM sales_document_lines WHERE doc_id = {quote.DocId}"));
         Assert.Equal(0, db.ScalarLong(
