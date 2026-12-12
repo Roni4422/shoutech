@@ -164,28 +164,10 @@
                                           loc:LocProps.Key="Inventory.MaterialTreeTexts.OpenCard"
                                           Click="Open_Click"
                                           InputGestureText="Enter"/>
-                                <MenuItem x:Name="CtxNewCategory"
-                                          Header="New category"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewCategory"
-                                          Click="NewCategory_Click"/>
-                                <MenuItem x:Name="CtxNewMaterial"
-                                          Header="New material"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewMaterial"
-                                          Click="NewMaterial_Click"/>
                                 <MenuItem x:Name="CtxEdit"
                                           Header="Edit"
                                           loc:LocProps.Key="Buttons.Edit"
                                           Click="Edit_Click"/>
-                                <Separator/>
-                                <MenuItem x:Name="CtxDeleteCategory"
-                                          Header="Delete category"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteCategory"
-                                          Click="DeleteCategory_Click"/>
-                                <MenuItem x:Name="CtxDeleteMaterial"
-                                          Header="Delete material"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteMaterial"
-                                          Click="DeleteMaterial_Click"
-                                          InputGestureText="Del"/>
                                 <Separator/>
                                 <MenuItem x:Name="CtxCopyCode"
                                           Header="Copy Code"
