@@ -47,7 +47,7 @@ public sealed class GroupPromotionMathTests
             GroupPromotionMath.GiftQuantity(5m, 1m, -1m));
     }
     [Fact]
-    public void GroupPromotionRepository_UsesIntegerSoftDeleteFlagForMaterialGroups()
+    public void ItmGrpPromoRepository_UsesIntegerSoftDeleteFlagForItmGrp()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -56,7 +56,7 @@ public sealed class GroupPromotionMathTests
         var source = File.ReadAllText(Path.Combine(
             dir!.FullName, "app", "SvcApp", "GroupPromotionRepo.cs"));
 
-        // material_groups.is_deleted is INTEGER in both provider schemas.
+        // itm_grp.is_deleted is INTEGER in both provider schemas.
         Assert.Contains(
             "const string groupNotDeleted = \"COALESCE(is_deleted, 0) = 0\";",
             source);
