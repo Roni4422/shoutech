@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "81699f12fc7f25bcc4aaaf25729660b1fc45e53e",
+  "generated_from_commit": "ba5d6b3d7b2c809f6a3efbef6e31d5ce787fb243",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 79123,
-      "lines": 1977,
-      "sha256": "571742567da18661c0d1f581a103f53bb482b863b2e26cfc7b1cb0f07d4286d2",
-      "git_blob": "caf36b79362dc6a85679e713c590c7f44206efb2",
+      "bytes": 79321,
+      "lines": 1980,
+      "sha256": "bf78e571a40730957b66b2905dd423876a2034e361982bd0fee7a0bba462a31c",
+      "git_blob": "6110b7f9428177a11781ed046aecb8ea6b208836",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -1575,10 +1575,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 239832,
-      "lines": 4685,
-      "sha256": "680f632e4d02dbdc59c51b0b159fd7476e7cb72ba35078758f60ec16b9a03ea8",
-      "git_blob": "d33ebcf5eb1e45dd4d75cb2f90e6e604b40d331f",
+      "bytes": 240799,
+      "lines": 4703,
+      "sha256": "91f243af9bc0f6c67c94e69857f8203ffa9e9f105f74d7bf53f3c149042da24f",
+      "git_blob": "572434a29e62a7ee6d66f6b8262438abd8d92c1a",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "337bd8a1916ea187f2ff3850803332350bf32c8c306df9fad0ac98190fd964c8",
-      "git_blob": "84be14f1279c75161891f8708e8ba7032d5994fe",
+      "sha256": "b98f9ada4b0e7fe03d921bc3300bf8bb55218707800dc1df0e5b345e2711206e",
+      "git_blob": "d80c418743703bc030bd9f0b2f599b98a5a55dcd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "9299227286d5e6a0f8408b5fa76f8c1212bc7de5fd3c7805e539c92167a372b1",
-      "git_blob": "57d14ff4f939fa0a718d9be2124661f348a443f1",
+      "sha256": "b780aba92afa2d10094af3ae3ed33dcba042c56cad7d39d74a03536f403a50b3",
+      "git_blob": "8b299a3e06022969dc6fc2cdd0938589f2cd7ba0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "931f52a79fad197608fb728cde0b50e865782753e3059e9187cd3c8e832aa3ad",
-      "git_blob": "f6b20cbf5662f97702ca864429ad3a49b4530218",
+      "sha256": "58c5b965a913dde29a3e7891d9feefdf2598eab4150d1438d3f0263c65c4afe1",
+      "git_blob": "bc94c5a0585178c9dd0fb38722faf0a1d89902aa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397485,
       "lines": 12932,
-      "sha256": "37febda538bd5577d1a22f558c86b61c0b7cadcbd2364d9c9871df20b37e34e8",
-      "git_blob": "e62fc9093b6192cb1ee515fc6c3e0f99b86590a4",
+      "sha256": "9daef01659b89cc114f8ee0946d846db5fcf31553abad7a2f0dd223328f255d2",
+      "git_blob": "16eba47e7137b87bbeb04ea340d0bea65191b6af",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
