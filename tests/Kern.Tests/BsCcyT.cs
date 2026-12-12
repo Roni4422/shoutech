@@ -315,9 +315,9 @@ public class BaseCurrencyTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            ExecLocal($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            ExecLocal($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             ExecLocal($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            ExecLocal($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            ExecLocal($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
             // Canonical party for the ledger rows (migration 061 identity).
             ExecLocal($"INSERT INTO parties (id, company_id, kind, code, name_en, name_ar, is_active, is_deleted, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'C', 'CUST-1', 'Customer One', 'Customer One', 1, 0, 7);");
         }
