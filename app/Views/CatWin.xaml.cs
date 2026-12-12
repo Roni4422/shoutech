@@ -230,6 +230,7 @@ public partial class CatWin : BaseWin
         TxtStatus.Text = record.IsActive
             ? L("ActiveCategory", "Active category")
             : L("InactiveCategory", "Inactive category");
+        UpdateSerialNavigationState();
     }
 
     private void LoadParentOptions(string? excludeId, string? selectedId)
@@ -259,6 +260,7 @@ public partial class CatWin : BaseWin
         _loading = false;
         SetEditMode(true);
         TxtStatus.Text = L("NewHint", "Enter the category code and name, then save.");
+        UpdateSerialNavigationState();
         TxtCode.Focus();
     }
 
@@ -371,6 +373,13 @@ public partial class CatWin : BaseWin
         => _current is null ? -1 : _items.FindIndex(item =>
             string.Equals(item.Id, _current.Id, StringComparison.OrdinalIgnoreCase));
 
+    private void UpdateSerialNavigationState()
+    {
+        var index = CurrentIndex();
+        BtnFirst.IsEnabled = BtnPrevious.IsEnabled = index > 0;
+        BtnNext.IsEnabled = BtnLast.IsEnabled = index >= 0 && index < _items.Count - 1;
+    }
+
     private void NavigateToIndex(int index)
     {
         if (_items.Count == 0 || index < 0 || index >= _items.Count)
@@ -457,9 +466,7 @@ public partial class CatWin : BaseWin
         BtnPrevious.ToolTip = L("Previous", "Previous category");
         BtnNext.ToolTip = L("Next", "Next category");
         BtnLast.ToolTip = L("Last", "Last category");
-        var currentIndex = CurrentIndex();
-        BtnFirst.IsEnabled = BtnPrevious.IsEnabled = currentIndex > 0;
-        BtnNext.IsEnabled = BtnLast.IsEnabled = currentIndex >= 0 && currentIndex < _items.Count - 1;
+        UpdateSerialNavigationState();
         TxtHint.Text = L("Hint", "Categories organize materials hierarchically. Offer groups are managed separately.");
         ChkActive.Content = L("Active", "Active");
         BtnNew.Content = L("New", "New");
