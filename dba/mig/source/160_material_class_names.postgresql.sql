@@ -81,10 +81,8 @@ ALTER TABLE purchase_document_lines RENAME COLUMN material_code TO cls_code;
 ALTER TABLE manufacturing_order_lines RENAME COLUMN material_code TO cls_code;
 ALTER TABLE manufacturing_order_lines RENAME COLUMN material_name TO cls_name;
 
-DROP INDEX IF EXISTS ux_material_groups_id_company;
-CREATE UNIQUE INDEX ux_itm_grp_id_company ON itm_grp(itm_grp_id, company_id);
-DROP INDEX IF EXISTS ux_materials_id_company;
-CREATE UNIQUE INDEX ux_cls_id_company ON cls(cls_id, company_id);
+ALTER INDEX IF EXISTS ux_material_groups_id_company RENAME TO ux_itm_grp_id_company;
+ALTER INDEX IF EXISTS ux_materials_id_company RENAME TO ux_cls_id_company;
 DROP INDEX IF EXISTS ix_material_group_items_material;
 CREATE INDEX ix_itm_grp_cls_cls ON itm_grp_cls(company_id, cls_id);
 DROP INDEX IF EXISTS ix_materials_code;
