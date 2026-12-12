@@ -74,31 +74,31 @@ jobs:
               raise SystemExit(f"SQLite journal_entries is missing columns: {missing}")
           if "ux_journal_entries_company_period_document_number" not in indexes:
               raise SystemExit("SQLite journal document-number uniqueness index is missing")
-          group_table = con.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='material_group_items'").fetchone()[0]
+          group_table = con.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='itm_grp_cls'").fetchone()[0]
           if group_table != 1:
-              raise SystemExit("SQLite material_group_items table is missing")
-          group_indexes = {row[1] for row in con.execute("PRAGMA index_list('material_group_items')")}
-          if "ix_material_group_items_material" not in group_indexes:
-              raise SystemExit("SQLite material-group membership index is missing")
-          promotion_columns = {row[1] for row in con.execute("PRAGMA table_info(group_promotion_rules)")}
-          required_promotion = {"id", "company_id", "group_id", "title", "offer_type", "discount_pct", "min_qty", "gift_material_code", "gift_qty", "customer_code", "valid_from", "valid_to", "priority", "is_active", "is_deleted"}
+              raise SystemExit("SQLite itm_grp_cls table is missing")
+          group_indexes = {row[1] for row in con.execute("PRAGMA index_list('itm_grp_cls')")}
+          if "ix_itm_grp_cls_material" not in group_indexes:
+              raise SystemExit("SQLite class-group membership index is missing")
+          promotion_columns = {row[1] for row in con.execute("PRAGMA table_info(itm_grp_promo_rule)")}
+          required_promotion = {"id", "company_id", "itm_grp_id", "title", "offer_type", "discount_pct", "min_qty", "gift_cls_code", "gift_qty", "customer_code", "valid_from", "valid_to", "priority", "is_active", "is_deleted"}
           missing_promotion = sorted(required_promotion - promotion_columns)
           if missing_promotion:
-              raise SystemExit(f"SQLite group_promotion_rules is missing columns: {missing_promotion}")
-          promotion_indexes = {row[1] for row in con.execute("PRAGMA index_list('group_promotion_rules')")}
-          if not {"ix_group_promotion_rules_match", "ix_group_promotion_rules_customer"}.issubset(promotion_indexes):
+              raise SystemExit(f"SQLite itm_grp_promo_rule is missing columns: {missing_promotion}")
+          promotion_indexes = {row[1] for row in con.execute("PRAGMA index_list('itm_grp_promo_rule')")}
+          if not {"ix_itm_grp_promo_rule_match", "ix_itm_grp_promo_rule_customer"}.issubset(promotion_indexes):
               raise SystemExit("SQLite group promotion indexes are incomplete")
           promotion_permission = con.execute("SELECT count(*) FROM permissions WHERE permission_code='SALES.PROMOTION.MANAGE'").fetchone()[0]
           if promotion_permission != 1:
               raise SystemExit("SQLite group promotion permission is missing")
-          group_foreign_keys = list(con.execute("PRAGMA foreign_key_list('material_group_items')"))
+          group_foreign_keys = list(con.execute("PRAGMA foreign_key_list('itm_grp_cls')"))
           if len(group_foreign_keys) != 4:
               raise SystemExit(f"Expected two company-scoped composite foreign keys, found {len(group_foreign_keys)} rows")
           return_table = con.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='purchase_return_line_allocations'").fetchone()[0]
           if return_table != 1:
               raise SystemExit("SQLite purchase-return line allocation table is missing")
           return_columns = {row[1] for row in con.execute("PRAGMA table_info(purchase_return_line_allocations)")}
-          required_return = {"allocation_id", "company_id", "return_doc_id", "return_line_id", "original_doc_id", "original_line_id", "material_id", "returned_qty", "created_by", "created_at"}
+          required_return = {"allocation_id", "company_id", "return_doc_id", "return_line_id", "original_doc_id", "original_line_id", "cls_id", "returned_qty", "created_by", "created_at"}
           missing_return = sorted(required_return - return_columns)
           if missing_return:
               raise SystemExit(f"SQLite purchase-return allocation table is missing columns: {missing_return}")
@@ -106,11 +106,11 @@ jobs:
           if receipt_return_table != 1:
               raise SystemExit("SQLite pre-invoice receipt-return allocation table is missing")
           receipt_return_columns = {row[1] for row in con.execute("PRAGMA table_info(purchase_receipt_return_line_allocations)")}
-          required_receipt_return = {"allocation_id", "company_id", "return_doc_id", "return_line_id", "original_doc_id", "original_line_id", "material_id", "returned_qty", "created_by", "created_at"}
+          required_receipt_return = {"allocation_id", "company_id", "return_doc_id", "return_line_id", "original_doc_id", "original_line_id", "cls_id", "returned_qty", "created_by", "created_at"}
           missing_receipt_return = sorted(required_receipt_return - receipt_return_columns)
           if missing_receipt_return:
               raise SystemExit(f"SQLite pre-invoice receipt-return table is missing columns: {missing_receipt_return}")
-          print("SQLite journal, material-group membership, invoice-return, and pre-invoice receipt-return schemas verified.")
+          print("SQLite journal, class-group membership, invoice-return, and pre-invoice receipt-return schemas verified.")
           PY
       - name: Test existing SQLite migration-history table
         run: |
@@ -195,29 +195,29 @@ jobs:
           test "$count" = "5" || { echo "Expected five journal header columns, found $count"; exit 1; }
           index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='journal_entries' AND indexname='ux_journal_entries_company_period_document_number'")
           test "$index_count" = "1" || { echo "PostgreSQL journal document-number uniqueness index is missing"; exit 1; }
-          group_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='material_group_items'")
-          test "$group_table_count" = "1" || { echo "PostgreSQL material_group_items table is missing"; exit 1; }
-          group_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='material_group_items' AND indexname='ix_material_group_items_material'")
-          test "$group_index_count" = "1" || { echo "PostgreSQL material-group membership index is missing"; exit 1; }
-          promotion_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='group_promotion_rules'")
-          test "$promotion_table_count" = "1" || { echo "PostgreSQL group_promotion_rules table is missing"; exit 1; }
-          promotion_column_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='group_promotion_rules' AND column_name IN ('id','company_id','group_id','title','offer_type','discount_pct','min_qty','gift_material_code','gift_qty','customer_code','valid_from','valid_to','priority','is_active','is_deleted')")
+          group_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='itm_grp_cls'")
+          test "$group_table_count" = "1" || { echo "PostgreSQL itm_grp_cls table is missing"; exit 1; }
+          group_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='itm_grp_cls' AND indexname='ix_itm_grp_cls_material'")
+          test "$group_index_count" = "1" || { echo "PostgreSQL class-group membership index is missing"; exit 1; }
+          promotion_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='itm_grp_promo_rule'")
+          test "$promotion_table_count" = "1" || { echo "PostgreSQL itm_grp_promo_rule table is missing"; exit 1; }
+          promotion_column_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='itm_grp_promo_rule' AND column_name IN ('id','company_id','itm_grp_id','title','offer_type','discount_pct','min_qty','gift_cls_code','gift_qty','customer_code','valid_from','valid_to','priority','is_active','is_deleted')")
           test "$promotion_column_count" = "15" || { echo "PostgreSQL group promotion columns are incomplete"; exit 1; }
-          promotion_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='group_promotion_rules' AND indexname IN ('ix_group_promotion_rules_match','ix_group_promotion_rules_customer')")
+          promotion_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='itm_grp_promo_rule' AND indexname IN ('ix_itm_grp_promo_rule_match','ix_itm_grp_promo_rule_customer')")
           test "$promotion_index_count" = "2" || { echo "PostgreSQL group promotion indexes are incomplete"; exit 1; }
           promotion_permission_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM permissions WHERE permission_code='SALES.PROMOTION.MANAGE'")
           test "$promotion_permission_count" = "1" || { echo "PostgreSQL group promotion permission is missing"; exit 1; }
-          group_fk_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema='public' AND table_name='material_group_items' AND constraint_type='FOREIGN KEY'")
-          test "$group_fk_count" = "2" || { echo "Expected two company-scoped material-group foreign keys, found $group_fk_count"; exit 1; }
+          group_fk_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema='public' AND table_name='itm_grp_cls' AND constraint_type='FOREIGN KEY'")
+          test "$group_fk_count" = "2" || { echo "Expected two company-scoped class-group foreign keys, found $group_fk_count"; exit 1; }
           return_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='purchase_return_line_allocations'")
           test "$return_table_count" = "1" || { echo "PostgreSQL purchase_return_line_allocations table is missing"; exit 1; }
-          return_column_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='purchase_return_line_allocations' AND column_name IN ('allocation_id','company_id','return_doc_id','return_line_id','original_doc_id','original_line_id','material_id','returned_qty','created_by','created_at')")
+          return_column_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='purchase_return_line_allocations' AND column_name IN ('allocation_id','company_id','return_doc_id','return_line_id','original_doc_id','original_line_id','cls_id','returned_qty','created_by','created_at')")
           test "$return_column_count" = "10" || { echo "PostgreSQL purchase-return lineage columns are incomplete"; exit 1; }
           receipt_return_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='purchase_receipt_return_line_allocations'")
           test "$receipt_return_table_count" = "1" || { echo "PostgreSQL pre-invoice receipt-return allocation table is missing"; exit 1; }
-          receipt_return_column_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='purchase_receipt_return_line_allocations' AND column_name IN ('allocation_id','company_id','return_doc_id','return_line_id','original_doc_id','original_line_id','material_id','returned_qty','created_by','created_at')")
+          receipt_return_column_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='purchase_receipt_return_line_allocations' AND column_name IN ('allocation_id','company_id','return_doc_id','return_line_id','original_doc_id','original_line_id','cls_id','returned_qty','created_by','created_at')")
           test "$receipt_return_column_count" = "10" || { echo "PostgreSQL pre-invoice receipt-return lineage columns are incomplete"; exit 1; }
-          echo "PostgreSQL journal, material-group membership, invoice-return, and pre-invoice receipt-return schemas verified."
+          echo "PostgreSQL journal, class-group membership, invoice-return, and pre-invoice receipt-return schemas verified."
       - name: Test existing PostgreSQL migration-history table
         env:
           PG_CONN_HISTORY: Host=localhost;Port=5432;Database=shoutest_existing_history;Username=shoutest;Password=shoutest
