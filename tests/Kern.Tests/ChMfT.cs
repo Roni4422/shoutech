@@ -295,11 +295,11 @@ public class ChequeMfgServiceTests
         Assert.Equal(60m, posted.TotalCost);
         Assert.Equal(6m, posted.UnitCost);
 
-        Assert.Equal(25m, db.ScalarDecimal("SELECT qty_out FROM material_stock_movements WHERE movement_type='MFG_CONSUME' AND material_id=1"));
-        Assert.Equal(10m, db.ScalarDecimal("SELECT qty_in FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2"));
-        Assert.Equal(6m, db.ScalarDecimal("SELECT unit_cost FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2"));
-        Assert.Equal(75m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1"));
-        Assert.Equal(10m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=2 AND warehouse_id=1"));
+        Assert.Equal(25m, db.ScalarDecimal("SELECT qty_out FROM cls_stock_movements WHERE movement_type='MFG_CONSUME' AND cls_id=1"));
+        Assert.Equal(10m, db.ScalarDecimal("SELECT qty_in FROM cls_stock_movements WHERE movement_type='MFG_PRODUCE' AND cls_id=2"));
+        Assert.Equal(6m, db.ScalarDecimal("SELECT unit_cost FROM cls_stock_movements WHERE movement_type='MFG_PRODUCE' AND cls_id=2"));
+        Assert.Equal(75m, db.ScalarDecimal("SELECT available_qty FROM cls_stock_balances WHERE cls_id=1 AND warehouse_id=1"));
+        Assert.Equal(10m, db.ScalarDecimal("SELECT available_qty FROM cls_stock_balances WHERE cls_id=2 AND warehouse_id=1"));
 
         // Double-post is refused by the repository status guard.
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.PostAsync(Company, order.Id, "tester"));
@@ -321,8 +321,8 @@ public class ChequeMfgServiceTests
 
         var still = await service.GetByDocNoAsync(Company, order.DocNo);
         Assert.Equal(MfgOrderStatuses.Draft, still!.Status);
-        Assert.Equal(0m, db.ScalarDecimal("SELECT COUNT(*) FROM material_stock_movements WHERE movement_type LIKE 'MFG%'"));
-        Assert.Equal(10m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1"));
+        Assert.Equal(0m, db.ScalarDecimal("SELECT COUNT(*) FROM cls_stock_movements WHERE movement_type LIKE 'MFG%'"));
+        Assert.Equal(10m, db.ScalarDecimal("SELECT available_qty FROM cls_stock_balances WHERE cls_id=1 AND warehouse_id=1"));
     }
 
     [Fact]
@@ -341,10 +341,10 @@ public class ChequeMfgServiceTests
         await service.CancelAsync(Company, order.Id, "tester");
 
         Assert.Equal(MfgOrderStatuses.Cancelled, (await service.GetByDocNoAsync(Company, order.DocNo))!.Status);
-        Assert.Equal(100m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1"));
-        Assert.Equal(0m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=2 AND warehouse_id=1"));
-        Assert.Equal(25m, db.ScalarDecimal("SELECT qty_in FROM material_stock_movements WHERE movement_type='MFG_CONSUME_REV' AND material_id=1"));
-        Assert.Equal(10m, db.ScalarDecimal("SELECT qty_out FROM material_stock_movements WHERE movement_type='MFG_PRODUCE_REV' AND material_id=2"));
+        Assert.Equal(100m, db.ScalarDecimal("SELECT available_qty FROM cls_stock_balances WHERE cls_id=1 AND warehouse_id=1"));
+        Assert.Equal(0m, db.ScalarDecimal("SELECT available_qty FROM cls_stock_balances WHERE cls_id=2 AND warehouse_id=1"));
+        Assert.Equal(25m, db.ScalarDecimal("SELECT qty_in FROM cls_stock_movements WHERE movement_type='MFG_CONSUME_REV' AND cls_id=1"));
+        Assert.Equal(10m, db.ScalarDecimal("SELECT qty_out FROM cls_stock_movements WHERE movement_type='MFG_PRODUCE_REV' AND cls_id=2"));
     }
 
     // ------------------------------------------------------------------
@@ -541,7 +541,7 @@ public class ChequeMfgServiceTests
                         permission_id INTEGER PRIMARY KEY AUTOINCREMENT,
                         permission_code TEXT NOT NULL UNIQUE,
                         permission_name TEXT NOT NULL,
-                        group_code TEXT NOT NULL DEFAULT 'SYSTEM',
+                        itm_grp_code TEXT NOT NULL DEFAULT 'SYSTEM',
                         feature_code TEXT NOT NULL DEFAULT '',
                         operation_code TEXT NOT NULL DEFAULT '',
                         name_ar TEXT NOT NULL DEFAULT '',
@@ -583,7 +583,7 @@ public class ChequeMfgServiceTests
             using var connection = new SqliteConnection(ConnectionString);
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO materials (material_id, company_id, code, name_ar, name_en) VALUES ($id, $company, $code, $code, $code);";
+            cmd.CommandText = "INSERT INTO cls (cls_id, company_id, code, name_ar, name_en) VALUES ($id, $company, $code, $code, $code);";
             cmd.Parameters.AddWithValue("$id", id);
             cmd.Parameters.AddWithValue("$company", Company);
             cmd.Parameters.AddWithValue("$code", code);
@@ -607,9 +607,9 @@ public class ChequeMfgServiceTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
-                INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note)
+                INSERT INTO cls_stock_movements (company_id, warehouse_id, cls_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note)
                 VALUES ($company, $wh, $mat, '2026-11-01', 'OPN', 'OPEN-1', $qty, 0, $cost, 'Opening stock');
-                INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost)
+                INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost)
                 VALUES ($company, $wh, $mat, $qty, $cost, $cost);
                 """;
             cmd.Parameters.AddWithValue("$company", Company);
