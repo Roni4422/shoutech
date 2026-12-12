@@ -1037,6 +1037,24 @@ internal static class MatRepo
             ? "is_deleted = FALSE"
             : "COALESCE(is_deleted, 0) = 0";
 
+    private static string NotDeletedSql(string column)
+        => DatabaseRuntime.IsPostgreSql()
+            ? $"{column} = FALSE"
+            : $"COALESCE({column}, 0) = 0";
+
+    private static string ActiveSql(string column)
+        => DatabaseRuntime.IsPostgreSql()
+            ? $"{column} = TRUE"
+            : $"{column} = 1";
+
+    private static object DatabaseBool(bool value)
+        => DatabaseRuntime.IsPostgreSql() ? value : (value ? 1 : 0);
+
+    private static object DatabaseTimestamp(DateTimeOffset value)
+        => DatabaseRuntime.IsPostgreSql()
+            ? value
+            : value.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
+
     public static MatRec? LoadById(long id, bool includeChildren = true)
     {
         var cs = DatabaseRuntime.GetConnectionString();
@@ -2831,15 +2849,17 @@ internal static class MatRepo
 
 		using var conn = Open(cs);
 		using var cmd = conn.CreateCommand();
-		var activeClause = includeInactive ? string.Empty : " AND is_active = 1";
-		cmd.CommandText = $@"
+		var notDeleted = NotDeletedSql("is_deleted");
+		var activeClause = includeInactive ? string.Empty : $" AND {ActiveSql("is_active")}";
+		cmd.CommandText = $"""
 			SELECT cls_cat_id, category_code, name, parent_cls_cat_id, is_active
 			FROM cls_cat
 			WHERE company_id = (
 				SELECT company_id FROM companies WHERE company_code = $company LIMIT 1
-			  )
-			  AND is_deleted = 0{activeClause}
-			ORDER BY category_code;";
+			)
+			AND {notDeleted}{activeClause}
+			ORDER BY category_code;
+			""";
 		Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty);
 		using var reader = cmd.ExecuteReader();
 		while (reader.Read())
@@ -2851,7 +2871,7 @@ internal static class MatRepo
 				Name = reader.IsDBNull(2) ? "" : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
 				NameEn = "",
 				ParentCategoryId = reader.IsDBNull(3) ? null : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture),
-				IsActive = !reader.IsDBNull(4) && Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture) != 0
+				IsActive = !reader.IsDBNull(4) && Convert.ToBoolean(reader.GetValue(4), CultureInfo.InvariantCulture)
 			});
 		}
 		return result;
@@ -2895,6 +2915,8 @@ internal static class MatRepo
 			var name = record.Name.Trim();
 			var parentId = string.IsNullOrWhiteSpace(record.ParentCategoryId) ? null : record.ParentCategoryId.Trim();
 			var categoryLevel = 1;
+			var notDeleted = NotDeletedSql("is_deleted");
+			var active = ActiveSql("is_active");
 
 			using (var duplicate = connection.CreateCommand())
 			{
@@ -2909,17 +2931,17 @@ internal static class MatRepo
 				Add(duplicate, "$code", code);
 				Add(duplicate, "$id", id);
 				if (Convert.ToInt64(duplicate.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0)
-					throw new InvalidOperationException("Another active category already uses this code.");
+					throw new InvalidOperationException("Another category already uses this code.");
 			}
 
 			if (parentId is not null)
 			{
 				using var parent = connection.CreateCommand();
 				parent.Transaction = transaction;
-				parent.CommandText = """
+				parent.CommandText = $"""
 					SELECT category_level FROM cls_cat
 					WHERE company_id = $companyId AND cls_cat_id = $parentId
-					  AND is_deleted = 0 AND is_active = 1;
+					  AND {notDeleted} AND {active};
 					""";
 				Add(parent, "$companyId", companyId);
 				Add(parent, "$parentId", parentId);
@@ -2937,9 +2959,9 @@ internal static class MatRepo
 						throw new InvalidOperationException("A category cannot be assigned beneath itself or one of its descendants.");
 					using var ancestor = connection.CreateCommand();
 					ancestor.Transaction = transaction;
-					ancestor.CommandText = """
+					ancestor.CommandText = $"""
 						SELECT parent_cls_cat_id FROM cls_cat
-						WHERE company_id = $companyId AND cls_cat_id = $categoryId AND is_deleted = 0;
+						WHERE company_id = $companyId AND cls_cat_id = $categoryId AND {notDeleted};
 						""";
 					Add(ancestor, "$companyId", companyId);
 					Add(ancestor, "$categoryId", ancestorId);
@@ -2947,9 +2969,7 @@ internal static class MatRepo
 				}
 			}
 
-			var now = DatabaseRuntime.IsPostgreSql()
-				? (object)DateTimeOffset.UtcNow
-				: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+			var now = DatabaseTimestamp(DateTimeOffset.UtcNow);
 			var actor = AppState.CurrentUser?.Username ?? string.Empty;
 			if (isNew)
 			{
@@ -2960,7 +2980,7 @@ internal static class MatRepo
 					(cls_cat_id, company_id, parent_cls_cat_id, category_code, name,
 					 category_level, is_active, is_deleted, created_at, created_by)
 					VALUES
-					($id, $companyId, $parentId, $code, $name, $level, $active, 0, $createdAt, $createdBy);
+					($id, $companyId, $parentId, $code, $name, $level, $active, $deleted, $createdAt, $createdBy);
 					""";
 				Add(insert, "$id", id);
 				Add(insert, "$companyId", companyId);
@@ -2968,7 +2988,8 @@ internal static class MatRepo
 				Add(insert, "$code", code);
 				Add(insert, "$name", name);
 				Add(insert, "$level", categoryLevel);
-				Add(insert, "$active", record.IsActive ? 1 : 0);
+				Add(insert, "$active", DatabaseBool(record.IsActive));
+				Add(insert, "$deleted", DatabaseBool(false));
 				Add(insert, "$createdAt", now);
 				Add(insert, "$createdBy", actor);
 				insert.ExecuteNonQuery();
@@ -2979,7 +3000,10 @@ internal static class MatRepo
 				using (var old = connection.CreateCommand())
 				{
 					old.Transaction = transaction;
-					old.CommandText = "SELECT category_code FROM cls_cat WHERE company_id = $companyId AND cls_cat_id = $id AND is_deleted = 0;";
+					old.CommandText = $"""
+						SELECT category_code FROM cls_cat
+						WHERE company_id = $companyId AND cls_cat_id = $id AND {notDeleted};
+						""";
 					Add(old, "$companyId", companyId);
 					Add(old, "$id", id);
 					oldCode = old.ExecuteScalar()?.ToString()
@@ -2987,18 +3011,18 @@ internal static class MatRepo
 				}
 				using var update = connection.CreateCommand();
 				update.Transaction = transaction;
-				update.CommandText = """
+				update.CommandText = $"""
 					UPDATE cls_cat
 					SET parent_cls_cat_id = $parentId, category_code = $code, name = $name,
 					    category_level = $level, is_active = $active,
 					    modified_at = $modifiedAt, modified_by = $modifiedBy
-					WHERE company_id = $companyId AND cls_cat_id = $id AND is_deleted = 0;
+					WHERE company_id = $companyId AND cls_cat_id = $id AND {notDeleted};
 					""";
 				Add(update, "$parentId", (object?)parentId ?? DBNull.Value);
 				Add(update, "$code", code);
 				Add(update, "$name", name);
 				Add(update, "$level", categoryLevel);
-				Add(update, "$active", record.IsActive ? 1 : 0);
+				Add(update, "$active", DatabaseBool(record.IsActive));
 				Add(update, "$modifiedAt", now);
 				Add(update, "$modifiedBy", actor);
 				Add(update, "$companyId", companyId);
@@ -3058,11 +3082,15 @@ internal static class MatRepo
 				companyId = companyLookup.ExecuteScalar()
 					?? throw new InvalidOperationException("The selected company does not exist in the active database.");
 			}
+			var notDeleted = NotDeletedSql("is_deleted");
 			string code;
 			using (var lookup = connection.CreateCommand())
 			{
 				lookup.Transaction = transaction;
-				lookup.CommandText = "SELECT category_code FROM cls_cat WHERE company_id = $companyId AND cls_cat_id = $id AND is_deleted = 0;";
+				lookup.CommandText = $"""
+					SELECT category_code FROM cls_cat
+					WHERE company_id = $companyId AND cls_cat_id = $id AND {notDeleted};
+					""";
 				Add(lookup, "$companyId", companyId);
 				Add(lookup, "$id", categoryId);
 				code = lookup.ExecuteScalar()?.ToString()
@@ -3070,13 +3098,11 @@ internal static class MatRepo
 			}
 			using (var guard = connection.CreateCommand())
 			{
+				var activeMaterialPredicate = ActiveMaterialPredicate();
 				guard.Transaction = transaction;
-				var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
-					? "is_deleted = FALSE"
-					: "COALESCE(is_deleted, 0) = 0";
 				guard.CommandText = $"""
 					SELECT
-					 (SELECT COUNT(*) FROM cls_cat WHERE company_id = $companyId AND parent_cls_cat_id = $id AND is_deleted = 0)
+					 (SELECT COUNT(*) FROM cls_cat WHERE company_id = $companyId AND parent_cls_cat_id = $id AND {notDeleted})
 					 + (SELECT COUNT(*) FROM cls WHERE company_id = $company AND category = $code AND {activeMaterialPredicate});
 					""";
 				Add(guard, "$companyId", companyId);
@@ -3088,16 +3114,16 @@ internal static class MatRepo
 			}
 			using var update = connection.CreateCommand();
 			update.Transaction = transaction;
-			update.CommandText = """
+			update.CommandText = $"""
 				UPDATE cls_cat
-				SET is_deleted = 1, is_active = 0, deleted_at = $deletedAt, deleted_by = $deletedBy
-				WHERE company_id = $companyId AND cls_cat_id = $id AND is_deleted = 0;
+				SET is_deleted = $deleted, is_active = $inactive, deleted_at = $deletedAt, deleted_by = $deletedBy
+				WHERE company_id = $companyId AND cls_cat_id = $id AND {notDeleted};
 				""";
 			Add(update, "$companyId", companyId);
 			Add(update, "$id", categoryId);
-			Add(update, "$deletedAt", DatabaseRuntime.IsPostgreSql()
-				? DateTimeOffset.UtcNow
-				: DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+			Add(update, "$deleted", DatabaseBool(true));
+			Add(update, "$inactive", DatabaseBool(false));
+			Add(update, "$deletedAt", DatabaseTimestamp(DateTimeOffset.UtcNow));
 			Add(update, "$deletedBy", AppState.CurrentUser?.Username ?? string.Empty);
 			if (update.ExecuteNonQuery() != 1)
 				throw new InvalidOperationException("The category was not deleted.");

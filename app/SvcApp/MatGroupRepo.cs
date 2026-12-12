@@ -25,7 +25,7 @@ public static class MatGroupRepo
         var company = RequireCompany();
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
-        const string activeGroupPredicate = "COALESCE(is_deleted, 0) = 0";
+        var activeGroupPredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
         command.CommandText = $"""
             SELECT itm_grp_id, itm_grp_code, group_name, group_name_en, status
             FROM itm_grp
