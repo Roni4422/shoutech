@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ec4533f9176845ff3253d26d1fef530654839520",
+  "generated_from_commit": "20933a93d49a9f9acf30d6a819167a447e69d75a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2495,20 +2495,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 92300,
-      "lines": 1923,
-      "sha256": "e74fde7fa5b67d2bac49ae1172375be3655aaa444878d35d9762801f132c5afd",
-      "git_blob": "6f40752ddd60ba7b2755242e9ee7375b5c45a30e",
+      "bytes": 95406,
+      "lines": 1972,
+      "sha256": "055ce8b4cd62d066c922096c1f947849af1a0353e8fea4dfe6980907c9ca9255",
+      "git_blob": "dffb58785674aaca074fe3357936d03a5b6d50b6",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 123448,
-      "lines": 2975,
-      "sha256": "660c5c2ed5889dbc1038a809bfafbfe725ac0d3e6dcdec8f80ab0acaf0cef31c",
-      "git_blob": "c3f6bc86ecf0b000779283a7967fb164e8f730d5",
+      "bytes": 123832,
+      "lines": 2981,
+      "sha256": "5400fab4667c1f7ef86ffd58f81d6032083f4c0a03ea5a6eae550659e2f8b350",
+      "git_blob": "3741fac472bde38060cd8d098f277a4c1e6de646",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "2a57cc1c32ba950e663948620ec126a102abd1c88a4b1d87dddafe8a089d4daa",
-      "git_blob": "5782969006637c1d7c992886b69cc25adf546af6",
+      "sha256": "54e6147a04f3b731b048364e27bba8fbf052de509feace803737f3f7ea9c798f",
+      "git_blob": "0a1ab317725efd863f51c74dacb07ae92eab506d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "aa655d07ded55277f2fee743ed9f0f67e34c65ae919f45688a4a81d8875cf263",
-      "git_blob": "5c1133a7a71413c07076cf261627c94f21247187",
+      "sha256": "88b8d2387b54164129959240a051b59bcd0df29754ac93cd7c865e13c05f77d2",
+      "git_blob": "a26b67a2c7b439151395ace0e3f0553903ec8a4a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "a5583ab8bcec8297009ac2a822a84e65d1ad3d914d7749085ae9240b378960a6",
-      "git_blob": "e83aeac32dab799aef73beab7376a37fa00e3af8",
+      "sha256": "4d1725ce8191950a059efb41ba4620be51cf2136b28d276ce4b0ce0a9112cccb",
+      "git_blob": "443ead16c9d6793eff80812b4977b0a6913b7d37",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397485,
       "lines": 12932,
-      "sha256": "b3b439adc34d9aa3cc8b7da4c3ea3fbdd16bafd7877663f95c7074c3de4e399b",
-      "git_blob": "2c11043e727a6950bf9bdafa786ec65a1216155d",
+      "sha256": "41518968bbfd56c0216ba2e2a6da03b9ab13de86430feb6735d45309612ed2de",
+      "git_blob": "744609307c376bfb78e84642d1e0ec54a97fc9b9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
