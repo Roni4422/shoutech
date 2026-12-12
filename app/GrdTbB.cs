@@ -484,8 +484,9 @@ public static class DataGridTableBehavior
         if (editor is not (TextBox or ComboBox or DatePicker or PasswordBox))
             return;
 
-        if (editor is TextBox textEditor)
-            textEditor.SetResourceReference(FrameworkElement.StyleProperty, "VisuDataGridEditingTextBoxStyle");
+        if (editor is TextBox textEditor &&
+            grid.TryFindResource("VisuDataGridEditingTextBoxTemplate") is ControlTemplate squareTemplate)
+            textEditor.Template = squareTemplate;
         editor.SetResourceReference(FrameworkElement.HeightProperty, "TableRowHeight");
         editor.SetResourceReference(Control.FontSizeProperty, "TableFontSize");
         editor.Padding = new Thickness(3, 0, 3, 0);
