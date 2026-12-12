@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2940e62954ff53d87b93e33f1a7b1c3cec20bb0f",
+  "generated_from_commit": "2bdc14325a8b88f0b14c37b061e66046553ce4cc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1015,10 +1015,10 @@
     },
     {
       "path": "app/SvcApp/GroupPromotionRepo.cs",
-      "bytes": 13226,
+      "bytes": 13273,
       "lines": 246,
-      "sha256": "7f42c5d973d1ec84658c4224e6cb6caa3395ff1a39a52fccd6f6af4c93d245cc",
-      "git_blob": "f55babd140cc8e6c6d2d25fcb198688b1eb45274",
+      "sha256": "6c3dc4a74c8f660a87d5a9787c3f6e6e2c8e77183e036008625d32d342fe15a8",
+      "git_blob": "8aa6de8811ef0550c8965c1f99c0c474ed866296",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares GroupPromotionRepo, PromotionRec"
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 185123,
-      "lines": 3862,
-      "sha256": "f8ac4e5628fdd78319e1b516182e4178fea9a7a5e555995569a5495b50ad078f",
-      "git_blob": "3414567c4daae3e2f1c03d2f09d9e60cf3262774",
+      "bytes": 186167,
+      "lines": 3892,
+      "sha256": "5876e9489501624b4c7ea98638898e9aa3b5e18c0a2af0bbc215a62d7f04e8cc",
+      "git_blob": "e931205f2b8a4f8522d5e6abd9c7f91b340b4f83",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/MatGroupRepo.cs",
-      "bytes": 10573,
+      "bytes": 10667,
       "lines": 252,
-      "sha256": "d87127d690c40ab2fbbc9d4e859f12eb4093d4067ec9bfbfbdf934dcd6460493",
-      "git_blob": "76fb142ac98cd97cbc41b63cc9b7cdf89fb1a191",
+      "sha256": "d692512f14f541544e5d28a4c2775e636f61b7fc2f1d01b16852a42dcc5571ee",
+      "git_blob": "3ec9c77c7fbc5f14f3f010be764832a88641b146",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "All independent, flat material groups of the current company. Group membership is separate from the material category tree."
@@ -4235,10 +4235,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 718657,
-      "lines": 16779,
-      "sha256": "fd2aea5650957e9f78a7d22cf616b09f5d1fe4396683d8fef8e9edceaa2cb653",
-      "git_blob": "bc8bb049440e4630950ec51394940347138e596b",
+      "bytes": 719588,
+      "lines": 16799,
+      "sha256": "5848d07c216187a6d1bf6105ab65eb0c74a313ea1596f57559d0f3d96b6f0196",
+      "git_blob": "ddef9fc297fe69f400f7df988fb7464041da2a86",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,18 +4247,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "02ebf10db14175076e906fa812f8eb3151d2affa05798d107c3f6ab70b4cef69",
-      "git_blob": "968a119d31f81055f4c0ba2801a8452f8ce7ba29",
+      "sha256": "8f8dc5445eb72fa83ae4a2492b95eb8f9049cf1fc7d2a9b11ffbe83f897f50a1",
+      "git_blob": "b2cd69b9f31b1ac26b77eab3e99cfe6cfece3f84",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 247050,
-      "lines": 962,
-      "sha256": "5accb0e023392ed826c4a6aee2ae70e17d8230dcd1f7028e5ba9b337fa960c4c",
-      "git_blob": "fb4c4ff6f4a55eb28b21bc002abe103954c23d70",
+      "bytes": 247469,
+      "lines": 964,
+      "sha256": "5037b4a7fb09401d814caec0915efcf96b03334174c116b29c42a0e86c5eefcf",
+      "git_blob": "42fec3b82bd3a481b30e7c0666353e1efa25bc77",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396745,
       "lines": 12908,
-      "sha256": "603f7d64e60dd038e632809038a89b57d4bdacff1f3bb8c801379b2be6b1b108",
-      "git_blob": "9937b36928f8136b856dfa09c141fca420f207c3",
+      "sha256": "48ae810e8746e6445c266b666dc2296a41e4f670bb5462aa7ebb9e8143bd9f13",
+      "git_blob": "20f3fea3e4f55cd6849829111e6fe2f7ae2514c3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6825,10 +6825,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 56413,
-      "lines": 1147,
-      "sha256": "e1a3cf056b2ed777a407130715b63a7acadd7d9c834a2120b406de84aafc214b",
-      "git_blob": "19784924336ffa89abc4e8ad110c58a05fd52af6",
+      "bytes": 56518,
+      "lines": 1148,
+      "sha256": "2dbb42d48644c721999fce0751393c8bca646e72de3044f776e4da3018037e25",
+      "git_blob": "f2a982ccd0d6b985b2e4207fa86a8b173125b85c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -9486,6 +9486,8 @@
       "dba/mig/source/160_material_class_names.sqlite.sql",
       "dba/mig/source/161_inventory_schema_compatibility.postgresql.sql",
       "dba/mig/source/161_inventory_schema_compatibility.sqlite.sql",
+      "dba/mig/source/162_inventory_compact_schema.postgresql.sql",
+      "dba/mig/source/162_inventory_compact_schema.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10350,6 +10352,8 @@
       "dba/mig/source/160_material_class_names.sqlite.sql",
       "dba/mig/source/161_inventory_schema_compatibility.postgresql.sql",
       "dba/mig/source/161_inventory_schema_compatibility.sqlite.sql",
+      "dba/mig/source/162_inventory_compact_schema.postgresql.sql",
+      "dba/mig/source/162_inventory_compact_schema.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -14049,6 +14053,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/161_inventory_schema_compatibility.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/162_inventory_compact_schema.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/162_inventory_compact_schema.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
