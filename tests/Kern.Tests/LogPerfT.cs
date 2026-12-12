@@ -88,7 +88,7 @@ public sealed class LoginPerformanceTests
         Exec(db, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                  "VALUES ('C1','C1','Test Co','Test Co','SAR','en',1,0,'2026-01-01T00:00:00')," +
                  "('C2','C2','Other Co','Other Co','SAR','en',1,0,'2026-01-01T00:00:00')");
-        Exec(db, "INSERT INTO material_groups (company_id, card_no, group_code, group_name, is_deleted) VALUES " +
+        Exec(db, "INSERT INTO itm_grp (company_id, card_no, itm_grp_code, group_name, is_deleted) VALUES " +
                  "('C1',1,'1','Deleted one',1),('C1',2,'2','Deleted two',1)," +
                  "('C1',3,'3','Alive',0),('C2',1,'1','Other company',1)");
         Exec(db, "INSERT INTO warehouses (company_id, card_no, warehouse_code, warehouse_name_ar, is_deleted) VALUES " +
@@ -125,7 +125,7 @@ public sealed class LoginPerformanceTests
         Assert.Contains(TriggerSnapshot(db), row => row.StartsWith(dropped + "|", StringComparison.Ordinal));
 
         var before = Scalar(db, "SELECT COUNT(*) FROM deletion_audit_log");
-        Exec(db, "UPDATE material_groups SET is_deleted=1 WHERE company_id='C1' AND group_code='3'");
+        Exec(db, "UPDATE itm_grp SET is_deleted=1 WHERE company_id='C1' AND itm_grp_code='3'");
         Assert.True(Scalar(db, "SELECT COUNT(*) FROM deletion_audit_log") > before);
     }
 
