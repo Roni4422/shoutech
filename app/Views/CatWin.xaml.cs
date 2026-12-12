@@ -220,6 +220,7 @@ public partial class CatWin : BaseWin
         _current = record;
         _isNew = false;
         TxtGoto.Text = record.Code;
+        TxtSerialNo.Text = (_items.FindIndex(item => string.Equals(item.Id, record.Id, StringComparison.OrdinalIgnoreCase)) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
         TxtCode.Text = record.Code;
         TxtName.Text = record.Name;
         ChkActive.IsChecked = record.IsActive;
@@ -249,6 +250,7 @@ public partial class CatWin : BaseWin
         _current = null;
         _isNew = true;
         TxtGoto.Clear();
+        TxtSerialNo.Text = (_items.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
         TxtCode.Clear();
         TxtName.Clear();
         ChkActive.IsChecked = true;
@@ -365,6 +367,24 @@ public partial class CatWin : BaseWin
         }
     }
 
+    private int CurrentIndex()
+        => _current is null ? -1 : _items.FindIndex(item =>
+            string.Equals(item.Id, _current.Id, StringComparison.OrdinalIgnoreCase));
+
+    private void NavigateToIndex(int index)
+    {
+        if (_items.Count == 0 || index < 0 || index >= _items.Count)
+            return;
+        if (_isDirty && !ConfirmDiscardChanges())
+            return;
+        SelectCategory(_items[index].Id, false);
+    }
+
+    private void BtnFirst_Click(object sender, RoutedEventArgs e) => NavigateToIndex(0);
+    private void BtnPrevious_Click(object sender, RoutedEventArgs e) => NavigateToIndex(CurrentIndex() - 1);
+    private void BtnNext_Click(object sender, RoutedEventArgs e) => NavigateToIndex(CurrentIndex() + 1);
+    private void BtnLast_Click(object sender, RoutedEventArgs e) => NavigateToIndex(_items.Count - 1);
+
     private void BtnExpandAll_Click(object sender, RoutedEventArgs e)
     {
         foreach (var item in _treeItems.Values)
@@ -432,6 +452,14 @@ public partial class CatWin : BaseWin
         LblActive.Text = L("Status", "Status");
         TxtGoto.ToolTip = L("SerialSearchHint", "Enter a category code to navigate.");
         AutomationProperties.SetName(TxtGoto, L("SearchByCategoryCode", "Find category by code"));
+        AutomationProperties.SetName(TxtSerialNo, L("SerialNumber", "Category serial number"));
+        BtnFirst.ToolTip = L("First", "First category");
+        BtnPrevious.ToolTip = L("Previous", "Previous category");
+        BtnNext.ToolTip = L("Next", "Next category");
+        BtnLast.ToolTip = L("Last", "Last category");
+        var currentIndex = CurrentIndex();
+        BtnFirst.IsEnabled = BtnPrevious.IsEnabled = currentIndex > 0;
+        BtnNext.IsEnabled = BtnLast.IsEnabled = currentIndex >= 0 && currentIndex < _items.Count - 1;
         TxtHint.Text = L("Hint", "Categories organize materials hierarchically. Offer groups are managed separately.");
         ChkActive.Content = L("Active", "Active");
         BtnNew.Content = L("New", "New");
