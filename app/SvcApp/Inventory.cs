@@ -1252,26 +1252,19 @@ internal static class MatRepo
 
         if (string.IsNullOrWhiteSpace(groupCode))
         {
-            // The card owns one primary group. Clearing it must not erase
-            // additional memberships assigned independently in MatGroupWin.
-            if (!string.IsNullOrWhiteSpace(previousGroupCode))
-            {
-                using var clearPrimary = connection.CreateCommand();
-                clearPrimary.Transaction = transaction;
-                clearPrimary.CommandText = """
-                    DELETE FROM material_group_items
-                    WHERE company_id = $company
-                      AND material_id = $material
-                      AND group_id IN (
-                          SELECT group_id FROM material_groups
-                          WHERE company_id = $company AND group_code = $previousGroup
-                      );
-                    """;
-                Add(clearPrimary, "$company", company);
-                Add(clearPrimary, "$material", value.Id);
-                Add(clearPrimary, "$previousGroup", previousGroupCode);
-                clearPrimary.ExecuteNonQuery();
-            }
+            // An empty card group explicitly clears all memberships for this
+            // material. Changing between non-empty primary groups still
+            // preserves memberships managed independently through MatGroupWin.
+            using var clearMemberships = connection.CreateCommand();
+            clearMemberships.Transaction = transaction;
+            clearMemberships.CommandText = """
+                DELETE FROM material_group_items
+                WHERE company_id = $company
+                  AND material_id = $material;
+                """;
+            Add(clearMemberships, "$company", company);
+            Add(clearMemberships, "$material", value.Id);
+            clearMemberships.ExecuteNonQuery();
             return;
         }
 
