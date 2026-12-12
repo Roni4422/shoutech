@@ -1237,7 +1237,7 @@ internal static class MatRepo
 
         if (!string.IsNullOrWhiteSpace(groupCode))
         {
-            Material-group deletion flags are integer values in both provider schemas.
+            // Material-group deletion flags are integer values in both provider schemas.
             using var lookup = connection.CreateCommand();
             lookup.Transaction = transaction;
             var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
