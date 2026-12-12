@@ -7,7 +7,7 @@
         loc:LocProps.WindowKey="Inventory.MaterialCard"
         Title="Material Card"
         Width="830"
-        Height="560"
+        Height="640"
         MinWidth="660"
         MinHeight="360"
         WindowStartupLocation="CenterOwner"

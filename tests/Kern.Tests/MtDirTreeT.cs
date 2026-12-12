@@ -80,6 +80,18 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
+    public void MaterialCardDefaultViewportShowsTheFullDescriptionForm()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml"));
+        Assert.Contains("Height=\"640\"", xaml);
+        Assert.Contains("VerticalScrollBarVisibility=\"Auto\"", xaml);
+    }
+
+    [Fact]
     public void MaterialCardNewClearsAllAndUnitCellIsContextualSearchNotCombo()
     {
         // Owner 2026-12-10: New/Add clears ALL fields and grid cells
