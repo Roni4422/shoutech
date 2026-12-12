@@ -243,11 +243,7 @@ private void ApplyDirection()
 
 
     CtxOpen.Header = T("Inventory.MaterialTreeTexts.OpenCard", "Open Card");
-    CtxNewCategory.Header = T("Inventory.MaterialTreeTexts.NewCategory", "New category");
-    CtxNewMaterial.Header = T("Inventory.MaterialTreeTexts.NewMaterial", "New material");
     CtxEdit.Header = T("Buttons.Edit", "Edit");
-    CtxDeleteCategory.Header = T("Inventory.MaterialTreeTexts.DeleteCategory", "Delete category");
-    CtxDeleteMaterial.Header = T("Inventory.MaterialTreeTexts.DeleteMaterial", "Delete material");
     CtxCopyCode.Header = T("Inventory.MaterialTreeTexts.CopyCode", "Copy Code");
     CtxCopyName.Header = T("Inventory.MaterialTreeTexts.CopyName", "Copy Name");
     CtxRefresh.Header = T("Buttons.Refresh", "Refresh");
@@ -828,22 +824,6 @@ private void Tv_KeyDown(object sender, KeyEventArgs e)
         OpenSelected();
         e.Handled = true;
     }
-    else if (e.Key == Key.Delete)
-    {
-        if (SelectedItem is { ItemKind: MatDirListItem.Kind.Category })
-            DeleteCategory_Click(sender, e);
-        else
-            DeleteMaterial_Click(sender, e);
-        e.Handled = true;
-    }
-    else if (e.Key == Key.Insert)
-    {
-        if (SelectedItem is { ItemKind: MatDirListItem.Kind.Category })
-            NewCategory_Click(sender, e);
-        else
-            NewMaterial_Click(sender, e);
-        e.Handled = true;
-    }
     else if (e.Key == Key.F5)
     {
         Refresh_Click(sender, e);
@@ -927,13 +907,7 @@ private void Ctx_Opened(object sender, RoutedEventArgs e)
     var normal = !_pickerMode;
 
     CtxOpen.IsEnabled = item is not null;
-    CtxNewCategory.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.CategoryCreate);
-    CtxNewMaterial.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.ItemCreate);
     CtxEdit.IsEnabled = normal && item is not null;
-    CtxDeleteCategory.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Category }
-        && AppHost.Permissions.Has(PermCat.Inventory.CategoryDelete);
-    CtxDeleteMaterial.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Material }
-        && AppHost.Permissions.Has(PermCat.Inventory.ItemDelete);
     CtxCopyCode.IsEnabled = item is not null;
     CtxCopyName.IsEnabled = item is not null;
 }
