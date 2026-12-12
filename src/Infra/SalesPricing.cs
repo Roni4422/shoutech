@@ -123,7 +123,7 @@ public sealed class SalesPriceResolver
         string? bonusItemCode = null;
         string? unitsJson = null;
         var tierColumns = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-        var hasBonusBuy = PartyLedger.ColumnExists(connection, transaction, provider, "materials", "bonus_buy_qty");
+        var hasBonusBuy = PartyLedger.ColumnExists(connection, transaction, provider, "cls", "bonus_buy_qty");
         using (var card = Create($"""
             SELECT cls_id, code, price_retail, price_wholesale, price_special, price_list,
                    price_export, price_distributor, price_online, bonus_qty,
@@ -682,7 +682,7 @@ public sealed class SalesPriceResolver
     /// the balance, never from the selling price. Pre-existing
     /// zero-price companion lines for a paid material are dropped and
     /// regenerated, so re-saving a reloaded document never doubles the
-    /// free quantity. Lines of bonus materials that differ from the
+    /// free quantity. Lines of bonus cls that differ from the
     /// paid material keep their own (zero) price and earn nothing.
     /// </summary>
     public IReadOnlyList<CommercialLineDraft> ExpandBonusLines(
