@@ -365,8 +365,9 @@
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="2.2*"/>
-                                                            <ColumnDefinition Width="1.1*"/>
-                                                            <ColumnDefinition Width="1.1*"/>
+                                                            <ColumnDefinition Width="1*"/>
+                                                            <ColumnDefinition Width="1*"/>
+                                                            <ColumnDefinition Width="1*"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Grid.Column="0" Text="{Binding MaterialName}"
@@ -404,7 +405,9 @@
                                                                    TextTrimming="CharacterEllipsis" Margin="8,0"/>
                                                         <TextBlock Grid.Column="2" Text="{Binding Category}" VerticalAlignment="Center"
                                                                    TextTrimming="CharacterEllipsis" Margin="8,0"/>
-                                                        <Button Grid.Column="3" Content="Remove" loc:LocProps.Key="Buttons.Delete"
+                                                        <TextBlock Grid.Column="3" Text="{Binding GroupCode}" VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis" Margin="8,0"/>
+                                                        <Button Grid.Column="4" Content="Remove" loc:LocProps.Key="Buttons.Delete"
                                                                 Click="RemoveMember_Click" Padding="8,2" MinWidth="64">
                                                             <Button.Style>
                                                                 <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">

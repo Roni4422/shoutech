@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -36,14 +37,56 @@ namespace ShouTech.App.Views
         public string Code { get; init; } = string.Empty;
     }
 
-    public sealed class MaterialGroupRow
+    public sealed class MaterialGroupRow : INotifyPropertyChanged
     {
-        public long? MaterialId { get; set; }
-        public string MaterialName { get; set; } = string.Empty;
-        public string Code { get; set; } = string.Empty;
-        public string Category { get; set; } = string.Empty;
-        public string GroupCode { get; set; } = string.Empty;
+        private long? _materialId;
+        private string _materialName = string.Empty;
+        private string _code = string.Empty;
+        private string _category = string.Empty;
+        private string _groupCode = string.Empty;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public long? MaterialId
+        {
+            get => _materialId;
+            set
+            {
+                if (_materialId == value) return;
+                _materialId = value;
+                OnPropertyChanged(nameof(MaterialId));
+                OnPropertyChanged(nameof(IsEntry));
+            }
+        }
+
+        public string MaterialName
+        {
+            get => _materialName;
+            set { if (_materialName == value) return; _materialName = value ?? string.Empty; OnPropertyChanged(nameof(MaterialName)); }
+        }
+
+        public string Code
+        {
+            get => _code;
+            set { if (_code == value) return; _code = value ?? string.Empty; OnPropertyChanged(nameof(Code)); }
+        }
+
+        public string Category
+        {
+            get => _category;
+            set { if (_category == value) return; _category = value ?? string.Empty; OnPropertyChanged(nameof(Category)); }
+        }
+
+        public string GroupCode
+        {
+            get => _groupCode;
+            set { if (_groupCode == value) return; _groupCode = value ?? string.Empty; OnPropertyChanged(nameof(GroupCode)); }
+        }
+
         public bool IsEntry => !MaterialId.HasValue;
+
+        private void OnPropertyChanged(string propertyName)
+            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
     public partial class CatWin : BaseWin
