@@ -44,13 +44,13 @@ namespace Kern.Tests
             {
                 verify.Open();
                 using var command = verify.CreateCommand();
-                command.CommandText = "SELECT name FROM materials WHERE material_id = $id";
+                command.CommandText = "SELECT name FROM cls WHERE cls_id = $id";
                 command.Parameters.AddWithValue("$id", saved.Id);
                 using var reader = command.ExecuteReader();
                 Assert.True(reader.Read());
                 Assert.Equal("Round trip material", reader.GetString(0));
                 using var schema = verify.CreateCommand();
-                schema.CommandText = "PRAGMA table_info(materials)";
+                schema.CommandText = "PRAGMA table_info(cls)";
                 using var schemaReader = schema.ExecuteReader();
                 var names = new List<string>();
                 while (schemaReader.Read()) names.Add(schemaReader.GetString(1));
@@ -222,7 +222,7 @@ namespace Kern.Tests
             var group = MatRepo.LoadGroups().Single(item => item.Code == "GRP-1");
             MatRepo.SoftDelete(material.Id);
 
-            // The group editor only shows active materials. Saving its visible
+            // The group editor only shows active cls. Saving its visible
             // selection must not erase links belonging to items in the recycle bin.
             MatGroupRepo.SaveMembers(group.Id, Array.Empty<long>());
             Assert.DoesNotContain(MatGroupRepo.LoadMembership(), item => item.MaterialId == material.Id);
@@ -233,8 +233,8 @@ namespace Kern.Tests
                 using var command = connection.CreateCommand();
                 command.CommandText = """
                     SELECT COUNT(*)
-                    FROM material_group_items
-                    WHERE company_id = $company AND group_id = $group AND material_id = $material;
+                    FROM itm_grp_cls
+                    WHERE company_id = $company AND itm_grp_id = $group AND cls_id = $material;
                     """;
                 command.Parameters.AddWithValue("$company", Company);
                 command.Parameters.AddWithValue("$group", group.Id);
