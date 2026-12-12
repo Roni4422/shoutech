@@ -197,7 +197,7 @@ public class ValuationEngineTests
         {
             cmd.Transaction = db.Tx;
             // Legacy inconsistency: Service type with stocked flags.
-            cmd.CommandText = "UPDATE materials SET item_type = 'Service' WHERE material_id = 47;";
+            cmd.CommandText = "UPDATE cls SET item_type = 'Service' WHERE cls_id = 47;";
             cmd.ExecuteNonQuery();
         }
         var ex = Assert.Throws<AppError>(() =>
@@ -250,7 +250,7 @@ public class ValuationEngineTests
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
         cmd.CommandText = $"""
-            INSERT INTO materials (material_id, company_id, code, name,
+            INSERT INTO cls (cls_id, company_id, code, name,
                 is_stocked, is_service, cost_method, standard_cost, allow_negative, is_deleted)
             VALUES ({id}, '{CompanyCode}', 'MAT-{id}', 'Item',
                 1, 0, '{costMethod}', {standardCost.ToString(CultureInfo.InvariantCulture)},
@@ -263,7 +263,7 @@ public class ValuationEngineTests
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
-        cmd.CommandText = $"SELECT available_qty, stock_value, average_cost FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = {materialId};";
+        cmd.CommandText = $"SELECT available_qty, stock_value, average_cost FROM cls_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND cls_id = {materialId};";
         using var reader = cmd.ExecuteReader();
         Assert.True(reader.Read());
         return (reader.GetDecimal(0), reader.GetDecimal(1), reader.GetDecimal(2));
@@ -274,7 +274,7 @@ public class ValuationEngineTests
         using var connection = new SqliteConnection(db.ConnectionString);
         connection.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = $"SELECT available_qty, stock_value, average_cost FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = {materialId};";
+        cmd.CommandText = $"SELECT available_qty, stock_value, average_cost FROM cls_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND cls_id = {materialId};";
         using var reader = cmd.ExecuteReader();
         Assert.True(reader.Read());
         return (reader.GetDecimal(0), reader.GetDecimal(1), reader.GetDecimal(2));
@@ -284,7 +284,7 @@ public class ValuationEngineTests
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
-        cmd.CommandText = $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND material_id = {materialId} AND is_deleted = 0;";
+        cmd.CommandText = $"SELECT COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND cls_id = {materialId} AND is_deleted = 0;";
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
@@ -293,7 +293,7 @@ public class ValuationEngineTests
         using var connection = new SqliteConnection(db.ConnectionString);
         connection.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND material_id = {materialId} AND is_deleted = 0;";
+        cmd.CommandText = $"SELECT COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND cls_id = {materialId} AND is_deleted = 0;";
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
@@ -302,7 +302,7 @@ public class ValuationEngineTests
         using var connection = new SqliteConnection(db.ConnectionString);
         connection.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = $"SELECT cost_amount FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{docNo}';";
+        cmd.CommandText = $"SELECT cost_amount FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{docNo}';";
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
@@ -310,7 +310,7 @@ public class ValuationEngineTests
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
-        cmd.CommandText = $"SELECT avg_cost FROM materials WHERE company_id = '{CompanyCode}' AND material_id = {materialId};";
+        cmd.CommandText = $"SELECT avg_cost FROM cls WHERE company_id = '{CompanyCode}' AND cls_id = {materialId};";
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
