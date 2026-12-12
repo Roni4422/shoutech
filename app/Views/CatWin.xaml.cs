@@ -87,11 +87,13 @@ public partial class CatWin : BaseWin
 
     private void ApplyContentDirection()
     {
-        var rtl = LangDirSv.IsRtl(App.CurrentLanguageCode);
-        Grid.SetColumn(DirectoryPane, rtl ? 1 : 0);
-        Grid.SetColumn(CardPane, rtl ? 0 : 1);
-        Workspace.ColumnDefinitions[0].Width = new GridLength(rtl ? 7 : 3, GridUnitType.Star);
-        Workspace.ColumnDefinitions[1].Width = new GridLength(rtl ? 3 : 7, GridUnitType.Star);
+        // Keep the directory in the logical trailing column and the card
+        // in the leading column. The inherited window FlowDirection mirrors
+        // their physical sides: RTL puts the directory left; LTR puts it right.
+        Grid.SetColumn(DirectoryPane, 1);
+        Grid.SetColumn(CardPane, 0);
+        Workspace.ColumnDefinitions[0].Width = new GridLength(7, GridUnitType.Star);
+        Workspace.ColumnDefinitions[1].Width = new GridLength(3, GridUnitType.Star);
     }
 
     private void Reload(string? selectId = null)

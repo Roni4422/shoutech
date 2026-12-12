@@ -317,6 +317,22 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
+    public void CategoryCardLayoutMirrorsDirectoryAndCardAcrossReadingDirections()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "CatWin.xaml.cs"));
+
+        Assert.Contains("Grid.SetColumn(DirectoryPane, 1);", code);
+        Assert.Contains("Grid.SetColumn(CardPane, 0);", code);
+        Assert.Contains("new GridLength(7, GridUnitType.Star)", code);
+        Assert.Contains("new GridLength(3, GridUnitType.Star)", code);
+        Assert.Contains("inherited window FlowDirection mirrors", code);
+    }
+
+    [Fact]
     public void MaterialsDirectoryIsTreeOnlyAndCategoryCardIsSeparate()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
