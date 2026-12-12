@@ -393,7 +393,6 @@
                                                             </Button>
                                                     </Grid>
                                                 </Border>
-                                            </DataTemplate>
                                             <DataTemplate.Triggers>
                                                 <DataTrigger Binding="{Binding IsEntry}" Value="True">
                                                     <Setter TargetName="MaterialNameText" Property="Visibility" Value="Collapsed"/>
@@ -401,6 +400,7 @@
                                                     <Setter TargetName="RemoveMemberButton" Property="Visibility" Value="Collapsed"/>
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
+                                            </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </ScrollViewer>
