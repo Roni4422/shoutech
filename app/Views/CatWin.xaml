@@ -89,6 +89,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="LblCardTitle"
                                Text="Category Details"
@@ -96,8 +97,27 @@
                                FontSize="{DynamicResource FontSize14}"
                                Foreground="{DynamicResource AccentDarkBrush}"
                                VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="8,0">
+                        <Button x:Name="BtnFirst" Content="⏮" Width="30" Height="{StaticResource ControlHeight}"
+                                Margin="1,0" Style="{DynamicResource VisuButtonStyle}" Click="BtnFirst_Click"
+                                ToolTip="First category"/>
+                        <Button x:Name="BtnPrevious" Content="◀" Width="30" Height="{StaticResource ControlHeight}"
+                                Margin="1,0" Style="{DynamicResource VisuButtonStyle}" Click="BtnPrevious_Click"
+                                ToolTip="Previous category"/>
+                        <TextBox x:Name="TxtSerialNo" Width="58" Height="{StaticResource ControlHeight}"
+                                 Margin="3,0" IsReadOnly="True" TextAlignment="Center"
+                                 Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"
+                                 AutomationProperties.Name="Category serial number"/>
+                        <Button x:Name="BtnNext" Content="▶" Width="30" Height="{StaticResource ControlHeight}"
+                                Margin="1,0" Style="{DynamicResource VisuButtonStyle}" Click="BtnNext_Click"
+                                ToolTip="Next category"/>
+                        <Button x:Name="BtnLast" Content="⏭" Width="30" Height="{StaticResource ControlHeight}"
+                                Margin="1,0" Style="{DynamicResource VisuButtonStyle}" Click="BtnLast_Click"
+                                ToolTip="Last category"/>
+                    </StackPanel>
                     <TextBox x:Name="TxtGoto"
-                             Grid.Column="1"
+                             Grid.Column="2"
                              Width="112"
                              Height="{StaticResource ControlHeight}"
                              Style="{DynamicResource VisuTextBoxStyle}"
