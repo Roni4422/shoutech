@@ -479,6 +479,17 @@ namespace Kern.Tests
 
                 foreach (var categoryCode in new[] { "CAT-9", "GRP-1", "01", "02", "1", "10" })
                 {
+                    // Material categories and promotional material groups are
+                    // separate masters. Card.Category references cls_cat;
+                    // SaveGroup creates itm_grp for promotions and membership.
+                    MatRepo.SaveProductCategory(new MatRepo.ProductCategoryRec
+                    {
+                        Code = categoryCode,
+                        Name = categoryCode,
+                        NameEn = categoryCode,
+                        IsActive = true
+                    }, isNew: true);
+
                     MatRepo.SaveGroup(new MatRepo.MatGroupRec
                     {
                         Code = categoryCode,
