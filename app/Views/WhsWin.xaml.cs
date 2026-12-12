@@ -1003,18 +1003,6 @@ namespace ShouTech.App.Views
             Edit_Click(sender, e);
         }
 
-        private void CtxDelete_Click(object sender, RoutedEventArgs e)
-        {
-            var rec = GetTreeContextWarehouse();
-            if (rec == null) return;
-            var idx = _items.FindIndex(x => x.Id == rec.Id);
-            if (idx >= 0)
-            {
-                ShowAt(idx);
-                Delete_Click(sender, e);
-            }
-        }
-
         private void CtxStockCount_Click(object sender, RoutedEventArgs e)
         {
             var rec = GetTreeContextWarehouse();
