@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9a5b41069114eeecd33abe49eec4fa7964b225e1",
+  "generated_from_commit": "2940e62954ff53d87b93e33f1a7b1c3cec20bb0f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -15,10 +15,10 @@
     },
     {
       "path": ".github/workflows/db-migrations-smoke.yml",
-      "bytes": 19852,
+      "bytes": 19733,
       "lines": 268,
-      "sha256": "6c0449bed3bdf9732d57a917f8a5152ecb1480d7b68cdb72e0a50b84394047d5",
-      "git_blob": "afcc670726e18714c8c91dd73db9e183ee16091c",
+      "sha256": "e8f698b9ab2737b1a0c3ebc3d26ddc609d9982a5847b5c675c78109ebd346f36",
+      "git_blob": "f891fd6f6bb315ff8cb965c57745129bdb8599b5",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -3435,10 +3435,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 118277,
-      "lines": 2581,
-      "sha256": "73063ced217c3e909bb389ef361e46a8ff88a5acc0a1a87ac229c9a292eb21d8",
-      "git_blob": "3de1bf9646f760e9df21de6cd65af59f21751525",
+      "bytes": 119015,
+      "lines": 2597,
+      "sha256": "62f50e85c1e05aea340895c611518334205494ca335d6b0d38f75caf11870973",
+      "git_blob": "be56f2c1e0aa3934e553dc63cc48699779f5e3be",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3475,10 +3475,10 @@
     },
     {
       "path": "dba/mig/postgresql/inv.sql",
-      "bytes": 48480,
-      "lines": 788,
-      "sha256": "752bf124587a9a37666194621fe91bcc846c25bfd985017b07a95fec40f5f00d",
-      "git_blob": "913fc6a7eb691f12da65b2101553fc95cd8c908a",
+      "bytes": 54239,
+      "lines": 871,
+      "sha256": "1755555b58940272d14487c5eb875889ea39e02b3c3d5ff0c560a6ede9891e60",
+      "git_blob": "2cde864fbc4ff27f54b15b8aca14a0a7885258af",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3604,6 +3604,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/162_inventory_compact_schema.postgresql.sql",
+      "bytes": 5443,
+      "lines": 82,
+      "sha256": "4c20f0970991359bc120a3252c154a5935f3cbb66e9b2d148e0294128f4b64f3",
+      "git_blob": "573bed83554f2b6e906002ea851cf204a548eca2",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/162_inventory_compact_schema.sqlite.sql",
+      "bytes": 5433,
+      "lines": 82,
+      "sha256": "c93088e85a0e361429155f2e6f1506f07e995535f0f674bfee0195dddd2c98cc",
+      "git_blob": "5316e8506125076f8019367efcd0bb483e54771f",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 108334,
       "lines": 1461,
@@ -3635,10 +3655,10 @@
     },
     {
       "path": "dba/mig/sqlite/inv.sql",
-      "bytes": 57088,
-      "lines": 952,
-      "sha256": "ca96c5608093c1d827c55bb01ba72b2052e94149f85087ccba353d03ee91bcd3",
-      "git_blob": "9e2df531924ec22b0e1772f05fa6b7c0d2bc7507",
+      "bytes": 62837,
+      "lines": 1035,
+      "sha256": "f6bc2deb0f621c5fbf346691b7f9d9fec74cc221f775a5a365db70af0565ace1",
+      "git_blob": "08fbf55bf3ac4d7873af9de7965b9bb921e3249e",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4055,10 +4075,10 @@
     },
     {
       "path": "docs/DATABASE_MIGRATIONS.md",
-      "bytes": 14038,
-      "lines": 109,
-      "sha256": "180230ec10a6a79efa2f898db76bfa916eb6794a98d71631cf4f1ac8c45cc58f",
-      "git_blob": "901f592899131d5be3e0ff192d73d0587043a022",
+      "bytes": 14400,
+      "lines": 110,
+      "sha256": "55baad72b2628b707366776bd485fd925e7ab75d94b538d5387179d70d365d08",
+      "git_blob": "385f12f1fcaa70225bfaaaa62245329a2658aaf6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Database Migrations"
@@ -4217,8 +4237,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 718657,
       "lines": 16779,
-      "sha256": "e5cb50295771c471bf7bb5e5410d19a0c18ed7eeac109a7747c85c00127372fc",
-      "git_blob": "21ab65f7ddaf09c0a8e364aa2cb637155d3088b1",
+      "sha256": "fd2aea5650957e9f78a7d22cf616b09f5d1fe4396683d8fef8e9edceaa2cb653",
+      "git_blob": "bc8bb049440e4630950ec51394940347138e596b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4227,8 +4247,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "a8d7b105179b3ca3f30582292193a204cf307b5a2aa931df7eede566fe6de28d",
-      "git_blob": "da3db4f2c32e6227c89576e475a6b19cf04f141c",
+      "sha256": "02ebf10db14175076e906fa812f8eb3151d2affa05798d107c3f6ab70b4cef69",
+      "git_blob": "968a119d31f81055f4c0ba2801a8452f8ce7ba29",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4237,18 +4257,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247050,
       "lines": 962,
-      "sha256": "05c7da53bbaded5a9310d1f3b204d94cd6a2d9000dec17cbdb0e74609de0c2aa",
-      "git_blob": "ee382671b028f342adef187f44acc0edb8eef4fc",
+      "sha256": "5accb0e023392ed826c4a6aee2ae70e17d8230dcd1f7028e5ba9b337fa960c4c",
+      "git_blob": "fb4c4ff6f4a55eb28b21bc002abe103954c23d70",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 396874,
-      "lines": 12912,
-      "sha256": "065ea70d02c420525f3b0081cc640fe98e96126fd6304b98702f36e40350d32f",
-      "git_blob": "bec1e0309649a7369052bd23e0fa842a3ddd35bc",
+      "bytes": 396745,
+      "lines": 12908,
+      "sha256": "603f7d64e60dd038e632809038a89b57d4bdacff1f3bb8c801379b2be6b1b108",
+      "git_blob": "9937b36928f8136b856dfa09c141fca420f207c3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7575,10 +7595,10 @@
     },
     {
       "path": "tests/Kern.Tests/SchMgT.cs",
-      "bytes": 20126,
+      "bytes": 20041,
       "lines": 443,
-      "sha256": "c3677d5b5d0639613b054049525db6998fb5937b26af380cc1863a91d83b5923",
-      "git_blob": "278b7364391f9f461fcbcadb1120447d9f764116",
+      "sha256": "863761edd14225691188aad0bf396c2ce55323688252472f179bb5e15dd46469",
+      "git_blob": "b2162885eb0429e37499443c67d1ffe2f145c89c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares SchemaMigratorTests, ErpPlanTests, BudgetServicePermissionTests"
