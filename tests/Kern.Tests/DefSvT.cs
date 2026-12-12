@@ -30,7 +30,7 @@ public class DefinitionServiceTests
         Assert.Equal(21, DefSets.All.Count);
         Assert.Equal("payment_methods", DefSets.Get(DefSets.PaymentMethods).Table);
         Assert.Equal("units_of_measure", DefSets.Get(DefSets.UnitsOfMeasure).Table);
-        Assert.Equal("material_attributes", DefSets.Get(DefSets.MaterialSpecs).Table);
+        Assert.Equal("cls_attributes", DefSets.Get(DefSets.MaterialSpecs).Table);
         Assert.Equal("VOUCHER", DefSets.Get(DefSets.VoucherTypes).FixedValues["set_kind"]);
         Assert.Equal("REP", DefSets.Get(DefSets.RepTargets).FixedValues["owner_kind"]);
         Assert.Equal("POS", DefSets.Get(DefSets.PosDiscounts).FixedValues["scope"]);
@@ -103,13 +103,13 @@ public class DefinitionServiceTests
 
             // Set 2: customer prices (composite unique key)
             var priceId = await service.SaveAsync(DefSets.CustomerPrices, Company, null,
-                Values(("party_code", "501"), ("material_code", "MAT-1"), ("price", 42.5m)), "tester");
+                Values(("party_code", "501"), ("cls_code", "MAT-1"), ("price", 42.5m)), "tester");
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
                 DefSets.CustomerPrices, Company, null,
-                Values(("party_code", "501"), ("material_code", "MAT-1"), ("price", 1m)), "tester"));
+                Values(("party_code", "501"), ("cls_code", "MAT-1"), ("price", 1m)), "tester"));
             // Same material for another party is fine.
             await service.SaveAsync(DefSets.CustomerPrices, Company, null,
-                Values(("party_code", "502"), ("material_code", "MAT-1"), ("price", 43m)), "tester");
+                Values(("party_code", "502"), ("cls_code", "MAT-1"), ("price", 43m)), "tester");
             Assert.Equal(2, (await service.ListAsync(DefSets.CustomerPrices, Company)).Count);
 
             // Soft delete removes the row from the list; the other set is untouched.
@@ -131,11 +131,11 @@ public class DefinitionServiceTests
         var (service, _, cleanup) = await CreateAsync();
         try
         {
-            // material_id is a lookup column: an id that matches no
+            // cls_id is a lookup column: an id that matches no
             // material of the company must be refused, not stored.
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
                 DefSets.MaterialSpecs, Company, null,
-                Values(("material_id", 999999L), ("attr_key", "weight"), ("attr_value", "10")), "tester"));
+                Values(("cls_id", 999999L), ("attr_key", "weight"), ("attr_value", "10")), "tester"));
             Assert.Empty(await service.ListAsync(DefSets.MaterialSpecs, Company));
         }
         finally
