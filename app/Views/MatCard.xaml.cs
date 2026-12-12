@@ -526,7 +526,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var header = new StackPanel { Orientation = Orientation.Horizontal };
         header.Children.Add(new TextBlock
         {
-            Text = "\\U0001F4C2",
+            Text = "\U0001F4C2",
             FontSize = 14,
             Margin = new Thickness(2, 0, 4, 0),
             VerticalAlignment = VerticalAlignment.Center
@@ -555,7 +555,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var header = new StackPanel { Orientation = Orientation.Horizontal };
         header.Children.Add(new TextBlock
         {
-            Text = "\\uE8A5",
+            Text = "\uE8A5",
             FontFamily = new FontFamily("Segoe MDL2 Assets"),
             FontSize = 12,
             Margin = new Thickness(3, 0, 4, 0),
