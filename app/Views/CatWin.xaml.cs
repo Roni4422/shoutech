@@ -174,6 +174,7 @@ namespace ShouTech.App.Views
             Loaded -= OnLoaded;
 
             UiLoczr.ApplyToWindow(this);
+            ApplyContentDirection();
             RefreshStatusBar();
 
             try
@@ -214,7 +215,78 @@ namespace ShouTech.App.Views
         protected override void OnLanguageChanged()
         {
             base.OnLanguageChanged();
+            ApplyContentDirection();
             RefreshStatusBar();
+        }
+
+        private void ApplyContentDirection()
+        {
+            var isRtl = FlowDirection == FlowDirection.RightToLeft;
+            Grid.SetColumn(DirectoryPanel, isRtl ? 0 : 2);
+            Grid.SetColumn(CardPanel, isRtl ? 2 : 0);
+            DirectoryColumn.Width = new GridLength(3, GridUnitType.Star);
+            CardColumn.Width = new GridLength(7, GridUnitType.Star);
+            DirectoryPanel.BorderThickness = isRtl
+                ? new Thickness(0, 1, 1, 1)
+                : new Thickness(1, 1, 0, 1);
+        }
+
+        private static void SetDirectoryExpanded(ItemsControl parent, bool expanded)
+        {
+            foreach (var value in parent.Items)
+            {
+                if (value is not TreeViewItem node)
+                    continue;
+                node.IsExpanded = expanded;
+                SetDirectoryExpanded(node, expanded);
+            }
+        }
+
+        private static void ExpandAncestors(TreeViewItem? node)
+        {
+            for (var current = node; current != null; current = FindParentTreeNode(current))
+                current.IsExpanded = true;
+            node?.BringIntoView();
+        }
+
+        private static TreeViewItem? FindParentTreeNode(DependencyObject child)
+        {
+            var parent = VisualTreeHelper.GetParent(child);
+            while (parent != null && parent is not TreeViewItem)
+                parent = VisualTreeHelper.GetParent(parent);
+            return parent as TreeViewItem;
+        }
+
+        private void ExpandTree_Click(object sender, RoutedEventArgs e)
+            => SetDirectoryExpanded(TreeGroups, true);
+
+        private void CollapseTree_Click(object sender, RoutedEventArgs e)
+            => SetDirectoryExpanded(TreeGroups, false);
+
+        private void RemoveMember_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current is null || sender is not FrameworkElement element ||
+                element.DataContext is not MaterialGroupRow row || !row.MaterialId.HasValue)
+                return;
+
+            try
+            {
+                _materialRows.Remove(row);
+                MatGroupRepo.SaveMembers(_current.Id,
+                    _materialRows.Where(item => item.MaterialId.HasValue)
+                        .Select(item => item.MaterialId!.Value));
+                if (_materialRows.All(item => item.MaterialId.HasValue))
+                    _materialRows.Add(new MaterialGroupRow());
+                TxtMaterialsCount.Text = _materialRows.Count(item => item.MaterialId.HasValue)
+                    .ToString(CultureInfo.InvariantCulture);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.RemoveMember_Click");
+                ShowToast(false, L("MemberRemoveFailed", "Could not remove this material from the group."),
+                    ErrSaveFailed, ex.Message);
+                RefreshMaterialsGrid();
+            }
         }
 
         // ================================================================
@@ -602,7 +674,7 @@ namespace ShouTech.App.Views
                 }
                 _materialRows.Add(new MaterialGroupRow());
             }
-            DgMaterials.ItemsSource = _materialRows;
+            IcMaterials.ItemsSource = _materialRows;
             TxtMaterialsCount.Text = _materialRows.Count(r => r.MaterialId.HasValue)
                 .ToString(CultureInfo.InvariantCulture);
         }
@@ -1366,12 +1438,30 @@ namespace ShouTech.App.Views
                 if (idx >= 0 && ConfirmDiscardEdits())
                 {
                     ShowCard(idx);
+                    ExpandAncestors(FindTreeNode(TreeGroups.Items, _items[idx].Id));
                     ShowToast(true, Lf("SearchFound", "Found: {0}", _items[idx].Code));
+                    return;
                 }
-                else
+
+                var material = _materials.FirstOrDefault(m =>
+                    (!string.IsNullOrWhiteSpace(m.Code) && m.Code.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(m.Name) && m.Name.Contains(term, StringComparison.OrdinalIgnoreCase)));
+                if (material != null)
                 {
-                    ShowToast(false, L("SearchNotFound", "No results found."), ErrSearchFailed);
+                    var categoryCode = ResolveMaterialCategory(material);
+                    var category = _items.FirstOrDefault(x =>
+                        string.Equals(x.Code?.Trim(), categoryCode, StringComparison.OrdinalIgnoreCase));
+                    var categoryIndex = category == null ? -1 : _items.FindIndex(x => x.Id == category.Id);
+                    if (categoryIndex >= 0 && ConfirmDiscardEdits())
+                    {
+                        ShowCard(categoryIndex);
+                        ShowToast(true, Lf("MaterialLocatedInCategory",
+                            "Material is listed under category: {0}", category!.Name));
+                        return;
+                    }
                 }
+
+                ShowToast(false, L("SearchNotFound", "No results found."), ErrSearchFailed);
             }
             catch (Exception ex)
             {

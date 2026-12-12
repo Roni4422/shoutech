@@ -6,10 +6,10 @@
         xmlns:interaction="clr-namespace:ShouTech.App.Interaction"
         loc:LocProps.WindowKey="Inventory.MaterialCard"
         Title="Material Card"
-        Width="1180"
-        Height="760"
-        MinWidth="680"
-        MinHeight="380"
+        Width="830"
+        Height="560"
+        MinWidth="660"
+        MinHeight="360"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextPrimary}"
@@ -335,8 +335,8 @@
         <Grid Grid.Row="0">
 
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="DirectoryColumn" Width="3*"/>
-                <ColumnDefinition x:Name="CardColumn" Width="7*"/>
+                <ColumnDefinition Width="148"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
 
@@ -344,102 +344,254 @@
                  SIDEBAR
                  ===================================================== -->
 
-            <Border x:Name="DirectoryPanel"
-                    Grid.Column="0"
+            <Border Grid.Column="0"
                     Background="{DynamicResource SideBackground}"
                     BorderBrush="{DynamicResource FieldBorder}"
-                    BorderThickness="0,0,1,0"
-                    Padding="0">
+                    BorderThickness="0,0,1,0">
+
                 <Grid>
+
                     <Grid.RowDefinitions>
+
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Style="{StaticResource SideHeader}">
-                        <TextBlock Text="Material Directory"
-                                   loc:LocProps.Key="MatCard.Directory"
+
+                    <!-- Sections -->
+
+                    <Border Grid.Row="0"
+                            Style="{StaticResource SideHeader}">
+
+                        <TextBlock Text="Material Sections"
+                                   loc:LocProps.Key="MatCard.Sections"
                                    FontWeight="SemiBold"
                                    FontSize="{DynamicResource FontSize12}"
                                    Foreground="{DynamicResource TextOnDarkBrush}"/>
+
                     </Border>
 
-                    <Grid Grid.Row="1" Margin="6,6,6,4">
+
+                    <StackPanel Grid.Row="1"
+                                Margin="0,2,0,0">
+
+                        <Button x:Name="NavDesc"
+                                Content="Material Description"
+                                loc:LocProps.Key="MatCard.TabGeneral"
+                                Style="{StaticResource SecBtnOn}"
+                                Tag="0"
+                                Click="NavSection_Click"/>
+
+                        <Button x:Name="NavUnits"
+                                Content="Units &amp; Prices"
+                                loc:LocProps.Key="MatCard.TabUnits"
+                                Style="{StaticResource SecBtn}"
+                                Tag="1"
+                                Click="NavSection_Click"/>
+
+                        <Button x:Name="NavStock"
+                                Content="Stock"
+                                loc:LocProps.Key="MatCard.TabStock"
+                                Style="{StaticResource SecBtn}"
+                                Tag="2"
+                                Click="NavSection_Click"/>
+
+                        <Button x:Name="NavAccounts"
+                                Content="Accounts"
+                                loc:LocProps.Key="MatCard.TabAccounts"
+                                Style="{StaticResource SecBtn}"
+                                Tag="3"
+                                Click="NavSection_Click"/>
+
+                        <Button x:Name="NavExtra"
+                                Content="Specifications &amp; Images"
+                                loc:LocProps.Key="MatCard.TabExtra"
+                                Style="{StaticResource SecBtn}"
+                                Tag="4"
+                                Click="NavSection_Click"/>
+
+                    </StackPanel>
+
+
+                    <!-- Quick navigation -->
+
+                    <Border Grid.Row="2"
+                            Style="{StaticResource SideHeader}"
+                            Margin="0,7,0,0">
+
+                        <TextBlock Text="Quick Navigation"
+                                   loc:LocProps.Key="MatCard.GoTo"
+                                   FontWeight="SemiBold"
+                                   FontSize="{DynamicResource FontSize12}"
+                                   Foreground="{DynamicResource TextOnDarkBrush}"/>
+
+                    </Border>
+
+
+                    <Grid Grid.Row="3"
+                          Margin="6,5,6,3">
+
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TxtDirectorySearch"
+
+                        <TextBox x:Name="TxtGoto"
                                  Grid.Column="0"
                                  Style="{StaticResource FieldBox}"
-                                 Margin="0"
-                                 ToolTip="Search categories and materials"
-                                 loc:LocProps.ToolTipKey="MatCard.DirectorySearch"
-                                 TextChanged="DirectorySearch_TextChanged"/>
+                                 KeyDown="TxtGoto_KeyDown"/>
+
                         <Button Grid.Column="1"
-                                Content="&#xE8B7;"
-                                FontFamily="Segoe MDL2 Assets"
-                                Width="30"
+                                Content="🔎"
+                                Width="{StaticResource ControlHeight}"
                                 Height="{StaticResource ControlHeight}"
+                                Click="Goto_Click"
                                 Margin="4,0,0,0"
-                                Padding="0"
-                                ToolTip="Expand all"
-                                loc:LocProps.ToolTipKey="MatCard.ExpandAll"
-                                Click="ExpandDirectory_Click"/>
-                        <Button Grid.Column="2"
-                                Content="&#xE8B8;"
-                                FontFamily="Segoe MDL2 Assets"
-                                Width="30"
-                                Height="{StaticResource ControlHeight}"
-                                Margin="3,0,0,0"
-                                Padding="0"
-                                ToolTip="Collapse all"
-                                loc:LocProps.ToolTipKey="MatCard.CollapseAll"
-                                Click="CollapseDirectory_Click"/>
+                                Background="{DynamicResource FieldBackgroundBrush}"
+                                BorderBrush="{DynamicResource FieldBorder}"
+                                BorderThickness="1"
+                                Cursor="Hand"
+                                ToolTip="Search"
+                                loc:LocProps.ToolTipKey="MatCard.Search"/>
+
                     </Grid>
 
-                    <TreeView x:Name="TreeMaterials"
-                              Grid.Row="2"
-                              Margin="5,0,5,4"
-                              BorderThickness="0"
-                              Background="Transparent"
-                              Foreground="{DynamicResource TextPrimary}"
-                              FontSize="{DynamicResource FontSize11}"
-                              SelectedItemChanged="TreeMaterials_SelectedItemChanged"
-                              KeyDown="TreeMaterials_KeyDown"
-                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                              ScrollViewer.VerticalScrollBarVisibility="Auto"/>
 
-                    <Border Grid.Row="3"
+                    <!-- Meta -->
+
+                    <TextBlock Grid.Row="4"
+                               x:Name="TxtMeta"
+                               FontSize="{DynamicResource FontSize10}"
+                               Margin="6,3,6,3"
+                               VerticalAlignment="Top"
+                               Foreground="{DynamicResource TextSecondary}"
+                               TextWrapping="Wrap"/>
+
+
+                    <!-- Image path -->
+
+                    <Grid Grid.Row="5"
+                          Margin="6,0,6,4">
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBox x:Name="TxtImagePath"
+                                 Grid.Column="0"
+                                 Style="{StaticResource CodeBox}"
+                                 FontSize="{DynamicResource FontSize10}"/>
+
+                        <Button Grid.Column="1"
+                                Content="..."
+                                Width="{StaticResource ControlHeight}"
+                                Height="{StaticResource ControlHeight}"
+                                Click="BrowseImage_Click"
+                                Margin="4,0,0,0"
+                                Background="{DynamicResource FieldBackgroundBrush}"
+                                BorderBrush="{DynamicResource FieldBorder}"
+                                BorderThickness="1"
+                                Cursor="Hand"/>
+
+                    </Grid>
+
+
+                    <!-- Image preview -->
+
+                    <Border Grid.Row="6"
                             BorderBrush="{DynamicResource FieldBorder}"
-                            BorderThickness="0,1,0,0"
-                            Padding="7,4">
-                        <TextBlock x:Name="TxtDirectoryCount"
-                                   Text="0 materials"
-                                   FontSize="{DynamicResource FontSize10}"
-                                   Foreground="{DynamicResource TextSecondary}"
-                                   HorizontalAlignment="Stretch"/>
+                            BorderThickness="1"
+                            Background="{DynamicResource FieldBackgroundBrush}"
+                            Margin="6,3,6,5"
+                            MinHeight="105"
+                            Height="118">
+
+                        <Grid>
+
+                            <TextBlock Text="No image"
+                                       loc:LocProps.Key="MatCard.NoImage"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextDisabledBrush}"
+                                       FontSize="{DynamicResource FontSize11}"/>
+
+                            <Image x:Name="ImgPreview"
+                                   Stretch="Uniform"
+                                   Margin="4"/>
+
+                        </Grid>
+
                     </Border>
 
-                    <!-- Non-visual compatibility controls used by the existing card logic. -->
-                    <StackPanel Visibility="Collapsed">
-                        <TextBox x:Name="TxtGoto" KeyDown="TxtGoto_KeyDown"/>
-                        <TextBlock x:Name="TxtMeta"/>
-                    </StackPanel>
+
+                    <!-- Image -->
+
+                    <Border Grid.Row="7"
+                            Style="{StaticResource SideHeader}">
+
+                        <TextBlock Text="Image"
+                                   loc:LocProps.Key="MatCard.Image"
+                                   FontWeight="SemiBold"
+                                   FontSize="{DynamicResource FontSize12}"
+                                   Foreground="{DynamicResource TextOnDarkBrush}"/>
+
+                    </Border>
+
+
+                    <!-- Color -->
+
+                    <Border Grid.Row="8"
+                            Style="{StaticResource SideHeader}">
+
+                        <Grid>
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="0"
+                                       Text="Color"
+                                       loc:LocProps.Key="MatCard.Color"
+                                       FontWeight="SemiBold"
+                                       FontSize="{DynamicResource FontSize12}"
+                                       Foreground="{DynamicResource TextOnDarkBrush}"
+                                       VerticalAlignment="Center"
+                                       TextAlignment="{DynamicResource FieldTextAlignment}"
+                                       Margin="6,0,6,0"/>
+
+                            <ComboBox x:Name="CmbColor"
+                                      Grid.Column="1"
+                                      Style="{StaticResource FieldCombo}"
+                                      Margin="0"
+                                      SelectionChanged="Color_SelectionChanged"
+                                      HorizontalContentAlignment="Stretch"/>
+
+                        </Grid>
+
+                    </Border>
+
                 </Grid>
+
             </Border>
+
 
             <!-- =====================================================
                  CONTENT
                  ===================================================== -->
 
-            <Grid x:Name="CardContent" Grid.Column="1">
+            <Grid Grid.Column="1">
 
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
@@ -649,52 +801,11 @@
                 </Border>
 
 
-                <Border Grid.Row="2"
-                        Background="{DynamicResource SideBackground}"
-                        BorderBrush="{DynamicResource FieldBorder}"
-                        BorderThickness="0,0,0,1"
-                        Padding="4,3">
-                    <StackPanel Orientation="Horizontal"
-                                HorizontalAlignment="Stretch"
-                                VerticalAlignment="Center">
-                        <Button x:Name="NavDesc"
-                                Content="Material Description"
-                                loc:LocProps.Key="MatCard.TabGeneral"
-                                Style="{StaticResource SecBtnOn}"
-                                Tag="0"
-                                Click="NavSection_Click"/>
-                        <Button x:Name="NavUnits"
-                                Content="Units &amp; Prices"
-                                loc:LocProps.Key="MatCard.TabUnits"
-                                Style="{StaticResource SecBtn}"
-                                Tag="1"
-                                Click="NavSection_Click"/>
-                        <Button x:Name="NavStock"
-                                Content="Stock"
-                                loc:LocProps.Key="MatCard.TabStock"
-                                Style="{StaticResource SecBtn}"
-                                Tag="2"
-                                Click="NavSection_Click"/>
-                        <Button x:Name="NavAccounts"
-                                Content="Accounts"
-                                loc:LocProps.Key="MatCard.TabAccounts"
-                                Style="{StaticResource SecBtn}"
-                                Tag="3"
-                                Click="NavSection_Click"/>
-                        <Button x:Name="NavExtra"
-                                Content="Specifications &amp; Images"
-                                loc:LocProps.Key="MatCard.TabExtra"
-                                Style="{StaticResource SecBtn}"
-                                Tag="4"
-                                Click="NavSection_Click"/>
-                    </StackPanel>
-                </Border>
-
                 <!-- =================================================
                      PANELS
                      ================================================= -->
 
-                <Border Grid.Row="3"
+                <Border Grid.Row="2"
                         Background="{DynamicResource PanelBackground}"
                         Padding="8,6">
 
@@ -715,7 +826,6 @@
                             </Grid.ColumnDefinitions>
 
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
@@ -946,15 +1056,6 @@
                                           loc:LocProps.Key="MatCard.Service"
                                           Checked="IsService_Changed"
                                           Unchecked="IsService_Changed"/>
-                                <TextBlock Text="Color"
-                                           loc:LocProps.Key="MatCard.Color"
-                                           Style="{StaticResource VisuTextBlockLabelStyle}"
-                                           Margin="8,0,4,0"/>
-                                <ComboBox x:Name="CmbColor"
-                                          Width="120"
-                                          Style="{StaticResource FieldCombo}"
-                                          Margin="0"
-                                          SelectionChanged="Color_SelectionChanged"/>
 
                             </StackPanel>
 
@@ -1743,7 +1844,6 @@
 
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
 
@@ -1758,7 +1858,7 @@
 
 
                             <DataGrid x:Name="DgAttributes"
-                                      Grid.Row="2"
+                                      Grid.Row="1"
                                       CanUserAddRows="True"
                                       CanUserDeleteRows="True"
                                       Language="en-US"
@@ -1805,47 +1905,6 @@
                                 </DataGrid.Columns>
 
                             </DataGrid>
-                            
-                            <Grid Grid.Row="1" Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="220"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="120"/>
-                                </Grid.RowDefinitions>
-                                <TextBox x:Name="TxtImagePath"
-                                         Grid.Row="0"
-                                         Grid.Column="0"
-                                         Style="{StaticResource CodeBox}"
-                                         Margin="0,2,4,4"/>
-                                <Button Grid.Row="0"
-                                        Grid.Column="1"
-                                        Content="Browse..."
-                                        loc:LocProps.Key="MatCard.BrowseImage"
-                                        Height="{StaticResource ControlHeight}"
-                                        Margin="4,2,0,4"
-                                        Click="BrowseImage_Click"/>
-                                <Border Grid.Row="1"
-                                        Grid.ColumnSpan="2"
-                                        BorderBrush="{DynamicResource FieldBorder}"
-                                        BorderThickness="1"
-                                        Background="{DynamicResource FieldBackgroundBrush}"
-                                        Padding="4">
-                                    <Grid>
-                                        <TextBlock Text="No image"
-                                                   loc:LocProps.Key="MatCard.NoImage"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource TextDisabledBrush}"/>
-                                        <Image x:Name="ImgPreview"
-                                               Stretch="Uniform"
-                                               Margin="4"/>
-                                    </Grid>
-                                </Border>
-                            </Grid>
-
 
                         </Grid>
 

@@ -205,139 +205,228 @@
                             </Grid>
         </Border>
 
-        <!-- =============================================================
-             MAIN CONTENT
-             ============================================================= -->
-        <Grid Grid.Row="1" Margin="12,10">
+        <!-- Main workspace: category directory and category card. -->
+        <Grid x:Name="MainContentGrid" Grid.Row="1" Margin="12,10">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="7*"/>
+                <ColumnDefinition x:Name="DirectoryColumn" Width="3*"/>
                 <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="3*"/>
+                <ColumnDefinition x:Name="CardColumn" Width="7*"/>
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+
+            <Border x:Name="DirectoryPanel" Grid.Column="0"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="4" Padding="10">
                 <DockPanel LastChildFill="True">
-                    <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
-                            Padding="10,7" Margin="-14,-12,-14,10">
-                        <TextBlock Text="Material Group Details" loc:LocProps.Key="CatWin.GroupDetailsTitle"
-                                   FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
-                                   Foreground="{DynamicResource AccentDark}"/>
-                    </Border>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/>
-                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Item Code" loc:LocProps.Key="CatWin.ItemCode" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtCode" Style="{StaticResource FieldBoxLtr}" MaxLength="40"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Item Name" loc:LocProps.Key="CatWin.ItemName" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtName" Style="{StaticResource FieldBox}" MaxLength="120"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="4">
-                                    <TextBlock Text="Latin Name" loc:LocProps.Key="CatWin.NameLatin" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtNameEn" Style="{StaticResource FieldBoxLtr}" MaxLength="120"/>
-                                </StackPanel>
-                            </Grid>
-                            <Grid Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Parent Group" loc:LocProps.Key="CatWin.Parent" Style="{StaticResource FieldLabel}"/>
-                                    <ComboBox x:Name="CmbParent" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Warehouse" loc:LocProps.Key="CatWin.Warehouse" Style="{StaticResource FieldLabel}"/>
-                                    <ComboBox x:Name="CmbWarehouse" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock Text="General Specifications" loc:LocProps.Key="CatWin.GeneralSpecs" Style="{StaticResource FieldLabel}" Margin="0,4,0,2"/>
-                            <TextBox x:Name="TxtSpecs" Style="{StaticResource FieldBox}" Height="54" Padding="8,5"
-                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
-                                     VerticalScrollBarVisibility="Auto" MaxLength="2000"/>
-                            <Grid Margin="0,5,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Width="64" Height="64" BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1" Background="{DynamicResource FieldBackgroundBrush}" CornerRadius="3" Margin="0,0,10,0">
-                                    <Image x:Name="ImgPreview" Stretch="Uniform" Margin="3"/>
-                                </Border>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <Button x:Name="BtnPickImage" Content="Choose Image..." loc:LocProps.Key="CatWin.PickImage"
-                                            Style="{StaticResource ToolbarButton}" Margin="0,0,0,3"
-                                            Click="PickImage_Click"/>
-                                    <Button x:Name="BtnClearImage" Content="Remove Image" loc:LocProps.Key="CatWin.ClearImage"
-                                            Style="{StaticResource ToolbarButton}" Click="ClearImage_Click"/>
-                                </StackPanel>
-                                <Border Grid.Column="2" Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1" CornerRadius="3" Padding="10,5" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtMode" FontSize="{DynamicResource FontSize10_5}" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AccentDark}" Text="Ready"/>
-                                </Border>
-                            </Grid>
-                        </StackPanel>
-                    </ScrollViewer>
-                </DockPanel>
-            </Border>
-            <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1" CornerRadius="4">
-                <DockPanel>
-                    <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,7">
+                    <Border DockPanel.Dock="Top"
+                            Background="{DynamicResource SurfaceSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1" Padding="8,6" Margin="-10,-10,-10,8">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="Materials in Selected Group" loc:LocProps.Key="CatWin.GroupMaterialsTitle"
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Category Directory" loc:LocProps.Key="CatWin.DirectoryTitle"
                                        FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
                                        Foreground="{DynamicResource AccentDark}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TxtMaterialsCount" Grid.Column="1" Margin="8,0"
-                                       FontSize="{DynamicResource FontSize10_5}"
-                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
-                            <Button x:Name="BtnOffers" Grid.Column="2" Content="Promotions"
-                                    loc:LocProps.Key="CatWin.GroupPromotions"
-                                    Click="BtnOffers_Click" MinWidth="104" Padding="8,3"/>
+                            <Button Grid.Column="1" Content="Expand" loc:LocProps.Key="CatWin.ExpandAll"
+                                    Click="ExpandTree_Click" MinWidth="58" Padding="6,2" Margin="4,0,0,0"/>
+                            <Button Grid.Column="2" Content="Collapse" loc:LocProps.Key="CatWin.CollapseAll"
+                                    Click="CollapseTree_Click" MinWidth="64" Padding="6,2" Margin="4,0,0,0"/>
                         </Grid>
                     </Border>
-                    <DataGrid x:Name="DgMaterials" AutoGenerateColumns="False" CanUserAddRows="False"
-                              CanUserDeleteRows="False" IsReadOnly="False" SelectionMode="Single"
-                              SelectionUnit="Cell" BorderThickness="0" Background="Transparent"
-                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                              ColumnWidth="*" FontSize="{DynamicResource FontSize11}"
-                              Style="{StaticResource VisuDataGridStyle}"
-                              ColumnHeaderStyle="{StaticResource VisuDataGridHeaderStyle}"
-                              RowStyle="{StaticResource VisuDataGridRowStyle}"
-                              CellStyle="{StaticResource VisuDataGridCellStyle}">
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="Material Name" Width="2*">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding MaterialName}" VerticalAlignment="Center"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                                <DataGridTemplateColumn.CellEditingTemplate>
-                                    <DataTemplate>
-                                        <ComboBox IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
-                                                  TextSearch.TextPath="Name"
-                                                  ItemsSource="{Binding MaterialSuggestions, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                  DisplayMemberPath="Name" SelectedValuePath="Id"
-                                                  SelectedValue="{Binding MaterialId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                  SelectionChanged="MaterialPicker_SelectionChanged"
-                                                  GotKeyboardFocus="MaterialPicker_GotKeyboardFocus"
-                                                  MinWidth="180"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellEditingTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="*" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="*" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Group" Binding="{Binding GroupCode}" Width="*" IsReadOnly="True"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <TreeView x:Name="TreeGroups"
+                              SelectedItemChanged="TreeGroups_SelectedItemChanged"
+                              BorderThickness="0" Background="Transparent"
+                              FontSize="{DynamicResource FontSize11}"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
                 </DockPanel>
             </Border>
-            <TreeView x:Name="TreeGroups" Visibility="Collapsed"
-                      SelectedItemChanged="TreeGroups_SelectedItemChanged"/>
+
+            <Border x:Name="CardPanel" Grid.Column="2" Style="{StaticResource CardBorder}">
+                <DockPanel LastChildFill="True">
+                    <Border DockPanel.Dock="Top"
+                            Background="{DynamicResource SurfaceSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                            Padding="10,7" Margin="-14,-12,-14,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Category Details" loc:LocProps.Key="CatWin.GroupDetailsTitle"
+                                       FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
+                                       Foreground="{DynamicResource AccentDark}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtCardContext" Grid.Column="1"
+                                       FontSize="{DynamicResource FontSize10_5}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+
+                    <TabControl BorderThickness="0" Background="Transparent">
+                        <TabItem Header="Details" loc:LocProps.Key="CatWin.DetailsTab">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                          Padding="2,8,2,2">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/>
+                                            <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Item Code" loc:LocProps.Key="CatWin.ItemCode" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="TxtCode" Style="{StaticResource FieldBoxLtr}" MaxLength="40"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Item Name" loc:LocProps.Key="CatWin.ItemName" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="TxtName" Style="{StaticResource FieldBox}" MaxLength="120"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="Latin Name" loc:LocProps.Key="CatWin.NameLatin" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="TxtNameEn" Style="{StaticResource FieldBoxLtr}" MaxLength="120"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Parent Category" loc:LocProps.Key="CatWin.Parent" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="CmbParent" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Warehouse" loc:LocProps.Key="CatWin.Warehouse" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="CmbWarehouse" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="General Specifications" loc:LocProps.Key="CatWin.GeneralSpecs"
+                                               Style="{StaticResource FieldLabel}" Margin="0,4,0,2"/>
+                                    <TextBox x:Name="TxtSpecs" Style="{StaticResource FieldBox}" Height="54" Padding="8,5"
+                                             AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                                             VerticalScrollBarVisibility="Auto" MaxLength="2000"/>
+                                    <Grid Margin="0,5,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Width="64" Height="64" BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1" Background="{DynamicResource FieldBackgroundBrush}"
+                                                CornerRadius="3" Margin="0,0,10,0">
+                                            <Image x:Name="ImgPreview" Stretch="Uniform" Margin="3"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <Button x:Name="BtnPickImage" Content="Choose Image..." loc:LocProps.Key="CatWin.PickImage"
+                                                    Style="{StaticResource ToolbarButton}" Margin="0,0,0,3" Click="PickImage_Click"/>
+                                            <Button x:Name="BtnClearImage" Content="Remove Image" loc:LocProps.Key="CatWin.ClearImage"
+                                                    Style="{StaticResource ToolbarButton}" Click="ClearImage_Click"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Background="{DynamicResource SurfaceSecondaryBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                CornerRadius="3" Padding="10,5" VerticalAlignment="Center">
+                                            <TextBlock x:Name="TxtMode" FontSize="{DynamicResource FontSize10_5}"
+                                                       FontWeight="SemiBold" Foreground="{DynamicResource AccentDark}"
+                                                       Text="Ready"/>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <TabItem Header="Group Members" loc:LocProps.Key="CatWin.GroupMembersTab">
+                            <DockPanel Margin="4,8,4,4">
+                                <Border DockPanel.Dock="Top"
+                                        Background="{DynamicResource SurfaceSecondaryBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                                        Padding="8,6" Margin="0,0,0,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Materials assigned to this group"
+                                                   loc:LocProps.Key="CatWin.GroupMaterialsTitle"
+                                                   FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
+                                                   Foreground="{DynamicResource AccentDark}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtMaterialsCount" Grid.Column="1" Margin="8,0"
+                                                   FontSize="{DynamicResource FontSize10_5}"
+                                                   Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                        <Button x:Name="BtnOffers" Grid.Column="2" Content="Promotions"
+                                                loc:LocProps.Key="CatWin.GroupPromotions"
+                                                Click="BtnOffers_Click" MinWidth="104" Padding="8,3"/>
+                                    </Grid>
+                                </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl x:Name="IcMaterials">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                                                        Padding="4,5">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="2.2*"/>
+                                                            <ColumnDefinition Width="1.1*"/>
+                                                            <ColumnDefinition Width="1.1*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding MaterialName}"
+                                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <ComboBox Grid.Column="0" IsEditable="True" IsTextSearchEnabled="True"
+                                                                  StaysOpenOnEdit="True" TextSearch.TextPath="Name"
+                                                                  ItemsSource="{Binding MaterialSuggestions, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                  DisplayMemberPath="Name" SelectedValuePath="Id"
+                                                                  SelectedValue="{Binding MaterialId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                  SelectionChanged="MaterialPicker_SelectionChanged"
+                                                                  GotKeyboardFocus="MaterialPicker_GotKeyboardFocus"
+                                                                  MinWidth="150">
+                                                            <ComboBox.Style>
+                                                                <Style TargetType="ComboBox">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </ComboBox.Style>
+                                                        </ComboBox>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Code}" VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis" Margin="8,0"/>
+                                                        <TextBlock Grid.Column="2" Text="{Binding Category}" VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis" Margin="8,0"/>
+                                                        <Button Grid.Column="3" Content="Remove" loc:LocProps.Key="Buttons.Delete"
+                                                                Click="RemoveMember_Click" Padding="8,2" MinWidth="64">
+                                                            <Button.Style>
+                                                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Button.Style>
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </TabItem>
+                    </TabControl>
+                </DockPanel>
+            </Border>
         </Grid>
 
         <!-- =========================================================
