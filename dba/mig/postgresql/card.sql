@@ -704,7 +704,6 @@ ALTER TABLE product_categories DROP COLUMN category_name_en;
 -- district; party_addresses gains both columns.
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS building_no TEXT;
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS district TEXT;
-
 -- @shoutech-migration 160_material_class_names.sql 5E8059E5C455DDDC55E93FA062F77122512FBDCC8F1D38184B4E8423D64C3346 5E6FF377E8B4BBD2BC83EC4DB7786A90824EB4F1CFFFC235030E4F16C0862856 5E6FF377E8B4BBD2BC83EC4DB7786A90824EB4F1CFFFC235030E4F16C0862856 5E6FF377E8B4BBD2BC83EC4DB7786A90824EB4F1CFFFC235030E4F16C0862856
 -- Rename inventory concepts to the approved compact identifiers.
 -- Development schema reset is accepted; these renames establish the canonical schema.
