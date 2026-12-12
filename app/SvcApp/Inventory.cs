@@ -1241,17 +1241,17 @@ internal static class MatRepo
 
         if (!string.IsNullOrWhiteSpace(groupCode))
         {
-            // is_deleted is INTEGER in both provider schemas. Keep this
-            // predicate provider-neutral; INTEGER = FALSE is invalid in PostgreSQL.
+            // SQLite stores deletion flags as integers; PostgreSQL stores booleans.
             using var lookup = connection.CreateCommand();
             lookup.Transaction = transaction;
             var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
+            var notDeletedGroup = NotDeletedSql("is_deleted");
             lookup.CommandText = $"""
                 SELECT itm_grp_id, status
                 FROM itm_grp
                 WHERE company_id = $company
                   AND itm_grp_code = $groupCode
-                  AND COALESCE(is_deleted, 0) = 0
+                  AND {notDeletedGroup}
                 ORDER BY itm_grp_id{lockClause};
                 """;
             Add(lookup, "$company", company);
@@ -1385,13 +1385,13 @@ internal static class MatRepo
             {
                 using var parentCheck = connection.CreateCommand();
                 parentCheck.Transaction = transaction;
-                const string activeGroupPredicate = "COALESCE(is_deleted, 0) = 0";
+                var activeCategoryPredicate = NotDeletedSql("is_deleted");
                 parentCheck.CommandText = $"""
                     SELECT COUNT(1)
                     FROM cls_cat
                     WHERE company_id=$company
                       AND category_code=$categoryCode
-                      AND {activeGroupPredicate};
+                      AND {activeCategoryPredicate};
                     """;
                 Add(parentCheck, "$company", company);
                 Add(parentCheck, "$categoryCode", categoryCode);

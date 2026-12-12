@@ -137,7 +137,7 @@ public static class MatGroupRepo
             {
                 groupCheck.Transaction = transaction;
                 var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
-                const string activeGroupPredicate = "COALESCE(is_deleted, 0) = 0";
+                var activeGroupPredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
                 groupCheck.CommandText = $"""
                     SELECT itm_grp_id
                     FROM itm_grp
