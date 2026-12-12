@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `7dfc01a95e4c017d78ad08a5da25b573c7e25532`
+Generated from commit: `e82adb68958c9b8a1f73ea96144c9771ec287711`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -14,18 +14,18 @@ This report ranks files by the number of distinct tracked source files that refe
 | `src/Dom/AppError.cs` | 160 |
 | `app/Views/BaseWin.cs` | 133 |
 | `app/SvcApp/Permissions.cs` | 132 |
-| `app/Views/AppState.cs` | 118 |
+| `app/Views/AppState.cs` | 117 |
 | `app/Views/F2WinUi.cs` | 105 |
 | `app/SvcApp/VisuId.cs` | 84 |
 | `app/AppConfig.cs` | 77 |
-| `app/SvcApp/Data.cs` | 68 |
-| `app/SvcApp/Auth.cs` | 66 |
+| `app/SvcApp/Data.cs` | 67 |
+| `app/SvcApp/Auth.cs` | 65 |
 | `app/SvcApp/Localization.cs` | 62 |
 | `app/SvcApp/DlgSvc.cs` | 60 |
 | `app/SvcApp/SchMig.cs` | 52 |
 | `app/SvcApp/IServices.cs` | 50 |
 | `app/InvDoc.cs` | 48 |
-| `App.xaml.cs` | 41 |
+| `App.xaml.cs` | 42 |
 | `app/UsrPref.cs` | 39 |
 | `src/Infra/JrnRp.cs` | 38 |
 | `src/Dom/Entty/ComDoc.cs` | 37 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 504 C# files, 30 XAML files and 25 native C/C++ files; 4099 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 504 C# files, 30 XAML files and 25 native C/C++ files; 4094 C# edges, 74 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.

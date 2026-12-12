@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "7dfc01a95e4c017d78ad08a5da25b573c7e25532",
+  "generated_from_commit": "e82adb68958c9b8a1f73ea96144c9771ec287711",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 504,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 596457,
+    "resolved_symbol_nodes": 594550,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1423,21 +1423,17 @@
       "app/Views/F2WinUi.cs"
     ],
     "app/Views/CatWin.xaml.cs": [
+      "App.xaml.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
-      "app/SvcApp/Auth.cs",
-      "app/SvcApp/Data.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/Localization.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/VisuId.cs",
-      "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
-      "app/Views/GroupOfferWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/CcCard.cs": [
@@ -2323,7 +2319,6 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
-      "app/Views/CatWin.xaml.cs",
       "app/Views/GroupOfferWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -5052,10 +5047,8 @@
       "app/Views/BkpWin.xaml.cs"
     ],
     "app/Views/CatWin.xaml": [
-      "App.xaml",
       "app/Themes/VisuId.xaml",
-      "app/Views/CatWin.xaml.cs",
-      "app/Views/MatCard.xaml"
+      "app/Views/CatWin.xaml.cs"
     ],
     "app/Views/CoaWin.xaml": [
       "app/Themes/VisuId.xaml",
@@ -5095,7 +5088,6 @@
     "app/Views/MatCard.xaml": [
       "App.xaml",
       "app/Themes/VisuId.xaml",
-      "app/Views/CatWin.xaml",
       "app/Views/MatCard.xaml.cs"
     ],
     "app/Views/ModWsp.xaml": [
@@ -5260,7 +5252,6 @@
     "App.xaml": [
       "app/Themes/VisuId.xaml",
       "app/Views/BkpWin.xaml",
-      "app/Views/CatWin.xaml",
       "app/Views/ColChW.xaml",
       "app/Views/ComWin.xaml",
       "app/Views/DashVw.xaml",
@@ -5286,6 +5277,7 @@
       "app/SvcApp/XptServ.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/CatWin.xaml.cs",
       "app/Views/CloAcW.cs",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ComWin.xaml.cs",
@@ -5894,7 +5886,6 @@
       "app/Views/BaseWin.cs",
       "app/Views/BcdDesWin.cs",
       "app/Views/BkpWin.xaml.cs",
-      "app/Views/CatWin.xaml.cs",
       "app/Views/ChgPwW.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/CshWin.cs",
@@ -6069,7 +6060,6 @@
       "app/Views/AbtWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BkpWin.xaml.cs",
-      "app/Views/CatWin.xaml.cs",
       "app/Views/ChgPwW.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/CusRpW.cs",
@@ -6656,7 +6646,6 @@
       "tests/Kern.Tests/LookupSearchTests.cs"
     ],
     "app/SvcApp/MatGroupRepo.cs": [
-      "app/Views/CatWin.xaml.cs",
       "app/Views/MtGrW.xaml.cs",
       "tests/Kern.Tests/MtCdTt.cs"
     ],
@@ -7420,7 +7409,6 @@
       "app/Views/BcdDesWin.cs",
       "app/Views/BinWin.xaml.cs",
       "app/Views/BkpWin.xaml.cs",
-      "app/Views/CatWin.xaml.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/CshWin.cs",
       "app/Views/CusRpW.cs",
@@ -7668,13 +7656,9 @@
     "app/Views/CashDrawer.cs": [
       "app/Views/OptWin.cs"
     ],
-    "app/Views/CatWin.xaml": [
-      "app/Views/MatCard.xaml"
-    ],
     "app/Views/CatWin.xaml.cs": [
       "app/Views/CatWin.xaml",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs"
     ],
     "app/Views/CcCard.cs": [
@@ -7917,7 +7901,6 @@
       "app/SvcApp/RptNav.cs"
     ],
     "app/Views/GroupOfferWin.cs": [
-      "app/Views/CatWin.xaml.cs",
       "app/Views/MtGrW.xaml.cs"
     ],
     "app/Views/GrpMgW.cs": [
@@ -8031,9 +8014,6 @@
     "app/Views/MaintWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/RibbonNav.cs"
-    ],
-    "app/Views/MatCard.xaml": [
-      "app/Views/CatWin.xaml"
     ],
     "app/Views/MatCard.xaml.cs": [
       "app/Views/BaseWin.cs",
@@ -10400,7 +10380,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1188,
+    "resource_key_links": 1128,
     "source_path_links": 0
   },
   "native_metrics": {
