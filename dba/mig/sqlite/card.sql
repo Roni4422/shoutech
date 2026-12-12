@@ -729,7 +729,7 @@ ALTER TABLE product_categories DROP COLUMN category_name_en;
 -- district; party_addresses gains both columns.
 ALTER TABLE party_addresses ADD COLUMN building_no TEXT;
 ALTER TABLE party_addresses ADD COLUMN district TEXT;
--- @shoutech-migration 160_material_class_names.sql 105548051B34BFEA0327EB14ECA2A228301F6816ECB1934286B7D3974D619EC2 49415458D11F69C9B765127BA8C71DF403855A33C2BDDE3A1252C060061E6F81 49415458D11F69C9B765127BA8C71DF403855A33C2BDDE3A1252C060061E6F81 49415458D11F69C9B765127BA8C71DF403855A33C2BDDE3A1252C060061E6F81
+-- @shoutech-migration 160_material_class_names.sql C6012C5799C83E2F5FD9D9BF2C7876455093CA963E4B4C4B707DAE10C40C8990 9C0C8237EA1EB2282811D2B20D71DB4642B9C30CBF03A1B4FEF41784CC9D5CEB 9C0C8237EA1EB2282811D2B20D71DB4642B9C30CBF03A1B4FEF41784CC9D5CEB 9C0C8237EA1EB2282811D2B20D71DB4642B9C30CBF03A1B4FEF41784CC9D5CEB
 -- Rename inventory concepts to the approved compact identifiers.
 -- Development schema reset is accepted; these renames establish the canonical schema.
 ALTER TABLE materials RENAME TO cls;
@@ -812,3 +812,40 @@ ALTER TABLE sales_document_lines RENAME COLUMN material_code TO cls_code;
 ALTER TABLE purchase_document_lines RENAME COLUMN material_code TO cls_code;
 ALTER TABLE manufacturing_order_lines RENAME COLUMN material_code TO cls_code;
 ALTER TABLE manufacturing_order_lines RENAME COLUMN material_name TO cls_name;
+
+DROP INDEX IF EXISTS ux_material_groups_id_company;
+CREATE UNIQUE INDEX ux_itm_grp_id_company ON itm_grp(itm_grp_id, company_id);
+DROP INDEX IF EXISTS ux_materials_id_company;
+CREATE UNIQUE INDEX ux_cls_id_company ON cls(cls_id, company_id);
+DROP INDEX IF EXISTS ix_material_group_items_material;
+CREATE INDEX ix_itm_grp_cls_cls ON itm_grp_cls(company_id, cls_id);
+DROP INDEX IF EXISTS ix_materials_code;
+CREATE INDEX ix_cls_code ON cls(company_id, code);
+DROP INDEX IF EXISTS ix_materials_group;
+CREATE INDEX ix_cls_itm_grp ON cls(company_id, itm_grp_code);
+DROP INDEX IF EXISTS ix_material_stock_balances_wh_mat;
+CREATE INDEX ix_cls_stock_balances_wh_cls ON cls_stock_balances(company_id, warehouse_id, cls_id) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_material_stock_movements_wh_mat_date;
+CREATE INDEX ix_cls_stock_movements_wh_cls_date ON cls_stock_movements(company_id, warehouse_id, cls_id, movement_date);
+DROP INDEX IF EXISTS ux_material_groups_company_card;
+CREATE UNIQUE INDEX ux_itm_grp_company_card ON itm_grp(company_id, card_no);
+DROP INDEX IF EXISTS ix_stock_batches_material;
+CREATE INDEX ix_stock_batches_cls ON stock_batches(company_id, cls_id, is_deleted);
+DROP INDEX IF EXISTS ix_stock_serials_material_status;
+CREATE INDEX ix_stock_serials_cls_status ON stock_serials(company_id, cls_id, status, is_deleted);
+DROP INDEX IF EXISTS ix_sct_lines_material;
+CREATE INDEX ix_sct_lines_cls ON sct_contract_lines(company_id, cls_id) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_group_promotion_rules_match;
+CREATE INDEX ix_itm_grp_promo_rule_match ON itm_grp_promo_rule(company_id, itm_grp_id, is_active, is_deleted, priority, valid_from, valid_to);
+DROP INDEX IF EXISTS ix_group_promotion_rules_customer;
+CREATE INDEX ix_itm_grp_promo_rule_customer ON itm_grp_promo_rule(company_id, customer_code, is_active, is_deleted);
+DROP INDEX IF EXISTS ix_quality_inspections_material;
+CREATE INDEX ix_quality_inspections_cls ON quality_inspections(company_id, cls_id, status) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ux_mfg_boms_company_material_version;
+CREATE UNIQUE INDEX ux_mfg_boms_company_cls_version ON mfg_boms(company_id, cls_code, version) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_mfg_boms_company_material;
+CREATE INDEX ix_mfg_boms_company_cls ON mfg_boms(company_id, cls_code, is_active, is_default) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_lc_stock_adj_material;
+CREATE INDEX ix_lc_stock_adj_cls ON purchase_landed_cost_stock_adjustments(company_id, cls_id, warehouse_id, created_at);
+DROP INDEX IF EXISTS ux_customer_prices_company_party_material;
+CREATE UNIQUE INDEX ux_customer_prices_company_party_cls ON customer_prices(company_id, party_code, cls_code) WHERE is_deleted = 0;
