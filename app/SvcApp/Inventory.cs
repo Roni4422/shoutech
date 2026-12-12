@@ -3715,7 +3715,7 @@ internal static class MatRepo
 					WHERE company_id = $co
 					  AND itm_grp_id = $id AND {NotDeletedSql("is_deleted")};";
 
-				var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+				var now = DatabaseTimestamp(DateTimeOffset.UtcNow);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
@@ -3836,12 +3836,12 @@ internal static class MatRepo
 
 		// Guard and soft-delete run in one transaction. This closes the race
 		// where a material could join the group after the guard but before delete.
+		var notDeleted = NotDeletedSql("is_deleted");
 		string? groupCode;
 		using (var lookup = conn.CreateCommand())
 		{
 			lookup.Transaction = transaction;
 			var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
-			var notDeleted = NotDeletedSql("is_deleted");
 			lookup.CommandText = $"SELECT itm_grp_code FROM itm_grp WHERE company_id = $co AND itm_grp_id = $id AND {notDeleted}{lockClause}";
 			Add(lookup, "$co", companyCode);
 			Add(lookup, "$id", id);
