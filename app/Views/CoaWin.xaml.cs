@@ -661,7 +661,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             var key = ShouTech.App.Localization.LocProps.GetKey(item);
             if (key is "CoaWin.MenuAccountCard" or "CoaWin.MenuStatement")
                 item.Visibility = _pickerMode ? Visibility.Collapsed : Visibility.Visible;
-            if (_directoryMode && key is "CoaWin.MenuAddChild" or "CoaWin.MenuStatement")
+            if (_directoryMode && key is "CoaWin.MenuStatement")
                 item.Visibility = Visibility.Collapsed;
         }
     }
