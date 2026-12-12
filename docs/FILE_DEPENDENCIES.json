@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "20933a93d49a9f9acf30d6a819167a447e69d75a",
+  "generated_from_commit": "92ad913ac877d0e73c4e83aff02a412598b58c1a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2505,10 +2505,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 123832,
+      "bytes": 123856,
       "lines": 2981,
-      "sha256": "5400fab4667c1f7ef86ffd58f81d6032083f4c0a03ea5a6eae550659e2f8b350",
-      "git_blob": "3741fac472bde38060cd8d098f277a4c1e6de646",
+      "sha256": "8e1d247f02d943999f983a1b1fc6364604df1cfd3269ae7f0095c6bab0a8fb15",
+      "git_blob": "4e04419175b5a7a0a76b700e27e2867ed0d20e08",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4177,8 +4177,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 716074,
       "lines": 16715,
-      "sha256": "54e6147a04f3b731b048364e27bba8fbf052de509feace803737f3f7ea9c798f",
-      "git_blob": "0a1ab317725efd863f51c74dacb07ae92eab506d",
+      "sha256": "9cb9319c9fcbd396172d543c67d38de24e928f80409f1951063ba31b54c5f97b",
+      "git_blob": "85d52707ee1998336e2a4d5c28750eaf12d983be",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4187,8 +4187,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "88b8d2387b54164129959240a051b59bcd0df29754ac93cd7c865e13c05f77d2",
-      "git_blob": "a26b67a2c7b439151395ace0e3f0553903ec8a4a",
+      "sha256": "11adfe17ea1953668e9741aab57aa2a3b82bf5a471b59aa2595e091bb7f183d7",
+      "git_blob": "66770d863b9e3c2b5a1908955e9f542e55b15baa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4197,8 +4197,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 246603,
       "lines": 958,
-      "sha256": "4d1725ce8191950a059efb41ba4620be51cf2136b28d276ce4b0ce0a9112cccb",
-      "git_blob": "443ead16c9d6793eff80812b4977b0a6913b7d37",
+      "sha256": "a9200d7291cfd2c3a8a20d3062b699effe0826e43d21fcb8b8785b316d06d711",
+      "git_blob": "d0ebd5de1e29ec7e7875a78fb836f461268caee0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4207,8 +4207,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397485,
       "lines": 12932,
-      "sha256": "41518968bbfd56c0216ba2e2a6da03b9ab13de86430feb6735d45309612ed2de",
-      "git_blob": "744609307c376bfb78e84642d1e0ec54a97fc9b9",
+      "sha256": "d2dfea191d1bb0aec1245ec32b07ceedc40a0638533b5dea2242251a0ee623d1",
+      "git_blob": "a917410ad0fe257939f9d7ccdb2654ea8154bd51",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
