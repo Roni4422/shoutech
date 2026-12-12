@@ -29,7 +29,7 @@ namespace Kern.Tests;
 ///     the remaining WIP balance to the variance account (406);
 ///   * cancelling after a partial issue reverses stock and GL to zero;
 ///   * a completing finish prices the finished good at
-///     (materials + overhead - by-product share) / qty;
+///     (cls + overhead - by-product share) / qty;
 ///   * an MRP-lite planning run nets demand against engine stock and
 ///     incoming purchase orders, and both conversions create real
 ///     documents (Draft production order / Draft purchase order).
@@ -236,7 +236,7 @@ public class ManufacturingBuildTests
         var finish = await repo.FinishAsync(Company, order.Id, 10m, new[] { new MfgReceiptLine(bpLine.Id, 2m) }, Actor);
         Assert.Equal(MfgOrderStatuses.Completed, finish.Status);
         Assert.Equal(0m, finish.WipBalance);
-        // (materials 40 + overhead 10 - by-product share 5) / 10 = 4.5
+        // (cls 40 + overhead 10 - by-product share 5) / 10 = 4.5
         Assert.Equal(45m, BalanceValue(db, 2));
         Assert.Equal(5m, BalanceValue(db, 3));
 
@@ -281,7 +281,7 @@ public class ManufacturingBuildTests
         Assert.Equal(15m, loaded!.Lines.Single().ConsumedQty);
         Assert.Equal(30m, loaded.AccumulatedCost);
 
-        // Finish values FG at the net pool: 30 materials + 10 overhead.
+        // Finish values FG at the net pool: 30 cls + 10 overhead.
         var finish = await repo.FinishAsync(Company, order.Id, 10m, Array.Empty<MfgReceiptLine>(), Actor);
         Assert.Equal(40m, finish.Amount);
         Assert.Equal(0m, finish.WipBalance);
