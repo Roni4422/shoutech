@@ -3626,7 +3626,7 @@ internal static class MatRepo
 						$uat
 					);";
 
-				var now = DatabaseTimestamp(DateTimeOffset.UtcNow);
+				var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
@@ -3711,7 +3711,7 @@ internal static class MatRepo
 					WHERE company_id = $co
 					  AND itm_grp_id = $id AND {NotDeletedSql("is_deleted")};";
 
-				var now = DatabaseTimestamp(DateTimeOffset.UtcNow);
+				var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
