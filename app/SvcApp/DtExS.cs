@@ -182,12 +182,12 @@ public static class DataExportSvc
     [
         new("Company", "Company data", ["companies"], Policy: DatasetImportPolicy.PackageOnly),
         new("Accounts", "Chart of accounts", ["chart_of_accounts"]),
-        new("Products", "Product cards and directory", ["materials"]),
-        new("ProductClasses", "Product classes", ["product_categories"]),
+        new("Products", "Product cards and directory", ["cls"]),
+        new("ProductClasses", "Product classes", ["cls_cat"]),
         new("Brands", "Brands", ["brands"]),
-        new("ProductAttributes", "Product attributes", ["material_attributes"]),
-        new("ProductSuppliers", "Product suppliers", ["material_suppliers"]),
-        new("ProductBarcodes", "Product barcodes", ["material_extra_barcodes"]),
+        new("ProductAttributes", "Product attributes", ["cls_attributes"]),
+        new("ProductSuppliers", "Product suppliers", ["cls_suppliers"]),
+        new("ProductBarcodes", "Product barcodes", ["cls_extra_barcodes"]),
         new("Customers", "Customer cards", ["parties"], DataExportFilter.CustomerParties),
         new("CustomerGroups", "Customer groups", ["party_groups"], DataExportFilter.CustomerGroups),
         new("Suppliers", "Supplier cards", ["parties"], DataExportFilter.SupplierParties),
@@ -208,8 +208,8 @@ public static class DataExportSvc
         new("PurchaseLines", "Purchase invoice details", ["purchase_document_lines"], DataExportFilter.PurchaseLines, DatasetImportPolicy.PackageOnly),
         new("PurchaseReturns", "Purchase returns", ["purchase_documents"], DataExportFilter.PurchaseReturnDocuments, DatasetImportPolicy.PackageOnly),
         new("PurchaseReturnLines", "Purchase return details", ["purchase_document_lines"], DataExportFilter.PurchaseReturnLines, DatasetImportPolicy.PackageOnly),
-        new("OpeningStock", "Opening stock and balances", ["material_stock_balances"], Policy: DatasetImportPolicy.EngineOwned),
-        new("StockMovements", "Inventory movements", ["material_stock_movements"], Policy: DatasetImportPolicy.PackageOnly),
+        new("OpeningStock", "Opening stock and balances", ["cls_stock_balances"], Policy: DatasetImportPolicy.EngineOwned),
+        new("StockMovements", "Inventory movements", ["cls_stock_movements"], Policy: DatasetImportPolicy.PackageOnly),
         new("CostLayers", "Inventory cost layers", ["stock_cost_layers"], Policy: DatasetImportPolicy.EngineOwned),
         new("ProductionOrders", "Production orders", ["mfg_orders"], Policy: DatasetImportPolicy.PackageOnly),
         new("ProductionOrderLines", "Production order details", ["mfg_order_lines"], DataExportFilter.ProductionOrderLines, DatasetImportPolicy.PackageOnly),
@@ -232,7 +232,7 @@ public static class DataExportSvc
     private static readonly Dictionary<string, string[]> BalanceColumnsByTable =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ["materials"] = ["qty_on_hand", "avg_cost"],
+            ["cls"] = ["qty_on_hand", "avg_cost"],
             ["sales_rep_targets"] = ["actual_sales", "commission_earned"]
         };
 
@@ -247,7 +247,7 @@ public static class DataExportSvc
     private static readonly HashSet<string> GuidCompanyTables =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "chart_of_accounts", "fiscal_years", "brands", "product_categories", "units_of_measure"
+            "chart_of_accounts", "fiscal_years", "brands", "cls_cat", "units_of_measure"
         };
 
     /// <summary>Parent scope for line tables that carry no company_id of their own.</summary>
@@ -264,7 +264,7 @@ public static class DataExportSvc
 
     private static readonly string[] MaterialCardExportFields =
     [
-        "material_id", "code", "name", "group_code", "item_type", "category",
+        "cls_id", "code", "name", "itm_grp_code", "item_type", "category",
         "brand", "model", "color", "size_spec", "manufacturer", "origin_country", "source",
         "alt_code", "gtin", "supplier_code", "abc_class", "status", "is_stocked", "is_purchased",
         "is_sold", "is_produced", "is_service", "notes", "unit1", "unit1_factor", "unit1_barcode",
@@ -355,7 +355,7 @@ public static class DataExportSvc
         // Product-class exports must never leak the retired Arabic/English split.
         // Migration 129 renames the canonical value to name and removes both legacy
         // columns; fail closed if an older tenant database has not applied it.
-        if (option.TableName.Equals("product_categories", StringComparison.OrdinalIgnoreCase))
+        if (option.TableName.Equals("cls_cat", StringComparison.OrdinalIgnoreCase))
         {
             if (!tableColumns.Contains("name", StringComparer.OrdinalIgnoreCase) ||
                 tableColumns.Contains("category_name_ar", StringComparer.OrdinalIgnoreCase) ||
@@ -391,7 +391,7 @@ public static class DataExportSvc
         var fieldsByName = fields.ToDictionary(field => field.Name, StringComparer.OrdinalIgnoreCase);
         if (IsMaterialsTable(option.TableName) && !fieldsByName.ContainsKey("name"))
             throw new InvalidOperationException(
-                "Material cards cannot be exported because the active materials table is missing its required language-neutral name column. Recreate or migrate the company database before exporting.");
+                "Material cards cannot be exported because the active cls table is missing its required language-neutral name column. Recreate or migrate the company database before exporting.");
         fields = GetMaterialCardExportFieldNames(option.TableName, fieldsByName.Keys)
             .Select(name => fieldsByName[name])
             .ToList();
@@ -463,7 +463,7 @@ public static class DataExportSvc
         IEnumerable<string> availableFieldNames)
     {
         ArgumentNullException.ThrowIfNull(availableFieldNames);
-        if (!tableName.Equals("materials", StringComparison.OrdinalIgnoreCase))
+        if (!tableName.Equals("cls", StringComparison.OrdinalIgnoreCase))
             return availableFieldNames.ToArray();
 
         var available = new HashSet<string>(availableFieldNames, StringComparer.OrdinalIgnoreCase);
@@ -884,8 +884,8 @@ public static class DataExportSvc
                             : parsed;
                 }
 
-                // Material cards use one user-entered name in materials.name.
-                if (option.TableName.Equals("materials", StringComparison.OrdinalIgnoreCase))
+                // Material cards use one user-entered name in cls.name.
+                if (option.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase))
                 {
                     if (!values.TryGetValue("name", out var canonicalName) ||
                         string.IsNullOrWhiteSpace(Convert.ToString(canonicalName, CultureInfo.InvariantCulture)))
@@ -1515,12 +1515,12 @@ public static class DataExportSvc
         // Excel editors and third-party spreadsheet tools may remove that
         // hidden marker when a user edits/saves the workbook. Keep a stable
         // fallback mapping so the exported workbook remains editable/importable.
-        if (tableName.Equals("materials", StringComparison.OrdinalIgnoreCase))
+        if (tableName.Equals("cls", StringComparison.OrdinalIgnoreCase))
         {
             var alias = Compact(header);
             var target = alias switch
             {
-                "internalid" or "materialid" or "id" => "material_id",
+                "internalid" or "materialid" or "id" => "cls_id",
                 "itemno" or "itemnumber" or "itemcode" or "itemnumbercode" => "code",
                 _ => null
             };
@@ -1689,14 +1689,14 @@ public static class DataExportSvc
     }
 
     private static bool IsMaterialsTable(string table)
-        => table.Equals("materials", StringComparison.OrdinalIgnoreCase);
+        => table.Equals("cls", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Category cards (material_groups) of the active company: code -> display name.
-    /// materials.category stores the CARD CODE; spreadsheets show the NAME.
+    /// Category cards (itm_grp) of the active company: code -> display name.
+    /// cls.category stores the CARD CODE; spreadsheets show the NAME.
     /// </summary>
-    // materials.category stores product_categories.category_id, not a
-    // material_groups code. Resolve the actual class card so Excel displays
+    // cls.category stores cls_cat.cls_cat_id, not a
+    // itm_grp code. Resolve the actual class card so Excel displays
     // its name while retaining the stable category ID in the hidden dataset
     // identity for safe round-trip imports.
     private static List<MatRepo.ProductCategoryRec> LoadCategoryCards()
@@ -1726,8 +1726,8 @@ public static class DataExportSvc
     }
 
     /// <summary>
-    /// Import: a category name, code or ID from Excel -> category_id stored
-    /// in materials.category. Ambiguous or unknown names remain unchanged.
+    /// Import: a category name, code or ID from Excel -> cls_cat_id stored
+    /// in cls.category. Ambiguous or unknown names remain unchanged.
     /// </summary>
     private static string? CategoryNameToCode(string? value, IReadOnlyList<MatRepo.ProductCategoryRec> cards)
     {
@@ -1851,7 +1851,7 @@ public static class DataExportSvc
         // Step 10: the company-key shape is decided by GuidCompanyTables
         // (the FK-declaring tables store the internal Guid; every other
         // catalog table stores the company CODE). The previous list put
-        // chart_of_accounts / brands / product_categories /
+        // chart_of_accounts / brands / cls_cat /
         // units_of_measure in the CODE family, so an Accounts import
         // wrote a company code into a Guid-keyed FK column.
         return !GuidCompanyTables.Contains(tableName);
