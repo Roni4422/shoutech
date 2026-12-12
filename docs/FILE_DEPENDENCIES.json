@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ec2fe756743690b3d7dff8dd7945b765b3151eb3",
+  "generated_from_commit": "9a5b41069114eeecd33abe49eec4fa7964b225e1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1855,10 +1855,10 @@
     },
     {
       "path": "app/Views/CatWin.xaml.cs",
-      "bytes": 15942,
-      "lines": 442,
-      "sha256": "453cce61b68710bc766065e79e2f0d30296548a2bd94ee67bcc66c39f2e1bc51",
-      "git_blob": "29c1a9d7e8425a5bf725874c7339547d06b6ab6d",
+      "bytes": 16076,
+      "lines": 444,
+      "sha256": "20176c5c76836fa44790edbb70fb505220353dc13a5f2f26fec1b8e1882e7993",
+      "git_blob": "6027e0fe9368296dc82bca4a053a93f7db35c3b1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares CatWin"
@@ -2497,8 +2497,8 @@
       "path": "app/Views/MatCard.xaml",
       "bytes": 97054,
       "lines": 2063,
-      "sha256": "725de712593c7c506d3a64727aadf7a5f45259f0a337c364e171e0d45b29c9ac",
-      "git_blob": "14e00f704fdcbc7836344df7d8650bd47a3d4e4a",
+      "sha256": "eef0cb170f299d369d62ecafb39dcd4edcfa30de60921b490fe68e91c326363b",
+      "git_blob": "0fd5ecda0f59db7d06b71d537bd96b6d06f796de",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
@@ -4217,8 +4217,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 718657,
       "lines": 16779,
-      "sha256": "27282335dc415432e3719180d2e2e55460d379cac722e17b9613895c12c2adf9",
-      "git_blob": "13f5ab9b34214299436b45a9458df694a5e03a88",
+      "sha256": "e5cb50295771c471bf7bb5e5410d19a0c18ed7eeac109a7747c85c00127372fc",
+      "git_blob": "21ab65f7ddaf09c0a8e364aa2cb637155d3088b1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4227,8 +4227,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "21d7ee8f19c1b93d07ba1cccf69cda1b9757fc4cfca3349c192942ce9e0cedc0",
-      "git_blob": "3cc3513070c1c062633edcfe204bbd0e16445230",
+      "sha256": "a8d7b105179b3ca3f30582292193a204cf307b5a2aa931df7eede566fe6de28d",
+      "git_blob": "da3db4f2c32e6227c89576e475a6b19cf04f141c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4237,8 +4237,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247050,
       "lines": 962,
-      "sha256": "8cbd216d3671da5f08b2ce5f5d731af11677584092b013f25519af3646f26492",
-      "git_blob": "f670f97457f46d890b6aa054260f5b3224e1a322",
+      "sha256": "05c7da53bbaded5a9310d1f3b204d94cd6a2d9000dec17cbdb0e74609de0c2aa",
+      "git_blob": "ee382671b028f342adef187f44acc0edb8eef4fc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396874,
       "lines": 12912,
-      "sha256": "97ab4075d456f5fd89e2e14e570128bd55a500634dce90d5d6c097fe42271e4c",
-      "git_blob": "733fba0bb596bc1e63d06299bfdb337970e7ff69",
+      "sha256": "065ea70d02c420525f3b0081cc640fe98e96126fd6304b98702f36e40350d32f",
+      "git_blob": "bec1e0309649a7369052bd23e0fa842a3ddd35bc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7325,10 +7325,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 16224,
-      "lines": 343,
-      "sha256": "426b51d85c851b79a1b5c03e57906286d0ff568879545be8159ce0b1bfa0c24e",
-      "git_blob": "d50f699debcca719be2b2a370ec87971c44d80b9",
+      "bytes": 17563,
+      "lines": 371,
+      "sha256": "3deb43bf703ab5295363019fc950bea8f92d8a63764c6b65915dcbace75aed9a",
+      "git_blob": "33c308765b3f15b2c5b1b461eeedf2529033efd1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
