@@ -229,8 +229,6 @@
                             <ContextMenu x:Name="TreeCtxMenu" Opened="TreeCtxMenu_Opened">
                                 <MenuItem x:Name="CtxEdit"
                                           Click="CtxEdit_Click"/>
-                                <MenuItem x:Name="CtxDelete"
-                                          Click="CtxDelete_Click"/>
                                 <Separator/>
                                 <MenuItem x:Name="CtxStockCount"
                                           Click="CtxStockCount_Click"/>
