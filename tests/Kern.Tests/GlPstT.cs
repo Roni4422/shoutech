@@ -618,11 +618,11 @@ public class GlPostingTests
             cmd.CommandText = sql;
             cmd.ExecuteNonQuery();
         }
-        Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_deleted) VALUES (1, '{CompanyCode}', 'RM-1', 'Raw', 1, 0);");
-        Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_deleted) VALUES (2, '{CompanyCode}', 'FG-1', 'Finished', 1, 0);");
+        Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_deleted) VALUES (1, '{CompanyCode}', 'RM-1', 'Raw', 1, 0);");
+        Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_deleted) VALUES (2, '{CompanyCode}', 'FG-1', 'Finished', 1, 0);");
         Exec($"UPDATE warehouses SET company_id = '{CompanyCode}', warehouse_code = 1, warehouse_name_ar = 'Main', warehouse_name_en = 'Main', is_deleted = 0 WHERE warehouse_id = 1;");
-        Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note) VALUES ('{CompanyCode}', 1, 1, '2026-03-01', 'OPN', 'OPEN-RM-1', 100, 0, 2, 'Opening stock fixture');");
-        Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost, stock_value) VALUES ('{CompanyCode}', 1, 1, 100, 2, 2, 200);");
+        Exec($"INSERT INTO cls_stock_movements (company_id, warehouse_id, cls_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note) VALUES ('{CompanyCode}', 1, 1, '2026-03-01', 'OPN', 'OPEN-RM-1', 100, 0, 2, 'Opening stock fixture');");
+        Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost, stock_value) VALUES ('{CompanyCode}', 1, 1, 100, 2, 2, 200);");
     }
 
     private sealed class TestDb : IDisposable
@@ -701,9 +701,9 @@ public class GlPostingTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };
