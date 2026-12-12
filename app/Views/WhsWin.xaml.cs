@@ -89,7 +89,6 @@ namespace ShouTech.App.Views
             SafeSet(BtnClose,  T("WhsWin.Close"));
 
             if (CtxEdit != null)        CtxEdit.Header        = T("WhsWin.CtxEdit");
-            if (CtxDelete != null)      CtxDelete.Header      = T("WhsWin.CtxDelete");
             if (CtxStockCount != null)  CtxStockCount.Header  = T("WhsWin.CtxStockCount");
             if (CtxStockAdjust != null) CtxStockAdjust.Header = T("WhsWin.CtxStockAdjust");
 
