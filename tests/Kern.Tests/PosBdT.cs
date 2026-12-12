@@ -182,7 +182,7 @@ public class PosBuildTests
         {
             await connection.OpenAsync();
             await using var update = connection.CreateCommand();
-            update.CommandText = "UPDATE material_stock_balances SET reserved_qty = 125 WHERE company_id = $company AND warehouse_id = 1 AND material_id = 42;";
+            update.CommandText = "UPDATE cls_stock_balances SET reserved_qty = 125 WHERE company_id = $company AND warehouse_id = 1 AND cls_id = 42;";
             update.Parameters.AddWithValue("$company", CompanyCode);
             Assert.Equal(1, await update.ExecuteNonQueryAsync());
         }
@@ -212,12 +212,12 @@ public class PosBuildTests
             await connection.OpenAsync();
             await using var update = connection.CreateCommand();
             update.CommandText = """
-                UPDATE materials
+                UPDATE cls
                 SET alt_code = $alt,
                     manufacturer_code = $manufacturer,
                     unit4_barcode = $barcode,
                     name = $name
-                WHERE company_id = $company AND material_id = 42;
+                WHERE company_id = $company AND cls_id = 42;
                 """;
             update.Parameters.AddWithValue("$alt", "ALT-42");
             update.Parameters.AddWithValue("$manufacturer", "MFG-42");
@@ -923,7 +923,7 @@ public class PosBuildTests
     };
 
     private static decimal StockQty(TestDb db) => ScalarDecimal(db,
-        "SELECT available_qty FROM material_stock_balances WHERE company_id = 'POS1' AND material_id = 42 AND warehouse_id = 1");
+        "SELECT available_qty FROM cls_stock_balances WHERE company_id = 'POS1' AND cls_id = 42 AND warehouse_id = 1");
 
     private sealed record EntryRow(List<(string Code, decimal Debit, decimal Credit)> Lines);
 
@@ -1057,9 +1057,9 @@ public class PosBuildTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };

@@ -258,7 +258,7 @@ public static class InvRepo
             using var originalLines = connection.CreateCommand();
             originalLines.Transaction = tx;
             originalLines.CommandText = $"""
-                SELECT line_no, COALESCE(material_code, ''), COALESCE(tax_code, ''),
+                SELECT line_no, COALESCE(cls_code, ''), COALESCE(tax_code, ''),
                        COALESCE(tax_rate, 0), COALESCE(tax_calculation_mode, 'Exclusive')
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
                 """;
@@ -657,7 +657,7 @@ public static class InvRepo
             cmd.Transaction = tx;
             cmd.CommandText = $"""
                 INSERT INTO {lineTable}
-                (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+                (doc_id, line_no, cls_id, cls_code, description, unit, qty, unit_price,
                  discount_pct, tax_code, tax_rate, tax_calculation_mode, line_subtotal, line_tax, line_total, warehouse_id, warehouse_name
                  {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)})
                 VALUES
@@ -1090,7 +1090,7 @@ public static class InvRepo
             using var lineCmd = connection.CreateCommand();
             lineCmd.Transaction = tx;
             lineCmd.CommandText = $"""
-                SELECT line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price,
                        discount_pct, tax_code, tax_rate, tax_calculation_mode, warehouse_id
                        {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
@@ -2612,8 +2612,8 @@ public static class InvRepo
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;"
-            : "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
+            ? "SELECT cls_id FROM cls WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;"
+            : "SELECT cls_id FROM cls WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
         Add(cmd, "$c", Company);
         Add(cmd, "$code", line.MaterialCode.Trim());
         var value = cmd.ExecuteScalar();
@@ -3189,7 +3189,7 @@ public static class InvRepo
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText = $"""
-                SELECT line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price,
                        discount_pct, tax_code, tax_rate, tax_calculation_mode, warehouse_id, warehouse_name
                        {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)}
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
@@ -3764,9 +3764,9 @@ public static class InvRepo
         {
             using var find = connection.CreateCommand();
             find.Transaction = tx;
-            find.CommandText = "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
+            find.CommandText = "SELECT cls_id FROM cls WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
             if (DatabaseRuntime.IsPostgreSql())
-                find.CommandText = "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;";
+                find.CommandText = "SELECT cls_id FROM cls WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;";
             Add(find, "$c", Company);
             Add(find, "$code", line.MaterialCode.Trim());
             var found = find.ExecuteScalar();
@@ -3785,13 +3785,13 @@ public static class InvRepo
             cmd.CommandText = """
                 SELECT acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return,
                        acc_inventory, tax_account, is_stocked, is_service, item_type, avg_cost, cost
-                FROM materials WHERE company_id=$c AND material_id=$m AND is_deleted=0;
+                FROM cls WHERE company_id=$c AND cls_id=$m AND is_deleted=0;
                 """;
             if (DatabaseRuntime.IsPostgreSql())
                 cmd.CommandText = """
                     SELECT acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return,
                            acc_inventory, tax_account, is_stocked, is_service, item_type, avg_cost, cost
-                    FROM materials WHERE company_id=$c AND material_id=$m AND is_deleted=FALSE;
+                    FROM cls WHERE company_id=$c AND cls_id=$m AND is_deleted=FALSE;
                     """;
             Add(cmd, "$c", Company);
             Add(cmd, "$m", materialId.Value);
@@ -3820,9 +3820,9 @@ public static class InvRepo
         {
             using var bal = connection.CreateCommand();
             bal.Transaction = tx;
-            bal.CommandText = "SELECT average_cost FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0 LIMIT 1;";
+            bal.CommandText = "SELECT average_cost FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=0 LIMIT 1;";
             if (DatabaseRuntime.IsPostgreSql())
-                bal.CommandText = "SELECT average_cost FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE LIMIT 1;";
+                bal.CommandText = "SELECT average_cost FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=FALSE LIMIT 1;";
             Add(bal, "$c", Company);
             Add(bal, "$w", warehouseId.Value);
             Add(bal, "$m", materialId.Value);
@@ -4085,8 +4085,8 @@ public static class InvRepo
             {
                 mc.Transaction = tx;
                 mc.CommandText = DatabaseRuntime.IsPostgreSql()
-                    ? "SELECT material_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=FALSE GROUP BY material_id, warehouse_id;"
-                    : "SELECT material_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=0 GROUP BY material_id, warehouse_id;";
+                    ? "SELECT cls_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=FALSE GROUP BY cls_id, warehouse_id;"
+                    : "SELECT cls_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=0 GROUP BY cls_id, warehouse_id;";
                 // NB: the static Add(DbCommand, ...) helper is shadowed
                 // by BuildGlLines' local Add(string, ...) GL helper.
                 foreach (var (name, value) in new (string, object)[]
@@ -4363,8 +4363,8 @@ public static class InvRepo
                     {
                         mc.Transaction = tx;
                         mc.CommandText = DatabaseRuntime.IsPostgreSql()
-                            ? "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=FALSE GROUP BY material_id;"
-                            : "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=0 GROUP BY material_id;";
+                            ? "SELECT cls_id, COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=FALSE GROUP BY cls_id;"
+                            : "SELECT cls_id, COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=0 GROUP BY cls_id;";
                         foreach (var (name, value) in new (string, object)[]
                                  { ("$c", Company), ("$doc", doc.DocNo ?? string.Empty) })
                         {
@@ -4991,7 +4991,7 @@ public static class InvRepo
                 {
                     cmd.Transaction = tx;
                     cmd.CommandText = """
-                        SELECT rl.material_id, rl.unit_price * (1 - rl.discount_pct / 100), rd.exchange_rate,
+                        SELECT rl.cls_id, rl.unit_price * (1 - rl.discount_pct / 100), rd.exchange_rate,
                                il.unit_price * (1 - il.discount_pct / 100), idoc.exchange_rate, dl.source_doc_id
                         FROM purchase_document_lines rl
                         JOIN purchase_documents rd ON rd.doc_id = rl.doc_id
@@ -5020,7 +5020,7 @@ public static class InvRepo
                 ins.CommandText = """
                     INSERT INTO purchase_receipt_invoice_matches
                         (match_id, company_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                         invoice_doc_id, invoice_line_id, material_id, matched_qty, receipt_unit_cost,
+                         invoice_doc_id, invoice_line_id, cls_id, matched_qty, receipt_unit_cost,
                          receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                          receipt_base_amount, invoice_base_amount, variance_base_amount, created_by)
                     VALUES ($match, $company, $po, $receiptDoc, $receiptLine, $inv, $invLine, $material, $qty,
@@ -5518,7 +5518,7 @@ public static class InvRepo
         {
             lines.Transaction = transaction;
             lines.CommandText = """
-                SELECT line_id, line_no, material_id, unit, qty, unit_price, discount_pct,
+                SELECT line_id, line_no, cls_id, unit, qty, unit_price, discount_pct,
                        tax_code, tax_rate, tax_calculation_mode, warehouse_id
                 FROM purchase_document_lines
                 WHERE doc_id = $originalId
@@ -5617,7 +5617,7 @@ public static class InvRepo
             insert.CommandText = """
                 INSERT INTO purchase_return_line_allocations
                     (allocation_id, company_id, return_doc_id, return_line_id, original_doc_id,
-                     original_line_id, material_id, returned_qty, created_by, created_at)
+                     original_line_id, cls_id, returned_qty, created_by, created_at)
                 VALUES
                     ($id, $company, $returnDoc, $returnLine, $originalDoc,
                      $originalLine, $material, $quantity, $actor, $createdAt)
@@ -5709,7 +5709,7 @@ public static class InvRepo
         {
             lines.Transaction = transaction;
             lines.CommandText = """
-                SELECT line_no, material_id, unit, qty, unit_price, discount_pct,
+                SELECT line_no, cls_id, unit, qty, unit_price, discount_pct,
                        tax_code, tax_rate, tax_calculation_mode, warehouse_id
                 FROM sales_document_lines
                 WHERE doc_id = $originalId
@@ -5992,7 +5992,7 @@ public static class InvRepo
         {
             lines.Transaction = transaction;
             lines.CommandText = """
-                SELECT line_no, material_id, unit, qty, warehouse_id
+                SELECT line_no, cls_id, unit, qty, warehouse_id
                 FROM sales_document_lines
                 WHERE doc_id = $deliveryId
                 ORDER BY line_no

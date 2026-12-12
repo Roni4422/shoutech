@@ -422,7 +422,7 @@ public class ManufacturingBuildTests
         string? unit2, decimal unit2Factor, decimal avgCost = 0m, decimal minQty = 0m, decimal reorderQty = 0m)
     {
         Exec(db, $"""
-            INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted,
+            INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted,
                 unit1, unit1_factor, unit2, unit2_factor, min_qty, reorder_qty)
             VALUES ({id}, '{Company}', '{code}', '{code}', 1, {Num(avgCost)}, 0,
                 '{unit1}', {Num(unit1Factor)}, {(unit2 is null ? "NULL" : $"'{unit2}'")}, {Num(unit2Factor)}, {Num(minQty)}, {Num(reorderQty)});
@@ -450,7 +450,7 @@ public class ManufacturingBuildTests
             VALUES ('{db.CompanyId:D}', 'SO', 'SO-1', '2026-03-10', 'Posted', '2026-03-20');
             """);
         Exec(db, $"""
-            INSERT INTO sales_document_lines (doc_id, line_no, material_code, description, unit, qty)
+            INSERT INTO sales_document_lines (doc_id, line_no, cls_code, description, unit, qty)
             VALUES ((SELECT doc_id FROM sales_documents WHERE doc_no = 'SO-1'), 1, '{materialCode}', '{materialCode}', '{unit}', {Num(qty)});
             """);
     }
@@ -486,7 +486,7 @@ public class ManufacturingBuildTests
         {
             line.Transaction = transaction;
             line.CommandText = """
-                INSERT INTO sales_document_lines (doc_id, line_no, material_code, description, unit, qty)
+                INSERT INTO sales_document_lines (doc_id, line_no, cls_code, description, unit, qty)
                 VALUES ($doc, 1, $code, $description, $unit, $qty);
                 """;
             line.Parameters.AddWithValue("$doc", deliveryId);
@@ -526,19 +526,19 @@ public class ManufacturingBuildTests
             VALUES ('{db.CompanyId:D}', 'PO', 'PO-1', '2026-03-10', 'Posted');
             """);
         Exec(db, $"""
-            INSERT INTO purchase_document_lines (doc_id, line_no, material_code, description, unit, qty)
+            INSERT INTO purchase_document_lines (doc_id, line_no, cls_code, description, unit, qty)
             VALUES ((SELECT doc_id FROM purchase_documents WHERE doc_no = 'PO-1'), 1, '{materialCode}', '{materialCode}', '{unit}', {Num(qty)});
             """);
     }
 
     private static decimal OnHand(TestDb db, long materialId)
-        => Scalar(db, $"SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND material_id = {materialId}");
+        => Scalar(db, $"SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND cls_id = {materialId}");
 
     private static decimal BalanceValue(TestDb db, long materialId)
-        => Scalar(db, $"SELECT COALESCE(available_qty * average_cost, 0) FROM material_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND material_id = {materialId}");
+        => Scalar(db, $"SELECT COALESCE(available_qty * average_cost, 0) FROM cls_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND cls_id = {materialId}");
 
     private static decimal PurchaseOrderLineQty(TestDb db, long docId, string materialCode)
-        => Scalar(db, $"SELECT COALESCE(qty, 0) FROM purchase_document_lines WHERE doc_id = {docId} AND material_code = '{materialCode}'");
+        => Scalar(db, $"SELECT COALESCE(qty, 0) FROM purchase_document_lines WHERE doc_id = {docId} AND cls_code = '{materialCode}'");
 
     /// <summary>Net (debit - credit) posted to one account by all journal
     /// entries of a staged source type for one order. With

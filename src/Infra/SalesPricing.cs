@@ -36,7 +36,7 @@ public sealed class NullContractPriceSource : IContractPriceSource
 /// <summary>
 /// THE sales price-resolution path (sales cycle W7a, spec §12). Before
 /// this class every window took the material-card price or manual entry;
-/// the stored pricing data (customer_prices, material_price_list, party
+/// the stored pricing data (customer_prices, cls_price_list, party
 /// price_tier, discount_rules, bonus fields) was written but never read.
 ///
 /// Resolution order — first hit wins, every level company-scoped and,
@@ -45,7 +45,7 @@ public sealed class NullContractPriceSource : IContractPriceSource
 ///   (a) contract prices via <see cref="IContractPriceSource"/> (hook;
 ///       returns nothing until the W7c contracts module exists);
 ///   (b) customer_prices for the exact (party, material);
-///   (c) material_price_list at the party's price_tier level, validity /
+///   (c) cls_price_list at the party's price_tier level, validity /
 ///       unit / currency filtered;
 ///   (d) the material card's tier column for the party's price_tier
 ///       (Retail→price_retail, Wholesale→price_wholesale,
@@ -125,11 +125,11 @@ public sealed class SalesPriceResolver
         var tierColumns = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var hasBonusBuy = PartyLedger.ColumnExists(connection, transaction, provider, "materials", "bonus_buy_qty");
         using (var card = Create($"""
-            SELECT material_id, code, price_retail, price_wholesale, price_special, price_list,
+            SELECT cls_id, code, price_retail, price_wholesale, price_special, price_list,
                    price_export, price_distributor, price_online, bonus_qty,
                    {(hasBonusBuy ? "bonus_buy_qty" : "0")}, bonus_item_code, units_json
-            FROM materials
-            WHERE company_id IN ({inList}) AND {(matId > 0 ? "material_id = @mat" : "code = @matCode")} AND {notDeleted}
+            FROM cls
+            WHERE company_id IN ({inList}) AND {(matId > 0 ? "cls_id = @mat" : "code = @matCode")} AND {notDeleted}
             LIMIT 1
             """))
         {
@@ -256,7 +256,7 @@ public sealed class SalesPriceResolver
         {
             var active = isPg ? "is_active = TRUE" : "is_active = 1";
             price = Scalar(
-                $"SELECT price FROM customer_prices WHERE company_id IN ({inList}) AND party_code = @party AND material_code = @matCode AND {active} AND {notDeleted} LIMIT 1",
+                $"SELECT price FROM customer_prices WHERE company_id IN ({inList}) AND party_code = @party AND cls_code = @matCode AND {active} AND {notDeleted} LIMIT 1",
                 command =>
                 {
                     AddKeys(command);
@@ -266,14 +266,14 @@ public sealed class SalesPriceResolver
             if (price is not null) source = PriceSources.CustomerPrice;
         }
 
-        // (c) material_price_list at the party's tier level.
+        // (c) cls_price_list at the party's tier level.
         if (price is null && !string.IsNullOrWhiteSpace(tier) && matId > 0
-            && PartyLedger.TableExists(connection, transaction, provider, "material_price_list"))
+            && PartyLedger.TableExists(connection, transaction, provider, "cls_price_list"))
         {
             price = Scalar(
                 $"""
-                SELECT price FROM material_price_list
-                WHERE company_id IN ({inList}) AND material_id = @mat AND price_level = @tier
+                SELECT price FROM cls_price_list
+                WHERE company_id IN ({inList}) AND cls_id = @mat AND price_level = @tier
                   AND (valid_from IS NULL OR valid_from = '' OR valid_from <= @date)
                   AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
                   AND (unit_name IS NULL OR unit_name = '' OR unit_name = @unit)
@@ -371,22 +371,22 @@ public sealed class SalesPriceResolver
         string? promotionId = null;
         string? promotionTitle = null;
         if (matId > 0
-            && PartyLedger.TableExists(connection, transaction, provider, "group_promotion_rules")
-            && PartyLedger.TableExists(connection, transaction, provider, "material_group_items"))
+            && PartyLedger.TableExists(connection, transaction, provider, "itm_grp_promo_rule")
+            && PartyLedger.TableExists(connection, transaction, provider, "itm_grp_cls"))
         {
             var activeGroupRule = isPg ? "r.is_active = TRUE" : "r.is_active = 1";
             var notDeletedGroupRule = isPg ? "r.is_deleted = FALSE" : "r.is_deleted = 0";
             using var groupRule = Create($"""
                 SELECT r.id, r.title, r.offer_type, r.discount_pct,
-                       r.gift_material_code, r.gift_qty, r.min_qty
-                FROM group_promotion_rules r
-                INNER JOIN material_group_items gi
+                       r.gift_cls_code, r.gift_qty, r.min_qty
+                FROM itm_grp_promo_rule r
+                INNER JOIN itm_grp_cls gi
                     ON gi.company_id = r.company_id
-                   AND gi.group_id = r.group_id
-                   AND gi.material_id = @materialId
-                INNER JOIN material_groups mg
+                   AND gi.itm_grp_id = r.itm_grp_id
+                   AND gi.cls_id = @materialId
+                INNER JOIN itm_grp mg
                     ON mg.company_id = r.company_id
-                   AND mg.group_id = r.group_id
+                   AND mg.itm_grp_id = r.itm_grp_id
                    AND COALESCE(mg.is_deleted, 0) = 0
                    AND LOWER(TRIM(COALESCE(mg.status, 'Active'))) = 'active'
                 WHERE r.company_id IN ({inList})
@@ -493,7 +493,7 @@ public sealed class SalesPriceResolver
         bool IsDefaultUnit()
         {
             if (string.IsNullOrWhiteSpace(unit)) return true;
-            using var defaultCommand = Create($"SELECT COALESCE(NULLIF(default_unit, ''), unit1, '') FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+            using var defaultCommand = Create($"SELECT COALESCE(NULLIF(default_unit, ''), unit1, '') FROM cls WHERE company_id IN ({inList}) AND cls_id = @mat AND {notDeleted} LIMIT 1");
             Add(defaultCommand, "@mat", resolvedId);
             var defaultUnit = Convert.ToString(defaultCommand.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
             return defaultUnit.Length > 0 &&
@@ -502,7 +502,7 @@ public sealed class SalesPriceResolver
 
         decimal? ReadUnitPrice(string propertyName)
         {
-            using var unitsCommand = Create($"SELECT units_json FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+            using var unitsCommand = Create($"SELECT units_json FROM cls WHERE company_id IN ({inList}) AND cls_id = @mat AND {notDeleted} LIMIT 1");
             Add(unitsCommand, "@mat", resolvedId);
             var json = Convert.ToString(unitsCommand.ExecuteScalar(), CultureInfo.InvariantCulture);
             if (string.IsNullOrWhiteSpace(json)) return null;
@@ -567,7 +567,7 @@ public sealed class SalesPriceResolver
         var code = materialCode?.Trim() ?? string.Empty;
         if (resolvedId <= 0)
         {
-            using var find = Create($"SELECT material_id FROM materials WHERE company_id IN ({inList}) AND code = @code AND {notDeleted} LIMIT 1");
+            using var find = Create($"SELECT cls_id FROM cls WHERE company_id IN ({inList}) AND code = @code AND {notDeleted} LIMIT 1");
             Add(find, "@code", code);
             var id = find.ExecuteScalar();
             if (id is null or DBNull) return null;
@@ -583,7 +583,7 @@ public sealed class SalesPriceResolver
                 return null;
             if (string.IsNullOrWhiteSpace(code))
             {
-                using var codeCmd = Create($"SELECT code FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+                using var codeCmd = Create($"SELECT code FROM cls WHERE company_id IN ({inList}) AND cls_id = @mat AND {notDeleted} LIMIT 1");
                 Add(codeCmd, "@mat", resolvedId);
                 code = Convert.ToString(codeCmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
             }
@@ -592,7 +592,7 @@ public sealed class SalesPriceResolver
             using var customer = Create($"""
                 SELECT price FROM customer_prices
                 WHERE company_id IN ({inList}) AND party_code = @party
-                  AND material_code = @code AND {active} AND {notDeleted}
+                  AND cls_code = @code AND {active} AND {notDeleted}
                 LIMIT 1
                 """);
             Add(customer, "@party", partyCode.Trim());
@@ -603,7 +603,7 @@ public sealed class SalesPriceResolver
         if (level.Equals("LastPurchase", StringComparison.OrdinalIgnoreCase))
         {
             if (!IsDefaultUnit()) return null;
-            using var last = Create($"SELECT last_purchase_cost FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+            using var last = Create($"SELECT last_purchase_cost FROM cls WHERE company_id IN ({inList}) AND cls_id = @mat AND {notDeleted} LIMIT 1");
             Add(last, "@mat", resolvedId);
             return ReadPrice(last.ExecuteScalar());
         }
@@ -614,11 +614,11 @@ public sealed class SalesPriceResolver
                 ? new[] { "HALFWHOLESALE", "HALF-WHOLESALE", "HALF WHOLESALE" }
                 : new[] { level.ToUpperInvariant() };
 
-        if (PartyLedger.TableExists(connection, transaction, provider, "material_price_list"))
+        if (PartyLedger.TableExists(connection, transaction, provider, "cls_price_list"))
         {
             using var list = Create($"""
-                SELECT price FROM material_price_list
-                WHERE company_id IN ({inList}) AND material_id = @mat
+                SELECT price FROM cls_price_list
+                WHERE company_id IN ({inList}) AND cls_id = @mat
                   AND UPPER(REPLACE(REPLACE(price_level, '-', ''), ' ', '')) IN ({string.Join(", ", listLevels.Select((_, i) => $"@level{i}"))})
                   AND (valid_from IS NULL OR valid_from = '' OR valid_from <= @date)
                   AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
@@ -666,7 +666,7 @@ public sealed class SalesPriceResolver
             _ => null
         };
         if (column is null || !IsDefaultUnit()) return null;
-        using var card = Create($"SELECT {column} FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+        using var card = Create($"SELECT {column} FROM cls WHERE company_id IN ({inList}) AND cls_id = @mat AND {notDeleted} LIMIT 1");
         Add(card, "@mat", resolvedId);
         return ReadPrice(card.ExecuteScalar());
     }
@@ -742,10 +742,10 @@ public sealed class SalesPriceResolver
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
         cmd.CommandText = $"""
-            SELECT material_id,
+            SELECT cls_id,
                    COALESCE(NULLIF(pos_name, ''), NULLIF(name_en, ''), NULLIF(name, ''), code),
                    COALESCE(default_unit, unit1, '')
-            FROM materials
+            FROM cls
             WHERE company_id IN ({inList}) AND code = @code
               AND {(isPg ? "is_deleted = FALSE" : "is_deleted = 0")}
             LIMIT 1
@@ -892,7 +892,7 @@ public static class SalesPriceGuard
                 return;
             using var audit = Create("""
                 INSERT INTO spr_price_overrides
-                    (id, company_id, doc_kind, doc_no, doc_id, line_no, material_id, material_code,
+                    (id, company_id, doc_kind, doc_no, doc_id, line_no, cls_id, cls_code,
                      rule_code, limit_value, actual_value, unit_price, discount_pct, actor)
                 VALUES (@id, @co, @dk, @dn, @doc, @line, @mat, @matCode, @rule, @limit, @actual, @price, @disc, @actor)
                 """);
@@ -948,8 +948,8 @@ public static class SalesPriceGuard
             decimal avgCost = 0m, lastPurchase = 0m, standardCost = 0m, cardCost = 0m;
             using (var card = Create($"""
                 SELECT price_min, margin_target_pct, discount_max_pct, avg_cost, last_purchase_cost, standard_cost, cost
-                FROM materials
-                WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted}
+                FROM cls
+                WHERE company_id IN ({inList}) AND cls_id = @mat AND {notDeleted}
                 LIMIT 1
                 """))
             {
@@ -1019,8 +1019,8 @@ public static class SalesPriceGuard
         card.Transaction = transaction;
         card.CommandText = $"""
             SELECT avg_cost, last_purchase_cost, standard_cost, cost
-            FROM materials
-            WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted}
+            FROM cls
+            WHERE company_id IN ({inList}) AND cls_id = @mat AND {notDeleted}
             LIMIT 1
             """;
         for (var i = 0; i < keys.Count; i++)
@@ -1071,8 +1071,8 @@ public static class SalesPriceGuard
         balance.CommandText = $"""
             SELECT COALESCE(SUM(CASE WHEN stock_value > 0 THEN stock_value ELSE available_qty * average_cost END), 0),
                    COALESCE(SUM(available_qty), 0)
-            FROM material_stock_balances
-            WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted}
+            FROM cls_stock_balances
+            WHERE company_id IN ({inList}) AND cls_id = @mat AND {notDeleted}
             """;
         for (var i = 0; i < keys.Count; i++)
         {
@@ -1103,7 +1103,7 @@ public static class SalesPriceGuard
 /// <summary>
 /// Master price-change audit (W7a): writes spr_price_history rows
 /// (old → new, actor, timestamp) for material card prices,
-/// material_price_list prices and customer_prices. Called by the save
+/// cls_price_list prices and customer_prices. Called by the save
 /// seams that write those masters (MatRepo.Save, DefinitionRepository
 /// customer_prices saves); a no-op when the table is absent (pre-099
 /// database) or the value did not change.

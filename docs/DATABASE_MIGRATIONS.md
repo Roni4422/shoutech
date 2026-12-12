@@ -18,6 +18,7 @@ A bundle is a compact container, not one indivisible migration. Every embedded m
 - A marker may also carry historical variant checksums (between the raw checksum and the segment content checksum). A database that applied an earlier shipped variant of a migration records that variant's checksum; accepting it keeps such databases startable without editing the segment. Migration `140_migration_variant_convergence.sql` brings the schema of those older databases to the canonical shape.
 - `dba/mig/checksums.json` pins every migration's segment content checksum and accepted checksum set. `python3 tools/audit_migration_checksums.py` fails when a segment or marker changes without a deliberate manifest regeneration (`--write`), which is only for appending a new migration or adding a historical variant checksum.
 - New migrations are append-only. Never edit an already-applied migration or rewrite a bundle by hand.
+- Migration `160_material_class_names.sql` is the canonical inventory-name transition: material tables use `cls*`, material groups use `itm_grp*`, and category records use `cls_cat`. Application SQL, reporting, posting, recycle-bin paths and test fixtures must use the post-migration names. In PostgreSQL, existing unique indexes referenced by foreign keys are renamed rather than dropped.
 - Existing databases without migration history are not modified automatically. Take a backup, inspect the schema and migration list, then use `--baseline-existing` only when the existing schema is verified to match the baseline.
 
 ## Add a migration

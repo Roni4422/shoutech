@@ -23,6 +23,7 @@ public partial class CatWin : BaseWin
     private bool _pendingBeginEdit;
     private bool _isNew;
     private bool _isEditing;
+    private bool _isDirty;
     private bool _loading;
 
     public CatWin()
@@ -39,6 +40,8 @@ public partial class CatWin : BaseWin
     {
         if (string.IsNullOrWhiteSpace(categoryId))
             return false;
+        if (IsLoaded && !ConfirmDiscardChanges())
+            return false;
         _pendingOpenId = categoryId.Trim();
         _pendingBeginEdit = beginEdit;
         if (!IsLoaded)
@@ -49,6 +52,8 @@ public partial class CatWin : BaseWin
 
     public void SetNewParentCategoryId(string? parentCategoryId)
     {
+        if (IsLoaded && !ConfirmDiscardChanges())
+            return;
         _pendingParentId = string.IsNullOrWhiteSpace(parentCategoryId) ? null : parentCategoryId.Trim();
         _pendingOpenId = null;
         if (IsLoaded)
@@ -166,8 +171,12 @@ public partial class CatWin : BaseWin
             TxtStatus.Text = L("NotFound", "The selected category could not be found.");
             return;
         }
+        if (_isDirty && !ConfirmDiscardChanges())
+            return;
+        _loading = true;
         node.IsSelected = true;
         node.BringIntoView();
+        _loading = false;
         if (node.Tag is MatRepo.ProductCategoryRec record)
         {
             ShowRecord(record);
@@ -193,11 +202,18 @@ public partial class CatWin : BaseWin
     {
         if (_loading || e.NewValue is not TreeViewItem { Tag: MatRepo.ProductCategoryRec record })
             return;
+        if (_isDirty && !ConfirmDiscardChanges())
+        {
+            RestoreCurrentTreeSelection();
+            return;
+        }
         ShowRecord(record);
     }
 
     private void ShowRecord(MatRepo.ProductCategoryRec record)
     {
+        _loading = true;
+        _isDirty = false;
         _current = record;
         _isNew = false;
         TxtGoto.Text = record.Code;
@@ -205,6 +221,7 @@ public partial class CatWin : BaseWin
         TxtName.Text = record.Name;
         ChkActive.IsChecked = record.IsActive;
         LoadParentOptions(record.Id, record.ParentCategoryId);
+        _loading = false;
         SetEditMode(false);
         TxtStatus.Text = record.IsActive
             ? L("ActiveCategory", "Active category")
@@ -224,6 +241,8 @@ public partial class CatWin : BaseWin
 
     private void PrepareNew()
     {
+        _loading = true;
+        _isDirty = false;
         _current = null;
         _isNew = true;
         TxtGoto.Clear();
@@ -232,6 +251,7 @@ public partial class CatWin : BaseWin
         ChkActive.IsChecked = true;
         LoadParentOptions(null, _pendingParentId);
         _pendingParentId = null;
+        _loading = false;
         SetEditMode(true);
         TxtStatus.Text = L("NewHint", "Enter the category code and name, then save.");
         TxtCode.Focus();
@@ -375,16 +395,12 @@ public partial class CatWin : BaseWin
     }
 
     private bool ConfirmDiscardChanges()
-    {
-        if (!_isDirty)
-            return true;
-        return MessageBox.Show(
+        => !_isDirty || MessageBox.Show(
             this,
             L("DiscardConfirm", "Discard unsaved category changes?"),
             Title,
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning) == MessageBoxResult.Yes;
-    }
 
     private void RestoreCurrentTreeSelection()
     {

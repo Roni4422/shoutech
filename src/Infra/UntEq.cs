@@ -33,7 +33,7 @@ public static class UnitEquivalents
     /// first (base) unit. <paramref name="companyId"/> scopes the material
     /// lookup when the caller keys materials by company (MfgOrderRepository
     /// does); pass null when the connection is already scoped to one
-    /// company's database and the lookup keys on material_id alone (the
+    /// company's database and the lookup keys on cls_id alone (the
     /// delivery-note / order-chain convention).
     /// </summary>
     public static async Task<decimal> ResolveAsync(
@@ -48,14 +48,14 @@ public static class UnitEquivalents
             ? """
               SELECT unit1, unit1_factor, unit2, unit2_factor, unit3, unit3_factor,
                      unit4, unit4_factor, unit5, unit5_factor, units_json
-              FROM materials
-              WHERE material_id = @material
+              FROM cls
+              WHERE cls_id = @material
               """
             : """
               SELECT unit1, unit1_factor, unit2, unit2_factor, unit3, unit3_factor,
                      unit4, unit4_factor, unit5, unit5_factor, units_json
-              FROM materials
-              WHERE company_id = @company AND material_id = @material
+              FROM cls
+              WHERE company_id = @company AND cls_id = @material
               """;
         await using (var command = CreateCommand(connection, transaction, sql))
         {

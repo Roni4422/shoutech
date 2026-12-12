@@ -264,8 +264,8 @@ public sealed class MaterialDirectoryTreeTests
 
         var clearBlock = inventory[clearStart..clearEnd];
         Assert.Contains("previousGroupCode", clearBlock);
-        Assert.Contains("AND group_id IN", clearBlock);
-        Assert.Contains("group_code = $previousGroup", clearBlock);
+        Assert.Contains("AND itm_grp_id IN", clearBlock);
+        Assert.Contains("itm_grp_code = $previousGroup", clearBlock);
         Assert.DoesNotContain("WHERE company_id = $company AND material_id = $material", clearBlock);
     }
 

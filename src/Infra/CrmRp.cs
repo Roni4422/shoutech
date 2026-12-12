@@ -965,7 +965,7 @@ public sealed class CrmRepository : ICrmRepository
             {
                 lineNo++;
                 await using var lineInsert = CreateCommand(connection, transaction, """
-                    INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, unit,
+                    INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, unit,
                         qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, tax_code)
                     VALUES (@doc, @no, @mat, @mcode, @desc, @unit, @qty, @price, @disc, @taxRate, @sub, @tax, @total, @taxCode)
                     """);
@@ -1919,7 +1919,7 @@ public sealed class CrmRepository : ICrmRepository
         string companyId, Guid oppId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT item_id, opportunity_id, line_no, material_id, material_code, description, qty, unit,
+            SELECT item_id, opportunity_id, line_no, cls_id, cls_code, description, qty, unit,
                    unit_price, discount_pct, tax_rate
             FROM crm_opportunity_items
             WHERE company_id = @c AND opportunity_id = @opp AND {NotDeleted}
@@ -1982,7 +1982,7 @@ public sealed class CrmRepository : ICrmRepository
             if (existingIds.Contains(item.Id))
             {
                 await using var update = CreateCommand(connection, transaction, $"""
-                    UPDATE crm_opportunity_items SET line_no = @no, material_id = @mat, material_code = @mcode,
+                    UPDATE crm_opportunity_items SET line_no = @no, cls_id = @mat, cls_code = @mcode,
                         description = @desc, qty = @qty, unit = @unit, unit_price = @price,
                         discount_pct = @disc, tax_rate = @tax, line_subtotal = @sub, line_tax = @ltax,
                         line_total = @total, updated_by = @user, updated_at = {NowExpr}
@@ -1994,8 +1994,8 @@ public sealed class CrmRepository : ICrmRepository
             else
             {
                 await using var insert = CreateCommand(connection, transaction, """
-                    INSERT INTO crm_opportunity_items (item_id, company_id, opportunity_id, line_no, material_id,
-                        material_code, description, qty, unit, unit_price, discount_pct, tax_rate,
+                    INSERT INTO crm_opportunity_items (item_id, company_id, opportunity_id, line_no, cls_id,
+                        cls_code, description, qty, unit, unit_price, discount_pct, tax_rate,
                         line_subtotal, line_tax, line_total, created_by)
                     VALUES (@id, @c, @opp, @no, @mat, @mcode, @desc, @qty, @unit, @price, @disc, @tax,
                         @sub, @ltax, @total, @user)

@@ -115,7 +115,7 @@ public static class StockValuationEngine
         string receiptNumber;
         long receiptLineId;
         using (var allocation = CreateCommand(connection, transaction, """
-            SELECT a.allocated_base_amount, a.material_id, a.warehouse_id, d.doc_no, a.receipt_line_id
+            SELECT a.allocated_base_amount, a.cls_id, a.warehouse_id, d.doc_no, a.receipt_line_id
             FROM purchase_landed_cost_allocations a
             JOIN purchase_landed_costs h
               ON h.landed_cost_id = a.landed_cost_id
@@ -142,9 +142,9 @@ public static class StockValuationEngine
                 throw new InvalidOperationException("The landed-cost allocation does not match the requested material, warehouse, or amount.");
         }
         using (var source = CreateCommand(connection, transaction, $"""
-            SELECT COUNT(*) FROM material_stock_movements
+            SELECT COUNT(*) FROM cls_stock_movements
             WHERE stock_movement_id = @movement AND company_id = @stockCompany
-              AND warehouse_id = @w AND material_id = @m
+              AND warehouse_id = @w AND cls_id = @m
               AND movement_type = 'RCV' AND document_no = @receipt
               AND source_document_line_id = @line AND qty_in > 0
               AND is_deleted = {(isPg ? "FALSE" : "0")}
@@ -179,7 +179,7 @@ public static class StockValuationEngine
         using (var layer = CreateCommand(connection, transaction, $"""
             SELECT layer_id, qty_remaining, unit_cost
             FROM stock_cost_layers
-            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m
+            WHERE company_id = @c AND warehouse_id = @w AND cls_id = @m
               AND source_movement_id = @movement
             ORDER BY layer_id
             LIMIT 1{(isPg ? " FOR UPDATE" : string.Empty)}
@@ -214,9 +214,9 @@ public static class StockValuationEngine
         decimal receiptBalanceQty, originalMovementCost;
         using (var movement = CreateCommand(connection, transaction, """
             SELECT qty_in, balance_qty_after, COALESCE(cost_amount, 0)
-            FROM material_stock_movements
+            FROM cls_stock_movements
             WHERE stock_movement_id = @movement AND company_id = @company
-              AND warehouse_id = @w AND material_id = @m
+              AND warehouse_id = @w AND cls_id = @m
             """))
         {
             Add(movement, "@movement", sourceMovementId);
@@ -247,8 +247,8 @@ public static class StockValuationEngine
             remainingQty = Math.Min(originalQty, Math.Max(0m, receiptBalanceQty));
             using var issues = CreateCommand(connection, transaction, $"""
                 SELECT qty_out
-                FROM material_stock_movements
-                WHERE company_id = @company AND warehouse_id = @w AND material_id = @m
+                FROM cls_stock_movements
+                WHERE company_id = @company AND warehouse_id = @w AND cls_id = @m
                   AND stock_movement_id > @movement AND qty_out > 0
                   AND (movement_type <> 'RCR' OR original_source_document_line_id = @sourceLine)
                   AND is_deleted = {(isPg ? "FALSE" : "0")}
@@ -315,7 +315,7 @@ public static class StockValuationEngine
         }
 
         using (var updateMovement = CreateCommand(connection, transaction, """
-            UPDATE material_stock_movements
+            UPDATE cls_stock_movements
             SET unit_cost = @cost, valuation_rate = @rate,
                 cost_amount = @movementCost, stock_value_after = COALESCE(stock_value_after, 0) + @snapshotAmount
             WHERE stock_movement_id = @movement AND company_id = @company
@@ -342,7 +342,7 @@ public static class StockValuationEngine
                 ? ValuationMath.RoundRate(newStockValue / balance.Quantity)
                 : balance.AverageCost;
             using (var updateBalance = CreateCommand(connection, transaction, """
-                UPDATE material_stock_balances
+                UPDATE cls_stock_balances
                 SET stock_value = @value, average_cost = @average,
                     last_updated = CURRENT_TIMESTAMP
                 WHERE stock_balance_id = @id
@@ -357,8 +357,8 @@ public static class StockValuationEngine
             decimal totalQty, totalValue;
             using (var totals = CreateCommand(connection, transaction, $"""
                 SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0)
-                FROM material_stock_balances
-                WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")}
+                FROM cls_stock_balances
+                WHERE company_id = @c AND cls_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")}
                 """))
             {
                 Add(totals, "@c", stockCompany);
@@ -371,7 +371,7 @@ public static class StockValuationEngine
             if (totalQty > 0m)
             {
                 using var card = CreateCommand(connection, transaction,
-                    "UPDATE materials SET avg_cost = @average WHERE company_id = @c AND material_id = @m");
+                    "UPDATE cls SET avg_cost = @average WHERE company_id = @c AND cls_id = @m");
                 Add(card, "@average", ValuationMath.RoundRate(totalValue / totalQty));
                 Add(card, "@c", stockCompany);
                 Add(card, "@m", materialId);
@@ -382,7 +382,7 @@ public static class StockValuationEngine
         using (var audit = CreateCommand(connection, transaction, """
             INSERT INTO purchase_landed_cost_stock_adjustments
                 (adjustment_id, company_id, landed_cost_id, allocation_id,
-                 source_movement_id, warehouse_id, material_id, allocated_base_amount,
+                 source_movement_id, warehouse_id, cls_id, allocated_base_amount,
                  original_quantity, remaining_quantity, inventory_adjustment,
                  consumed_adjustment, unit_cost_before, unit_cost_after, actor)
             VALUES (@id, @c, @landed, @allocation, @movement, @w, @m, @amount,
@@ -615,8 +615,8 @@ public static class StockValuationEngine
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(ABS(COALESCE(cost_amount, 0))), 0),
                    COALESCE(SUM({(issued ? "qty_out" : "qty_in")}), 0)
-            FROM material_stock_movements
-            WHERE company_id = @c AND document_no = @doc AND material_id = @m
+            FROM cls_stock_movements
+            WHERE company_id = @c AND document_no = @doc AND cls_id = @m
               AND warehouse_id = @w AND {(issued ? "qty_out" : "qty_in")} > 0
               AND is_deleted = {(isPg ? "FALSE" : "0")}
             """);
@@ -682,8 +682,8 @@ public static class StockValuationEngine
         foreach (var scoped in new[] { true, false })
         {
             using var cmd = CreateCommand(connection, transaction, scoped
-                ? $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM materials WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
-                : $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM materials WHERE material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
+                ? $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM cls WHERE company_id = @c AND cls_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
+                : $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM cls WHERE cls_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
             if (scoped) Add(cmd, "@c", company);
             Add(cmd, "@m", materialId);
             using var reader = cmd.ExecuteReader();
@@ -725,8 +725,8 @@ public static class StockValuationEngine
         string company, long warehouseId, long materialId)
     {
         using var cmd = CreateCommand(connection, transaction, isPg
-            ? "SELECT stock_balance_id, available_qty, stock_value, average_cost, reserved_qty FROM material_stock_balances WHERE company_id = @c AND warehouse_id = @w AND material_id = @m AND is_deleted = FALSE LIMIT 1 FOR UPDATE"
-            : "SELECT stock_balance_id, available_qty, stock_value, average_cost, reserved_qty FROM material_stock_balances WHERE company_id = @c AND warehouse_id = @w AND material_id = @m AND is_deleted = 0 LIMIT 1");
+            ? "SELECT stock_balance_id, available_qty, stock_value, average_cost, reserved_qty FROM cls_stock_balances WHERE company_id = @c AND warehouse_id = @w AND cls_id = @m AND is_deleted = FALSE LIMIT 1 FOR UPDATE"
+            : "SELECT stock_balance_id, available_qty, stock_value, average_cost, reserved_qty FROM cls_stock_balances WHERE company_id = @c AND warehouse_id = @w AND cls_id = @m AND is_deleted = 0 LIMIT 1");
         Add(cmd, "@c", company);
         Add(cmd, "@w", warehouseId);
         Add(cmd, "@m", materialId);
@@ -748,7 +748,7 @@ public static class StockValuationEngine
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT layer_id, layer_date, qty_in, qty_remaining, unit_cost
             FROM stock_cost_layers
-            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m
+            WHERE company_id = @c AND warehouse_id = @w AND cls_id = @m
               AND is_open = {(isPg ? "TRUE" : "1")} AND qty_remaining <> 0
             ORDER BY layer_date, layer_id
             """);
@@ -780,8 +780,8 @@ public static class StockValuationEngine
     {
         var sql = isPg
             ? """
-              INSERT INTO material_stock_movements
-                  (company_id, warehouse_id, material_id, movement_date, movement_type, document_no,
+              INSERT INTO cls_stock_movements
+                  (company_id, warehouse_id, cls_id, movement_date, movement_type, document_no,
                    qty_in, qty_out, unit_cost, note,
                    balance_qty_after, valuation_rate, stock_value_after, cost_amount, valuation_method, source_document_line_id, original_source_document_line_id)
               VALUES (@c, @w, @m, @d, @t, @doc, @qin, @qout, @cost, @note,
@@ -789,8 +789,8 @@ public static class StockValuationEngine
               RETURNING stock_movement_id
               """
             : """
-              INSERT INTO material_stock_movements
-                  (company_id, warehouse_id, material_id, movement_date, movement_type, document_no,
+              INSERT INTO cls_stock_movements
+                  (company_id, warehouse_id, cls_id, movement_date, movement_type, document_no,
                    qty_in, qty_out, unit_cost, note,
                    balance_qty_after, valuation_rate, stock_value_after, cost_amount, valuation_method, source_document_line_id, original_source_document_line_id)
               VALUES (@c, @w, @m, @d, @t, @doc, @qin, @qout, @cost, @note,
@@ -838,8 +838,8 @@ public static class StockValuationEngine
         if (balanceId is null)
         {
             using var ins = CreateCommand(connection, transaction, isPg
-                ? "INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated, is_deleted) VALUES (@c, @w, @m, @qty, 0, @avg, @cost, @val, NOW(), FALSE)"
-                : "INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated, is_deleted) VALUES (@c, @w, @m, @qty, 0, @avg, @cost, @val, datetime('now'), 0)");
+                ? "INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated, is_deleted) VALUES (@c, @w, @m, @qty, 0, @avg, @cost, @val, NOW(), FALSE)"
+                : "INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated, is_deleted) VALUES (@c, @w, @m, @qty, 0, @avg, @cost, @val, datetime('now'), 0)");
             Add(ins, "@c", company);
             Add(ins, "@w", warehouseId);
             Add(ins, "@m", materialId);
@@ -852,8 +852,8 @@ public static class StockValuationEngine
         else
         {
             using var upd = CreateCommand(connection, transaction, isPg
-                ? "UPDATE material_stock_balances SET available_qty = @qty, reserved_qty = @reserved, average_cost = @avg, last_cost = @cost, stock_value = @val, last_updated = NOW() WHERE stock_balance_id = @id"
-                : "UPDATE material_stock_balances SET available_qty = @qty, reserved_qty = @reserved, average_cost = @avg, last_cost = @cost, stock_value = @val, last_updated = datetime('now') WHERE stock_balance_id = @id");
+                ? "UPDATE cls_stock_balances SET available_qty = @qty, reserved_qty = @reserved, average_cost = @avg, last_cost = @cost, stock_value = @val, last_updated = NOW() WHERE stock_balance_id = @id"
+                : "UPDATE cls_stock_balances SET available_qty = @qty, reserved_qty = @reserved, average_cost = @avg, last_cost = @cost, stock_value = @val, last_updated = datetime('now') WHERE stock_balance_id = @id");
             Add(upd, "@qty", state.Quantity);
             Add(upd, "@reserved", reservedAfter);
             Add(upd, "@avg", displayRate);
@@ -893,8 +893,8 @@ public static class StockValuationEngine
         long warehouseId, long materialId, long? sourceMovementId, CostLayerState layer)
     {
         var sql = isPg
-            ? "INSERT INTO stock_cost_layers (company_id, warehouse_id, material_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, @src, @date, @qin, @rem, @cost, TRUE) RETURNING layer_id"
-            : "INSERT INTO stock_cost_layers (company_id, warehouse_id, material_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, @src, @date, @qin, @rem, @cost, 1); SELECT last_insert_rowid();";
+            ? "INSERT INTO stock_cost_layers (company_id, warehouse_id, cls_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, @src, @date, @qin, @rem, @cost, TRUE) RETURNING layer_id"
+            : "INSERT INTO stock_cost_layers (company_id, warehouse_id, cls_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, @src, @date, @qin, @rem, @cost, 1); SELECT last_insert_rowid();";
         using var cmd = CreateCommand(connection, transaction, sql);
         Add(cmd, "@c", company);
         Add(cmd, "@w", warehouseId);
@@ -921,8 +921,8 @@ public static class StockValuationEngine
         decimal totalQty = 0m, totalValue = 0m;
         using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0)
-            FROM material_stock_balances
-            WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")}
+            FROM cls_stock_balances
+            WHERE company_id = @c AND cls_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")}
             """))
         {
             Add(cmd, "@c", request.CompanyId.Trim());
@@ -945,7 +945,7 @@ public static class StockValuationEngine
         if (isPurchaseReceipt) sets.Add("last_purchase_cost = @last");
         if (sets.Count == 0) return;
         using var upd = CreateCommand(connection, transaction,
-            $"UPDATE materials SET {string.Join(", ", sets)} WHERE company_id = @c AND material_id = @m");
+            $"UPDATE cls SET {string.Join(", ", sets)} WHERE company_id = @c AND cls_id = @m");
         if (totalQty > 0) Add(upd, "@avg", ValuationMath.RoundRate(totalValue / totalQty));
         if (isPurchaseReceipt) Add(upd, "@last", valuationRate);
         Add(upd, "@c", material.CompanyKey);

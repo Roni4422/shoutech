@@ -311,15 +311,59 @@ public sealed class SchemaMigratorTests
             await using var connection = new SqliteConnection(connectionString);
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
-            command.CommandText = "PRAGMA table_info(product_categories);";
+            command.CommandText = "PRAGMA table_info(cls_cat);";
             await using var reader = await command.ExecuteReaderAsync();
             var columns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (await reader.ReadAsync())
                 columns.Add(reader.GetString(1));
 
+            Assert.Contains("cls_cat_id", columns);
+            Assert.Contains("parent_cls_cat_id", columns);
             Assert.Contains("name", columns);
             Assert.DoesNotContain("category_name_ar", columns);
             Assert.DoesNotContain("category_name_en", columns);
+            await reader.DisposeAsync();
+
+            command.CommandText = """
+                SELECT COUNT(*)
+                FROM sqlite_master
+                WHERE type = 'table'
+                  AND name IN (
+                    'cls',
+                    'itm_grp',
+                    'itm_grp_cls',
+                    'itm_grp_promo_rule',
+                    'cls_cat',
+                    'cls_stock_balances',
+                    'cls_stock_movements');
+                """;
+            Assert.Equal(7L, (long)(await command.ExecuteScalarAsync() ?? 0L));
+
+            command.CommandText = "PRAGMA table_info(cls);";
+            await using var materialReader = await command.ExecuteReaderAsync();
+            var materialColumns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (await materialReader.ReadAsync())
+                materialColumns.Add(materialReader.GetString(1));
+            Assert.Contains("cls_id", materialColumns);
+            Assert.Contains("itm_grp_code", materialColumns);
+
+            await materialReader.DisposeAsync();
+            command.CommandText = "PRAGMA table_info(itm_grp);";
+            await using var groupReader = await command.ExecuteReaderAsync();
+            var groupColumns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (await groupReader.ReadAsync())
+                groupColumns.Add(groupReader.GetString(1));
+            Assert.Contains("itm_grp_id", groupColumns);
+            Assert.Contains("itm_grp_code", groupColumns);
+
+            await groupReader.DisposeAsync();
+            command.CommandText = "PRAGMA table_info(itm_grp_cls);";
+            await using var membershipReader = await command.ExecuteReaderAsync();
+            var membershipColumns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (await membershipReader.ReadAsync())
+                membershipColumns.Add(membershipReader.GetString(1));
+            Assert.Contains("itm_grp_id", membershipColumns);
+            Assert.Contains("cls_id", membershipColumns);
             await reader.DisposeAsync();
 
             command.CommandText = """

@@ -305,9 +305,9 @@ public sealed class QualityRepository : IQualityRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT material_id, code, name, COALESCE(quality_check_required, 0),
+            SELECT cls_id, code, name, COALESCE(quality_check_required, 0),
                    COALESCE(qc_outgoing_required, 0), qc_template_in_id, qc_template_out_id
-            FROM materials WHERE company_id = @c AND {NotDeleted} ORDER BY code
+            FROM cls WHERE company_id = @c AND {NotDeleted} ORDER BY code
             """);
         Add(command, "@c", companyId.Trim());
         var result = new List<QualityMaterialOption>();
@@ -334,11 +334,11 @@ public sealed class QualityRepository : IQualityRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            UPDATE materials
+            UPDATE cls
             SET quality_check_required = @qc, qc_outgoing_required = @out,
                 qc_template_in_id = @tin, qc_template_out_id = @tout,
                 updated_by = @user, updated_at = {NowExpr}
-            WHERE company_id = @c AND material_id = @m AND {NotDeleted}
+            WHERE company_id = @c AND cls_id = @m AND {NotDeleted}
             """);
         // materials flag columns are INTEGER on both providers (013/015).
         Add(command, "@qc", qualityCheckRequired ? 1 : 0);
@@ -360,12 +360,12 @@ public sealed class QualityRepository : IQualityRepository
     // ------------------------------------------------------------------
     private const string InspectionSelect = """
         SELECT i.inspection_id, i.inspection_type, i.template_id, i.ref_doc_kind, i.ref_doc_id,
-               i.ref_doc_no, i.material_id, m.code, m.name, i.batch_id, b.batch_no,
+               i.ref_doc_no, i.cls_id, m.code, m.name, i.batch_id, b.batch_no,
                i.warehouse_id, i.quarantine_warehouse_id, i.party_id,
                i.total_qty, i.sample_qty, i.accepted_qty, i.rejected_qty,
                i.status, i.disposition, i.inspector, i.inspected_at, i.due_date, i.notes
         FROM quality_inspections i
-        LEFT JOIN materials m ON m.material_id = i.material_id AND m.company_id = i.company_id
+        LEFT JOIN cls m ON m.cls_id = i.cls_id AND m.company_id = i.company_id
         LEFT JOIN stock_batches b ON b.batch_id = i.batch_id
         """ + " ";
 
@@ -697,11 +697,11 @@ public sealed class QualityRepository : IQualityRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT a.alert_id, a.alert_type, a.inspection_id, a.material_id, m.code,
+            SELECT a.alert_id, a.alert_type, a.inspection_id, a.cls_id, m.code,
                    a.batch_id, a.party_id, a.message, a.root_cause, a.corrective_action,
                    a.preventive_action, a.status, a.owner, a.due_date
             FROM quality_alerts a
-            LEFT JOIN materials m ON m.material_id = a.material_id AND m.company_id = a.company_id
+            LEFT JOIN cls m ON m.cls_id = a.cls_id AND m.company_id = a.company_id
             WHERE a.company_id = @c AND a.{NotDeleted}
             {(openOnly ? "AND a.status <> 'Closed'" : "")}
             ORDER BY a.created_at DESC
@@ -774,12 +774,12 @@ public sealed class QualityRepository : IQualityRepository
               GROUP BY i.party_id, p.name_en ORDER BY 1
               """
             : $"""
-              SELECT COALESCE(m.code, CAST(i.material_id AS TEXT)), COALESCE(m.name, ''),
+              SELECT COALESCE(m.code, CAST(i.cls_id AS TEXT)), COALESCE(m.name, ''),
                      COUNT(*), COALESCE(SUM(i.total_qty), 0), COALESCE(SUM(i.accepted_qty), 0), COALESCE(SUM(i.rejected_qty), 0)
               FROM quality_inspections i
-              LEFT JOIN materials m ON m.material_id = i.material_id AND m.company_id = i.company_id
+              LEFT JOIN cls m ON m.cls_id = i.cls_id AND m.company_id = i.company_id
               WHERE i.company_id = @c AND i.{NotDeleted} AND i.status <> 'Draft'
-              GROUP BY i.material_id, m.code, m.name ORDER BY 1
+              GROUP BY i.cls_id, m.code, m.name ORDER BY 1
               """;
         await using var command = CreateCommand(connection, null, sql);
         Add(command, "@c", companyId.Trim());

@@ -182,7 +182,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         var lineList = new List<CommercialLineSnapshot>();
         await using (var lineCommand = CreateCommand(connection, transaction, $"""
-            SELECT line_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+            SELECT line_id, line_no, cls_id, cls_code, description, unit, qty, unit_price,
                    discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id,
                    uom_factor, line_required_by, rejected_qty, reject_reason, tax_code
             FROM {lines}
@@ -621,7 +621,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 // override is audited in spr_price_overrides.
                 var priceLines = new List<PriceGuardLine>();
                 await using (var lineCmd = CreateCommand(connection, transaction,
-                    "SELECT line_no, material_id, material_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
+                    "SELECT line_no, cls_id, cls_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
                 {
                     Add(lineCmd, "@doc", docId);
                     await using var lineReader = await lineCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1121,7 +1121,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     {
         var (docs, lines) = Tables(side);
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT l.material_id, l.line_no,
+            SELECT l.cls_id, l.line_no,
                    SUM(l.qty) - CASE WHEN @targetKind = @receiptKind THEN COALESCE((
                        SELECT SUM(a.returned_qty)
                        FROM purchase_receipt_return_line_allocations a
@@ -1147,7 +1147,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.material_id, l.line_no, l.line_id, d.doc_id, dl.company_id
+            GROUP BY l.cls_id, l.line_no, l.line_id, d.doc_id, dl.company_id
             """);
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1198,7 +1198,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
               """
             : ", NULL, NULL, 1";
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT l.line_no, l.material_id,
+            SELECT l.line_no, l.cls_id,
                    SUM(l.qty) - CASE WHEN @targetKind = @receiptKind THEN COALESCE((
                        SELECT SUM(a.returned_qty)
                        FROM purchase_receipt_return_line_allocations a
@@ -1242,7 +1242,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.line_no, l.material_id, l.line_id, d.doc_id, dl.company_id
+            GROUP BY l.line_no, l.cls_id, l.line_id, d.doc_id, dl.company_id
             """);
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1812,7 +1812,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 await using var allocation = CreateCommand(connection, transaction, """
                     INSERT INTO purchase_receipt_return_line_allocations
                         (allocation_id, company_id, return_doc_id, return_line_id, original_doc_id,
-                         original_line_id, material_id, returned_qty, created_by)
+                         original_line_id, cls_id, returned_qty, created_by)
                     VALUES (@id, @company, @returnDoc, @returnLine, @sourceDoc,
                             @sourceLine, @material, @qty, @actor)
                     """);
@@ -3034,7 +3034,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         var persistedInvoiceLines = new List<(long LineId, int LineNo, long MaterialId, decimal Qty, decimal UnitPrice, decimal DiscountPct)>();
         await using (var invoiceReaderCommand = CreateCommand(connection, transaction, """
-            SELECT line_id, line_no, material_id, qty, unit_price, discount_pct
+            SELECT line_id, line_no, cls_id, qty, unit_price, discount_pct
             FROM purchase_document_lines
             WHERE doc_id = @invoice
             ORDER BY line_no
@@ -3084,7 +3084,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     await using var insert = CreateCommand(connection, transaction, """
                         INSERT INTO purchase_receipt_invoice_matches
                             (match_id, company_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                             invoice_doc_id, invoice_line_id, material_id, matched_qty,
+                             invoice_doc_id, invoice_line_id, cls_id, matched_qty,
                              receipt_unit_cost, receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                              receipt_base_amount, invoice_base_amount, variance_base_amount, created_by)
                         VALUES
@@ -3339,8 +3339,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     {
         await using var command = CreateCommand(connection, transaction, """
             SELECT is_stocked, is_service, item_type
-            FROM materials
-            WHERE material_id = @material
+            FROM cls
+            WHERE cls_id = @material
             """);
         Add(command, "@material", materialId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -3364,7 +3364,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         CancellationToken cancellationToken)
         // Step 11: the rule lives ONCE in UnitEquivalents (shared with
         // MfgOrderRepository and CommercialDocumentRepository); this
-        // wrapper keeps the order repository's material_id-only scoping.
+        // wrapper keeps the order repository's cls_id-only scoping.
         => UnitEquivalents.ResolveAsync(connection, transaction, null, materialId, unitName, cancellationToken);
 
     /// <summary>The company's default stock warehouse for a conversion
@@ -3543,7 +3543,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var matchDetails = new List<object>();
         await using (var matchCommand = CreateCommand(connection, transaction, """
             SELECT match_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                   invoice_line_id, material_id, matched_qty, receipt_unit_cost,
+                   invoice_line_id, cls_id, matched_qty, receipt_unit_cost,
                    receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                    receipt_base_amount, invoice_base_amount, variance_base_amount
             FROM purchase_receipt_invoice_matches
@@ -3948,7 +3948,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             if (persistedLineNumber <= 0 || !usedLineNumbers.Add(persistedLineNumber))
                 throw new InvalidOperationException("Document line numbers must be positive and unique within a document.");
             await using var insertLine = CreateCommand(connection, transaction,
-                $"INSERT INTO {lineTable} (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, uom_factor, line_required_by, rejected_qty, reject_reason, tax_code) " +
+                $"INSERT INTO {lineTable} (doc_id, line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, uom_factor, line_required_by, rejected_qty, reject_reason, tax_code) " +
                 "VALUES (@doc, @line, @material, @materialCode, @description, @unit, @qty, @price, @discount, @taxRate, @subtotal, @tax, @total, @warehouse, @uomFactor, @lineRequiredBy, @rejectedQty, @rejectReason, @taxCode)");
             Add(insertLine, "@doc", docId);
             Add(insertLine, "@line", persistedLineNumber);
@@ -4025,7 +4025,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     continue;
                 await using var insertLine = CreateCommand(connection, transaction, """
                     INSERT INTO sales_picking_lines
-                        (picking_id, source_line_no, material_id, material_code, description, unit, ordered_qty, picked_qty, warehouse_id)
+                        (picking_id, source_line_no, cls_id, cls_code, description, unit, ordered_qty, picked_qty, warehouse_id)
                     VALUES (@picking, @lineNo, @material, @materialCode, @description, @unit, @ordered, @picked, @warehouse)
                     """);
                 Add(insertLine, "@picking", pickingId);
@@ -4204,7 +4204,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         var lines = new List<SalesPickingLineSnapshot>();
         await using (var lineCommand = CreateCommand(connection, transaction, """
-            SELECT picking_line_id, source_line_no, material_id, material_code, description, unit,
+            SELECT picking_line_id, source_line_no, cls_id, cls_code, description, unit,
                    ordered_qty, picked_qty, warehouse_id
             FROM sales_picking_lines
             WHERE picking_id = @id

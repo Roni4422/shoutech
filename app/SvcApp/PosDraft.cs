@@ -99,7 +99,7 @@ public static class PosCartDraftStore
             var line = draft.Lines[i];
             using var insertLine = Cmd(connection, tx, """
                 INSERT INTO pos_cart_draft_lines
-                    (id, draft_id, line_no, material_id, material_code, description,
+                    (id, draft_id, line_no, cls_id, cls_code, description,
                      unit, qty, unit_price, discount_pct, tax_rate, tax_code,
                      tax_calculation_mode)
                 VALUES ($id, $draft, $no, $material, $code, $description,
@@ -157,7 +157,7 @@ public static class PosCartDraftStore
         }
         var lines = new List<PosCartDraftLine>();
         using (var cmd = Cmd(connection, null, """
-            SELECT material_id, material_code, description, unit, qty,
+            SELECT cls_id, cls_code, description, unit, qty,
                    unit_price, discount_pct, tax_rate, tax_code, tax_calculation_mode
             FROM pos_cart_draft_lines WHERE draft_id=$id ORDER BY line_no;
             """))

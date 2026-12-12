@@ -70,7 +70,7 @@ public sealed class CommRepository : ICommRepository
                 await using var insert = CreateCommand(connection, transaction, """
                     INSERT INTO sco_commission_policies
                         (policy_id, company_id, policy_name, basis, rate_pct, rep_scope, rep_code,
-                         product_scope, material_id, material_group_code, customer_scope, party_id,
+                         product_scope, cls_id, itm_grp_code, customer_scope, party_id,
                          area_code, valid_from, valid_to, is_active, created_by)
                     VALUES (@id, @c, @name, @basis, @rate, @repScope, @rep,
                             @prodScope, @material, @group, @custScope, @party,
@@ -83,8 +83,8 @@ public sealed class CommRepository : ICommRepository
             {
                 await using var update = CreateCommand(connection, transaction, $"""
                     UPDATE sco_commission_policies SET policy_name = @name, basis = @basis, rate_pct = @rate,
-                        rep_scope = @repScope, rep_code = @rep, product_scope = @prodScope, material_id = @material,
-                        material_group_code = @group, customer_scope = @custScope, party_id = @party,
+                        rep_scope = @repScope, rep_code = @rep, product_scope = @prodScope, cls_id = @material,
+                        itm_grp_code = @group, customer_scope = @custScope, party_id = @party,
                         area_code = @area, valid_from = @from, valid_to = @to, is_active = @active,
                         updated_by = @user, updated_at = {NowExpr}
                     WHERE company_id = @c AND policy_id = @id AND {NotDeleted}
@@ -828,7 +828,7 @@ public sealed class CommRepository : ICommRepository
     {
         var rows = new List<(long? MaterialId, decimal Subtotal, decimal Total)>();
         await using (var command = CreateCommand(connection, transaction, """
-            SELECT material_id, line_subtotal, line_total FROM sales_document_lines WHERE doc_id = @id ORDER BY line_no
+            SELECT cls_id, line_subtotal, line_total FROM sales_document_lines WHERE doc_id = @id ORDER BY line_no
             """))
         {
             Add(command, "@id", docId);
@@ -848,7 +848,7 @@ public sealed class CommRepository : ICommRepository
             if (row.MaterialId is long materialId)
             {
                 await using var command = CreateCommand(connection, transaction, """
-                    SELECT group_code FROM materials WHERE material_id = @m LIMIT 1
+                    SELECT itm_grp_code FROM cls WHERE cls_id = @m LIMIT 1
                     """);
                 Add(command, "@m", materialId);
                 var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
@@ -887,9 +887,9 @@ public sealed class CommRepository : ICommRepository
         foreach (var docNo in docNos.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             await using var command = CreateCommand(connection, transaction, """
-                SELECT material_id, SUM(-cost_amount) FROM material_stock_movements
+                SELECT cls_id, SUM(-cost_amount) FROM cls_stock_movements
                 WHERE company_id = @c AND document_no = @no AND qty_out > 0 AND cost_amount IS NOT NULL
-                GROUP BY material_id
+                GROUP BY cls_id
                 """);
             Add(command, "@c", companyCode);
             Add(command, "@no", docNo);
@@ -969,8 +969,8 @@ public sealed class CommRepository : ICommRepository
     private async Task<List<CommPolicy>> ReadPoliciesAsync(DbConnection connection, DbTransaction? transaction, string company, string? basis, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT policy_id, policy_name, basis, rate_pct, rep_scope, rep_code, product_scope, material_id,
-                   material_group_code, customer_scope, party_id, area_code, valid_from, valid_to, is_active
+            SELECT policy_id, policy_name, basis, rate_pct, rep_scope, rep_code, product_scope, cls_id,
+                   itm_grp_code, customer_scope, party_id, area_code, valid_from, valid_to, is_active
             FROM sco_commission_policies
             WHERE company_id = @c AND {NotDeleted} AND (@basis IS NULL OR basis = @basis)
             ORDER BY created_at, policy_name

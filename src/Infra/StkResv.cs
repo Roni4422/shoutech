@@ -12,7 +12,7 @@ namespace ShouTech.Infrastructure;
 /// in base units, delivery/direct-invoice posting consumes the owning
 /// order's hold through <see cref="StockValuationEngine"/>, and
 /// cancel/close/amend releases what is no longer owed. The ledger row per
-/// order line is the authority; material_stock_balances.reserved_qty is
+/// order line is the authority; cls_stock_balances.reserved_qty is
 /// its transactionally maintained aggregate, and the valuation engine
 /// refuses any issue that would enter another order's hold (SAL-7030).
 /// Service/non-stock materials never reserve. All methods run inside the
@@ -428,7 +428,7 @@ public static class StockReservations
         DbConnection connection, DbTransaction transaction, long orderId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, """
-            SELECT line_id, line_no, material_id, material_code, unit, qty, warehouse_id, uom_factor
+            SELECT line_id, line_no, cls_id, cls_code, unit, qty, warehouse_id, uom_factor
             FROM sales_document_lines
             WHERE doc_id = @doc
             ORDER BY line_no
@@ -467,7 +467,7 @@ public static class StockReservations
             WHERE dl.company_id = @company AND dl.source_doc_kind = @orderKind AND dl.source_doc_id = @order
               AND dl.target_doc_kind IN (@deliveryKind, @invoiceKind)
               AND d.status = @posted AND d.is_deleted = {(isPg ? "FALSE" : "0")}
-              AND l.line_no = @line AND l.material_id = @material
+              AND l.line_no = @line AND l.cls_id = @material
               AND (dl.target_doc_kind = @deliveryKind OR NOT EXISTS (
                   SELECT 1 FROM document_links dlv
                   WHERE dlv.company_id = dl.company_id AND dlv.source_doc_kind = @deliveryKind
@@ -512,7 +512,7 @@ public static class StockReservations
         DbConnection connection, DbTransaction transaction, long materialId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, """
-            SELECT is_stocked, is_service, item_type FROM materials WHERE material_id = @material
+            SELECT is_stocked, is_service, item_type FROM cls WHERE cls_id = @material
             """);
         Add(command, "@material", materialId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -552,8 +552,8 @@ public static class StockReservations
     {
         await using var command = CreateCommand(connection, transaction, $"""
             SELECT stock_balance_id, available_qty, reserved_qty
-            FROM material_stock_balances
-            WHERE company_id = @company AND warehouse_id = @warehouse AND material_id = @material
+            FROM cls_stock_balances
+            WHERE company_id = @company AND warehouse_id = @warehouse AND cls_id = @material
               AND is_deleted = {(isPg ? "FALSE" : "0")}
             LIMIT 1{(isPg ? " FOR UPDATE" : string.Empty)}
             """);
@@ -584,7 +584,7 @@ public static class StockReservations
             throw new AppError(ErrorCodes.StockReservationInvalid,
                 $"The reservation for '{materialCode}' exceeds the available stock.", materialCode ?? materialId.ToString(CultureInfo.InvariantCulture));
         await using var command = CreateCommand(connection, transaction, $"""
-            UPDATE material_stock_balances
+            UPDATE cls_stock_balances
             SET reserved_qty = @reserved, last_updated = {(isPg ? "NOW()" : "datetime('now')")}
             WHERE stock_balance_id = @id
             """);
@@ -600,10 +600,10 @@ public static class StockReservations
         long orderId, int lineNo, long warehouseId, long materialId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT reservation_id, source_line_no, warehouse_id, material_id, reserved_qty, consumed_qty, released_qty, status
+            SELECT reservation_id, source_line_no, warehouse_id, cls_id, reserved_qty, consumed_qty, released_qty, status
             FROM stock_reservations
             WHERE company_id = @company AND sales_order_id = @order AND source_line_no = @line
-              AND warehouse_id = @warehouse AND material_id = @material
+              AND warehouse_id = @warehouse AND cls_id = @material
             LIMIT 1{(isPg ? " FOR UPDATE" : string.Empty)}
             """);
         Add(command, "@company", companyText);
@@ -618,7 +618,7 @@ public static class StockReservations
         DbConnection connection, DbTransaction transaction, bool isPg, string reservationId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT reservation_id, source_line_no, warehouse_id, material_id, reserved_qty, consumed_qty, released_qty, status
+            SELECT reservation_id, source_line_no, warehouse_id, cls_id, reserved_qty, consumed_qty, released_qty, status
             FROM stock_reservations
             WHERE reservation_id = @id
             LIMIT 1{(isPg ? " FOR UPDATE" : string.Empty)}
@@ -631,10 +631,10 @@ public static class StockReservations
         DbConnection connection, DbTransaction transaction, bool isPg, string companyText, long orderId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT reservation_id, source_line_no, warehouse_id, material_id, reserved_qty, consumed_qty, released_qty, status
+            SELECT reservation_id, source_line_no, warehouse_id, cls_id, reserved_qty, consumed_qty, released_qty, status
             FROM stock_reservations
             WHERE company_id = @company AND sales_order_id = @order
-            ORDER BY warehouse_id, material_id, source_line_no{(isPg ? " FOR UPDATE" : string.Empty)}
+            ORDER BY warehouse_id, cls_id, source_line_no{(isPg ? " FOR UPDATE" : string.Empty)}
             """);
         Add(command, "@company", companyText);
         Add(command, "@order", orderId);
@@ -678,7 +678,7 @@ public static class StockReservations
         await using var command = CreateCommand(connection, transaction, """
             INSERT INTO stock_reservations
                 (reservation_id, company_id, company_code, sales_order_id, sales_order_no,
-                 source_line_no, source_line_id, warehouse_id, material_id, material_code,
+                 source_line_no, source_line_id, warehouse_id, cls_id, cls_code,
                  ordered_qty, reserved_qty, consumed_qty, released_qty, status, created_by, updated_by)
             VALUES (@id, @company, @code, @order, @docNo, @line, @lineId, @warehouse, @material, @materialCode,
                     @ordered, 0, 0, 0, 'Active', @actor, @actor)

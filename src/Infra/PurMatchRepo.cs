@@ -417,7 +417,7 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
         decimal grniBaseAmount = 0m;
         await using (var matches = CreateCommand(connection, transaction, """
             SELECT match_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                   invoice_line_id, material_id, matched_qty, receipt_unit_cost,
+                   invoice_line_id, cls_id, matched_qty, receipt_unit_cost,
                    receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                    receipt_base_amount, invoice_base_amount, variance_base_amount
             FROM purchase_receipt_invoice_matches

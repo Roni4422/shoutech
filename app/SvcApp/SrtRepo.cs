@@ -333,7 +333,7 @@ public static class SrtRepo
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price,
                        discount_pct, warehouse_id, warehouse_name
                 FROM sales_document_lines WHERE doc_id = $id ORDER BY line_no;
                 """;

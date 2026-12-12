@@ -149,17 +149,17 @@ public class RouterMfgStep11Tests
         await service.SaveDraftAsync(Company, order, Actor);
         await service.PostAsync(Company, order.Id, Actor);
 
-        Assert.Equal(1m, db.Scalar($"SELECT qty_out FROM material_stock_movements WHERE movement_type='MFG_CONSUME' AND document_no='MO-{order.DocNo}' AND material_id=1"));
-        Assert.Equal(-8m, db.Scalar($"SELECT cost_amount FROM material_stock_movements WHERE movement_type='MFG_CONSUME' AND document_no='MO-{order.DocNo}' AND material_id=1"));
-        Assert.Equal(1m, db.Scalar("SELECT available_qty FROM material_stock_balances WHERE material_id=1"));
-        Assert.Equal(24m, db.Scalar($"SELECT qty_in FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND material_id=2"));
-        Assert.Equal(1m, db.Scalar($"SELECT unit_cost FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND material_id=2"));
-        Assert.Equal(24m, db.Scalar("SELECT stock_value FROM material_stock_balances WHERE material_id=2"));
+        Assert.Equal(1m, db.Scalar($"SELECT qty_out FROM cls_stock_movements WHERE movement_type='MFG_CONSUME' AND document_no='MO-{order.DocNo}' AND cls_id=1"));
+        Assert.Equal(-8m, db.Scalar($"SELECT cost_amount FROM cls_stock_movements WHERE movement_type='MFG_CONSUME' AND document_no='MO-{order.DocNo}' AND cls_id=1"));
+        Assert.Equal(1m, db.Scalar("SELECT available_qty FROM cls_stock_balances WHERE cls_id=1"));
+        Assert.Equal(24m, db.Scalar($"SELECT qty_in FROM cls_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND cls_id=2"));
+        Assert.Equal(1m, db.Scalar($"SELECT unit_cost FROM cls_stock_movements WHERE movement_type='MFG_PRODUCE' AND document_no='MO-{order.DocNo}' AND cls_id=2"));
+        Assert.Equal(24m, db.Scalar("SELECT stock_value FROM cls_stock_balances WHERE cls_id=2"));
 
         await service.CancelAsync(Company, order.Id, Actor);
-        Assert.Equal(2m, db.Scalar("SELECT available_qty FROM material_stock_balances WHERE material_id=1"));
-        Assert.Equal(16m, db.Scalar("SELECT stock_value FROM material_stock_balances WHERE material_id=1"));
-        Assert.Equal(0m, db.Scalar("SELECT available_qty FROM material_stock_balances WHERE material_id=2"));
+        Assert.Equal(2m, db.Scalar("SELECT available_qty FROM cls_stock_balances WHERE cls_id=1"));
+        Assert.Equal(16m, db.Scalar("SELECT stock_value FROM cls_stock_balances WHERE cls_id=1"));
+        Assert.Equal(0m, db.Scalar("SELECT available_qty FROM cls_stock_balances WHERE cls_id=2"));
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class RouterMfgStep11Tests
         var big = NewOrder(1m, "PCS", 400m, "g250", 0m);   // 400 × 0.25 = 100 KG > 2 KG
         await service.SaveDraftAsync(Company, big, Actor);
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.PostAsync(Company, big.Id, Actor));
-        Assert.Equal(2m, db.Scalar("SELECT available_qty FROM material_stock_balances WHERE material_id=1"));
+        Assert.Equal(2m, db.Scalar("SELECT available_qty FROM cls_stock_balances WHERE cls_id=1"));
     }
 
     [Fact]
@@ -254,13 +254,13 @@ public class RouterMfgStep11Tests
     {
         var db = await NewDbAsync();
         Exec(db, """
-            INSERT INTO materials (material_id, company_id, code, name, unit1, unit1_factor, unit2, unit2_factor, units_json)
+            INSERT INTO cls (cls_id, company_id, code, name, unit1, unit1_factor, unit2, unit2_factor, units_json)
             VALUES (101, 'S11', 'RM-1', 'Raw 1', 'KG', 1, 'g250', 0.25, '[{"UnitName":"KG","Factor":1},{"UnitName":"g250","Factor":0.25}]'),
                    (102, 'S11', 'RM-2', 'Raw 2', 'KG', 1, NULL, 1, '[]'),
                    (103, 'S11', 'FG-1', 'Finished', 'PCS', 1, NULL, 1, '[]'),
                    (104, 'S11', 'SVC-1', 'Added cost', 'PCS', 1, NULL, 1, '[]');
             """);
-        Exec(db, "INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('S11', 1, 101, 0.5, 8, 8, 4, 0), ('S11', 1, 102, 10, 4, 4, 40, 0);");
+        Exec(db, "INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('S11', 1, 101, 0.5, 8, 8, 4, 0), ('S11', 1, 102, 10, 4, 4, 40, 0);");
         Exec(db, """
             INSERT INTO mfg_orders (id, company_id, doc_no, doc_date, item_code, item_name, qty, unit_code, warehouse_code, overhead_amount, standard_unit_cost, total_cost, unit_cost, status)
             VALUES ('a1100000-0000-4000-8000-000000000001', 'S11', 1, '2026-11-17', 'FG-1', 'Finished', 10, 'PCS', '1', 20, 5, 62, 6.2, 'Posted'),
@@ -284,7 +284,7 @@ public class RouterMfgStep11Tests
         Exec(db, "INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ($id, $c, '1203', 'Merchandise Inventory', 'ASSET', 1, 1, 0);",
             ("$id", Guid.NewGuid().ToString("D")), ("$c", db.CompanyId.ToString("D")));
         Exec(db, """
-            INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, item_type, cost_method, allow_negative, is_deleted, unit1, unit1_factor, unit2, unit2_factor, units_json)
+            INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, item_type, cost_method, allow_negative, is_deleted, unit1, unit1_factor, unit2, unit2_factor, units_json)
             VALUES (1, 'S11', 'RM-1', 'Raw', 1, 0, 'Stock', 'WeightedAvg', 1, 0, 'KG', 1, 'g250', 0.25, '[{"UnitName":"KG","Factor":1},{"UnitName":"g250","Factor":0.25}]'),
                    (2, 'S11', 'FG-1', 'Finished', 1, 0, 'Stock', 'WeightedAvg', 1, 0, 'PCS', 1, 'DOZEN', 12, '[{"UnitName":"PCS","Factor":1},{"UnitName":"DOZEN","Factor":12}]');
             """);

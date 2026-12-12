@@ -10,9 +10,9 @@ paths are under `app/` and `src/`.
 Current terminology is explicit:
 
 - **Material category**: the parent/child classification tree in CatWin,
-  stored in `product_categories`.
+  stored in `cls_cat`.
 - **Material group**: a separate, flat collection of selected materials,
-  stored in `material_groups`; membership is in `material_group_items`.
+  stored in `itm_grp`; membership is in `itm_grp_cls`.
 - **Group promotions**: commercial rules attached to a material group in
   `group_promotion_rules`.
 
@@ -56,7 +56,7 @@ number (`TxtItemNo`) sat in the header form next to the Inactive checkbox.
 
 | Concept | Window | Storage | Purpose |
 |---|---|---|---|
-| Material category | CatWin | `product_categories` | Hierarchical parent/child classification |
+| Material category | CatWin | `cls_cat` | Hierarchical parent/child classification |
 | Material group | MatGroupWin | `material_groups` | Named, independent set of selected materials |
 | Group membership | MatGroupWin / MatGroupRepo | `material_group_items` | Many-to-many membership between groups and materials |
 | Group promotion | GroupOfferWin / GroupPromotionRepo | `group_promotion_rules` | Discounts, gifts and promotion conditions |
@@ -65,7 +65,7 @@ number (`TxtItemNo`) sat in the header form next to the Inactive checkbox.
 
 - MatCard's Category field loads category records from
   `MatRepo.LoadProductCategories()` and saves the category code to
-  `materials.category`.
+  `cls.category`.
 - MatCard's Material Group field loads material groups from
   `MatRepo.LoadGroups()` and saves the selected group code to
   `materials.group_code`. Its search dialog filters only the material-group
@@ -78,16 +78,16 @@ number (`TxtItemNo`) sat in the header form next to the Inactive checkbox.
 - Clearing the card's primary material-group selection does not delete
   unrelated many-to-many membership links.
 
-### Schema transition guard
+### Schema migration alignment
 
-Migration 160 renamed inventory tables and columns before the application SQL
-had been migrated to those names. That caused a focused test to fail with
-`no such table: materials`, and would have broken existing inventory
-repositories. Migration 161 is a forward-only compatibility step that
-restores the identifiers currently consumed by the application while
-preserving the data and the flat material-group model. A future schema
-renaming must update every repository, report, posting service, import/export
-path and test before its rename migration is enabled.
+Migration 160 establishes the compact inventory schema names. The application
+repositories, posting services, reporting paths, recycle-bin handlers and
+focused test fixtures now use the canonical identifiers: `cls`,
+`itm_grp`, `itm_grp_cls`, `itm_grp_promo_rule`, `cls_cat`,
+`cls_stock_balances` and `cls_stock_movements`. SQLite and PostgreSQL
+bundles carry the same logical rename set; the PostgreSQL bundle also renames
+the existing unique indexes instead of dropping indexes required by foreign
+keys.
 
 ### Design comparison
 

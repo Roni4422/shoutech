@@ -24,11 +24,11 @@ public static class GroupPromotionRepo
         using var command = connection.CreateCommand();
         var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
         command.CommandText = $"""
-            SELECT id, group_id, title, offer_type, discount_pct, min_qty,
-                   gift_material_code, gift_qty, customer_code, valid_from, valid_to,
+            SELECT id, itm_grp_id, title, offer_type, discount_pct, min_qty,
+                   gift_cls_code, gift_qty, customer_code, valid_from, valid_to,
                    priority, is_active
-            FROM group_promotion_rules
-            WHERE company_id = @company AND group_id = @group
+            FROM itm_grp_promo_rule
+            WHERE company_id = @company AND itm_grp_id = @group
               AND {notDeleted}
             ORDER BY priority, title;
             """;
@@ -89,8 +89,8 @@ public static class GroupPromotionRepo
                 groupCheck.Transaction = transaction;
                 const string groupNotDeleted = "COALESCE(is_deleted, 0) = 0";
                 groupCheck.CommandText = $"""
-                    SELECT status FROM material_groups
-                    WHERE company_id = @company AND group_id = @group
+                    SELECT status FROM itm_grp
+                    WHERE company_id = @company AND itm_grp_id = @group
                       AND {groupNotDeleted};
                     """;
                 Add(groupCheck, "@company", company);
@@ -108,7 +108,7 @@ public static class GroupPromotionRepo
                 giftCheck.Transaction = transaction;
                 var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
                 giftCheck.CommandText = $"""
-                    SELECT COUNT(*) FROM materials
+                    SELECT COUNT(*) FROM cls
                     WHERE company_id = @company AND code = @code AND {notDeleted};
                     """;
                 Add(giftCheck, "@company", company);
@@ -120,8 +120,8 @@ public static class GroupPromotionRepo
             using var exists = connection.CreateCommand();
             exists.Transaction = transaction;
             exists.CommandText = """
-                SELECT COUNT(*) FROM group_promotion_rules
-                WHERE company_id = @company AND id = @id AND group_id = @group;
+                SELECT COUNT(*) FROM itm_grp_promo_rule
+                WHERE company_id = @company AND id = @id AND itm_grp_id = @group;
                 """;
             Add(exists, "@company", company);
             Add(exists, "@id", rule.Id);
@@ -132,17 +132,17 @@ public static class GroupPromotionRepo
             command.Transaction = transaction;
             command.CommandText = isUpdate
                 ? """
-                  UPDATE group_promotion_rules SET title=@title, offer_type=@type,
-                    discount_pct=@discount, min_qty=@minQty, gift_material_code=@giftCode,
+                  UPDATE itm_grp_promo_rule SET title=@title, offer_type=@type,
+                    discount_pct=@discount, min_qty=@minQty, gift_cls_code=@giftCode,
                     gift_qty=@giftQty, customer_code=@customer, valid_from=@fromDate,
                     valid_to=@toDate, priority=@priority, is_active=@active,
                     updated_by=@actor, updated_at=@stamp
-                  WHERE company_id=@company AND id=@id AND group_id=@group;
+                  WHERE company_id=@company AND id=@id AND itm_grp_id=@group;
                   """
                 : """
-                  INSERT INTO group_promotion_rules
-                    (id, company_id, group_id, title, offer_type, discount_pct, min_qty,
-                     gift_material_code, gift_qty, customer_code, valid_from, valid_to,
+                  INSERT INTO itm_grp_promo_rule
+                    (id, company_id, itm_grp_id, title, offer_type, discount_pct, min_qty,
+                     gift_cls_code, gift_qty, customer_code, valid_from, valid_to,
                      priority, is_active, is_deleted, created_by, created_at)
                   VALUES
                     (@id, @company, @group, @title, @type, @discount, @minQty,
@@ -193,10 +193,10 @@ public static class GroupPromotionRepo
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            UPDATE group_promotion_rules
+            UPDATE itm_grp_promo_rule
             SET is_active = @inactive, is_deleted = @deleted,
                 updated_by = @actor, updated_at = @stamp
-            WHERE company_id = @company AND group_id = @group
+            WHERE company_id = @company AND itm_grp_id = @group
               AND id = @id AND is_deleted = @notDeleted;
             """;
         Add(command, "@inactive", DatabaseRuntime.IsPostgreSql() ? false : 0);

@@ -14,8 +14,8 @@ namespace ShouTech.Infrastructure;
 /// parameterized SQL only, company scoping on every statement,
 /// single-transaction writes. Posting follows the StkPost /
 /// CommercialDocumentRepository stock convention: on-hand is
-/// SUM(qty_in - qty_out) over material_stock_movements (mirrored in
-/// material_stock_balances), materials are resolved by company + code and
+/// SUM(qty_in - qty_out) over cls_stock_movements (mirrored in
+/// cls_stock_balances), materials are resolved by company + code and
 /// warehouses by id / code / first-active fallback.
 /// </summary>
 public sealed class MfgOrderRepository : IMfgOrderRepository
@@ -1350,8 +1350,8 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     {
         using var command = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(ABS(COALESCE(cost_amount, 0))), 0), COALESCE(SUM(qty_out), 0)
-            FROM material_stock_movements
-            WHERE company_id = @c AND document_no LIKE @prefix AND material_id = @m
+            FROM cls_stock_movements
+            WHERE company_id = @c AND document_no LIKE @prefix AND cls_id = @m
               AND warehouse_id = @w AND qty_out > 0 AND is_deleted = {(_provider == "PostgreSQL" ? "FALSE" : "0")}
             """);
         Add(command, "@c", companyId.Trim());
@@ -1379,10 +1379,10 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             SELECT b.batch_no, a.qty, s.serial_no,
                    CASE WHEN m.qty_out > 0 THEN 1 ELSE -1 END AS sign
             FROM stock_movement_allocations a
-            JOIN material_stock_movements m ON m.stock_movement_id = a.stock_movement_id
+            JOIN cls_stock_movements m ON m.stock_movement_id = a.stock_movement_id
             LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
             LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
-            WHERE m.company_id = @c AND m.material_id = @mat
+            WHERE m.company_id = @c AND m.cls_id = @mat
               AND ((m.document_no LIKE @issuePrefix AND m.qty_out > 0)
                 OR (m.document_no LIKE @returnPrefix AND m.qty_in > 0))
               AND m.is_deleted = {(_provider == "PostgreSQL" ? "FALSE" : "0")}
@@ -1471,7 +1471,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     private async Task<bool> IsStockableAsync(DbConnection connection, DbTransaction transaction, string companyId, long materialId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT is_stocked, is_service, item_type FROM materials WHERE company_id = @company AND material_id = @material AND {NotDeleted} LIMIT 1");
+            $"SELECT is_stocked, is_service, item_type FROM cls WHERE company_id = @company AND cls_id = @material AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyId.Trim());
         Add(command, "@material", materialId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1490,7 +1490,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         if (string.IsNullOrWhiteSpace(itemCode))
             throw new InvalidOperationException("A material code is required for stock posting.");
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT material_id FROM materials WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT cls_id FROM cls WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", itemCode.Trim());
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
@@ -1538,7 +1538,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     private async Task<decimal> GetOnHandAsync(DbConnection connection, DbTransaction transaction, string companyId, long warehouseId, long materialId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM material_stock_movements WHERE company_id = @company AND warehouse_id = @warehouse AND material_id = @material AND {NotDeleted}");
+            $"SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM cls_stock_movements WHERE company_id = @company AND warehouse_id = @warehouse AND cls_id = @material AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@warehouse", warehouseId);
         Add(command, "@material", materialId);
@@ -1752,7 +1752,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     private string MaterialInventoryAccount(DbConnection connection, DbTransaction transaction, string companyCode, string itemCode)
     {
         using var cmd = CreateCommand(connection, transaction,
-            $"SELECT acc_inventory FROM materials WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT acc_inventory FROM cls WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(cmd, "@company", companyCode.Trim());
         Add(cmd, "@code", itemCode.Trim());
         var value = cmd.ExecuteScalar();

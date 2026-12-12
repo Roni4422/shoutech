@@ -137,7 +137,8 @@
                              Height="{StaticResource ControlHeight}"
                              Margin="0,3"
                              Style="{DynamicResource VisuTextBoxStyle}"
-                             VerticalContentAlignment="Center"/>
+                             VerticalContentAlignment="Center"
+                             TextChanged="EditorChanged"/>
 
                     <TextBlock x:Name="LblParent" Grid.Row="2" Grid.Column="0"
                                Text="Parent Category"

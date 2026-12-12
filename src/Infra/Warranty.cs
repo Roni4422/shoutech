@@ -116,7 +116,7 @@ public sealed class WarrantyService
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         var sql = $"""
-            SELECT warranty_id, serial_id, serial_no, material_id, material_code, party_id, party_name,
+            SELECT warranty_id, serial_id, serial_no, cls_id, cls_code, party_id, party_name,
                    source_doc_kind, source_doc_id, source_doc_no, sale_date, warranty_months, expiry_date, status, terms
             FROM swa_warranties
             WHERE company_id = @c AND {NotDeleted}
@@ -138,7 +138,7 @@ public sealed class WarrantyService
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT warranty_id, serial_id, serial_no, material_id, material_code, party_id, party_name,
+            SELECT warranty_id, serial_id, serial_no, cls_id, cls_code, party_id, party_name,
                    source_doc_kind, source_doc_id, source_doc_no, sale_date, warranty_months, expiry_date, status, terms
             FROM swa_warranties
             WHERE company_id = @c AND warranty_id = @id AND {NotDeleted}
@@ -237,12 +237,12 @@ public sealed class WarrantyService
             {
                 cmd.Transaction = tx;
                 cmd.CommandText = $"""
-                    SELECT DISTINCT s.serial_id, s.serial_no, s.material_id,
+                    SELECT DISTINCT s.serial_id, s.serial_no, s.cls_id,
                            COALESCE(m.code, ''), COALESCE(m.warranty_months, 0)
-                    FROM material_stock_movements mv
+                    FROM cls_stock_movements mv
                     INNER JOIN stock_movement_allocations a ON a.stock_movement_id = mv.stock_movement_id
                     INNER JOIN stock_serials s ON s.serial_id = a.serial_id
-                    LEFT JOIN materials m ON m.company_id = s.company_id AND m.material_id = s.material_id
+                    LEFT JOIN cls m ON m.company_id = s.company_id AND m.cls_id = s.cls_id
                     WHERE mv.document_no = @no AND a.serial_id IS NOT NULL AND a.qty < 0
                       AND (mv.company_id = @c OR mv.company_id = @guid)
                       AND (s.company_id = @c OR s.company_id = @guid)
@@ -273,7 +273,7 @@ public sealed class WarrantyService
                 using var insert = connection.CreateCommand();
                 insert.Transaction = tx;
                 insert.CommandText = $"""
-                    INSERT INTO swa_warranties (company_id, serial_id, serial_no, material_id, material_code,
+                    INSERT INTO swa_warranties (company_id, serial_id, serial_no, cls_id, cls_code,
                         party_id, party_name, source_doc_kind, source_doc_id, source_doc_no,
                         sale_date, warranty_months, expiry_date, status, terms, created_by)
                     VALUES (@c, @serial, @serialNo, @material, @code, @party, @partyName,
@@ -335,9 +335,9 @@ public sealed class WarrantyService
             {
                 cmd.Transaction = tx;
                 cmd.CommandText = $"""
-                    SELECT s.serial_id, s.material_id, COALESCE(m.code, ''), s.party_id, COALESCE(m.warranty_months, 0)
+                    SELECT s.serial_id, s.cls_id, COALESCE(m.code, ''), s.party_id, COALESCE(m.warranty_months, 0)
                     FROM stock_serials s
-                    LEFT JOIN materials m ON m.company_id = s.company_id AND m.material_id = s.material_id
+                    LEFT JOIN cls m ON m.company_id = s.company_id AND m.cls_id = s.cls_id
                     WHERE s.company_id = @c AND s.serial_no = @serial AND {NotDeleted.Replace("is_deleted", "s.is_deleted")}
                     ORDER BY s.serial_id LIMIT 1
                     """;
@@ -374,7 +374,7 @@ public sealed class WarrantyService
                 cmd.CommandText = """
                     SELECT mv.document_no, mv.movement_date
                     FROM stock_movement_allocations a
-                    INNER JOIN material_stock_movements mv ON mv.stock_movement_id = a.stock_movement_id
+                    INNER JOIN cls_stock_movements mv ON mv.stock_movement_id = a.stock_movement_id
                     WHERE a.serial_id = @serial AND a.qty < 0
                     ORDER BY mv.stock_movement_id DESC LIMIT 1
                     """;
@@ -405,7 +405,7 @@ public sealed class WarrantyService
                 insert.Transaction = tx;
                 insert.CommandText = IsPg
                     ? """
-                      INSERT INTO swa_warranties (company_id, serial_id, serial_no, material_id, material_code,
+                      INSERT INTO swa_warranties (company_id, serial_id, serial_no, cls_id, cls_code,
                           party_id, party_name, source_doc_kind, source_doc_id, source_doc_no,
                           sale_date, warranty_months, expiry_date, status, terms, created_by)
                       VALUES (@c, @serial, @serialNo, @material, @code, @party, @partyName,
@@ -413,7 +413,7 @@ public sealed class WarrantyService
                       RETURNING warranty_id
                       """
                     : """
-                      INSERT INTO swa_warranties (company_id, serial_id, serial_no, material_id, material_code,
+                      INSERT INTO swa_warranties (company_id, serial_id, serial_no, cls_id, cls_code,
                           party_id, party_name, source_doc_kind, source_doc_id, source_doc_no,
                           sale_date, warranty_months, expiry_date, status, terms, created_by)
                       VALUES (@c, @serial, @serialNo, @material, @code, @party, @partyName,
@@ -591,7 +591,7 @@ public sealed class WarrantyService
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = $"""
-            SELECT warranty_id, serial_id, serial_no, material_id, material_code, party_id, party_name,
+            SELECT warranty_id, serial_id, serial_no, cls_id, cls_code, party_id, party_name,
                    source_doc_kind, source_doc_id, source_doc_no, sale_date, warranty_months, expiry_date, status, terms
             FROM swa_warranties WHERE company_id = @c AND serial_id = @serial AND {NotDeleted}
             """;
@@ -606,7 +606,7 @@ public sealed class WarrantyService
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = $"""
-            SELECT warranty_id, serial_id, serial_no, material_id, material_code, party_id, party_name,
+            SELECT warranty_id, serial_id, serial_no, cls_id, cls_code, party_id, party_name,
                    source_doc_kind, source_doc_id, source_doc_no, sale_date, warranty_months, expiry_date, status, terms
             FROM swa_warranties WHERE company_id = @c AND warranty_id = @id AND {NotDeleted}
             {(IsPg ? "FOR UPDATE" : string.Empty)}

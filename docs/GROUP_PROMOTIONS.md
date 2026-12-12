@@ -9,7 +9,7 @@ A material group is a reusable qualifying set. Promotions are stored separately 
 A material group is a named, flat collection of selected materials. It is not
 a category and does not create parent/child relationships in the material
 directory. Material categories are maintained separately in CatWin and stored
-in `product_categories`. Group headers are stored in `material_groups`,
+in `product_categories`. Group headers are stored in `itm_grp`,
 their selected materials in `material_group_items`, and their commercial
 rules in `group_promotion_rules`.
 

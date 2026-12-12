@@ -429,7 +429,7 @@ public sealed class PosRepository : IPosRepository
             "alt_code", "old_code", "supplier_code", "customer_code",
             "manufacturer_code", "hs_code", "gtin", "sku_external",
             "unit1_barcode", "unit2_barcode", "unit3_barcode", "unit4_barcode", "unit5_barcode",
-            "group_code", "category", "sub_category", "brand", "model", "color",
+            "itm_grp_code", "category", "sub_category", "brand", "model", "color",
             "size_spec", "grade", "class1", "class2", "class3", "class4", "class5",
             "product_line", "abc_class", "season", "item_type", "manufacturer",
             "brand_owner", "catalogue_ref", "origin_country", "tags"
@@ -446,21 +446,21 @@ public sealed class PosRepository : IPosRepository
             : $"CASE WHEN ({exactPredicates}) THEN 0 ELSE 1 END, code";
 
         var sql = $"""
-            SELECT material_id, code,
+            SELECT cls_id, code,
                    COALESCE(NULLIF(pos_name,''), NULLIF(name,''), code),
                    COALESCE(price_retail, price_list, 0),
                    COALESCE(default_unit, unit1, ''),
                    COALESCE(tax_rate, 0), image_path,
                    COALESCE(has_batch, 0), COALESCE(has_serial, 0),
-                   COALESCE((SELECT SUM(sb.available_qty) FROM material_stock_balances sb
-                       WHERE sb.company_id = materials.company_id AND sb.material_id = materials.material_id
+                   COALESCE((SELECT SUM(sb.available_qty) FROM cls_stock_balances sb
+                       WHERE sb.company_id = materials.company_id AND sb.cls_id = materials.cls_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
                          AND {activeStockBalance}), 0),
-                   COALESCE((SELECT SUM(sb.reserved_qty) FROM material_stock_balances sb
-                       WHERE sb.company_id = materials.company_id AND sb.material_id = materials.material_id
+                   COALESCE((SELECT SUM(sb.reserved_qty) FROM cls_stock_balances sb
+                       WHERE sb.company_id = materials.company_id AND sb.cls_id = materials.cls_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
                          AND {activeStockBalance}), 0)
-            FROM materials
+            FROM cls
             WHERE company_id = @company AND {deleted}
             """ + (text.Length == 0 ? string.Empty : $" AND ({predicates})") + $"""
             ORDER BY {orderBy}
@@ -651,7 +651,7 @@ public sealed class PosRepository : IPosRepository
                 line.LineNo = ++lineNo;
                 await ExecAsync(connection, transaction, """
                     INSERT INTO pos_held_bill_lines
-                        (id, held_id, line_no, material_id, material_code, description, unit,
+                        (id, held_id, line_no, cls_id, cls_code, description, unit,
                          qty, unit_price, discount_pct, tax_rate, warehouse_id)
                     VALUES (@id, @held, @no, @mid, @mcode, @desc, @unit, @qty, @price, @disc, @tax, @wh)
                     """,
@@ -719,7 +719,7 @@ public sealed class PosRepository : IPosRepository
             };
         }
         await using (var command = CreateCommand(connection, null, """
-            SELECT line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id
+            SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id
             FROM pos_held_bill_lines WHERE held_id = @held ORDER BY line_no
             """))
         {
@@ -846,7 +846,7 @@ public sealed class PosRepository : IPosRepository
                 returned[Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture)] = ReadDecimal(reader, 1);
         }
         await using (var command = CreateCommand(connection, null, """
-            SELECT line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id, tax_calculation_mode, COALESCE(tax_code, '')
+            SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id, tax_calculation_mode, COALESCE(tax_code, '')
             FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no
             """))
         {

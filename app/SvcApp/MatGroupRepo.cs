@@ -17,11 +17,8 @@ public static class MatGroupRepo
     public sealed record MatGroupMember(long GroupId, long MaterialId);
 
     /// <summary>
-    /// All material groups of the current company. This is the
-    /// method MatDirWin's group loading always expected — it did
-    /// not exist, so the directory's Groups mode silently rendered
-    /// nothing (the call went through reflection and found no
-    /// method). The material directory tree consumes it directly.
+    /// All independent, flat material groups of the current company.
+    /// Group membership is separate from the material category tree.
     /// </summary>
     public static List<MatGroupRec> LoadAll()
     {
@@ -30,11 +27,11 @@ public static class MatGroupRepo
         using var command = connection.CreateCommand();
         const string activeGroupPredicate = "COALESCE(is_deleted, 0) = 0";
         command.CommandText = $"""
-            SELECT group_id, group_code, group_name, group_name_en, parent_code, status
-            FROM material_groups
+            SELECT itm_grp_id, itm_grp_code, group_name, group_name_en, status
+            FROM itm_grp
             WHERE company_id = @company
               AND {activeGroupPredicate}
-            ORDER BY group_code;
+            ORDER BY itm_grp_code;
             """;
         Add(command, "@company", company);
 
@@ -47,8 +44,8 @@ public static class MatGroupRepo
                 reader.GetValue(1)?.ToString() ?? "",
                 reader.GetValue(2)?.ToString() ?? "",
                 reader.GetValue(3)?.ToString() ?? "",
-                reader.IsDBNull(4) ? null : reader.GetValue(4)?.ToString(),
-                reader.GetValue(5)?.ToString() ?? "Active"));
+                null,
+                reader.GetValue(4)?.ToString() ?? "Active"));
         }
         return result;
     }
@@ -64,14 +61,14 @@ public static class MatGroupRepo
             ? "m.is_deleted = FALSE"
             : "COALESCE(m.is_deleted, 0) = 0";
         command.CommandText = $"""
-            SELECT gi.group_id, gi.material_id
-            FROM material_group_items gi
-            INNER JOIN materials m
+            SELECT gi.itm_grp_id, gi.cls_id
+            FROM itm_grp_cls gi
+            INNER JOIN cls m
                 ON m.company_id = gi.company_id
-               AND m.material_id = gi.material_id
+               AND m.cls_id = gi.cls_id
             WHERE gi.company_id = @company
               AND {activeMaterialPredicate}
-            ORDER BY gi.group_id, gi.material_id;
+            ORDER BY gi.itm_grp_id, gi.cls_id;
             """;
         Add(command, "@company", company);
 
@@ -97,15 +94,15 @@ public static class MatGroupRepo
             ? "m.is_deleted = FALSE"
             : "COALESCE(m.is_deleted, 0) = 0";
         command.CommandText = $"""
-            SELECT gi.material_id
-            FROM material_group_items gi
-            INNER JOIN materials m
+            SELECT gi.cls_id
+            FROM itm_grp_cls gi
+            INNER JOIN cls m
                 ON m.company_id = gi.company_id
-               AND m.material_id = gi.material_id
+               AND m.cls_id = gi.cls_id
             WHERE gi.company_id = @company
-              AND gi.group_id = @groupId
+              AND gi.itm_grp_id = @groupId
               AND {activeMaterialPredicate}
-            ORDER BY gi.material_id;
+            ORDER BY gi.cls_id;
             """;
         Add(command, "@company", company);
         Add(command, "@groupId", groupId);
@@ -142,10 +139,10 @@ public static class MatGroupRepo
                 var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
                 const string activeGroupPredicate = "COALESCE(is_deleted, 0) = 0";
                 groupCheck.CommandText = $"""
-                    SELECT group_id
-                    FROM material_groups
+                    SELECT itm_grp_id
+                    FROM itm_grp
                     WHERE company_id = @company
-                      AND group_id = @groupId
+                      AND itm_grp_id = @groupId
                       AND {activeGroupPredicate}{lockClause};
                     """;
                 Add(groupCheck, "@company", company);
@@ -163,11 +160,11 @@ public static class MatGroupRepo
                     ? "is_deleted = FALSE"
                     : "COALESCE(is_deleted, 0) = 0";
                 delete.CommandText = $"""
-                    DELETE FROM material_group_items
+                    DELETE FROM itm_grp_cls
                     WHERE company_id = @company
-                      AND group_id = @groupId
-                      AND material_id IN (
-                          SELECT material_id FROM materials
+                      AND itm_grp_id = @groupId
+                      AND cls_id IN (
+                          SELECT cls_id FROM cls
                           WHERE company_id = @company
                             AND {deleteMaterialPredicate}
                       );
@@ -194,12 +191,12 @@ public static class MatGroupRepo
                 }
 
                 insert.CommandText = $"""
-                    INSERT INTO material_group_items
-                        (company_id, group_id, material_id, created_at, created_by)
-                    SELECT @company, @groupId, material_id, @createdAt, @createdBy
-                    FROM materials
+                    INSERT INTO itm_grp_cls
+                        (company_id, itm_grp_id, cls_id, created_at, created_by)
+                    SELECT @company, @groupId, cls_id, @createdAt, @createdBy
+                    FROM cls
                     WHERE company_id = @company
-                      AND material_id IN ({string.Join(", ", parameterNames)})
+                      AND cls_id IN ({string.Join(", ", parameterNames)})
                       AND {activeMaterialPredicate};
                     """;
                 Add(insert, "@company", company);

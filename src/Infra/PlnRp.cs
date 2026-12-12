@@ -132,7 +132,7 @@ public sealed class PlanningRepository : IPlanningRepository
 
         // (2) Reorder points.
         await using (var rp = CreateCommand(connection, null,
-            $"SELECT code, min_qty, reorder_qty FROM materials WHERE company_id = @company AND min_qty > 0 AND {NotDeleted}"))
+            $"SELECT code, min_qty, reorder_qty FROM cls WHERE company_id = @company AND min_qty > 0 AND {NotDeleted}"))
         {
             Add(rp, "@company", company);
             await using var reader = await rp.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -252,7 +252,7 @@ public sealed class PlanningRepository : IPlanningRepository
                 if (planned.Id == Guid.Empty) planned.Id = Guid.NewGuid();
                 planned.RunId = run.Id;
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO mfg_planned_orders (id, run_id, company_id, material_code, material_name, qty, unit_code, bom_id, due_date, source, status, created_by) VALUES (@id, @run, @company, @material, @materialName, @qty, @unit, @bom, @due, @source, @status, @user)");
+                    "INSERT INTO mfg_planned_orders (id, run_id, company_id, cls_code, cls_name, qty, unit_code, bom_id, due_date, source, status, created_by) VALUES (@id, @run, @company, @material, @materialName, @qty, @unit, @bom, @due, @source, @status, @user)");
                 Add(insert, "@id", FormatGuid(planned.Id));
                 Add(insert, "@run", FormatGuid(run.Id));
                 Add(insert, "@company", company);
@@ -272,7 +272,7 @@ public sealed class PlanningRepository : IPlanningRepository
                 if (suggestion.Id == Guid.Empty) suggestion.Id = Guid.NewGuid();
                 suggestion.RunId = run.Id;
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO mfg_purchase_suggestions (id, run_id, company_id, material_code, material_name, qty, unit_code, source, status, created_by) VALUES (@id, @run, @company, @material, @materialName, @qty, @unit, @source, @status, @user)");
+                    "INSERT INTO mfg_purchase_suggestions (id, run_id, company_id, cls_code, cls_name, qty, unit_code, source, status, created_by) VALUES (@id, @run, @company, @material, @materialName, @qty, @unit, @source, @status, @user)");
                 Add(insert, "@id", FormatGuid(suggestion.Id));
                 Add(insert, "@run", FormatGuid(run.Id));
                 Add(insert, "@company", company);
@@ -356,7 +356,7 @@ public sealed class PlanningRepository : IPlanningRepository
     private async Task LoadRunRowsAsync(DbConnection connection, string company, PlanningRun run, CancellationToken cancellationToken)
     {
         await using (var command = CreateCommand(connection, null,
-            "SELECT id, material_code, material_name, qty, unit_code, bom_id, due_date, source, status, converted_order_id FROM mfg_planned_orders WHERE company_id = @company AND run_id = @run ORDER BY material_code"))
+            "SELECT id, cls_code, cls_name, qty, unit_code, bom_id, due_date, source, status, converted_order_id FROM mfg_planned_orders WHERE company_id = @company AND run_id = @run ORDER BY cls_code"))
         {
             Add(command, "@company", company);
             Add(command, "@run", FormatGuid(run.Id));
@@ -380,7 +380,7 @@ public sealed class PlanningRepository : IPlanningRepository
             }
         }
         await using (var command = CreateCommand(connection, null,
-            "SELECT id, material_code, material_name, qty, unit_code, source, status, converted_doc_id, converted_doc_no FROM mfg_purchase_suggestions WHERE company_id = @company AND run_id = @run ORDER BY material_code"))
+            "SELECT id, cls_code, cls_name, qty, unit_code, source, status, converted_doc_id, converted_doc_no FROM mfg_purchase_suggestions WHERE company_id = @company AND run_id = @run ORDER BY cls_code"))
         {
             Add(command, "@company", company);
             Add(command, "@run", FormatGuid(run.Id));
@@ -598,7 +598,7 @@ public sealed class PlanningRepository : IPlanningRepository
     {
         var result = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, null,
-            $"SELECT m.code, COALESCE(SUM(b.available_qty), 0) FROM materials m LEFT JOIN material_stock_balances b ON b.company_id = m.company_id AND b.material_id = m.material_id AND b.{NotDeleted} WHERE m.company_id = @company AND m.{NotDeleted} GROUP BY m.code");
+            $"SELECT m.code, COALESCE(SUM(b.available_qty), 0) FROM cls m LEFT JOIN cls_stock_balances b ON b.company_id = m.company_id AND b.cls_id = m.cls_id AND b.{NotDeleted} WHERE m.company_id = @company AND m.{NotDeleted} GROUP BY m.code");
         Add(command, "@company", company);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -611,7 +611,7 @@ public sealed class PlanningRepository : IPlanningRepository
         var result = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var rows = new List<(string Code, decimal Qty, string? Unit)>();
         await using (var command = CreateCommand(connection, null,
-            "SELECT l.material_code, l.qty, l.unit FROM purchase_documents d JOIN purchase_document_lines l ON l.doc_id = d.doc_id WHERE d.company_id = @company AND d.doc_kind = 'PO' AND d.status = 'Posted' AND d.is_deleted = 0 AND l.material_code IS NOT NULL"))
+            "SELECT l.cls_code, l.qty, l.unit FROM purchase_documents d JOIN purchase_document_lines l ON l.doc_id = d.doc_id WHERE d.company_id = @company AND d.doc_kind = 'PO' AND d.status = 'Posted' AND d.is_deleted = 0 AND l.cls_code IS NOT NULL"))
         {
             Add(command, "@company", companyGuid.ToString("D"));
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -637,7 +637,7 @@ public sealed class PlanningRepository : IPlanningRepository
     {
         var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, null,
-            $"SELECT code, COALESCE(NULLIF(name, ''), code) FROM materials WHERE company_id = @company AND {NotDeleted}");
+            $"SELECT code, COALESCE(NULLIF(name, ''), code) FROM cls WHERE company_id = @company AND {NotDeleted}");
         Add(command, "@company", company);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -649,7 +649,7 @@ public sealed class PlanningRepository : IPlanningRepository
     {
         var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, null,
-            $"SELECT code, unit1 FROM materials WHERE company_id = @company AND {NotDeleted}");
+            $"SELECT code, unit1 FROM cls WHERE company_id = @company AND {NotDeleted}");
         Add(command, "@company", company);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -660,7 +660,7 @@ public sealed class PlanningRepository : IPlanningRepository
     private async Task<PlannedOrder?> LoadPlannedAsync(DbConnection connection, string company, Guid id, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, null,
-            "SELECT id, run_id, material_code, material_name, qty, unit_code, bom_id, due_date, source, status, converted_order_id FROM mfg_planned_orders WHERE company_id = @company AND id = @id");
+            "SELECT id, run_id, cls_code, cls_name, qty, unit_code, bom_id, due_date, source, status, converted_order_id FROM mfg_planned_orders WHERE company_id = @company AND id = @id");
         Add(command, "@company", company);
         Add(command, "@id", FormatGuid(id));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -684,7 +684,7 @@ public sealed class PlanningRepository : IPlanningRepository
     private async Task<PurchaseSuggestion?> LoadSuggestionAsync(DbConnection connection, string company, Guid id, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, null,
-            "SELECT id, run_id, material_code, material_name, qty, unit_code, source, status, converted_doc_id, converted_doc_no FROM mfg_purchase_suggestions WHERE company_id = @company AND id = @id");
+            "SELECT id, run_id, cls_code, cls_name, qty, unit_code, source, status, converted_doc_id, converted_doc_no FROM mfg_purchase_suggestions WHERE company_id = @company AND id = @id");
         Add(command, "@company", company);
         Add(command, "@id", FormatGuid(id));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -764,7 +764,7 @@ public sealed class PlanningRepository : IPlanningRepository
     private async Task<long?> TryResolveMaterialIdAsync(DbConnection connection, string companyKey, string code, CancellationToken cancellationToken, bool companyCodeKey = true)
     {
         await using var command = CreateCommand(connection, null,
-            $"SELECT material_id FROM materials WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT cls_id FROM cls WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyKey.Trim());
         Add(command, "@code", code.Trim());
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
