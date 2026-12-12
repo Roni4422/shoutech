@@ -22,7 +22,7 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
-    public void DirectoryParentCode_UsesGroupFallbackWhenCategoryIsMissing()
+    public void DirectoryParentCode_DoesNotUseOfferGroupAsCategoryParent()
     {
         var item = new MatDirListItem
         {
@@ -30,7 +30,7 @@ public sealed class MaterialDirectoryTreeTests
             GroupCode = "GRP-01"
         };
 
-        Assert.Equal("GRP-01", item.DirectoryParentCode);
+        Assert.Null(item.DirectoryParentCode);
     }
 
     [Fact]
@@ -223,6 +223,31 @@ public sealed class MaterialDirectoryTreeTests
         }
     }
 
+
+    [Fact]
+    public void MaterialCardUsesCategoryMasterAndSeparateOfferGroupMaster()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+
+        var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
+        var categoryStart = code.IndexOf("private void InitCategories(", StringComparison.Ordinal);
+        var categoryEnd = code.IndexOf("private static List<MatRepo.ProductCategoryRec> OrderCategoriesAsTree", categoryStart, StringComparison.Ordinal);
+        Assert.True(categoryStart >= 0 && categoryEnd > categoryStart);
+        var categoryBlock = code[categoryStart..categoryEnd];
+        Assert.Contains("MatRepo.LoadProductCategories()", categoryBlock);
+        Assert.DoesNotContain("MatRepo.LoadGroups()", categoryBlock);
+
+        var groupStart = code.IndexOf("private void InitGroups(", StringComparison.Ordinal);
+        var groupEnd = code.IndexOf("private void SetSelectedGroup(", groupStart, StringComparison.Ordinal);
+        Assert.True(groupStart >= 0 && groupEnd > groupStart);
+        Assert.Contains("MatRepo.LoadGroups()", code[groupStart..groupEnd]);
+        var directory = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MtDrW.xaml.cs"));
+        Assert.Contains("window.SetNewCategory(parentCategoryCode);", directory);
+        Assert.DoesNotContain("window.SetNewGroup(parentGroupCode);", directory);
+    }
 
     [Fact]
     public void MaterialCardGroupClearPreservesIndependentGroupMemberships()

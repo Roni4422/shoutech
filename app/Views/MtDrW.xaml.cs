@@ -40,7 +40,7 @@ public string? GroupCode { get; init; }
 // material card appears under that category. Category therefore
 // wins; GroupCode is only a fallback for older records.
 public string? DirectoryParentCode =>
-    !string.IsNullOrWhiteSpace(Category) ? Category.Trim() : GroupCode?.Trim();
+    string.IsNullOrWhiteSpace(Category) ? null : Category.Trim();
 
 public string Status { get; init; } = "Active";
 
@@ -414,13 +414,12 @@ private void ApplyFilter(bool loadSelection = true)
             }
         }
 
-        // Category is the directory parent selected on the material card;
-        // GroupCode remains a fallback for older records.
+        // Only the category field controls directory ancestry.
+        // Offer-group membership is independent and never creates a category parent.
         var categorizedMaterialIds = new HashSet<long>();
         foreach (var material in materialsById.Values.OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id))
         {
-            var parentCode = ResolveCategoryCode(material.Category)
-                ?? ResolveCategoryCode(material.GroupCode);
+            var parentCode = ResolveCategoryCode(material.Category);
             if (string.IsNullOrWhiteSpace(parentCode)
                 || !groupNodes.TryGetValue(parentCode, out var parent))
                 continue;
@@ -666,7 +665,7 @@ private void NewMaterial_Click(object sender, RoutedEventArgs e)
         return;
 
     var selected = SelectedNode ?? _loadedNode;
-    var parentGroupCode = selected is null
+    var parentCategoryCode = selected is null
         ? null
         : selected.IsGroup
             ? selected.Item.Code
@@ -679,7 +678,7 @@ private void NewMaterial_Click(object sender, RoutedEventArgs e)
         Owner = this,
         WindowStartupLocation = WindowStartupLocation.CenterOwner
     };
-    window.SetNewGroup(parentGroupCode);
+    window.SetNewCategory(parentCategoryCode);
     window.Closed += (_, _) => Reload();
     window.Show();
 }

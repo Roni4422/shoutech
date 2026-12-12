@@ -392,6 +392,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         SetSelectedGroup(groupCode.Trim());
     }
 
+    public void SetNewCategory(string? categoryCode)
+    {
+        if (!_isNew || !_isEditing || string.IsNullOrWhiteSpace(categoryCode))
+            return;
+
+        SetCategory(categoryCode.Trim());
+        RefreshNewMaterialCodePreview();
+    }
+
     private void RefreshNewMaterialCodePreview()
     {
         if (!_isNew || !_isEditing)
@@ -665,43 +674,29 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
     }
 
-    private void InitCategories(string? preferredValue = null)
+	private void InitCategories(string? preferredValue = null)
 	{
 		preferredValue ??= GetComboKey(CmbCategory);
 
-		// Owner semantics (2026-11-17): the Category combo lists the
-		// categories managed through the Category Card window (CatWin). The
-		// trace showed CatWin's cards live in material_groups — the
-		// product_categories table behind the old source is orphaned (its
-		// repository has no callers and no window populates it), so the combo
-		// now reads the SAME MatRepo.LoadGroups() source CatWin manages,
-		// presented in CatWin's tree order (parents before their children).
-		// The selection still persists to materials.category, and the
-		// stored-value fallback below keeps a legacy value (e.g. an old
-		// product_categories id) displayed instead of silently cleared.
-		List<MatRepo.MatGroupRec> cards = new();
+		List<MatRepo.ProductCategoryRec> categories;
 		try
 		{
-			cards = MatRepo.LoadGroups() ?? new();
+			categories = MatRepo.LoadProductCategories();
 		}
 		catch (Exception ex)
 		{
 			AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitCategories");
-			cards = new();
+			categories = new();
 		}
 
-		var isArabic = string.Equals(App.CurrentLanguageCode?.Trim(), "ar", StringComparison.OrdinalIgnoreCase);
-		_categoryOptions = OrderCardsAsTree(cards)
-			.Where(card => !string.IsNullOrWhiteSpace(card.Code))
-			.Select(card =>
+		_categoryOptions = OrderCategoriesAsTree(categories)
+			.Where(category => !string.IsNullOrWhiteSpace(category.Code))
+			.Select(category =>
 			{
-				var name = isArabic
-					? (string.IsNullOrWhiteSpace(card.Name) ? card.NameEn : card.Name)
-					: (string.IsNullOrWhiteSpace(card.NameEn) ? card.Name : card.NameEn);
-				var display = string.IsNullOrWhiteSpace(name)
-					? card.Code
-					: $"{card.Code} - {name}";
-				return new MatCategoryOption(card.Code, display, card.Code, card.Name, card.NameEn);
+				var display = string.IsNullOrWhiteSpace(category.Name)
+					? category.Code
+					: $"{category.Code} - {category.Name}";
+				return new MatCategoryOption(category.Code, display, category.Code, category.Name, category.NameEn);
 			})
 			.ToList();
 
@@ -718,36 +713,35 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 		SetCategory(preferredValue);
 	}
 
-	/// <summary>
-	/// Orders group/category cards the way CatWin's tree presents them: each
-	/// root followed by its children (depth-first, siblings in store order).
-	/// Cards whose parent is missing from the set keep their store order at
-	/// the end instead of being dropped.
-	/// </summary>
-	private static List<MatRepo.MatGroupRec> OrderCardsAsTree(List<MatRepo.MatGroupRec> cards)
+	private static List<MatRepo.ProductCategoryRec> OrderCategoriesAsTree(
+		List<MatRepo.ProductCategoryRec> categories)
 	{
-		var alive = cards.Where(c => c != null && !c.IsDeleted).ToList();
-		var codes = new HashSet<string>(
-			alive.Select(c => c.Code).Where(c => !string.IsNullOrWhiteSpace(c)),
-			StringComparer.OrdinalIgnoreCase);
-		var ordered = new List<MatRepo.MatGroupRec>();
-		var placed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var active = categories
+			.Where(category => category != null && !string.IsNullOrWhiteSpace(category.Id))
+			.ToList();
+		var byId = active.ToDictionary(category => category.Id, StringComparer.OrdinalIgnoreCase);
+		var ordered = new List<MatRepo.ProductCategoryRec>();
+		var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-		void Place(MatRepo.MatGroupRec card)
+		void Append(MatRepo.ProductCategoryRec parent)
 		{
-			if (!placed.Add(card.Code)) return;
-			ordered.Add(card);
-			foreach (var child in alive.Where(c =>
-					!string.IsNullOrWhiteSpace(c.ParentCode)
-					&& string.Equals(c.ParentCode, card.Code, StringComparison.OrdinalIgnoreCase)))
-				Place(child);
+			if (!visited.Add(parent.Id))
+				return;
+			ordered.Add(parent);
+			foreach (var child in active
+				.Where(category => string.Equals(category.ParentCategoryId, parent.Id, StringComparison.OrdinalIgnoreCase))
+				.OrderBy(category => category.Code, StringComparer.OrdinalIgnoreCase))
+				Append(child);
 		}
 
-		foreach (var root in alive.Where(c =>
-				string.IsNullOrWhiteSpace(c.ParentCode) || !codes.Contains(c.ParentCode!)))
-			Place(root);
-		foreach (var rest in alive)
-			Place(rest);
+		foreach (var root in active
+			.Where(category => string.IsNullOrWhiteSpace(category.ParentCategoryId)
+				|| !byId.ContainsKey(category.ParentCategoryId!))
+			.OrderBy(category => category.Code, StringComparer.OrdinalIgnoreCase))
+			Append(root);
+
+		foreach (var remaining in active.OrderBy(category => category.Code, StringComparer.OrdinalIgnoreCase))
+			Append(remaining);
 
 		return ordered;
 	}
@@ -874,7 +868,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var options = _groupOptions.Where(item => _activeGroupCodes.Contains(item.Key)).ToList();
             var dialog = new Window
             {
-                Title = L("MatCard.SelectMaterialGroup", "Select material group"),
+                Title = L("MatCard.SelectOfferGroup", "Select material offer group"),
                 Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 460,
@@ -899,7 +893,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 Margin = new Thickness(0, 0, 0, 8),
                 Height = 32,
                 VerticalContentAlignment = VerticalAlignment.Center,
-                ToolTip = L("MatCard.SearchGroup", "Search groups by name")
+                ToolTip = L("MatCard.SearchOfferGroup", "Search offer groups by name or code")
             };
             Grid.SetRow(search, 0);
             root.Children.Add(search);
@@ -945,7 +939,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             };
             var clear = new Button
             {
-                Content = L("MatCard.NoGroup", "No group"),
+                Content = L("MatCard.NoOfferGroup", "No offer group"),
                 MinWidth = 90,
                 Margin = new Thickness(0, 0, 8, 0)
             };

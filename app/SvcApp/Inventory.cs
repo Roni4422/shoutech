@@ -594,6 +594,8 @@ internal static class MatRepo
 		public string Id { get; set; } = "";
 		public string Code { get; set; } = "";
 		public string Name { get; set; } = "";
+		public string NameEn { get; set; } = "";
+		public string? ParentCategoryId { get; set; }
 	}
 
     public sealed class MatGroupRec
@@ -1252,19 +1254,29 @@ internal static class MatRepo
 
         if (string.IsNullOrWhiteSpace(groupCode))
         {
-            // An empty card group explicitly clears all memberships for this
-            // material. Changing between non-empty primary groups still
-            // preserves memberships managed independently through MatGroupWin.
-            using var clearMemberships = connection.CreateCommand();
-            clearMemberships.Transaction = transaction;
-            clearMemberships.CommandText = """
-                DELETE FROM material_group_items
-                WHERE company_id = $company
-                  AND material_id = $material;
-                """;
-            Add(clearMemberships, "$company", company);
-            Add(clearMemberships, "$material", value.Id);
-            clearMemberships.ExecuteNonQuery();
+            // Clearing the card's primary group removes only that primary
+            // membership. Other memberships assigned in MatGroupWin are
+            // independent and must survive this edit.
+            if (!string.IsNullOrWhiteSpace(previousGroupCode))
+            {
+                using var clearPrimaryMembership = connection.CreateCommand();
+                clearPrimaryMembership.Transaction = transaction;
+                clearPrimaryMembership.CommandText = """
+                    DELETE FROM material_group_items
+                    WHERE company_id = $company
+                      AND material_id = $material
+                      AND group_id IN (
+                          SELECT group_id
+                          FROM material_groups
+                          WHERE company_id = $company
+                            AND group_code = $previousGroup
+                      );
+                    """;
+                Add(clearPrimaryMembership, "$company", company);
+                Add(clearPrimaryMembership, "$material", value.Id);
+                Add(clearPrimaryMembership, "$previousGroup", previousGroupCode);
+                clearPrimaryMembership.ExecuteNonQuery();
+            }
             return;
         }
 
@@ -2817,10 +2829,10 @@ internal static class MatRepo
 
 		using var conn = Open(cs);
 		using var cmd = conn.CreateCommand();
-		var activeValue = DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1";
-		var notDeletedValue = DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0";
+		const string activeValue = "1";
+		const string notDeletedValue = "0";
 		cmd.CommandText = $@"
-			SELECT category_id, category_code, name
+			SELECT category_id, category_code, name, parent_category_id
 			FROM product_categories
 			WHERE company_id = (
 				SELECT company_id FROM companies WHERE company_code = $company LIMIT 1
@@ -2836,7 +2848,9 @@ internal static class MatRepo
 			{
 				Id = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? "",
 				Code = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
-				Name = reader.IsDBNull(2) ? "" : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? ""
+				Name = reader.IsDBNull(2) ? "" : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
+				NameEn = "",
+				ParentCategoryId = reader.IsDBNull(3) ? null : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture)
 			});
 		}
 		return result;
