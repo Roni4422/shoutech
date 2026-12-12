@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "0d8fd439924aa865d21024a79bcc6c4b9488ac19",
+  "generated_from_commit": "65c4659749e2937ec6cf6c6adc53d1d9c0194e02",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -765,10 +765,10 @@
     },
     {
       "path": "app/SvcApp/BatSrC.cs",
-      "bytes": 12933,
+      "bytes": 12859,
       "lines": 258,
-      "sha256": "2a5c6e39056855a7f2f92544a9f1295225938def978dcb5e615b63fea741be5c",
-      "git_blob": "77083a8d0b410eb0de754611e56f11183efa545d",
+      "sha256": "001b99d1fb976cb22ed5fc7f1f46150ad813aeb37d07c482d24766a3c9c63a9a",
+      "git_blob": "4b344078b9e4aa9bf573bb368e850ad3d90a5a39",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posting-time batch/serial capture (Phase B 054): before a document posts, every tracked line is offered the BatchSerialPickerWin — receipts capture batch numbers/expiry and serials, issues confirm or override the FEFO/FIFO suggestion and na"
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Data.cs",
-      "bytes": 76496,
+      "bytes": 76500,
       "lines": 1777,
-      "sha256": "32a41a8e887b927db48c4eb5abced47b678226a1cd4066969f5e066335d42cc4",
-      "git_blob": "c3c1f03069382790359203b70f419528b61393a9",
+      "sha256": "bd7f55ee804933f3d8867fec0cf13c37a132d5b78a738d1beaea1891ee2456cb",
+      "git_blob": "ef8e6d275db6fa72be754184ee131710deda7e98",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dashboard data service. Every figure is queried live from the active company database (the connection string resolved by already targets the selected company). Semantics: customers = customer rows in the canonical `parties` master (migratio"
@@ -905,10 +905,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 104700,
-      "lines": 2048,
-      "sha256": "46aa6ee9d8c699fbdcdb1f8f224bf4e17bddecda716b935d4409cdabafdb9462",
-      "git_blob": "af4fa38c4523127e5eb87cf7f3a4dedf175254d5",
+      "bytes": 104452,
+      "lines": 2046,
+      "sha256": "201ea31912713bea4ded8540432d66f8abbf9fb188bb06c8495aa987fee83829",
+      "git_blob": "755e882fae6059fd654fbcad27627059fd3a0fb2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 186003,
-      "lines": 3888,
-      "sha256": "cfb11ea22ec3d227b4f2f92c824c7fbc39a1814c0161577e17ff8ada577ab723",
-      "git_blob": "cd736fdc252bd6e127fbbe73bc14952590ef1a5e",
+      "bytes": 186167,
+      "lines": 3892,
+      "sha256": "d4295baae7bb40cdb31e2555cbe26202c390478dbda16aba756b218f907724dc",
+      "git_blob": "1b5a9e4641db3fd26417ed697a06ee824db6d9ca",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -4237,8 +4237,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 720138,
       "lines": 16811,
-      "sha256": "c8201c72107361bab658f40b72fb882fcd93fa42ce959463c2bddfc6decafe9b",
-      "git_blob": "b151574e8fde874884256bfc958c9f9ffe915f64",
+      "sha256": "d02d6e427799649f0e62faa0b2bada78e96ac3c12ce9dcad2409d11bb2b40d2c",
+      "git_blob": "a5adccabd222fc941a1e733ea51874f1d12dbcbf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "488c0193a4f23821661001b51690b1cde1509b130548877cfbc14d63debd9161",
-      "git_blob": "dc5bdf03be5a1d4b93638504f5affb5af7345897",
+      "sha256": "974322345b0f2435f55257f5b98d81f4a25814b2cd83914a94dd18ff74f4e983",
+      "git_blob": "e139ccb16ec6d4c4d29ecf8b721acad070a936c8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247469,
       "lines": 964,
-      "sha256": "9972f3598db8df52e09c024cefcadcd2c4b0dfd2f5dec3a3340b2c410b3cad2b",
-      "git_blob": "7a7841a2b3eb249639db5d89e55a3ec1f68bb31f",
+      "sha256": "1c6dfe9ffc2a73cdc1c0336ad05a85d361bb6a87aec30c78208f3e38c6ca9964",
+      "git_blob": "3447f9f6c421df3988079daff3d55757f6e8b8ec",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396745,
       "lines": 12908,
-      "sha256": "63b3bf3b28dc95287669acbf9ce382b09d96061a2b73d62f13ad5ccab5e7860d",
-      "git_blob": "5184719496087e81879fed7a7ada7e9271b19144",
+      "sha256": "28a1ce89523e283c149d4b8f506523489a347b32490c0d5e9a669609a2f9f81a",
+      "git_blob": "92171466e23b52acd1f55fbcd6de4e0aafb7b746",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6795,10 +6795,10 @@
     },
     {
       "path": "src/Infra/QualityGate.cs",
-      "bytes": 38951,
+      "bytes": 38945,
       "lines": 682,
-      "sha256": "e07996dbcb62de89c2faae9290f1fc7088dbf7fc994034afe445abde7831115c",
-      "git_blob": "0bc9e6ebb6d404ae1c68ef852835380cd1f43129",
+      "sha256": "5201d941675b24b3b0498d19668711ff6c9515b24065aa4c1bcf102b6aae8f76",
+      "git_blob": "8ad0a093ae3d6e343b50f4065dcb2e374f19c533",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "One inspection line's evaluation inputs (criteria snapshot plus the recorded readings), for ."
@@ -6825,10 +6825,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 56494,
+      "bytes": 56482,
       "lines": 1148,
-      "sha256": "b5f2de9f2eee32526a0b7f10ddf40b5700e5cc89ad471bdeaedc50c1ea808aa4",
-      "git_blob": "6381d63b56a5d0ab1b62cb552cb2b8ea967b6032",
+      "sha256": "6a8d615f4f2e336c1723c526e0923822ca5915d9b432595193170bd866f85818",
+      "git_blob": "b93649cc78a6490d74ea640e2605cac4676ac43c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -6995,20 +6995,20 @@
     },
     {
       "path": "tests/Kern.Tests/BsCcyT.cs",
-      "bytes": 17156,
+      "bytes": 17135,
       "lines": 339,
-      "sha256": "673a01cc24f5b6fe1740dd7fb99647cf06f72b31a6518d1831836d06f1e2bf50",
-      "git_blob": "5c8b85f1f108bc343fbc366344043fd4e31bee38",
+      "sha256": "1434f6f22439f3b2f0ed46afcbe1db6e4bd841ef73c43d0aed1347440239ea2e",
+      "git_blob": "af70c346e3f8de4923f1ce7a76741b8408fbbf0a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 7 — base-currency amounts on every money line (sweep J-5, migration 062). Pins, against real migrated SQLite databases whose company base currency is SAR: * a USD journal entry at 3.75 stores base amounts at 3.75x and its bas"
     },
     {
       "path": "tests/Kern.Tests/BtSerT.cs",
-      "bytes": 26768,
+      "bytes": 26721,
       "lines": 548,
-      "sha256": "36f4aac64c9f38f5a006f1ee0cc1ef51c64e3349f3cdc0b9a0dcc574824e2504",
-      "git_blob": "9becbd09e9590311961d4bf26d4c176c254273db",
+      "sha256": "3a51770d3997900638eb2cc4e4c1a299e7f42a9a6577ac9c69471b0d6e240b43",
+      "git_blob": "0056d255a705799a7c4a365de87f37527ba77f2f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase B 054 — batch/serial tracking (migration 054). Pins, against real migrated SQLite databases, the engine's allocation contract: * FEFO issue allocation (earliest expiry first, receipt order as tie-break) with allocations recorded and p"
@@ -7035,10 +7035,10 @@
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 40799,
+      "bytes": 40665,
       "lines": 700,
-      "sha256": "92f7e3455ab6fd21717c16db11e7a1dfadb868c1025347ffc02fdd309d5ceb9f",
-      "git_blob": "3d76baf25714798010ff423bcd32bed4e7ba2697",
+      "sha256": "451e935d736b0c238f5ff9c858f26398e6843722c0b290f08b907bf625f13698",
+      "git_blob": "47b74618d6aa110e832f0525190135dc6ebbb3a1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -7055,30 +7055,30 @@
     },
     {
       "path": "tests/Kern.Tests/CrmPlT.cs",
-      "bytes": 36940,
+      "bytes": 36930,
       "lines": 734,
-      "sha256": "8e363f659a400edfef259bfa71a4db23445fe4c685ea930fb54224b892743fc6",
-      "git_blob": "430476554b5201e905e2db8bd930b1dc2b978a2d",
+      "sha256": "ec0afd85f7eb56d1ec102818313c6d5b3e6a42b17eabcef940542612e2f4565d",
+      "git_blob": "869eb8bad7a7fdef27599cc2d335a280e8b38c01",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase B 057 — CRM pipeline (migration 057, CrmRepository/CrmService). Pins, against real migrated SQLite databases: * lead -> qualify -> convert creates the party in the UNIFIED master (parties, kind C, lead data carried, stable ledger_id),"
     },
     {
       "path": "tests/Kern.Tests/DefSvT.cs",
-      "bytes": 26117,
+      "bytes": 26087,
       "lines": 533,
-      "sha256": "decd99addd639f1114a090887f6b5c6f6a4e2297c55ddb922b2c2904e9eb5a51",
-      "git_blob": "45f42b7e9efb4cfcb7074264f63e926f1664d3f5",
+      "sha256": "ce2f25ae43b6ec4c823714699c72879e792c989decc6096f021e59dd32ccdb4f",
+      "git_blob": "3b061c269cc021dc96d966c5822498011b35acf2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Ribbon completion F1 coverage: generic definition-set CRUD against a real migrated SQLite database (two sets + uniqueness guard + global payment method seeds), installment schedule math, installment collection posting a party_ledger credit,"
     },
     {
       "path": "tests/Kern.Tests/DtExT.cs",
-      "bytes": 26893,
+      "bytes": 26501,
       "lines": 544,
-      "sha256": "c9a21cdd859bfa78e47276d10348c17e809105fdbb638fd1fd08c2c457c53b20",
-      "git_blob": "2359f6c1ab08247dbdcfd791ed02bf9eefbe3c47",
+      "sha256": "2d45ef207a44a94a9a522d751b772790a517b27b2d69c9bbfa3b9a0a855cc8b2",
+      "git_blob": "2ba228903075f0d5cae85dc78fe88f869acd36c1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 10 — data-exchange safety facts (sweep DX-01..DX-06): * the dataset catalog resolves ONLY to real, company-scoped tables; * imports are gated on DATA.IMPORT in the service layer (DATA-4004) and leave a durable security-audit "
@@ -7135,10 +7135,10 @@
     },
     {
       "path": "tests/Kern.Tests/GlPstT.cs",
-      "bytes": 35170,
+      "bytes": 35107,
       "lines": 723,
-      "sha256": "27634ba82d5d78a25f2f7499c96a76df24a8ecddb7efda78295b21232770e1aa",
-      "git_blob": "bf5e061bac2d66e579b57093d7799a11b1f72e55",
+      "sha256": "b151405b8e383b281aedf7266629402b9a24346c9e8056fd304e723549aa56a8",
+      "git_blob": "580ed47db282877e86ecccf3f5c954acf252630f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 3 — real GL posting for operational documents (sweep J-2 + J-3). Pins, against real migrated SQLite databases: * posting a sales / purchase invoice, sales / purchase return or POS sale through InvRepo creates a REAL, balanced"
@@ -7165,10 +7165,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrnAgT.cs",
-      "bytes": 27660,
+      "bytes": 27604,
       "lines": 447,
-      "sha256": "97a1865c7970bcb8660e227a78f5acb74e16dd9e9365fbdc542fd533139fdcab",
-      "git_blob": "c992673dfb981e2b98f551c32a59028e7f24aa41",
+      "sha256": "a6eed3bbaed7ac6a9b550519b5f593379758a51d4714990018fd56c367ec82b9",
+      "git_blob": "dc14d4d12cb94bfcda7bccd9ed02c7237e968c63",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Purchase-cycle completion, workstream A2 (Y2 GRNI exceptions + Y3 payable aging by due date), against real migrated SQLite databases: * the GRNI detail query returns an aged open receipt with its remaining qty/value and reports ZERO remaini"
@@ -7265,10 +7265,10 @@
     },
     {
       "path": "tests/Kern.Tests/LogPerfT.cs",
-      "bytes": 10756,
+      "bytes": 10744,
       "lines": 221,
-      "sha256": "e3152c8a82df89fc8c8e31c7bb46baad1d6c7afd418e0ecdd5238ff2bd22ba09",
-      "git_blob": "3534de0eba6b03919696267b99a4da418d91277a",
+      "sha256": "61848f4cbd0cb15ef4de5710df22a02dae95c872697eb24f5025ab98113c600b",
+      "git_blob": "51a3b3e3e047ec860ba39c824113d44afb30b074",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Login-slowness regression (2026-12-10): permission re-seeding and recycle-bin badge refresh must be read-only when the database is already current, and must self-heal when it is not."
@@ -7295,10 +7295,10 @@
     },
     {
       "path": "tests/Kern.Tests/MfgBdT.cs",
-      "bytes": 32637,
+      "bytes": 32619,
       "lines": 653,
-      "sha256": "776a28972f9fb08cc20abf9adfa1425e262b04ea1ce128f567f49e634d2b06a0",
-      "git_blob": "10a1dfcc8712ac250f29b8c9626bf89f7601ddd5",
+      "sha256": "85b05cf4b8c0d4d1297eab9eaa47d0229ddaaafb65190248446a648ff8166b61",
+      "git_blob": "41b977b3922ada326970f1ab30a1885b84ed8a50",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD Manufacturing (migration 058) — pins, against real migrated SQLite databases: * BOM explosion over two levels is exact (quantities x scrap, unit-converted to base), and a self-referencing BOM (direct or transitive) is refused at save "
@@ -7325,40 +7325,40 @@
     },
     {
       "path": "tests/Kern.Tests/MstCdT.cs",
-      "bytes": 43318,
+      "bytes": 43320,
       "lines": 713,
-      "sha256": "e55cef13ab3686b6e7a02a460f6b101550e87efaea3b051c90c99c136d5d00c6",
-      "git_blob": "a2cb8909dfc384dab92df768ea4284113f206c9d",
+      "sha256": "d88b366440c4f2c2493fcaed4d0f5442ec0906accbce4220aad82bee9ea3faeb",
+      "git_blob": "99ae8a3d11254b71b5db3b80c56ac9d2ede75e12",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk B (master cards) coverage: service-layer validation with a fake repository (following Phase3ServiceTests), plus real SQLite repository tests against a temp-file database whose schema comes from migration 031 and the core journal/party"
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 26389,
+      "bytes": 26354,
       "lines": 594,
-      "sha256": "5231f2fa35014a8197b7c9686c2ad8174c8c6840058e3a2f4c848d0e65f887a2",
-      "git_blob": "308fd1d1e29a49e64de45c5d14970669eda2743a",
+      "sha256": "d8c4f44b5ebc70ba9089a47b274686ed6740cb1745239cada48c30a3ff6c184f",
+      "git_blob": "8af799558d01be16a08bd9986076f01b387c0b50",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 21948,
+      "bytes": 21943,
       "lines": 448,
-      "sha256": "ba7ac3e7e230b4a1f27136d4bc504e998cb997b58d4b927699a31c7d5e4d26ca",
-      "git_blob": "2303f1fe2909ea6a6ca4c8b56d0215f0b5e20d0f",
+      "sha256": "41d90dc014f14bae2e2b0421793b90b37c2dc755ba84bc6cb94aa7c96e4188b9",
+      "git_blob": "3f6aad5b14305f27b3cdac3b2b5eebff9c2b81f6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
     },
     {
       "path": "tests/Kern.Tests/MtPstT.cs",
-      "bytes": 12810,
+      "bytes": 12774,
       "lines": 292,
-      "sha256": "164059de3cdff6028ab8e6235ee265609ae7b4fe842162089cd647b35ebfd471",
-      "git_blob": "67349075b5720e6b33d7c5ad894bceb4b9af8656",
+      "sha256": "c21121d826deef898f6e233c259b1d0eb04f2d1be419b3d51691141f42973c23",
+      "git_blob": "f3edc55c0e2f4fc3e90955dd67befb422d086186",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Service-material posting facts (owner rule, 2026-11-17): a service material is non-stock — it can be sold and purchased (the document posts; the accounting side lives in InvRepo and is unaffected), but its lines must create NO stock movemen"
@@ -7385,20 +7385,20 @@
     },
     {
       "path": "tests/Kern.Tests/OrdChT.cs",
-      "bytes": 164881,
+      "bytes": 164679,
       "lines": 2816,
-      "sha256": "3dc51f8e1225bc5c0143fce78ccb64fab7b03505c52fd5296d57f7a879a7a673",
-      "git_blob": "142c904ee063e80d4eb1082435b94a61cbeac851",
+      "sha256": "8ac6b5a99bb9bf94199b18cd97729645e48b392590dac4f4f376922c1d9d4b29",
+      "git_blob": "4b9455812a48b5e82813a4fe4eb89f0e02b24fc7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 9 — order-chain wiring + DocSearch open: (a) DocSearch's load path returns THE stored document (id + totals) for order and invoice kinds, and search matches both company keys the document tables carry (Guid for the order/chai"
     },
     {
       "path": "tests/Kern.Tests/OrdSvT.cs",
-      "bytes": 50478,
+      "bytes": 50457,
       "lines": 985,
-      "sha256": "f8e5eec489b8a21a12b7f3f5677390526af47dffcfbf0939b9d3604b5c8124a6",
-      "git_blob": "6b5ae609dabcb715604b91981f7177002714a70c",
+      "sha256": "8b38a5b7e093d127c11e59939328cbe4ccce6a06a632384dc33f54398181c285",
+      "git_blob": "54c4ebd0ad6bc8259f1e0a0654525e79d8cda5a5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Order engine tests (ribbon completion, RS-5/RS-6): order drafts persist with scheduling fields, posting is a status flip with no side effects, convert-to-invoice copies only the remaining unbilled quantities and writes the party ledger + do"
@@ -7485,20 +7485,20 @@
     },
     {
       "path": "tests/Kern.Tests/PstCmT.cs",
-      "bytes": 32532,
+      "bytes": 32511,
       "lines": 636,
-      "sha256": "8c75762f0c22c2f89ba45f7d1f4ba1defe79887ef1f8975fce42d7b9d7697620",
-      "git_blob": "b43a2165295e1e9739042a5f10a9206c38d86dc4",
+      "sha256": "ef0092b0bd09175c50b7608f21a1b94edb0084a2546e35fb1525611a4b994e53",
+      "git_blob": "d94bdd20640230480b53a91466f67a8b598c8f99",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase A2 — posting completeness: 1) JournalService.UpdateDraftAsync edits drafts (header + lines, audited) and refuses posted entries with ACC-5005. 2) Party credit limits block invoice posting with ACC-5006, both on the sales-chain post pa"
     },
     {
       "path": "tests/Kern.Tests/PtyUnT.cs",
-      "bytes": 51961,
+      "bytes": 51940,
       "lines": 870,
-      "sha256": "bc74ddf629f1dcaf71bc46d1952fe6fee3b1762231aa70d6678a149a84eadf5c",
-      "git_blob": "0076c62c2b9b74be701a24940b6f7e3b1c1918ff",
+      "sha256": "09aac6068c5c12517e5e1f5b707074ef024c85eb50cd01662ce43d4d781e7755",
+      "git_blob": "365f97e927a6f2a2560fde9b45a211ca04ae5319",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 4 (party unification + settlement chain, migration 061): - a customer created in the card's store (parties) resolves in the operational invoice lookup (TaxSvc) — the scenario that failed while two party masters existed (sweep"
@@ -7515,10 +7515,10 @@
     },
     {
       "path": "tests/Kern.Tests/QltGtT.cs",
-      "bytes": 21069,
+      "bytes": 20998,
       "lines": 425,
-      "sha256": "c6d9e518b329e01dcd06c58aba806aa098b04edcd9445bfbf3400943d3dc3318",
-      "git_blob": "2455b9bef113eb2500399341eebc6f71467c3ac7",
+      "sha256": "fdc5bde95ae997874bfd0f07365ec422c7c301cb058e210cb7859f35eb732928",
+      "git_blob": "55cacbebfb9a1f5ab8e92ca9ea057fca9ff196ed",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase B 056 — Quality management (migration 056, QualityGate). Pins, against real migrated SQLite databases, the exact posting-path sequence StkPost.ApplyDocument performs: * a receipt of a quality_check_required material lands in the quara"
@@ -7555,10 +7555,10 @@
     },
     {
       "path": "tests/Kern.Tests/SalChT.cs",
-      "bytes": 87231,
+      "bytes": 87088,
       "lines": 1588,
-      "sha256": "3f902b778fb0c33a54382412531e60bb58f27036f66d9e8502f39382a07a81a2",
-      "git_blob": "a3e81696911d0f3d4e67015b74919f758b153a4e",
+      "sha256": "c1919a27ca6bb0a99d9976fce6a275c8f99c690cfe0b5c56485bfd5df2959116",
+      "git_blob": "005c9abb3ec937a8bbf127d267783197d7e8a54e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Selling-chain tests (issue #7): Quotation -> Sales Order -> Delivery Note -> Invoice, partial fulfillment, transition guards, and chain-link recording."
@@ -7575,10 +7575,10 @@
     },
     {
       "path": "tests/Kern.Tests/SalPsT.cs",
-      "bytes": 88558,
+      "bytes": 88384,
       "lines": 1640,
-      "sha256": "591850e9f114fbf77f75301c7215c49cd68250ef16746dbf04b9cdf326edfc7b",
-      "git_blob": "5f698ada627094b0fef13160c69ffe6d1e8fb52b",
+      "sha256": "ecbeac3f264460e62522e39383aa0e76fabb68f15f53e8452e159c4a6b9c4bab",
+      "git_blob": "b6b3b6c3ae090f133652c764f8c79b9c7b67e1dd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Posting side-effect tests (issue #7): DLV posts stock movements and balances, SAL posts the customer party ledger, QUO/SO posts have no side effects."
@@ -7655,20 +7655,20 @@
     },
     {
       "path": "tests/Kern.Tests/Unt1.cs",
-      "bytes": 53025,
+      "bytes": 52818,
       "lines": 1049,
-      "sha256": "794c1bb90a9b2eb60b4e97adc444b510364e7575967d05d7c66538e69ee985db",
-      "git_blob": "9e884f99f191b44e56eeae3180a9300c002499dc",
+      "sha256": "def11a4e29009639f1e726dc4dae6f751a1eac66a8cf4bf1fd3be9d7758493d9",
+      "git_blob": "c93b4449ac705848a98c58373adeed8b7872b74b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UnitTest1"
     },
     {
       "path": "tests/Kern.Tests/UntPsT.cs",
-      "bytes": 18612,
+      "bytes": 18506,
       "lines": 402,
-      "sha256": "b1e218d50b8ebca9eb246c31bf77784315f984a01b1a600be037fe6ea28ed3e9",
-      "git_blob": "0d69b76d9bfaddcb53b90686826b49e2adddb62f",
+      "sha256": "711d017a030bc1cd2c0c346198f2007256455a8c0117a21232340304f5bd43f2",
+      "git_blob": "264c5b335fe3a67c45cb44179b3c737f8cff24c7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Unit-equivalent posting facts (owner definition, 2026-11-17): stock is kept in the material's first (base) unit; a document line entered in another unit moves qty x equivalent(that unit). The material below is stocked in kg (base, equivalen"
@@ -7685,20 +7685,20 @@
     },
     {
       "path": "tests/Kern.Tests/ValEnT.cs",
-      "bytes": 17970,
+      "bytes": 17892,
       "lines": 392,
-      "sha256": "9615a4808ade5417eb6540b0dd345294df8c4d66d9caf5aaf9a8cbaeaf88d6a5",
-      "git_blob": "0be8e93e0f8b03811b501fe60968ddacf85d33fb",
+      "sha256": "a4ed9c98921a1c3d245c309507e98b5745800ad3b775af1be9e25df85300036a",
+      "git_blob": "b7407184a9ec00ed8d92148293c735434c325196",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 6 — valuation unification (Phase B migration 053). Pins, against real migrated SQLite databases: * the pure ValuationMath invariants (weighted average, FIFO/LIFO layer order, residue absorption, negative-layer settlement); * "
     },
     {
       "path": "tests/Kern.Tests/WthTxT.cs",
-      "bytes": 24116,
+      "bytes": 24074,
       "lines": 359,
-      "sha256": "bd6c62c505c9013f40fd491ab9143ec901857cbd86a1420c0f38a86bd40b6704",
-      "git_blob": "be6c30c6d65de012dcc39c2242e3a2de39b0e150",
+      "sha256": "b073bce01c611a787b9e88e632be917c8f20c4a539d5aad2faf519aec6f76016",
+      "git_blob": "4be1b3f7561181686ed0825f16c78612e4931fc1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "W1 — Withholding tax / TDS (migration 114). The same scenarios are EXECUTED headlessly on Linux by tools/W1Harness (36/36 PASS, see docs/PURCHASE_CYCLE_COMPLETION.md §4 W1); these facts are the Windows-suite mirror (execution owed on Window"
