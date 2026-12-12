@@ -1692,13 +1692,11 @@ public static class DataExportSvc
         => table.Equals("cls", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Category cards (itm_grp) of the active company: code -> display name.
-    /// cls.category stores the CARD CODE; spreadsheets show the NAME.
+    /// Category cards (cls_cat) of the active company: code -> display name.
+    /// cls.category stores the category CODE; spreadsheets show the NAME.
     /// </summary>
-    // cls.category stores cls_cat.cls_cat_id, not a
-    // itm_grp code. Resolve the actual class card so Excel displays
-    // its name while retaining the stable category ID in the hidden dataset
-    // identity for safe round-trip imports.
+    // cls.category stores the category code. Resolve the class card so Excel
+    // displays its name while keeping the saved material linked by code.
     private static List<MatRepo.ProductCategoryRec> LoadCategoryCards()
     {
         try { return MatRepo.LoadProductCategories() ?? new(); }
@@ -1726,8 +1724,8 @@ public static class DataExportSvc
     }
 
     /// <summary>
-    /// Import: a category name, code or ID from Excel -> cls_cat_id stored
-    /// in cls.category. Ambiguous or unknown names remain unchanged.
+    /// Import: a category name, code or legacy ID from Excel -> category code
+    /// stored in cls.category. Ambiguous or unknown names remain unchanged.
     /// </summary>
     private static string? CategoryNameToCode(string? value, IReadOnlyList<MatRepo.ProductCategoryRec> cards)
     {
@@ -1736,10 +1734,10 @@ public static class DataExportSvc
         var byIdOrCode = cards.FirstOrDefault(c =>
             string.Equals(c.Id, text, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(c.Code, text, StringComparison.OrdinalIgnoreCase));
-        if (byIdOrCode != null) return byIdOrCode.Id;
+        if (byIdOrCode != null) return byIdOrCode.Code;
         var byName = cards.Where(c =>
                 string.Equals(c.Name?.Trim(), text, StringComparison.OrdinalIgnoreCase))
-            .Select(c => c.Id)
+            .Select(c => c.Code)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         return byName.Count == 1 ? byName[0] : value;
