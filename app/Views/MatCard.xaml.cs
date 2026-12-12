@@ -506,6 +506,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
 
         RefreshComboDisplays();
+        InitGroups(_selectedGroupCode);
         InitCategories(GetComboKey(CmbCategory));
     }
 
@@ -820,19 +821,28 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         try
         {
             var language = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
-            foreach (var item in MatRepo.LoadGroups() ?? new List<MatRepo.MatGroupRec>())
+            // Material groups are independent named collections stored in
+            // itm_grp. Never source this picker from cls_cat or the material
+            // category tree.
+            foreach (var item in MatGroupRepo.LoadAll())
             {
-                if (item == null || item.IsDeleted || string.IsNullOrWhiteSpace(item.Code))
+                if (string.IsNullOrWhiteSpace(item.Code))
                     continue;
+
                 var name = language == "ar"
                     ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
                     : (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn);
                 if (string.IsNullOrWhiteSpace(name))
                     continue;
+
                 var code = item.Code.Trim();
                 var active = string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase);
-                if (active) _activeGroupCodes.Add(code);
-                var display = active ? name.Trim() : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
+                if (active)
+                    _activeGroupCodes.Add(code);
+
+                var display = active
+                    ? name.Trim()
+                    : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
                 _groupOptions.Add(new MatComboOption(code, display));
             }
         }
