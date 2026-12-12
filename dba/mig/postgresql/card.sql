@@ -704,3 +704,87 @@ ALTER TABLE product_categories DROP COLUMN category_name_en;
 -- district; party_addresses gains both columns.
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS building_no TEXT;
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS district TEXT;
+
+-- @shoutech-migration 160_material_class_names.sql 5E8059E5C455DDDC55E93FA062F77122512FBDCC8F1D38184B4E8423D64C3346 5E6FF377E8B4BBD2BC83EC4DB7786A90824EB4F1CFFFC235030E4F16C0862856 5E6FF377E8B4BBD2BC83EC4DB7786A90824EB4F1CFFFC235030E4F16C0862856 5E6FF377E8B4BBD2BC83EC4DB7786A90824EB4F1CFFFC235030E4F16C0862856
+-- Rename inventory concepts to the approved compact identifiers.
+-- Development schema reset is accepted; these renames establish the canonical schema.
+ALTER TABLE materials RENAME TO cls;
+ALTER TABLE material_attributes RENAME TO cls_attributes;
+ALTER TABLE material_extra_barcodes RENAME TO cls_extra_barcodes;
+ALTER TABLE material_price_list RENAME TO cls_price_list;
+ALTER TABLE material_suppliers RENAME TO cls_suppliers;
+ALTER TABLE material_stock_balances RENAME TO cls_stock_balances;
+ALTER TABLE material_stock_movements RENAME TO cls_stock_movements;
+ALTER TABLE material_groups RENAME TO itm_grp;
+ALTER TABLE material_group_sequences RENAME TO itm_grp_sequences;
+ALTER TABLE material_group_items RENAME TO itm_grp_cls;
+ALTER TABLE group_promotion_rules RENAME TO itm_grp_promo_rule;
+ALTER TABLE product_categories RENAME TO cls_cat;
+
+ALTER TABLE cls RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls RENAME COLUMN group_code TO itm_grp_code;
+ALTER TABLE cls_attributes RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_extra_barcodes RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_price_list RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_suppliers RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_stock_balances RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_stock_movements RENAME COLUMN material_id TO cls_id;
+
+ALTER TABLE itm_grp RENAME COLUMN group_id TO itm_grp_id;
+ALTER TABLE itm_grp RENAME COLUMN group_code TO itm_grp_code;
+ALTER TABLE itm_grp_cls RENAME COLUMN group_id TO itm_grp_id;
+ALTER TABLE itm_grp_cls RENAME COLUMN material_id TO cls_id;
+ALTER TABLE itm_grp_promo_rule RENAME COLUMN group_id TO itm_grp_id;
+ALTER TABLE itm_grp_promo_rule RENAME COLUMN gift_material_code TO gift_cls_code;
+ALTER TABLE cls_cat RENAME COLUMN category_id TO cls_cat_id;
+ALTER TABLE cls_cat RENAME COLUMN parent_category_id TO parent_cls_cat_id;
+ALTER TABLE itm_grp DROP COLUMN IF EXISTS parent_code;
+ALTER TABLE customer_prices RENAME COLUMN material_code TO cls_code;
+
+ALTER TABLE stock_cost_layers RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_revaluation_jobs RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_batches RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_serials RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_revaluation_job_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_reservations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE quality_inspections RENAME COLUMN material_id TO cls_id;
+ALTER TABLE quality_alerts RENAME COLUMN material_id TO cls_id;
+ALTER TABLE pos_held_bill_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE pos_cart_draft_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_receipt_invoice_matches RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_return_line_allocations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_receipt_return_line_allocations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_landed_cost_allocations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_landed_cost_stock_adjustments RENAME COLUMN material_id TO cls_id;
+ALTER TABLE crm_opportunity_items RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sales_picking_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sco_commission_policies RENAME COLUMN material_id TO cls_id;
+ALTER TABLE spr_price_overrides RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sct_contract_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE swa_warranties RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sales_document_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_document_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_material_id TO finished_cls_id;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_material_code TO finished_cls_code;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_material_name TO finished_cls_name;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN material_id TO cls_id;
+
+ALTER TABLE stock_reservations RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_boms RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_boms RENAME COLUMN material_name TO cls_name;
+ALTER TABLE mfg_planned_orders RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_planned_orders RENAME COLUMN material_name TO cls_name;
+ALTER TABLE mfg_purchase_suggestions RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_purchase_suggestions RENAME COLUMN material_name TO cls_name;
+ALTER TABLE pos_held_bill_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE pos_cart_draft_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE crm_opportunity_items RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sales_picking_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sco_commission_policies RENAME COLUMN material_group_code TO itm_grp_code;
+ALTER TABLE spr_price_overrides RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sct_contract_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE swa_warranties RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sales_document_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE purchase_document_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN material_name TO cls_name;
