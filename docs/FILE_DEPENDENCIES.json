@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2bdc14325a8b88f0b14c37b061e66046553ce4cc",
+  "generated_from_commit": "2f6e89ef5dee4c95e97a89818fed7e371a68610d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1015,10 +1015,10 @@
     },
     {
       "path": "app/SvcApp/GroupPromotionRepo.cs",
-      "bytes": 13273,
+      "bytes": 13226,
       "lines": 246,
-      "sha256": "6c3dc4a74c8f660a87d5a9787c3f6e6e2c8e77183e036008625d32d342fe15a8",
-      "git_blob": "8aa6de8811ef0550c8965c1f99c0c474ed866296",
+      "sha256": "7f42c5d973d1ec84658c4224e6cb6caa3395ff1a39a52fccd6f6af4c93d245cc",
+      "git_blob": "f55babd140cc8e6c6d2d25fcb198688b1eb45274",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares GroupPromotionRepo, PromotionRec"
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 186167,
-      "lines": 3892,
-      "sha256": "5876e9489501624b4c7ea98638898e9aa3b5e18c0a2af0bbc215a62d7f04e8cc",
-      "git_blob": "e931205f2b8a4f8522d5e6abd9c7f91b340b4f83",
+      "bytes": 186006,
+      "lines": 3888,
+      "sha256": "21bf2790a75f10ffa2a7e202f4c1deb3d94fb3670027296280ca998a3b15dc52",
+      "git_blob": "b9aa59c28ae57007cff6c5a6926526f37c16f2d4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/MatGroupRepo.cs",
-      "bytes": 10667,
+      "bytes": 10573,
       "lines": 252,
-      "sha256": "d692512f14f541544e5d28a4c2775e636f61b7fc2f1d01b16852a42dcc5571ee",
-      "git_blob": "3ec9c77c7fbc5f14f3f010be764832a88641b146",
+      "sha256": "d87127d690c40ab2fbbc9d4e859f12eb4093d4067ec9bfbfbdf934dcd6460493",
+      "git_blob": "76fb142ac98cd97cbc41b63cc9b7cdf89fb1a191",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "All independent, flat material groups of the current company. Group membership is separate from the material category tree."
@@ -4235,10 +4235,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 719588,
-      "lines": 16799,
-      "sha256": "5848d07c216187a6d1bf6105ab65eb0c74a313ea1596f57559d0f3d96b6f0196",
-      "git_blob": "ddef9fc297fe69f400f7df988fb7464041da2a86",
+      "bytes": 720138,
+      "lines": 16811,
+      "sha256": "5eff57ede0752e1dec11553d69de97b8a4cd140ec12dba99aa722fba29120b01",
+      "git_blob": "e52a8fa99d86ac61b4591c09b30889ad2de28b01",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "8f8dc5445eb72fa83ae4a2492b95eb8f9049cf1fc7d2a9b11ffbe83f897f50a1",
-      "git_blob": "b2cd69b9f31b1ac26b77eab3e99cfe6cfece3f84",
+      "sha256": "19f8e563e0c7494f5ab4c183ba273f6e947108f93506710d3e8382f5e21b21ef",
+      "git_blob": "b9116d798edccb756a3481852a27a54a72ac3bd8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247469,
       "lines": 964,
-      "sha256": "5037b4a7fb09401d814caec0915efcf96b03334174c116b29c42a0e86c5eefcf",
-      "git_blob": "42fec3b82bd3a481b30e7c0666353e1efa25bc77",
+      "sha256": "6be619b98f09ddb0e4724523ef414be85f1c697b61191eb1e5fb82395600236b",
+      "git_blob": "ef74c374977ef7c6ddba46586e94174d387e0fdc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396745,
       "lines": 12908,
-      "sha256": "48ae810e8746e6445c266b666dc2296a41e4f670bb5462aa7ebb9e8143bd9f13",
-      "git_blob": "20f3fea3e4f55cd6849829111e6fe2f7ae2514c3",
+      "sha256": "c3b7e4782febc5ad6527b127b9f9f22e24a8614defb767df4c3f4c1f41be3f6a",
+      "git_blob": "7ebb6abfcc2797c05511424d416e6e54f4f91adb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6825,10 +6825,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 56518,
+      "bytes": 56494,
       "lines": 1148,
-      "sha256": "2dbb42d48644c721999fce0751393c8bca646e72de3044f776e4da3018037e25",
-      "git_blob": "f2a982ccd0d6b985b2e4207fa86a8b173125b85c",
+      "sha256": "b5f2de9f2eee32526a0b7f10ddf40b5700e5cc89ad471bdeaedc50c1ea808aa4",
+      "git_blob": "6381d63b56a5d0ab1b62cb552cb2b8ea967b6032",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -7345,10 +7345,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 17563,
-      "lines": 371,
-      "sha256": "3deb43bf703ab5295363019fc950bea8f92d8a63764c6b65915dcbace75aed9a",
-      "git_blob": "33c308765b3f15b2c5b1b461eeedf2529033efd1",
+      "bytes": 19404,
+      "lines": 402,
+      "sha256": "d90d603ae053d11f06f8ef0f112809ff85f2a565d81364e13846b9036f6f23ee",
+      "git_blob": "b9fbc4c77cef92e1eab0736be9ca4d89487c1eb3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
