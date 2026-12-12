@@ -78,7 +78,7 @@ jobs:
           if group_table != 1:
               raise SystemExit("SQLite itm_grp_cls table is missing")
           group_indexes = {row[1] for row in con.execute("PRAGMA index_list('itm_grp_cls')")}
-          if "ix_itm_grp_cls_material" not in group_indexes:
+          if "ix_itm_grp_cls_cls" not in group_indexes:
               raise SystemExit("SQLite class-group membership index is missing")
           promotion_columns = {row[1] for row in con.execute("PRAGMA table_info(itm_grp_promo_rule)")}
           required_promotion = {"id", "company_id", "itm_grp_id", "title", "offer_type", "discount_pct", "min_qty", "gift_cls_code", "gift_qty", "customer_code", "valid_from", "valid_to", "priority", "is_active", "is_deleted"}
@@ -197,7 +197,7 @@ jobs:
           test "$index_count" = "1" || { echo "PostgreSQL journal document-number uniqueness index is missing"; exit 1; }
           group_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='itm_grp_cls'")
           test "$group_table_count" = "1" || { echo "PostgreSQL itm_grp_cls table is missing"; exit 1; }
-          group_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='itm_grp_cls' AND indexname='ix_itm_grp_cls_material'")
+          group_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='itm_grp_cls' AND indexname='ix_itm_grp_cls_cls'")
           test "$group_index_count" = "1" || { echo "PostgreSQL class-group membership index is missing"; exit 1; }
           promotion_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='itm_grp_promo_rule'")
           test "$promotion_table_count" = "1" || { echo "PostgreSQL itm_grp_promo_rule table is missing"; exit 1; }
