@@ -1308,7 +1308,7 @@
       ]
     },
     "162_inventory_compact_schema.sql": {
-      "id": "162_material_compact_schema.sql",
+      "id": "162_inventory_compact_schema.sql",
       "content": "4C20F0970991359BC120A3252C154A5935F3CBB66E9B2D148E0294128F4B64F3",
       "accepted": [
         "59E2AC97DB782432179FB82EDC70110FBDD7E74BE746F5B1E21578A6F6049542",
@@ -2586,7 +2586,7 @@
       ]
     },
     "162_inventory_compact_schema.sql": {
-      "id": "162_material_compact_schema.sql",
+      "id": "162_inventory_compact_schema.sql",
       "content": "C93088E85A0E361429155F2E6F1506F07E995535F0F674BFEE0195DDDD2C98CC",
       "accepted": [
         "8A3186A4613016C1F70A3AE052BD8A7495B0179A74CB288D8E712B39F7FF865D",
