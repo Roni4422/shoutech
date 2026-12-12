@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e9dfdec1e62a2f00f9b630c46c7bd3c4982f7626",
+  "generated_from_commit": "72f452f6626fbdb4baf5ca4932de4636110183d8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,10 +565,10 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 362799,
-      "lines": 6580,
-      "sha256": "dbea316cbf25b07ae0267a928a439218171dda58618e34a1169273bd99d7d29a",
-      "git_blob": "5adff1ae5e9399d3ddedfc56cae6a5ca91627706",
+      "bytes": 362840,
+      "lines": 6581,
+      "sha256": "91ade683a9fb511e5169a8b442a339d199748ab6bb6c2da7c49fe0df409db4c5",
+      "git_blob": "8abadd3f30418bc83918e252c2d19cdeb6b330f0",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2495,20 +2495,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 97054,
-      "lines": 2063,
-      "sha256": "eef0cb170f299d369d62ecafb39dcd4edcfa30de60921b490fe68e91c326363b",
-      "git_blob": "0fd5ecda0f59db7d06b71d537bd96b6d06f796de",
+      "bytes": 95387,
+      "lines": 2038,
+      "sha256": "2628b3151c75dd88ab215ca68d8667bbb51c0bd5387c9748aaabbd0fc364856b",
+      "git_blob": "487bce2d1878657ed647ca48b091e3dce0ca660c",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 110835,
-      "lines": 2674,
-      "sha256": "ea91d802955ca87815eba1fb0ff84f011b9b65e5fa70d658ec1459fb64f32891",
-      "git_blob": "d967a867f09f88cb6b9df205f9e00d05d4f58591",
+      "bytes": 110746,
+      "lines": 2672,
+      "sha256": "9a23b845f918aab6fbfb2baca7279363b05523c662fd91570d8638c466986b29",
+      "git_blob": "d29cd1f611595424cc0415b3547ce09c4ad53313",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4237,8 +4237,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 720138,
       "lines": 16811,
-      "sha256": "7cd0298dda3ea5df865b3f88e2172b1238a87b83873abb24ba643cde3009e9cf",
-      "git_blob": "f6ac1f90820a4c5cc1f1b2f5f49ab8c28e2d4c3e",
+      "sha256": "5bb95c773466dd52aa21aae09002c6a09399a243f412ea27397d3e2bc7d78971",
+      "git_blob": "c57ecaaf7e2047d006f335ae09021cc5b74f88cf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "ca15e580638a9cf073c9b5e068ee8737f223dbfdd364b01c10a07b2e61a60067",
-      "git_blob": "aec6aa02b3f5a09582adbbfa56100d3ec4fc6e56",
+      "sha256": "6d9e9e05be5afd665267b76b97a714529f3c29a1e8622a9f5259cf8a38148c67",
+      "git_blob": "bc250f9a0e5c6b49140fefb94ad0eb861caac34f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247469,
       "lines": 964,
-      "sha256": "dad3c1a566fe113613f86688b1582d071ce94fc1f28631ddec6b221fde39d19a",
-      "git_blob": "96c72802c5df31dcdc6b17afd147217e0ccd2965",
+      "sha256": "74a7b0b56a645ff2111d0a6377da3f22a9eaff886d923e0d3be9219b1a9d72e1",
+      "git_blob": "df13e7f265c375723c3d52e3e7ff36be1e9b65c9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396745,
       "lines": 12908,
-      "sha256": "e9e6fb249a5eb5e9605aec2262e31b353fc11162ed1fa8cbfe4b63b3b85d0791",
-      "git_blob": "d7fa4619ecb9f4236be4de24972a63079bf57ce7",
+      "sha256": "d0a0eb19dbb16ce673d2ccfe82120c2dbfa69977027d0dc2d3851613d23eea55",
+      "git_blob": "158b5a763d4979f17f2941655d4d0c1659baf191",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4335,10 +4335,10 @@
     },
     {
       "path": "docs/GROUP_PROMOTIONS.md",
-      "bytes": 6701,
+      "bytes": 6666,
       "lines": 63,
-      "sha256": "a0c0fa8e49dcb2b68c439f30c8bac9cf769768aeea0f7737d42bf50ee2fbac11",
-      "git_blob": "6a72640319fff06b072fa006b3a1242b825cd3ad",
+      "sha256": "7e2de4f4f73588b666df5319d2f2d120824de09b5f662a99cd1ba18734503e72",
+      "git_blob": "75ee9c4b994a53374cdf5ff39a242c12daaa6a62",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Material Group Promotions"
@@ -4445,10 +4445,10 @@
     },
     {
       "path": "docs/MATCARD_FIXES.md",
-      "bytes": 37258,
-      "lines": 580,
-      "sha256": "f253c933d50071fbfab0da9b88b64def4616a2697ee1e421a26a9c1bae837503",
-      "git_blob": "c5170fa2e1670ed7ea2e3f4d03a175c1e8a52955",
+      "bytes": 37363,
+      "lines": 581,
+      "sha256": "d87578e707c3e5116e069e274151db324df4ebeb2ac00acef6d6b75a815a4609",
+      "git_blob": "ab553c98d7da5958a14ce812f870717070b210ab",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Material Card and Category/Group Corrections"
@@ -7345,10 +7345,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 19404,
-      "lines": 402,
-      "sha256": "d90d603ae053d11f06f8ef0f112809ff85f2a565d81364e13846b9036f6f23ee",
-      "git_blob": "b9fbc4c77cef92e1eab0736be9ca4d89487c1eb3",
+      "bytes": 21948,
+      "lines": 448,
+      "sha256": "ba7ac3e7e230b4a1f27136d4bc504e998cb997b58d4b927699a31c7d5e4d26ca",
+      "git_blob": "2303f1fe2909ea6a6ca4c8b56d0215f0b5e20d0f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
