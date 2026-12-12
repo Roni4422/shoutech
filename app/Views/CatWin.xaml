@@ -303,7 +303,8 @@
                     <DataGrid x:Name="DgMaterials" AutoGenerateColumns="False" CanUserAddRows="False"
                               CanUserDeleteRows="False" IsReadOnly="False" SelectionMode="Single"
                               SelectionUnit="Cell" BorderThickness="0" Background="Transparent"
-                              FontSize="{DynamicResource FontSize11}"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              ColumnWidth="*" FontSize="{DynamicResource FontSize11}"
                               Style="{StaticResource VisuDataGridStyle}"
                               ColumnHeaderStyle="{StaticResource VisuDataGridHeaderStyle}"
                               RowStyle="{StaticResource VisuDataGridRowStyle}"
@@ -328,7 +329,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellEditingTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="130" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="*" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="*" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Group" Binding="{Binding GroupCode}" Width="*" IsReadOnly="True"/>
                         </DataGrid.Columns>
