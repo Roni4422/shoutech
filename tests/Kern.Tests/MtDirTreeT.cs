@@ -83,8 +83,8 @@ public sealed class MaterialDirectoryTreeTests
 
         var categoryInventory = Read("app", "SvcApp", "Inventory.cs");
         Assert.Contains("private static string NotDeletedSql(string column)", categoryInventory);
-        Assert.Contains("=> $"COALESCE({column}, 0) = 0";", categoryInventory);
-        Assert.Contains("=> $"{column} = 1";", categoryInventory);
+        Assert.Contains("=> $\"COALESCE({column}, 0) = 0\";", categoryInventory);
+        Assert.Contains("=> $\"{column} = 1\";", categoryInventory);
         Assert.Contains("DatabaseFlag(record.IsActive)", categoryInventory);
 
         var pricing = Read("src", "Infra", "SalesPricing.cs");
