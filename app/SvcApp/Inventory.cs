@@ -1385,7 +1385,11 @@ internal static class MatRepo
                 parentCheck.CommandText = $"""
                     SELECT COUNT(1)
                     FROM cls_cat
-                    WHERE company_id=$company
+                    WHERE company_id = (
+                        SELECT company_id FROM companies
+                        WHERE company_code = $company
+                        LIMIT 1
+                    )
                       AND category_code=$categoryCode
                       AND {activeCategoryPredicate};
                     """;
