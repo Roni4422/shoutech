@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "181c8ba1af653b6fd673b2cd80d1eb1c62d0283d",
+  "generated_from_commit": "63bd5ab41f0230bf7307724151665c566ce5d741",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 504,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 595055,
+    "resolved_symbol_nodes": 595053,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2211,6 +2211,7 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/VisuId.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs",
@@ -6642,6 +6643,7 @@
       "tests/Kern.Tests/LookupSearchTests.cs"
     ],
     "app/SvcApp/MatGroupRepo.cs": [
+      "app/Views/MatCard.xaml.cs",
       "app/Views/MtGrW.xaml.cs",
       "tests/Kern.Tests/MtCdTt.cs"
     ],
