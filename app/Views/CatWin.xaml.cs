@@ -267,8 +267,8 @@ namespace ShouTech.App.Views
             var isRtl = FlowDirection == FlowDirection.RightToLeft;
             Grid.SetColumn(DirectoryPanel, isRtl ? 0 : 2);
             Grid.SetColumn(CardPanel, isRtl ? 2 : 0);
-            DirectoryColumn.Width = new GridLength(3, GridUnitType.Star);
-            CardColumn.Width = new GridLength(7, GridUnitType.Star);
+            DirectoryColumn.Width = new GridLength(isRtl ? 3 : 7, GridUnitType.Star);
+            CardColumn.Width = new GridLength(isRtl ? 7 : 3, GridUnitType.Star);
             DirectoryPanel.BorderThickness = isRtl
                 ? new Thickness(0, 1, 1, 1)
                 : new Thickness(1, 1, 0, 1);
