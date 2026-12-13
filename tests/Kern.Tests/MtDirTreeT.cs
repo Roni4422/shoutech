@@ -322,7 +322,8 @@ public sealed class MaterialDirectoryTreeTests
             dir = dir.Parent;
         Assert.NotNull(dir);
 
-        var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
+        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml"));
+        var code = File.ReadAllText(Path.Combine(dir.FullName, "app", "Views", "MatCard.xaml.cs"));
         var categoryStart = code.IndexOf("private void InitCategories(", StringComparison.Ordinal);
         var categoryEnd = code.IndexOf("private static List<MatRepo.ProductCategoryRec> OrderCategoriesAsTree", categoryStart, StringComparison.Ordinal);
         Assert.True(categoryStart >= 0 && categoryEnd > categoryStart);
