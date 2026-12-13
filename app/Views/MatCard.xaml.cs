@@ -876,7 +876,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         try
         {
             var options = _groupOptions.Where(item => _activeGroupCodes.Contains(item.Key)).ToList();
-            var dialog = new Window
+            var dialog = new MaterialGroupPickerWindow
             {
                 Title = L("MatCard.SelectMaterialGroup", "Select material group"),
                 Owner = this,
@@ -885,12 +885,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 Height = 520,
                 MinWidth = 340,
                 MinHeight = 300,
-                ResizeMode = ResizeMode.CanResize,
-                Background = (Brush)FindResource("BackgroundBrush"),
-                Foreground = (Brush)FindResource("TextPrimary"),
-                FlowDirection = FlowDirection,
-                FontFamily = FontFamily,
-                FontSize = FontSize
+                ResizeMode = ResizeMode.CanResize
             };
 
             var root = new Grid { Margin = new Thickness(12) };
@@ -901,9 +896,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var search = new TextBox
             {
                 Margin = new Thickness(0, 0, 0, 8),
-                Height = 32,
+                Height = 28,
                 VerticalContentAlignment = VerticalAlignment.Center,
-                ToolTip = L("MatCard.SearchMaterialGroup", "Search material groups by name or code")
+                Style = (Style)dialog.FindResource("AppTextBoxStyle")
             };
             Grid.SetRow(search, 0);
             root.Children.Add(search);
@@ -949,15 +944,39 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             };
             var clear = new Button
             {
-                Content = L("MatCard.NoMaterialGroup", "No material group"),
-                MinWidth = 90,
-                Margin = new Thickness(0, 0, 8, 0)
+                MinWidth = 110,
+                Height = 28,
+                Margin = new Thickness(0, 0, 8, 0),
+                Style = (Style)dialog.FindResource("SecondaryButtonStyle")
             };
             clear.Click += (_, _) => { list.SelectedItem = null; dialog.Tag = "clear"; dialog.DialogResult = true; };
-            var cancel = new Button { Content = L("Common.Cancel", "Cancel"), MinWidth = 90, Margin = new Thickness(0, 0, 8, 0) };
+            var cancel = new Button
+            {
+                MinWidth = 90,
+                Height = 28,
+                Margin = new Thickness(0, 0, 8, 0),
+                Style = (Style)dialog.FindResource("SecondaryButtonStyle")
+            };
             cancel.Click += (_, _) => dialog.DialogResult = false;
-            var choose = new Button { Content = L("Common.Select", "Select"), MinWidth = 90, IsDefault = true };
+            var choose = new Button
+            {
+                MinWidth = 90,
+                Height = 28,
+                IsDefault = true,
+                Style = (Style)dialog.FindResource("PrimaryButtonStyle")
+            };
             choose.Click += (_, _) => dialog.DialogResult = true;
+
+            void RefreshPickerText()
+            {
+                dialog.Title = L("MatCard.SelectMaterialGroup", "Select material group");
+                search.ToolTip = L("MatCard.SearchMaterialGroup", "Search material groups by name or code");
+                clear.Content = L("MatCard.NoMaterialGroup", "No material group");
+                cancel.Content = L("Common.Cancel", "Cancel");
+                choose.Content = L("Common.Select", "Select");
+            }
+            dialog.SetLocalizationRefresh(RefreshPickerText);
+            RefreshPickerText();
             buttons.Children.Add(clear);
             buttons.Children.Add(cancel);
             buttons.Children.Add(choose);
@@ -2551,6 +2570,24 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         RefreshLocalizedTexts();
     }
+
+    private sealed class MaterialGroupPickerWindow : BaseWin
+    {
+        private Action? _refreshLocalization;
+
+        protected override bool PersistGeometry => false;
+
+        public void SetLocalizationRefresh(Action refresh)
+        {
+            _refreshLocalization = refresh ?? throw new ArgumentNullException(nameof(refresh));
+        }
+
+        protected override void ApplyLocalizedText()
+        {
+            _refreshLocalization?.Invoke();
+        }
+    }
+
 }
 // ====================================================================
 //  MaterialExcelExchange
