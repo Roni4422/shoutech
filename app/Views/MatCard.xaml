@@ -644,8 +644,8 @@
 
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
@@ -701,25 +701,20 @@
                                        loc:LocProps.Key="MatCard.MaterialGroup"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
-                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,3,12,3">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="TxtGroupName"
-                                         Style="{StaticResource FieldBox}"
-                                         IsReadOnly="True"
-                                         loc:LocProps.ToolTipKey="MatCard.MaterialGroupSearchHint"/>
-                                <Button x:Name="BtnGroupSearch"
-                                        Grid.Column="1"
-                                        Width="34"
-                                        Margin="4,0,0,0"
-                                        Padding="0"
-                                        Content="&#xE721;"
-                                        FontFamily="Segoe MDL2 Assets"
-                                        Click="GroupSearch_Click"
-                                        loc:LocProps.ToolTipKey="MatCard.SearchMaterialGroup"/>
-                            </Grid>
+                            <ComboBox x:Name="CmbMaterialGroup"
+                                      Grid.Row="1"
+                                      Grid.Column="1"
+                                      Style="{StaticResource FieldCombo}"
+                                      Margin="0,3,12,3"
+                                      IsEditable="True"
+                                      IsTextSearchEnabled="True"
+                                      IsTextSearchCaseSensitive="False"
+                                      StaysOpenOnEdit="True"
+                                      TextSearch.TextPath="Display"
+                                      DisplayMemberPath="Display"
+                                      SelectedValuePath="Key"
+                                      SelectionChanged="MaterialGroup_SelectionChanged"
+                                      loc:LocProps.ToolTipKey="MatCard.MaterialGroupSearchHint"/>
 
 
                             <!-- Type -->
@@ -727,6 +722,8 @@
                             <TextBlock Grid.Row="1"
                                        Grid.Column="2"
                                        Text="Type"
+                                       Margin="8,0,6,0"
+                                       VerticalAlignment="Center"
                                        loc:LocProps.Key="MatCard.Type"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
