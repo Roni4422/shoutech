@@ -936,6 +936,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         // narrows the list by any part of the localized group name or code.
         _groupSearchText = string.Empty;
         _groupView.Refresh();
+        _groupSearchTextBox?.Focus();
         _groupSearchTextBox?.SelectAll();
     }
 
