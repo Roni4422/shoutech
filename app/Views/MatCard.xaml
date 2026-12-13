@@ -714,6 +714,8 @@
                                       DisplayMemberPath="Display"
                                       SelectedValuePath="Key"
                                       SelectionChanged="MaterialGroup_SelectionChanged"
+                                      Loaded="MaterialGroup_Loaded"
+                                      DropDownOpened="MaterialGroup_DropDownOpened"
                                       loc:LocProps.ToolTipKey="MatCard.MaterialGroupSearchHint"/>
 
 
