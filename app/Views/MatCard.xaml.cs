@@ -505,11 +505,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgAttributes.Columns[2].Header = L("MatCard.AttrValue", "Value");
         }
 
-        if (BtnGroupSearch != null)
-            System.Windows.Automation.AutomationProperties.SetName(
-                BtnGroupSearch,
-                L("MatCard.SearchMaterialGroup", "Search material groups by name or code"));
-
         RefreshComboDisplays();
         InitGroups(_selectedGroupCode);
         InitCategories(GetComboKey(CmbCategory));
@@ -846,14 +841,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     continue;
 
                 var code = item.Code.Trim();
-                var active = string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase);
-                if (active)
-                    _activeGroupCodes.Add(code);
+                if (!string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                    continue;
 
-                var display = active
-                    ? name.Trim()
-                    : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
-                _groupOptions.Add(new MatComboOption(code, display));
+                _activeGroupCodes.Add(code);
+                _groupOptions.Add(new MatComboOption(code, name.Trim()));
             }
         }
         catch (Exception ex)
@@ -861,153 +853,32 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitGroups");
         }
 
+        if (CmbMaterialGroup is not null)
+        {
+            CmbMaterialGroup.ItemsSource = _groupOptions;
+            CmbMaterialGroup.DisplayMemberPath = nameof(MatComboOption.Display);
+            CmbMaterialGroup.SelectedValuePath = nameof(MatComboOption.Key);
+        }
+
         SetSelectedGroup(preferredValue);
     }
 
     private void SetSelectedGroup(string? groupCode)
     {
-        _selectedGroupCode = null;
         var option = _groupOptions.FirstOrDefault(item =>
             string.Equals(item.Key, groupCode?.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (option is null)
-        {
-            if (TxtGroupName is not null)
-                TxtGroupName.Text = string.Empty;
-            return;
-        }
+        _selectedGroupCode = option?.Key;
 
-        _selectedGroupCode = option.Key;
-        if (TxtGroupName is not null)
-            TxtGroupName.Text = option.Display;
+        if (CmbMaterialGroup is not null)
+            CmbMaterialGroup.SelectedItem = option;
     }
 
-    private void GroupSearch_Click(object sender, RoutedEventArgs e)
+    private void MaterialGroup_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        try
-        {
-            var options = _groupOptions.Where(item => _activeGroupCodes.Contains(item.Key)).ToList();
-            var dialog = new MaterialGroupPickerWindow
-            {
-                Title = L("MatCard.SelectMaterialGroup", "Select material group"),
-                Owner = this,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                Width = 460,
-                Height = 520,
-                MinWidth = 340,
-                MinHeight = 300,
-                ResizeMode = ResizeMode.CanResize
-            };
-
-            var root = new Grid { Margin = new Thickness(12) };
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            var search = new TextBox
-            {
-                Margin = new Thickness(0, 0, 0, 8),
-                Height = 28,
-                VerticalContentAlignment = VerticalAlignment.Center,
-                Style = (Style)dialog.FindResource("AppTextBoxStyle")
-            };
-            Grid.SetRow(search, 0);
-            root.Children.Add(search);
-
-            var list = new ListBox
-            {
-                DisplayMemberPath = nameof(MatComboOption.Display),
-                ItemsSource = options,
-                BorderBrush = (Brush)FindResource("BorderBrush")
-            };
-            var view = System.Windows.Data.CollectionViewSource.GetDefaultView(options);
-            view.Filter = item => item is MatComboOption option &&
-                (string.IsNullOrWhiteSpace(search.Text)
-                 || option.Display.Contains(search.Text.Trim(), StringComparison.CurrentCultureIgnoreCase)
-                 || option.Key.Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase));
-            list.ItemsSource = view;
-            var selected = options.FirstOrDefault(item =>
-                string.Equals(item.Key, _selectedGroupCode, StringComparison.OrdinalIgnoreCase));
-            if (selected is not null)
-                list.SelectedItem = selected;
-            search.TextChanged += (_, _) => view.Refresh();
-            search.PreviewKeyDown += (_, args) =>
-            {
-                if (args.Key == Key.Down && list.Items.Count > 0)
-                {
-                    list.Focus();
-                    if (list.SelectedIndex < 0) list.SelectedIndex = 0;
-                    args.Handled = true;
-                }
-            };
-            list.MouseDoubleClick += (_, _) =>
-            {
-                if (list.SelectedItem is MatComboOption)
-                    dialog.DialogResult = true;
-            };
-            Grid.SetRow(list, 1);
-            root.Children.Add(list);
-
-            var buttons = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Margin = new Thickness(0, 10, 0, 0)
-            };
-            var clear = new Button
-            {
-                MinWidth = 110,
-                Height = 28,
-                Margin = new Thickness(0, 0, 8, 0),
-                Style = (Style)dialog.FindResource("SecondaryButtonStyle")
-            };
-            clear.Click += (_, _) => { list.SelectedItem = null; dialog.Tag = "clear"; dialog.DialogResult = true; };
-            var cancel = new Button
-            {
-                MinWidth = 90,
-                Height = 28,
-                Margin = new Thickness(0, 0, 8, 0),
-                Style = (Style)dialog.FindResource("SecondaryButtonStyle")
-            };
-            cancel.Click += (_, _) => dialog.DialogResult = false;
-            var choose = new Button
-            {
-                MinWidth = 90,
-                Height = 28,
-                IsDefault = true,
-                Style = (Style)dialog.FindResource("VisuAccentButtonStyle")
-            };
-            choose.Click += (_, _) => dialog.DialogResult = true;
-
-            void RefreshPickerText()
-            {
-                dialog.Title = L("MatCard.SelectMaterialGroup", "Select material group");
-                search.ToolTip = L("MatCard.SearchMaterialGroup", "Search material groups by name or code");
-                clear.Content = L("MatCard.NoMaterialGroup", "No material group");
-                cancel.Content = L("Common.Cancel", "Cancel");
-                choose.Content = L("Common.Select", "Select");
-            }
-            dialog.SetLocalizationRefresh(RefreshPickerText);
-            RefreshPickerText();
-            buttons.Children.Add(clear);
-            buttons.Children.Add(cancel);
-            buttons.Children.Add(choose);
-            Grid.SetRow(buttons, 2);
-            root.Children.Add(buttons);
-            dialog.Content = root;
-
-            if (dialog.ShowDialog() != true)
-                return;
-
-            if (Equals(dialog.Tag, "clear"))
-                SetSelectedGroup(null);
-            else if (list.SelectedItem is MatComboOption choice)
-                SetSelectedGroup(choice.Key);
-
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.GroupSearch_Click");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        if (CmbMaterialGroup?.SelectedItem is MatComboOption option)
+            _selectedGroupCode = option.Key;
+        else
+            _selectedGroupCode = null;
     }
 
     private void RefreshComboDisplays()
@@ -2579,23 +2450,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     protected override void ApplyLocalizedText()
     {
         RefreshLocalizedTexts();
-    }
-
-    private sealed class MaterialGroupPickerWindow : BaseWin
-    {
-        private Action? _refreshLocalization;
-
-        protected override bool PersistGeometry => false;
-
-        public void SetLocalizationRefresh(Action refresh)
-        {
-            _refreshLocalization = refresh ?? throw new ArgumentNullException(nameof(refresh));
-        }
-
-        protected override void ApplyLocalizedText()
-        {
-            _refreshLocalization?.Invoke();
-        }
     }
 
 }
