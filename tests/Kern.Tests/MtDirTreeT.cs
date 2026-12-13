@@ -329,6 +329,8 @@ public sealed class MaterialDirectoryTreeTests
         var categoryBlock = code[categoryStart..categoryEnd];
         Assert.Contains("MatRepo.LoadProductCategories()", categoryBlock);
         Assert.DoesNotContain("MatRepo.LoadGroups()", categoryBlock);
+        Assert.Contains("App.CurrentLanguageCode", categoryBlock);
+        Assert.Contains("category.NameEn", categoryBlock);
 
         var groupStart = code.IndexOf("private void InitGroups(", StringComparison.Ordinal);
         var groupEnd = code.IndexOf("private void SetSelectedGroup(", groupStart, StringComparison.Ordinal);
@@ -336,6 +338,7 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("MatGroupRepo.LoadAll()", code[groupStart..groupEnd]);
         Assert.DoesNotContain("MatRepo.LoadGroups()", code[groupStart..groupEnd]);
         Assert.Contains("private sealed class MaterialGroupPickerWindow : BaseWin", code);
+        Assert.Contains("dialog.SetLocalizationRefresh(RefreshPickerText)", code);
         var directory = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MtDrW.xaml.cs"));
         Assert.Contains("window.SetNewCategory(parentCategoryCode);", directory);
         Assert.DoesNotContain("window.SetNewGroup(parentGroupCode);", directory);
