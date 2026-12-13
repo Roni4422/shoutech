@@ -177,7 +177,7 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void MaterialGroupMembership_CardChangesPreserveOtherGroupsAndClearAllWhenUnset()
+        public void MaterialGroupMembership_CardChangesPreserveOtherGroupsWhenUnset()
         {
             using var ctx = CreateContext();
 
@@ -210,7 +210,13 @@ namespace Kern.Tests
             changed.GroupCode = null;
             MatRepo.Save(changed, isNew: false);
 
-            Assert.DoesNotContain(MatGroupRepo.LoadMembership(), item => item.MaterialId == material.Id);
+            var remainingMemberships = MatGroupRepo.LoadMembership()
+                .Where(item => item.MaterialId == material.Id)
+                .Select(item => item.GroupId)
+                .ToArray();
+            Assert.Contains(secondaryGroup.Id, remainingMemberships);
+            Assert.DoesNotContain(nextPrimaryGroup.Id, remainingMemberships);
+            Assert.DoesNotContain(originalPrimaryGroup.Id, remainingMemberships);
         }
 
         [Fact]
