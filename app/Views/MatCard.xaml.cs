@@ -174,6 +174,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private List<MatCategoryOption> _categoryOptions = new();
     private List<MatComboOption> _groupOptions = new();
     private HashSet<string> _activeGroupCodes = new(StringComparer.OrdinalIgnoreCase);
+    private System.ComponentModel.ICollectionView? _groupView;
+    private TextBox? _groupSearchTextBox;
+    private string _groupSearchText = string.Empty;
     private string? _selectedGroupCode;
     private List<string> _unitSuggestions = new();
     private int _index = -1;
@@ -853,9 +856,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitGroups");
         }
 
+        _groupSearchText = string.Empty;
+        _groupView = System.Windows.Data.CollectionViewSource.GetDefaultView(_groupOptions);
+        _groupView.Filter = FilterMaterialGroup;
+
         if (CmbMaterialGroup is not null)
         {
-            CmbMaterialGroup.ItemsSource = _groupOptions;
+            CmbMaterialGroup.ItemsSource = _groupView;
             CmbMaterialGroup.DisplayMemberPath = nameof(MatComboOption.Display);
             CmbMaterialGroup.SelectedValuePath = nameof(MatComboOption.Key);
         }
@@ -871,6 +878,54 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         if (CmbMaterialGroup is not null)
             CmbMaterialGroup.SelectedItem = option;
+    }
+
+    private bool FilterMaterialGroup(object item)
+    {
+        if (item is not MatComboOption option)
+            return false;
+
+        var query = _groupSearchText.Trim();
+        return query.Length == 0
+            || option.Display.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+            || option.Key.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void MaterialGroup_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (CmbMaterialGroup is null)
+            return;
+
+        CmbMaterialGroup.ApplyTemplate();
+        if (CmbMaterialGroup.Template.FindName("PART_EditableTextBox", CmbMaterialGroup) is not TextBox searchBox)
+            return;
+
+        if (_groupSearchTextBox is not null)
+            _groupSearchTextBox.TextChanged -= MaterialGroupSearchText_Changed;
+
+        _groupSearchTextBox = searchBox;
+        _groupSearchTextBox.TextChanged += MaterialGroupSearchText_Changed;
+    }
+
+    private void MaterialGroupSearchText_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_groupView is null || _groupSearchTextBox is null)
+            return;
+
+        _groupSearchText = _groupSearchTextBox.Text;
+        _groupView.Refresh();
+    }
+
+    private void MaterialGroup_DropDownOpened(object sender, EventArgs e)
+    {
+        if (_groupView is null)
+            return;
+
+        // Show all available groups when opening; typing in the field then
+        // narrows the list by any part of the localized group name or code.
+        _groupSearchText = string.Empty;
+        _groupView.Refresh();
+        _groupSearchTextBox?.SelectAll();
     }
 
     private void MaterialGroup_SelectionChanged(object sender, SelectionChangedEventArgs e)
