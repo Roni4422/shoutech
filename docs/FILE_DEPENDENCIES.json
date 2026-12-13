@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a2727f8dbe0aa3e4356c1ece216b7f6691d1dc39",
+  "generated_from_commit": "d2c279dfaaaf125e079c4800e550c02b880a7ce0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2495,13 +2495,13 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 11,
-      "lines": 1,
-      "sha256": "83acce8cff053ecb1dd5f36bf2fad7bc51ee4720e1d17b0c43afa1b029264ec3",
-      "git_blob": "311c8dd0658759f372c9be9a2065c327fdb1a203",
+      "bytes": 95469,
+      "lines": 2039,
+      "sha256": "72454f4d16842bc2b36b0c3ccce275f413906e608fb2bdba2d8a7568dd18c63e",
+      "git_blob": "ee48cef3a817481a66e34bd61fceb4563f62c050",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
-      "description": "WPF UI or resource markup"
+      "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
@@ -4235,10 +4235,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 720138,
+      "bytes": 720116,
       "lines": 16811,
-      "sha256": "7eec095d95e0531f7831a0790499b65fe49df70d7bdcb56eb4e07bdfbbe2e922",
-      "git_blob": "00e75750440664fa1d91a230ea7a326fe31d4cd8",
+      "sha256": "93e83bde3041a9918dcebc9ef3d2e6d6033e1953da79d772d6bc0dee0fb7031a",
+      "git_blob": "161c5e902ee9a18724354ddf51ff53ca860d006c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,28 +4247,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "0698fead358393e698cb718e12330688daa9ed4c108648b9dd4033aa547c611f",
-      "git_blob": "bca710bc7fddf85d3b1d9ab741bdb5ce8330b792",
+      "sha256": "de3b39ef7dee0ea9e6eebd0469a4dbe62165422c9b6579f3b48b51fb0e2b0e21",
+      "git_blob": "3526fa1f98605545835c24a55940bc6d4faa5c2a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 247469,
+      "bytes": 247447,
       "lines": 964,
-      "sha256": "7f24e7e1d79c7a64cca15219aa6bb974dae409aa6087dda5276f14c279253214",
-      "git_blob": "31afd04cf140ece0ac42cf56947efb00dda17594",
+      "sha256": "974342e734373999ec16f63c6c08ecda9e7fc925f75df7216bed2e8a6ed00770",
+      "git_blob": "0e433633ad0c4ec31af665e9e52d2a784445267c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 396818,
-      "lines": 12910,
-      "sha256": "a35138e2c958a1825d9c8e0d940f76d6a559af29b02a2a3ce91a4216f0953bfe",
-      "git_blob": "0604ee0b5f44715ccab3a46be6f1f6b1fc6fb11e",
+      "bytes": 396303,
+      "lines": 12892,
+      "sha256": "d9664173b390eb2b6f72341523c54b1f0d919b9016249870d5f165662035d497",
+      "git_blob": "b4d227d4eec51378778aa950b9ce2faee36e0e05",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11036,7 +11036,6 @@
       "app/Views/LookupSuggest.cs",
       "app/Views/LoyaltyWin.cs",
       "app/Views/MaintWin.cs",
-      "app/Views/MatCard.xaml",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MatMoveWin.cs",
       "app/Views/MfgListWin.cs",
@@ -13390,8 +13389,7 @@
     "app/Views/MatCard.xaml": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_INDEX.md"
     ],
     "app/Views/MatCard.xaml.cs": [
       "docs/FILE_ABBR.md",
