@@ -505,6 +505,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgAttributes.Columns[2].Header = L("MatCard.AttrValue", "Value");
         }
 
+        if (BtnGroupSearch != null)
+            System.Windows.Automation.AutomationProperties.SetName(
+                BtnGroupSearch,
+                L("MatCard.SearchMaterialGroup", "Search material groups by name or code"));
+
         RefreshComboDisplays();
         InitGroups(_selectedGroupCode);
         InitCategories(GetComboKey(CmbCategory));
