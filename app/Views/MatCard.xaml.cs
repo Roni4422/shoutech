@@ -690,13 +690,18 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 			categories = new();
 		}
 
+		var isArabic = string.Equals(
+			App.CurrentLanguageCode?.Trim(), "ar", StringComparison.OrdinalIgnoreCase);
 		_categoryOptions = OrderCategoriesAsTree(categories)
 			.Where(category => !string.IsNullOrWhiteSpace(category.Code))
 			.Select(category =>
 			{
-				var display = string.IsNullOrWhiteSpace(category.Name)
+				var localizedName = isArabic
+					? (string.IsNullOrWhiteSpace(category.Name) ? category.NameEn : category.Name)
+					: (string.IsNullOrWhiteSpace(category.NameEn) ? category.Name : category.NameEn);
+				var display = string.IsNullOrWhiteSpace(localizedName)
 					? category.Code
-					: $"{category.Code} - {category.Name}";
+					: $"{category.Code} - {localizedName}";
 				return new MatCategoryOption(category.Code, display, category.Code, category.Name, category.NameEn);
 			})
 			.ToList();
