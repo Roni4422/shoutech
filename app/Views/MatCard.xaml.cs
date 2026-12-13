@@ -844,11 +844,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     continue;
 
                 var code = item.Code.Trim();
-                if (!string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase))
-                    continue;
+                var active = string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase);
+                if (active)
+                    _activeGroupCodes.Add(code);
 
-                _activeGroupCodes.Add(code);
-                _groupOptions.Add(new MatComboOption(code, name.Trim()));
+                var display = active
+                    ? name.Trim()
+                    : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
+                _groupOptions.Add(new MatComboOption(code, display));
             }
         }
         catch (Exception ex)
@@ -883,6 +886,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private bool FilterMaterialGroup(object item)
     {
         if (item is not MatComboOption option)
+            return false;
+
+        // Keep an already assigned inactive group visible so editing and
+        // saving an older material does not silently discard its membership.
+        var isCurrentInactive = string.Equals(
+            option.Key, _selectedGroupCode, StringComparison.OrdinalIgnoreCase)
+            && !_activeGroupCodes.Contains(option.Key);
+        if (!_activeGroupCodes.Contains(option.Key) && !isCurrentInactive)
             return false;
 
         var query = _groupSearchText.Trim();
