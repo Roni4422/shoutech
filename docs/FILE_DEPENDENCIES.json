@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d2c279dfaaaf125e079c4800e550c02b880a7ce0",
+  "generated_from_commit": "5a826b80451a451ba02d2cb56cf3e34d5992783c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -585,20 +585,20 @@
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 302311,
-      "lines": 6450,
-      "sha256": "8f444ac888a3522b502d2cd75f60bee90bd9ac96a7182ff6656cb159ed4c9716",
-      "git_blob": "aa0f299960320a39c5689baa511a7947d80fcee8",
+      "bytes": 302695,
+      "lines": 6456,
+      "sha256": "94f15b6b58a332871360146cace0a069599075bb0f0f50dc23cfacb0f9df5354",
+      "git_blob": "2a834e5513efb5f03e8f00b6b42f0b44f8b2bb44",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 284871,
-      "lines": 6450,
-      "sha256": "929d71f3dc9de7e6efdd3ef2766f70d585a666e1d7384ea7da64bb00d4f4207b",
-      "git_blob": "ea59be6ac6112934f3e94a1186e76ede7f70f3ab",
+      "bytes": 285210,
+      "lines": 6456,
+      "sha256": "70abd3da9dc26b3a7ca61b0f3cf9d88847cf165fe820aa46beb0ad785bd2669b",
+      "git_blob": "75805686ff0a4136caa216b75d67dc6391dbea48",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2495,20 +2495,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 95469,
+      "bytes": 95442,
       "lines": 2039,
-      "sha256": "72454f4d16842bc2b36b0c3ccce275f413906e608fb2bdba2d8a7568dd18c63e",
-      "git_blob": "ee48cef3a817481a66e34bd61fceb4563f62c050",
+      "sha256": "a05a1b1d3258f335040154ae53eb2bf53af59f78ddd790eadde9090997ca8f51",
+      "git_blob": "2f5bd260f8004b488569cd7820531d5769aadf72",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 110975,
-      "lines": 2682,
-      "sha256": "98cf121e5333f292437dd0681a1d3fa75c2603cadeadafb9d31fc7215df2c341",
-      "git_blob": "3d880c9dd9f800ebe995cf3b39b75cbdf60ff8bb",
+      "bytes": 112611,
+      "lines": 2729,
+      "sha256": "9a81059a053077eea3caa6c7fc365f49d6efe6eab5fc72f8332df1c44a2381f9",
+      "git_blob": "df952d68c7a4db85a85fb18964a94fe2bd1be802",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4235,10 +4235,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 720116,
-      "lines": 16811,
-      "sha256": "93e83bde3041a9918dcebc9ef3d2e6d6033e1953da79d772d6bc0dee0fb7031a",
-      "git_blob": "161c5e902ee9a18724354ddf51ff53ca860d006c",
+      "bytes": 720058,
+      "lines": 16809,
+      "sha256": "63eb0ec66dc538f8ba67f33593083322ccfc6f78490c79187c95f80c7774a65e",
+      "git_blob": "acc1a1df7c618a66375c7a700a9819c63b789c48",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,28 +4247,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "de3b39ef7dee0ea9e6eebd0469a4dbe62165422c9b6579f3b48b51fb0e2b0e21",
-      "git_blob": "3526fa1f98605545835c24a55940bc6d4faa5c2a",
+      "sha256": "5ad33aef55ddf03433e637aaae9a7edd469c3e1235bb11018828fbba9c56da72",
+      "git_blob": "7dbbfb37607fd3270300b91de11fbb32d9fce587",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 247447,
+      "bytes": 247469,
       "lines": 964,
-      "sha256": "974342e734373999ec16f63c6c08ecda9e7fc925f75df7216bed2e8a6ed00770",
-      "git_blob": "0e433633ad0c4ec31af665e9e52d2a784445267c",
+      "sha256": "e97a81c2045dcff82858472d282d1deec08f555cff8da508bf554c181f4bb1c4",
+      "git_blob": "10519cd648902dd6d25cd03f74ebabafee705ef1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 396303,
-      "lines": 12892,
-      "sha256": "d9664173b390eb2b6f72341523c54b1f0d919b9016249870d5f165662035d497",
-      "git_blob": "b4d227d4eec51378778aa950b9ce2faee36e0e05",
+      "bytes": 396818,
+      "lines": 12910,
+      "sha256": "275656d3e8539329562936a411900b44b92b19d14e7af8ec6868f26de61bc5ca",
+      "git_blob": "4a8e4df05003bf4e76fb2355f2b2d78bc7e4df74",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7335,20 +7335,20 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 26354,
-      "lines": 594,
-      "sha256": "d8c4f44b5ebc70ba9089a47b274686ed6740cb1745239cada48c30a3ff6c184f",
-      "git_blob": "8af799558d01be16a08bd9986076f01b387c0b50",
+      "bytes": 26679,
+      "lines": 600,
+      "sha256": "f7a907459ca7c5550041031b8cab7116e5d4f2548fc09167f8480672596c5f95",
+      "git_blob": "6b829529795ef6b36cd33dc7a68a59d74a70ddc1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 21943,
-      "lines": 448,
-      "sha256": "41d90dc014f14bae2e2b0421793b90b37c2dc755ba84bc6cb94aa7c96e4188b9",
-      "git_blob": "3f6aad5b14305f27b3cdac3b2b5eebff9c2b81f6",
+      "bytes": 22389,
+      "lines": 454,
+      "sha256": "6df6417687c8cf34526cd03b51f71d0a46b9b2ad6cd34e420bb81c49be133e82",
+      "git_blob": "50170f2e0634980a5dee594899762d203086353f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
@@ -11036,6 +11036,7 @@
       "app/Views/LookupSuggest.cs",
       "app/Views/LoyaltyWin.cs",
       "app/Views/MaintWin.cs",
+      "app/Views/MatCard.xaml",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MatMoveWin.cs",
       "app/Views/MfgListWin.cs",
@@ -13389,7 +13390,8 @@
     "app/Views/MatCard.xaml": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/MatCard.xaml.cs": [
       "docs/FILE_ABBR.md",
