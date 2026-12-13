@@ -164,7 +164,8 @@ public sealed class MaterialDirectoryTreeTests
             dir = dir.Parent;
         Assert.NotNull(dir);
         var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml"));
-        Assert.Contains("Height=\"640\"", xaml);
+        Assert.Contains("Height=\"720\"", xaml);
+        Assert.Contains("Padding=\"0,0,0,10\"", xaml);
         Assert.Contains("VerticalScrollBarVisibility=\"Auto\"", xaml);
     }
 
@@ -332,7 +333,9 @@ public sealed class MaterialDirectoryTreeTests
         var groupStart = code.IndexOf("private void InitGroups(", StringComparison.Ordinal);
         var groupEnd = code.IndexOf("private void SetSelectedGroup(", groupStart, StringComparison.Ordinal);
         Assert.True(groupStart >= 0 && groupEnd > groupStart);
-        Assert.Contains("MatRepo.LoadGroups()", code[groupStart..groupEnd]);
+        Assert.Contains("MatGroupRepo.LoadAll()", code[groupStart..groupEnd]);
+        Assert.DoesNotContain("MatRepo.LoadGroups()", code[groupStart..groupEnd]);
+        Assert.Contains("private sealed class MaterialGroupPickerWindow : BaseWin", code);
         var directory = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MtDrW.xaml.cs"));
         Assert.Contains("window.SetNewCategory(parentCategoryCode);", directory);
         Assert.DoesNotContain("window.SetNewGroup(parentGroupCode);", directory);
