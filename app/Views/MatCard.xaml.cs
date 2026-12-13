@@ -963,7 +963,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 MinWidth = 90,
                 Height = 28,
                 IsDefault = true,
-                Style = (Style)dialog.FindResource("PrimaryButtonStyle")
+                Style = (Style)dialog.FindResource("VisuAccentButtonStyle")
             };
             choose.Click += (_, _) => dialog.DialogResult = true;
 
