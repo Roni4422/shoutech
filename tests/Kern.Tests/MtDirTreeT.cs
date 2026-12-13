@@ -337,8 +337,12 @@ public sealed class MaterialDirectoryTreeTests
         Assert.True(groupStart >= 0 && groupEnd > groupStart);
         Assert.Contains("MatGroupRepo.LoadAll()", code[groupStart..groupEnd]);
         Assert.DoesNotContain("MatRepo.LoadGroups()", code[groupStart..groupEnd]);
-        Assert.Contains("private sealed class MaterialGroupPickerWindow : BaseWin", code);
-        Assert.Contains("dialog.SetLocalizationRefresh(RefreshPickerText)", code);
+        Assert.Contains("x:Name=\"CmbMaterialGroup\"", xaml);
+        Assert.Contains("IsTextSearchEnabled=\"True\"", xaml);
+        Assert.Contains("TextSearch.TextPath=\"Display\"", xaml);
+        Assert.DoesNotContain("BtnGroupSearch", xaml);
+        Assert.DoesNotContain("GroupSearch_Click", code);
+        Assert.Contains("private void MaterialGroup_SelectionChanged", code);
         var directory = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MtDrW.xaml.cs"));
         Assert.Contains("window.SetNewCategory(parentCategoryCode);", directory);
         Assert.DoesNotContain("window.SetNewGroup(parentGroupCode);", directory);
