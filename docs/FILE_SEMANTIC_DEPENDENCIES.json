@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "63bd5ab41f0230bf7307724151665c566ce5d741",
+  "generated_from_commit": "a2727f8dbe0aa3e4356c1ece216b7f6691d1dc39",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 504,
@@ -5084,11 +5084,6 @@
       "app/Views/LogWin.xaml.cs",
       "app/Views/RptGrV.xaml"
     ],
-    "app/Views/MatCard.xaml": [
-      "App.xaml",
-      "app/Themes/VisuId.xaml",
-      "app/Views/MatCard.xaml.cs"
-    ],
     "app/Views/ModWsp.xaml": [
       "app/Themes/VisuId.xaml",
       "app/Views/ModWsp.xaml.cs"
@@ -5256,7 +5251,6 @@
       "app/Views/DashVw.xaml",
       "app/Views/Lang.xaml",
       "app/Views/LogWin.xaml",
-      "app/Views/MatCard.xaml",
       "app/Views/MWin.xaml",
       "app/Views/RstCoW.xaml",
       "app/Views/SplWin.xaml",
@@ -7281,7 +7275,6 @@
       "app/Views/DatWin.xaml",
       "app/Views/Lang.xaml",
       "app/Views/LogWin.xaml",
-      "app/Views/MatCard.xaml",
       "app/Views/ModWsp.xaml",
       "app/Views/MtDrW.xaml",
       "app/Views/MtGrW.xaml",
@@ -8016,7 +8009,6 @@
     "app/Views/MatCard.xaml.cs": [
       "app/Views/BaseWin.cs",
       "app/Views/InvoiceWin.cs",
-      "app/Views/MatCard.xaml",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/PosWin.cs",
@@ -10377,8 +10369,8 @@
     ]
   },
   "xaml_metrics": {
-    "xaml_class_links": 27,
-    "resource_key_links": 1145,
+    "xaml_class_links": 26,
+    "resource_key_links": 990,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -12770,16 +12762,6 @@
       "code_file": "app/Views/LogWin.xaml.cs",
       "code_files": [
         "app/Views/LogWin.xaml.cs"
-      ],
-      "linked": true
-    },
-    {
-      "xaml_file": "app/Views/MatCard.xaml",
-      "xaml_class": "ShouTech.App.Views.MatCard",
-      "root_element": "BaseWin",
-      "code_file": "app/Views/MatCard.xaml.cs",
-      "code_files": [
-        "app/Views/MatCard.xaml.cs"
       ],
       "linked": true
     },
