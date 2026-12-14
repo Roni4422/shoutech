@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1d29190c8c947ed4a1749b356075aed0a3e19239",
+  "generated_from_commit": "54ae31f23771f4202f50f7d08d2b854518e52460",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -635,10 +635,10 @@
     },
     {
       "path": "app/Rptng/LabelDesign.cs",
-      "bytes": 13749,
-      "lines": 324,
-      "sha256": "9a5ca2dad27ef96caf549939c62435a98e5c6e100f867b34acc5936f8b5d7e72",
-      "git_blob": "825f7989990bd3459804957964766fa439b951ec",
+      "bytes": 16182,
+      "lines": 380,
+      "sha256": "ee11621625139acd764aea96d1446c7dafce9cbe47bf71b6b5deb5ee71f67a3e",
+      "git_blob": "0f441eada4558ffe5cc06bf19f00040ac9811929",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "One barcode-label design (the BcdDesWin design surface, persisted). Color fields carry the designer's palette names."
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 721796,
       "lines": 16847,
-      "sha256": "4a282dfc82e3aea9dfb907bcbbf8c5dac9243d9b8e7f1fde9f3553aca5e70315",
-      "git_blob": "fac5659d5a80a6edee1c4c05df434384f2b870f6",
+      "sha256": "256b2fc5b01629efe9ce93c64b0fdf5e3b48db2f63a2afd5e645a500c8cdf284",
+      "git_blob": "d4f09df5b4a61035a9060682e0e598cccb098410",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "290e6d7a66ef82b2be68b864b2e8f3ec334d66965f40046e9e46bddf3c945f61",
-      "git_blob": "3dbccdfac102ceebc94faeb7657185a30f732f04",
+      "sha256": "12c9712a95fbc93f2753567aac31f2747842e30942bbba82bd6da9dd76959626",
+      "git_blob": "708f71dcc1bcc61357d21d088d11ce18a3f90122",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4267,18 +4267,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247993,
       "lines": 966,
-      "sha256": "d70c57a0024cf4c12eee6bc5c89ee904b57ebf056a4f3fb53d91a8803f63d37f",
-      "git_blob": "4c917953577b3fd6a2418e2a257c7b8634fe9d6a",
+      "sha256": "1f16546abce104d69f02cd6bf155dc0d3b953a8fd5e6b95d401ea5a14417d14a",
+      "git_blob": "2ac1048f054e0a8ed4d6a1557ec0d37d7fc86154",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 398518,
-      "lines": 12960,
-      "sha256": "4aa64894eeff1c4ac7b2e4867f529639e7197ea7dbb8a6e34c2f0298cbaadbeb",
-      "git_blob": "596f726e75cebecf9c9e1994c84ae35cdfadac36",
+      "bytes": 398582,
+      "lines": 12962,
+      "sha256": "b67b7d31a18a52eef8226c726a084d9d3b5744e4b164910cc46fed735cd28151",
+      "git_blob": "dddaef1c67e721a838d25ebf8a714a7f951a530a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
