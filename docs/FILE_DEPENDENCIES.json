@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4c01e0861be5df241508b51b437ae76c1e306cda",
+  "generated_from_commit": "e31e8a0a536c736d5be34ad6c2fd58b4a645f226",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 721796,
       "lines": 16847,
-      "sha256": "e5094ce2a395d8f11054ecb4d08679b3b02c39d7d3a8b549e86e97543a256579",
-      "git_blob": "5f058ab29e058fe8f0fdb2fb237cda8717aba376",
+      "sha256": "11b2d310aa75d9f20c83ab1282f11964ed5feb9133df9f926ba8120b66adb1c1",
+      "git_blob": "7d8de91bbd39c0ac4c972287e32aa60ded3891d6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "f4905f1619e341cde9385987e276d54088838f047836a9409d9f1dc3f644b9d0",
-      "git_blob": "d1bd2636ebb485708c5da3ece89a04fd9381904b",
+      "sha256": "7eedd16d45ca30a1a30751631d2ab6ab8ca5f123f9f35ae35ac632f117de6652",
+      "git_blob": "b9a96a35bef953da2828fa14e56f18b2dedbd826",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4267,18 +4267,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247993,
       "lines": 966,
-      "sha256": "9c62a603664c20b8870ea4f08fc88bccfabd6c284e4e3ce13a380a8f10b7c90c",
-      "git_blob": "8bb506553e2cb33dcf0f731ba527e2f3b6f9176c",
+      "sha256": "1aa1b7cf5f4f8d2d5b7992fe17e2a24d96e4f46d0dc52be2e117f8ad7c817f2f",
+      "git_blob": "c2dca127c7bf478e13b630f8ec4d62bb3b86e8db",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 398410,
-      "lines": 12956,
-      "sha256": "9da99033ea5b6915420438448e5f762370a2cd6f40cc1c7a8bcda244c3e311f3",
-      "git_blob": "5ebb98475af6d403607eef0aad267e02f61f27bd",
+      "bytes": 398518,
+      "lines": 12960,
+      "sha256": "00ae4979a9a6554197766d5f57a927f0fa7ae2356660aef486d7c0b5a2e9df93",
+      "git_blob": "8a253a65c292fb3ec19d36dd764aaf526d9743d0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7045,10 +7045,10 @@
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 41364,
+      "bytes": 41394,
       "lines": 710,
-      "sha256": "74fb30c7e1126e76eacd7a35f36d6592b397857abbdd4e6f34c6d625d22f13ee",
-      "git_blob": "02d06c5fa18815a374b303cadf7f865ee455b94a",
+      "sha256": "73c8ed9321ab27fb283ef4b734574cb3c4577d63c4efe1143ab7b04bfdf778e2",
+      "git_blob": "61d82749d4c1098420b20cd2814f1a2aa59d24c0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -7675,10 +7675,10 @@
     },
     {
       "path": "tests/Kern.Tests/Unt1.cs",
-      "bytes": 52798,
+      "bytes": 52828,
       "lines": 1049,
-      "sha256": "1b4cad912c7e425b5c47ad714367c7bed617825248f3b62a782e15c7b8a212f4",
-      "git_blob": "b220a5a985707dd1693ece020336944688882d49",
+      "sha256": "f0104357380ebb4a1fd0dd4d89c73b2b9fe964c9caf31e8e414d2daecc5543dc",
+      "git_blob": "8eeb20de06af8c9f1c0fe152dc46f8bc8f0644c4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UnitTest1"
