@@ -117,6 +117,9 @@ public static class XptServ
 
     /// <summary>Headless PDF rendering for scheduled reports.</summary>
     public static byte[] RenderPdfBytes(ExportModel model)
+        => WithEnglishCulture(() => RenderPdfBytesCore(model));
+
+    private static byte[] RenderPdfBytesCore(ExportModel model)
     {
         model = WithEffectiveStyle(model);
         const int pdfColumnsPerPage = 8;
@@ -149,6 +152,24 @@ public static class XptServ
     // PDF
     // ------------------------------------------------------------------
 
+    private static T WithEnglishCulture<T>(Func<T> action)
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        var previousUiCulture = CultureInfo.CurrentUICulture;
+        var english = CultureInfo.GetCultureInfo("en-US");
+        try
+        {
+            CultureInfo.CurrentCulture = english;
+            CultureInfo.CurrentUICulture = english;
+            return action();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+            CultureInfo.CurrentUICulture = previousUiCulture;
+        }
+    }
+
     public static bool ExportPdf(Window owner, ExportModel model)
     {
         var path = AskSavePath(owner, model, "pdf", "PDF Files (*.pdf)|*.pdf");
@@ -157,35 +178,38 @@ public static class XptServ
 
         try
         {
-            model = WithEffectiveStyle(model);
-            const int pdfColumnsPerPage = 8;
-            var columnGroups = model.Columns.Chunk(pdfColumnsPerPage).ToArray();
-            var pages = new List<byte[]>();
-            for (var i = 0; i < columnGroups.Length; i++)
+            return WithEnglishCulture(() =>
             {
-                var pageModel = new ExportModel
+                model = WithEffectiveStyle(model);
+                const int pdfColumnsPerPage = 8;
+                var columnGroups = model.Columns.Chunk(pdfColumnsPerPage).ToArray();
+                var pages = new List<byte[]>();
+                for (var i = 0; i < columnGroups.Length; i++)
                 {
-                    ReportKey = model.ReportKey,
-                    Title = columnGroups.Length == 1
-                        ? model.Title
-                        : $"{model.Title} ({i + 1}/{columnGroups.Length})",
-                    CompanyName = model.CompanyName,
-                    GeneratedBy = model.GeneratedBy,
-                    FilterSummary = model.FilterSummary,
-                    Columns = columnGroups[i],
-                    Rows = model.Rows,
-                    Totals = model.Totals,
-                    Rtl = model.Rtl,
-                    Translate = model.Translate,
-                    Style = model.Style,
-                    CompanyAddress = model.CompanyAddress
-                };
-                pages.AddRange(RenderPages(pageModel));
-            }
-            var pdfSize = RptRend.PageSizeFor(model.Style);
-            PdfWrt.Write(path, pages, pdfSize.Width * 72.0 / 96.0, pdfSize.Height * 72.0 / 96.0);
-            NotifySuccess(owner, path);
-            return true;
+                    var pageModel = new ExportModel
+                    {
+                        ReportKey = model.ReportKey,
+                        Title = columnGroups.Length == 1
+                            ? model.Title
+                            : $"{model.Title} ({i + 1}/{columnGroups.Length})",
+                        CompanyName = model.CompanyName,
+                        GeneratedBy = model.GeneratedBy,
+                        FilterSummary = model.FilterSummary,
+                        Columns = columnGroups[i],
+                        Rows = model.Rows,
+                        Totals = model.Totals,
+                        Rtl = model.Rtl,
+                        Translate = model.Translate,
+                        Style = model.Style,
+                        CompanyAddress = model.CompanyAddress
+                    };
+                    pages.AddRange(RenderPages(pageModel));
+                }
+                var pdfSize = RptRend.PageSizeFor(model.Style);
+                PdfWrt.Write(path, pages, pdfSize.Width * 72.0 / 96.0, pdfSize.Height * 72.0 / 96.0);
+                NotifySuccess(owner, path);
+                return true;
+            });
         }
         catch (Exception ex)
         {
