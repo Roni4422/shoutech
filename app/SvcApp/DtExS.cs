@@ -452,7 +452,7 @@ public static class DataExportSvc
             CompanyName = companyName,
             GeneratedBy = generatedBy,
             FilterSummary =
-                $"{rows.Count.ToString("N0", CultureInfo.CurrentCulture)} records | User: {generatedBy} | Company: {companyCode} | At: {DateTime.Now:yyyy-MM-dd HH:mm:ss}",
+                $"{rows.Count.ToString("N0", CultureInfo.GetCultureInfo("en-US"))} records | User: {generatedBy} | Company: {companyCode} | At: {DateTime.Now:yyyy-MM-dd HH:mm:ss}",
             Columns = columns,
             Rows = rows,
             Rtl = false,
