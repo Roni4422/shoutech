@@ -102,14 +102,18 @@ public class DefinitionServiceTests
             await service.SetActiveAsync(DefSets.Drivers, Company, driverId, true, "tester");
 
             // Set 2: customer prices (composite unique key)
-            var priceId = await service.SaveAsync(DefSets.CustomerPrices, Company, null,
-                Values(("party_code", "501"), ("cls_code", "MAT-1"), ("price", 42.5m)), "tester");
+            var customerPriceSet = DefSets.Get(DefSets.CustomerPrices);
+            var materialKey = customerPriceSet.Columns
+                .Single(column => !string.Equals(column.Name, "party_code", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(column.Name, "price", StringComparison.OrdinalIgnoreCase)).Name;
+            var firstPrice = Values(("party_code", "501"), (materialKey, "MAT-1"), ("price", 42.5m));
+            var priceId = await service.SaveAsync(DefSets.CustomerPrices, Company, null, firstPrice, "tester");
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
                 DefSets.CustomerPrices, Company, null,
-                Values(("party_code", "501"), ("cls_code", "MAT-1"), ("price", 1m)), "tester"));
+                Values(("party_code", "501"), (materialKey, "MAT-1"), ("price", 1m)), "tester"));
             // Same material for another party is fine.
             await service.SaveAsync(DefSets.CustomerPrices, Company, null,
-                Values(("party_code", "502"), ("cls_code", "MAT-1"), ("price", 43m)), "tester");
+                Values(("party_code", "502"), (materialKey, "MAT-1"), ("price", 43m)), "tester");
             Assert.Equal(2, (await service.ListAsync(DefSets.CustomerPrices, Company)).Count);
 
             // Soft delete removes the row from the list; the other set is untouched.
