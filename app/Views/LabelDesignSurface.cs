@@ -490,6 +490,7 @@ public sealed class LabelDesignSurface : UserControl
             LoadProperties();
         };
         var content = border.Child;
+        border.Child = null;
         var overlay = new Grid();
         if (content is not null) overlay.Children.Add(content);
         overlay.Children.Add(new Border { Width = 10, Height = 10, Background = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Right, // FlowAlign: physical bottom-right resize anchor on the label canvas
