@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "85d263440e0b17f2666d63c6149ac8488c17ea2b",
+  "generated_from_commit": "8ae515330514b9dbc0b092660130f3e723dfc3df",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1285,20 +1285,20 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 23688,
-      "lines": 369,
-      "sha256": "beba9e340c5fddbdfbaa66c561c3c78e6e79bc95fbd31864c338334e5bfe7fe5",
-      "git_blob": "9d4809a546f1c9ffec9a83b8ae2c0c6fd6bfba3e",
+      "bytes": 23775,
+      "lines": 370,
+      "sha256": "b44dd989483c46f809120bef7862df326afc938f9c9d06f4a136d363ea1fdcb1",
+      "git_blob": "b884580c74ebb52c3e2cf374c585e41532514f27",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 221836,
+      "bytes": 221827,
       "lines": 3909,
-      "sha256": "0df416b542b7a11b583074d89f7cd769358e8d0828ccf033a56fe7fae9173942",
-      "git_blob": "1de4bdfbc07e0e38ad3e55d61a04eba2ee02ab9d",
+      "sha256": "298971fc9f371f6d12a420a4d6d507aa2f1d884919cf2450b31932003d3fd7a7",
+      "git_blob": "f30c3856e771a6d0476b4635064b8bb8b869aa04",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 721796,
       "lines": 16847,
-      "sha256": "e25a1f59af5d651411c5aee3c5b68a7ff40d229cc96145669d925f0bfcef4754",
-      "git_blob": "b18c44a62a229867b6545aa36dc24ec814532d93",
+      "sha256": "6ff8aa4b4da6376b427546f057813044bfd15838197f60595180836508e0b946",
+      "git_blob": "98bcd5bc22038b4bb6319b2fe74ef3a7a1a2c4a9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "34a3dcbfc1e220e850b0f1dfd618385a3089a1c56e8405ad323a0af77b535b6d",
-      "git_blob": "5f6d97108b3aefe12448807a33e11da95a8a1d5f",
+      "sha256": "9a4be27fdb9c2bfdd4f1ef4dc8322fa46923a7a023c98a016684cd8544bdb23b",
+      "git_blob": "6f9963ee807457e7e0d83574ab4faa9abc3bfe4e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4267,18 +4267,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247993,
       "lines": 966,
-      "sha256": "f0f571e7d3601b868a7f1f1613dd7c6fa5600dd27c4d85acdedaa6510f7eff20",
-      "git_blob": "60abe559b210403cb83492dd3968d3e6315f21fc",
+      "sha256": "fe93bf78ff8bb436b1b559e9945fc3db624648e9c7fede760524c26d5d6693c8",
+      "git_blob": "06cbc2ce522b165e038d523a12e09a9c736d5980",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 398160,
-      "lines": 12948,
-      "sha256": "38afe96a7d5c107386a1181667febebd3ed42a45e18e7e970bba2ddae4f7261c",
-      "git_blob": "f6581aef4d099f83e133d0e0f776206833b8a3dc",
+      "bytes": 398040,
+      "lines": 12944,
+      "sha256": "0c618b30ad675569c604458df49b9794dbc15a375a1d756fdeb9c8bf804f502f",
+      "git_blob": "72703af20786777bdc8529194f6e2c003801e7f7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
