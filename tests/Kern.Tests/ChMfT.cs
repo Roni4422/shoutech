@@ -566,7 +566,7 @@ public class ChequeMfgServiceTests
                 ExecMigration(connection, "054_batch_serial.sql");
                 ExecMigration(connection, "034_manufacturing.sql");
                 ExecMigration(connection, "058_manufacturing_bom_planning.sql");
-                ExecMigration(connection, "160_material_class_names.sqlite.sql");
+                ExecSourceMigration(connection, "160_material_class_names.sqlite.sql");
             }
         }
 
@@ -686,6 +686,17 @@ public class ChequeMfgServiceTests
                 .SingleOrDefault(item => string.Equals(item.Id, fileName, StringComparison.OrdinalIgnoreCase));
             Assert.NotNull(migration);
             return migration!.Sql;
+        }
+
+        private static void ExecSourceMigration(SqliteConnection connection, string fileName)
+        {
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "dba", "mig", "source")))
+                root = root.Parent;
+            Assert.NotNull(root);
+            var path = Path.Combine(root!.FullName, "dba", "mig", "source", fileName);
+            Assert.True(File.Exists(path), $"Source migration '{fileName}' was not found.");
+            Exec(connection, File.ReadAllText(path));
         }
 
         public void Dispose()
