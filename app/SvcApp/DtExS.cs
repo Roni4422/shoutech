@@ -1147,6 +1147,11 @@ public static class DataExportSvc
                         throw new InvalidDataException("Product rows require a non-empty 'name' column.");
                 }
 
+                // Dynamic unit columns are a readable spreadsheet view of units_json.
+                // Rebuild the complete open-ended unit collection before writing the material row.
+                if (option.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase))
+                    ApplyMaterialUnitsImport(values);
+
                 // Product cards: the sheet shows the category NAME; store the card code.
                 if (isMaterialsImport && values.TryGetValue("category", out var categoryCell) && categoryCell is string categoryText)
                     values["category"] = CategoryNameToCode(categoryText, importCategoryCards)!;
