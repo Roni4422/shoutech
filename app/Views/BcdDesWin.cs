@@ -541,7 +541,7 @@ public sealed class BcdDesWin : BaseWin
         }
         catch (Exception ex)
         {
-            AppHost.Logging?.LogWarning("BarcodeDesigner", "Preview refresh was skipped because the current form values are incomplete.", ex);
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdDesWin.UpdatePreview");
         }
     }
 
