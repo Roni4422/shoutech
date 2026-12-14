@@ -253,7 +253,8 @@
     "MaterialMoveCompleted": "Malzeme hareketleri aktarıldı. Kayıt: {0}",
     "MaterialDiscounts": "Malzeme İndirimleri",
     "PurchaseRequisitions": "Satın alma talepleri",
-    "LandedCosts": "Ek maliyetler"  },
+    "LandedCosts": "Ek maliyetler"
+  },
   "Accounts": {
     "Title": "Hesaplar",
     "ChartOfAccounts": "Hesap Planı",
@@ -916,7 +917,9 @@
       "Customer": "Müşteri",
       "Rep": "Satış Temsilcisi",
       "CostCenter": "Maliyet Merkezi",
-      "Currency": "Para Birimi"
+      "Currency": "Para Birimi",
+      "Cashbox": "Kasa",
+      "BankAccount": "Banka hesabı"
     },
     "CustomerAging": "Müşteri yaşlandırma",
     "SupplierAging": "Tedarikçi yaşlandırma",
@@ -1008,7 +1011,8 @@
     "GroupMoves": "Malzeme grubu hareketi",
     "Ungrouped": "Grupsuz",
     "CurrentEarnings": "Dönem kârı",
-    "ScheduledReports": "Zamanlanmış raporlar"
+    "ScheduledReports": "Zamanlanmış raporlar",
+    "BankJournal": "Banka Yevmiyesi"
   },
   "Tools": {
     "Title": "Araçlar",
@@ -1899,11 +1903,11 @@
     "Status": "Durum",
     "Type": "Tür",
     "Group": "Grup",
-"OfferGroup": "Kampanya grubu",
+    "OfferGroup": "Kampanya grubu",
     "OfferGroupSearchHint": "Kampanya grubu adı veya koduyla arayın.",
-"SelectOfferGroup": "Malzeme kampanya grubu seç",
-"SearchOfferGroup": "Kampanya gruplarında ad veya kodla ara",
-"NoOfferGroup": "Kampanya grubu yok",
+    "SelectOfferGroup": "Malzeme kampanya grubu seç",
+    "SearchOfferGroup": "Kampanya gruplarında ad veya kodla ara",
+    "NoOfferGroup": "Kampanya grubu yok",
     "CostMethod": "Maliyet yöntemi",
     "Origin": "Menşe ülke",
     "Barcode": "Barkod",
