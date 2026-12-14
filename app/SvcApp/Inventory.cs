@@ -1147,7 +1147,7 @@ internal static class MatRepo
         using var command = connection.CreateCommand();
         var activeMaterialPredicate = ActiveMaterialPredicate();
         command.CommandText = $"""
-            SELECT unit1_barcode, unit2_barcode, unit3_barcode, unit4_barcode, unit5_barcode
+            SELECT unit1_barcode, unit2_barcode, unit3_barcode, unit4_barcode, unit5_barcode, units_json
             FROM cls WHERE company_id=$company AND {activeMaterialPredicate};
             """;
         Add(command, "$company", company);
@@ -1155,14 +1155,43 @@ internal static class MatRepo
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            for (var i = 0; i < 5; i++)
+            void Consider(string? candidate)
             {
-                if (reader.IsDBNull(i)) continue;
-                var value = reader.GetValue(i)?.ToString()?.Trim() ?? string.Empty;
+                var value = candidate?.Trim() ?? string.Empty;
                 if (value.Length > 0 && value.All(char.IsDigit)
                     && long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
                     && parsed > max)
                     max = parsed;
+            }
+
+            for (var i = 0; i < 5; i++)
+                if (!reader.IsDBNull(i))
+                    Consider(reader.GetValue(i)?.ToString());
+
+            if (!reader.IsDBNull(5))
+            {
+                try
+                {
+                    using var document = System.Text.Json.JsonDocument.Parse(reader.GetValue(5)?.ToString() ?? "[]");
+                    if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        foreach (var unit in document.RootElement.EnumerateArray())
+                        {
+                            if (unit.ValueKind != System.Text.Json.JsonValueKind.Object)
+                                continue;
+                            foreach (var property in unit.EnumerateObject())
+                            {
+                                if (property.Name.Equals("Barcode", StringComparison.OrdinalIgnoreCase)
+                                    && property.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                                    Consider(property.Value.GetString());
+                            }
+                        }
+                    }
+                }
+                catch (System.Text.Json.JsonException ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatRepo.NextNumericBarcode.UnitsJson");
+                }
             }
         }
         return (max + 1).ToString(CultureInfo.InvariantCulture);
@@ -3184,7 +3213,7 @@ internal static class MatRepo
 		{
 			using var cmd = conn.CreateCommand();
 			cmd.CommandText = @"
-				SELECT unit1, unit2, unit3, unit4, unit5
+				SELECT unit1, unit2, unit3, unit4, unit5, units_json
 				FROM cls
 				WHERE company_id = $company AND CAST(is_deleted AS TEXT) IN ('0', 'false');";
 			Add(cmd, "$company", company);
@@ -3195,6 +3224,35 @@ internal static class MatRepo
 				{
 					var name = reader.IsDBNull(i) ? null : reader.GetValue(i)?.ToString()?.Trim();
 					if (!string.IsNullOrWhiteSpace(name)) names.Add(name);
+				}
+
+				if (reader.IsDBNull(5))
+					continue;
+				try
+				{
+					using var document = System.Text.Json.JsonDocument.Parse(reader.GetValue(5)?.ToString() ?? "[]");
+					if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array)
+						continue;
+					foreach (var unit in document.RootElement.EnumerateArray())
+					{
+						if (unit.ValueKind != System.Text.Json.JsonValueKind.Object)
+							continue;
+						foreach (var property in unit.EnumerateObject())
+						{
+							if (property.Name.Equals("UnitName", StringComparison.OrdinalIgnoreCase)
+								&& property.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+							{
+								var unitName = property.Value.GetString()?.Trim();
+								if (!string.IsNullOrWhiteSpace(unitName))
+									names.Add(unitName);
+							}
+						}
+					}
+				}
+				catch (System.Text.Json.JsonException ex)
+				{
+					AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex,
+						"MatRepo.LoadUnitNameSuggestions.UnitsJson");
 				}
 			}
 		}
