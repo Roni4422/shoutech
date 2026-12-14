@@ -824,8 +824,10 @@ public sealed class BcdDesWin : BaseWin
             HeightMm = heightMm,
             Width = PageSetup.MmToDip(widthMm),
             Height = PageSetup.MmToDip(heightMm),
-            ModuleWidth = ParseOr(_txtModuleWidth.Text, 0.53),
-            BarHeight = ParseOr(_txtBarHeight.Text, 11.64),
+            ModuleWidth = BarcodeMeasurement.ToMillimetres(ParseOr(_txtModuleWidth.Text, 0.53), _barcodeUnit),
+            BarHeight = BarcodeMeasurement.ToMillimetres(ParseOr(_txtBarHeight.Text, 11.64), _barcodeUnit),
+            QuietZoneMm = BarcodeMeasurement.ToMillimetres(ParseOr(_txtQuietZone.Text, 2), _barcodeUnit),
+            BarcodeUnit = _barcodeUnit,
             Font = (_cbFont.SelectedItem as string) ?? "Segoe UI",
             FontSize = ParseOr(_cbFontSize.SelectedItem as string, 13),
             Bold = _chkBold.IsChecked == true,
@@ -838,6 +840,10 @@ public sealed class BcdDesWin : BaseWin
             RollColumns = int.TryParse(_txtRollColumns.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var rollColumns)
                 ? Math.Clamp(rollColumns, 1, 12)
                 : 1,
+            StockKind = _loadedStockKind,
+            SheetRows = _loadedSheetRows,
+            PitchXmm = _loadedPitchXmm,
+            PitchYmm = _loadedPitchYmm,
             GapMm = double.TryParse(_txtGapMm.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var gapMm)
                 ? Math.Clamp(gapMm, 0, 50)
                 : 0,
@@ -1160,6 +1166,7 @@ public sealed class BcdDesWin : BaseWin
         SetRollSize(38, 50);
         _txtModuleWidth.Text = "0.53";
         _txtBarHeight.Text = "11.64";
+        _txtQuietZone.Text = "2";
         _cbSymbology.SelectedIndex = 0;
         _loadedDesignId = null;
         _txtDesignName.Text = string.Empty;
