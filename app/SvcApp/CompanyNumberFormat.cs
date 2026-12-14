@@ -14,8 +14,14 @@ public static class CompanyNumberFormat
     public static int DecimalPlaces => Math.Clamp(AppState.CurrentDecimalPlaces, 0, 6);
 
     public static string FormatMoney(decimal value, CultureInfo? culture = null)
-        => value.ToString("N" + DecimalPlaces.ToString(CultureInfo.InvariantCulture),
+        => FormatMoney(value, DecimalPlaces, culture);
+
+    public static string FormatMoney(decimal value, int decimalPlaces, CultureInfo? culture = null)
+    {
+        var precision = Math.Clamp(decimalPlaces, 0, 6);
+        return value.ToString("N" + precision.ToString(CultureInfo.InvariantCulture),
             culture ?? CultureInfo.CurrentCulture);
+    }
 
     public static string FormatMoney(decimal? value, CultureInfo? culture = null)
         => value.HasValue ? FormatMoney(value.Value, culture) : string.Empty;
