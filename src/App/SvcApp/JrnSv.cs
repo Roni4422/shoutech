@@ -74,7 +74,8 @@ public sealed class JournalService
         string currencyCode = "SAR",
         decimal exchangeRate = 1m,
         string? documentNumber = null,
-        VoucherPartyLinkRequest? partyLink = null)
+        VoucherPartyLinkRequest? partyLink = null,
+        string? sourceDocType = null)
     {
         ArgumentNullException.ThrowIfNull(lines);
 
@@ -83,7 +84,7 @@ public sealed class JournalService
             entry.AddLine(line.AccountId, line.Debit, line.Credit, line.Note, line.CostCenter, line.InvoiceRef);
 
         entry.EnsureBalanced();
-        await _repository.SaveDraftAsync(companyId, entry, userId, cancellationToken, partyLink).ConfigureAwait(false);
+        await _repository.SaveDraftAsync(companyId, entry, userId, cancellationToken, partyLink, sourceDocType).ConfigureAwait(false);
         return entry.Id;
     }
 
