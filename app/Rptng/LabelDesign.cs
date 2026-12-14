@@ -59,8 +59,10 @@ public sealed class LabelDesign
 
     /// <summary>Roll-label height in millimetres.</summary>
     public double HeightMm { get; set; }
-    public double ModuleWidth { get; set; } = 2;
-    public double BarHeight { get; set; } = 44;
+    /// <summary>Barcode narrow-module width in millimetres.</summary>
+    public double ModuleWidth { get; set; } = 0.53;
+    /// <summary>Barcode bar height in millimetres.</summary>
+    public double BarHeight { get; set; } = 11.64;
     public string Font { get; set; } = "Segoe UI";
     public double FontSize { get; set; } = 13;
     public bool Bold { get; set; } = true;
