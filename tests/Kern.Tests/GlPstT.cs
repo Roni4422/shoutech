@@ -649,7 +649,7 @@ public class GlPostingTests
 
         var transferCashRow = cashRows.Single(row =>
             Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash to bank transfer");
-        Assert.Contains("Operating Bank",
+        Assert.Contains("Operating Current",
             Convert.ToString(transferCashRow["Counterparty"], CultureInfo.InvariantCulture));
 
         var transferBankRow = bankRows.Single(row =>
