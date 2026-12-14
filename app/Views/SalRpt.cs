@@ -285,13 +285,14 @@ public sealed class SalByGroupWin : RptBase
 public sealed class CashJournalWin : RptBase
 {
     protected override RptDef BuildDefinition() => MoneyJournalDefinition(
-        "Reports.CashJournal", "CashJournal");
+        "Reports.CashJournal", "CashJournal", "Cashbox",
+        "Reports.Filter.Cashbox", RptQuery.CashboxChoices());
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var (from, to) = SalRptUtil.Dates(filters);
         var def = BuildDefinition();
-        var raw = await RptQuery.CashJournalAsync(from, to, ct);
+        var raw = await RptQuery.CashJournalAsync(from, to, ct, filters.GetString("Cashbox"));
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
@@ -302,7 +303,9 @@ public sealed class CashJournalWin : RptBase
         };
     }
 
-    internal static RptDef MoneyJournalDefinition(string titleKey, string reportKey) => new()
+    internal static RptDef MoneyJournalDefinition(
+        string titleKey, string reportKey, string accountFilterKey,
+        string accountFilterLabel, IReadOnlyList<KeyValuePair<string, string>> accountChoices) => new()
     {
         ReportKey = reportKey,
         TitleTextKey = titleKey,
@@ -323,7 +326,11 @@ public sealed class CashJournalWin : RptBase
             new() { Key = "JournalEntryId", HeaderTextKey = "Reports.Col.JournalEntryId", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
             new() { Key = "JournalNo", HeaderTextKey = "Reports.Col.JournalNo", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
         },
-        Filters = SalRptUtil.DateFilters()
+        Filters = SalRptUtil.DateFilters().Concat(new RptFlt[]
+        {
+            new() { Key = accountFilterKey, LabelTextKey = accountFilterLabel,
+                Kind = RptFltKind.Choice, Choices = accountChoices }
+        }).ToArray()
     };
 }
 
@@ -332,13 +339,14 @@ public sealed class CashJournalWin : RptBase
 public sealed class BankJournalWin : RptBase
 {
     protected override RptDef BuildDefinition()
-        => CashJournalWin.MoneyJournalDefinition("Reports.BankJournal", "BankJournal");
+        => CashJournalWin.MoneyJournalDefinition("Reports.BankJournal", "BankJournal",
+            "BankAccount", "Reports.Filter.BankAccount", RptQuery.BankAccountChoices());
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var (from, to) = SalRptUtil.Dates(filters);
         var def = BuildDefinition();
-        var raw = await RptQuery.BankJournalAsync(from, to, ct);
+        var raw = await RptQuery.BankJournalAsync(from, to, ct, filters.GetString("BankAccount"));
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
