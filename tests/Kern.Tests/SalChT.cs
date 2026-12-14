@@ -22,6 +22,32 @@ namespace Kern.Tests
     public class SalesChainTests
     {
         [Fact]
+        public async Task SalesDraft_UsesCompanyPrecisionForStoredPriceAndTotals()
+        {
+            var (service, repository, companyId, _, cleanup) = await CreateAsync();
+            try
+            {
+                var draft = new CommercialDocumentDraft(
+                    companyId, CommercialDocKinds.SalesQuotation, "QT-PRECISION",
+                    new DateOnly(2026, 10, 16), 7, "Chain Test Customer", 1,
+                    "SAR", 1m, null,
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Chain test item", "PCS", 1m, 10.1234567m) });
+
+                var docId = await repository.CreateSalesDraftAsync(draft, "chain-test");
+                var saved = await repository.FindSalesByIdAsync(docId);
+
+                Assert.NotNull(saved);
+                Assert.Equal(10.123m, saved!.Lines.Single().UnitPrice);
+                Assert.Equal(10.123m, saved.Subtotal);
+                Assert.Equal(10.123m, saved.GrandTotal);
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
         public async Task OrderFromQuotation_CopiesTotalsAndRecordsLink()
         {
             var (service, repository, companyId, _, cleanup) = await CreateAsync();
@@ -1081,8 +1107,8 @@ namespace Kern.Tests
                 using var command = seed.CreateCommand();
                 command.CommandText = """
                     INSERT INTO companies
-                        (company_id, company_code, company_name_ar, company_name_en, currency_code)
-                    VALUES ($companyId, 'SC-TEST', 'Sales Chain Test', 'Sales Chain Test', 'SAR');
+                        (company_id, company_code, company_name_ar, company_name_en, currency_code, decimal_places)
+                    VALUES ($companyId, 'SC-TEST', 'Sales Chain Test', 'Sales Chain Test', 'SAR', 3);
 
                     INSERT INTO warehouses
                         (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)
