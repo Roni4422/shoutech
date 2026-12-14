@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "54ae31f23771f4202f50f7d08d2b854518e52460",
+  "generated_from_commit": "138218214198890692481cf5751a51236f336212",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 506,
+    "csharp_files": 508,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 598048,
+    "resolved_symbol_nodes": 600455,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -49,6 +49,8 @@
       "src/Dom/ProtPack.cs"
     ],
     "app/Code128.cs": [
+      "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/PrnPg.cs",
@@ -121,6 +123,11 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/PrnPg.cs",
       "src/Dom/ErrorCodes.cs"
+    ],
+    "app/Rptng/LabelDesignRenderer.cs": [
+      "app/Code128.cs",
+      "app/Rptng/LabelDesign.cs",
+      "app/SvcApp/PrnPg.cs"
     ],
     "app/Rptng/Pivot.cs": [
       "app/SvcApp/AppHost.cs",
@@ -1318,8 +1325,8 @@
     ],
     "app/Views/BcdDesWin.cs": [
       "app/AppConfig.cs",
-      "app/Code128.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Company.cs",
@@ -1331,6 +1338,7 @@
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/LabelDesignSurface.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/BcdGenWin.cs": [
@@ -2130,6 +2138,11 @@
       "src/Dom/WarnRules.cs",
       "src/Infra/JrnCsD.cs",
       "src/Infra/JrnRp.cs"
+    ],
+    "app/Views/LabelDesignSurface.cs": [
+      "app/Code128.cs",
+      "app/Rptng/LabelDesign.cs",
+      "app/SvcApp/PrnPg.cs"
     ],
     "app/Views/Lang.xaml.cs": [
       "App.xaml.cs",
@@ -5415,10 +5428,11 @@
     ],
     "app/Code128.cs": [
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/SvcApp/InvPrn.cs",
       "app/Views/BarWin.cs",
-      "app/Views/BcdDesWin.cs",
       "app/Views/BcdGenWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/MatCard.xaml.cs",
       "tests/Kern.Tests/BcdT.cs"
     ],
@@ -5571,10 +5585,17 @@
       "tests/Kern.Tests/RptFrmT.cs"
     ],
     "app/Rptng/LabelDesign.cs": [
+      "app/Code128.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/Views/BcdDesWin.cs",
       "app/Views/BcdGenWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/PrnDesWin.cs",
       "tests/Kern.Tests/BcdT.cs"
+    ],
+    "app/Rptng/LabelDesignRenderer.cs": [
+      "app/Code128.cs",
+      "app/Views/BcdDesWin.cs"
     ],
     "app/Rptng/Pivot.cs": [
       "app/Views/RptAnV.cs",
@@ -6897,6 +6918,7 @@
       "app/Code128.cs",
       "app/DocDesign.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/Rptng/RptRend.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/InvPrn.cs",
@@ -6909,6 +6931,7 @@
       "app/Views/CusRpW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/PrnDesWin.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/PrnDesT.cs"
@@ -8026,6 +8049,9 @@
       "app/Views/BaseWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/SalRpt.cs"
+    ],
+    "app/Views/LabelDesignSurface.cs": [
+      "app/Views/BcdDesWin.cs"
     ],
     "app/Views/Lang.xaml.cs": [
       "App.xaml.cs",
