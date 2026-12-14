@@ -269,7 +269,7 @@ public static class DataExportSvc
         "alt_code", "gtin", "supplier_code", "abc_class", "status", "is_stocked", "is_purchased",
         "is_sold", "is_produced", "is_service", "notes", "unit1", "unit1_factor", "unit1_barcode",
         "unit2", "unit2_factor", "unit2_barcode", "unit3", "unit3_factor", "unit3_barcode",
-        "unit4", "unit4_factor", "unit4_barcode", "unit5", "unit5_factor", "unit5_barcode",
+        "unit4", "unit4_factor", "unit4_barcode", "unit5", "unit5_factor", "unit5_barcode", "units_json",
         "default_unit", "purchase_unit", "sales_unit", "cost_method", "cost", "price_retail",
         "price_wholesale", "price_special", "price_min", "price_list", "price_export",
         "price_distributor", "price_online", "price_currency", "allow_invoice_disc",
@@ -408,7 +408,7 @@ public static class DataExportSvc
                     ? schemaType
                     : GetColumnType(field.Name, field.Type),
             Width = 140
-        }).ToArray();
+        }).ToList();
         var rows = new List<IReadOnlyDictionary<string, object?>>();
 
         var categoryCards = IsMaterialsTable(option.TableName) ? LoadCategoryCards() : new List<MatRepo.ProductCategoryRec>();
@@ -434,6 +434,18 @@ public static class DataExportSvc
 
         if (rows.Count == 0)
             throw new InvalidOperationException("No records were found for the selected dataset and company.");
+
+        if (IsMaterialsTable(option.TableName))
+        {
+            var unitSourceKeys = fields
+                .Select((field, index) => (field.Name, Key: columnKeys[index]))
+                .Where(field => field.Name.Equals("units_json", StringComparison.OrdinalIgnoreCase)
+                    || Regex.IsMatch(field.Name, @"^unit[1-5](_factor|_barcode)?$", RegexOptions.IgnoreCase)
+                    || new[] { "price_list", "price_retail", "price_wholesale", "price_special", "price_export", "price_distributor" }
+                        .Contains(field.Name, StringComparer.OrdinalIgnoreCase))
+                .ToDictionary(field => field.Name, field => field.Key, StringComparer.OrdinalIgnoreCase);
+            ExpandMaterialUnitExportColumns(unitSourceKeys, columns, rows);
+        }
 
         var translatedHeaders = columns.ToDictionary(
             c => c.HeaderTextKey,
