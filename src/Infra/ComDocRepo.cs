@@ -426,6 +426,17 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         string userId,
         CancellationToken cancellationToken)
     {
+        var decimalPlaces = await GetCompanyDecimalPlacesAsync(
+            connection, transaction, draft.CompanyId.ToString("D"), cancellationToken).ConfigureAwait(false);
+        decimal RoundMoney(decimal value) => decimal.Round(value, decimalPlaces, MidpointRounding.AwayFromZero);
+        draft = draft with
+        {
+            DiscountAmount = RoundMoney(draft.DiscountAmount),
+            ExtraAmount = RoundMoney(draft.ExtraAmount),
+            DeliveryCost = RoundMoney(draft.DeliveryCost),
+            Lines = draft.Lines.Select(line => line with { UnitPrice = RoundMoney(line.UnitPrice) }).ToArray()
+        };
+
         // W7a pricing: a SALES INVOICE draft earns its BXGY free lines
         // at save (zero-price companions), and the price/margin/discount
         // guard hard-blocks below-limit lines at save (SAL-7018/7019/
@@ -464,18 +475,18 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         foreach (var line in draft.Lines)
         {
             if (line.Qty <= 0m) throw new InvalidOperationException("Document line quantities must be greater than zero.");
-            var lineSubtotal = decimal.Round(line.Qty * line.UnitPrice * (1m - line.DiscountPct / 100m), 2);
-            var lineTax = decimal.Round(lineSubtotal * line.TaxRate / 100m, 2);
+            var lineSubtotal = RoundMoney(line.Qty * line.UnitPrice * (1m - line.DiscountPct / 100m));
+            var lineTax = RoundMoney(lineSubtotal * line.TaxRate / 100m);
             var lineTotal = lineSubtotal + lineTax;
             computed.Add((lineSubtotal, lineTax, lineTotal));
-            subtotal += lineSubtotal;
-            taxAmount += lineTax;
+            subtotal = RoundMoney(subtotal + lineSubtotal);
+            taxAmount = RoundMoney(taxAmount + lineTax);
         }
         // Stored-total rule (native invoice family): grand = subtotal -
         // header discount + tax + header extra charges. The draft carries
         // the header money (chain conversions carry it from the source,
         // pro-rata to the copied lines); it is never silently zeroed.
-        var grandTotal = decimal.Round(subtotal - draft.DiscountAmount + taxAmount + draft.ExtraAmount, 2);
+        var grandTotal = RoundMoney(subtotal - draft.DiscountAmount + taxAmount + draft.ExtraAmount);
         InvoiceTotalGuard.RequirePositiveTotal(draft.DocKind, grandTotal, draft.DocNo);
 
         long docId;
@@ -497,12 +508,12 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         // pre-Step-7 coercion to 1 fabricated a rate that was never
         // entered and made the master table unreachable.
         Add(insertHeader, "@rate", draft.ExchangeRate < 0m ? 0m : draft.ExchangeRate);
-        Add(insertHeader, "@subtotal", decimal.Round(subtotal, 2));
+        Add(insertHeader, "@subtotal", RoundMoney(subtotal));
         Add(insertHeader, "@discount", draft.DiscountAmount);
         Add(insertHeader, "@extra", draft.ExtraAmount);
         Add(insertHeader, "@deliveryCost", draft.DeliveryCost);
         Add(insertHeader, "@contractId", (object?)draft.ContractId ?? DBNull.Value);
-        Add(insertHeader, "@tax", decimal.Round(taxAmount, 2));
+        Add(insertHeader, "@tax", RoundMoney(taxAmount));
         Add(insertHeader, "@total", grandTotal);
         Add(insertHeader, "@status", CommercialDocumentStatus.Draft);
         Add(insertHeader, "@notes", (object?)draft.Notes ?? DBNull.Value);
@@ -569,7 +580,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             Add(insertLine, "@description", string.IsNullOrWhiteSpace(line.Description) ? line.MaterialCode ?? "Item" : line.Description.Trim());
             Add(insertLine, "@unit", (object?)line.Unit ?? DBNull.Value);
             Add(insertLine, "@qty", line.Qty);
-            Add(insertLine, "@price", line.UnitPrice);
+            Add(insertLine, "@price", RoundMoney(line.UnitPrice));
             Add(insertLine, "@discount", line.DiscountPct);
             Add(insertLine, "@taxRate", line.TaxRate);
             Add(insertLine, "@subtotal", totals.Subtotal);
@@ -2742,6 +2753,16 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             var currentTaxProgram = headerRow.TryGetValue("tax_program_code", out var taxProgramValue)
                 ? Convert.ToString(taxProgramValue, CultureInfo.InvariantCulture)
                 : null;
+            var decimalPlaces = await GetCompanyDecimalPlacesAsync(
+                connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            decimal RoundMoney(decimal value) => decimal.Round(value, decimalPlaces, MidpointRounding.AwayFromZero);
+            amended = amended with
+            {
+                DiscountAmount = RoundMoney(amended.DiscountAmount),
+                ExtraAmount = RoundMoney(amended.ExtraAmount),
+                DeliveryCost = RoundMoney(amended.DeliveryCost),
+                Lines = amended.Lines.Select(line => line with { UnitPrice = RoundMoney(line.UnitPrice) }).ToArray()
+            };
             amended = await NormalizeSalesDraftTaxAsync(connection, transaction, amended, currentTaxProgram, cancellationToken).ConfigureAwait(false);
             if (amended.DiscountAmount < 0m) throw new InvalidOperationException("Header discount cannot be negative.");
             if (amended.ExtraAmount < 0m) throw new InvalidOperationException("Header extra charges cannot be negative.");
@@ -2750,13 +2771,13 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             foreach (var line in amended.Lines)
             {
                 if (line.Qty <= 0m) throw new InvalidOperationException("Document line quantities must be greater than zero.");
-                var lineSubtotal = decimal.Round(line.Qty * line.UnitPrice * (1m - line.DiscountPct / 100m), 2);
-                var lineTax = decimal.Round(lineSubtotal * line.TaxRate / 100m, 2);
+                var lineSubtotal = RoundMoney(line.Qty * line.UnitPrice * (1m - line.DiscountPct / 100m));
+                var lineTax = RoundMoney(lineSubtotal * line.TaxRate / 100m);
                 computed.Add((lineSubtotal, lineTax, lineSubtotal + lineTax));
-                subtotal += lineSubtotal;
-                taxAmount += lineTax;
+                subtotal = RoundMoney(subtotal + lineSubtotal);
+                taxAmount = RoundMoney(taxAmount + lineTax);
             }
-            var grandTotal = decimal.Round(subtotal - amended.DiscountAmount + taxAmount + amended.ExtraAmount, 2);
+            var grandTotal = RoundMoney(subtotal - amended.DiscountAmount + taxAmount + amended.ExtraAmount);
             var newRevision = currentRevision + 1;
 
             await using (var update = CreateCommand(connection, transaction, """
@@ -2780,9 +2801,9 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 Add(update, "@warehouse", (object?)amended.WarehouseId ?? DBNull.Value);
                 Add(update, "@currency", string.IsNullOrWhiteSpace(amended.CurrencyCode) ? "SAR" : amended.CurrencyCode.Trim());
                 Add(update, "@rate", amended.ExchangeRate < 0m ? 0m : amended.ExchangeRate);
-                Add(update, "@subtotal", decimal.Round(subtotal, 2));
+                Add(update, "@subtotal", RoundMoney(subtotal));
                 Add(update, "@discount", amended.DiscountAmount);
-                Add(update, "@tax", decimal.Round(taxAmount, 2));
+                Add(update, "@tax", RoundMoney(taxAmount));
                 Add(update, "@total", grandTotal);
                 Add(update, "@draft", CommercialDocumentStatus.Draft);
                 Add(update, "@notes", (object?)amended.Notes ?? DBNull.Value);
@@ -3219,6 +3240,24 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         command.Transaction = transaction;
         command.CommandText = sql;
         return command;
+    }
+
+    private async Task<int> GetCompanyDecimalPlacesAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string companyId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            "SELECT COALESCE(decimal_places, 2) FROM companies WHERE company_id = @company AND is_deleted = 0");
+        Add(command, "@company", companyId);
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        if (value is null or DBNull)
+            throw new InvalidOperationException("The company decimal precision could not be loaded.");
+        var decimalPlaces = Convert.ToInt32(value, CultureInfo.InvariantCulture);
+        if (decimalPlaces is < 0 or > 6)
+            throw new InvalidOperationException("Company decimal precision must be between 0 and 6.");
+        return decimalPlaces;
     }
 
     private static void Add(DbCommand command, string name, object value)
