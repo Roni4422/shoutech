@@ -289,7 +289,7 @@ public sealed class PayRecWin : BaseWin
     private void SuggestAmount()
     {
         if (_docGrid.SelectedItem is DocAllocRow row && _payGrid.SelectedItem is UnallocatedPaymentRow pay)
-            _amount.Text = Math.Min(row.OpenAmount, pay.Available).ToString("0.##", CultureInfo.CurrentCulture);
+            _amount.Text = CompanyNumberFormat.FormatMoney(Math.Min(row.OpenAmount, pay.Available), CultureInfo.CurrentCulture);
     }
 
     /// <summary>
