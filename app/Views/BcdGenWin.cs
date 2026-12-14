@@ -682,8 +682,11 @@ public sealed class BcdGenWin : BaseWin
             var cellHeight = labelDesign is null
                 ? 116
                 : Services.PageSetup.MmToDip(labelDesign.Normalized().HeightMm);
+            var usableHeight = Math.Max(cellHeight,
+                dialog.PrintableAreaHeight - Services.PageSetup.MmToDip(
+                    (labelDesign?.PageMarginTopMm ?? 0) + (labelDesign?.PageMarginBottomMm ?? 0)));
             var rowsPerPage = Math.Max(1,
-                (int)((dialog.PrintableAreaHeight + gap) / (cellHeight + gap)));
+                (int)((usableHeight + gap) / (cellHeight + gap)));
             var perPage = labelDesign is { CutAfterLabel: true } ? 1 : columns * rowsPerPage;
 
             for (var first = 0; first < printable.Count; first += perPage)
@@ -720,7 +723,9 @@ public sealed class BcdGenWin : BaseWin
         var requested = Math.Clamp(design.RollColumns, 1, 12);
         var labelWidth = Services.PageSetup.MmToDip(design.Normalized().WidthMm);
         var gap = Services.PageSetup.MmToDip(design.GapMm);
-        var fit = Math.Max(1, (int)Math.Floor((Math.Max(labelWidth, printableWidth) + gap) / (labelWidth + gap)));
+        var margins = Services.PageSetup.MmToDip(design.PageMarginLeftMm + design.PageMarginRightMm);
+        var usableWidth = Math.Max(labelWidth, printableWidth - margins);
+        var fit = Math.Max(1, (int)Math.Floor((usableWidth + gap) / (labelWidth + gap)));
         return Math.Clamp(Math.Min(requested, fit), 1, 12);
     }
 
@@ -745,7 +750,13 @@ public sealed class BcdGenWin : BaseWin
 
         var page = new Grid
         {
-            Margin = new Thickness(labelDesign is null ? margin : 0),
+            Margin = labelDesign is null
+                ? new Thickness(margin)
+                : new Thickness(
+                    Services.PageSetup.MmToDip(labelDesign.PageMarginLeftMm),
+                    Services.PageSetup.MmToDip(labelDesign.PageMarginTopMm),
+                    Services.PageSetup.MmToDip(labelDesign.PageMarginRightMm),
+                    Services.PageSetup.MmToDip(labelDesign.PageMarginBottomMm)),
             VerticalAlignment = VerticalAlignment.Top
         };
         for (var c = 0; c < columns; c++)
