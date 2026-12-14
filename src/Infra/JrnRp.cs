@@ -366,9 +366,15 @@ public sealed partial class JournalRepository : IJournalRepository
         return ordered[targetIndex];
     }
 
-    public async Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null)
+    public async Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null, string? sourceDocType = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        sourceDocType = string.IsNullOrWhiteSpace(sourceDocType) ? null : sourceDocType.Trim().ToUpperInvariant();
+        if (sourceDocType is not null && sourceDocType is not ("RCV" or "PAY"))
+            throw new ArgumentException("Only receipt and payment source types may be assigned to a journal voucher.", nameof(sourceDocType));
+        if (partyLink is not null && sourceDocType is not null &&
+            !string.Equals(partyLink.DocKind, sourceDocType, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The source type must match the voucher party link kind.", nameof(sourceDocType));
         if (partyLink is not null)
         {
             // G23: validate the link BEFORE opening the transaction so a
@@ -425,7 +431,7 @@ public sealed partial class JournalRepository : IJournalRepository
             // Allocate the source voucher number only when the draft is
             // actually saved. Opening/resetting a window uses a read-only
             // preview and never reserves a sequence value.
-            var sourceSeries = partyLink?.DocKind ?? "JV";
+            var sourceSeries = partyLink?.DocKind ?? sourceDocType ?? "JV";
             var sourceDocumentNumber = entry.DocumentNumber;
             if (string.IsNullOrWhiteSpace(sourceDocumentNumber))
             {
@@ -450,11 +456,19 @@ public sealed partial class JournalRepository : IJournalRepository
             var hasLineBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "base_debit");
             var hasInvoiceRef = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "invoice_ref");
             var hasHeaderBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "base_currency_code");
+            var hasSourceMetadata = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "source_doc_type")
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "source_doc_id")
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "source_doc_no");
 
-            await using (var command = CreateCommand(connection, transaction,
-                hasHeaderBase
-                    ? "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number, base_currency_code) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber, @baseCurrency)"
-                    : "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber)"))
+            var insertSql = (hasHeaderBase, hasSourceMetadata) switch
+            {
+                (true, true) => "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number, base_currency_code, source_doc_type, source_doc_id, source_doc_no) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber, @baseCurrency, @sourceType, @sourceId, @sourceNo)",
+                (true, false) => "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number, base_currency_code) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber, @baseCurrency)",
+                (false, true) => "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number, source_doc_type, source_doc_id, source_doc_no) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber, @sourceType, @sourceId, @sourceNo)",
+                _ => "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber)"
+            };
+
+            await using (var command = CreateCommand(connection, transaction, insertSql))
             {
                 Add(command, "@id", FormatGuid(entry.Id));
                 Add(command, "@company", FormatGuid(companyId));
@@ -469,6 +483,12 @@ public sealed partial class JournalRepository : IJournalRepository
                 Add(command, "@documentNumber", (object?)sourceDocumentNumber ?? DBNull.Value);
                 if (hasHeaderBase)
                     Add(command, "@baseCurrency", (object?)fx.BaseCurrency ?? DBNull.Value);
+                if (hasSourceMetadata)
+                {
+                    Add(command, "@sourceType", (object?)sourceDocType ?? DBNull.Value);
+                    Add(command, "@sourceId", sourceDocType is null ? DBNull.Value : FormatGuid(entry.Id));
+                    Add(command, "@sourceNo", sourceDocType is null ? DBNull.Value : sourceDocumentNumber);
+                }
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
