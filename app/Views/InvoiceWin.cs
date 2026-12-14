@@ -4149,8 +4149,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // on the purchase side the governed price basis (Options
         // -> Defaults: Max/Middle/LastPurchase) picks the default.
         if (!_doc.IsSalesSide && ParseDec(line.UnitPriceText, 0) == 0 && match.Price > 0)
-            line.UnitPriceText = CompanyNumberFormat.FormatMoney(WarnGate.PurchaseDefaultPrice(match.Id, match.Price), CultureInfo.CurrentCulture)
-                .ToString("0.####", CultureInfo.InvariantCulture);
+            line.UnitPriceText = CompanyNumberFormat.FormatMoney(
+                WarnGate.PurchaseDefaultPrice(match.Id, match.Price), CultureInfo.CurrentCulture);
         LoadLineUnitOptions(line, material);
     }
 
