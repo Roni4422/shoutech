@@ -800,10 +800,10 @@ public sealed class BcdDesWin : BaseWin
             GapMm = double.TryParse(_txtGapMm.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var gapMm)
                 ? Math.Clamp(gapMm, 0, 50)
                 : 0,
-            PageMarginLeftMm = ParseOr(_txtMarginLeftMm.Text, 3),
-            PageMarginTopMm = ParseOr(_txtMarginTopMm.Text, 3),
-            PageMarginRightMm = ParseOr(_txtMarginRightMm.Text, 3),
-            PageMarginBottomMm = ParseOr(_txtMarginBottomMm.Text, 3),
+            PageMarginLeftMm = ParseNonNegative(_txtMarginLeftMm.Text, 3),
+            PageMarginTopMm = ParseNonNegative(_txtMarginTopMm.Text, 3),
+            PageMarginRightMm = ParseNonNegative(_txtMarginRightMm.Text, 3),
+            PageMarginBottomMm = ParseNonNegative(_txtMarginBottomMm.Text, 3),
             CutAfterLabel = _chkCutAfterLabel.IsChecked == true,
             Elements = _elements
         };
@@ -813,6 +813,12 @@ public sealed class BcdDesWin : BaseWin
         => double.TryParse(LangDirSv.WesternDigits(text), NumberStyles.Number,
                CultureInfo.InvariantCulture, out var v) && v > 0
             ? v
+            : fallback;
+
+    private static double ParseNonNegative(string? text, double fallback)
+        => double.TryParse(LangDirSv.WesternDigits(text), NumberStyles.Number,
+               CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) && value >= 0
+            ? Math.Clamp(value, 0, 50)
             : fallback;
 
     private static string FormatMm(double value)
