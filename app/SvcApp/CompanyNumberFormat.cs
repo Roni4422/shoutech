@@ -46,5 +46,12 @@ public sealed class CompanyMoneyConverter : IValueConverter
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        => DependencyProperty.UnsetValue;
+    {
+        var text = System.Convert.ToString(value, culture)?.Trim();
+        if (string.IsNullOrEmpty(text))
+            return null!;
+        return decimal.TryParse(text, NumberStyles.Number, culture, out var amount)
+            ? amount
+            : DependencyProperty.UnsetValue;
+    }
 }
