@@ -383,9 +383,9 @@ public sealed class MaterialDirectoryTreeTests
 
         var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
         var setGroupStart = code.IndexOf("public void SetNewGroup(", StringComparison.Ordinal);
-        var setGroupEnd = code.IndexOf("private void RefreshNewMaterialCodePreview()", setGroupStart, StringComparison.Ordinal);
+        var setGroupEnd = code.IndexOf("\n    public void SetNewCategory(", setGroupStart, StringComparison.Ordinal);
         Assert.True(setGroupStart >= 0 && setGroupEnd > setGroupStart);
-        Assert.DoesNotContain("RefreshNewMaterialCodePreview();", code[setGroupStart..setGroupEnd]);
+        Assert.DoesNotContain("RefreshNewMaterialCodePreview", code[setGroupStart..setGroupEnd]);
 
         var previewStart = setGroupEnd;
         var previewEnd = code.IndexOf("// ================================================================", previewStart, StringComparison.Ordinal);
