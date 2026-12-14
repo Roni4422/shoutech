@@ -1654,7 +1654,7 @@ public static class RptQuery
                 WHERE money_parent.company_id = a.company_id
                   AND money_parent.account_id = a.parent_account_id
                   AND money_parent.account_code = '131'
-                  AND money_parent.is_deleted = 0)
+                  AND money_parent.is_deleted = FALSE)
         """;
     private const string BankAccountSql = """
         EXISTS (SELECT 1 FROM chart_of_accounts money_parent
@@ -2394,7 +2394,7 @@ public static class RptQuery
             ) cp ON cp.EntryId = j.journal_entry_id
             WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND {LiquidityAccountSql}
-              AND j.entry_date >= $from AND j.entry_date < $to
+              AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY Section
             ORDER BY Section;
             """);
@@ -2412,7 +2412,7 @@ public static class RptQuery
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
             WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND {CashAccountSql}
+              AND {LiquidityAccountSql}
               AND j.entry_date <= $asof;
             """);
         return await QueryAsync(sql, ct, ("$company", Company), ("$asof", FmtDate(asOf)));
@@ -2569,7 +2569,7 @@ public static class RptQuery
                                INNER JOIN chart_of_accounts cp
                                  ON cp.account_id = cpl.account_id AND cp.company_id = j.company_id
                                WHERE cpl.journal_entry_id = j.journal_entry_id
-                                 AND cp.parent_account_id <> money_parent.account_id
+                                 AND (cp.parent_account_id IS NULL OR cp.parent_account_id <> money_parent.account_id)
                                  AND NOT EXISTS (
                                      SELECT 1 FROM chart_of_accounts cp_parent
                                      WHERE cp_parent.account_id = cp.parent_account_id
@@ -2594,7 +2594,7 @@ public static class RptQuery
                 INNER JOIN companies co ON co.company_id = j.company_id
                 WHERE co.company_code = $company
                   AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-                  AND CAST(money_parent.is_deleted AS TEXT) IN ('0', 'false')
+                  AND money_parent.is_deleted = FALSE
                   AND j.status IN (1, 2)
                   AND j.entry_date >= $from AND j.entry_date < $to
                 GROUP BY j.journal_entry_id, j.entry_date, j.document_number,
