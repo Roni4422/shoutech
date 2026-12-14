@@ -706,6 +706,25 @@ public sealed class BcdGenWin : BaseWin
 
         for (var i = 0; i < slice.Count; i++)
         {
+            var row = slice[i];
+            var unit = row.SelectedUnit;
+            var salePrice = unit?.RetailPrice ?? unit?.SalePrice ?? 0m;
+            var wholesalePrice = unit?.WholesalePrice ?? 0m;
+            var priceText = salePrice > 0 ? salePrice.ToString("0.###", CultureInfo.InvariantCulture) : string.Empty;
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["MATERIAL_NAME"] = row.Name,
+                ["MATERIAL_CODE"] = row.Code,
+                ["BARCODE"] = row.Barcode,
+                ["SALE_PRICE"] = priceText,
+                ["WHOLESALE_PRICE"] = wholesalePrice > 0 ? wholesalePrice.ToString("0.###", CultureInfo.InvariantCulture) : string.Empty,
+                ["DESCRIPTION"] = row.Description,
+                ["UNIT"] = unit?.UnitName ?? string.Empty,
+                ["CATEGORY"] = row.Category,
+                ["ITEMS_GROUP"] = row.ItemsGroup,
+                ["CURRENCY"] = row.Currency,
+                ["TAX_RATE"] = row.TaxRate.ToString("0.##", CultureInfo.InvariantCulture) + "%"
+            };
             var cell = new Viewbox
             {
                 Width = cellWidth,
@@ -713,7 +732,7 @@ public sealed class BcdGenWin : BaseWin
                 Stretch = Stretch.Uniform,
                 VerticalAlignment = VerticalAlignment.Top,
                 Child = BarcodeLabelPrinter.BuildLabel(
-                    slice[i].Name, slice[i].Barcode, null, labelStyle)
+                    row.Name, row.Barcode, priceText, labelStyle, values)
             };
             Grid.SetColumn(cell, i % columns);
             Grid.SetRow(cell, i / columns);
