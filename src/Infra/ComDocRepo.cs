@@ -2853,7 +2853,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 Add(insertLine, "@description", string.IsNullOrWhiteSpace(line.Description) ? line.MaterialCode ?? "Item" : line.Description.Trim());
                 Add(insertLine, "@unit", (object?)line.Unit ?? DBNull.Value);
                 Add(insertLine, "@qty", line.Qty);
-                Add(insertLine, "@price", line.UnitPrice);
+                Add(insertLine, "@price", RoundMoney(line.UnitPrice));
                 Add(insertLine, "@discount", line.DiscountPct);
                 Add(insertLine, "@taxRate", line.TaxRate);
                 Add(insertLine, "@subtotal", totals.Subtotal);
