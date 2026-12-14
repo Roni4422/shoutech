@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8ddc70c6951555557b0bdebeb3006e145c3239b1",
+  "generated_from_commit": "09d2a3ef417e2758e61689a9dfa44b7b68df0107",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -915,10 +915,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 106739,
-      "lines": 2085,
-      "sha256": "ac00415cbf85ce368e148f84b768596c8424f2072fcbed2197462fbb13b0b427",
-      "git_blob": "126cbd37c1195804784fcbfbddfe23ffc5b0b0d8",
+      "bytes": 118289,
+      "lines": 2336,
+      "sha256": "04dcbf976d348934e0e83b4aba217d17acb95ac2869d035e76e7cf4e627093e2",
+      "git_blob": "3934a3fa301c846b0e0c85016a51572b42094940",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -2515,10 +2515,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 109483,
-      "lines": 2656,
-      "sha256": "10995870ed6df2fb0c8da6a9af2138aab07b470afbcfb46d99197021f23945ab",
-      "git_blob": "d49fe6766bc5110e85fd9244c3526de1e73aea6c",
+      "bytes": 109727,
+      "lines": 2659,
+      "sha256": "41a0fcdad8b00c6cfc34c8d55a30864d5093a85f76866d9610d18e140346c112",
+      "git_blob": "0ff17c4db502a9cdf4acc0539774d0f1105b1607",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4245,10 +4245,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 721174,
-      "lines": 16831,
-      "sha256": "90dc616908d9cfaaf9d9e95771193572632aed3086f4c24ce528d15c14822816",
-      "git_blob": "6b9bc4d454f1483a52e84d54c62ebe2bdb6e261c",
+      "bytes": 721796,
+      "lines": 16847,
+      "sha256": "44f7d2bb379e0ea921d777896070e1ecefa47dd7cdbad5fe8385e5cb72a2d787",
+      "git_blob": "95bf2170bca4a381ffe95a89d6d9ccf181a3a90c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "f07ead27e195a3b954b055a042f36bce86241f9a7103a5a93159da237d4f86b0",
-      "git_blob": "749f0db25ca2c35b6def916276cff90bafddb2ee",
+      "sha256": "e7758f548366987c70d1bec9b73cf412f7dcb45c359619f139c87a432ae91a1b",
+      "git_blob": "08eaa2c0bc4c780c33185e42e7daee2e8a759eb5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247993,
       "lines": 966,
-      "sha256": "7493f424ab8c7a20ac17d0b09e1c3a05b45c6b5902de00a9b9d3f5e57c131855",
-      "git_blob": "adce2de89b21f4f990cf8aaaf641b8b8dee06145",
+      "sha256": "5b31a98a90d057b7da821d4d6d2f4b95ecd1c43e1d7d23b69c7a62aa959c0e13",
+      "git_blob": "e17205e19b0ab3d5e47d2b93432d4d798c0ff7c8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4277,8 +4277,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397911,
       "lines": 12940,
-      "sha256": "c4413451e98f3e2b55f2238340db8a0968281c5192ad9610c42f3024ce29fae4",
-      "git_blob": "269e1ab057000af297249d18eb45b83e17092772",
+      "sha256": "cb532e7083499627c727dfaf461f2dc4df693363bb60d269f45642fcc5b7d13e",
+      "git_blob": "53dc5604dd84dc804702efd8fb5e766c101637b5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7095,10 +7095,10 @@
     },
     {
       "path": "tests/Kern.Tests/DtExT.cs",
-      "bytes": 30214,
-      "lines": 622,
-      "sha256": "9bbcae85381bea4bc473f2894ab95343895b7cef2732dc527414b971e0840ff1",
-      "git_blob": "310e798baab5e7a8ce2dcac118b2e425c697f721",
+      "bytes": 33254,
+      "lines": 684,
+      "sha256": "6f49039160694696b04cf7973fbcecb1d2dfe4688f875a9eaedb69789da4bcc4",
+      "git_blob": "16110daa766f20a5a5b4a0aa9803894958b57cd7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 10 — data-exchange safety facts (sweep DX-01..DX-06): * the dataset catalog resolves ONLY to real, company-scoped tables; * imports are gated on DATA.IMPORT in the service layer (DATA-4004) and leave a durable security-audit "
