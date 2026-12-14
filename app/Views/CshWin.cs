@@ -916,7 +916,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                     });
             }
             var partyLinesTotal = _lines.Sum(l => l.Amount);
-            _txtAmount.Text = (partyLinesTotal > 0 ? partyLinesTotal : total / 2).ToString("0.00", CultureInfo.InvariantCulture);
+            _txtAmount.Text = CompanyNumberFormat.FormatMoney(partyLinesTotal > 0 ? partyLinesTotal : total / 2, CultureInfo.CurrentCulture);
             _btnSave.IsEnabled = false;
             _btnPost.IsEnabled = snapshot.Status == JournalEntryStatus.Draft;
             _txtDocNo.IsReadOnly = false;
@@ -1027,14 +1027,14 @@ public sealed class CshWin : BaseWin, IWindowMode
             Cell(rowIndex, 0, line.LineNo.ToString(CultureInfo.InvariantCulture));
             Cell(rowIndex, 1, line.AccountCode);
             Cell(rowIndex, 2, line.AccountName);
-            Cell(rowIndex, 3, line.Amount.ToString("N2", CultureInfo.InvariantCulture));
+            Cell(rowIndex, 3, CompanyNumberFormat.FormatMoney(line.Amount, CultureInfo.CurrentCulture));
             Cell(rowIndex, 4, line.CostCenter);
             Cell(rowIndex, 5, line.Memo);
             rowIndex++;
         }
         table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Cell(rowIndex, 2, T("Invoice.Total"), true);
-        Cell(rowIndex, 3, LinesTotal().ToString("N2", CultureInfo.InvariantCulture), true);
+        Cell(rowIndex, 3, CompanyNumberFormat.FormatMoney(LinesTotal(), CultureInfo.CurrentCulture), true);
         stack.Children.Add(table);
 
         stack.Children.Add(new TextBlock
@@ -1304,7 +1304,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         public decimal Amount { get => _amount; set { _amount = value; OnChanged(nameof(AmountText)); } }
         public string AmountText
         {
-            get => _amount == 0 ? "" : _amount.ToString("0.##", CultureInfo.InvariantCulture);
+            get => _amount == 0 ? "" : CompanyNumberFormat.FormatMoney(_amount, CultureInfo.CurrentCulture);
             set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) Amount = v; else Amount = 0; }
         }
 
