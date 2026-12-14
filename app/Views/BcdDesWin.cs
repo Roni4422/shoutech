@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -75,6 +77,8 @@ public sealed class BcdDesWin : BaseWin
     private readonly TextBox _txtPrice = new() { Width = VisuId.FieldWidthTiny, Text = "25.00" };
     private readonly TextBox _txtCode = new() { Width = VisuId.FieldWidthMedium, Text = "6281001234567" };
 
+    private readonly LabelDesignSurface _surface = new();
+    private List<LabelDesignElement> _elements = new();
     private readonly Border _label = new();
     private readonly TextBlock _prevName = new();
     private readonly TextBlock _prevPrice = new();
@@ -95,14 +99,17 @@ public sealed class BcdDesWin : BaseWin
 
     public BcdDesWin()
     {
-        Width = 880;
-        Height = 620;
-        MinWidth = 660;
-        MinHeight = 360;
+        Width = 1440;
+        Height = 900;
+        MinWidth = 1080;
+        MinHeight = 680;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
         LoadDesign();
+        var initialDesign = DesignFromForm(requireName: false);
+        LabelDesignSurface.EnsureStarterElements(initialDesign);
+        _elements = initialDesign.Elements;
         UpdatePreview();
         Loaded += OnLoaded;
     }
@@ -169,17 +176,11 @@ public sealed class BcdDesWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(10) };
 
-        foreach (var combo in new[] { _cbFont, _cbFontSize, _cbTextColor, _cbBarColor, _cbBackground })
-            combo.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
-
-        // Action bar - docked at the BOTTOM (layout rule). It was previously added
-        // un-docked, which DockPanel treats as Dock.Left.
         var actionPanel = BuildToolbar();
         actionPanel.Margin = new Thickness(0);
         FlowAlign.End(actionPanel);
-        // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
         {
             Child = actionPanel,
@@ -191,42 +192,44 @@ public sealed class BcdDesWin : BaseWin
         DockPanel.SetDock(actionBar, Dock.Bottom);
         root.Children.Add(actionBar);
 
-        // Main split: settings (left) + preview (right).
         var split = new Grid();
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300), MinWidth = 270 });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 650 });
 
         var settingsCard = new Border
         {
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(12),
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(10),
             BorderThickness = new Thickness(1)
         };
         settingsCard.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
         settingsCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        settingsCard.Child = BuildSettings();
+        settingsCard.Child = new ScrollViewer
+        {
+            Content = BuildSettings(),
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
         Grid.SetColumn(settingsCard, 0);
         split.Children.Add(settingsCard);
 
-        var previewCard = new Border
+        var surfaceCard = new Border
         {
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(16),
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(8),
             BorderThickness = new Thickness(1)
         };
-        previewCard.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
-        previewCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-
-        var previewHost = new ScrollViewer
+        surfaceCard.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
+        surfaceCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        surfaceCard.Child = _surface;
+        _surface.DesignChanged += (_, _) =>
         {
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+            if (_surface.CurrentDesign is { } current)
+                _elements = current.Elements;
         };
-        previewHost.Content = BuildPreview();
-        previewCard.Child = previewHost;
-        Grid.SetColumn(previewCard, 2);
-        split.Children.Add(previewCard);
+        Grid.SetColumn(surfaceCard, 2);
+        split.Children.Add(surfaceCard);
 
         root.Children.Add(split);
         Content = root;
@@ -523,74 +526,15 @@ public sealed class BcdDesWin : BaseWin
 
     private void UpdatePreview()
     {
-        // Label geometry: millimetres on the roll, converted to
-        // WPF units only for rendering.
-        var widthMm = ParseOr(_txtWidth.Text, 38);
-        var heightMm = ParseOr(_txtHeight.Text, 50);
-        _label.Width = PageSetup.MmToDip(Math.Clamp(widthMm, 10, 200));
-        _label.Height = PageSetup.MmToDip(Math.Clamp(heightMm, 10, 300));
-        _label.Background = BarcodeLabelPrinter.ResolveBrush(_cbBackground.SelectedItem as string, Brushes.White);
-        _label.SetResourceReference(Border.BorderBrushProperty, "BorderStrongBrush");
-
-        // Font styling.
-        var family = new FontFamily((_cbFont.SelectedItem as string) ?? "Segoe UI");
-        _ = double.TryParse(_cbFontSize.SelectedItem as string, out var size);
-        if (size <= 0) size = 13;
-
-        var textColor = BarcodeLabelPrinter.ResolveBrush(_cbTextColor.SelectedItem as string, Brushes.Black);
-        var barColor = BarcodeLabelPrinter.ResolveBrush(_cbBarColor.SelectedItem as string, Brushes.Black);
-
-        _prevName.Text = _chkShowName.IsChecked == true ? _txtName.Text : string.Empty;
-        _prevName.FontFamily = family;
-        _prevName.FontSize = size;
-        _prevName.FontWeight = _chkBold.IsChecked == true ? FontWeights.Bold : FontWeights.Normal;
-        _prevName.Foreground = textColor;
-
-        _prevPrice.Text = _chkShowPrice.IsChecked == true ? _txtPrice.Text : string.Empty;
-        _prevPrice.FontFamily = family;
-        _prevPrice.FontSize = size + 1;
-        _prevPrice.FontWeight = FontWeights.Bold;
-        _prevPrice.Foreground = textColor;
-
-        _prevCode.Text = _chkShowCode.IsChecked == true ? _txtCode.Text : string.Empty;
-        _prevCode.FontSize = Math.Max(9, size - 2);
-        _prevCode.Foreground = textColor;
-
-        // Real bars in the chosen symbology with the chosen colors.
-        _prevBars.Children.Clear();
-        var code = _txtCode.Text;
-        if (string.IsNullOrWhiteSpace(code)) code = "12345678";
-
-        _ = double.TryParse(_txtModuleWidth.Text, out var moduleWidth);
-        if (moduleWidth <= 0) moduleWidth = 0.53;
-        moduleWidth = PageSetup.MmToDip(Math.Clamp(moduleWidth, 0.1, 3));
-
-        _ = double.TryParse(_txtBarHeight.Text, out var barHeight);
-        if (barHeight <= 0) barHeight = 11.64;
-        barHeight = PageSetup.MmToDip(Math.Clamp(barHeight, 1, 100));
-
         try
         {
-            _prevBars.Children.Add(new Viewbox
-            {
-                Width = Math.Max(20, _label.Width - 20),
-                MaxHeight = Math.Max(20, _label.Height - 62),
-                Stretch = Stretch.Uniform,
-                Child = BarcodeLabelPrinter.BuildBarcode(
-                    CurrentSymbology,
-                    code,
-                    moduleWidth,
-                    barHeight,
-                    quietZone: PageSetup.MmToDip(2),
-                    barBrush: barColor,
-                    backgroundBrush: Brushes.Transparent)
-            });
+            var design = DesignFromForm(requireName: false);
+            design.Elements = _elements;
+            _surface.SetDesign(design);
         }
-        catch (ArgumentException)
+        catch (Exception ex)
         {
-            // The sample value cannot be encoded in the chosen
-            // symbology (e.g. Code 39 charset) — the preview simply
-            // shows no bars while typing; printing surfaces the error.
+            AppHost.Logging?.LogWarning("BarcodeDesigner", "Preview refresh was skipped because the current form values are incomplete.", ex);
         }
     }
 
@@ -600,124 +544,29 @@ public sealed class BcdDesWin : BaseWin
 
     private void PrintDesignedLabel()
     {
-        var dialog = new PrintDialog();
-        if (dialog.ShowDialog() != true)
-            return;
-
         try
         {
-            var page = BuildStyledLabel(includeMargins: true);
-            dialog.PrintVisual(page, Title);
+            var design = DesignFromForm(requireName: false);
+            design.Elements = _elements;
+            var dialog = new PrintDialog();
+            if (dialog.ShowDialog() != true)
+                return;
+
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["MATERIAL_NAME"] = _txtName.Text,
+                ["MATERIAL_CODE"] = "MAT-0001",
+                ["BARCODE"] = _txtCode.Text,
+                ["SALE_PRICE"] = _txtPrice.Text,
+                ["COMPANY_NAME"] = CurrentCompanyCode
+            };
+            dialog.PrintVisual(LabelDesignRenderer.BuildVisual(design, values), Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdDesWin.PrintDesignedLabel");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
-    }
-
-    /// <summary>Builds a printable visual of the label using the current design.</summary>
-    private System.Windows.Controls.StackPanel BuildStyledLabel(bool includeMargins)
-    {
-        var page = new StackPanel
-        {
-            Background = Brushes.White,
-            Margin = includeMargins ? new Thickness(0) : default
-        };
-
-        var label = new Border
-        {
-            Background = BarcodeLabelPrinter.ResolveBrush(_cbBackground.SelectedItem as string, Brushes.White),
-            BorderThickness = new Thickness(1.5),
-            CornerRadius = new CornerRadius(5),
-            Padding = new Thickness(PageSetup.MmToDip(2.5)),
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
-        label.SetResourceReference(Border.BorderBrushProperty, "BorderStrongBrush");
-
-        label.Width = PageSetup.MmToDip(Math.Clamp(ParseOr(_txtWidth.Text, 38), 10, 200));
-        label.Height = PageSetup.MmToDip(Math.Clamp(ParseOr(_txtHeight.Text, 50), 10, 300));
-        label.ClipToBounds = true;
-
-        var content = new StackPanel
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        var family = new FontFamily((_cbFont.SelectedItem as string) ?? "Segoe UI");
-        _ = double.TryParse(_cbFontSize.SelectedItem as string, out var size);
-        if (size <= 0) size = 13;
-        var textColor = BarcodeLabelPrinter.ResolveBrush(_cbTextColor.SelectedItem as string, Brushes.Black);
-        var barColor = BarcodeLabelPrinter.ResolveBrush(_cbBarColor.SelectedItem as string, Brushes.Black);
-
-        if (_chkShowName.IsChecked == true && !string.IsNullOrWhiteSpace(_txtName.Text))
-        {
-            content.Children.Add(new TextBlock
-            {
-                Text = _txtName.Text,
-                FontFamily = family,
-                FontSize = size,
-                FontWeight = _chkBold.IsChecked == true ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = textColor,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 4)
-            });
-        }
-
-        if (_chkShowPrice.IsChecked == true && !string.IsNullOrWhiteSpace(_txtPrice.Text))
-        {
-            content.Children.Add(new TextBlock
-            {
-                Text = _txtPrice.Text,
-                FontFamily = family,
-                FontSize = size + 1,
-                FontWeight = FontWeights.Bold,
-                Foreground = textColor,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 6)
-            });
-        }
-
-        _ = double.TryParse(_txtModuleWidth.Text, out var moduleWidth);
-        if (moduleWidth <= 0) moduleWidth = 0.53;
-        moduleWidth = PageSetup.MmToDip(Math.Clamp(moduleWidth, 0.1, 3));
-        _ = double.TryParse(_txtBarHeight.Text, out var barHeight);
-        if (barHeight <= 0) barHeight = 14.82;
-        barHeight = PageSetup.MmToDip(Math.Clamp(barHeight, 1, 100));
-
-        content.Children.Add(new Viewbox
-        {
-            Width = Math.Max(20, label.Width - 20),
-            MaxHeight = Math.Max(20, label.Height - 62),
-            Stretch = Stretch.Uniform,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Child = BarcodeLabelPrinter.BuildBarcode(
-                CurrentSymbology,
-                _txtCode.Text,
-                moduleWidth,
-                barHeight,
-                quietZone: PageSetup.MmToDip(2),
-                barBrush: barColor)
-        });
-
-        if (_chkShowCode.IsChecked == true && !string.IsNullOrWhiteSpace(_txtCode.Text))
-        {
-            content.Children.Add(new TextBlock
-            {
-                Text = _txtCode.Text,
-                FontFamily = ShouTech.App.Services.VisuId.ResolveFontFamily("MonospaceFontFamily", "Consolas"),
-                FontSize = Math.Max(9, size - 2),
-                Foreground = textColor,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 3, 0, 0)
-            });
-        }
-
-        label.Child = content;
-        page.Children.Add(label);
-
-        return page;
     }
 
     // ------------------------------------------------------------------
@@ -753,7 +602,8 @@ public sealed class BcdDesWin : BaseWin
             "cutAfterLabel=" + (_chkCutAfterLabel.IsChecked == true),
             "sampleName=" + _txtName.Text,
             "samplePrice=" + _txtPrice.Text,
-            "sampleCode=" + _txtCode.Text
+            "sampleCode=" + _txtCode.Text,
+            "elementsBase64=" + Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(_elements)))
         });
     }
 
@@ -814,6 +664,10 @@ public sealed class BcdDesWin : BaseWin
                     case "sampleName": _txtName.Text = value; break;
                     case "samplePrice": _txtPrice.Text = value; break;
                     case "sampleCode": _txtCode.Text = value; break;
+                    case "elementsBase64":
+                        try { _elements = JsonSerializer.Deserialize<List<LabelDesignElement>>(Encoding.UTF8.GetString(Convert.FromBase64String(value))) ?? new List<LabelDesignElement>(); }
+                        catch (Exception) { _elements = new List<LabelDesignElement>(); }
+                        break;
                 }
             }
             SyncRollPreset();
@@ -844,10 +698,10 @@ public sealed class BcdDesWin : BaseWin
         public override string ToString() => Display;
     }
 
-    private LabelDesign DesignFromForm()
+    private LabelDesign DesignFromForm(bool requireName = true)
     {
         var name = _txtDesignName.Text.Trim();
-        if (string.IsNullOrWhiteSpace(name))
+        if (requireName && string.IsNullOrWhiteSpace(name))
             throw new InvalidOperationException(T("BarcodeDesign.NameRequired"));
         var widthMm = ParseOr(_txtWidth.Text, 0);
         var heightMm = ParseOr(_txtHeight.Text, 0);
@@ -878,7 +732,8 @@ public sealed class BcdDesWin : BaseWin
             GapMm = double.TryParse(_txtGapMm.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var gapMm)
                 ? Math.Clamp(gapMm, 0, 50)
                 : 0,
-            CutAfterLabel = _chkCutAfterLabel.IsChecked == true
+            CutAfterLabel = _chkCutAfterLabel.IsChecked == true,
+            Elements = _elements
         };
     }
 
@@ -976,6 +831,9 @@ public sealed class BcdDesWin : BaseWin
     {
         _loadedDesignId = id;
         _txtDesignName.Text = design.Name;
+        _elements = design.Elements ?? new List<LabelDesignElement>();
+        LabelDesignSurface.EnsureStarterElements(design);
+        _elements = design.Elements;
         _cbSymbology.SelectedIndex = design.Symbology == LabelDesign.SymbologyCode39 ? 1 : 0;
         design.Normalized();
         SetRollSize(design.WidthMm, design.HeightMm);
@@ -1148,8 +1006,8 @@ public sealed class BcdDesWin : BaseWin
     private void ResetDesign()
     {
         SetRollSize(38, 50);
-        _txtModuleWidth.Text = "2";
-        _txtBarHeight.Text = "44";
+        _txtModuleWidth.Text = "0.53";
+        _txtBarHeight.Text = "11.64";
         _cbSymbology.SelectedIndex = 0;
         _loadedDesignId = null;
         _txtDesignName.Text = string.Empty;
@@ -1168,6 +1026,9 @@ public sealed class BcdDesWin : BaseWin
         _txtName.Text = "Sample Product";
         _txtPrice.Text = "25.00";
         _txtCode.Text = "6281001234567";
+        var starter = new LabelDesign { WidthMm = 38, HeightMm = 50, ShowName = true, ShowPrice = true, ShowCode = true };
+        LabelDesignSurface.EnsureStarterElements(starter);
+        _elements = starter.Elements;
     }
 
     private static TextBlock MakeLabel(string text)
