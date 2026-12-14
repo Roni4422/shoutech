@@ -78,6 +78,10 @@ public sealed class LabelDesign
     /// the printer cuts after each label.</summary>
     public int RollColumns { get; set; } = 3;
     public double GapMm { get; set; }
+    public double PageMarginLeftMm { get; set; } = 3;
+    public double PageMarginTopMm { get; set; } = 3;
+    public double PageMarginRightMm { get; set; } = 3;
+    public double PageMarginBottomMm { get; set; } = 3;
     public bool CutAfterLabel { get; set; }
 
     /// <summary>Free-form label elements, positioned in millimetres from the label's top-left corner.</summary>
@@ -113,6 +117,10 @@ public sealed class LabelDesign
         BarHeight = double.IsFinite(BarHeight) ? Math.Clamp(BarHeight, 1, 100) : 11.64;
         RollColumns = Math.Clamp(RollColumns, 1, 12);
         GapMm = double.IsFinite(GapMm) ? Math.Clamp(GapMm, 0, 50) : 0;
+        PageMarginLeftMm = double.IsFinite(PageMarginLeftMm) ? Math.Clamp(PageMarginLeftMm, 0, 50) : 3;
+        PageMarginTopMm = double.IsFinite(PageMarginTopMm) ? Math.Clamp(PageMarginTopMm, 0, 50) : 3;
+        PageMarginRightMm = double.IsFinite(PageMarginRightMm) ? Math.Clamp(PageMarginRightMm, 0, 50) : 3;
+        PageMarginBottomMm = double.IsFinite(PageMarginBottomMm) ? Math.Clamp(PageMarginBottomMm, 0, 50) : 3;
         Elements ??= new List<LabelDesignElement>();
         foreach (var element in Elements)
         {
