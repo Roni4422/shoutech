@@ -688,7 +688,7 @@ public sealed class BcdGenWin : BaseWin
             var pitchY = Services.PageSetup.MmToDip(labelDesign is { PitchYmm: > 0 }
                 ? labelDesign.PitchYmm : (labelDesign?.HeightMm ?? 0) + (labelDesign?.GapMm ?? 0));
             var rowsPerPage = Math.Max(1,
-                (int)((usableHeight + gap) / Math.Max(cellHeight, pitchY)));
+                (int)(usableHeight / Math.Max(cellHeight, pitchY)));
             if (labelDesign is { StockKind: "A4" })
                 rowsPerPage = Math.Min(rowsPerPage, labelDesign.SheetRows);
             var perPage = labelDesign is { StockKind: "ROLL", CutAfterLabel: true } ? 1 : columns * rowsPerPage;
@@ -730,7 +730,7 @@ public sealed class BcdGenWin : BaseWin
         var pitchX = Services.PageSetup.MmToDip(design.PitchXmm > 0 ? design.PitchXmm : design.WidthMm + design.GapMm);
         var margins = Services.PageSetup.MmToDip(design.PageMarginLeftMm + design.PageMarginRightMm);
         var usableWidth = Math.Max(labelWidth, printableWidth - margins);
-        var fit = Math.Max(1, (int)Math.Floor((usableWidth + gap) / Math.Max(labelWidth, pitchX)));
+        var fit = Math.Max(1, (int)Math.Floor(usableWidth / Math.Max(labelWidth, pitchX)));
         return Math.Clamp(Math.Min(requested, fit), 1, 12);
     }
 
