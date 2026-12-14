@@ -344,7 +344,7 @@ public sealed class LabelDesignSurface : UserControl
                         string.IsNullOrWhiteSpace(code) ? "6281001234567" : code,
                         PageSetup.MmToDip(_design?.ModuleWidth ?? 0.53),
                         PageSetup.MmToDip(_design?.BarHeight ?? 11.64),
-                        PageSetup.MmToDip(2), color, Brushes.Transparent)
+                        PageSetup.MmToDip(_design?.QuietZoneMm ?? 2), color, Brushes.Transparent)
                 };
             }
             catch (ArgumentException)
