@@ -1650,18 +1650,20 @@ public static class RptQuery
     // 132 = Bank Accounts. Every postable child account is an independent
     // cashbox/bank account; this supports any number of them.
     private const string CashAccountSql = """
-        EXISTS (SELECT 1 FROM chart_of_accounts money_parent
-                WHERE money_parent.company_id = a.company_id
-                  AND money_parent.account_id = a.parent_account_id
-                  AND money_parent.account_code = '131'
-                  AND money_parent.is_deleted = FALSE)
+        (a.account_code = '131' OR EXISTS (
+            SELECT 1 FROM chart_of_accounts money_parent
+            WHERE money_parent.company_id = a.company_id
+              AND money_parent.account_id = a.parent_account_id
+              AND money_parent.account_code = '131'
+              AND money_parent.is_deleted = FALSE))
         """;
     private const string BankAccountSql = """
-        EXISTS (SELECT 1 FROM chart_of_accounts money_parent
-                WHERE money_parent.company_id = a.company_id
-                  AND money_parent.account_id = a.parent_account_id
-                  AND money_parent.account_code = '132'
-                  AND money_parent.is_deleted = 0)
+        (a.account_code = '132' OR EXISTS (
+            SELECT 1 FROM chart_of_accounts money_parent
+            WHERE money_parent.company_id = a.company_id
+              AND money_parent.account_id = a.parent_account_id
+              AND money_parent.account_code = '132'
+              AND money_parent.is_deleted = FALSE))
         """;
     private const string LiquidityAccountSql = $"({CashAccountSql} OR {BankAccountSql})";
 
@@ -2392,7 +2394,11 @@ public static class RptQuery
                         INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
                         INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
                         WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND NOT (LOWER(COALESCE(a2.account_name, '')) LIKE '%cash%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%bank%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%box%')
+                          AND a2.account_code NOT IN ('131', '132')
+                          AND NOT EXISTS (SELECT 1 FROM chart_of_accounts mp
+                                          WHERE mp.company_id = a2.company_id
+                                            AND mp.account_id = a2.parent_account_id
+                                            AND mp.account_code IN ('131', '132'))
                         ORDER BY lx.line_number LIMIT 1) AS Code
                 FROM journal_entry_lines l2 GROUP BY l2.journal_entry_id
             ) cp ON cp.EntryId = j.journal_entry_id
@@ -2521,7 +2527,8 @@ public static class RptQuery
             SELECT a.account_code, COALESCE(a.name_ar, ''), a.account_name
             FROM chart_of_accounts a
             INNER JOIN chart_of_accounts p
-              ON p.account_id = a.parent_account_id AND p.company_id = a.company_id
+              ON p.company_id = a.company_id AND p.account_code = '{parentCode}'
+             AND (p.account_id = a.parent_account_id OR p.account_id = a.account_id)
             INNER JOIN companies co ON co.company_id = a.company_id
             WHERE co.company_code = $company AND p.account_code = '{parentCode}'
               AND (a.account_id = p.account_id OR a.parent_account_id = p.account_id)
@@ -2562,7 +2569,7 @@ public static class RptQuery
                                  LEFT JOIN chart_of_accounts cpp
                                    ON cpp.account_id = cp.parent_account_id AND cpp.company_id = cp.company_id
                                  WHERE cpl.journal_entry_id = j.journal_entry_id
-                                   AND cpp.account_code <> $parentCode
+                                   AND cp.account_code NOT IN ('131', '132')
                                    AND (cpp.account_code IS NULL OR cpp.account_code NOT IN ('131', '132'))
                                  ORDER BY AccountName
                              ) q
