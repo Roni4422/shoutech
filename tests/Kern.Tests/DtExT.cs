@@ -328,6 +328,7 @@ public class DataExchangeStep10Tests
         var parse = typeof(DataExportSvc).GetMethod("ParseExcelValue", BindingFlags.Static | BindingFlags.NonPublic)!;
         Assert.Equal(1.6m, parse.Invoke(null, ["1.6", "FractionalNumber"]));
         Assert.Equal(1.123456m, parse.Invoke(null, ["1.123456", "FractionalNumber"]));
+        Assert.Equal(4197.15m, parse.Invoke(null, ["4197.1499999999996", "FractionalNumber"]));
 
         var error = Assert.Throws<TargetInvocationException>(() =>
             parse.Invoke(null, ["1.1234567", "FractionalNumber"]));
