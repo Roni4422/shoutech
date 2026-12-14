@@ -601,6 +601,10 @@ public class GlPostingTests
             new JournalLineRequest(cash1, 150m, 0m),
             new JournalLineRequest(sales, 0m, 100m),
             new JournalLineRequest(receivable, 0m, 50m));
+        await Post("JV-MULTI-CASHBOX", "One operation across two cashboxes",
+            new JournalLineRequest(cash1, 30m, 0m),
+            new JournalLineRequest(cash2, 20m, 0m),
+            new JournalLineRequest(sales, 0m, 50m));
         await Post("JV-BANK-1", "Bank receipt",
             new JournalLineRequest(bank, 200m, 0m),
             new JournalLineRequest(receivable, 0m, 200m));
@@ -619,7 +623,7 @@ public class GlPostingTests
         var cashRows = await RptQuery.CashJournalAsync(from, to, CancellationToken.None);
         var bankRows = await RptQuery.BankJournalAsync(from, to, CancellationToken.None);
 
-        Assert.Equal(5, cashRows.Count);
+        Assert.Equal(6, cashRows.Count);
         Assert.Equal(2, bankRows.Count);
         Assert.All(cashRows, row => Assert.Contains(
             Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!,
@@ -628,6 +632,12 @@ public class GlPostingTests
             Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!.Contains("Bank", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("Operating Current",
             Convert.ToString(bankRows[0]["MoneyAccountName"], CultureInfo.InvariantCulture));
+
+        var multiCashbox = cashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "One operation across two cashboxes");
+        Assert.Contains("Front Till", Convert.ToString(multiCashbox["MoneyAccountName"], CultureInfo.InvariantCulture));
+        Assert.Contains("Petty Till", Convert.ToString(multiCashbox["MoneyAccountName"], CultureInfo.InvariantCulture));
+        Assert.Equal(50m, Convert.ToDecimal(multiCashbox["Debit"], CultureInfo.InvariantCulture));
 
         var receiptWithoutParty = cashRows.Single(row =>
             Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Receipt without party link");
@@ -655,7 +665,15 @@ public class GlPostingTests
 
         var mainCashRows = await RptQuery.CashJournalAsync(
             from, to, CancellationToken.None, "13101");
-        Assert.Equal(3, mainCashRows.Count);
+        Assert.Equal(4, mainCashRows.Count);
+        var selectedMainCash = mainCashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "One operation across two cashboxes");
+        Assert.Equal(30m, Convert.ToDecimal(selectedMainCash["Debit"], CultureInfo.InvariantCulture));
+        var pettyCashRows = await RptQuery.CashJournalAsync(
+            from, to, CancellationToken.None, "13102");
+        var selectedPettyCash = pettyCashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "One operation across two cashboxes");
+        Assert.Equal(20m, Convert.ToDecimal(selectedPettyCash["Debit"], CultureInfo.InvariantCulture));
         var cashChoices = RptQuery.CashboxChoices();
         Assert.Contains(cashChoices, choice => choice.Key == "13101");
         Assert.Contains(cashChoices, choice => choice.Key == "13102");
