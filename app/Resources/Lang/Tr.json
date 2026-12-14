@@ -2829,7 +2829,8 @@
     "SaveFailedTitle": "Kayıt Kaydedilemedi",
     "AdvanceForPo": "Satın alma siparişi avansı",
     "PurchaseOrderNo": "Satın Alma Sipariş No.",
-    "AccountNotMatched": "Hesap eşleşmedi: {0}"
+    "AccountNotMatched": "Hesap eşleşmedi: {0}",
+    "Origin": "Kaynak"
   },
   "CustCard": {
     "DefaultCurrency": "Varsayılan Para Birimi",
