@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "bfee9374ac850b890768fb2f58b0bbec3ce0d5ca",
+  "generated_from_commit": "153fe7b28a7205fd167868376d866c33300b8c3c",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 506,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 596558,
+    "resolved_symbol_nodes": 597126,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -855,6 +855,7 @@
       "app/Views/RptSchWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
+      "app/Views/SalRpt.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SupAgingWin.cs",
       "app/Views/SupportWin.cs",
@@ -1517,7 +1518,8 @@
       "app/SvcApp/WinAct.cs",
       "app/Views/BaseWin.cs",
       "app/Views/RptBase.cs",
-      "app/Views/RptWinUtil.cs"
+      "app/Views/RptWinUtil.cs",
+      "app/Views/SalRpt.cs"
     ],
     "app/Views/CoaWin.xaml.cs": [
       "App.xaml.cs",
@@ -2994,6 +2996,7 @@
       "app/Rptng/ReportModels.cs",
       "app/SvcApp/Rpt.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/CloAcW.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptWinUtil.cs"
     ],
@@ -4034,6 +4037,7 @@
       "app/InvDoc.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/Rpt.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
       "src/App/SvcApp/AssetService.cs",
@@ -6938,6 +6942,7 @@
       "app/Views/SalRpt.cs",
       "app/Views/SupAgingWin.cs",
       "tests/Kern.Tests/CoaUnT.cs",
+      "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
@@ -7712,7 +7717,8 @@
     "app/Views/CloAcW.cs": [
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
-      "app/Views/BudgetWin.cs"
+      "app/Views/BudgetWin.cs",
+      "app/Views/SalRpt.cs"
     ],
     "app/Views/CoaWin.xaml.cs": [
       "app/SvcApp/RibbonNav.cs",
@@ -8279,7 +8285,9 @@
       "app/SvcApp/RptNav.cs"
     ],
     "app/Views/SalRpt.cs": [
+      "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
+      "app/Views/CloAcW.cs",
       "app/Views/SupAgingWin.cs"
     ],
     "app/Views/SalRtW.cs": [
