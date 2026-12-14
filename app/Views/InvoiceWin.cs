@@ -2072,7 +2072,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 missing++;
                 continue;
             }
-            line.UnitPriceText = value.ToString("0.####", CultureInfo.InvariantCulture);
+            line.UnitPriceText = CompanyNumberFormat.FormatMoney(value, CultureInfo.CurrentCulture);
             line.NotifyTotals();
             updated++;
         }
@@ -2309,7 +2309,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             // price immediately. Sales pricing remains with the party
             // price resolver, which has customer and contract priority.
             if (!_doc.IsSalesSide && currentPrice <= 0 && selected.Price > 0)
-                line.UnitPriceText = selected.Price.ToString("0.####", CultureInfo.InvariantCulture);
+                line.UnitPriceText = CompanyNumberFormat.FormatMoney(selected.Price, CultureInfo.CurrentCulture);
         }
     }
 
@@ -2541,7 +2541,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         line.Unit = selected.Unit;
         line.PreviousUnit = selected.Unit;
         if (price > 0)
-            line.UnitPriceText = price.ToString("0.####", CultureInfo.InvariantCulture);
+            line.UnitPriceText = CompanyNumberFormat.FormatMoney(price, CultureInfo.CurrentCulture);
         line.TaxCode = selected.TaxCode;
         line.TaxRate = selected.TaxRate;
         ApplyUnitMetadata(line, selected);
@@ -2618,6 +2618,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 }
                 if (ReferenceEquals(e.Column, _discountColumn))
                     line.ManualDiscountPct = ParseDec(line.DiscountPctText, 0);
+                if (ReferenceEquals(e.Column, _priceColumn)
+                    && decimal.TryParse(line.UnitPriceText, NumberStyles.Any, CultureInfo.CurrentCulture, out var enteredPrice))
+                    line.UnitPriceText = CompanyNumberFormat.FormatMoney(enteredPrice, CultureInfo.CurrentCulture);
 
                 // Company file options: price behavior on unit
                 // change — scale by the equivalent factor, else
@@ -2633,8 +2636,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                         var oldEq = WarnGate.UnitEquivalent(line.MaterialId.Value, line.PreviousUnit);
                         var newEq = WarnGate.UnitEquivalent(line.MaterialId.Value, line.Unit);
                         if (oldEq > 0 && newEq > 0)
-                            line.UnitPriceText = (currentPrice * newEq / oldEq)
-                                .ToString("0.####", CultureInfo.InvariantCulture);
+                            line.UnitPriceText = CompanyNumberFormat.FormatMoney(currentPrice * newEq / oldEq, CultureInfo.CurrentCulture);
                     }
                     else if (companyOptions.RestorePriceOnUnitChange)
                     {
@@ -2647,8 +2649,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                             var rematch = TaxSvc.MatchMaterial(
                                 line.MaterialCode, _doc.TaxProgramCode, _doc.DocDate);
                             if (rematch is not null && rematch.Price > 0)
-                                line.UnitPriceText = WarnGate.PurchaseDefaultPrice(rematch.Id, rematch.Price)
-                                    .ToString("0.####", CultureInfo.InvariantCulture);
+                                line.UnitPriceText = CompanyNumberFormat.FormatMoney(
+                                    WarnGate.PurchaseDefaultPrice(rematch.Id, rematch.Price), CultureInfo.CurrentCulture);
                         }
                     }
                     line.PreviousUnit = line.Unit;
@@ -2670,7 +2672,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     {
                         if (ParseDec(line.UnitPriceText, 0) == 0 && resolution.Price > 0)
                         {
-                            line.UnitPriceText = resolution.Price.ToString("0.####", CultureInfo.InvariantCulture);
+                            line.UnitPriceText = CompanyNumberFormat.FormatMoney(resolution.Price, CultureInfo.CurrentCulture);
                             _lblStatus.Text = Tf("Pricing.Resolved", "Price {0} from {1}")
                                 .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
                                 .Replace("{1}", resolution.Source);
@@ -2895,7 +2897,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     private static string FormatAmt(decimal v)
-        => v.ToString("N3", CultureInfo.CurrentCulture);
+        => CompanyNumberFormat.FormatMoney(v, CultureInfo.CurrentCulture);
 
     /// <summary>
     /// W5 live margin refresh: resolves each line's valuation cost
@@ -4147,7 +4149,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // on the purchase side the governed price basis (Options
         // -> Defaults: Max/Middle/LastPurchase) picks the default.
         if (!_doc.IsSalesSide && ParseDec(line.UnitPriceText, 0) == 0 && match.Price > 0)
-            line.UnitPriceText = WarnGate.PurchaseDefaultPrice(match.Id, match.Price)
+            line.UnitPriceText = CompanyNumberFormat.FormatMoney(WarnGate.PurchaseDefaultPrice(match.Id, match.Price), CultureInfo.CurrentCulture)
                 .ToString("0.####", CultureInfo.InvariantCulture);
         LoadLineUnitOptions(line, material);
     }
@@ -4349,7 +4351,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         public string TaxCode { get; init; } = string.Empty;
         public decimal TaxRate { get; init; }
         public string FactorText => Factor.ToString("0.####", CultureInfo.CurrentCulture);
-        public string PriceText => Price.ToString("N4", CultureInfo.CurrentCulture);
+        public string PriceText => CompanyNumberFormat.FormatMoney(Price, CultureInfo.CurrentCulture);
         public string TaxRateText => TaxRate.ToString("0.##", CultureInfo.CurrentCulture);
     }
 
@@ -4413,7 +4415,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             get
             {
                 var line = ToLine();
-                return line.LineTotal.ToString("N3", CultureInfo.CurrentCulture);
+                return CompanyNumberFormat.FormatMoney(line.LineTotal, CultureInfo.CurrentCulture);
             }
         }
 
@@ -4479,7 +4481,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             Description = line.Description,
             Unit = line.Unit,
             QtyText = line.Qty.ToString("0.###", CultureInfo.InvariantCulture),
-            UnitPriceText = line.UnitPrice.ToString("0.####", CultureInfo.InvariantCulture),
+            UnitPriceText = CompanyNumberFormat.FormatMoney(line.UnitPrice, CultureInfo.CurrentCulture),
             DiscountPctText = line.DiscountPct.ToString("0.##", CultureInfo.InvariantCulture),
             ManualDiscountPct = line.DiscountPct,
             TaxCode = line.TaxCode,
