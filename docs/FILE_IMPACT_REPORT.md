@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `276aa3376fdfda7d83287a96dee4d502c3326851`
+Generated from commit: `3f858dfad15ebc3addc06591900cae3308bf6b96`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -20,12 +20,12 @@ This report ranks files by the number of distinct tracked source files that refe
 | `app/AppConfig.cs` | 77 |
 | `app/SvcApp/Data.cs` | 67 |
 | `app/SvcApp/Auth.cs` | 65 |
-| `app/SvcApp/Localization.cs` | 61 |
+| `app/SvcApp/Localization.cs` | 62 |
 | `app/SvcApp/DlgSvc.cs` | 60 |
 | `app/SvcApp/SchMig.cs` | 52 |
 | `app/SvcApp/IServices.cs` | 50 |
 | `app/InvDoc.cs` | 48 |
-| `App.xaml.cs` | 41 |
+| `App.xaml.cs` | 40 |
 | `app/UsrPref.cs` | 39 |
 | `src/Infra/JrnRp.cs` | 38 |
 | `src/Dom/Entty/ComDoc.cs` | 37 |

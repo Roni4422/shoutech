@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "276aa3376fdfda7d83287a96dee4d502c3326851",
+  "generated_from_commit": "3f858dfad15ebc3addc06591900cae3308bf6b96",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 504,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 594915,
+    "resolved_symbol_nodes": 594927,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -444,7 +444,6 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/DtExS.cs": [
-      "App.xaml.cs",
       "app/AppConfig.cs",
       "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
@@ -3986,6 +3985,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/DtExS.cs",
+      "app/SvcApp/Localization.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/XlsxWrt.cs",
@@ -5268,7 +5268,6 @@
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/CardStore.cs",
-      "app/SvcApp/DtExS.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
@@ -6622,6 +6621,7 @@
       "app/Views/VendorPgWin.cs",
       "app/VwMdl/LogWinVM.cs",
       "app/VwMdl/MainShVM.cs",
+      "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/LangDirT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UsrPfT.cs",
