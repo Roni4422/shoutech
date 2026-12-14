@@ -44,6 +44,7 @@ public sealed class BcdDesWin : BaseWin
     private readonly TextBox _txtHeight = new() { Width = VisuId.FieldWidthTiny, Text = "50" };
     private bool _syncingRollSize;
     private bool _suppressDesignSelection;
+    private bool _loadingDesign;
     private string _loadedStockKind = "ROLL";
     private int _loadedSheetRows = 1;
     private double _loadedPitchXmm;
@@ -712,6 +713,7 @@ public sealed class BcdDesWin : BaseWin
             var sawHeightMm = false;
             var sawModuleWidthMm = false;
             var sawBarHeightMm = false;
+            _loadingDesign = true;
             foreach (var line in File.ReadAllLines(designPath))
             {
                 var parts = line.Split('=', 2);
@@ -776,6 +778,7 @@ public sealed class BcdDesWin : BaseWin
                         break;
                 }
             }
+            _loadingDesign = false;
             _txtModuleWidth.Text = BarcodeMeasurement.Format(ParseOr(_txtModuleWidth.Text, 0.53), _barcodeUnit);
             _txtBarHeight.Text = BarcodeMeasurement.Format(ParseOr(_txtBarHeight.Text, 11.64), _barcodeUnit);
             _txtQuietZone.Text = BarcodeMeasurement.Format(ParseOr(_txtQuietZone.Text, 2), _barcodeUnit);
@@ -783,6 +786,7 @@ public sealed class BcdDesWin : BaseWin
         }
         catch (Exception exL637)
         {
+            _loadingDesign = false;
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL637, "BcdDesWin.LoadDesign");
             // A corrupt design file must never crash the window.
         }
@@ -910,17 +914,25 @@ public sealed class BcdDesWin : BaseWin
     private void ApplyStockPreset(RollSizeEntry entry)
     {
         if (entry.WidthMm is not double width || entry.HeightMm is not double height) return;
-        _loadedStockKind = entry.StockKind;
-        _loadedSheetRows = entry.Rows;
-        _loadedPitchXmm = entry.PitchXmm;
-        _loadedPitchYmm = entry.PitchYmm;
-        _txtRollColumns.Text = entry.Columns.ToString(CultureInfo.InvariantCulture);
-        _txtGapMm.Text = FormatMm(Math.Max(0, entry.PitchXmm - width));
-        _txtMarginLeftMm.Text = FormatMm(entry.MarginLeftMm);
-        _txtMarginRightMm.Text = FormatMm(entry.MarginLeftMm);
-        _txtMarginTopMm.Text = FormatMm(entry.MarginTopMm);
-        _txtMarginBottomMm.Text = FormatMm(entry.MarginTopMm);
-        SetRollSize(width, height, updatePreset: false);
+        _syncingRollSize = true;
+        try
+        {
+            _loadedStockKind = entry.StockKind;
+            _loadedSheetRows = entry.Rows;
+            _loadedPitchXmm = entry.PitchXmm;
+            _loadedPitchYmm = entry.PitchYmm;
+            _txtRollColumns.Text = entry.Columns.ToString(CultureInfo.InvariantCulture);
+            _txtGapMm.Text = FormatMm(Math.Max(0, entry.PitchXmm - width));
+            _txtMarginLeftMm.Text = FormatMm(entry.MarginLeftMm);
+            _txtMarginRightMm.Text = FormatMm(entry.MarginLeftMm);
+            _txtMarginTopMm.Text = FormatMm(entry.MarginTopMm);
+            _txtMarginBottomMm.Text = FormatMm(entry.MarginTopMm);
+            _txtWidth.Text = FormatMm(width);
+            _txtHeight.Text = FormatMm(height);
+        }
+        finally { _syncingRollSize = false; }
+        SyncRollPreset();
+        UpdatePreview();
     }
 
     private void SetRollSize(double widthMm, double heightMm, bool updatePreset = true)
