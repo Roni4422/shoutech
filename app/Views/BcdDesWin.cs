@@ -460,12 +460,12 @@ public sealed class BcdDesWin : BaseWin
         _cbTextColor.SelectionChanged += (_, _) => UpdatePreview();
         _cbBarColor.SelectionChanged += (_, _) => UpdatePreview();
         _cbBackground.SelectionChanged += (_, _) => UpdatePreview();
-        _chkShowName.Checked += (_, _) => UpdatePreview();
-        _chkShowName.Unchecked += (_, _) => UpdatePreview();
-        _chkShowPrice.Checked += (_, _) => UpdatePreview();
-        _chkShowPrice.Unchecked += (_, _) => UpdatePreview();
-        _chkShowCode.Checked += (_, _) => UpdatePreview();
-        _chkShowCode.Unchecked += (_, _) => UpdatePreview();
+        _chkShowName.Checked += (_, _) => SetFieldVisibility("MATERIAL_NAME", true);
+        _chkShowName.Unchecked += (_, _) => SetFieldVisibility("MATERIAL_NAME", false);
+        _chkShowPrice.Checked += (_, _) => SetFieldVisibility("SALE_PRICE", true);
+        _chkShowPrice.Unchecked += (_, _) => SetFieldVisibility("SALE_PRICE", false);
+        _chkShowCode.Checked += (_, _) => SetFieldVisibility("MATERIAL_CODE", true);
+        _chkShowCode.Unchecked += (_, _) => SetFieldVisibility("MATERIAL_CODE", false);
 
         return panel;
     }
@@ -523,6 +523,13 @@ public sealed class BcdDesWin : BaseWin
     // ------------------------------------------------------------------
     // Live preview (real Code-128 rendering)
     // ------------------------------------------------------------------
+
+    private void SetFieldVisibility(string fieldKey, bool visible)
+    {
+        foreach (var element in _elements.Where(e => e.Kind == "FIELD" && e.FieldKey == fieldKey))
+            element.Visible = visible;
+        UpdatePreview();
+    }
 
     private void UpdatePreview()
     {
