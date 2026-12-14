@@ -320,11 +320,11 @@ public sealed class CashJournalWin : RptBase
             new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120, Format = "N2" },
             new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120, Format = "N2" },
             new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 130, Format = "N2" },
-            new() { Key = "SourceType", HeaderTextKey = "Reports.Col.SourceType", Type = RptColType.Text, Width = 100, VisibleByDefault = false },
-            new() { Key = "SourceDocumentNo", HeaderTextKey = "Reports.Col.SourceDocumentNo", Type = RptColType.Text, Width = 130, VisibleByDefault = false },
-            new() { Key = "SourceId", HeaderTextKey = "Reports.Col.SourceId", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
-            new() { Key = "JournalEntryId", HeaderTextKey = "Reports.Col.JournalEntryId", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
-            new() { Key = "JournalNo", HeaderTextKey = "Reports.Col.JournalNo", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
+            new() { Key = "SourceType", HeaderTextKey = "Reports.Col.DocKind", Type = RptColType.Text, Width = 100, VisibleByDefault = false },
+            new() { Key = "SourceDocumentNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 130, VisibleByDefault = false },
+            new() { Key = "SourceId", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
+            new() { Key = "JournalEntryId", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
+            new() { Key = "JournalNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
         },
         Filters = SalRptUtil.DateFilters().Concat(new RptFlt[]
         {
