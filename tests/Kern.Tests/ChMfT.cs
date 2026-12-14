@@ -427,7 +427,7 @@ public class ChequeMfgServiceTests
         public Task<IReadOnlyList<CashMovementRow>> ListSourceVouchersForDateAsync(Guid companyId, DateOnly entryDate, IReadOnlyList<string> seriesPrefixes, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<CashMovementRow>>(Array.Empty<CashMovementRow>());
 
-        public Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null)
+        public Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null, string? sourceDocType = null)
         {
             _drafts[entry.Id] = entry;
             return Task.CompletedTask;
