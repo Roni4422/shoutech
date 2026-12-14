@@ -2226,7 +2226,8 @@
     "NoData": "Aucune donnée à afficher",
     "LoadFailed": "Échec du chargement du rapport.",
     "StatusLine": "{0} lignes · Société : {1} · Utilisateur : {2}",
-    "Page": "Page"
+    "Page": "Page",
+    "OpenSourceFailed": "Impossible d’ouvrir le document source."
   },
   "Export": {
     "Excel": "Exporter vers Excel",
