@@ -140,20 +140,22 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
-    public void MaterialGroupPickerDoesNotRegenerateMaterialNumber()
+    public void MaterialGroupPickerFiltersTheIndependentGroupMasterWithoutChangingMaterialNumber()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
             dir = dir.Parent;
         Assert.NotNull(dir);
         var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
-        var start = code.IndexOf("private void GroupSearch_Click", StringComparison.Ordinal);
-        var end = code.IndexOf("\n    private ", start + 20, StringComparison.Ordinal);
-        Assert.True(start >= 0 && end > start);
-        var handler = code.Substring(start, end - start);
-        Assert.Contains("_groupOptions.Where", handler);
-        Assert.Contains("_activeGroupCodes.Contains", handler);
-        Assert.DoesNotContain("RefreshNewMaterialCodePreview", handler);
+        Assert.Contains("private bool FilterMaterialGroup(object item)", code);
+        Assert.Contains("option.Display.Contains(query", code);
+        Assert.Contains("option.Key.Contains(query", code);
+        Assert.Contains("private void MaterialGroupSearchText_Changed", code);
+        Assert.Contains("_groupView.Refresh()", code);
+        var setGroupStart = code.IndexOf("public void SetNewGroup(", StringComparison.Ordinal);
+        var setGroupEnd = code.IndexOf("\n    public void SetNewCategory(", setGroupStart, StringComparison.Ordinal);
+        Assert.True(setGroupStart >= 0 && setGroupEnd > setGroupStart);
+        Assert.DoesNotContain("RefreshNewMaterialCodePreview", code[setGroupStart..setGroupEnd]);
     }
 
     [Fact]
