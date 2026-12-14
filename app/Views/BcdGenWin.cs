@@ -244,8 +244,17 @@ public sealed class BcdGenWin : BaseWin
             var materialData = await Task.Run(() =>
             {
                 var materials = MatRepo.LoadAll();
-                var groups = MatGroupRepo.LoadAll();
-                var memberships = MatGroupRepo.LoadMembership();
+                var groups = new List<MatGroupRepo.MatGroupRec>();
+                var memberships = new List<MatGroupRepo.MatGroupMember>();
+                try
+                {
+                    groups = MatGroupRepo.LoadAll();
+                    memberships = MatGroupRepo.LoadMembership();
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "BcdGenWin.LoadMaterials.ItemsGroups");
+                }
                 return (Materials: materials, Groups: groups, Memberships: memberships);
             });
             var groupNameById = materialData.Groups.ToDictionary(
@@ -772,7 +781,10 @@ public sealed class BcdGenWin : BaseWin
                 ["TAX_RATE"] = row.TaxRate.ToString("0.##", CultureInfo.InvariantCulture) + "%",
                 ["COMPANY_NAME"] = CompanyDisplayName(company),
                 ["COMPANY_ADDRESS"] = CompanyAddress(company),
-                ["COMPANY_PHONE"] = company?.Phone ?? company?.Mobile ?? string.Empty
+                ["COMPANY_PHONE"] = string.IsNullOrWhiteSpace(company?.Phone) ? company?.Mobile ?? string.Empty : company.Phone,
+                ["COMPANY_TAX_NUMBER"] = company?.TaxNumber ?? string.Empty,
+                ["COMPANY_EMAIL"] = company?.Email ?? string.Empty,
+                ["COMPANY_WEBSITE"] = company?.Website ?? string.Empty
             };
             var cell = new Viewbox
             {
