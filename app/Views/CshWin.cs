@@ -679,7 +679,8 @@ public sealed class CshWin : BaseWin, IWindowMode
                 referenceNumber: string.IsNullOrWhiteSpace(_txtRefNo.Text) ? null : _txtRefNo.Text.Trim(),
                 currencyCode: currency, exchangeRate: rate,
                 documentNumber: null,
-                partyLink: partyLink?.ToRequest(CurrentCompanyCode));
+                partyLink: partyLink?.ToRequest(CurrentCompanyCode),
+                sourceDocType: _kind == CshKind.Receipt ? "RCV" : "PAY");
             WarnDirty = false;
             _currentJournalId = id;
             var saved = await journal.FindByIdAsync(companyId, id);
