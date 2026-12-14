@@ -570,11 +570,11 @@ public class GlPostingTests
         var sales = await store.ResolveAccountIdAsync(db.CompanyId, "301");
         var expense = await store.ResolveAccountIdAsync(db.CompanyId, "505");
 
-        async Task Post(string number, string description, params JournalLineRequest[] lines)
+        async Task Post(string number, string description, JournalLineRequest[] lines, string? sourceDocType = null)
         {
             var id = await service.CreateDraftAsync(
                 db.CompanyId, new DateOnly(2026, 3, 10), description, Actor, lines,
-                documentNumber: number);
+                documentNumber: number, sourceDocType: sourceDocType);
             await service.PostAsync(id, Actor);
         }
 
@@ -591,16 +591,23 @@ public class GlPostingTests
         await Post("JV-BANK-1", "Bank receipt",
             new JournalLineRequest(bank, 200m, 0m),
             new JournalLineRequest(receivable, 0m, 200m));
-        await Post("JV-TRANSFER", "Cash to bank transfer",
+        await Post("JV-TRANSFER", "Cash to bank transfer", new[]
+        {
             new JournalLineRequest(bank, 60m, 0m),
-            new JournalLineRequest(cash2, 0m, 60m));
+            new JournalLineRequest(cash2, 0m, 60m)
+        });
+        await Post("RCV-TEST", "Receipt without party link", new[]
+        {
+            new JournalLineRequest(cash1, 25m, 0m),
+            new JournalLineRequest(receivable, 0m, 25m)
+        }, "RCV");
 
         var from = new DateTime(2026, 3, 10);
         var to = new DateTime(2026, 3, 10);
         var cashRows = await RptQuery.CashJournalAsync(from, to, CancellationToken.None);
         var bankRows = await RptQuery.BankJournalAsync(from, to, CancellationToken.None);
 
-        Assert.Equal(4, cashRows.Count);
+        Assert.Equal(5, cashRows.Count);
         Assert.Equal(2, bankRows.Count);
         Assert.All(cashRows, row => Assert.Contains(
             Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!,
@@ -609,6 +616,13 @@ public class GlPostingTests
             Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!.Contains("Bank", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("Operating Bank",
             Convert.ToString(bankRows[0]["MoneyAccountName"], CultureInfo.InvariantCulture));
+
+        var receiptWithoutParty = cashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Receipt without party link");
+        Assert.Equal("RCV", Convert.ToString(receiptWithoutParty["SourceType"], CultureInfo.InvariantCulture));
+        Assert.Equal(
+            Convert.ToString(receiptWithoutParty["JournalEntryId"], CultureInfo.InvariantCulture),
+            Convert.ToString(receiptWithoutParty["SourceId"], CultureInfo.InvariantCulture));
 
         var transferCashRow = cashRows.Single(row =>
             Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash to bank transfer");
@@ -629,7 +643,7 @@ public class GlPostingTests
 
         var mainCashRows = await RptQuery.CashJournalAsync(
             from, to, CancellationToken.None, "13101");
-        Assert.Equal(2, mainCashRows.Count);
+        Assert.Equal(3, mainCashRows.Count);
         var cashChoices = RptQuery.CashboxChoices();
         Assert.Contains(cashChoices, choice => choice.Key == "13101");
         Assert.Contains(cashChoices, choice => choice.Key == "13102");
