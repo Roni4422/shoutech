@@ -315,6 +315,14 @@ namespace ShouTech.App.Common
             string code,
             string? priceText,
             LabelStyle? style)
+            => BuildLabel(materialName, code, priceText, style, null);
+
+        public static FrameworkElement BuildLabel(
+            string materialName,
+            string code,
+            string? priceText,
+            LabelStyle? style,
+            IReadOnlyDictionary<string, string>? values)
         {
             if (style == null)
                 return BuildHistoricLabel(materialName, code, priceText);
@@ -332,14 +340,14 @@ namespace ShouTech.App.Common
                     Background = style.BackgroundName,
                     Elements = style.Elements
                 };
-                var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["MATERIAL_NAME"] = materialName,
-                    ["MATERIAL_CODE"] = code,
-                    ["BARCODE"] = code,
-                    ["SALE_PRICE"] = priceText ?? string.Empty
-                };
-                return LabelDesignRenderer.BuildVisual(design, values);
+                var data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (values is not null)
+                    foreach (var pair in values) data[pair.Key] = pair.Value;
+                data.TryAdd("MATERIAL_NAME", materialName);
+                data.TryAdd("MATERIAL_CODE", code);
+                data.TryAdd("BARCODE", code);
+                data.TryAdd("SALE_PRICE", priceText ?? string.Empty);
+                return LabelDesignRenderer.BuildVisual(design, data);
             }
 
             var textColor = ResolveBrush(style.TextColorName, Brushes.Black);
