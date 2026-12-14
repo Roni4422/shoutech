@@ -72,15 +72,24 @@ public static class LabelDesignRenderer
                     value = Resolve("BARCODE", values);
                 if (string.IsNullOrWhiteSpace(value))
                     value = "6281001234567";
-                return new Viewbox
+                try
                 {
-                    Stretch = Stretch.Uniform,
-                    Child = BarcodeLabelPrinter.BuildBarcode(
-                        design.Symbology, value,
-                        PageSetup.MmToDip(design.ModuleWidth),
-                        PageSetup.MmToDip(design.BarHeight),
-                        PageSetup.MmToDip(2), brush, Brushes.Transparent)
-                };
+                    return new Viewbox
+                    {
+                        Stretch = Stretch.None,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Child = BarcodeLabelPrinter.BuildBarcode(
+                            design.Symbology, value,
+                            PageSetup.MmToDip(design.ModuleWidth),
+                            PageSetup.MmToDip(design.BarHeight),
+                            PageSetup.MmToDip(2), brush, Brushes.Transparent)
+                    };
+                }
+                catch (ArgumentException)
+                {
+                    return new TextBlock { Text = "Invalid barcode data", Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap };
+                }
             }
             case "RECTANGLE":
                 return new Border
