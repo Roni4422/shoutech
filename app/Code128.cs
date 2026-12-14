@@ -358,7 +358,7 @@ namespace ShouTech.App.Common
                     style.Symbology, code,
                     Services.PageSetup.MmToDip(Math.Clamp(style.ModuleWidth, 0.1, 3)),
                     Services.PageSetup.MmToDip(Math.Clamp(style.BarHeight, 1, 100)),
-                    quietZone: 8,
+                    quietZone: Services.PageSetup.MmToDip(2),
                     barBrush: ResolveBrush(style.BarColorName, Brushes.Black),
                     backgroundBrush: Brushes.Transparent)
             });
