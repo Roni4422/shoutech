@@ -149,6 +149,9 @@ public sealed partial class JournalRepository : IJournalRepository
         string currencyCode;
         decimal exchangeRate;
         string? storedDocumentNumber;
+        string? sourceDocType;
+        string? sourceDocId;
+        string? sourceDocNo;
 
         await using (var header = connection.CreateCommand())
         {
@@ -157,11 +160,16 @@ public sealed partial class JournalRepository : IJournalRepository
             // the bin's restore.
             var notDeleted = _provider == "PostgreSQL" ? "is_deleted=false" : "is_deleted=0";
             header.CommandText = $"""
-                SELECT journal_entry_id, company_id, entry_date, description, status,
-                       reference_number, currency_code, exchange_rate, document_number, source_doc_no
-                FROM journal_entries
-                WHERE company_id = @company AND (document_number = @documentNumber OR (source_doc_no = @documentNumber AND reversal_of_entry_id IS NULL AND (document_number IS NULL OR document_number NOT LIKE 'BIN-%')))
-                  AND (@period IS NULL OR fiscal_period_id = @period) AND {notDeleted}
+                SELECT e.journal_entry_id, e.company_id, e.entry_date, e.description, e.status,
+                       e.reference_number, e.currency_code, e.exchange_rate, e.document_number, e.source_doc_no,
+                       COALESCE(NULLIF(e.source_doc_type, ''), vpl.doc_kind) AS resolved_source_type,
+                       COALESCE(CAST(e.source_doc_id AS TEXT),
+                                CASE WHEN vpl.doc_kind IS NOT NULL THEN CAST(e.journal_entry_id AS TEXT) END) AS resolved_source_id,
+                       COALESCE(NULLIF(e.source_doc_no, ''), vpl.doc_no) AS resolved_source_no
+                FROM journal_entries e
+                LEFT JOIN voucher_party_links vpl ON vpl.journal_entry_id = e.journal_entry_id
+                WHERE e.company_id = @company AND (e.document_number = @documentNumber OR (e.source_doc_no = @documentNumber AND e.reversal_of_entry_id IS NULL AND (e.document_number IS NULL OR e.document_number NOT LIKE 'BIN-%')))
+                  AND (@period IS NULL OR e.fiscal_period_id = @period) AND e.{notDeleted}
                 """;
             Add(header, "@company", FormatGuid(companyId));
             Add(header, "@documentNumber", documentNumber.Trim());
@@ -190,6 +198,9 @@ public sealed partial class JournalRepository : IJournalRepository
             storedDocumentNumber = documentNumber.Trim().StartsWith("JRN-", StringComparison.OrdinalIgnoreCase)
                 ? centralDocumentNumber
                 : sourceDocumentNumber ?? centralDocumentNumber;
+            sourceDocType = reader.IsDBNull(10) ? null : reader.GetString(10);
+            sourceDocId = reader.IsDBNull(11) ? null : reader.GetString(11);
+            sourceDocNo = reader.IsDBNull(12) ? null : reader.GetString(12);
 
             if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException(
@@ -268,7 +279,10 @@ public sealed partial class JournalRepository : IJournalRepository
             currencyCode,
             exchangeRate,
             (JournalEntryStatus)statusValue,
-            linesResult.AsReadOnly());
+            linesResult.AsReadOnly(),
+            sourceDocType,
+            sourceDocId,
+            sourceDocNo);
     }
 
     public async Task<string?> FindAdjacentDocumentNumberAsync(
