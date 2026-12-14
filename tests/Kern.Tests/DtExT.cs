@@ -325,15 +325,31 @@ public class DataExchangeStep10Tests
     [Fact]
     public void ExcelImport_DecimalParser_AcceptsSixPlacesAndRejectsExcessPrecision()
     {
-        var parse = typeof(DataExportSvc).GetMethod("ParseExcelValue", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var parse = typeof(DataExportSvc).GetMethod(
+            "ParseExcelValue",
+            BindingFlags.Static | BindingFlags.NonPublic,
+            binder: null,
+            types: [typeof(string), typeof(string)],
+            modifiers: null)!;
+        var parseWithCompanyPrecision = typeof(DataExportSvc).GetMethod(
+            "ParseExcelValue",
+            BindingFlags.Static | BindingFlags.NonPublic,
+            binder: null,
+            types: [typeof(string), typeof(string), typeof(int)],
+            modifiers: null)!;
         Assert.Equal(1.6m, parse.Invoke(null, ["1.6", "FractionalNumber"]));
         Assert.Equal(1.123456m, parse.Invoke(null, ["1.123456", "FractionalNumber"]));
-        Assert.Equal(4197.15m, parse.Invoke(null, ["4197.1499999999996", "FractionalNumber"]));
 
         var error = Assert.Throws<TargetInvocationException>(() =>
             parse.Invoke(null, ["1.1234567", "FractionalNumber"]));
         Assert.IsType<InvalidDataException>(error.InnerException);
         Assert.Contains("more than 6 decimal places", error.InnerException!.Message);
+
+        Assert.Equal(4197.150m, parseWithCompanyPrecision.Invoke(
+            null, ["4197.1499999999996", "FractionalNumber", 3]));
+        var companyPrecisionError = Assert.Throws<TargetInvocationException>(() =>
+            parseWithCompanyPrecision.Invoke(null, ["1.2345", "FractionalNumber", 3]));
+        Assert.Contains("more than 3 decimal places", companyPrecisionError.InnerException!.Message);
 
         var wholeError = Assert.Throws<TargetInvocationException>(() =>
             parse.Invoke(null, ["1.6", "WholeNumber"]));
@@ -512,7 +528,7 @@ public class DataExchangeStep10Tests
 
     private static void SeedCompanyAndMaterial(TestDb db)
     {
-        db.Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) VALUES ('{CompanyGuid}', '{CompanyCode}', 'Step10 Co', 'Step10 Co', 'SAR', 'en', 1, 0, '2026-01-01T00:00:00')");
+        db.Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, decimal_places, is_active, is_deleted, created_at) VALUES ('{CompanyGuid}', '{CompanyCode}', 'Step10 Co', 'Step10 Co', 'SAR', 'en', 3, 1, 0, '2026-01-01T00:00:00')");
         db.Exec($"INSERT INTO cls (cls_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (1, '{CompanyCode}', 'MAT-1', 'Widget', 50, 10, 0)");
     }
 
