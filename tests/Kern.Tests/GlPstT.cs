@@ -70,6 +70,12 @@ public class GlPostingTests
             db, InvDocKind.SalesInvoice, qty: 1m, price: 100m, taxRate: 15m, taxCode: "VAT15");
 
         var entry = SingleEntry(db, "SAL", doc.DocId);
+        var sourceSnapshot = await new JournalRepository("SQLite", db.ConnectionString)
+            .FindByIdAsync(db.CompanyId, Guid.Parse(entry.Id));
+        Assert.NotNull(sourceSnapshot);
+        Assert.Equal("SAL", sourceSnapshot.SourceDocType);
+        Assert.Equal(doc.DocId.ToString(CultureInfo.InvariantCulture), sourceSnapshot.SourceDocId);
+        Assert.Equal(doc.DocNo, sourceSnapshot.SourceDocNo);
         AssertBalanced(entry);
         Assert.Equal(15m, Line(entry, "2205").Credit);
 
