@@ -317,6 +317,18 @@ public class CashJournalWin : RptBase
             return;
         }
 
+        if (sourceType.StartsWith("CHQ-", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!Guid.TryParse(sourceId, out var chequeId))
+                throw new InvalidOperationException("The selected cheque source identity is invalid.");
+
+            var register = new ChqListWin { Owner = this };
+            if (!await register.OpenChequeAsync(chequeId))
+                throw new InvalidOperationException("The selected cheque could not be found in the active company.");
+            register.Show();
+            return;
+        }
+
         if (sourceType.Equals("RCV", StringComparison.OrdinalIgnoreCase) ||
             sourceType.Equals("PAY", StringComparison.OrdinalIgnoreCase))
         {
