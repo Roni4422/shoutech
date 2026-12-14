@@ -286,6 +286,11 @@ public static class LabelStockCatalog
         new LabelStockPreset("ROLL_80X50", "Roll · 80 × 50 mm", "ROLL", 80, 50, 1, 1, 80, 50, 0, 0),
         new LabelStockPreset("ROLL_100X50", "Roll · 100 × 50 mm", "ROLL", 100, 50, 1, 1, 100, 50, 0, 0),
         new LabelStockPreset("ROLL_100X150", "Shipping · 100 × 150 mm", "ROLL", 100, 150, 1, 1, 100, 150, 0, 0),
+        new LabelStockPreset("ROLL_2X1_IN", "Roll · 2 × 1 in · 50.8 × 25.4 mm", "ROLL", 50.8, 25.4, 1, 1, 50.8, 25.4, 0, 0),
+        new LabelStockPreset("ROLL_2X3_IN", "Roll · 2 × 3 in · 50.8 × 76.2 mm", "ROLL", 50.8, 76.2, 1, 1, 50.8, 76.2, 0, 0),
+        new LabelStockPreset("ROLL_3X2_IN", "Roll · 3 × 2 in · 76.2 × 50.8 mm", "ROLL", 76.2, 50.8, 1, 1, 76.2, 50.8, 0, 0),
+        new LabelStockPreset("ROLL_4X4_IN", "Roll · 4 × 4 in · 101.6 × 101.6 mm", "ROLL", 101.6, 101.6, 1, 1, 101.6, 101.6, 0, 0),
+        new LabelStockPreset("ROLL_4X6_IN", "Shipping · 4 × 6 in · 101.6 × 152.4 mm", "ROLL", 101.6, 152.4, 1, 1, 101.6, 152.4, 0, 0),
         new LabelStockPreset("A4_3X8_635X339", "A4 sheet · 3 × 8 · 63.5 × 33.9 mm", "A4", 63.5, 33.9, 3, 8, 66, 35, 6, 8.5),
         new LabelStockPreset("A4_2X7_991X381", "A4 sheet · 2 × 7 · 99.1 × 38.1 mm", "A4", 99.1, 38.1, 2, 7, 102, 40, 3, 8.5),
         new LabelStockPreset("A4_4X11_485X254", "A4 sheet · 4 × 11 · 48.5 × 25.4 mm", "A4", 48.5, 25.4, 4, 11, 51, 26, 3, 5.5)
