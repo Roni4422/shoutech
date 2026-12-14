@@ -187,6 +187,7 @@ public static class RibbonNav
 
             // ------------------------------------------------ Banks
             case "Banks.BankReconciliation": Show(new BankRecWin(), owner); return true;
+            case "Banks.BankJournal": Show(new BankJournalWin(), owner); return true;
             case "Banks.BankBalances": Show(new BankBalancesWin(), owner); return true;
             case "Banks.BankEstimate": Show(new BankEstimateWin(), owner); return true;
 
