@@ -628,8 +628,8 @@ public class GlPostingTests
         Assert.All(cashRows, row =>
         {
             var accountNames = Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!;
-            Assert.Contains("Till", accountNames, StringComparison.Ordinal);
-            Assert.DoesNotContain("Operating Current", accountNames, StringComparison.Ordinal);
+            Assert.True(accountNames.Contains("Till", StringComparison.Ordinal));
+            Assert.False(accountNames.Contains("Operating Current", StringComparison.Ordinal));
         });
         Assert.Contains("Operating Current",
             Convert.ToString(bankRows[0]["MoneyAccountName"], CultureInfo.InvariantCulture));
