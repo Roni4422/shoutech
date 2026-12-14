@@ -93,8 +93,8 @@ namespace Kern.Tests
         public void FirstUnit_MissingOrZeroEquivalent_AlwaysUsesOneForSalesAndPurchases(int factorMode)
         {
             var firstFactor = factorMode == 0 ? "null" : "0";
-            var unitsJson = "[{\\"UnitName\\":\\"kg\\",\\"Factor\\":" + firstFactor
-                + "},{\\"UnitName\\":\\"g250\\",\\"Factor\\":0.25}]";
+            var unitsJson = """[{"UnitName":"kg","Factor":""" + firstFactor
+                + """},{"UnitName":"g250","Factor":0.25}]""";
 
             using (var sales = CreateContext(unitsJson: unitsJson, balanceQty: 10m, balanceAvg: 8m))
             {
