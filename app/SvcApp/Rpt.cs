@@ -2628,11 +2628,13 @@ public static class RptQuery
                                ORDER BY AccountName
                            ) q
                        ), '') AS Counterparty,
-                       COALESCE(j.source_doc_type, '') AS SourceType,
-                       COALESCE(CAST(j.source_doc_id AS TEXT), '') AS SourceId,
-                       COALESCE(j.source_doc_no, '') AS SourceDocumentNo,
+                       COALESCE(NULLIF(j.source_doc_type, ''), vpl.doc_kind, '') AS SourceType,
+                       COALESCE(CAST(j.source_doc_id AS TEXT),
+                                CASE WHEN vpl.doc_kind IS NOT NULL THEN CAST(j.journal_entry_id AS TEXT) ELSE '' END) AS SourceId,
+                       COALESCE(NULLIF(j.source_doc_no, ''), vpl.doc_no, '') AS SourceDocumentNo,
                        CASE j.status WHEN 0 THEN 'Draft' WHEN 1 THEN 'Posted' ELSE 'Reversed' END AS Status
                 FROM journal_entries j
+                LEFT JOIN voucher_party_links vpl ON vpl.journal_entry_id = j.journal_entry_id
                 INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
@@ -2649,7 +2651,8 @@ public static class RptQuery
                   AND j.entry_date >= $from AND j.entry_date < $to
                 GROUP BY j.journal_entry_id, j.entry_date, j.document_number,
                          j.source_doc_no, j.source_doc_type, j.source_doc_id,
-                         j.description, j.reference_number, j.status, money_parent.account_id
+                         j.description, j.reference_number, j.status, money_parent.account_id,
+                         vpl.doc_kind, vpl.doc_no
             ),
             Opening AS (
                 SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)
