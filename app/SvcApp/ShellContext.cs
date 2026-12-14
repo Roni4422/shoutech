@@ -225,8 +225,8 @@ public static class ShellContext
     /// <summary>Preferred date format pattern from the user preferences.</summary>
     public static string DateFormat => UsrPref.Load().DateFormat;
 
-    /// <summary>Preferred decimal places from the user preferences.</summary>
-    public static int DecimalPlaces => UsrPref.Load().DecimalPlaces;
+    /// <summary>Decimal places selected for the active company.</summary>
+    public static int DecimalPlaces => AppState.CurrentDecimalPlaces;
 
     /// <summary>Current accent key from the visual identity service.</summary>
     public static string AccentKey =>
