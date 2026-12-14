@@ -195,6 +195,18 @@ public sealed class BcdGenWin : BaseWin
         });
         _grid.Columns.Add(MakeCol(T("MatCard.Code"), nameof(MatRow.Code), 90));
         _grid.Columns.Add(MakeCol(T("MatCard.Name"), nameof(MatRow.Name), 230));
+        _grid.Columns.Add(new DataGridComboBoxColumn
+        {
+            Header = L("BarcodeGen.Unit", "Print unit"),
+            ItemsSourceBinding = new Binding(nameof(MatRow.Units)),
+            SelectedItemBinding = new Binding(nameof(MatRow.SelectedUnit))
+            {
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+            },
+            IsReadOnly = false,
+            Width = new DataGridLength(125)
+        });
         _grid.Columns.Add(MakeCol(T("MatCard.Barcode"), nameof(MatRow.Barcode), 150));
         _grid.Columns.Add(MakeCol(T("Reports.Col.Status"), nameof(MatRow.Status), 140));
     }
@@ -228,13 +240,64 @@ public sealed class BcdGenWin : BaseWin
             _rows.Clear();
             foreach (var material in materials)
             {
-                _rows.Add(new MatRow
+                var unitRows = new List<MatUnitRow>();
+                if (!string.IsNullOrWhiteSpace(material.UnitsJson))
+                {
+                    try { unitRows = JsonSerializer.Deserialize<List<MatUnitRow>>(material.UnitsJson) ?? new(); }
+                    catch (JsonException ex)
+                    {
+                        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "BcdGenWin.LoadMaterials.UnitsJson");
+                    }
+                }
+
+                if (unitRows.Count == 0)
+                {
+                    void AddLegacyUnit(string? unitName, string? barcode, decimal? retail, decimal? wholesale, decimal? sale)
+                    {
+                        if (string.IsNullOrWhiteSpace(unitName) && unitRows.Count > 0) return;
+                        unitRows.Add(new MatUnitRow
+                        {
+                            UnitName = string.IsNullOrWhiteSpace(unitName) ? "Default" : unitName,
+                            Barcode = barcode ?? string.Empty,
+                            PriceRetail = retail,
+                            PriceWholesale = wholesale,
+                            PriceSale = sale
+                        });
+                    }
+                    AddLegacyUnit(material.Unit1, material.Unit1Barcode, material.PriceRetail, material.PriceWholesale, material.PriceList);
+                    AddLegacyUnit(material.Unit2, material.Unit2Barcode, null, null, null);
+                    AddLegacyUnit(material.Unit3, material.Unit3Barcode, null, null, null);
+                    AddLegacyUnit(material.Unit4, material.Unit4Barcode, null, null, null);
+                    AddLegacyUnit(material.Unit5, material.Unit5Barcode, null, null, null);
+                }
+
+                var choices = unitRows.Where(u => u.HasContent).Select(u => new UnitChoice
+                {
+                    UnitName = u.UnitName,
+                    Barcode = u.Barcode,
+                    Factor = u.Factor ?? 1m,
+                    SalePrice = u.PriceSale,
+                    RetailPrice = u.PriceRetail,
+                    WholesalePrice = u.PriceWholesale
+                }).ToList();
+                if (choices.Count == 0)
+                    choices.Add(new UnitChoice { UnitName = "Default", Barcode = material.Unit1Barcode ?? string.Empty });
+
+                var row = new MatRow
                 {
                     Id = material.Id,
                     Code = material.Code,
                     Name = DisplayName(material),
-                    Barcode = material.Unit1Barcode ?? string.Empty
-                });
+                    Description = material.Description,
+                    Category = material.Category ?? string.Empty,
+                    ItemsGroup = material.GroupCode ?? string.Empty,
+                    Currency = material.PriceCurrency ?? string.Empty,
+                    TaxRate = material.TaxRate,
+                    Units = choices
+                };
+                row.SelectedUnit = choices.FirstOrDefault(u =>
+                    string.Equals(u.UnitName, material.DefaultUnit, StringComparison.OrdinalIgnoreCase)) ?? choices[0];
+                _rows.Add(row);
                 _rows[^1].PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName == nameof(MatRow.Include))
