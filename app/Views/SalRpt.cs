@@ -314,6 +314,22 @@ public sealed class CashJournalWin : RptBase
             return;
         }
 
+        if (sourceType.Equals("RCV", StringComparison.OrdinalIgnoreCase) ||
+            sourceType.Equals("PAY", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!Guid.TryParse(sourceId, out var voucherId))
+                throw new InvalidOperationException("The selected receipt or payment voucher identity is invalid.");
+
+            var voucherKind = sourceType.Equals("RCV", StringComparison.OrdinalIgnoreCase)
+                ? CshKind.Receipt : CshKind.Payment;
+            var voucher = AppHost.ResolveCompanyService<CshWin>(voucherKind);
+            voucher.Owner = this;
+            if (!await voucher.OpenVoucherAsync(voucherId))
+                throw new InvalidOperationException("The selected receipt or payment voucher could not be found in the active company.");
+            voucher.Show();
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(sourceType) ||
             string.Equals(sourceType, "JRN", StringComparison.OrdinalIgnoreCase))
         {
