@@ -53,6 +53,7 @@ public sealed class JrnWin : BaseWin
     private readonly Button _btnReverse = new();
     private readonly Button _btnDelete = new();
     private readonly Button _btnPrint = new();
+    private readonly Button _btnOrigin = new();
     private readonly Button _btnAddLine = new();
     private readonly Button _btnRemoveLine = new();
     private readonly Button _btnAutoBal = new();
@@ -83,6 +84,8 @@ public sealed class JrnWin : BaseWin
     private string _editSnapshot = string.Empty;
     private bool _journalPosted;
     private bool _journalReversed;
+    private string? _sourceDocType;
+    private string? _sourceDocId;
 
     /// <summary>
     /// True while the window shows a loaded DRAFT that may still be edited
@@ -143,6 +146,9 @@ public sealed class JrnWin : BaseWin
         StyleButton(_btnReverse, "Vouchers.Reverse");
         _btnReverse.IsEnabled = false;
         StyleButton(_btnPrint, "Invoice.Print");
+        StyleButton(_btnOrigin, "Vouchers.Origin");
+        _btnOrigin.IsEnabled = false;
+        _btnOrigin.Click += async (_, _) => await OpenOriginAsync();
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
         StyleButton(_btnAutoBal, "Vouchers.AutoBalance");
@@ -195,7 +201,7 @@ public sealed class JrnWin : BaseWin
         };
         _btnAutoBal.Click += (_, _) => AutoBalance();
 
-        foreach (var b in new[] { _btnNew, _btnLoad, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnAddLine, _btnRemoveLine, _btnAutoBal })
+        foreach (var b in new[] { _btnNew, _btnLoad, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnOrigin, _btnAddLine, _btnRemoveLine, _btnAutoBal })
             toolbar.Children.Add(b);
 
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
