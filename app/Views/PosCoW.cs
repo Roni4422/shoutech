@@ -147,7 +147,7 @@ public sealed class PosCheckoutWin : BaseWin
         _date.Text = _doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         _customer.Text = string.IsNullOrWhiteSpace(_doc.PartyName) ? T("POS.WalkIn") : $"{_doc.PartyCode} {_doc.PartyName}".Trim();
         _session.Text = _sessionNo ?? T("POS.Sessionless");
-        _total.Text = T("Invoice.Total") + ": " + _doc.GrandTotal.ToString("N2", CultureInfo.InvariantCulture) + " " + _doc.CurrencyCode;
+        _total.Text = T("Invoice.Total") + ": " + CompanyNumberFormat.FormatMoney(_doc.GrandTotal, CultureInfo.CurrentCulture) + " " + _doc.CurrencyCode;
         _cashTendered.TextChanged += (_, _) => UpdateTenderMath();
         _pointsApplied.TextChanged += (_, _) => UpdateTenderMath();
     }
@@ -238,9 +238,9 @@ public sealed class PosCheckoutWin : BaseWin
             }
             ?? _methods.FirstOrDefault();
         if (method is null) return;
-        _methodAmounts[method.Code].Text = total.ToString("N2", CultureInfo.InvariantCulture);
+        _methodAmounts[method.Code].Text = CompanyNumberFormat.FormatMoney(total, CultureInfo.CurrentCulture);
         if (method.TenderType == PosTenderTypes.Cash)
-            _cashTendered.Text = total.ToString("N2", CultureInfo.InvariantCulture);
+            _cashTendered.Text = CompanyNumberFormat.FormatMoney(total, CultureInfo.CurrentCulture);
     }
 
     private void OnMethodShortcutKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -252,9 +252,9 @@ public sealed class PosCheckoutWin : BaseWin
             e.Handled = true;
             var others = _methods.Where(m => m.Code != method.Code).Sum(m => Parse(_methodAmounts[m.Code])) + Parse(_pointsApplied);
             var remaining = Math.Max(0m, _doc.GrandTotal - others);
-            _methodAmounts[method.Code].Text = remaining.ToString("N2", CultureInfo.InvariantCulture);
+            _methodAmounts[method.Code].Text = CompanyNumberFormat.FormatMoney(remaining, CultureInfo.CurrentCulture);
             if (method.TenderType == PosTenderTypes.Cash && Parse(_cashTendered) < remaining)
-                _cashTendered.Text = remaining.ToString("N2", CultureInfo.InvariantCulture);
+                _cashTendered.Text = CompanyNumberFormat.FormatMoney(remaining, CultureInfo.CurrentCulture);
             _methodAmounts[method.Code].Focus();
             _methodAmounts[method.Code].SelectAll();
             UpdateTenderMath();
@@ -421,7 +421,7 @@ public sealed class PosCheckoutWin : BaseWin
     {
         Title = T("POS.CheckoutTitle");
         RefreshLocalizedText(Content as DependencyObject);
-        _total.Text = T("Invoice.Total") + ": " + _doc.GrandTotal.ToString("N2", CultureInfo.InvariantCulture) + " " + _doc.CurrencyCode;
+        _total.Text = T("Invoice.Total") + ": " + CompanyNumberFormat.FormatMoney(_doc.GrandTotal, CultureInfo.CurrentCulture) + " " + _doc.CurrencyCode;
         _customer.Text = string.IsNullOrWhiteSpace(_doc.PartyName) ? T("POS.WalkIn") : $"{_doc.PartyCode} {_doc.PartyName}".Trim();
         _session.Text = _sessionNo ?? T("POS.Sessionless");
         UpdateTenderMath();
