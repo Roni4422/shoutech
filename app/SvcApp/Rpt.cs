@@ -2382,7 +2382,11 @@ public static class RptQuery
                         INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
                         INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
                         WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND NOT (EXISTS (SELECT 1 FROM chart_of_accounts mp WHERE mp.company_id = a2.company_id AND mp.account_id = a2.parent_account_id AND mp.account_code IN ('131', '132')))
+                          AND a2.account_code NOT IN ('131', '132')
+                          AND NOT EXISTS (SELECT 1 FROM chart_of_accounts mp
+                                          WHERE mp.company_id = a2.company_id
+                                            AND mp.account_id = a2.parent_account_id
+                                            AND mp.account_code IN ('131', '132'))
                         ORDER BY lx.line_number LIMIT 1) AS Type,
                        (SELECT a2.account_code FROM journal_entry_lines lx
                         INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
@@ -2520,6 +2524,7 @@ public static class RptQuery
               ON p.account_id = a.parent_account_id AND p.company_id = a.company_id
             INNER JOIN companies co ON co.company_id = a.company_id
             WHERE co.company_code = $company AND p.account_code = '{parentCode}'
+              AND (a.account_id = p.account_id OR a.parent_account_id = p.account_id)
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND CAST(a.is_active AS TEXT) IN ('1', 'true')
               AND CAST(a.is_postable AS TEXT) IN ('1', 'true')
@@ -2577,7 +2582,8 @@ public static class RptQuery
                                INNER JOIN chart_of_accounts ma
                                  ON ma.account_id = ml.account_id AND ma.company_id = j.company_id
                                WHERE ml.journal_entry_id = j.journal_entry_id
-                                 AND ma.parent_account_id = money_parent.account_id
+                                 AND (ma.parent_account_id = money_parent.account_id
+                                      OR ma.account_id = money_parent.account_id)
                                  AND ($accountCode = '' OR ma.account_code = $accountCode)
                                ORDER BY AccountName
                            ) q
@@ -2591,6 +2597,7 @@ public static class RptQuery
                                  ON cp.account_id = cpl.account_id AND cp.company_id = j.company_id
                                WHERE cpl.journal_entry_id = j.journal_entry_id
                                  AND (cp.parent_account_id IS NULL OR cp.parent_account_id <> money_parent.account_id)
+                                 AND cp.account_code NOT IN ('131', '132')
                                  AND NOT EXISTS (
                                      SELECT 1 FROM chart_of_accounts cp_parent
                                      WHERE cp_parent.account_id = cp.parent_account_id
@@ -2609,9 +2616,10 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 INNER JOIN chart_of_accounts money_parent
-                  ON money_parent.account_id = a.parent_account_id
-                 AND money_parent.company_id = a.company_id
+                  ON money_parent.company_id = a.company_id
                  AND money_parent.account_code = $parentCode
+                 AND (money_parent.account_id = a.parent_account_id
+                      OR (money_parent.account_id = a.account_id AND a.account_code = $parentCode))
                 INNER JOIN companies co ON co.company_id = j.company_id
                 WHERE co.company_code = $company
                   AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
@@ -2630,7 +2638,9 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 INNER JOIN chart_of_accounts p
-                  ON p.account_id = a.parent_account_id AND p.company_id = a.company_id
+                  ON p.company_id = a.company_id AND p.account_code = $parentCode
+                 AND (p.account_id = a.parent_account_id
+                      OR (p.account_id = a.account_id AND a.account_code = $parentCode))
                 INNER JOIN companies co ON co.company_id = j.company_id
                 WHERE co.company_code = $company AND p.account_code = $parentCode
                   AND ($accountCode = '' OR a.account_code = $accountCode)
