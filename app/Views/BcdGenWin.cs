@@ -20,10 +20,9 @@ namespace ShouTech.App.Views;
 
 /// <summary>
 /// Phase 7B - "Generate barcode" (Inventory > Barcode).
-/// Automatically assigns a unique EAN-13 barcode to ALL materials loaded
-/// from the live materials repository. Materials that already carry a
-/// barcode are skipped by default (regenerate mode can overwrite them),
-/// and generated barcodes are written back to the material cards.
+/// Assigns unique EAN-13 barcodes to the selected materials. The primary
+/// action replaces existing barcodes; the secondary action fills missing
+/// barcodes only. Generated values are written back to the material cards.
 /// </summary>
 public sealed class BcdGenWin : BaseWin
 {
@@ -96,14 +95,14 @@ public sealed class BcdGenWin : BaseWin
         _txtCopies.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         toolbar.Children.Add(_txtCopies);
 
-        StyleButton(_btnGenerateMissing, L("BarcodeGen.GenerateMissing", "Generate for materials without barcode"),
-            "BarcodeGen.GenerateMissing");
-        _btnGenerateMissing.Click += (_, _) => Generate(overwrite: false);
+        StyleButton(_btnGenerateMissing, L("BarcodeGen.GenerateReplaceSelected", "Generate / replace barcodes for selected materials"),
+            "BarcodeGen.GenerateReplaceSelected");
+        _btnGenerateMissing.Click += (_, _) => Generate(overwrite: true);
         toolbar.Children.Add(_btnGenerateMissing);
 
-        StyleButton(_btnGenerateAll, L("BarcodeGen.RegenerateAll", "Regenerate all"),
-            "BarcodeGen.RegenerateAll");
-        _btnGenerateAll.Click += (_, _) => Generate(overwrite: true);
+        StyleButton(_btnGenerateAll, L("BarcodeGen.GenerateMissingSelected", "Generate only missing barcodes"),
+            "BarcodeGen.GenerateMissingSelected");
+        _btnGenerateAll.Click += (_, _) => Generate(overwrite: false);
         toolbar.Children.Add(_btnGenerateAll);
 
         StyleButton(_btnSave, T("Common.Save"), "Common.Save");
@@ -338,6 +337,26 @@ public sealed class BcdGenWin : BaseWin
         var skipped = 0;
 
         var selected = _rows.Where(r => r.Include).ToList();
+        if (selected.Count == 0)
+        {
+            MessageBox.Show(this, T("Messages.NoData"), Title,
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var existingSelected = selected.Count(r => !string.IsNullOrWhiteSpace(r.Barcode));
+        if (overwrite && existingSelected > 0)
+        {
+            var prompt = FormatLocalized(
+                "BarcodeGen.ConfirmReplace",
+                "This will replace the existing barcode for {0} selected material(s). Continue?",
+                existingSelected);
+            if (MessageBox.Show(this, prompt, Title,
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                    MessageBoxResult.No) != MessageBoxResult.Yes)
+                return;
+        }
+
         foreach (var row in selected)
         {
             if (!string.IsNullOrWhiteSpace(row.Barcode) && !overwrite)
@@ -661,8 +680,8 @@ public sealed class BcdGenWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = L("Inventory.GenerateBarcode", "Generate barcode");
-        _btnGenerateMissing.Content = L("BarcodeGen.GenerateMissing", "Generate for materials without barcode");
-        _btnGenerateAll.Content = L("BarcodeGen.RegenerateAll", "Regenerate all");
+        _btnGenerateMissing.Content = L("BarcodeGen.GenerateReplaceSelected", "Generate / replace barcodes for selected materials");
+        _btnGenerateAll.Content = L("BarcodeGen.GenerateMissingSelected", "Generate only missing barcodes");
         _btnSave.Content = T("Common.Save");
         _btnPreview.Content = L("BarcodeGen.Preview", "Preview");
         _btnPrint.Content = T("Common.Print");
