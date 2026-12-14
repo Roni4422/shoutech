@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "81852ad288fc1abe12102f6cd637dcd2857220c0",
+  "generated_from_commit": "bfee9374ac850b890768fb2f58b0bbec3ce0d5ca",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/StkPost.cs",
-      "bytes": 66677,
-      "lines": 1356,
-      "sha256": "5b0213fc5e585a21cee2c0c715276980f8e0ce690be1d482c9faa9f4b207627c",
-      "git_blob": "2bd14a5cf290f875d5caeac88e8451f4b15d787e",
+      "bytes": 67128,
+      "lines": 1366,
+      "sha256": "3086bc9041e6e8b03ae842f339a4b395a06df3a78cdb6d874de644bb51633e79",
+      "git_blob": "4d4d0f1227366ce9d8da404f04abc101fcb2b904",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posts inventory effects for commercial documents. Sales: qty out; Sales return: qty in; Purchase: qty in; Purchase return: qty out. Updates the material stock ledger and appends movement audit rows."
@@ -2515,10 +2515,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 109727,
-      "lines": 2659,
-      "sha256": "41a0fcdad8b00c6cfc34c8d55a30864d5093a85f76866d9610d18e140346c112",
-      "git_blob": "0ff17c4db502a9cdf4acc0539774d0f1105b1607",
+      "bytes": 110221,
+      "lines": 2668,
+      "sha256": "e2a49e7d23b47c267415273e78ae2739dc6f4801f2b29c75e1dab7581c77b82f",
+      "git_blob": "9264dad1df7535ae159f0957d44bc9a303c62e04",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 721796,
       "lines": 16847,
-      "sha256": "88758684b873524a0fab5160831571a26ba4372bed6ad4ba1157f53e5b9bfd09",
-      "git_blob": "d87a44f6b050ea6a891bff1e67b1438a6969e3c6",
+      "sha256": "37fd348a147bef11b0091d8efea7ef644e887c168ac5c4ceb986058433e29818",
+      "git_blob": "f5da510c55b516f22f7f0c998a6751ec4bbe9cd0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "c07b3a6adc314738bef9fbbb9a14220c1f518ef46513f9f155a8419d8e50fd7d",
-      "git_blob": "dbc4d82aa2507177adcea919df7551f44f9f2521",
+      "sha256": "93ff74f6f3cb23b3dc2e3092893f1563e21d009c5146a1d1fbefea83f1849ea2",
+      "git_blob": "9c1fcc9513b30f72cb18e793a44588cd07d32215",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247993,
       "lines": 966,
-      "sha256": "28483b54a0e45a49bf32ffcd9c4fb2ca15b638c4330ca888b7253baa5ea4e447",
-      "git_blob": "cdec8fc7bd051c5f73b7b30d653ad6efa5c9227a",
+      "sha256": "25c7714e6b9a109660a54c43dc6d02dcf3b935876d7cc030cce9684d8e3d9b8e",
+      "git_blob": "013373e39fe979349b32a5a8445386e61fd84173",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4277,8 +4277,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 397911,
       "lines": 12940,
-      "sha256": "35abc1aa77cd1419825779b0f40b96cbb6328116f98a92131663a496a2219d96",
-      "git_blob": "727995952e315ed894f998e0e2a344b5ca0c4102",
+      "sha256": "29cc16f8b0350297d396c38b1bd964efb2e35dd4c54f5f77e3f3c3eaf34821f9",
+      "git_blob": "506e57ffbe95e9aeb5113eb0789ce6525873d697",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7685,10 +7685,10 @@
     },
     {
       "path": "tests/Kern.Tests/UntPsT.cs",
-      "bytes": 18506,
-      "lines": 402,
-      "sha256": "711d017a030bc1cd2c0c346198f2007256455a8c0117a21232340304f5bd43f2",
-      "git_blob": "264c5b335fe3a67c45cb44179b3c737f8cff24c7",
+      "bytes": 20499,
+      "lines": 448,
+      "sha256": "1a34547aaecd695154f6a71b103a4aaa7c7321a1b4a09bbb46b56fecbdf55400",
+      "git_blob": "b7fd3ee93fc91647599245ee37c3197c7325a087",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Unit-equivalent posting facts (owner definition, 2026-11-17): stock is kept in the material's first (base) unit; a document line entered in another unit moves qty x equivalent(that unit). The material below is stocked in kg (base, equivalen"
