@@ -73,6 +73,11 @@ public abstract class RptBase : BaseWin
     /// <summary>Loads report rows for the collected filter values.</summary>
     protected abstract Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct);
 
+    /// <summary>Optional row drill-through. Reports remain read-only; derived
+    /// reports may navigate to the exact source document on a row double-click.</summary>
+    protected virtual Task OpenRowAsync(IReadOnlyDictionary<string, object?> row)
+        => Task.CompletedTask;
+
     /// <summary>Optional: choices for warehouse filters (id + display text).</summary>
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadWarehouseChoices()
         => Array.Empty<KeyValuePair<string, string>>();
@@ -223,6 +228,24 @@ public abstract class RptBase : BaseWin
         _grid.CanUserSortColumns = true;
         _grid.SelectionMode = DataGridSelectionMode.Single;
         _grid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        _grid.MouseDoubleClick += async (_, e) =>
+        {
+            if (_grid.SelectedItem is not IReadOnlyDictionary<string, object?> row)
+                return;
+            if (e.OriginalSource is not DependencyObject source ||
+                ItemsControl.ContainerFromElement(_grid, source) is not DataGridRow)
+                return;
+            try
+            {
+                await OpenRowAsync(row);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "RptBase.OpenRowAsync");
+                MessageBox.Show(this, T("Report.OpenSourceFailed"), Title,
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        };
         // Excel-like grids (owner spec item 1): numbered row
         // headers on every report grid — one central switch here
         // covers all 71 RptBase-derived report windows.
