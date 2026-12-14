@@ -101,6 +101,15 @@ public class DataExchangeStep10Tests
             Assert.Equal("Name", model.Translate("name"));
             Assert.False(model.Rtl);
 
+            var serializeEncrypted = typeof(XptServ).GetMethod(
+                "SerializeEncryptedPayload", BindingFlags.Static | BindingFlags.NonPublic)!;
+            var encryptedPayload = (byte[])serializeEncrypted.Invoke(null, [model])!;
+            using (var document = JsonDocument.Parse(encryptedPayload))
+            {
+                Assert.Equal("Product classes", document.RootElement.GetProperty("title").GetString());
+                Assert.Equal("Name", document.RootElement.GetProperty("columns")[0].GetProperty("header").GetString());
+            }
+
             var excelBytes = XptServ.RenderExcelBytes(model);
             using (var archive = new ZipArchive(new MemoryStream(excelBytes), ZipArchiveMode.Read))
             using (var sheet = new StreamReader(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open()))
