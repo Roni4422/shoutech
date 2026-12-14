@@ -15,6 +15,7 @@ using System.Windows.Media;
 using ShouTech.App.Configuration;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
+using ShouTech.App.Reporting.Invoices;
 using ShouTech.Application.Services;
 using ShouTech.Infrastructure;
 using ShouTech.Domain;
