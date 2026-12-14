@@ -159,15 +159,27 @@ public sealed partial class JournalRepository : IJournalRepository
             // to the voucher windows — it can only come back through
             // the bin's restore.
             var notDeleted = _provider == "PostgreSQL" ? "is_deleted=false" : "is_deleted=0";
+            var hasVoucherLinks = PartyLedger.TableExists(connection, null, _provider, "voucher_party_links");
+            var voucherJoin = hasVoucherLinks
+                ? "LEFT JOIN voucher_party_links vpl ON vpl.journal_entry_id = e.journal_entry_id"
+                : string.Empty;
+            var sourceTypeExpression = hasVoucherLinks
+                ? "COALESCE(NULLIF(e.source_doc_type, ''), vpl.doc_kind)"
+                : "e.source_doc_type";
+            var sourceIdExpression = hasVoucherLinks
+                ? "COALESCE(CAST(e.source_doc_id AS TEXT), CASE WHEN vpl.doc_kind IS NOT NULL THEN CAST(e.journal_entry_id AS TEXT) END)"
+                : "CAST(e.source_doc_id AS TEXT)";
+            var sourceNoExpression = hasVoucherLinks
+                ? "COALESCE(NULLIF(e.source_doc_no, ''), vpl.doc_no)"
+                : "e.source_doc_no";
             header.CommandText = $"""
                 SELECT e.journal_entry_id, e.company_id, e.entry_date, e.description, e.status,
                        e.reference_number, e.currency_code, e.exchange_rate, e.document_number, e.source_doc_no,
-                       COALESCE(NULLIF(e.source_doc_type, ''), vpl.doc_kind) AS resolved_source_type,
-                       COALESCE(CAST(e.source_doc_id AS TEXT),
-                                CASE WHEN vpl.doc_kind IS NOT NULL THEN CAST(e.journal_entry_id AS TEXT) END) AS resolved_source_id,
-                       COALESCE(NULLIF(e.source_doc_no, ''), vpl.doc_no) AS resolved_source_no
+                       {sourceTypeExpression} AS resolved_source_type,
+                       {sourceIdExpression} AS resolved_source_id,
+                       {sourceNoExpression} AS resolved_source_no
                 FROM journal_entries e
-                LEFT JOIN voucher_party_links vpl ON vpl.journal_entry_id = e.journal_entry_id
+                {voucherJoin}
                 WHERE e.company_id = @company AND (e.document_number = @documentNumber OR (e.source_doc_no = @documentNumber AND e.reversal_of_entry_id IS NULL AND (e.document_number IS NULL OR e.document_number NOT LIKE 'BIN-%')))
                   AND (@period IS NULL OR e.fiscal_period_id = @period) AND e.{notDeleted}
                 """;
