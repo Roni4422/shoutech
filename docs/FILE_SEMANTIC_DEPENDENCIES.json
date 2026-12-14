@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "3f858dfad15ebc3addc06591900cae3308bf6b96",
+  "generated_from_commit": "aecab21dcc58b21810df7e1d13e567c4998760e3",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 504,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 594927,
+    "resolved_symbol_nodes": 595131,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -3989,6 +3989,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/XlsxWrt.cs",
+      "app/SvcApp/XptServ.cs",
       "app/Views/AppState.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
@@ -7253,7 +7254,8 @@
       "app/Views/CusRpW.cs",
       "app/Views/DatWin.xaml.cs",
       "app/Views/RptAnV.cs",
-      "app/Views/RptBase.cs"
+      "app/Views/RptBase.cs",
+      "tests/Kern.Tests/DtExT.cs"
     ],
     "app/Themes/ShMenu.xaml": [
       "App.xaml",
