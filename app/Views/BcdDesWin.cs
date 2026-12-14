@@ -110,10 +110,10 @@ public sealed class BcdDesWin : BaseWin
 
     public BcdDesWin()
     {
-        Width = 1440;
-        Height = 900;
-        MinWidth = 1080;
-        MinHeight = 680;
+        Width = 680;
+        Height = 380;
+        MinWidth = 660;
+        MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
@@ -217,9 +217,9 @@ public sealed class BcdDesWin : BaseWin
         root.Children.Add(actionBar);
 
         var split = new Grid();
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300), MinWidth = 270 });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230), MinWidth = 210 });
         split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 650 });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 370 });
 
         var settingsCard = new Border
         {
