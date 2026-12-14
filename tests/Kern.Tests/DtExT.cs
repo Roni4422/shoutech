@@ -68,6 +68,68 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
+    public async Task MaterialExport_IncludesEveryPopulatedUnitAndImportsTheOpenCollection()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+
+        var units = Enumerable.Range(1, 15).Select(index => new
+        {
+            LineNo = index,
+            UnitName = $"Flavor {index}",
+            Factor = 1m,
+            PriceSale = index * 0.375m,
+            PricePurchase = (decimal?)null,
+            PriceWholesale = (decimal?)null,
+            PriceRetail = (decimal?)null,
+            PriceSpecial = (decimal?)null,
+            PriceExport = (decimal?)null,
+            PriceDistributor = (decimal?)null,
+            Barcode = $"8800000000{index:00000}"
+        }).ToArray();
+        var unitsJson = JsonSerializer.Serialize(units).Replace("'", "''", StringComparison.Ordinal);
+        db.Exec($"UPDATE cls SET units_json = '{unitsJson}' WHERE cls_id = 1");
+
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
+        var model = await DataExportSvc.BuildExportModelAsync(option, CompanyCode, "Step10 Co", "admin");
+        var headers = model.Columns.Select(column => column.HeaderTextKey).ToArray();
+
+        Assert.Contains("unit_15_name", headers);
+        Assert.Contains("unit_15_barcode", headers);
+        Assert.Contains("unit_15_sale_price", headers);
+        Assert.DoesNotContain("unit_15_purchase_price", headers);
+        Assert.DoesNotContain("unit1", headers);
+        Assert.DoesNotContain("unit2", headers);
+        Assert.DoesNotContain("units_json", headers);
+
+        var flavorColumn = Assert.Single(model.Columns, column => column.HeaderTextKey == "unit_15_name");
+        Assert.Equal("Flavor 15", model.Rows.Single()[flavorColumn.Key]?.ToString());
+
+        var path = Path.Combine(db.Root, "products-open-units.xlsx");
+        await File.WriteAllBytesAsync(path, XptServ.RenderExcelBytes(model));
+        AppHost.Permissions.GrantAllCatalogPermissions("u1");
+        try
+        {
+            var result = await DataExportSvc.ImportExcelAsync(path, option, CompanyCode);
+            Assert.Equal(1, result.UpsertedRows);
+
+            using var restored = JsonDocument.Parse(db.Scalar("SELECT units_json FROM cls WHERE cls_id = 1"));
+            var restoredUnits = restored.RootElement.EnumerateArray().ToArray();
+            Assert.Equal(15, restoredUnits.Length);
+            Assert.Equal("Flavor 15", restoredUnits[14].GetProperty("UnitName").GetString());
+            Assert.Equal("880000000000015", restoredUnits[14].GetProperty("Barcode").GetString());
+            Assert.Equal(5.625m, restoredUnits[14].GetProperty("PriceSale").GetDecimal());
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+        }
+    }
+
+    [Fact]
     public async Task ProductClassExport_UsesOneLanguageNeutralNameColumn()
     {
         using var db = await MigratedDbAsync();
