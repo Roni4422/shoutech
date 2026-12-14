@@ -40,8 +40,8 @@ public sealed class BcdDesWin : BaseWin
     private readonly TextBox _txtHeight = new() { Width = VisuId.FieldWidthTiny, Text = "50" };
     private bool _syncingRollSize;
     private bool _suppressDesignSelection;
-    private readonly TextBox _txtModuleWidth = new() { Width = VisuId.FieldWidthTiny, Text = "2" };
-    private readonly TextBox _txtBarHeight = new() { Width = VisuId.FieldWidthTiny, Text = "44" };
+    private readonly TextBox _txtModuleWidth = new() { Width = VisuId.FieldWidthTiny, Text = "0.53" };
+    private readonly TextBox _txtBarHeight = new() { Width = VisuId.FieldWidthTiny, Text = "11.64" };
     private readonly TextBox _txtRollColumns = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
     private readonly TextBox _txtGapMm = new() { Width = VisuId.FieldWidthTiny, Text = "0" };
     private readonly CheckBox _chkCutAfterLabel = new();
@@ -358,11 +358,11 @@ public sealed class BcdDesWin : BaseWin
         barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarSize", "Barcode size:")));
         _txtModuleWidth.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtModuleWidth.TextChanged += (_, _) => UpdatePreview();
-        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarWidth", "width")));
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarWidth", "Module width (mm):")));
         barcodeSizeRow.Children.Add(_txtModuleWidth);
         _txtBarHeight.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtBarHeight.TextChanged += (_, _) => UpdatePreview();
-        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarHeight", "height")));
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarHeight", "Bar height (mm):")));
         barcodeSizeRow.Children.Add(_txtBarHeight);
         panel.Children.Add(barcodeSizeRow);
 
@@ -378,7 +378,7 @@ public sealed class BcdDesWin : BaseWin
         foreach (var size in new[] { "10", "12", "13", "14", "16", "18", "22" })
             _cbFontSize.Items.Add(size);
         _cbFontSize.SelectedItem = "13";
-        fontRow.Children.Add(MakeLabel(L("BarcodeDesign.FontSize", "Size:")));
+        fontRow.Children.Add(MakeLabel(L("BarcodeDesign.FontSize", "Font size (pt):")));
         fontRow.Children.Add(_cbFontSize);
         _chkBold.Margin = new Thickness(8, 0, 0, 0);
         fontRow.Children.Add(_chkBold);
@@ -562,11 +562,13 @@ public sealed class BcdDesWin : BaseWin
         if (string.IsNullOrWhiteSpace(code)) code = "12345678";
 
         _ = double.TryParse(_txtModuleWidth.Text, out var moduleWidth);
-        if (moduleWidth <= 0) moduleWidth = 2;
-        moduleWidth = Math.Min(moduleWidth, 4);
+        if (moduleWidth <= 0) moduleWidth = 0.53;
+        moduleWidth = PageSetup.MmToDip(Math.Clamp(moduleWidth, 0.1, 3));
+        moduleWidth = PageSetup.MmToDip(Math.Clamp(moduleWidth, 0.1, 3));
 
         _ = double.TryParse(_txtBarHeight.Text, out var barHeight);
-        if (barHeight <= 0) barHeight = 44;
+        if (barHeight <= 0) barHeight = 11.64;
+        barHeight = PageSetup.MmToDip(Math.Clamp(barHeight, 1, 100));
 
         try
         {
@@ -681,7 +683,8 @@ public sealed class BcdDesWin : BaseWin
         _ = double.TryParse(_txtModuleWidth.Text, out var moduleWidth);
         if (moduleWidth <= 0) moduleWidth = 2;
         _ = double.TryParse(_txtBarHeight.Text, out var barHeight);
-        if (barHeight <= 0) barHeight = 56;
+        if (barHeight <= 0) barHeight = 14.82;
+        barHeight = PageSetup.MmToDip(Math.Clamp(barHeight, 1, 100));
 
         content.Children.Add(new Viewbox
         {
@@ -733,8 +736,8 @@ public sealed class BcdDesWin : BaseWin
             "heightMm=" + _txtHeight.Text,
             "width=" + PageSetup.MmToDip(ParseOr(_txtWidth.Text, 38)).ToString(CultureInfo.InvariantCulture),
             "height=" + PageSetup.MmToDip(ParseOr(_txtHeight.Text, 50)).ToString(CultureInfo.InvariantCulture),
-            "moduleWidth=" + _txtModuleWidth.Text,
-            "barHeight=" + _txtBarHeight.Text,
+            "moduleWidthMm=" + _txtModuleWidth.Text,
+            "barHeightMm=" + _txtBarHeight.Text,
             "symbology=" + CurrentSymbology,
             "font=" + (_cbFont.SelectedItem ?? string.Empty),
             "fontSize=" + (_cbFontSize.SelectedItem ?? string.Empty),
@@ -764,6 +767,8 @@ public sealed class BcdDesWin : BaseWin
 
             var sawWidthMm = false;
             var sawHeightMm = false;
+            var sawModuleWidthMm = false;
+            var sawBarHeightMm = false;
             foreach (var line in File.ReadAllLines(designPath))
             {
                 var parts = line.Split('=', 2);
@@ -785,8 +790,14 @@ public sealed class BcdDesWin : BaseWin
                     case "height" when !sawHeightMm:
                         _txtHeight.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 189)));
                         break;
-                    case "moduleWidth": _txtModuleWidth.Text = value; break;
-                    case "barHeight": _txtBarHeight.Text = value; break;
+                    case "moduleWidthMm": sawModuleWidthMm = true; _txtModuleWidth.Text = value; break;
+                    case "barHeightMm": sawBarHeightMm = true; _txtBarHeight.Text = value; break;
+                    case "moduleWidth" when !sawModuleWidthMm:
+                        _txtModuleWidth.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 2)));
+                        break;
+                    case "barHeight" when !sawBarHeightMm:
+                        _txtBarHeight.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 44)));
+                        break;
                     case "symbology": _cbSymbology.SelectedIndex = value == LabelDesign.SymbologyCode39 ? 1 : 0; break;
                     case "font": SelectItem(_cbFont, value); break;
                     case "fontSize": SelectItem(_cbFontSize, value); break;
@@ -850,8 +861,8 @@ public sealed class BcdDesWin : BaseWin
             HeightMm = heightMm,
             Width = PageSetup.MmToDip(widthMm),
             Height = PageSetup.MmToDip(heightMm),
-            ModuleWidth = ParseOr(_txtModuleWidth.Text, 2),
-            BarHeight = ParseOr(_txtBarHeight.Text, 44),
+            ModuleWidth = ParseOr(_txtModuleWidth.Text, 0.53),
+            BarHeight = ParseOr(_txtBarHeight.Text, 11.64),
             Font = (_cbFont.SelectedItem as string) ?? "Segoe UI",
             FontSize = ParseOr(_cbFontSize.SelectedItem as string, 13),
             Bold = _chkBold.IsChecked == true,
@@ -968,8 +979,8 @@ public sealed class BcdDesWin : BaseWin
         _cbSymbology.SelectedIndex = design.Symbology == LabelDesign.SymbologyCode39 ? 1 : 0;
         design.Normalized();
         SetRollSize(design.WidthMm, design.HeightMm);
-        _txtModuleWidth.Text = design.ModuleWidth.ToString(CultureInfo.InvariantCulture);
-        _txtBarHeight.Text = design.BarHeight.ToString(CultureInfo.InvariantCulture);
+        _txtModuleWidth.Text = FormatMm(design.ModuleWidth);
+        _txtBarHeight.Text = FormatMm(design.BarHeight);
         SelectItem(_cbFont, design.Font);
         SelectItem(_cbFontSize, design.FontSize.ToString(CultureInfo.InvariantCulture));
         _chkBold.IsChecked = design.Bold;
