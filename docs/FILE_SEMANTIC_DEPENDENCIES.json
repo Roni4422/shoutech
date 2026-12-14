@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "153fe7b28a7205fd167868376d866c33300b8c3c",
+  "generated_from_commit": "85d263440e0b17f2666d63c6149ac8488c17ea2b",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 506,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 597126,
+    "resolved_symbol_nodes": 597009,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1518,8 +1518,7 @@
       "app/SvcApp/WinAct.cs",
       "app/Views/BaseWin.cs",
       "app/Views/RptBase.cs",
-      "app/Views/RptWinUtil.cs",
-      "app/Views/SalRpt.cs"
+      "app/Views/RptWinUtil.cs"
     ],
     "app/Views/CoaWin.xaml.cs": [
       "App.xaml.cs",
@@ -2996,7 +2995,6 @@
       "app/Rptng/ReportModels.cs",
       "app/SvcApp/Rpt.cs",
       "app/Views/BaseWin.cs",
-      "app/Views/CloAcW.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptWinUtil.cs"
     ],
@@ -7717,8 +7715,7 @@
     "app/Views/CloAcW.cs": [
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
-      "app/Views/BudgetWin.cs",
-      "app/Views/SalRpt.cs"
+      "app/Views/BudgetWin.cs"
     ],
     "app/Views/CoaWin.xaml.cs": [
       "app/SvcApp/RibbonNav.cs",
@@ -8287,7 +8284,6 @@
     "app/Views/SalRpt.cs": [
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
-      "app/Views/CloAcW.cs",
       "app/Views/SupAgingWin.cs"
     ],
     "app/Views/SalRtW.cs": [
