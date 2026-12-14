@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "8ae515330514b9dbc0b092660130f3e723dfc3df",
+  "generated_from_commit": "025be880d75c167cfc5b186f2cc20a609079c445",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 506,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 597014,
+    "resolved_symbol_nodes": 597447,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2118,7 +2118,9 @@
       "app/Views/BaseWin.cs",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ColChW.xaml.cs",
+      "app/Views/CshWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/InvoiceWin.cs",
       "app/Views/LookupSuggest.cs",
       "src/App/SvcApp/JrnSv.cs",
       "src/Dom/AppError.cs",
@@ -2993,8 +2995,12 @@
     ],
     "app/Views/SalRpt.cs": [
       "app/Rptng/ReportModels.cs",
+      "app/SvcApp/AppHost.cs",
       "app/SvcApp/Rpt.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/CshWin.cs",
+      "app/Views/InvoiceWin.cs",
+      "app/Views/JrnWin.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptWinUtil.cs"
     ],
@@ -5840,6 +5846,7 @@
       "app/Views/RptSchWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
+      "app/Views/SalRpt.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SplWin.xaml.cs",
@@ -7781,7 +7788,9 @@
     ],
     "app/Views/CshWin.cs": [
       "app/SvcApp/AppHost.cs",
-      "app/SvcApp/RptNav.cs"
+      "app/SvcApp/RptNav.cs",
+      "app/Views/JrnWin.cs",
+      "app/Views/SalRpt.cs"
     ],
     "app/Views/CstCard.cs": [
       "app/SvcApp/RptNav.cs",
@@ -7999,7 +8008,9 @@
       "app/SvcApp/RptNav.cs",
       "app/Views/CrmOppWin.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/JrnWin.cs",
       "app/Views/SalDlW.cs",
+      "app/Views/SalRpt.cs",
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/RtrMfT.cs"
     ],
@@ -8007,7 +8018,8 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/RptNav.cs",
       "app/Views/BaseWin.cs",
-      "app/Views/InvoiceWin.cs"
+      "app/Views/InvoiceWin.cs",
+      "app/Views/SalRpt.cs"
     ],
     "app/Views/Lang.xaml.cs": [
       "App.xaml.cs",
