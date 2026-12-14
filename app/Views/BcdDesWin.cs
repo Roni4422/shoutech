@@ -425,7 +425,13 @@ public sealed class BcdDesWin : BaseWin
         _txtBarHeight.TextChanged += (_, _) => UpdatePreview();
         barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarHeight", "Bar height (mm):")));
         barcodeSizeRow.Children.Add(_txtBarHeight);
+        _txtQuietZone.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.QuietZone", "Quiet zone:")));
+        barcodeSizeRow.Children.Add(_txtQuietZone);
+        _txtQuietZone.TextChanged += (_, _) => UpdatePreview();
         panel.Children.Add(barcodeSizeRow);
+        panel.Children.Add(MakeLabel(L("BarcodeDesign.MeasurementHint",
+            "X-dimension = narrowest bar/space · 1 mil = 0.0254 mm · quiet zone is kept clear around the symbol.")));
 
         // Font family + size + bold.
         var fontRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
