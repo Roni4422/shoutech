@@ -429,8 +429,16 @@ public static class StkPost
                     var rows = System.Text.Json.JsonSerializer.Deserialize<List<UnitFactorRow>>(json)
                                ?? new List<UnitFactorRow>();
                     foreach (var row in rows)
-                        if (!string.IsNullOrWhiteSpace(row.UnitName))
-                            units.Add((row.UnitName.Trim(), row.Factor ?? 0m));
+                    {
+                        if (string.IsNullOrWhiteSpace(row.UnitName))
+                            continue;
+
+                        // The first configured unit is the base unit by
+                        // definition. Its equivalent is always one, even
+                        // when older records stored NULL or zero.
+                        var factor = units.Count == 0 ? 1m : row.Factor ?? 0m;
+                        units.Add((row.UnitName.Trim(), factor));
+                    }
                 }
                 catch (Exception exJson)
                 {
@@ -448,9 +456,11 @@ public static class StkPost
                 {
                     var name = reader.IsDBNull(i * 2) ? null : reader.GetValue(i * 2)?.ToString();
                     if (string.IsNullOrWhiteSpace(name)) continue;
-                    var factor = reader.IsDBNull(i * 2 + 1)
-                        ? 0m
-                        : Convert.ToDecimal(reader.GetValue(i * 2 + 1), CultureInfo.InvariantCulture);
+                    var factor = units.Count == 0
+                        ? 1m
+                        : reader.IsDBNull(i * 2 + 1)
+                            ? 0m
+                            : Convert.ToDecimal(reader.GetValue(i * 2 + 1), CultureInfo.InvariantCulture);
                     units.Add((name.Trim(), factor));
                 }
             }
