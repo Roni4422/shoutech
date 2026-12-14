@@ -566,6 +566,7 @@ public class ChequeMfgServiceTests
                 ExecMigration(connection, "054_batch_serial.sql");
                 ExecMigration(connection, "034_manufacturing.sql");
                 ExecMigration(connection, "058_manufacturing_bom_planning.sql");
+                ExecMigration(connection, "160_material_class_names.sqlite.sql");
             }
         }
 
