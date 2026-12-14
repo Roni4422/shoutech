@@ -283,7 +283,7 @@ public sealed class SalByGroupWin : RptBase
 
 /// <summary>Cash-only journal: one row per posted operation touching any
 /// child account of chart parent 131, regardless of how many cashboxes exist.</summary>
-public sealed class CashJournalWin : RptBase
+public class CashJournalWin : RptBase
 {
     protected override async Task OpenRowAsync(IReadOnlyDictionary<string, object?> row)
     {
@@ -402,7 +402,7 @@ public sealed class CashJournalWin : RptBase
 
 /// <summary>Bank-only journal: one row per posted operation touching any
 /// child account of chart parent 132, separate from the cash journal.</summary>
-public sealed class BankJournalWin : RptBase
+public sealed class BankJournalWin : CashJournalWin
 {
     protected override RptDef BuildDefinition()
         => CashJournalWin.MoneyJournalDefinition("Reports.BankJournal", "BankJournal",
