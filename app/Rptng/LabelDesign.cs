@@ -111,6 +111,17 @@ public sealed class LabelDesign
         Height = PageSetup.MmToDip(HeightMm);
         ModuleWidth = double.IsFinite(ModuleWidth) ? Math.Clamp(ModuleWidth, 0.1, 3) : 0.53;
         BarHeight = double.IsFinite(BarHeight) ? Math.Clamp(BarHeight, 1, 100) : 11.64;
+        RollColumns = Math.Clamp(RollColumns, 1, 12);
+        GapMm = double.IsFinite(GapMm) ? Math.Clamp(GapMm, 0, 50) : 0;
+        Elements ??= new List<LabelDesignElement>();
+        foreach (var element in Elements)
+        {
+            element.Normalize();
+            element.WidthMm = Math.Min(element.WidthMm, Math.Max(1, WidthMm - element.Xmm));
+            element.HeightMm = Math.Min(element.HeightMm, Math.Max(1, HeightMm - element.Ymm));
+            element.Xmm = Math.Clamp(element.Xmm, 0, Math.Max(0, WidthMm - element.WidthMm));
+            element.Ymm = Math.Clamp(element.Ymm, 0, Math.Max(0, HeightMm - element.HeightMm));
+        }
         return this;
     }
 
