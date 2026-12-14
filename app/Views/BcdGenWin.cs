@@ -489,9 +489,12 @@ public sealed class BcdGenWin : BaseWin
                             continue;
                         }
 
-                        var units = string.IsNullOrWhiteSpace(full.UnitsJson)
-                            ? new List<MatUnitRow>()
-                            : JsonSerializer.Deserialize<List<MatUnitRow>>(full.UnitsJson) ?? new List<MatUnitRow>();
+                        var units = new List<MatUnitRow>();
+                        if (!string.IsNullOrWhiteSpace(full.UnitsJson))
+                        {
+                            try { units = JsonSerializer.Deserialize<List<MatUnitRow>>(full.UnitsJson) ?? new List<MatUnitRow>(); }
+                            catch (JsonException) { units.Clear(); }
+                        }
                         if (units.Count == 0)
                         {
                             void AddLegacy(string? name, string? value, decimal factor)
@@ -549,7 +552,11 @@ public sealed class BcdGenWin : BaseWin
         if (saved > 0)
         {
             foreach (var row in changed)
+            {
+                if (row.SelectedUnit is not null)
+                    row.SelectedUnit.Barcode = row.Barcode;
                 row.Status = L("BarcodeGen.Saved", "Saved");
+            }
             _grid.Items.Refresh();
         }
         _status.Text = FormatLocalized(
