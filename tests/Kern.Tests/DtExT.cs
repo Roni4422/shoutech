@@ -81,16 +81,29 @@ public class DataExchangeStep10Tests
         AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
         AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
 
-        var option = new DataExportOption("ProductClasses", "Product classes", "cls_cat");
-        var model = await DataExportSvc.BuildExportModelAsync(
-            option, CompanyCode, "Step10 Co", "admin");
+        var option = new DataExportOption("ProductClasses", "فئات المواد", "cls_cat");
+        var localization = AppServiceHost.Localization;
+        var previousLanguage = localization.GetCurrentLanguage();
+        localization.SetLanguage("ar");
+        try
+        {
+            var model = await DataExportSvc.BuildExportModelAsync(
+                option, CompanyCode, "Step10 Co", "admin");
 
-        var nameColumn = Assert.Single(model.Columns, column =>
-            column.HeaderTextKey.Equals("name", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(model.Columns, column =>
-            column.HeaderTextKey.Equals("category_name_ar", StringComparison.OrdinalIgnoreCase) ||
-            column.HeaderTextKey.Equals("category_name_en", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Fasteners", model.Rows.Single()[nameColumn.Key]?.ToString());
+            var nameColumn = Assert.Single(model.Columns, column =>
+                column.HeaderTextKey.Equals("name", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(model.Columns, column =>
+                column.HeaderTextKey.Equals("category_name_ar", StringComparison.OrdinalIgnoreCase) ||
+                column.HeaderTextKey.Equals("category_name_en", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal("Fasteners", model.Rows.Single()[nameColumn.Key]?.ToString());
+            Assert.Equal("Product classes", model.Title);
+            Assert.Equal("Name", model.Translate("name"));
+            Assert.False(model.Rtl);
+        }
+        finally
+        {
+            localization.SetLanguage(previousLanguage);
+        }
     }
 
     // ------------------------------------------------------------ gating
