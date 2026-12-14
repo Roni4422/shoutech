@@ -920,7 +920,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         public string AmountText
         {
             get => _amount == 0 ? "" : CompanyNumberFormat.FormatMoney(_amount, CultureInfo.CurrentCulture);
-            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) Amount = v; else Amount = 0; }
+            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out var v) || decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out v)) Amount = v; else Amount = 0; }
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
