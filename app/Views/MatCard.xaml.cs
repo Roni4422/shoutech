@@ -1571,17 +1571,21 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var active = _units.Where(u => u.HasContent).ToList();
         for (var i = 0; i < active.Count; i++) active[i].LineNo = i + 1;
 
+        // A row with unit metadata but no name cannot participate in a
+        // deterministic conversion sequence; require the name before saving.
+        if (active.Any(unit => string.IsNullOrWhiteSpace(unit.UnitName)))
+            throw new InvalidOperationException(L("MatCard.ErrUnitName", "Every configured unit needs a name."));
+
         // The first configured unit is the stock base unit. Its equivalent
         // is always exactly one, including when the user leaves the cell blank.
-        if (active.Count > 0 && !string.IsNullOrWhiteSpace(active[0].UnitName))
+        if (active.Count > 0)
             active[0].Factor = 1m;
 
-        // Every additional named unit must define a positive conversion
-        // against the first (base) unit to keep invoice and stock posting aligned.
+        // Every additional unit must define a positive conversion against
+        // the first (base) unit to keep invoice and stock posting aligned.
         for (var i = 1; i < active.Count; i++)
         {
-            var unit = active[i];
-            if (!string.IsNullOrWhiteSpace(unit.UnitName) && !(unit.Factor > 0))
+            if (!(active[i].Factor > 0))
                 throw new InvalidOperationException(L("MatCard.ErrUnitEquivalent", "Each additional unit needs a positive equivalent."));
         }
         var unitNames = active.Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
