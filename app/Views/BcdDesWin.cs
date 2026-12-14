@@ -46,6 +46,10 @@ public sealed class BcdDesWin : BaseWin
     private readonly TextBox _txtBarHeight = new() { Width = VisuId.FieldWidthTiny, Text = "11.64" };
     private readonly TextBox _txtRollColumns = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
     private readonly TextBox _txtGapMm = new() { Width = VisuId.FieldWidthTiny, Text = "0" };
+    private readonly TextBox _txtMarginLeftMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
+    private readonly TextBox _txtMarginTopMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
+    private readonly TextBox _txtMarginRightMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
+    private readonly TextBox _txtMarginBottomMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
     private readonly CheckBox _chkCutAfterLabel = new();
     private readonly ComboBox _cbFont = new() { Width = VisuId.FieldWidthShort };
     private readonly ComboBox _cbFontSize = new() { Width = VisuId.FieldWidthTiny };
@@ -376,6 +380,16 @@ public sealed class BcdDesWin : BaseWin
         rollRow.Children.Add(_chkCutAfterLabel);
         panel.Children.Add(rollRow);
 
+        var marginRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        marginRow.Children.Add(MakeLabel(L("BarcodeDesign.PageMargins", "Sheet margins (mm):")));
+        foreach (var field in new[] { _txtMarginLeftMm, _txtMarginTopMm, _txtMarginRightMm, _txtMarginBottomMm })
+        {
+            field.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+            marginRow.Children.Add(field);
+        }
+        marginRow.Children.Add(MakeLabel(L("BarcodeDesign.MarginOrder", "Left / Top / Right / Bottom")));
+        panel.Children.Add(marginRow);
+
         // Barcode size (module width + bar height).
         var barcodeSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarSize", "Barcode size:")));
@@ -645,6 +659,10 @@ public sealed class BcdDesWin : BaseWin
             "showCode=" + (_chkShowCode.IsChecked == true),
             "rollColumns=" + _txtRollColumns.Text,
             "gapMm=" + _txtGapMm.Text,
+            "pageMarginLeftMm=" + _txtMarginLeftMm.Text,
+            "pageMarginTopMm=" + _txtMarginTopMm.Text,
+            "pageMarginRightMm=" + _txtMarginRightMm.Text,
+            "pageMarginBottomMm=" + _txtMarginBottomMm.Text,
             "cutAfterLabel=" + (_chkCutAfterLabel.IsChecked == true),
             "sampleName=" + _txtName.Text,
             "samplePrice=" + _txtPrice.Text,
@@ -706,6 +724,10 @@ public sealed class BcdDesWin : BaseWin
                     case "showCode": _chkShowCode.IsChecked = value == "True"; break;
                     case "rollColumns": _txtRollColumns.Text = value; break;
                     case "gapMm": _txtGapMm.Text = value; break;
+                    case "pageMarginLeftMm": _txtMarginLeftMm.Text = value; break;
+                    case "pageMarginTopMm": _txtMarginTopMm.Text = value; break;
+                    case "pageMarginRightMm": _txtMarginRightMm.Text = value; break;
+                    case "pageMarginBottomMm": _txtMarginBottomMm.Text = value; break;
                     case "cutAfterLabel": _chkCutAfterLabel.IsChecked = value == "True"; break;
                     case "sampleName": _txtName.Text = value; break;
                     case "samplePrice": _txtPrice.Text = value; break;
@@ -778,6 +800,10 @@ public sealed class BcdDesWin : BaseWin
             GapMm = double.TryParse(_txtGapMm.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var gapMm)
                 ? Math.Clamp(gapMm, 0, 50)
                 : 0,
+            PageMarginLeftMm = ParseOr(_txtMarginLeftMm.Text, 3),
+            PageMarginTopMm = ParseOr(_txtMarginTopMm.Text, 3),
+            PageMarginRightMm = ParseOr(_txtMarginRightMm.Text, 3),
+            PageMarginBottomMm = ParseOr(_txtMarginBottomMm.Text, 3),
             CutAfterLabel = _chkCutAfterLabel.IsChecked == true,
             Elements = _elements
         };
@@ -896,6 +922,10 @@ public sealed class BcdDesWin : BaseWin
         _chkShowCode.IsChecked = design.ShowCode;
         _txtRollColumns.Text = design.RollColumns.ToString(CultureInfo.InvariantCulture);
         _txtGapMm.Text = design.GapMm.ToString(CultureInfo.InvariantCulture);
+        _txtMarginLeftMm.Text = FormatMm(design.PageMarginLeftMm);
+        _txtMarginTopMm.Text = FormatMm(design.PageMarginTopMm);
+        _txtMarginRightMm.Text = FormatMm(design.PageMarginRightMm);
+        _txtMarginBottomMm.Text = FormatMm(design.PageMarginBottomMm);
         _chkCutAfterLabel.IsChecked = design.CutAfterLabel;
         UpdatePreview();
     }
@@ -1068,6 +1098,10 @@ public sealed class BcdDesWin : BaseWin
         _chkShowCode.IsChecked = true;
         _txtRollColumns.Text = "3";
         _txtGapMm.Text = "0";
+        _txtMarginLeftMm.Text = "3";
+        _txtMarginTopMm.Text = "3";
+        _txtMarginRightMm.Text = "3";
+        _txtMarginBottomMm.Text = "3";
         _chkCutAfterLabel.IsChecked = false;
         _txtName.Text = "Sample Product";
         _txtPrice.Text = "25.00";
