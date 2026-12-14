@@ -105,7 +105,7 @@ jobs:
       - name: Run focused regression tests
         run: >-
           dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-build
-          --filter "FullyQualifiedName~UnitEquivalents_Resolve_TheInvoiceRule|FullyQualifiedName~CodeComparerSortsCategoriesAndMaterialsAscending|FullyQualifiedName~Startup_theme_dictionaries_load_and_header_template_applies|FullyQualifiedName~SerialNavigation_FromNewLastPlusOneFetchesExisting|FullyQualifiedName~MaterialCardArrowsRefreshAfterCacheLoadAndNumberStaysInSync|FullyQualifiedName~SerialFieldsEverywhereAreSearchOnlyAndOpeningIsNew"
+          --filter "FullyQualifiedName~UnitEquivalents_Resolve_TheInvoiceRule|FullyQualifiedName~CodeComparerSortsCategoriesAndMaterialsAscending|FullyQualifiedName~Startup_theme_dictionaries_load_and_header_template_applies|FullyQualifiedName~SerialNavigation_FromNewLastPlusOneFetchesExisting|FullyQualifiedName~MaterialCardArrowsRefreshAfterCacheLoadAndNumberStaysInSync|FullyQualifiedName~SerialFieldsEverywhereAreSearchOnlyAndOpeningIsNew|FullyQualifiedName~ProductClassExport_UsesOneLanguageNeutralNameColumn|FullyQualifiedName~Mfg_Post_ConsumesRaw_ProducesFinished_AndComputesCosts|FullyQualifiedName~Mfg_Post_InsufficientStock_RollsBackEverything|FullyQualifiedName~Mfg_CancelPosted_ReversesMovements_AndRestoresBalances"
           --results-directory artifacts/test-results --logger "trx;LogFileName=focused-tests.trx"
 
       - name: Run tests
