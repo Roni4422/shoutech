@@ -99,6 +99,7 @@ public class DataExchangeStep10Tests
             Assert.Equal("Fasteners", model.Rows.Single()[nameColumn.Key]?.ToString());
             Assert.Equal("Product classes", model.Title);
             Assert.Equal("Name", model.Translate("name"));
+            Assert.Equal("Page", model.Translate("Report.Page"));
             Assert.False(model.Rtl);
 
             var serializeEncrypted = typeof(XptServ).GetMethod(
