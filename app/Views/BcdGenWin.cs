@@ -685,9 +685,13 @@ public sealed class BcdGenWin : BaseWin
             var usableHeight = Math.Max(cellHeight,
                 dialog.PrintableAreaHeight - Services.PageSetup.MmToDip(
                     (labelDesign?.PageMarginTopMm ?? 0) + (labelDesign?.PageMarginBottomMm ?? 0)));
+            var pitchY = Services.PageSetup.MmToDip(labelDesign is { PitchYmm: > 0 }
+                ? labelDesign.PitchYmm : (labelDesign?.HeightMm ?? 0) + (labelDesign?.GapMm ?? 0));
             var rowsPerPage = Math.Max(1,
-                (int)((usableHeight + gap) / (cellHeight + gap)));
-            var perPage = labelDesign is { CutAfterLabel: true } ? 1 : columns * rowsPerPage;
+                (int)((usableHeight + gap) / Math.Max(cellHeight, pitchY)));
+            if (labelDesign is { StockKind: "A4" })
+                rowsPerPage = Math.Min(rowsPerPage, labelDesign.SheetRows);
+            var perPage = labelDesign is { StockKind: "ROLL", CutAfterLabel: true } ? 1 : columns * rowsPerPage;
 
             for (var first = 0; first < printable.Count; first += perPage)
             {
@@ -723,9 +727,10 @@ public sealed class BcdGenWin : BaseWin
         var requested = Math.Clamp(design.RollColumns, 1, 12);
         var labelWidth = Services.PageSetup.MmToDip(design.Normalized().WidthMm);
         var gap = Services.PageSetup.MmToDip(design.GapMm);
+        var pitchX = Services.PageSetup.MmToDip(design.PitchXmm > 0 ? design.PitchXmm : design.WidthMm + design.GapMm);
         var margins = Services.PageSetup.MmToDip(design.PageMarginLeftMm + design.PageMarginRightMm);
         var usableWidth = Math.Max(labelWidth, printableWidth - margins);
-        var fit = Math.Max(1, (int)Math.Floor((usableWidth + gap) / (labelWidth + gap)));
+        var fit = Math.Max(1, (int)Math.Floor((usableWidth + gap) / Math.Max(labelWidth, pitchX)));
         return Math.Clamp(Math.Min(requested, fit), 1, 12);
     }
 
@@ -759,16 +764,14 @@ public sealed class BcdGenWin : BaseWin
                     Services.PageSetup.MmToDip(labelDesign.PageMarginBottomMm)),
             VerticalAlignment = VerticalAlignment.Top
         };
+        var pitchX = labelDesign is null ? cellWidth + gap
+            : Services.PageSetup.MmToDip(labelDesign.PitchXmm > 0 ? labelDesign.PitchXmm : labelDesign.WidthMm + labelDesign.GapMm);
+        var pitchY = labelDesign is null ? cellHeight + gap
+            : Services.PageSetup.MmToDip(labelDesign.PitchYmm > 0 ? labelDesign.PitchYmm : labelDesign.HeightMm + labelDesign.GapMm);
         for (var c = 0; c < columns; c++)
-            page.ColumnDefinitions.Add(new ColumnDefinition
-            {
-                Width = new GridLength(cellWidth + (c < columns - 1 ? gap : 0))
-            });
+            page.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(pitchX) });
         for (var r = 0; r < rows; r++)
-            page.RowDefinitions.Add(new RowDefinition
-            {
-                Height = new GridLength(cellHeight + (r < rows - 1 ? gap : 0))
-            });
+            page.RowDefinitions.Add(new RowDefinition { Height = new GridLength(pitchY) });
 
         for (var i = 0; i < slice.Count; i++)
         {
