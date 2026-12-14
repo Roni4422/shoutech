@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "d58d5686e1aca3dbaec257e68004b4f0d3d8d99e",
+  "generated_from_commit": "4c01e0861be5df241508b51b437ae76c1e306cda",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 506,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 597744,
+    "resolved_symbol_nodes": 597810,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2094,6 +2094,7 @@
     "app/Views/JrnWin.cs": [
       "App.xaml.cs",
       "app/GrdTbB.cs",
+      "app/InvDoc.cs",
       "app/LocRes/ErrorCatalog.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
@@ -2994,6 +2995,7 @@
       "app/Views/RptWinUtil.cs"
     ],
     "app/Views/SalRpt.cs": [
+      "app/InvDoc.cs",
       "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Rpt.cs",
@@ -5479,6 +5481,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/JrnWin.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PosCoW.cs",
@@ -5488,6 +5491,7 @@
       "app/Views/PurRtW.cs",
       "app/Views/RmaWin.cs",
       "app/Views/SalDlW.cs",
+      "app/Views/SalRpt.cs",
       "app/Views/SalRtW.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/EinvT.cs",
