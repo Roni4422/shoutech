@@ -686,27 +686,22 @@ public static class DataExportSvc
             activeUnits[i]["LineNo"] = i + 1;
 
         values["units_json"] = JsonSerializer.Serialize(activeUnits);
-        for (var index = 0; index < Math.Min(5, activeUnits.Count); index++)
+        for (var index = 0; index < 5; index++)
         {
-            var unit = activeUnits[index];
-            values[$"unit{index + 1}"] = unit.GetValueOrDefault("UnitName") ?? string.Empty;
-            values[$"unit{index + 1}_factor"] = unit.GetValueOrDefault("Factor") ?? 0m;
-            values[$"unit{index + 1}_barcode"] = unit.GetValueOrDefault("Barcode") ?? string.Empty;
+            var unit = index < activeUnits.Count ? activeUnits[index] : null;
+            values[$"unit{index + 1}"] = unit?.GetValueOrDefault("UnitName") ?? string.Empty;
+            values[$"unit{index + 1}_factor"] = unit?.GetValueOrDefault("Factor") ?? 0m;
+            values[$"unit{index + 1}_barcode"] = unit?.GetValueOrDefault("Barcode") ?? string.Empty;
         }
-        if (activeUnits.Count > 0)
+
+        var first = activeUnits.FirstOrDefault();
+        foreach (var (column, property) in new[]
         {
-            var first = activeUnits[0];
-            foreach (var (column, property) in new[]
-            {
-                ("price_list", "PriceSale"), ("price_retail", "PriceRetail"),
-                ("price_wholesale", "PriceWholesale"), ("price_special", "PriceSpecial"),
-                ("price_export", "PriceExport"), ("price_distributor", "PriceDistributor")
-            })
-            {
-                if (first.TryGetValue(property, out var value))
-                    values[column] = value ?? 0m;
-            }
-        }
+            ("price_list", "PriceSale"), ("price_retail", "PriceRetail"),
+            ("price_wholesale", "PriceWholesale"), ("price_special", "PriceSpecial"),
+            ("price_export", "PriceExport"), ("price_distributor", "PriceDistributor")
+        })
+            values[column] = first?.GetValueOrDefault(property) ?? 0m;
 
         foreach (var item in matches)
             values.Remove(item.Key);
