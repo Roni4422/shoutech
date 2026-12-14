@@ -189,7 +189,19 @@ public sealed class JrnWin : BaseWin
         StyleButton(_btnPrint, "Invoice.Print");
         StyleButton(_btnOrigin, "Vouchers.Origin");
         _btnOrigin.IsEnabled = false;
-        _btnOrigin.Click += async (_, _) => await OpenOriginAsync();
+        _btnOrigin.Click += async (_, _) =>
+        {
+            try
+            {
+                await OpenOriginAsync();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "JrnWin.OpenOriginAsync");
+                MessageBox.Show(this, T("Report.OpenSourceFailed"), Title,
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        };
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
         StyleButton(_btnAutoBal, "Vouchers.AutoBalance");
