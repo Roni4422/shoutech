@@ -331,16 +331,23 @@ public sealed class LabelDesignSurface : UserControl
         if (kind == "BARCODE")
         {
             var code = PreviewValue(element.FieldKey);
-            child = new Viewbox
+            try
             {
-                Stretch = Stretch.Uniform,
-                Child = BarcodeLabelPrinter.BuildBarcode(
-                    _design?.Symbology ?? LabelDesign.SymbologyCode128,
-                    string.IsNullOrWhiteSpace(code) ? "6281001234567" : code,
-                    PageSetup.MmToDip(_design?.ModuleWidth ?? 0.53),
-                    PageSetup.MmToDip(_design?.BarHeight ?? 11.64),
-                    PageSetup.MmToDip(2), color, Brushes.Transparent)
-            };
+                child = new Viewbox
+                {
+                    Stretch = Stretch.Uniform,
+                    Child = BarcodeLabelPrinter.BuildBarcode(
+                        _design?.Symbology ?? LabelDesign.SymbologyCode128,
+                        string.IsNullOrWhiteSpace(code) ? "6281001234567" : code,
+                        PageSetup.MmToDip(_design?.ModuleWidth ?? 0.53),
+                        PageSetup.MmToDip(_design?.BarHeight ?? 11.64),
+                        PageSetup.MmToDip(2), color, Brushes.Transparent)
+                };
+            }
+            catch (ArgumentException)
+            {
+                child = new TextBlock { Text = "Invalid barcode data", Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap };
+            }
         }
         else if (kind == "RECTANGLE")
         {
