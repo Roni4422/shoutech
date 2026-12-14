@@ -2618,7 +2618,9 @@ public static class RptQuery
                                INNER JOIN chart_of_accounts cp
                                  ON cp.account_id = cpl.account_id AND cp.company_id = j.company_id
                                WHERE cpl.journal_entry_id = j.journal_entry_id
-                                 AND (cp.parent_account_id IS NULL OR cp.parent_account_id <> money_parent.account_id)
+                                 AND (cp.parent_account_id IS NULL
+                                      OR cp.parent_account_id <> money_parent.account_id
+                                      OR ($accountCode <> '' AND cp.account_code <> $accountCode))
                                  AND NOT EXISTS (
                                      SELECT 1 FROM chart_of_accounts current_money_parent
                                      WHERE current_money_parent.company_id = cp.company_id
