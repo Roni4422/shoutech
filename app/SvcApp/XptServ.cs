@@ -210,6 +210,7 @@ public static class XptServ
             var payload = new
             {
                 report = model.ReportKey,
+                title = model.Title,
                 company = model.CompanyName,
                 generatedBy = model.GeneratedBy,
                 generatedAt = DateTime.UtcNow,
@@ -218,6 +219,7 @@ public static class XptServ
                 {
                     c.Key,
                     c.HeaderTextKey,
+                    header = model.Translate(c.HeaderTextKey),
                     type = c.Type switch
                     {
                         RptColType.WholeNumber => "Integer",
