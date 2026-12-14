@@ -18,6 +18,7 @@ using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Infrastructure;
 using ShouTech.Domain;
+using ShouTech.Domain.Entities;
 namespace ShouTech.App.Views;
 
 /// <summary>
