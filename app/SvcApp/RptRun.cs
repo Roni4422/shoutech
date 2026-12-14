@@ -17,7 +17,7 @@ public static class RptRun
     public static readonly string[] SourceKeys =
     {
         "TrialBalance", "BalanceSheet", "IncomeStatement", "JournalList",
-        "CashJournal", "CashPosition", "CustomerBalances", "SupplierBalances",
+        "CashJournal", "BankJournal", "CashPosition", "CustomerBalances", "SupplierBalances",
         "CustomerAging", "SupplierAging", "SalesInvoices", "PurchaseInvoices",
         "SalesByParty", "SalesByWarehouse", "SalesByGroup", "SalesReturns",
         "InvoiceProfits", "ItemProfitability", "StockBalances", "Shortages",
@@ -38,6 +38,7 @@ public static class RptRun
             "IncomeStatement" => await RptQuery.IncomeStatementAsync(from, to, ct),
             "JournalList" => await RptQuery.JournalListAsync(from, to, ct),
             "CashJournal" => await RptQuery.CashJournalAsync(from, to, ct),
+            "BankJournal" => await RptQuery.BankJournalAsync(from, to, ct),
             "CashPosition" => await RptQuery.CashPositionAsync(to, ct),
             "CustomerBalances" => await RptQuery.CustomerBalancesAsync(ct),
             "SupplierBalances" => await RptQuery.SupplierBalancesAsync(ct),
