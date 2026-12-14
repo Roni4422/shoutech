@@ -537,7 +537,7 @@ public sealed class BcdGenWin : BaseWin
 
         try
         {
-            var columns = Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12);
+            var columns = ResolveLabelColumns(labelDesign, dialog.PrintableAreaWidth);
             var gap = Services.PageSetup.MmToDip(labelDesign?.GapMm ?? 0);
             var cellHeight = labelDesign is null
                 ? 116
@@ -561,6 +561,16 @@ public sealed class BcdGenWin : BaseWin
         }
     }
 
+    private static int ResolveLabelColumns(LabelDesign? design, double printableWidth)
+    {
+        if (design is null) return 3;
+        var requested = Math.Clamp(design.RollColumns, 1, 12);
+        var labelWidth = Services.PageSetup.MmToDip(design.Normalized().WidthMm);
+        var gap = Services.PageSetup.MmToDip(design.GapMm);
+        var fit = Math.Max(1, (int)Math.Floor((Math.Max(labelWidth, printableWidth) + gap) / (labelWidth + gap)));
+        return Math.Clamp(Math.Min(requested, fit), 1, 12);
+    }
+
     /// <summary>Builds one roll/sheet page. With a saved design each
     /// cell is exactly the design's millimetre size; without one the
     /// historic three-column sheet layout applies.</summary>
@@ -569,7 +579,7 @@ public sealed class BcdGenWin : BaseWin
         double printableWidth, double printableHeight)
     {
         var labelStyle = labelDesign?.ToStyle();
-        var columns = Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12);
+        var columns = ResolveLabelColumns(labelDesign, printableWidth);
         var gap = Services.PageSetup.MmToDip(labelDesign?.GapMm ?? 0);
         const double margin = 12;
         var cellWidth = labelDesign is null
