@@ -122,6 +122,22 @@ public sealed class CshWin : BaseWin, IWindowMode
         Loaded += OnLoaded;
     }
 
+    /// <summary>Loads the exact receipt or payment voucher selected by a report drill-through.</summary>
+    public async Task<bool> OpenVoucherAsync(Guid journalEntryId)
+    {
+        if (journalEntryId == Guid.Empty)
+            return false;
+
+        var (journal, store, _, _) = RequireJournalContext();
+        var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
+        var snapshot = await journal.FindByIdAsync(companyId, journalEntryId);
+        if (snapshot is null || string.IsNullOrWhiteSpace(snapshot.DocumentNumber))
+            return false;
+
+        _dtDate.SelectedDate = snapshot.EntryDate.ToDateTime(TimeOnly.MinValue);
+        return await LoadVoucherAsync(snapshot.DocumentNumber, suppressNotFound: true, confirmDiscard: false);
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (!AppHost.Permissions.Has(PermCat.Vouchers.View))
