@@ -76,7 +76,7 @@ public sealed class LabelDesign
     /// <summary>Adhesive-roll layout (unified print designer):
     /// labels across the roll, gap between labels, and whether
     /// the printer cuts after each label.</summary>
-    public int RollColumns { get; set; } = 3;
+    public int RollColumns { get; set; } = 1;
     /// <summary>Stock layout: ROLL for continuous media, A4 for die-cut sheet stock.</summary>
     public string StockKind { get; set; } = "ROLL";
     public int SheetRows { get; set; } = 1;
