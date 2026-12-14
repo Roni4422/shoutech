@@ -365,7 +365,7 @@ public class CashJournalWin : RptBase
             Columns = def.Columns,
             Rows = rows,
             Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "Description",
-                "Debit", "Credit")
+                "Balance")
         };
     }
 
@@ -419,7 +419,7 @@ public sealed class BankJournalWin : CashJournalWin
             Columns = def.Columns,
             Rows = rows,
             Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "Description",
-                "Debit", "Credit")
+                "Balance")
         };
     }
 }
