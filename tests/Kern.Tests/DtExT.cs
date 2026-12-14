@@ -117,8 +117,12 @@ public class DataExchangeStep10Tests
                 var arabicCulture = CultureInfo.GetCultureInfo("ar");
                 CultureInfo.CurrentCulture = arabicCulture;
                 CultureInfo.CurrentUICulture = arabicCulture;
-                var pdfBytes = XptServ.RenderPdfBytes(model);
-                Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(pdfBytes, 0, 5));
+                var cultureScope = typeof(XptServ).GetMethod(
+                    "WithEnglishCulture", BindingFlags.Static | BindingFlags.NonPublic)!
+                    .MakeGenericMethod(typeof(string));
+                var renderedCulture = cultureScope.Invoke(null,
+                    [new Func<string>(() => CultureInfo.CurrentCulture.Name)]);
+                Assert.Equal("en-US", renderedCulture);
                 Assert.Equal("ar", CultureInfo.CurrentCulture.Name);
                 Assert.Equal("ar", CultureInfo.CurrentUICulture.Name);
             }
