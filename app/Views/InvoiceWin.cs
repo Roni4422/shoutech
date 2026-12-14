@@ -197,9 +197,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     public InvoiceWin() : this(InvDocKind.SalesInvoice) { }
 
-    public InvoiceWin(InvDocKind kind)
+    public InvoiceWin(InvDocKind kind) : this(kind, allowHistoricalPosSale: false) { }
+
+    private InvoiceWin(InvDocKind kind, bool allowHistoricalPosSale)
     {
-        if (kind == InvDocKind.PosSale)
+        if (kind == InvDocKind.PosSale && !allowHistoricalPosSale)
             throw new ArgumentException("Point-of-sale documents must use the POS checkout workflow.", nameof(kind));
 
         _doc = new InvDoc
@@ -268,7 +270,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// silently presenting a blank new document under a fresh number —
     /// the failure mode that made DocSearch results open empty.
     /// </summary>
-    public InvoiceWin(long docId, InvDocKind kind = InvDocKind.SalesInvoice) : this(kind)
+    public InvoiceWin(long docId, InvDocKind kind = InvDocKind.SalesInvoice)
+        : this(kind, allowHistoricalPosSale: kind == InvDocKind.PosSale)
     {
         var loaded = InvRepo.Load(docId, kind)
             ?? throw new InvalidOperationException($"Document {docId} ({kind}) was not found in the current company.");
