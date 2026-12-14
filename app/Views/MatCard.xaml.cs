@@ -1375,8 +1375,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             }
         }
 
-        EnsureUnitRows(UnitWorkspaceRows);
-
         TxtQtyOnHand.Text = m.QtyOnHand.ToString(CultureInfo.InvariantCulture);
         TxtReorderQty.Text = m.ReorderQty.ToString(CultureInfo.InvariantCulture);
         TxtSafetyStock.Text = m.SafetyStock.ToString(CultureInfo.InvariantCulture);
@@ -2053,7 +2051,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // transaction fails, retrying Save must update this record, not duplicate it.
             _isNew = false;
             _currentId = saved.Id;
-            MatRepo.EnsureUnitNames(new[] { record.Unit1, record.Unit2, record.Unit3, record.Unit4, record.Unit5 });
+            var savedUnitNames = string.IsNullOrWhiteSpace(record.UnitsJson)
+                ? new[] { record.Unit1, record.Unit2, record.Unit3, record.Unit4, record.Unit5 }
+                : (JsonSerializer.Deserialize<List<MatUnitRow>>(record.UnitsJson) ?? new())
+                    .Select(unit => unit.UnitName)
+                    .ToArray();
+            MatRepo.EnsureUnitNames(savedUnitNames);
 
             _isNew = false;
             _currentId = saved.Id;
