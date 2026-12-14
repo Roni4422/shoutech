@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using ShouTech.App;
 
 namespace ShouTech.App.Services;
 
