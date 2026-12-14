@@ -1318,7 +1318,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtMinQty.Text = m.MinQty.ToString(CultureInfo.InvariantCulture);
         TxtMaxQty.Text = m.MaxQty.ToString(CultureInfo.InvariantCulture);
         SetCombo(CmbPriceCurrency, m.PriceCurrency);
-        TxtCost.Text = m.Cost.ToString(CultureInfo.InvariantCulture);
+        TxtCost.Text = CompanyNumberFormat.FormatMoney(m.Cost, CultureInfo.CurrentCulture);
         SetCombo(CmbCostMethod, m.CostMethod);
         TxtTaxRate.Text = m.TaxRate.ToString(CultureInfo.InvariantCulture);
         ChkIsTaxable.IsChecked = m.IsTaxable;
