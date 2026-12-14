@@ -1263,8 +1263,8 @@ public sealed class JrnWin : BaseWin
             Cell(rowIndex, 0, line.LineNo.ToString(CultureInfo.InvariantCulture));
             Cell(rowIndex, 1, line.AccountCode);
             Cell(rowIndex, 2, line.AccountName);
-            Cell(rowIndex, 3, line.Debit == 0 ? "" : line.Debit.ToString("N2", CultureInfo.InvariantCulture));
-            Cell(rowIndex, 4, line.Credit == 0 ? "" : line.Credit.ToString("N2", CultureInfo.InvariantCulture));
+            Cell(rowIndex, 3, line.Debit == 0 ? "" : CompanyNumberFormat.FormatMoney(line.Debit, CultureInfo.CurrentCulture));
+            Cell(rowIndex, 4, line.Credit == 0 ? "" : CompanyNumberFormat.FormatMoney(line.Credit, CultureInfo.CurrentCulture));
             Cell(rowIndex, 5, line.CostCenter);
             Cell(rowIndex, 6, line.Memo);
             rowIndex++;
@@ -1272,8 +1272,8 @@ public sealed class JrnWin : BaseWin
 
         table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Cell(rowIndex, 2, T("Vouchers.TotalDebit") + " / " + T("Vouchers.TotalCredit"), true);
-        Cell(rowIndex, 3, _lines.Sum(l => l.Debit).ToString("N2", CultureInfo.InvariantCulture), true);
-        Cell(rowIndex, 4, _lines.Sum(l => l.Credit).ToString("N2", CultureInfo.InvariantCulture), true);
+        Cell(rowIndex, 3, CompanyNumberFormat.FormatMoney(_lines.Sum(l => l.Debit), CultureInfo.CurrentCulture), true);
+        Cell(rowIndex, 4, CompanyNumberFormat.FormatMoney(_lines.Sum(l => l.Credit), CultureInfo.CurrentCulture), true);
 
         stack.Children.Add(table);
         return root;
@@ -1318,13 +1318,13 @@ public sealed class JrnWin : BaseWin
 
         public string DebitText
         {
-            get => _debit == 0 ? "" : _debit.ToString("0.##", CultureInfo.InvariantCulture);
+            get => _debit == 0 ? "" : CompanyNumberFormat.FormatMoney(_debit, CultureInfo.CurrentCulture);
             set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) Debit = v; else Debit = 0; }
         }
 
         public string CreditText
         {
-            get => _credit == 0 ? "" : _credit.ToString("0.##", CultureInfo.InvariantCulture);
+            get => _credit == 0 ? "" : CompanyNumberFormat.FormatMoney(_credit, CultureInfo.CurrentCulture);
             set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) Credit = v; else Credit = 0; }
         }
 
