@@ -1571,13 +1571,18 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var active = _units.Where(u => u.HasContent).ToList();
         for (var i = 0; i < active.Count; i++) active[i].LineNo = i + 1;
 
-        // Unit-equivalent rule: a named unit must carry a positive
-        // equivalent (vs the first unit); a blank/zero equivalent
-        // would silently deduct wrong stock quantities at posting.
-        foreach (var unit in active)
+        // The first configured unit is the stock base unit. Its equivalent
+        // is always exactly one, including when the user leaves the cell blank.
+        if (active.Count > 0 && !string.IsNullOrWhiteSpace(active[0].UnitName))
+            active[0].Factor = 1m;
+
+        // Every additional named unit must define a positive conversion
+        // against the first (base) unit to keep invoice and stock posting aligned.
+        for (var i = 1; i < active.Count; i++)
         {
+            var unit = active[i];
             if (!string.IsNullOrWhiteSpace(unit.UnitName) && !(unit.Factor > 0))
-                throw new InvalidOperationException(L("MatCard.ErrUnitEquivalent", "Each named unit needs a positive equivalent."));
+                throw new InvalidOperationException(L("MatCard.ErrUnitEquivalent", "Each additional unit needs a positive equivalent."));
         }
         var unitNames = active.Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
             .Select(u => u.UnitName.Trim()).ToList();
