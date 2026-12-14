@@ -278,3 +278,74 @@ public sealed class SalByGroupWin : RptBase
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "GroupName") };
     }
 }
+
+
+/// <summary>Cash-only journal: one row per posted operation touching any
+/// child account of chart parent 131, regardless of how many cashboxes exist.</summary>
+public sealed class CashJournalWin : RptBase
+{
+    protected override RptDef BuildDefinition() => MoneyJournalDefinition(
+        "Reports.CashJournal", "CashJournal");
+
+    protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
+    {
+        var (from, to) = SalRptUtil.Dates(filters);
+        var def = BuildDefinition();
+        var raw = await RptQuery.CashJournalAsync(from, to, ct);
+        var rows = RptWinUtil.Map(raw, def.Columns);
+        return new RptData
+        {
+            Columns = def.Columns,
+            Rows = rows,
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "Description",
+                "Balance")
+        };
+    }
+
+    internal static RptDef MoneyJournalDefinition(string titleKey, string reportKey) => new()
+    {
+        ReportKey = reportKey,
+        TitleTextKey = titleKey,
+        Columns = new RptCol[]
+        {
+            new() { Key = "EntryDate", HeaderTextKey = "Reports.Col.Date", Type = RptColType.Date, Width = 100 },
+            new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 130 },
+            new() { Key = "Description", HeaderTextKey = "Reports.Col.Description", Type = RptColType.Text, Width = 190 },
+            new() { Key = "Reference", HeaderTextKey = "Reports.Col.Reference", Type = RptColType.Text, Width = 110 },
+            new() { Key = "MoneyAccountName", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 150 },
+            new() { Key = "Counterparty", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 180 },
+            new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120, Format = "N2" },
+            new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120, Format = "N2" },
+            new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "SourceType", HeaderTextKey = "Reports.Col.SourceType", Type = RptColType.Text, Width = 100, VisibleByDefault = false },
+            new() { Key = "SourceDocumentNo", HeaderTextKey = "Reports.Col.SourceDocumentNo", Type = RptColType.Text, Width = 130, VisibleByDefault = false },
+            new() { Key = "SourceId", HeaderTextKey = "Reports.Col.SourceId", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
+            new() { Key = "JournalEntryId", HeaderTextKey = "Reports.Col.JournalEntryId", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
+            new() { Key = "JournalNo", HeaderTextKey = "Reports.Col.JournalNo", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
+        },
+        Filters = SalRptUtil.DateFilters()
+    };
+}
+
+/// <summary>Bank-only journal: one row per posted operation touching any
+/// child account of chart parent 132, separate from the cash journal.</summary>
+public sealed class BankJournalWin : RptBase
+{
+    protected override RptDef BuildDefinition()
+        => CashJournalWin.MoneyJournalDefinition("Reports.BankJournal", "BankJournal");
+
+    protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
+    {
+        var (from, to) = SalRptUtil.Dates(filters);
+        var def = BuildDefinition();
+        var raw = await RptQuery.BankJournalAsync(from, to, ct);
+        var rows = RptWinUtil.Map(raw, def.Columns);
+        return new RptData
+        {
+            Columns = def.Columns,
+            Rows = rows,
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "Description",
+                "Balance")
+        };
+    }
+}
