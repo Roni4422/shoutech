@@ -76,6 +76,9 @@ public sealed class BcdDesWin : BaseWin
     private string _companyAddress = string.Empty;
     private string _companyPhone = string.Empty;
     private string _companyCurrency = string.Empty;
+    private string _companyTaxNumber = string.Empty;
+    private string _companyEmail = string.Empty;
+    private string _companyWebsite = string.Empty;
 
     private readonly TextBox _txtName = new() { Width = VisuId.FieldWidthMedium, Text = "Sample Product" };
     private readonly TextBox _txtPrice = new() { Width = VisuId.FieldWidthTiny, Text = "25.00" };
@@ -141,6 +144,9 @@ public sealed class BcdDesWin : BaseWin
                     .Where(part => !string.IsNullOrWhiteSpace(part)));
                 _companyPhone = string.IsNullOrWhiteSpace(rec.Phone) ? rec.Mobile : rec.Phone;
                 _companyCurrency = rec.CurrencyCode;
+                _companyTaxNumber = rec.TaxNumber;
+                _companyEmail = rec.Email;
+                _companyWebsite = rec.Website;
             }
             await RefreshDesignsAsync();
         }
@@ -560,7 +566,10 @@ public sealed class BcdDesWin : BaseWin
                 ["COMPANY_NAME"] = _companyName,
                 ["COMPANY_ADDRESS"] = _companyAddress,
                 ["COMPANY_PHONE"] = _companyPhone,
-                ["CURRENCY"] = _companyCurrency
+                ["CURRENCY"] = _companyCurrency,
+                ["COMPANY_TAX_NUMBER"] = _companyTaxNumber,
+                ["COMPANY_EMAIL"] = _companyEmail,
+                ["COMPANY_WEBSITE"] = _companyWebsite
             });
         }
         catch (Exception ex)
@@ -592,7 +601,10 @@ public sealed class BcdDesWin : BaseWin
                 ["COMPANY_NAME"] = _companyName,
                 ["COMPANY_ADDRESS"] = _companyAddress,
                 ["COMPANY_PHONE"] = _companyPhone,
-                ["CURRENCY"] = _companyCurrency
+                ["CURRENCY"] = _companyCurrency,
+                ["COMPANY_TAX_NUMBER"] = _companyTaxNumber,
+                ["COMPANY_EMAIL"] = _companyEmail,
+                ["COMPANY_WEBSITE"] = _companyWebsite
             };
             dialog.PrintVisual(LabelDesignRenderer.BuildVisual(design, values), Title);
         }
