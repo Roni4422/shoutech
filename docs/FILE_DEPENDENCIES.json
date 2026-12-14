@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5e226770913b430dcbb9bc5dcaf7496f5367abeb",
+  "generated_from_commit": "8ddc70c6951555557b0bdebeb3006e145c3239b1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2515,10 +2515,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 109219,
-      "lines": 2650,
-      "sha256": "c46df42cda13db9b648457a48fa8144f748ae249c4c6daf55347d2cfd0837025",
-      "git_blob": "eafba5eced6c72fe6a8ca285defbb0635ae65887",
+      "bytes": 109483,
+      "lines": 2656,
+      "sha256": "10995870ed6df2fb0c8da6a9af2138aab07b470afbcfb46d99197021f23945ab",
+      "git_blob": "d49fe6766bc5110e85fd9244c3526de1e73aea6c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4245,10 +4245,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 720138,
-      "lines": 16811,
-      "sha256": "ae3792b7b5890c62a8f30b1f238e49d04145116f1d344513440a92f25ac23c0b",
-      "git_blob": "277159e546024823fa525875f2674b1d93d0bf8b",
+      "bytes": 721174,
+      "lines": 16831,
+      "sha256": "90dc616908d9cfaaf9d9e95771193572632aed3086f4c24ce528d15c14822816",
+      "git_blob": "6b9bc4d454f1483a52e84d54c62ebe2bdb6e261c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4257,28 +4257,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "f195f57304d72ef76da044dba65d29dffa0a99653eb791ef2ed093d689fe4f86",
-      "git_blob": "e9197dd4f6a448076c41150cccf17f84c96e4a2b",
+      "sha256": "f07ead27e195a3b954b055a042f36bce86241f9a7103a5a93159da237d4f86b0",
+      "git_blob": "749f0db25ca2c35b6def916276cff90bafddb2ee",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 247469,
-      "lines": 964,
-      "sha256": "ad908db3ce121388701326397bddd3561e52c0b68aae8438badcebcc016f85eb",
-      "git_blob": "fa1a5cd15467c7ad723bed45491b51dca2962045",
+      "bytes": 247993,
+      "lines": 966,
+      "sha256": "7493f424ab8c7a20ac17d0b09e1c3a05b45c6b5902de00a9b9d3f5e57c131855",
+      "git_blob": "adce2de89b21f4f990cf8aaaf641b8b8dee06145",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 396969,
-      "lines": 12914,
-      "sha256": "c56b9a163d1820b17614c39f410540fc342a85e89d9689a94af1454ea70f9c0b",
-      "git_blob": "46783d86dfd36304512f767a2452348903bb6b33",
+      "bytes": 397911,
+      "lines": 12940,
+      "sha256": "c4413451e98f3e2b55f2238340db8a0968281c5192ad9610c42f3024ce29fae4",
+      "git_blob": "269e1ab057000af297249d18eb45b83e17092772",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9227,6 +9227,7 @@
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Company.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
@@ -9843,6 +9844,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
+      "tests/Kern.Tests/CompanyNumberFormatT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DtExT.cs",
@@ -10093,6 +10095,7 @@
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Company.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
@@ -10709,6 +10712,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
+      "tests/Kern.Tests/CompanyNumberFormatT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DtExT.cs",
@@ -10889,6 +10893,7 @@
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Company.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
@@ -11326,6 +11331,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
+      "tests/Kern.Tests/CompanyNumberFormatT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DtExT.cs",
@@ -12411,6 +12417,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Company.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/CompanyNumberFormat.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -15974,6 +15985,11 @@
     ],
     "tests/Kern.Tests/CoaUnT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/CompanyNumberFormatT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
