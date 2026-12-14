@@ -1038,8 +1038,19 @@ public static class DataExportSvc
         var fieldNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < identity.Headers.Length; i++)
         {
-            if (!columns.Contains(identity.Fields[i], StringComparer.OrdinalIgnoreCase) ||
-                !fieldNames.Add(identity.Fields[i]))
+            var field = identity.Fields[i];
+            // Open-ended material units are exported as virtual spreadsheet
+            // columns (unit_N_name, unit_N_factor, prices and barcode). They
+            // are intentionally not physical cls columns: ApplyMaterialUnitsImport
+            // folds them back into units_json and the legacy compatibility fields.
+            var isVirtualMaterialUnitField =
+                option.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase) &&
+                Regex.IsMatch(field,
+                    @"^unit_[1-9][0-9]*_(name|factor|sale_price|purchase_price|wholesale_price|retail_price|special_price|export_price|distributor_price|barcode)$",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+            if ((!columns.Contains(field, StringComparer.OrdinalIgnoreCase) && !isVirtualMaterialUnitField) ||
+                !fieldNames.Add(field))
                 throw new InvalidDataException("The workbook fields do not match the selected dataset.");
         }
 
