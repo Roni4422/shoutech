@@ -585,14 +585,17 @@ public class GlPostingTests
         await Post("JV-BANK-1", "Bank receipt",
             new JournalLineRequest(bank, 200m, 0m),
             new JournalLineRequest(receivable, 0m, 200m));
+        await Post("JV-TRANSFER", "Cash to bank transfer",
+            new JournalLineRequest(bank, 60m, 0m),
+            new JournalLineRequest(cash2, 0m, 60m));
 
         var from = new DateTime(2026, 3, 10);
         var to = new DateTime(2026, 3, 10);
         var cashRows = await RptQuery.CashJournalAsync(from, to, CancellationToken.None);
         var bankRows = await RptQuery.BankJournalAsync(from, to, CancellationToken.None);
 
-        Assert.Equal(3, cashRows.Count);
-        Assert.Single(bankRows);
+        Assert.Equal(4, cashRows.Count);
+        Assert.Equal(2, bankRows.Count);
         Assert.All(cashRows, row => Assert.Contains(
             Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!,
             new[] { "Main Cashbox", "Petty Cashbox" }));
@@ -600,6 +603,16 @@ public class GlPostingTests
             Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!.Contains("Bank", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("Operating Bank",
             Convert.ToString(bankRows[0]["MoneyAccountName"], CultureInfo.InvariantCulture));
+
+        var transferCashRow = cashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash to bank transfer");
+        Assert.Contains("Operating Bank",
+            Convert.ToString(transferCashRow["Counterparty"], CultureInfo.InvariantCulture));
+
+        var transferBankRow = bankRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash to bank transfer");
+        Assert.Contains("Petty Cashbox",
+            Convert.ToString(transferBankRow["Counterparty"], CultureInfo.InvariantCulture));
 
         var multi = cashRows.Single(row =>
             Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash multi counterparty");
