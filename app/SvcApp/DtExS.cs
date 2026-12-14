@@ -1522,6 +1522,7 @@ public static class DataExportSvc
             {
                 "internalid" or "materialid" or "id" => "cls_id",
                 "itemno" or "itemnumber" or "itemcode" or "itemnumbercode" => "code",
+                "groupcode" or "materialgroupcode" or "itemgroupcode" => "itm_grp_code",
                 _ => null
             };
             if (target != null)
