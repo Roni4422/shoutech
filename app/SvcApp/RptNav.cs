@@ -45,6 +45,12 @@ public static class RptNav
             // (CustStmtWin), not the GL account statement it used to open.
             case "Accounts.CustomerStatement":
                 OpenCustomerStatement(owner); return true;
+            case "Accounts.CashJournal":
+            case "Reports.CashJournal":
+                OpenCashJournal(owner); return true;
+            case "Accounts.BankJournal":
+            case "Reports.BankJournal":
+                OpenBankJournal(owner); return true;
             case "Accounts.GeneralJournal":
             case "Reports.JournalList":
                 OpenJournalList(owner); return true;
@@ -244,6 +250,8 @@ public static class RptNav
     public static void OpenIncomeStatement(Window? owner = null) => Show(new IncStmtWin(), owner);
     public static void OpenAccountStatement(Window? owner = null) => Show(new AccStmtWin(), owner);
     public static void OpenJournalList(Window? owner = null) => Show(new JrnListWin(), owner);
+    public static void OpenCashJournal(Window? owner = null) => Show(new CashJournalWin(), owner);
+    public static void OpenBankJournal(Window? owner = null) => Show(new BankJournalWin(), owner);
     public static void OpenStockBalances(Window? owner = null) => Show(new StkBalWin(), owner);
     public static void OpenMaterialMoves(Window? owner = null) => Show(new MatMoveWin(), owner);
     public static void OpenGroupMoves(Window? owner = null) => Show(new GroupMoveWin(), owner);
