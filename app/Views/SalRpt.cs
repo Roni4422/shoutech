@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
@@ -284,6 +285,54 @@ public sealed class SalByGroupWin : RptBase
 /// child account of chart parent 131, regardless of how many cashboxes exist.</summary>
 public sealed class CashJournalWin : RptBase
 {
+    protected override async Task OpenRowAsync(IReadOnlyDictionary<string, object?> row)
+    {
+        var sourceType = Convert.ToString(row.GetValueOrDefault("SourceType"), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty;
+        var sourceId = Convert.ToString(row.GetValueOrDefault("SourceId"), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty;
+
+        var kind = sourceType.ToUpperInvariant() switch
+        {
+            "SAL" => InvDocKind.SalesInvoice,
+            "SRT" => InvDocKind.SalesReturn,
+            "PUR" => InvDocKind.PurchaseInvoice,
+            "PRT" => InvDocKind.PurchaseReturn,
+            "ENT" => InvDocKind.StockIn,
+            "EXT" => InvDocKind.StockOut,
+            "TRN" => InvDocKind.StockTransfer,
+            "OPN" => InvDocKind.OpeningStock,
+            "CNT" => InvDocKind.InventoryCount,
+            "QUO" => InvDocKind.Quotation,
+            _ => (InvDocKind?)null
+        };
+
+        if (kind is InvDocKind documentKind)
+        {
+            if (!long.TryParse(sourceId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var documentId) || documentId <= 0)
+                throw new InvalidOperationException($"The source document identity is invalid ({sourceType}).");
+            var document = new InvoiceWin(documentId, documentKind) { Owner = this };
+            document.Show();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(sourceType) ||
+            string.Equals(sourceType, "JRN", StringComparison.OrdinalIgnoreCase))
+        {
+            var journalIdText = Convert.ToString(row.GetValueOrDefault("JournalEntryId"), CultureInfo.InvariantCulture);
+            if (!Guid.TryParse(journalIdText, out var journalId))
+                throw new InvalidOperationException("The selected row does not contain a valid journal entry identity.");
+
+            var journal = AppHost.ResolveCompanyService<JrnWin>();
+            journal.Owner = this;
+            if (!await journal.OpenEntryAsync(journalId))
+                throw new InvalidOperationException("The selected journal entry could not be found in the active company.");
+            journal.Show();
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"The source type '{sourceType}' does not have a registered document opener.");
+    }
+
     protected override RptDef BuildDefinition() => MoneyJournalDefinition(
         "Reports.CashJournal", "CashJournal", "Cashbox",
         "Reports.Filter.Cashbox", RptQuery.CashboxChoices());
