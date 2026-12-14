@@ -537,6 +537,89 @@ public class GlPostingTests
         Assert.Equal(600m, Line(entry2, "505").Debit);
     }
 
+    [Fact]
+    public async Task MoneyJournals_SeparateCashAndBank_AndAggregateEachOperationOnce()
+    {
+        using var db = await SeededAsync();
+
+        foreach (var (code, parent, name) in new[]
+        {
+            ("13101", "131", "Main Cashbox"),
+            ("13102", "131", "Petty Cashbox"),
+            ("13201", "132", "Operating Bank")
+        })
+        {
+            AccRepo.Save(null, new AccRepo.AccRec(
+                string.Empty, code, parent, name, name, "Postable", "Active", "Low", "Unspecified",
+                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+                renumberDescendants: false);
+        }
+
+        var store = new JournalRepository("SQLite", db.ConnectionString);
+        var service = new JournalService(store);
+        var cash1 = await store.ResolveAccountIdAsync(db.CompanyId, "13101");
+        var cash2 = await store.ResolveAccountIdAsync(db.CompanyId, "13102");
+        var bank = await store.ResolveAccountIdAsync(db.CompanyId, "13201");
+        var receivable = await store.ResolveAccountIdAsync(db.CompanyId, "1201");
+        var sales = await store.ResolveAccountIdAsync(db.CompanyId, "301");
+        var expense = await store.ResolveAccountIdAsync(db.CompanyId, "505");
+
+        async Task Post(string number, string description, params JournalLineRequest[] lines)
+        {
+            var id = await service.CreateDraftAsync(
+                db.CompanyId, new DateOnly(2026, 3, 10), description, Actor, lines,
+                documentNumber: number);
+            await service.PostAsync(id, Actor);
+        }
+
+        await Post("JV-CASH-1", "Cash receipt",
+            new JournalLineRequest(cash1, 100m, 0m),
+            new JournalLineRequest(receivable, 0m, 100m));
+        await Post("JV-CASH-2", "Cash payment",
+            new JournalLineRequest(expense, 0m, 40m),
+            new JournalLineRequest(cash2, 40m, 0m));
+        await Post("JV-CASH-3", "Cash multi counterparty",
+            new JournalLineRequest(cash1, 150m, 0m),
+            new JournalLineRequest(sales, 0m, 100m),
+            new JournalLineRequest(receivable, 0m, 50m));
+        await Post("JV-BANK-1", "Bank receipt",
+            new JournalLineRequest(bank, 200m, 0m),
+            new JournalLineRequest(receivable, 0m, 200m));
+
+        var from = new DateTime(2026, 3, 10);
+        var to = new DateTime(2026, 3, 10);
+        var cashRows = await RptQuery.CashJournalAsync(from, to, CancellationToken.None);
+        var bankRows = await RptQuery.BankJournalAsync(from, to, CancellationToken.None);
+
+        Assert.Equal(3, cashRows.Count);
+        Assert.Single(bankRows);
+        Assert.All(cashRows, row => Assert.Contains(
+            Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!,
+            new[] { "Main Cashbox", "Petty Cashbox" }));
+        Assert.DoesNotContain(cashRows, row =>
+            Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!.Contains("Bank", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("Operating Bank",
+            Convert.ToString(bankRows[0]["MoneyAccountName"], CultureInfo.InvariantCulture));
+
+        var multi = cashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash multi counterparty");
+        Assert.Contains("Sales", Convert.ToString(multi["Counterparty"], CultureInfo.InvariantCulture));
+        Assert.Contains("Receivable", Convert.ToString(multi["Counterparty"], CultureInfo.InvariantCulture));
+        Assert.Equal(150m, Convert.ToDecimal(multi["Debit"], CultureInfo.InvariantCulture));
+        Assert.Equal(0m, Convert.ToDecimal(multi["Credit"], CultureInfo.InvariantCulture));
+
+        var mainCashRows = await RptQuery.CashJournalAsync(
+            from, to, CancellationToken.None, "13101");
+        Assert.Equal(2, mainCashRows.Count);
+        var cashChoices = RptQuery.CashboxChoices();
+        Assert.Contains(cashChoices, choice => choice.Key == "13101");
+        Assert.Contains(cashChoices, choice => choice.Key == "13102");
+        Assert.DoesNotContain(cashChoices, choice => choice.Key == "131");
+        var bankChoices = RptQuery.BankAccountChoices();
+        Assert.Contains(bankChoices, choice => choice.Key == "13201");
+        Assert.DoesNotContain(bankChoices, choice => choice.Key == "13101");
+    }
+
     // ------------------------------------------------------------ helpers
 
     private sealed record EntryRow(string Id, string DocumentNumber, string SourceNo,
