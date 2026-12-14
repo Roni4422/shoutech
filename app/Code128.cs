@@ -338,6 +338,7 @@ namespace ShouTech.App.Common
                     HeightMm = style.HeightMm,
                     ModuleWidth = style.ModuleWidth,
                     BarHeight = style.BarHeight,
+                    QuietZoneMm = style.QuietZoneMm,
                     Background = style.BackgroundName,
                     Elements = style.Elements
                 };
@@ -392,7 +393,7 @@ namespace ShouTech.App.Common
                     style.Symbology, code,
                     Services.PageSetup.MmToDip(Math.Clamp(style.ModuleWidth, 0.1, 3)),
                     Services.PageSetup.MmToDip(Math.Clamp(style.BarHeight, 1, 100)),
-                    quietZone: Services.PageSetup.MmToDip(2),
+                    quietZone: Services.PageSetup.MmToDip(Math.Clamp(style.QuietZoneMm, 0, 20)),
                     barBrush: ResolveBrush(style.BarColorName, Brushes.Black),
                     backgroundBrush: Brushes.Transparent)
             });
