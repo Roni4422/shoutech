@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "ad45dc4f8ee26ed940a84042f4da66ea32a6741a",
+  "generated_from_commit": "5e226770913b430dcbb9bc5dcaf7496f5367abeb",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 504,
+    "csharp_files": 506,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 595445,
+    "resolved_symbol_nodes": 595726,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -367,6 +367,9 @@
       "app/UsrPref.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
+    ],
+    "app/SvcApp/CompanyNumberFormat.cs": [
+      "app/Views/AppState.cs"
     ],
     "app/SvcApp/CoOptSvc.cs": [
       "app/SvcApp/AppHost.cs",
@@ -1486,6 +1489,7 @@
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/CardStore.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
@@ -1691,6 +1695,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/CardStore.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -2036,6 +2041,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/BatSrC.cs",
       "app/SvcApp/CardStore.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
@@ -2092,6 +2098,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/CardStore.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -2205,6 +2212,7 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
@@ -2458,6 +2466,7 @@
     ],
     "app/Views/PayRecWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/Permissions.cs",
@@ -2503,6 +2512,7 @@
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/BatSrC.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/Localization.cs",
@@ -2520,6 +2530,7 @@
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/BatSrC.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvRepo.cs",
@@ -3966,6 +3977,9 @@
       "src/Infra/AccStR.cs",
       "src/Infra/JrnCsD.cs",
       "src/Infra/JrnRp.cs"
+    ],
+    "tests/Kern.Tests/CompanyNumberFormatT.cs": [
+      "app/SvcApp/CompanyNumberFormat.cs"
     ],
     "tests/Kern.Tests/CrmPlT.cs": [
       "app/SvcApp/SchMig.cs",
@@ -5995,6 +6009,17 @@
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/Unt1.cs"
     ],
+    "app/SvcApp/CompanyNumberFormat.cs": [
+      "app/Views/ChqWin.cs",
+      "app/Views/CshWin.cs",
+      "app/Views/InvoiceWin.cs",
+      "app/Views/JrnWin.cs",
+      "app/Views/MatCard.xaml.cs",
+      "app/Views/PayRecWin.cs",
+      "app/Views/PosCoW.cs",
+      "app/Views/PosReturnWin.cs",
+      "tests/Kern.Tests/CompanyNumberFormatT.cs"
+    ],
     "app/SvcApp/CoOptSvc.cs": [
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/WarnGate.cs",
@@ -7369,6 +7394,7 @@
       "app/SvcApp/BcdTplSvc.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
+      "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DocBinSvc.cs",
@@ -10382,7 +10408,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1144,
+    "resource_key_links": 1151,
     "source_path_links": 0
   },
   "native_metrics": {
