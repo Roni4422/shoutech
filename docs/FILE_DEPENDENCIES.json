@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "025be880d75c167cfc5b186f2cc20a609079c445",
+  "generated_from_commit": "f96b20a51c95a6dba83d93c96e121cf23263b834",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1295,10 +1295,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 222326,
-      "lines": 3914,
-      "sha256": "c7231de11038b3bb55a76487c48a762ca9505efce614668aa84a8bc74cb142e9",
-      "git_blob": "322c6c3ce59b31182d2dcdc3964104ddfe985755",
+      "bytes": 222624,
+      "lines": 3917,
+      "sha256": "35d891d9bd59d6379b4b39f2c1b962ffeb5eaebac5c7296693a8a24a61f22684",
+      "git_blob": "a73178e4288d7a2c6189f4532216dfc0201ac1f3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -2105,10 +2105,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 64425,
-      "lines": 1331,
-      "sha256": "cdea2c4ed3d0ebeaacf78791b44aeca5149b0cdcf0d4c16239db373c551d493b",
-      "git_blob": "4f5942c24560266295cb8b9d475ee8d05ac604f5",
+      "bytes": 64556,
+      "lines": 1333,
+      "sha256": "ac63589e8f10cd492d1bf2987d2c6214b84665dd1b42841023a33d9fd7874d3a",
+      "git_blob": "0e0535ecb9d71563f48f5fff78399615d2417c97",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -2405,10 +2405,10 @@
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 64768,
-      "lines": 1412,
-      "sha256": "d0c716137396601f478115e4d7a2950debecaf9d23d202fc68af117b6038f37d",
-      "git_blob": "f7c1ade115f1dffde0d250c49f53e96e4aa17f02",
+      "bytes": 65167,
+      "lines": 1424,
+      "sha256": "62607f9f6b909b15b036e9a142038207efdf91e1166e9484364b688d5e394aff",
+      "git_blob": "232eeab65052f914ff9023db52d27beb69fa69f0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -3117,8 +3117,8 @@
       "path": "app/Views/SalRpt.cs",
       "bytes": 23518,
       "lines": 425,
-      "sha256": "18467410c7d1227b35b008a06b54a0a07baa1b9ac0144819620d31027078325f",
-      "git_blob": "2c521aa52a60f69b876e3e8c7d08a96022325c08",
+      "sha256": "9bebe907a1479be068f14cfe0e395d6d7dbd72ac22dbf7069c22f8fd52f4825d",
+      "git_blob": "537dcc3d0735a810786c4383a04345a2c1db1d15",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Contract rows carry no rep/cost-center columns, so that window offers only the two filters it can honour."
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 721796,
       "lines": 16847,
-      "sha256": "f228b627caf38fb1114564d55d7df5b3580ba72f55fbb0a3acc715505c17dfbe",
-      "git_blob": "898c2879c23c26e6f3ea0e44c14f3be6d7b12cec",
+      "sha256": "86054e2e8881e53bfdcc01506c0d34a122f6584454ac0e58b62ff8363faec47f",
+      "git_blob": "afb55417598e97831fdfd315795c67ab8d81b82d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "77604c49c8319e5082dfadb83f8eb9f1fd8ff6d4c24298bbb6a229b78608e1ba",
-      "git_blob": "fb0db5f8cbca8e5fdce799a44f2021a704676b62",
+      "sha256": "822be23e71efa4554a59d29daea01176ec7a6b64a5c67ab52490b89393cd415e",
+      "git_blob": "57c8e2c8d53fe94407f9516872df85d93f27db1f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4267,18 +4267,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247993,
       "lines": 966,
-      "sha256": "02b2c332cb358e1c4912b37f3326a5bc7c68f584d6748930b3c4016b24e1ac0b",
-      "git_blob": "5bfd72329a963ec8666b9c89e90c9ce14891fbbe",
+      "sha256": "238e41c7951ff687fb7e2c873ae6518b948625b9305341780121ebabb02f11be",
+      "git_blob": "fbdf3d8abd141456bbb0267cce50a4b2e462a9a5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 398040,
-      "lines": 12944,
-      "sha256": "cb982fa66c009781628e9f33f8dd93d74666d959f56b9db683a2edaf451176ab",
-      "git_blob": "2c8cb2872016a9e0daea311bf892ab9fd4025dd3",
+      "bytes": 398410,
+      "lines": 12956,
+      "sha256": "e230f2baf9989c8c7490890070c872aa3d235c690c37cd44c8b8f7b77d6ba147",
+      "git_blob": "c49864dc4ed726c60e3bde1e36f0163de9a5151e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5755,10 +5755,10 @@
     },
     {
       "path": "src/App/SvcApp/JrnSv.cs",
-      "bytes": 6065,
-      "lines": 133,
-      "sha256": "a42f54ea32bc1b62501a26a12cb35c802e0a522ff82222dcbaafb3003e96e447",
-      "git_blob": "304a74e6e99fa98b5844572a8096ad676aaed4ea",
+      "bytes": 6119,
+      "lines": 134,
+      "sha256": "771e3b1cb5cc72dcd7c6fde2c434a08800da2dbcbe638c5539fb1f9b2617e55c",
+      "git_blob": "2b0cee4a9fe9771ffe18f6e668fc040a9663dacf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Declares JournalLineRequest, JournalService"
@@ -6365,10 +6365,10 @@
     },
     {
       "path": "src/Dom/Intfc/IReconRepo.cs",
-      "bytes": 10723,
+      "bytes": 10753,
       "lines": 152,
-      "sha256": "1326a0965f604326a20daa1789122dfec6e9926df7df233d3864ffe8787e4836",
-      "git_blob": "28695666cea92e4db3df6e315aace910bdb80cb6",
+      "sha256": "102beb6d4a300f467b922e9ad758cf2403e9217efcf3fe83b9fdfb9919d8b401",
+      "git_blob": "d7c648fc023e74e7586c967cfa38212380bc21e4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "partyKind: \"C\" = customers (sales documents), \"S\" = suppliers (purchase documents)."
@@ -6635,10 +6635,10 @@
     },
     {
       "path": "src/Infra/JrnRp.cs",
-      "bytes": 84272,
-      "lines": 1297,
-      "sha256": "c81ff167653b70855f4d0e48b618255544cfc00f40b82f7cc5d3420b0afa6b2c",
-      "git_blob": "df84fb9316c15eb37c93ccced7ea457dc127442f",
+      "bytes": 86681,
+      "lines": 1317,
+      "sha256": "8f469f86cc699744fa2a7827278f08e65fc715a45b9a16d18b8c5ea94ef08612",
+      "git_blob": "b45b71dcb819fbf99163547b7673b6a9e98da920",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral journal persistence for the supported SQLite and PostgreSQL engines."
@@ -7155,10 +7155,10 @@
     },
     {
       "path": "tests/Kern.Tests/GlPstT.cs",
-      "bytes": 40749,
-      "lines": 825,
-      "sha256": "7c6377f57d5358c7808d7403468ad7f8b8907c210e6b893b8359f794fc5a54a5",
-      "git_blob": "088dadc284b2dbec0e9b4fb9f1d167a4c4c984b6",
+      "bytes": 43830,
+      "lines": 870,
+      "sha256": "ad723de0f0b8ef23bba74ac9a3b87efd65875f990f0ef7bc678d34e87d3acb02",
+      "git_blob": "907e1211bc7a62be7ef742fb4758c69e52c4f870",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 3 — real GL posting for operational documents (sweep J-2 + J-3). Pins, against real migrated SQLite databases: * posting a sales / purchase invoice, sales / purchase return or POS sale through InvRepo creates a REAL, balanced"
