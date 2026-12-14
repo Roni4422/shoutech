@@ -77,6 +77,15 @@ public sealed class LabelDesign
     /// labels across the roll, gap between labels, and whether
     /// the printer cuts after each label.</summary>
     public int RollColumns { get; set; } = 3;
+    /// <summary>Stock layout: ROLL for continuous media, A4 for die-cut sheet stock.</summary>
+    public string StockKind { get; set; } = "ROLL";
+    public int SheetRows { get; set; } = 1;
+    public double PitchXmm { get; set; }
+    public double PitchYmm { get; set; }
+    /// <summary>Displayed measurement unit. Stored geometry remains millimetres.</summary>
+    public string BarcodeUnit { get; set; } = "MM";
+    /// <summary>Quiet-zone width around linear barcode symbols, in millimetres.</summary>
+    public double QuietZoneMm { get; set; } = 2;
     public double GapMm { get; set; }
     public double PageMarginLeftMm { get; set; } = 3;
     public double PageMarginTopMm { get; set; } = 3;
@@ -116,6 +125,12 @@ public sealed class LabelDesign
         ModuleWidth = double.IsFinite(ModuleWidth) ? Math.Clamp(ModuleWidth, 0.1, 3) : 0.53;
         BarHeight = double.IsFinite(BarHeight) ? Math.Clamp(BarHeight, 1, 100) : 11.64;
         RollColumns = Math.Clamp(RollColumns, 1, 12);
+        SheetRows = Math.Clamp(SheetRows, 1, 30);
+        StockKind = string.Equals(StockKind, "A4", StringComparison.OrdinalIgnoreCase) ? "A4" : "ROLL";
+        BarcodeUnit = BarcodeUnit?.ToUpperInvariant() switch { "IN" => "IN", "MIL" => "MIL", _ => "MM" };
+        QuietZoneMm = double.IsFinite(QuietZoneMm) ? Math.Clamp(QuietZoneMm, 0, 20) : 2;
+        PitchXmm = double.IsFinite(PitchXmm) && PitchXmm >= WidthMm ? Math.Clamp(PitchXmm, WidthMm, 250) : WidthMm + GapMm;
+        PitchYmm = double.IsFinite(PitchYmm) && PitchYmm >= HeightMm ? Math.Clamp(PitchYmm, HeightMm, 300) : HeightMm + GapMm;
         GapMm = double.IsFinite(GapMm) ? Math.Clamp(GapMm, 0, 50) : 0;
         PageMarginLeftMm = double.IsFinite(PageMarginLeftMm) ? Math.Clamp(PageMarginLeftMm, 0, 50) : 3;
         PageMarginTopMm = double.IsFinite(PageMarginTopMm) ? Math.Clamp(PageMarginTopMm, 0, 50) : 3;
@@ -152,7 +167,8 @@ public sealed class LabelDesign
         ShowName = ShowName,
         ShowPrice = ShowPrice,
         ShowCode = ShowCode,
-        Elements = Elements.ToList()
+        Elements = Elements.ToList(),
+        QuietZoneMm = QuietZoneMm
         };
     }
 
@@ -243,6 +259,57 @@ public sealed class LabelDesignElement
             _ => "Center"
         };
     }
+}
+
+
+/// <summary>
+/// Common commercial label-stock formats. Label dimensions are market stock formats,
+/// not a single ISO-mandated label-size catalogue; the A4 sheet itself follows ISO 216.
+/// </summary>
+public sealed record LabelStockPreset(
+    string Key, string DisplayName, string StockKind,
+    double WidthMm, double HeightMm, int Columns, int Rows,
+    double PitchXmm, double PitchYmm,
+    double MarginLeftMm, double MarginTopMm);
+
+public static class LabelStockCatalog
+{
+    public static IReadOnlyList<LabelStockPreset> All { get; } = new[]
+    {
+        new LabelStockPreset("ROLL_25X38", "Roll · 25 × 38 mm", "ROLL", 25, 38, 1, 1, 25, 38, 0, 0),
+        new LabelStockPreset("ROLL_38X25", "Roll · 38 × 25 mm", "ROLL", 38, 25, 1, 1, 38, 25, 0, 0),
+        new LabelStockPreset("ROLL_38X50", "Roll · 38 × 50 mm", "ROLL", 38, 50, 1, 1, 38, 50, 0, 0),
+        new LabelStockPreset("ROLL_50X30", "Roll · 50 × 30 mm", "ROLL", 50, 30, 1, 1, 50, 30, 0, 0),
+        new LabelStockPreset("ROLL_50X50", "Roll · 50 × 50 mm", "ROLL", 50, 50, 1, 1, 50, 50, 0, 0),
+        new LabelStockPreset("ROLL_58X40", "Roll · 58 × 40 mm", "ROLL", 58, 40, 1, 1, 58, 40, 0, 0),
+        new LabelStockPreset("ROLL_80X50", "Roll · 80 × 50 mm", "ROLL", 80, 50, 1, 1, 80, 50, 0, 0),
+        new LabelStockPreset("ROLL_100X50", "Roll · 100 × 50 mm", "ROLL", 100, 50, 1, 1, 100, 50, 0, 0),
+        new LabelStockPreset("ROLL_100X150", "Shipping · 100 × 150 mm", "ROLL", 100, 150, 1, 1, 100, 150, 0, 0),
+        new LabelStockPreset("A4_3X8_635X339", "A4 sheet · 3 × 8 · 63.5 × 33.9 mm", "A4", 63.5, 33.9, 3, 8, 66.5, 35.9, 7.25, 7.3),
+        new LabelStockPreset("A4_2X7_991X381", "A4 sheet · 2 × 7 · 99.1 × 38.1 mm", "A4", 99.1, 38.1, 2, 7, 101.6, 40.1, 3.4, 8.4),
+        new LabelStockPreset("A4_4X11_485X254", "A4 sheet · 4 × 11 · 48.5 × 25.4 mm", "A4", 48.5, 25.4, 4, 11, 50.8, 27.2, 6.3, 6.8)
+    };
+}
+
+/// <summary>Barcode dimensions are entered in the selected unit and normalized to millimetres.</summary>
+public static class BarcodeMeasurement
+{
+    public static double ToMillimetres(double value, string? unit) => unit?.ToUpperInvariant() switch
+    {
+        "IN" => value * 25.4,
+        "MIL" => value * 0.0254,
+        _ => value
+    };
+
+    public static double FromMillimetres(double value, string? unit) => unit?.ToUpperInvariant() switch
+    {
+        "IN" => value / 25.4,
+        "MIL" => value / 0.0254,
+        _ => value
+    };
+
+    public static string Format(double millimetres, string? unit)
+        => FromMillimetres(millimetres, unit).ToString("0.####", CultureInfo.InvariantCulture);
 }
 
 /// <summary>One row of the label_designs list (designer window).</summary>
