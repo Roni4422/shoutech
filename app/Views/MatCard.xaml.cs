@@ -196,8 +196,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private static readonly Regex NumericInputRegex =
         new(@"^[0-9]*\.?[0-9]*$", RegexOptions.Compiled);
 
-    private const int UnitWorkspaceRows = 200;
-
     // ================================================================
     //  Static constructor: numeric input filter for cells
     // ================================================================
@@ -334,7 +332,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             _units.CollectionChanged += (_, _) => RenumberUnits();
 
             InitCombos();
-            EnsureUnitRows(UnitWorkspaceRows);
             ReloadCache();
 
             // Data-entry windows open ready for a new record. Existing
@@ -990,12 +987,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // ================================================================
     //  Grid row management
     // ================================================================
-    private void EnsureUnitRows(int count)
-    {
-        while (_units.Count < count)
-            _units.Add(new MatUnitRow { LineNo = _units.Count + 1 });
-    }
-
     private void RenumberUnits()
     {
         for (var i = 0; i < _units.Count; i++)
@@ -1258,7 +1249,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         CmbDefaultWarehouse.Text = "";
 
         _units.Clear();
-        EnsureUnitRows(UnitWorkspaceRows);
         _attrs.Clear();
         ImgPreview.Source = null;
         TxtMeta.Text = "";
@@ -1600,13 +1590,30 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         // references: remap by line position from the loaded record.
         if (_loaded != null)
         {
-            var oldNames = new[] { _loaded.Unit1, _loaded.Unit2, _loaded.Unit3, _loaded.Unit4, _loaded.Unit5 };
+            var oldUnits = new List<MatUnitRow>();
+            if (!string.IsNullOrWhiteSpace(_loaded.UnitsJson))
+            {
+                try
+                {
+                    oldUnits = JsonSerializer.Deserialize<List<MatUnitRow>>(_loaded.UnitsJson) ?? new();
+                }
+                catch (JsonException)
+                {
+                    oldUnits.Clear();
+                }
+            }
+            if (oldUnits.Count == 0)
+            {
+                var legacyNames = new[] { _loaded.Unit1, _loaded.Unit2, _loaded.Unit3, _loaded.Unit4, _loaded.Unit5 };
+                oldUnits = legacyNames.Select(name => new MatUnitRow { UnitName = name ?? "" }).ToList();
+            }
+
             string? Remap(string? reference)
             {
                 if (string.IsNullOrWhiteSpace(reference)) return reference;
-                for (var i = 0; i < oldNames.Length && i < active.Count; i++)
+                for (var i = 0; i < oldUnits.Count && i < active.Count; i++)
                 {
-                    if (string.Equals(oldNames[i], reference, StringComparison.OrdinalIgnoreCase)
+                    if (string.Equals(oldUnits[i].UnitName, reference, StringComparison.OrdinalIgnoreCase)
                         && !string.Equals(active[i].UnitName, reference, StringComparison.OrdinalIgnoreCase))
                         return active[i].UnitName;
                 }
@@ -1899,7 +1906,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         DgUnits.CommitEdit(DataGridEditingUnit.Cell, true);
         DgUnits.CommitEdit(DataGridEditingUnit.Row, true);
         _units.Remove(selected);
-        EnsureUnitRows(UnitWorkspaceRows);
         RenumberUnits();
     }
 
