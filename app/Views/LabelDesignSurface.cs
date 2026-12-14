@@ -143,7 +143,7 @@ public sealed class LabelDesignSurface : UserControl
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Padding = new Thickness(28)
         };
-        var canvasHost = new Grid { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var canvasHost = new Grid { VerticalAlignment = VerticalAlignment.Top };
         canvasHost.RowDefinitions.Add(new RowDefinition { Height = new GridLength(22) });
         canvasHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
         canvasHost.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -492,7 +492,8 @@ public sealed class LabelDesignSurface : UserControl
         var content = border.Child;
         var overlay = new Grid();
         if (content is not null) overlay.Children.Add(content);
-        overlay.Children.Add(new Border { Width = 10, Height = 10, Background = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Child = grip });
+        overlay.Children.Add(new Border { Width = 10, Height = 10, Background = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Right, // FlowAlign: physical bottom-right resize anchor on the label canvas
+            VerticalAlignment = VerticalAlignment.Bottom, Child = grip });
         border.Child = overlay;
         grip.DragCompleted += (_, _) =>
         {
