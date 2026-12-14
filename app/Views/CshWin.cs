@@ -131,11 +131,12 @@ public sealed class CshWin : BaseWin, IWindowMode
         var (journal, store, _, _) = RequireJournalContext();
         var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
         var snapshot = await journal.FindByIdAsync(companyId, journalEntryId);
-        if (snapshot is null || string.IsNullOrWhiteSpace(snapshot.DocumentNumber))
+        var sourceNumber = snapshot?.SourceDocNo ?? snapshot?.DocumentNumber;
+        if (snapshot is null || string.IsNullOrWhiteSpace(sourceNumber))
             return false;
 
         _dtDate.SelectedDate = snapshot.EntryDate.ToDateTime(TimeOnly.MinValue);
-        return await LoadVoucherAsync(snapshot.DocumentNumber, suppressNotFound: true, confirmDiscard: false);
+        return await LoadVoucherAsync(sourceNumber, suppressNotFound: true, confirmDiscard: false);
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
