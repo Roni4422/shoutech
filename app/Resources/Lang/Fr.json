@@ -663,7 +663,8 @@
     "DefineBanks": "Définir Banques",
     "BankEstimate": "Relevé Bancaire Estimé",
     "BankReconciliation": "Rapprochement Bancaire",
-    "BankBalances": "Soldes Bancaires"
+    "BankBalances": "Soldes Bancaires",
+    "BankJournal": "Journal bancaire"
   },
   "Reports": {
     "MfgOperations": "Operations de fabrication",
