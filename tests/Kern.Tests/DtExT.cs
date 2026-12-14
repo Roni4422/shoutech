@@ -323,7 +323,7 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
-    public void ExcelImport_DecimalParser_AcceptsSixPlacesAndRejectsExcessPrecision()
+    public void ExcelImport_DecimalParser_RoundsAndStoresOnlyCompanyPrecision()
     {
         var parse = typeof(DataExportSvc).GetMethod(
             "ParseExcelValue",
@@ -337,19 +337,20 @@ public class DataExchangeStep10Tests
             binder: null,
             types: [typeof(string), typeof(string), typeof(int)],
             modifiers: null)!;
+
         Assert.Equal(1.6m, parse.Invoke(null, ["1.6", "FractionalNumber"]));
-        Assert.Equal(1.123456m, parse.Invoke(null, ["1.123456", "FractionalNumber"]));
-
-        var error = Assert.Throws<TargetInvocationException>(() =>
-            parse.Invoke(null, ["1.1234567", "FractionalNumber"]));
-        Assert.IsType<InvalidDataException>(error.InnerException);
-        Assert.Contains("more than 6 decimal places", error.InnerException!.Message);
-
+        Assert.Equal(1.123457m, parse.Invoke(null, ["1.1234567", "FractionalNumber"]));
         Assert.Equal(4197.150m, parseWithCompanyPrecision.Invoke(
             null, ["4197.1499999999996", "FractionalNumber", 3]));
-        var companyPrecisionError = Assert.Throws<TargetInvocationException>(() =>
-            parseWithCompanyPrecision.Invoke(null, ["1.2345", "FractionalNumber", 3]));
-        Assert.Contains("more than 3 decimal places", companyPrecisionError.InnerException!.Message);
+        Assert.Equal(5.333m, parseWithCompanyPrecision.Invoke(
+            null, ["5.33333333", "Money", 3]));
+        Assert.Equal(5.33m, parseWithCompanyPrecision.Invoke(
+            null, ["5.33333333", "Money", 2]));
+
+        var storedValue = (decimal)parseWithCompanyPrecision.Invoke(
+            null, ["5.33333333", "Money", 3])!;
+        Assert.Equal(7.333m, storedValue + 2.000m);
+        Assert.Equal(4.222m, storedValue - 1.111m);
 
         var wholeError = Assert.Throws<TargetInvocationException>(() =>
             parse.Invoke(null, ["1.6", "WholeNumber"]));
