@@ -82,7 +82,7 @@ public class DataExchangeStep10Tests
         AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
         AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
 
-        var option = new DataExportOption("ProductClasses", "فئات المواد", "cls_cat");
+        var option = new DataExportOption("ProductClasses", "Product classes", "cls_cat");
         var localization = AppServiceHost.Localization;
         var previousLanguage = localization.GetCurrentLanguage();
         localization.SetLanguage("ar");
