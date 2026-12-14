@@ -15,6 +15,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 
 using ShouTech.App.Services;
+using ShouTech.App.Reporting;
 using ShouTech.Domain;
 namespace ShouTech.App.Common
 {
@@ -265,6 +266,7 @@ namespace ShouTech.App.Common
         public bool ShowName { get; init; } = true;
         public bool ShowPrice { get; init; } = true;
         public bool ShowCode { get; init; } = true;
+        public List<LabelDesignElement> Elements { get; init; } = new();
     }
 
     public static class BarcodeLabelPrinter
@@ -316,6 +318,29 @@ namespace ShouTech.App.Common
         {
             if (style == null)
                 return BuildHistoricLabel(materialName, code, priceText);
+
+            if (style.Elements is { Count: > 0 })
+            {
+                var design = new LabelDesign
+                {
+                    Name = "Print",
+                    Symbology = style.Symbology,
+                    WidthMm = style.WidthMm,
+                    HeightMm = style.HeightMm,
+                    ModuleWidth = style.ModuleWidth,
+                    BarHeight = style.BarHeight,
+                    Background = style.BackgroundName,
+                    Elements = style.Elements
+                };
+                var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["MATERIAL_NAME"] = materialName,
+                    ["MATERIAL_CODE"] = code,
+                    ["BARCODE"] = code,
+                    ["SALE_PRICE"] = priceText ?? string.Empty
+                };
+                return LabelDesignRenderer.BuildVisual(design, values);
+            }
 
             var textColor = ResolveBrush(style.TextColorName, Brushes.Black);
             var widthDip = Services.PageSetup.MmToDip(Math.Clamp(style.WidthMm, 10, 200));
