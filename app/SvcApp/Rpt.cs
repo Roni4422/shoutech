@@ -2532,6 +2532,11 @@ public static class RptQuery
             INNER JOIN companies co ON co.company_id = a.company_id
             WHERE co.company_code = $company AND p.account_code = '{parentCode}'
               AND (a.account_id = p.account_id OR a.parent_account_id = p.account_id)
+              AND (a.account_id <> p.account_id OR NOT EXISTS (
+                  SELECT 1 FROM chart_of_accounts child
+                  WHERE child.company_id = a.company_id
+                    AND child.parent_account_id = p.account_id
+                    AND child.is_deleted = FALSE))
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND CAST(a.is_active AS TEXT) IN ('1', 'true')
               AND CAST(a.is_postable AS TEXT) IN ('1', 'true')
