@@ -1385,7 +1385,16 @@ public static class DataExportSvc
 
         var scale = (decimal.GetBits(number)[3] >> 16) & 0x7F;
         if (scale > 6)
-            throw new InvalidDataException($"'{value}' has more than 6 decimal places; values are not rounded or truncated during import.");
+        {
+            // Excel stores numeric cells as binary floating-point values.
+            // Normalize only representation noise that is effectively zero
+            // at the supported six-decimal precision; genuine extra precision
+            // remains an import error and is never silently discarded.
+            var normalized = decimal.Round(number, 6, MidpointRounding.AwayFromZero);
+            if (Math.Abs(number - normalized) > 0.000000001m)
+                throw new InvalidDataException($"'{value}' has more than 6 decimal places; values with meaningful precision beyond 6 places are not accepted.");
+            return normalized;
+        }
         return number;
     }
 
