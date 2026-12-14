@@ -438,13 +438,16 @@ public static class DataExportSvc
         var translatedHeaders = columns.ToDictionary(
             c => c.HeaderTextKey,
             c => AppServiceHost.Localization.GetString(
-                $"DataExchange.Columns.{ToSnakeCase(c.HeaderTextKey)}", Humanize(c.HeaderTextKey)),
+                $"DataExchange.Columns.{ToSnakeCase(c.HeaderTextKey)}",
+                LangDirSv.DefaultLanguageCode,
+                Humanize(c.HeaderTextKey)),
             StringComparer.Ordinal);
+        var englishDatasetName = Catalog.Single(seed => seed.Key == option.Key).EnglishName;
 
         return new XptServ.ExportModel
         {
             ReportKey = $"DataExport.{option.Key}",
-            Title = option.DisplayName,
+            Title = englishDatasetName,
             FileName = $"ShouTech_{option.Key}",
             CompanyName = companyName,
             GeneratedBy = generatedBy,
@@ -452,7 +455,7 @@ public static class DataExportSvc
                 $"{rows.Count.ToString("N0", CultureInfo.CurrentCulture)} records | User: {generatedBy} | Company: {companyCode} | At: {DateTime.Now:yyyy-MM-dd HH:mm:ss}",
             Columns = columns,
             Rows = rows,
-            Rtl = LangDirSv.IsRtl(App.CurrentLanguageCode),
+            Rtl = false,
             Translate = key => translatedHeaders.TryGetValue(key, out var label) ? label : key,
             DatasetIdentityHeader = CreateDatasetIdentityHeader(option, columns, translatedHeaders)
         };
@@ -1230,20 +1233,20 @@ public static class DataExportSvc
         var labels = fields.ToDictionary(
             field => field,
             field => AppServiceHost.Localization.GetString(
-                $"DataExchange.Columns.{field}", Humanize(field)),
+                $"DataExchange.Columns.{field}", LangDirSv.DefaultLanguageCode, Humanize(field)),
             StringComparer.Ordinal);
 
         return new XptServ.ExportModel
         {
             ReportKey = "DataExport.SystemInfo",
-            Title = option.DisplayName,
+            Title = "Company, database and backup information",
             FileName = $"ShouTech_{option.Key}",
             CompanyName = companyName,
             GeneratedBy = generatedBy,
             FilterSummary = "1 record",
             Columns = columns,
             Rows = [row],
-            Rtl = LangDirSv.IsRtl(App.CurrentLanguageCode),
+            Rtl = false,
             Translate = key => labels.TryGetValue(key, out var label) ? label : key
         };
     }
