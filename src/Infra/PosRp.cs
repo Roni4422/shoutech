@@ -383,7 +383,7 @@ public sealed class PosRepository : IPosRepository
         var text = NormalizeSearchTerm(term ?? string.Empty);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var deleted = _provider == "PostgreSQL" ? "COALESCE(is_deleted, false) = false" : "COALESCE(is_deleted, 0) = 0";
+        var deleted = _provider == "PostgreSQL" ? "COALESCE(materials.is_deleted, false) = false" : "COALESCE(materials.is_deleted, 0) = 0";
         var activeStockBalance = _provider == "PostgreSQL" ? "sb.is_deleted = FALSE" : "COALESCE(sb.is_deleted, 0) = 0";
 
         static string NormalizeSearchTerm(string value)
@@ -461,7 +461,7 @@ public sealed class PosRepository : IPosRepository
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
                          AND {activeStockBalance}), 0)
             FROM cls materials
-            WHERE materials.company_id = @company AND {deleted.replace("is_deleted", "materials.is_deleted")}
+            WHERE materials.company_id = @company AND {deleted}
             """ + (text.Length == 0 ? string.Empty : $" AND ({predicates})") + $"""
             ORDER BY {orderBy}
             LIMIT {limit}
