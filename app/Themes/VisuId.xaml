@@ -1408,11 +1408,6 @@
         <Setter
             Property="Margin"
             Value="{DynamicResource MarginFormField}"/>
-        <!-- Reserve a small bottom breathing space so the complete lower
-             border remains visible in compact form and lookup rows. -->
-        <Setter
-            Property="Margin"
-            Value="{DynamicResource MarginFormField}"/>
 
         <Setter
             Property="Padding"
@@ -1750,6 +1745,11 @@
         <Setter
             Property="Height"
             Value="{DynamicResource FieldHeight}"/>
+
+        <!-- Keep the full lower edge visible in compact lookup rows. -->
+        <Setter
+            Property="Margin"
+            Value="{DynamicResource MarginFormField}"/>
 
         <Setter
             Property="Padding"
