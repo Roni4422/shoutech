@@ -150,7 +150,8 @@
     "BankEstimate": "Bank Estimate Statement",
     "BankReconciliation": "Bank Reconciliation",
     "DefineBanks": "Define Banks",
-    "Title": "Banks"
+    "Title": "Banks",
+    "BankJournal": "Bank Journal"
   },
   "Bonds": {
     "CashJournal": "Cash Journal",
