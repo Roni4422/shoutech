@@ -2571,7 +2571,8 @@
     "SaveFailedTitle": "فشل حفظ القيد",
     "AdvanceForPo": "دفعة مقدمة لأمر شراء",
     "PurchaseOrderNo": "رقم أمر الشراء",
-    "AccountNotMatched": "الحساب غير مطابق: {0}"
+    "AccountNotMatched": "الحساب غير مطابق: {0}",
+    "Origin": "المصدر"
   },
   "CustCard": {
     "DefaultCurrency": "العملة الافتراضية",
