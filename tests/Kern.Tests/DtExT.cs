@@ -108,7 +108,12 @@ public class DataExchangeStep10Tests
             using (var document = JsonDocument.Parse(encryptedPayload))
             {
                 Assert.Equal("Product classes", document.RootElement.GetProperty("title").GetString());
-                Assert.Equal("Name", document.RootElement.GetProperty("columns")[0].GetProperty("header").GetString());
+                var nameHeader = document.RootElement.GetProperty("columns")
+                    .EnumerateArray()
+                    .Single(column => column.GetProperty("HeaderTextKey").GetString() == "name")
+                    .GetProperty("header")
+                    .GetString();
+                Assert.Equal("Name", nameHeader);
             }
 
             var excelBytes = XptServ.RenderExcelBytes(model);
