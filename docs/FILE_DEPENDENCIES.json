@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "0b0928ce0c3d853925d80792021763f1c9d3902c",
+  "generated_from_commit": "530cd585139c3beb202b2bfd4c81987fb26fbdf6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -905,10 +905,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 104452,
-      "lines": 2046,
-      "sha256": "201ea31912713bea4ded8540432d66f8abbf9fb188bb06c8495aa987fee83829",
-      "git_blob": "755e882fae6059fd654fbcad27627059fd3a0fb2",
+      "bytes": 104542,
+      "lines": 2047,
+      "sha256": "4751c3487b084c3f5a6f877165d2983bc62193466c1ef3e62997c5434c1dbeb0",
+      "git_blob": "c3583ee8a1e4cd652f3b688f059d66190d1db33e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -4237,8 +4237,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 720138,
       "lines": 16811,
-      "sha256": "d537011273a9f414f248345f7f01ffc2a65049fd369c033c40ccea5ff09c632c",
-      "git_blob": "e7dabcf556f2bb4f3524b4cd0088a027da202e13",
+      "sha256": "aa76067047be76d691061f209218d3d142f92715ba40f9d504b864df24ef4561",
+      "git_blob": "511b0072c7b072037ce6824bbc64acdaaebe06db",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "eee4fd8c9353d21de8d202440de9c2ff4d0f83b82beb8b5dd125f82fa0b1f132",
-      "git_blob": "7b78a89f87acb557c0cb9159cfdd82df722884af",
+      "sha256": "c7a541310e4af5c2560b7a62706d716e8516d0435f943f3f2d78f7386c2ce40e",
+      "git_blob": "8fc9e14a54bc1f5fdb684d3ad5a61e730157926f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247469,
       "lines": 964,
-      "sha256": "bfe93219466d283aba616044db1d068e0887a5e7711e784d0a8c04891f0f25d0",
-      "git_blob": "50005031176c75663bb280ab58f509bbc1b635ea",
+      "sha256": "4d0664ca5ed9780fca5f7f5cadc195efe9d167df7d146bad9085228e4d3bbcb0",
+      "git_blob": "ff2e2b33d9813157fde0641d71736175ab5eb34a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396818,
       "lines": 12910,
-      "sha256": "35c57507bf42a7b457f152ee29f111a2c0f13b54ca69ee7cbaa65e526c7e05ea",
-      "git_blob": "ddfa529b072ee8a02689e00c9b9c7171fc333f3f",
+      "sha256": "dee88210c795f33af1a4f0fa82f879e8b185115d7fff5041c1d5f70afcd2dd85",
+      "git_blob": "4b27a2e44b09b786492e6b3db7f137b09632ff4e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6005,10 +6005,10 @@
     },
     {
       "path": "src/Dom/Entty/Definitions.cs",
-      "bytes": 21994,
+      "bytes": 21956,
       "lines": 455,
-      "sha256": "5b45c80f1328a104c8a4f4a71a77d7eb7937a7c3b3ddae98afe3eb719934f0e8",
-      "git_blob": "a81777e5b1af7b98855fb7ab846edac0e4306665",
+      "sha256": "848e9ce0cb76d88245d2f9c87f2230fc6a145d1b58d155e84f0523a40a165e84",
+      "git_blob": "dfc80d98baee4c141dac55bdba039c6903316f14",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Value kind of a definition-set column (drives editor control, validation and SQL binding)."
@@ -6545,10 +6545,10 @@
     },
     {
       "path": "src/Infra/DefRp.cs",
-      "bytes": 70591,
-      "lines": 1258,
-      "sha256": "d050e0a2dcf0b06290b0e498a8b60353ab18a7b1804a47a2469cd923e0337783",
-      "git_blob": "5378db69e14c50d7eb34fde10ffab369935a0b52",
+      "bytes": 70523,
+      "lines": 1257,
+      "sha256": "d89d4ec350dedd27dbea7f9f2a3e20a6aab20b73f0308f96562618d591476a16",
+      "git_blob": "f89ca5b5aac07eb0f26dd259dbe08135439bc1d4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Definition persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Identifier safety (Phase 4 SqlIdentifier pattern): table/column names are interpolated ONL"
@@ -7065,10 +7065,10 @@
     },
     {
       "path": "tests/Kern.Tests/DefSvT.cs",
-      "bytes": 26461,
-      "lines": 537,
-      "sha256": "9d2cb6f5ffd193cc82556ba19448027c46b891b442bf956dfdecbb203c074914",
-      "git_blob": "3ebb76420464501ad87ee4bc47757ebbf6306991",
+      "bytes": 26087,
+      "lines": 533,
+      "sha256": "ce2f25ae43b6ec4c823714699c72879e792c989decc6096f021e59dd32ccdb4f",
+      "git_blob": "3b061c269cc021dc96d966c5822498011b35acf2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Ribbon completion F1 coverage: generic definition-set CRUD against a real migrated SQLite database (two sets + uniqueness guard + global payment method seeds), installment schedule math, installment collection posting a party_ledger credit,"
