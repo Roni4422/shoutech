@@ -570,7 +570,15 @@ public class GlPostingTests
         var sales = await store.ResolveAccountIdAsync(db.CompanyId, "301");
         var expense = await store.ResolveAccountIdAsync(db.CompanyId, "505");
 
-        async Task Post(string number, string description, JournalLineRequest[] lines, string? sourceDocType = null)
+        async Task Post(string number, string description, params JournalLineRequest[] lines)
+        {
+            var id = await service.CreateDraftAsync(
+                db.CompanyId, new DateOnly(2026, 3, 10), description, Actor, lines,
+                documentNumber: number);
+            await service.PostAsync(id, Actor);
+        }
+
+        async Task PostWithSource(string number, string description, string sourceDocType, params JournalLineRequest[] lines)
         {
             var id = await service.CreateDraftAsync(
                 db.CompanyId, new DateOnly(2026, 3, 10), description, Actor, lines,
@@ -591,16 +599,12 @@ public class GlPostingTests
         await Post("JV-BANK-1", "Bank receipt",
             new JournalLineRequest(bank, 200m, 0m),
             new JournalLineRequest(receivable, 0m, 200m));
-        await Post("JV-TRANSFER", "Cash to bank transfer", new[]
-        {
+        await Post("JV-TRANSFER", "Cash to bank transfer",
             new JournalLineRequest(bank, 60m, 0m),
-            new JournalLineRequest(cash2, 0m, 60m)
-        });
-        await Post("RCV-TEST", "Receipt without party link", new[]
-        {
+            new JournalLineRequest(cash2, 0m, 60m));
+        await PostWithSource("RCV-TEST", "Receipt without party link", "RCV",
             new JournalLineRequest(cash1, 25m, 0m),
-            new JournalLineRequest(receivable, 0m, 25m)
-        }, "RCV");
+            new JournalLineRequest(receivable, 0m, 25m));
 
         var from = new DateTime(2026, 3, 10);
         var to = new DateTime(2026, 3, 10);
