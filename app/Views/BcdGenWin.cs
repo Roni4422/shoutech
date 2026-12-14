@@ -60,6 +60,7 @@ public sealed class BcdGenWin : BaseWin
 
     private readonly List<MatRow> _rows = new();
     private List<MatRow> _visible = new();
+    private StoredCoRec? _companyRecord;
     private static readonly ConcurrentDictionary<string, CompositeFormat> CompositeFormats =
         new(StringComparer.Ordinal);
 
@@ -234,6 +235,10 @@ public sealed class BcdGenWin : BaseWin
         SetBusy(true);
         try
         {
+            var companies = await CoLocalStore.LoadAsync();
+            _companyRecord = companies.FirstOrDefault(c =>
+                string.Equals(c.Code, CurrentCompanyCode, StringComparison.OrdinalIgnoreCase));
+
             // Load off the UI thread — material tables can hold tens of
             // thousands of rows in production databases.
             var materialData = await Task.Run(() =>
@@ -637,7 +642,7 @@ public sealed class BcdGenWin : BaseWin
             ? 1
             : Math.Min(labels.Count, columns * 4);
         var page = BuildLabelPage(labels.Take(previewCount).ToList(), labelDesign,
-            printableWidth: 760, printableHeight: 1000);
+            printableWidth: 760, printableHeight: 1000, company: _companyRecord);
         var preview = new BcdPreviewWin(page, PrintGeneratedAsync) { Owner = this };
         preview.ShowDialog();
     }
@@ -676,7 +681,7 @@ public sealed class BcdGenWin : BaseWin
             {
                 var page = BuildLabelPage(
                     printable.Skip(first).Take(perPage).ToList(), labelDesign,
-                    dialog.PrintableAreaWidth, dialog.PrintableAreaHeight);
+                    dialog.PrintableAreaWidth, dialog.PrintableAreaHeight, _companyRecord);
                 dialog.PrintVisual(page, Title);
             }
         }
@@ -687,6 +692,19 @@ public sealed class BcdGenWin : BaseWin
         }
     }
 
+    private static string CompanyDisplayName(StoredCoRec? company)
+    {
+        if (company is null) return string.Empty;
+        var arabic = (App.CurrentLanguageCode ?? string.Empty).StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+        return arabic
+            ? (string.IsNullOrWhiteSpace(company.Name) ? company.NameEn : company.Name)
+            : (string.IsNullOrWhiteSpace(company.NameEn) ? company.Name : company.NameEn);
+    }
+
+    private static string CompanyAddress(StoredCoRec? company)
+        => company is null ? string.Empty
+            : string.Join(", ", new[] { company.AddressLine1, company.AddressLine2, company.City, company.Country }
+                .Where(part => !string.IsNullOrWhiteSpace(part)));
     private static int ResolveLabelColumns(LabelDesign? design, double printableWidth)
     {
         if (design is null) return 3;
@@ -702,7 +720,7 @@ public sealed class BcdGenWin : BaseWin
     /// historic three-column sheet layout applies.</summary>
     private static Grid BuildLabelPage(
         List<MatRow> slice, LabelDesign? labelDesign,
-        double printableWidth, double printableHeight)
+        double printableWidth, double printableHeight, StoredCoRec? company = null)
     {
         var labelStyle = labelDesign?.ToStyle();
         var columns = ResolveLabelColumns(labelDesign, printableWidth);
@@ -750,8 +768,11 @@ public sealed class BcdGenWin : BaseWin
                 ["UNIT"] = unit?.UnitName ?? string.Empty,
                 ["CATEGORY"] = row.Category,
                 ["ITEMS_GROUP"] = row.ItemsGroup,
-                ["CURRENCY"] = row.Currency,
-                ["TAX_RATE"] = row.TaxRate.ToString("0.##", CultureInfo.InvariantCulture) + "%"
+                ["CURRENCY"] = string.IsNullOrWhiteSpace(row.Currency) ? company?.CurrencyCode ?? string.Empty : row.Currency,
+                ["TAX_RATE"] = row.TaxRate.ToString("0.##", CultureInfo.InvariantCulture) + "%",
+                ["COMPANY_NAME"] = CompanyDisplayName(company),
+                ["COMPANY_ADDRESS"] = CompanyAddress(company),
+                ["COMPANY_PHONE"] = company?.Phone ?? company?.Mobile ?? string.Empty
             };
             var cell = new Viewbox
             {
