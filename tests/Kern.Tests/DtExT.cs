@@ -117,7 +117,7 @@ public class DataExchangeStep10Tests
             {
                 var worksheet = sheet.ReadToEnd();
                 Assert.Contains("Name", worksheet);
-                Assert.DoesNotContain("اسم", worksheet);
+                Assert.DoesNotContain(((char)0x0627).ToString(), worksheet);
             }
 
             var previousCulture = CultureInfo.CurrentCulture;
