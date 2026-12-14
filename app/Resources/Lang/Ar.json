@@ -658,7 +658,8 @@
     "DefineBanks": "تعريف البنوك",
     "BankEstimate": "كشف البنك التقديري",
     "BankReconciliation": "تسوية بنكية",
-    "BankBalances": "أرصدة البنوك"
+    "BankBalances": "أرصدة البنوك",
+    "BankJournal": "يومية البنك"
   },
   "Reports": {
     "MfgOperations": "عمليات التصنيع",
