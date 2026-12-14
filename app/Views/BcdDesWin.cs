@@ -361,8 +361,8 @@ public sealed class BcdDesWin : BaseWin
         var symbologyRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         symbologyRow.Children.Add(MakeLabel(L("BarcodeDesign.Symbology", "Symbology:")));
         _cbSymbology.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
-        _cbSymbology.Items.Add("Code 128");
-        _cbSymbology.Items.Add("Code 39");
+        _cbSymbology.Items.Add("Code 128 · ISO/IEC 15417");
+        _cbSymbology.Items.Add("Code 39 · ISO/IEC 16388");
         _cbSymbology.SelectedIndex = 0;
         _cbSymbology.SelectionChanged += (_, _) => UpdatePreview();
         symbologyRow.Children.Add(_cbSymbology);
@@ -508,8 +508,8 @@ public sealed class BcdDesWin : BaseWin
         panel.Children.Add(codeRow);
 
         // Live updates from all styling controls.
-        _txtWidth.TextChanged += (_, _) => { SyncRollPreset(); UpdatePreview(); };
-        _txtHeight.TextChanged += (_, _) => { SyncRollPreset(); UpdatePreview(); };
+        _txtWidth.TextChanged += (_, _) => CustomLabelSizeChanged();
+        _txtHeight.TextChanged += (_, _) => CustomLabelSizeChanged();
         _cbFont.SelectionChanged += (_, _) => UpdatePreview();
         _cbFontSize.SelectionChanged += (_, _) => UpdatePreview();
         _chkBold.Checked += (_, _) => UpdatePreview();
@@ -940,6 +940,19 @@ public sealed class BcdDesWin : BaseWin
         UpdatePreview();
     }
 
+    private void CustomLabelSizeChanged()
+    {
+        if (!_syncingRollSize)
+        {
+            _loadedStockKind = "ROLL";
+            _loadedSheetRows = 1;
+            _loadedPitchXmm = ParseOr(_txtWidth.Text, 38) + ParseOr(_txtGapMm.Text, 0);
+            _loadedPitchYmm = ParseOr(_txtHeight.Text, 50) + ParseOr(_txtGapMm.Text, 0);
+        }
+        SyncRollPreset();
+        UpdatePreview();
+    }
+
     private void SyncRollPreset()
     {
         if (_syncingRollSize || _cbRollSize.Items.Count == 0)
@@ -1166,6 +1179,7 @@ public sealed class BcdDesWin : BaseWin
         SetRollSize(38, 50);
         _txtModuleWidth.Text = "0.53";
         _txtBarHeight.Text = "11.64";
+        _txtQuietZone.Text = "2";
         _txtQuietZone.Text = "2";
         _cbSymbology.SelectedIndex = 0;
         _loadedDesignId = null;
