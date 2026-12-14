@@ -1176,10 +1176,15 @@ public sealed class BcdDesWin : BaseWin
 
     private void ResetDesign()
     {
+        _loadedStockKind = "ROLL";
+        _loadedSheetRows = 1;
+        _loadedPitchXmm = 38;
+        _loadedPitchYmm = 50;
+        _barcodeUnit = "MM";
+        _cbBarcodeUnit.SelectedItem = "MM";
         SetRollSize(38, 50);
         _txtModuleWidth.Text = "0.53";
         _txtBarHeight.Text = "11.64";
-        _txtQuietZone.Text = "2";
         _txtQuietZone.Text = "2";
         _cbSymbology.SelectedIndex = 0;
         _loadedDesignId = null;
