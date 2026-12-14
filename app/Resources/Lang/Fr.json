@@ -2829,7 +2829,8 @@
     "SaveFailedTitle": "Échec de l'enregistrement de l'écriture",
     "AdvanceForPo": "Avance sur commande d'achat",
     "PurchaseOrderNo": "N° de commande d'achat",
-    "AccountNotMatched": "Compte introuvable : {0}"
+    "AccountNotMatched": "Compte introuvable : {0}",
+    "Origin": "Origine"
   },
   "CustCard": {
     "DefaultCurrency": "Devise par défaut",
