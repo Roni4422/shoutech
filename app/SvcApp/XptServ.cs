@@ -83,7 +83,18 @@ public static class XptServ
                     .ToList());
             }
 
-            XlsxWrt.Write(path, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+            try
+            {
+                XlsxWrt.Write(path, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+            }
+            catch (IOException) when (File.Exists(path))
+            {
+                // Excel may keep a previously exported workbook open. Preserve that file
+                // and write this export to a fresh sibling path instead of failing.
+                path = CreateAlternativeExportPath(path);
+                XlsxWrt.Write(path, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+            }
+
             NotifySuccess(owner, path);
             return true;
         }
@@ -430,6 +441,18 @@ public static class XptServ
             FileName = $"{Sanitize(string.IsNullOrWhiteSpace(model.FileName) ? model.Title : model.FileName)}_{DateTime.Now:yyyyMMdd_HHmm}.{ext}"
         };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
+    }
+
+    private static string CreateAlternativeExportPath(string originalPath)
+    {
+        var directory = Path.GetDirectoryName(originalPath) ?? string.Empty;
+        var stem = Path.GetFileNameWithoutExtension(originalPath);
+        var extension = Path.GetExtension(originalPath);
+        var candidate = Path.Combine(directory, $"{stem}_{DateTime.Now:yyyyMMdd_HHmmss_fff}{extension}");
+        var suffix = 2;
+        while (File.Exists(candidate))
+            candidate = Path.Combine(directory, $"{stem}_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{suffix++}{extension}");
+        return candidate;
     }
 
     private static string Sanitize(string name)
