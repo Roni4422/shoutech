@@ -1387,20 +1387,10 @@ public static class DataExportSvc
         if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
             throw new InvalidDataException($"'{value}' is not a valid invariant-culture number.");
 
-        decimalPlaces = Math.Clamp(decimalPlaces, 0, 6);
-        var scale = (decimal.GetBits(number)[3] >> 16) & 0x7F;
-        if (scale > decimalPlaces)
-        {
-            // Excel numeric cells may expose binary floating-point artifacts.
-            // Normalize only differences below the precision-noise threshold;
-            // meaningful digits beyond the active company's configured
-            // decimal places remain an import error.
-            var normalized = decimal.Round(number, decimalPlaces, MidpointRounding.AwayFromZero);
-            if (Math.Abs(number - normalized) > 0.000000001m)
-                throw new InvalidDataException($"'{value}' has more than {decimalPlaces} decimal places; values with meaningful precision beyond the company setting are not accepted.");
-            return normalized;
-        }
-        return number;
+        // Company precision defines the stored value, not just its display.
+        // Always normalize before persistence so discarded digits can never
+        // re-enter later totals through hidden precision.
+        return decimal.Round(number, decimalPlaces, MidpointRounding.AwayFromZero);
     }
 
     private static async Task<int> ResolveCompanyDecimalPlacesAsync(
