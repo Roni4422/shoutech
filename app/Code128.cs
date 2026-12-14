@@ -253,8 +253,10 @@ namespace ShouTech.App.Common
         /// <summary>Physical roll-label size in millimetres.</summary>
         public double WidthMm { get; init; } = 38;
         public double HeightMm { get; init; } = 50;
-        public double ModuleWidth { get; init; } = 2;
-        public double BarHeight { get; init; } = 56;
+        /// <summary>Physical narrow-bar/module width in millimetres.</summary>
+        public double ModuleWidth { get; init; } = 0.53;
+        /// <summary>Physical barcode height in millimetres.</summary>
+        public double BarHeight { get; init; } = 14.82;
         public string BarColorName { get; init; } = "Black";
         public string BackgroundName { get; init; } = "White";
         public string TextColorName { get; init; } = "Black";
@@ -354,7 +356,8 @@ namespace ShouTech.App.Common
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Child = BuildBarcode(
                     style.Symbology, code,
-                    Math.Min(style.ModuleWidth, 4), style.BarHeight,
+                    Services.PageSetup.MmToDip(Math.Clamp(style.ModuleWidth, 0.1, 3)),
+                    Services.PageSetup.MmToDip(Math.Clamp(style.BarHeight, 1, 100)),
                     quietZone: 8,
                     barBrush: ResolveBrush(style.BarColorName, Brushes.Black),
                     backgroundBrush: Brushes.Transparent)
