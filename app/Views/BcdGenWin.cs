@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Printing;
 using ShouTech.App.Common;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
@@ -672,6 +673,12 @@ public sealed class BcdGenWin : BaseWin
         var labelDesign = await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode);
 
         var dialog = new PrintDialog();
+        if (labelDesign is { StockKind: "A4" })
+        {
+            dialog.PrintTicket ??= new PrintTicket();
+            dialog.PrintTicket.PageMediaSize = new PageMediaSize(PageMediaSizeName.ISOA4);
+            dialog.PrintTicket.PageOrientation = PageOrientation.Portrait;
+        }
         if (dialog.ShowDialog() != true)
             return;
 
