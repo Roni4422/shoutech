@@ -460,8 +460,8 @@ public sealed class PosRepository : IPosRepository
                        WHERE sb.company_id = materials.company_id AND sb.cls_id = materials.cls_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
                          AND {activeStockBalance}), 0)
-            FROM cls
-            WHERE company_id = @company AND {deleted}
+            FROM cls materials
+            WHERE materials.company_id = @company AND {deleted.replace("is_deleted", "materials.is_deleted")}
             """ + (text.Length == 0 ? string.Empty : $" AND ({predicates})") + $"""
             ORDER BY {orderBy}
             LIMIT {limit}
