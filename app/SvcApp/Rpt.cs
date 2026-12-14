@@ -2574,8 +2574,14 @@ public static class RptQuery
                                  LEFT JOIN chart_of_accounts cpp
                                    ON cpp.account_id = cp.parent_account_id AND cpp.company_id = cp.company_id
                                  WHERE cpl.journal_entry_id = j.journal_entry_id
-                                   AND cp.account_code NOT IN ('131', '132')
-                                   AND (cpp.account_code IS NULL OR cpp.account_code NOT IN ('131', '132'))
+                                   AND NOT EXISTS (
+                                       SELECT 1 FROM chart_of_accounts current_money_parent
+                                       WHERE current_money_parent.company_id = cp.company_id
+                                         AND current_money_parent.account_code = $parentCode
+                                         AND (current_money_parent.account_id = cp.parent_account_id
+                                              OR current_money_parent.account_id = cp.account_id)
+                                         AND ($accountCode = '' OR cp.account_code = $accountCode)
+                                   )
                                  ORDER BY AccountName
                              ) q
                          ), ''), COALESCE(j.description, ''))
@@ -2609,12 +2615,13 @@ public static class RptQuery
                                  ON cp.account_id = cpl.account_id AND cp.company_id = j.company_id
                                WHERE cpl.journal_entry_id = j.journal_entry_id
                                  AND (cp.parent_account_id IS NULL OR cp.parent_account_id <> money_parent.account_id)
-                                 AND cp.account_code NOT IN ('131', '132')
                                  AND NOT EXISTS (
-                                     SELECT 1 FROM chart_of_accounts cp_parent
-                                     WHERE cp_parent.account_id = cp.parent_account_id
-                                       AND cp_parent.company_id = cp.company_id
-                                       AND cp_parent.account_code IN ('131', '132')
+                                     SELECT 1 FROM chart_of_accounts current_money_parent
+                                     WHERE current_money_parent.company_id = cp.company_id
+                                       AND current_money_parent.account_code = $parentCode
+                                       AND (current_money_parent.account_id = cp.parent_account_id
+                                            OR current_money_parent.account_id = cp.account_id)
+                                       AND ($accountCode = '' OR cp.account_code = $accountCode)
                                  )
                                ORDER BY AccountName
                            ) q
