@@ -605,6 +605,9 @@ public class GlPostingTests
             new JournalLineRequest(cash1, 30m, 0m),
             new JournalLineRequest(cash2, 20m, 0m),
             new JournalLineRequest(sales, 0m, 50m));
+        await Post("JV-BOX-TRANSFER", "Cashbox to cashbox transfer",
+            new JournalLineRequest(cash1, 0m, 12m),
+            new JournalLineRequest(cash2, 12m, 0m));
         await Post("JV-BANK-1", "Bank receipt",
             new JournalLineRequest(bank, 200m, 0m),
             new JournalLineRequest(receivable, 0m, 200m));
@@ -623,7 +626,7 @@ public class GlPostingTests
         var cashRows = await RptQuery.CashJournalAsync(from, to, CancellationToken.None);
         var bankRows = await RptQuery.BankJournalAsync(from, to, CancellationToken.None);
 
-        Assert.Equal(6, cashRows.Count);
+        Assert.Equal(7, cashRows.Count);
         Assert.Equal(2, bankRows.Count);
         Assert.All(cashRows, row =>
         {
@@ -666,15 +669,24 @@ public class GlPostingTests
 
         var mainCashRows = await RptQuery.CashJournalAsync(
             from, to, CancellationToken.None, "13101");
-        Assert.Equal(4, mainCashRows.Count);
+        Assert.Equal(5, mainCashRows.Count);
+        var mainBoxTransfer = mainCashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cashbox to cashbox transfer");
+        Assert.Contains("Petty Till", Convert.ToString(mainBoxTransfer["Counterparty"], CultureInfo.InvariantCulture));
+        Assert.Equal(12m, Convert.ToDecimal(mainBoxTransfer["Credit"], CultureInfo.InvariantCulture));
         var selectedMainCash = mainCashRows.Single(row =>
             Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "One operation across two cashboxes");
         Assert.Equal(30m, Convert.ToDecimal(selectedMainCash["Debit"], CultureInfo.InvariantCulture));
         var pettyCashRows = await RptQuery.CashJournalAsync(
             from, to, CancellationToken.None, "13102");
+        Assert.Equal(4, pettyCashRows.Count);
         var selectedPettyCash = pettyCashRows.Single(row =>
             Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "One operation across two cashboxes");
         Assert.Equal(20m, Convert.ToDecimal(selectedPettyCash["Debit"], CultureInfo.InvariantCulture));
+        var pettyBoxTransfer = pettyCashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cashbox to cashbox transfer");
+        Assert.Contains("Front Till", Convert.ToString(pettyBoxTransfer["Counterparty"], CultureInfo.InvariantCulture));
+        Assert.Equal(12m, Convert.ToDecimal(pettyBoxTransfer["Debit"], CultureInfo.InvariantCulture));
         var cashChoices = RptQuery.CashboxChoices();
         Assert.Contains(cashChoices, choice => choice.Key == "13101");
         Assert.Contains(cashChoices, choice => choice.Key == "13102");
