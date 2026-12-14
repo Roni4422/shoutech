@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "aecab21dcc58b21810df7e1d13e567c4998760e3",
+  "generated_from_commit": "bf963cb1d7dc2252f85fceba65ecce1f01c024f2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 6389,
+      "bytes": 6674,
       "lines": 141,
-      "sha256": "5f740a0570bd1a135e0905d5924cab3409f48d9621b78071eb956becef5e2781",
-      "git_blob": "2a1e462d787218d8b7e8d8c3268ae25869146f06",
+      "sha256": "ec67c8555d6824904f6624dc90acc778ae1393d55d06dd8c58d55cb365ebee53",
+      "git_blob": "486447d0d037d8059c936c6f6ef1469979c4a7e7",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -905,10 +905,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 104695,
+      "bytes": 104759,
       "lines": 2050,
-      "sha256": "76c5f34eb07ccf25fab0cd6022fdf2b8e61e8d0b305ada8116064c109538826c",
-      "git_blob": "e7e4071bb0af8cf459a1c9ae3403eb7b2a3e0954",
+      "sha256": "4fcf99f5da566dc94f085628134de0795f27d908ceb53e88e98ba8954fd6591b",
+      "git_blob": "08bfd7759b7c95e0c997da69e6ba44af08942449",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -4237,8 +4237,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 720138,
       "lines": 16811,
-      "sha256": "815b211ab0024c13d9774ee4defe8ca16ac22fba9894412d7b24ed23ab897c67",
-      "git_blob": "80bf4e9b6d3dd69bd7222fe91f0af57c43250753",
+      "sha256": "6c240ff67f7578d11f0fe0badea628b87f21f590174e22637c9cab2eb83117ad",
+      "git_blob": "99794fb7eaccbf9d7fde522ec17b8cd976b2c4c7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "5df62717eea6a0202b41f3b2fc64f7147bb7a2b3bb449430c8119601f2984e59",
-      "git_blob": "d80e768460f708ad4a9a1c984792e294288aabff",
+      "sha256": "12b103f679612d66f38968dcc39eb0de252212af6e8814e74002be080760ccb3",
+      "git_blob": "d04410a94c1a75ed5d295796de1b180cdd12b198",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4257,18 +4257,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247469,
       "lines": 964,
-      "sha256": "a4bdac517ccaaed31099165d980e81de9f7b788f560ac22542b3483cd9349200",
-      "git_blob": "44adbd74c1ff789d06e685fdf15d9f7660680b8b",
+      "sha256": "8e19e7b805279956d582ee7eb6d93119649d52b3945d7889e54d73b9954b9190",
+      "git_blob": "690670c1ca6b17faf060208c3cee7f8ee5ebb8d5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 396839,
-      "lines": 12910,
-      "sha256": "dffcececf80c16779732c46db79fecd617ffd8d427d0a829ea88290cb24c0f54",
-      "git_blob": "e5ba06194965f50568d14e7aa8d259508ca5cb83",
+      "bytes": 396907,
+      "lines": 12912,
+      "sha256": "cae1bece8e3c67bc5b772c670575b690b313aecfe3192481e7be9116a9d69efe",
+      "git_blob": "924aaa6908ae9be0ab5a37033881b5423350fcc7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7035,10 +7035,10 @@
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 41431,
-      "lines": 713,
-      "sha256": "3d5d83ad4c4c044e14ef8a5de48f2a8c76a182b7ac5637709f8d5bd308dacad1",
-      "git_blob": "90d918b772ed321aa41fa227ce6d72441baab83f",
+      "bytes": 41364,
+      "lines": 710,
+      "sha256": "74fb30c7e1126e76eacd7a35f36d6592b397857abbdd4e6f34c6d625d22f13ee",
+      "git_blob": "02d06c5fa18815a374b303cadf7f865ee455b94a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -7075,10 +7075,10 @@
     },
     {
       "path": "tests/Kern.Tests/DtExT.cs",
-      "bytes": 29174,
-      "lines": 598,
-      "sha256": "e62f6843ed9366423c73a74c5383b9daa87eac8b91c2aa20b71286451fef19fa",
-      "git_blob": "967c1d42ba058e0102f14beb35607e65754f8a2d",
+      "bytes": 29252,
+      "lines": 599,
+      "sha256": "258b1107f711fd5c47aa1923f71d9a03058dbdf30eb3ad874b3e71a7040bc819",
+      "git_blob": "8d4ee48bb8746dee0da4031bfd6577ce3b37e018",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 10 — data-exchange safety facts (sweep DX-01..DX-06): * the dataset catalog resolves ONLY to real, company-scoped tables; * imports are gated on DATA.IMPORT in the service layer (DATA-4004) and leave a durable security-audit "
