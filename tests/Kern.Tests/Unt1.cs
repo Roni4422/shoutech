@@ -379,7 +379,7 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void DataExportSvc_ShouldResolveMaterialCategoryIdToItsNameAndBack()
+        public void DataExportSvc_ShouldResolveMaterialCategoryToItsNameAndBack()
         {
             var assembly = typeof(DataExportSvc).Assembly;
             var categoryType = assembly.GetType("ShouTech.App.Services.MatRepo+ProductCategoryRec")!;
@@ -396,8 +396,8 @@ namespace Kern.Tests
                 "CategoryNameToCode", BindingFlags.Static | BindingFlags.NonPublic)!;
 
             Assert.Equal("Test Category", export.Invoke(null, new object?[] { "category-guid-1", categories }));
-            Assert.Equal("category-guid-1", import.Invoke(null, new object?[] { "Test Category", categories }));
-            Assert.Equal("category-guid-1", import.Invoke(null, new object?[] { "CAT-01", categories }));
+            Assert.Equal("CAT-01", import.Invoke(null, new object?[] { "Test Category", categories }));
+            Assert.Equal("CAT-01", import.Invoke(null, new object?[] { "CAT-01", categories }));
         }
 
         [Fact]
