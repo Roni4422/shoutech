@@ -293,6 +293,7 @@ public sealed class CashJournalWin : RptBase
         var kind = sourceType.ToUpperInvariant() switch
         {
             "SAL" => InvDocKind.SalesInvoice,
+            "POS" => InvDocKind.PosSale,
             "SRT" => InvDocKind.SalesReturn,
             "PUR" => InvDocKind.PurchaseInvoice,
             "PRT" => InvDocKind.PurchaseReturn,
