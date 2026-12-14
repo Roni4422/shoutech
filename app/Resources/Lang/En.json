@@ -2430,7 +2430,8 @@
     "SaveFailedTitle": "Failed to Save Entry",
     "AdvanceForPo": "Advance for PO",
     "PurchaseOrderNo": "Purchase Order No.",
-    "AccountNotMatched": "Account not matched: {0}"
+    "AccountNotMatched": "Account not matched: {0}",
+    "Origin": "Origin"
   },
   "CustCard": {
     "DefaultCurrency": "Default Currency",
