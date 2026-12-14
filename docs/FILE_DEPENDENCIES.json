@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c21b9edf21e987616cd06830ad0d9befc88b385f",
+  "generated_from_commit": "0b0928ce0c3d853925d80792021763f1c9d3902c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4237,8 +4237,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 720138,
       "lines": 16811,
-      "sha256": "bef3fa4e1a7178ce532d8dc20e01eca84c40d424b91f5b03d423b606878d4b18",
-      "git_blob": "57a283b038526a9ee303905557c75a9b3a7834c9",
+      "sha256": "d537011273a9f414f248345f7f01ffc2a65049fd369c033c40ccea5ff09c632c",
+      "git_blob": "e7dabcf556f2bb4f3524b4cd0088a027da202e13",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "65dfb10b04f23dd434fea1ca35f2a7a8c36501ef9ada9b6ded1f37e1b96b0043",
-      "git_blob": "ba0b23fb9367e96598f9a56fecefdf0a78493408",
+      "sha256": "eee4fd8c9353d21de8d202440de9c2ff4d0f83b82beb8b5dd125f82fa0b1f132",
+      "git_blob": "7b78a89f87acb557c0cb9159cfdd82df722884af",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247469,
       "lines": 964,
-      "sha256": "b0672b85692a06ce62f6aa64792c7a59e3a15bfe6be24de381b71c8ffa157fc0",
-      "git_blob": "1d5afd42b6cab02e1ec52b176c67a5d13aa30446",
+      "sha256": "bfe93219466d283aba616044db1d068e0887a5e7711e784d0a8c04891f0f25d0",
+      "git_blob": "50005031176c75663bb280ab58f509bbc1b635ea",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396818,
       "lines": 12910,
-      "sha256": "10038835ecf7ccb2ed67d285e336dd00cc3cbe4154102ebab7d2abd1dfb59a4f",
-      "git_blob": "adc57350727cf34916ffa5adabd2e69782c7e1e5",
+      "sha256": "35c57507bf42a7b457f152ee29f111a2c0f13b54ca69ee7cbaa65e526c7e05ea",
+      "git_blob": "ddfa529b072ee8a02689e00c9b9c7171fc333f3f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6725,10 +6725,10 @@
     },
     {
       "path": "src/Infra/PosRp.cs",
-      "bytes": 102782,
+      "bytes": 102822,
       "lines": 1625,
-      "sha256": "450589d9c41d47fa2a65d1e3b3e7e3c173324c08110730b13a7502ba4237c759",
-      "git_blob": "1ddc6107d9f52af16eb5f8fbce2870a0516de7d7",
+      "sha256": "25b253d7fb48574af03b63ad58aeb6217f1c2440d9be0fe05e8e0c864dccef91",
+      "git_blob": "56086cef0fcbe560c3944db759837edeee25a615",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral POS persistence (migration 066, docs/BUILD_POS.md): parameterized SQL only, company scoping (by CODE) on every statement, single-transaction writes. Sessions, tenders, held bills and the Z report live here; the sale documen"
@@ -7035,10 +7035,10 @@
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 40665,
-      "lines": 700,
-      "sha256": "451e935d736b0c238f5ff9c858f26398e6843722c0b290f08b907bf625f13698",
-      "git_blob": "47b74618d6aa110e832f0525190135dc6ebbb3a1",
+      "bytes": 40733,
+      "lines": 701,
+      "sha256": "4fb45e382f9924f973ff54a62e7d21875cce3862c31b697ca566624d5a29fc77",
+      "git_blob": "598fb1255a76cbb599b32de4b0b4c15081a79ba7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -7065,10 +7065,10 @@
     },
     {
       "path": "tests/Kern.Tests/DefSvT.cs",
-      "bytes": 26087,
-      "lines": 533,
-      "sha256": "ce2f25ae43b6ec4c823714699c72879e792c989decc6096f021e59dd32ccdb4f",
-      "git_blob": "3b061c269cc021dc96d966c5822498011b35acf2",
+      "bytes": 26461,
+      "lines": 537,
+      "sha256": "9d2cb6f5ffd193cc82556ba19448027c46b891b442bf956dfdecbb203c074914",
+      "git_blob": "3ebb76420464501ad87ee4bc47757ebbf6306991",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Ribbon completion F1 coverage: generic definition-set CRUD against a real migrated SQLite database (two sets + uniqueness guard + global payment method seeds), installment schedule math, installment collection posting a party_ledger credit,"
@@ -7325,10 +7325,10 @@
     },
     {
       "path": "tests/Kern.Tests/MstCdT.cs",
-      "bytes": 43320,
+      "bytes": 43337,
       "lines": 713,
-      "sha256": "d88b366440c4f2c2493fcaed4d0f5442ec0906accbce4220aad82bee9ea3faeb",
-      "git_blob": "99ae8a3d11254b71b5db3b80c56ac9d2ede75e12",
+      "sha256": "f4d87569cfc100cee9dfef8136117e739521731bd95bd6b59e1af1360fa253e0",
+      "git_blob": "9c052a98295d870f09d85182629d58e93081db69",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk B (master cards) coverage: service-layer validation with a fake repository (following Phase3ServiceTests), plus real SQLite repository tests against a temp-file database whose schema comes from migration 031 and the core journal/party"
@@ -7345,10 +7345,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 22852,
-      "lines": 461,
-      "sha256": "2787dbf8ec78b2b04e24879e11175b0486e3bbddc41ce2257b2ad8cb8b388d9c",
-      "git_blob": "2c9351059df20601c0b7f5bdc09adb93c2f9a0c8",
+      "bytes": 23110,
+      "lines": 463,
+      "sha256": "a59d24e25a3cea7f8a53a8e2b488e42efac8fa69c8ee1f63dcdeda381aa37a31",
+      "git_blob": "ce064c9845385846895850d125aab7caad77d123",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
