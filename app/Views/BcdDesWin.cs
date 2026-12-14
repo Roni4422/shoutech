@@ -52,7 +52,7 @@ public sealed class BcdDesWin : BaseWin
     private readonly TextBox _txtModuleWidth = new() { Width = VisuId.FieldWidthTiny, Text = "0.53" };
     private readonly TextBox _txtBarHeight = new() { Width = VisuId.FieldWidthTiny, Text = "11.64" };
     private readonly TextBox _txtQuietZone = new() { Width = VisuId.FieldWidthTiny, Text = "2" };
-    private readonly TextBox _txtRollColumns = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
+    private readonly TextBox _txtRollColumns = new() { Width = VisuId.FieldWidthTiny, Text = "1" };
     private readonly TextBox _txtGapMm = new() { Width = VisuId.FieldWidthTiny, Text = "0" };
     private readonly TextBox _txtMarginLeftMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
     private readonly TextBox _txtMarginTopMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
@@ -1233,7 +1233,7 @@ public sealed class BcdDesWin : BaseWin
         _chkShowName.IsChecked = true;
         _chkShowPrice.IsChecked = true;
         _chkShowCode.IsChecked = true;
-        _txtRollColumns.Text = "3";
+        _txtRollColumns.Text = "1";
         _txtGapMm.Text = "0";
         _txtMarginLeftMm.Text = "3";
         _txtMarginTopMm.Text = "3";
