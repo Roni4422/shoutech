@@ -2589,8 +2589,10 @@ public static class RptQuery
                        END AS Description,
                        COALESCE(j.reference_number, '') AS Reference,
                        COALESCE(SUM(CASE WHEN a.parent_account_id = money_parent.account_id
+                                                  OR a.account_id = money_parent.account_id
                                          THEN COALESCE(l.base_debit, l.debit) ELSE 0 END), 0) AS Debit,
                        COALESCE(SUM(CASE WHEN a.parent_account_id = money_parent.account_id
+                                                  OR a.account_id = money_parent.account_id
                                          THEN COALESCE(l.base_credit, l.credit) ELSE 0 END), 0) AS Credit,
                        COALESCE((
                            SELECT {moneyAccountAggregate}
