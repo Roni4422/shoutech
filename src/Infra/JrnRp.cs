@@ -487,7 +487,7 @@ public sealed partial class JournalRepository : IJournalRepository
                 {
                     Add(command, "@sourceType", (object?)sourceDocType ?? DBNull.Value);
                     Add(command, "@sourceId", sourceDocType is null ? DBNull.Value : FormatGuid(entry.Id));
-                    Add(command, "@sourceNo", sourceDocType is null ? DBNull.Value : sourceDocumentNumber);
+                    Add(command, "@sourceNo", sourceDocType is null ? DBNull.Value : (object?)sourceDocumentNumber ?? DBNull.Value);
                 }
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
