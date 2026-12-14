@@ -132,6 +132,47 @@ public sealed class JrnWin : BaseWin
         return await LoadVoucherAsync(number, showSuccess: false, suppressNotFound: true);
     }
 
+    private async Task OpenOriginAsync()
+    {
+        var sourceType = _sourceDocType?.Trim().ToUpperInvariant() ?? string.Empty;
+        var sourceId = _sourceDocId?.Trim() ?? string.Empty;
+        if (sourceType is "RCV" or "PAY")
+        {
+            if (!Guid.TryParse(sourceId, out var voucherId))
+                throw new InvalidOperationException("The linked cash voucher identity is invalid.");
+            var kind = sourceType == "RCV" ? CshKind.Receipt : CshKind.Payment;
+            var voucher = AppHost.ResolveCompanyService<CshWin>(kind);
+            voucher.Owner = this;
+            if (!await voucher.OpenVoucherAsync(voucherId))
+                throw new InvalidOperationException("The linked cash voucher could not be found in the active company.");
+            voucher.Show();
+            return;
+        }
+
+        var kindForDocument = sourceType switch
+        {
+            "SAL" => InvDocKind.SalesInvoice,
+            "POS" => InvDocKind.PosSale,
+            "SRT" => InvDocKind.SalesReturn,
+            "PUR" => InvDocKind.PurchaseInvoice,
+            "PRT" => InvDocKind.PurchaseReturn,
+            "ENT" => InvDocKind.StockIn,
+            "EXT" => InvDocKind.StockOut,
+            "TRN" => InvDocKind.StockTransfer,
+            "OPN" => InvDocKind.OpeningStock,
+            "CNT" => InvDocKind.InventoryCount,
+            "QUO" => InvDocKind.Quotation,
+            _ => (InvDocKind?)null
+        };
+        if (kindForDocument is not InvDocKind documentKind ||
+            !long.TryParse(sourceId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var documentId) ||
+            documentId <= 0)
+            throw new InvalidOperationException($"No source document window is registered for '{sourceType}'.");
+
+        var document = new InvoiceWin(documentId, documentKind) { Owner = this };
+        document.Show();
+    }
+
     private void BuildUi()
     {
         var root = new DockPanel { Margin = new Thickness(8) };
@@ -420,6 +461,9 @@ public sealed class JrnWin : BaseWin
         _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
         _txtDocNo.Text = _storedDocNo;
         _currentJournalId = null;
+        _sourceDocType = null;
+        _sourceDocId = null;
+        _btnOrigin.IsEnabled = false;
         _btnDelete.IsEnabled = false;
         _loadedDraft = false;
         _journalPosted = false;
@@ -562,6 +606,10 @@ public sealed class JrnWin : BaseWin
 
             _currentJournalId = snapshot.Id;
             _storedDocNo = LangDirSv.WesternDigits(snapshot.DocumentNumber ?? documentNumber);
+            _sourceDocType = snapshot.SourceDocType;
+            _sourceDocId = snapshot.SourceDocId;
+            _btnOrigin.IsEnabled = !string.IsNullOrWhiteSpace(_sourceDocType)
+                && !string.IsNullOrWhiteSpace(_sourceDocId);
             _journalPosted = snapshot.Status != ShouTech.Domain.Entities.JournalEntryStatus.Draft;
             _journalReversed = snapshot.Status == ShouTech.Domain.Entities.JournalEntryStatus.Reversed;
             _txtDocNo.Text = _storedDocNo;
