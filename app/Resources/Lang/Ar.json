@@ -912,7 +912,9 @@
       "Customer": "الزبون",
       "Rep": "مندوب المبيعات",
       "CostCenter": "مركز الكلفة",
-      "Currency": "العملة"
+      "Currency": "العملة",
+      "Cashbox": "الصندوق",
+      "BankAccount": "الحساب البنكي"
     },
     "CustomerAging": "أعمار ديون العملاء",
     "SupplierAging": "أعمار ديون الموردين",
@@ -1004,7 +1006,8 @@
     "AgingByDueDate": "تاريخ الاستحقاق — لكل فاتورة",
     "GroupMoves": "حركة المواد حسب المجموعات",
     "Ungrouped": "بدون مجموعة",
-    "ScheduledReports": "التقارير المجدولة"
+    "ScheduledReports": "التقارير المجدولة",
+    "BankJournal": "يومية البنك"
   },
   "Tools": {
     "Title": "أدوات",
