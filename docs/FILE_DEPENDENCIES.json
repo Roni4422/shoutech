@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "30b5654949006dc9ec7d2c58384c074706b0c91c",
+  "generated_from_commit": "ad45dc4f8ee26ed940a84042f4da66ea32a6741a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4237,8 +4237,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 720138,
       "lines": 16811,
-      "sha256": "4f61a564508211043b64048dc04d03c9db51e32d114a27c0e095bba005970904",
-      "git_blob": "b4d0ec26c1ddb178fccc0cd3ac343c6d7be3aca3",
+      "sha256": "60570e84ab2173398e78fc5156e36bec4902bad4a4ce6d4facd6ac946e8ece38",
+      "git_blob": "b977340132df39fc40f508e1ba2fdc418a5f20d7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "26bf6f0975c566f9275ed458d2b93c1391d54f1cae5eb4e38b6a2921fddefa4d",
-      "git_blob": "1dbd744ddc5b635feaaf904b32a9d45378714ffe",
+      "sha256": "abf5255e1bafabc2118389b9fea2634f111e8ead7faf35a86f7925fdde97641a",
+      "git_blob": "3d71c84a5a7d93567b1cbcf089cfe8dfe54eb313",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247469,
       "lines": 964,
-      "sha256": "a1ece52c5742e2f3cf33baf02027a56371a9c68c17bc95b5085f2e13866dbfa6",
-      "git_blob": "22c1b716531eb4431d08371abe1c7122d90f0d0a",
+      "sha256": "a5eaf82732773fab8bd19e963092eab7e747d7f25a8819829c784acd0b85c9e7",
+      "git_blob": "99a992eca37ae8b2a3d6c87f390e1f309d787c3f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 396969,
       "lines": 12914,
-      "sha256": "e17a1197ab9edfefb497702dffa40b962c8f98b9d3a082ee57037a40f5ae51b0",
-      "git_blob": "475ce27e4bc696c1f2261e96e17b4e586f608a4b",
+      "sha256": "44463b45d9c47b40851b45283d434b5659d85bcf9679f8fa79a7c9b812b5febc",
+      "git_blob": "4fbb51e6e2b740b951bdc99663972230aa0de9fc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6485,10 +6485,10 @@
     },
     {
       "path": "src/Infra/ComDocRepo.cs",
-      "bytes": 201648,
-      "lines": 3238,
-      "sha256": "f0ee64e2572b156bc370d3a12d481fbd11abb9a525f9f4996cf9731389032cad",
-      "git_blob": "4907e73e12157dab0d2ad98664bd942f8f1839c5",
+      "bytes": 203956,
+      "lines": 3277,
+      "sha256": "d69869fe08686febf6430437ba56531c37f00c0f4a64c85b228cb199dd1c07ec",
+      "git_blob": "cd1f31bb666bc9418d59fe6fd43a398ac397157f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral persistence for sales documents and document chain links (SQLite and PostgreSQL)."
@@ -7555,10 +7555,10 @@
     },
     {
       "path": "tests/Kern.Tests/SalChT.cs",
-      "bytes": 87088,
-      "lines": 1588,
-      "sha256": "c1919a27ca6bb0a99d9976fce6a275c8f99c690cfe0b5c56485bfd5df2959116",
-      "git_blob": "005c9abb3ec937a8bbf127d267783197d7e8a54e",
+      "bytes": 88207,
+      "lines": 1614,
+      "sha256": "aa155e8e48ba7c67b316a4d7ad9d39075d928ed8477989302e3e769e59ffc441",
+      "git_blob": "deb1f5086d1551d62dc27ade43581d0863584972",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Selling-chain tests (issue #7): Quotation -> Sales Order -> Delivery Note -> Invoice, partial fulfillment, transition guards, and chain-link recording."
