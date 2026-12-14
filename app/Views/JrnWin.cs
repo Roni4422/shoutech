@@ -1319,13 +1319,13 @@ public sealed class JrnWin : BaseWin
         public string DebitText
         {
             get => _debit == 0 ? "" : CompanyNumberFormat.FormatMoney(_debit, CultureInfo.CurrentCulture);
-            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) Debit = v; else Debit = 0; }
+            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out var v) || decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out v)) Debit = v; else Debit = 0; }
         }
 
         public string CreditText
         {
             get => _credit == 0 ? "" : CompanyNumberFormat.FormatMoney(_credit, CultureInfo.CurrentCulture);
-            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) Credit = v; else Credit = 0; }
+            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out var v) || decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out v)) Credit = v; else Credit = 0; }
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
