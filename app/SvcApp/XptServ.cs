@@ -223,6 +223,33 @@ public static class XptServ
     // Encrypted branch data (.shx)
     // ------------------------------------------------------------------
 
+    private static byte[] SerializeEncryptedPayload(ExportModel model)
+    {
+        var payload = new
+        {
+            report = model.ReportKey,
+            title = model.Title,
+            company = model.CompanyName,
+            generatedBy = model.GeneratedBy,
+            generatedAt = DateTime.UtcNow,
+            filters = model.FilterSummary,
+            columns = model.Columns.Select(c => new
+            {
+                c.Key,
+                c.HeaderTextKey,
+                header = model.Translate(c.HeaderTextKey),
+                type = c.Type switch
+                {
+                    RptColType.WholeNumber => "Integer",
+                    RptColType.FractionalNumber => "Decimal",
+                    _ => c.Type.ToString()
+                }
+            }),
+            rows = model.Rows
+        };
+        return JsonSerializer.SerializeToUtf8Bytes(payload);
+    }
+
     public static bool ExportEncrypted(Window owner, ExportModel model)
     {
         var path = AskSavePath(owner, model, "shx", "ShouTech Data (*.shx)|*.shx");
@@ -231,30 +258,7 @@ public static class XptServ
 
         try
         {
-            var payload = new
-            {
-                report = model.ReportKey,
-                title = model.Title,
-                company = model.CompanyName,
-                generatedBy = model.GeneratedBy,
-                generatedAt = DateTime.UtcNow,
-                filters = model.FilterSummary,
-                columns = model.Columns.Select(c => new
-                {
-                    c.Key,
-                    c.HeaderTextKey,
-                    header = model.Translate(c.HeaderTextKey),
-                    type = c.Type switch
-                    {
-                        RptColType.WholeNumber => "Integer",
-                        RptColType.FractionalNumber => "Decimal",
-                        _ => c.Type.ToString()
-                    }
-                }),
-                rows = model.Rows
-            };
-
-            var json = JsonSerializer.SerializeToUtf8Bytes(payload);
+            var json = SerializeEncryptedPayload(model);
             XptCry.EncryptToFile(path, json, XptCry.KindGenericData);
             NotifySuccess(owner, path);
             return true;
