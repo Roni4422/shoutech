@@ -419,11 +419,11 @@ public sealed class BcdDesWin : BaseWin
         barcodeSizeRow.Children.Add(_cbBarcodeUnit);
         _txtModuleWidth.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtModuleWidth.TextChanged += (_, _) => UpdatePreview();
-        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarWidth", "Module width (mm):")));
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarWidth", "X-dimension:")));
         barcodeSizeRow.Children.Add(_txtModuleWidth);
         _txtBarHeight.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtBarHeight.TextChanged += (_, _) => UpdatePreview();
-        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarHeight", "Bar height (mm):")));
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarHeight", "Bar height:")));
         barcodeSizeRow.Children.Add(_txtBarHeight);
         _txtQuietZone.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.QuietZone", "Quiet zone:")));
@@ -517,6 +517,23 @@ public sealed class BcdDesWin : BaseWin
         // Live updates from all styling controls.
         _txtWidth.TextChanged += (_, _) => CustomLabelSizeChanged();
         _txtHeight.TextChanged += (_, _) => CustomLabelSizeChanged();
+        _txtGapMm.TextChanged += (_, _) =>
+        {
+            if (!_syncingRollSize && !_loadingDesign)
+            {
+                var gap = ParseNonNegative(_txtGapMm.Text, 0);
+                _loadedPitchXmm = ParseOr(_txtWidth.Text, 38) + gap;
+                _loadedPitchYmm = ParseOr(_txtHeight.Text, 50) + gap;
+            }
+            UpdatePreview();
+        };
+        _txtRollColumns.TextChanged += (_, _) => UpdatePreview();
+        _txtMarginLeftMm.TextChanged += (_, _) => UpdatePreview();
+        _txtMarginTopMm.TextChanged += (_, _) => UpdatePreview();
+        _txtMarginRightMm.TextChanged += (_, _) => UpdatePreview();
+        _txtMarginBottomMm.TextChanged += (_, _) => UpdatePreview();
+        _chkCutAfterLabel.Checked += (_, _) => UpdatePreview();
+        _chkCutAfterLabel.Unchecked += (_, _) => UpdatePreview();
         _cbFont.SelectionChanged += (_, _) => UpdatePreview();
         _cbFontSize.SelectionChanged += (_, _) => UpdatePreview();
         _chkBold.Checked += (_, _) => UpdatePreview();
