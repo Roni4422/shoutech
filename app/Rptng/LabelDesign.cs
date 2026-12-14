@@ -31,7 +31,7 @@ namespace ShouTech.App.Reporting;
 /// persisted). Color fields carry the designer's palette names.</summary>
 public sealed class LabelDesign
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public const string SymbologyCode128 = "CODE128";
     public const string SymbologyCode39 = "CODE39";
@@ -107,6 +107,8 @@ public sealed class LabelDesign
         HeightMm = Math.Clamp(HeightMm, 10, 300);
         Width = PageSetup.MmToDip(WidthMm);
         Height = PageSetup.MmToDip(HeightMm);
+        ModuleWidth = double.IsFinite(ModuleWidth) ? Math.Clamp(ModuleWidth, 0.1, 3) : 0.53;
+        BarHeight = double.IsFinite(BarHeight) ? Math.Clamp(BarHeight, 1, 100) : 11.64;
         return this;
     }
 
@@ -152,8 +154,14 @@ public sealed class LabelDesign
 
         if (design is null || design.Version is < 1 or > CurrentVersion)
             return null;
-        // Version 1 stored only the legacy fixed layout. Preserve those
-        // settings and upgrade the payload in memory without changing its appearance.
+        // Versions 1-2 stored barcode dimensions in WPF device-independent
+        // units. Convert them once to physical millimetres while preserving
+        // the existing printed size.
+        if (design.Version <= 2)
+        {
+            design.ModuleWidth = PageSetup.DipToMm(design.ModuleWidth);
+            design.BarHeight = PageSetup.DipToMm(design.BarHeight);
+        }
         design.Version = CurrentVersion;
         design.Elements ??= new List<LabelDesignElement>();
         foreach (var element in design.Elements)
