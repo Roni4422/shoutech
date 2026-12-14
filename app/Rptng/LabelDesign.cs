@@ -31,7 +31,7 @@ namespace ShouTech.App.Reporting;
 /// persisted). Color fields carry the designer's palette names.</summary>
 public sealed class LabelDesign
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public const string SymbologyCode128 = "CODE128";
     public const string SymbologyCode39 = "CODE39";
@@ -77,6 +77,9 @@ public sealed class LabelDesign
     public int RollColumns { get; set; } = 3;
     public double GapMm { get; set; }
     public bool CutAfterLabel { get; set; }
+
+    /// <summary>Free-form label elements, positioned in millimetres from the label's top-left corner.</summary>
+    public List<LabelDesignElement> Elements { get; set; } = new();
 
     /// <summary>Common adhesive-roll label sizes in millimetres,
     /// offered first in the designer. Custom sizes remain editable
@@ -147,8 +150,14 @@ public sealed class LabelDesign
             return null;
         }
 
-        if (design is null || design.Version != CurrentVersion)
+        if (design is null || design.Version is < 1 or > CurrentVersion)
             return null;
+        // Version 1 stored only the legacy fixed layout. Preserve those
+        // settings and upgrade the payload in memory without changing its appearance.
+        design.Version = CurrentVersion;
+        design.Elements ??= new List<LabelDesignElement>();
+        foreach (var element in design.Elements)
+            element.Normalize();
         design.Symbology = string.Equals(design.Symbology, SymbologyCode39, StringComparison.OrdinalIgnoreCase)
             ? SymbologyCode39
             : SymbologyCode128;
@@ -156,6 +165,53 @@ public sealed class LabelDesign
         design.RollColumns = Math.Clamp(design.RollColumns, 1, 12);
         design.GapMm = double.IsFinite(design.GapMm) ? Math.Clamp(design.GapMm, 0, 50) : 0;
         return design;
+    }
+}
+
+
+/// <summary>One movable object on a barcode label design surface.</summary>
+public sealed class LabelDesignElement
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Kind { get; set; } = "FIELD";
+    public string FieldKey { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
+    public double Xmm { get; set; }
+    public double Ymm { get; set; }
+    public double WidthMm { get; set; } = 20;
+    public double HeightMm { get; set; } = 6;
+    public string Font { get; set; } = "Segoe UI";
+    public double FontSize { get; set; } = 10;
+    public bool Bold { get; set; }
+    public string Color { get; set; } = "Black";
+    public string Alignment { get; set; } = "Center";
+    public bool Visible { get; set; } = true;
+
+    public void Normalize()
+    {
+        if (string.IsNullOrWhiteSpace(Id)) Id = Guid.NewGuid().ToString("N");
+        Kind = Kind?.Trim().ToUpperInvariant() switch
+        {
+            "TEXT" => "TEXT",
+            "BARCODE" => "BARCODE",
+            "IMAGE" => "IMAGE",
+            "LINE" => "LINE",
+            "RECTANGLE" => "RECTANGLE",
+            _ => "FIELD"
+        };
+        Xmm = double.IsFinite(Xmm) ? Math.Clamp(Xmm, 0, 200) : 0;
+        Ymm = double.IsFinite(Ymm) ? Math.Clamp(Ymm, 0, 300) : 0;
+        WidthMm = double.IsFinite(WidthMm) ? Math.Clamp(WidthMm, 1, 200) : 20;
+        HeightMm = double.IsFinite(HeightMm) ? Math.Clamp(HeightMm, 1, 300) : 6;
+        FontSize = double.IsFinite(FontSize) ? Math.Clamp(FontSize, 5, 72) : 10;
+        Font = string.IsNullOrWhiteSpace(Font) ? "Segoe UI" : Font;
+        Color = string.IsNullOrWhiteSpace(Color) ? "Black" : Color;
+        Alignment = Alignment?.Trim() switch
+        {
+            "Left" => "Left",
+            "Right" => "Right",
+            _ => "Center"
+        };
     }
 }
 
