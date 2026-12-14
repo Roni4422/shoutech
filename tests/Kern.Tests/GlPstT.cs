@@ -550,9 +550,9 @@ public class GlPostingTests
 
         foreach (var (code, parent, name) in new[]
         {
-            ("13101", "131", "Main Cashbox"),
-            ("13102", "131", "Petty Cashbox"),
-            ("13201", "132", "Operating Bank")
+            ("13101", "131", "Front Till"),
+            ("13102", "131", "Petty Till"),
+            ("13201", "132", "Operating Current")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(
@@ -569,6 +569,11 @@ public class GlPostingTests
         var receivable = await store.ResolveAccountIdAsync(db.CompanyId, "1201");
         var sales = await store.ResolveAccountIdAsync(db.CompanyId, "301");
         var expense = await store.ResolveAccountIdAsync(db.CompanyId, "505");
+        AccRepo.Save(null, new AccRepo.AccRec(
+            string.Empty, "1202", "1201", "Cash Clearing", "Cash Clearing", "Postable", "Active", "Low", "Unspecified",
+            false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+            renumberDescendants: false);
+        var cashClearing = await store.ResolveAccountIdAsync(db.CompanyId, "1202");
 
         async Task Post(string number, string description, params JournalLineRequest[] lines)
         {
@@ -599,6 +604,9 @@ public class GlPostingTests
         await Post("JV-BANK-1", "Bank receipt",
             new JournalLineRequest(bank, 200m, 0m),
             new JournalLineRequest(receivable, 0m, 200m));
+        await Post("JV-NONCASH", "Cash clearing account only",
+            new JournalLineRequest(cashClearing, 20m, 0m),
+            new JournalLineRequest(receivable, 0m, 20m));
         await Post("JV-TRANSFER", "Cash to bank transfer",
             new JournalLineRequest(bank, 60m, 0m),
             new JournalLineRequest(cash2, 0m, 60m));
@@ -615,10 +623,10 @@ public class GlPostingTests
         Assert.Equal(2, bankRows.Count);
         Assert.All(cashRows, row => Assert.Contains(
             Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!,
-            new[] { "Main Cashbox", "Petty Cashbox" }));
+            new[] { "Front Till", "Petty Till" }));
         Assert.DoesNotContain(cashRows, row =>
             Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!.Contains("Bank", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains("Operating Bank",
+        Assert.Contains("Operating Current",
             Convert.ToString(bankRows[0]["MoneyAccountName"], CultureInfo.InvariantCulture));
 
         var receiptWithoutParty = cashRows.Single(row =>
@@ -635,7 +643,7 @@ public class GlPostingTests
 
         var transferBankRow = bankRows.Single(row =>
             Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash to bank transfer");
-        Assert.Contains("Petty Cashbox",
+        Assert.Contains("Petty Till",
             Convert.ToString(transferBankRow["Counterparty"], CultureInfo.InvariantCulture));
 
         var multi = cashRows.Single(row =>
