@@ -1383,7 +1383,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceSale, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceSale, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1397,7 +1397,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PricePurchase, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PricePurchase, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="100"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1411,7 +1411,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceWholesale, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceWholesale, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="105"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1425,7 +1425,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceRetail, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceRetail, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1439,7 +1439,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceSpecial, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceSpecial, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1453,7 +1453,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceExport, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceExport, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1467,7 +1467,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceDistributor, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceDistributor, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="110"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
