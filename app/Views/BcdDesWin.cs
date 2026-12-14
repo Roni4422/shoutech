@@ -487,7 +487,7 @@ public sealed class BcdDesWin : BaseWin
 
         _label.BorderThickness = new Thickness(1.5);
         _label.CornerRadius = new CornerRadius(5);
-        _label.Padding = new Thickness(10);
+        _label.Padding = new Thickness(PageSetup.MmToDip(2.5));
 
         var content = new StackPanel
         {
@@ -564,7 +564,6 @@ public sealed class BcdDesWin : BaseWin
         _ = double.TryParse(_txtModuleWidth.Text, out var moduleWidth);
         if (moduleWidth <= 0) moduleWidth = 0.53;
         moduleWidth = PageSetup.MmToDip(Math.Clamp(moduleWidth, 0.1, 3));
-        moduleWidth = PageSetup.MmToDip(Math.Clamp(moduleWidth, 0.1, 3));
 
         _ = double.TryParse(_txtBarHeight.Text, out var barHeight);
         if (barHeight <= 0) barHeight = 11.64;
@@ -582,7 +581,7 @@ public sealed class BcdDesWin : BaseWin
                     code,
                     moduleWidth,
                     barHeight,
-                    quietZone: 4,
+                    quietZone: PageSetup.MmToDip(2),
                     barBrush: barColor,
                     backgroundBrush: Brushes.Transparent)
             });
@@ -631,7 +630,7 @@ public sealed class BcdDesWin : BaseWin
             Background = BarcodeLabelPrinter.ResolveBrush(_cbBackground.SelectedItem as string, Brushes.White),
             BorderThickness = new Thickness(1.5),
             CornerRadius = new CornerRadius(5),
-            Padding = new Thickness(10),
+            Padding = new Thickness(PageSetup.MmToDip(2.5)),
             HorizontalAlignment = HorizontalAlignment.Center
         };
         label.SetResourceReference(Border.BorderBrushProperty, "BorderStrongBrush");
@@ -681,7 +680,8 @@ public sealed class BcdDesWin : BaseWin
         }
 
         _ = double.TryParse(_txtModuleWidth.Text, out var moduleWidth);
-        if (moduleWidth <= 0) moduleWidth = 2;
+        if (moduleWidth <= 0) moduleWidth = 0.53;
+        moduleWidth = PageSetup.MmToDip(Math.Clamp(moduleWidth, 0.1, 3));
         _ = double.TryParse(_txtBarHeight.Text, out var barHeight);
         if (barHeight <= 0) barHeight = 14.82;
         barHeight = PageSetup.MmToDip(Math.Clamp(barHeight, 1, 100));
@@ -695,9 +695,9 @@ public sealed class BcdDesWin : BaseWin
             Child = BarcodeLabelPrinter.BuildBarcode(
                 CurrentSymbology,
                 _txtCode.Text,
-                Math.Min(moduleWidth, 4),
+                moduleWidth,
                 barHeight,
-                quietZone: 8,
+                quietZone: PageSetup.MmToDip(2),
                 barBrush: barColor)
         });
 
