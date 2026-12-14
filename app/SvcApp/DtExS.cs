@@ -802,6 +802,7 @@ public static class DataExportSvc
         var isMaterialsImport = IsMaterialsTable(option.TableName);
         var importCategoryCards = isMaterialsImport ? LoadCategoryCards() : new List<MatRepo.ProductCategoryRec>();
         var companyId = await FindCompanyIdAsync(connection, companyCode, ct);
+        var companyDecimalPlaces = await ResolveCompanyDecimalPlacesAsync(connection, companyCode, ct);
         var companyColumn = columns.FirstOrDefault(x =>
             x.Equals("company_id", StringComparison.OrdinalIgnoreCase) ||
             x.Equals("companyid", StringComparison.OrdinalIgnoreCase));
@@ -874,7 +875,7 @@ public static class DataExportSvc
                     object? parsed;
                     try
                     {
-                        parsed = ParseExcelValue(cell, mapping.Value.type);
+                        parsed = ParseExcelValue(cell, mapping.Value.type, companyDecimalPlaces);
                     }
                     catch (InvalidDataException ex)
                     {
@@ -1354,6 +1355,9 @@ public static class DataExportSvc
     }
 
     private static object? ParseExcelValue(string? value, string type)
+        => ParseExcelValue(value, type, 6);
+
+    private static object? ParseExcelValue(string? value, string type, int decimalPlaces)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
@@ -1365,7 +1369,7 @@ public static class DataExportSvc
             RptColType.WholeNumber => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var whole)
                 ? whole
                 : throw new InvalidDataException($"'{value}' is not a valid whole number."),
-            RptColType.FractionalNumber or RptColType.Money => ParseDecimalValue(value),
+            RptColType.FractionalNumber or RptColType.Money => ParseDecimalValue(value, decimalPlaces),
             RptColType.Boolean => value.Equals("true", StringComparison.OrdinalIgnoreCase) || value == "1"
                 ? true
                 : value.Equals("false", StringComparison.OrdinalIgnoreCase) || value == "0"
@@ -1378,24 +1382,56 @@ public static class DataExportSvc
         };
     }
 
-    private static decimal ParseDecimalValue(string value)
+    private static decimal ParseDecimalValue(string value, int decimalPlaces = 6)
     {
         if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
             throw new InvalidDataException($"'{value}' is not a valid invariant-culture number.");
 
+        decimalPlaces = Math.Clamp(decimalPlaces, 0, 6);
         var scale = (decimal.GetBits(number)[3] >> 16) & 0x7F;
-        if (scale > 6)
+        if (scale > decimalPlaces)
         {
-            // Excel stores numeric cells as binary floating-point values.
-            // Normalize only representation noise that is effectively zero
-            // at the supported six-decimal precision; genuine extra precision
-            // remains an import error and is never silently discarded.
-            var normalized = decimal.Round(number, 6, MidpointRounding.AwayFromZero);
+            // Excel numeric cells may expose binary floating-point artifacts.
+            // Normalize only differences below the precision-noise threshold;
+            // meaningful digits beyond the active company's configured
+            // decimal places remain an import error.
+            var normalized = decimal.Round(number, decimalPlaces, MidpointRounding.AwayFromZero);
             if (Math.Abs(number - normalized) > 0.000000001m)
-                throw new InvalidDataException($"'{value}' has more than 6 decimal places; values with meaningful precision beyond 6 places are not accepted.");
+                throw new InvalidDataException($"'{value}' has more than {decimalPlaces} decimal places; values with meaningful precision beyond the company setting are not accepted.");
             return normalized;
         }
         return number;
+    }
+
+    private static async Task<int> ResolveCompanyDecimalPlacesAsync(
+        DbConnection connection,
+        string companyCode,
+        CancellationToken ct)
+    {
+        var companyColumns = await GetColumnNamesAsync(connection, "companies", ct);
+        if (companyColumns.Contains("decimal_places", StringComparer.OrdinalIgnoreCase))
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT decimal_places FROM companies WHERE company_code = @companyCode LIMIT 1;";
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "@companyCode";
+            parameter.Value = companyCode.Trim();
+            command.Parameters.Add(parameter);
+            var value = await command.ExecuteScalarAsync(ct);
+            if (value != null && value != DBNull.Value &&
+                int.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out var configured))
+                return Math.Clamp(configured, 0, 6);
+        }
+
+        var localCompanies = await CoLocalStore.LoadAllAsync();
+        var localCompany = localCompanies.FirstOrDefault(company =>
+            string.Equals(company.Code, companyCode, StringComparison.OrdinalIgnoreCase));
+        if (localCompany != null)
+            return Math.Clamp(localCompany.DecimalPlaces, 0, 6);
+
+        throw new InvalidOperationException(
+            "The active company's decimal precision could not be resolved. Import was stopped to protect numeric values.");
     }
 
     /// <summary>
