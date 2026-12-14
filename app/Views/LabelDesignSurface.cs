@@ -128,8 +128,8 @@ public sealed class LabelDesignSurface : UserControl
         root.Children.Add(toolbar);
 
         var split = new Grid();
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 300 });
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(245) });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 190 });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
 
         var workArea = new DockPanel { LastChildFill = true, Background = new SolidColorBrush(Color.FromRgb(232, 236, 241)) };
         _sizeInfo.Margin = new Thickness(8, 3, 8, 5);
@@ -141,7 +141,7 @@ public sealed class LabelDesignSurface : UserControl
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Padding = new Thickness(28)
+            Padding = new Thickness(8)
         };
         var canvasHost = new Grid { VerticalAlignment = VerticalAlignment.Top };
         canvasHost.RowDefinitions.Add(new RowDefinition { Height = new GridLength(22) });
@@ -175,7 +175,7 @@ public sealed class LabelDesignSurface : UserControl
 
         var propertyCard = new Border
         {
-            Padding = new Thickness(12),
+            Padding = new Thickness(8),
             BorderThickness = new Thickness(1, 0, 0, 0),
             Background = new SolidColorBrush(Color.FromRgb(248, 249, 251))
         };
