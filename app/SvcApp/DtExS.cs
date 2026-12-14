@@ -456,7 +456,7 @@ public static class DataExportSvc
             Columns = columns,
             Rows = rows,
             Rtl = false,
-            Translate = key => translatedHeaders.TryGetValue(key, out var label) ? label : key,
+            Translate = key => translatedHeaders.TryGetValue(key, out var label) ? label : key == "Report.Page" ? "Page" : key,
             DatasetIdentityHeader = CreateDatasetIdentityHeader(option, columns, translatedHeaders)
         };
     }
@@ -1247,7 +1247,7 @@ public static class DataExportSvc
             Columns = columns,
             Rows = [row],
             Rtl = false,
-            Translate = key => labels.TryGetValue(key, out var label) ? label : key
+            Translate = key => labels.TryGetValue(key, out var label) ? label : key == "Report.Page" ? "Page" : key
         };
     }
 
