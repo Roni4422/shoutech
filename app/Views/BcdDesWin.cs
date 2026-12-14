@@ -589,7 +589,10 @@ public sealed class BcdDesWin : BaseWin
                 ["MATERIAL_CODE"] = "MAT-0001",
                 ["BARCODE"] = _txtCode.Text,
                 ["SALE_PRICE"] = _txtPrice.Text,
-                ["COMPANY_NAME"] = CurrentCompanyCode
+                ["COMPANY_NAME"] = _companyName,
+                ["COMPANY_ADDRESS"] = _companyAddress,
+                ["COMPANY_PHONE"] = _companyPhone,
+                ["CURRENCY"] = _companyCurrency
             };
             dialog.PrintVisual(LabelDesignRenderer.BuildVisual(design, values), Title);
         }
