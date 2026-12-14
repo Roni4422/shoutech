@@ -712,13 +712,13 @@ public sealed class ChqWin : BaseWin, IWindowMode
         {
             table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Cell(rowIndex, 0, c.ChequeNo); Cell(rowIndex, 1, c.BankName); Cell(rowIndex, 2, c.Drawer);
-            Cell(rowIndex, 3, c.DueDateText); Cell(rowIndex, 4, c.Amount.ToString("N2", CultureInfo.InvariantCulture));
+            Cell(rowIndex, 3, c.DueDateText); Cell(rowIndex, 4, CompanyNumberFormat.FormatMoney(c.Amount, CultureInfo.CurrentCulture));
             Cell(rowIndex, 5, c.AccountCode); Cell(rowIndex, 6, c.Status);
             rowIndex++;
         }
         table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Cell(rowIndex, 3, T("Invoice.Total"), true);
-        Cell(rowIndex, 4, _cheques.Sum(c => c.Amount).ToString("N2", CultureInfo.InvariantCulture), true);
+        Cell(rowIndex, 4, CompanyNumberFormat.FormatMoney(_cheques.Sum(c => c.Amount), CultureInfo.CurrentCulture), true);
         stack.Children.Add(table);
         return root;
     }
@@ -919,7 +919,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         public decimal Amount { get => _amount; set { _amount = value; OnChanged(nameof(AmountText)); } }
         public string AmountText
         {
-            get => _amount == 0 ? "" : _amount.ToString("0.##", CultureInfo.InvariantCulture);
+            get => _amount == 0 ? "" : CompanyNumberFormat.FormatMoney(_amount, CultureInfo.CurrentCulture);
             set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) Amount = v; else Amount = 0; }
         }
 
