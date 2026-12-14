@@ -258,6 +258,7 @@ namespace ShouTech.App.Common
         public double ModuleWidth { get; init; } = 0.53;
         /// <summary>Physical barcode height in millimetres.</summary>
         public double BarHeight { get; init; } = 14.82;
+        public double QuietZoneMm { get; init; } = 2;
         public string BarColorName { get; init; } = "Black";
         public string BackgroundName { get; init; } = "White";
         public string TextColorName { get; init; } = "Black";
