@@ -468,7 +468,7 @@ public sealed class BcdGenWin : BaseWin
         try
         {
             var pending = changed
-                .Select(r => (r.Id, Barcode: r.Barcode))
+                .Select(r => (r.Id, Barcode: r.Barcode, UnitName: r.SelectedUnit?.UnitName ?? string.Empty))
                 .ToList();
 
             // Persist off the UI thread. Each record is loaded fresh with
@@ -478,7 +478,7 @@ public sealed class BcdGenWin : BaseWin
             {
                 var s = 0;
                 var f = 0;
-                foreach (var (id, barcode) in pending)
+                foreach (var (id, barcode, unitName) in pending)
                 {
                     try
                     {
@@ -489,7 +489,42 @@ public sealed class BcdGenWin : BaseWin
                             continue;
                         }
 
-                        full.Unit1Barcode = barcode;
+                        var units = string.IsNullOrWhiteSpace(full.UnitsJson)
+                            ? new List<MatUnitRow>()
+                            : JsonSerializer.Deserialize<List<MatUnitRow>>(full.UnitsJson) ?? new List<MatUnitRow>();
+                        if (units.Count == 0)
+                        {
+                            void AddLegacy(string? name, string? value, decimal factor)
+                            {
+                                if (string.IsNullOrWhiteSpace(name) && units.Count > 0) return;
+                                units.Add(new MatUnitRow { UnitName = name ?? "Default", Barcode = value ?? string.Empty, Factor = factor > 0 ? factor : 1m });
+                            }
+                            AddLegacy(full.Unit1, full.Unit1Barcode, full.Unit1Factor);
+                            AddLegacy(full.Unit2, full.Unit2Barcode, full.Unit2Factor);
+                            AddLegacy(full.Unit3, full.Unit3Barcode, full.Unit3Factor);
+                            AddLegacy(full.Unit4, full.Unit4Barcode, full.Unit4Factor);
+                            AddLegacy(full.Unit5, full.Unit5Barcode, full.Unit5Factor);
+                        }
+
+                        var unit = units.FirstOrDefault(u =>
+                            string.Equals(u.UnitName, unitName, StringComparison.OrdinalIgnoreCase));
+                        if (unit is null)
+                        {
+                            f++;
+                            continue;
+                        }
+                        unit.Barcode = barcode;
+                        full.UnitsJson = JsonSerializer.Serialize(units);
+                        var u1 = units.ElementAtOrDefault(0);
+                        var u2 = units.ElementAtOrDefault(1);
+                        var u3 = units.ElementAtOrDefault(2);
+                        var u4 = units.ElementAtOrDefault(3);
+                        var u5 = units.ElementAtOrDefault(4);
+                        full.Unit1 = u1?.UnitName ?? string.Empty; full.Unit1Barcode = u1?.Barcode; full.Unit1Factor = u1?.Factor ?? 0m;
+                        full.Unit2 = u2?.UnitName ?? string.Empty; full.Unit2Barcode = u2?.Barcode; full.Unit2Factor = u2?.Factor ?? 0m;
+                        full.Unit3 = u3?.UnitName ?? string.Empty; full.Unit3Barcode = u3?.Barcode; full.Unit3Factor = u3?.Factor ?? 0m;
+                        full.Unit4 = u4?.UnitName ?? string.Empty; full.Unit4Barcode = u4?.Barcode; full.Unit4Factor = u4?.Factor ?? 0m;
+                        full.Unit5 = u5?.UnitName ?? string.Empty; full.Unit5Barcode = u5?.Barcode; full.Unit5Factor = u5?.Factor ?? 0m;
                         MatRepo.Save(full, isNew: false);
                         s++;
                     }
@@ -809,6 +844,17 @@ public sealed class BcdGenWin : BaseWin
         btn.SetResourceReference(StyleProperty, "VisuButtonStyle");
     }
 
+    public sealed class UnitChoice
+    {
+        public string UnitName { get; set; } = string.Empty;
+        public string Barcode { get; set; } = string.Empty;
+        public decimal Factor { get; set; } = 1m;
+        public decimal? SalePrice { get; set; }
+        public decimal? RetailPrice { get; set; }
+        public decimal? WholesalePrice { get; set; }
+        public override string ToString() => UnitName;
+    }
+
     /// <summary>Row model. Barcode and status are mutated by the generator.</summary>
     public sealed class MatRow : INotifyPropertyChanged
     {
@@ -832,6 +878,24 @@ public sealed class BcdGenWin : BaseWin
         public long Id { get; set; }
         public string Code { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string ItemsGroup { get; set; } = string.Empty;
+        public string Currency { get; set; } = string.Empty;
+        public decimal TaxRate { get; set; }
+        public List<UnitChoice> Units { get; set; } = new();
+        private UnitChoice? _selectedUnit;
+        public UnitChoice? SelectedUnit
+        {
+            get => _selectedUnit;
+            set
+            {
+                if (ReferenceEquals(_selectedUnit, value)) return;
+                _selectedUnit = value;
+                Barcode = value?.Barcode ?? string.Empty;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedUnit)));
+            }
+        }
 
         public string Barcode
         {
