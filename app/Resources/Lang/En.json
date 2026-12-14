@@ -2215,7 +2215,8 @@
     "NoData": "No data to display",
     "LoadFailed": "Failed to load report data.",
     "StatusLine": "{0} rows · Company: {1} · User: {2}",
-    "Page": "Page"
+    "Page": "Page",
+    "OpenSourceFailed": "The source document could not be opened."
   },
   "Export": {
     "Excel": "Export to Excel",
