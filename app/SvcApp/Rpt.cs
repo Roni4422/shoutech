@@ -2499,15 +2499,35 @@ public static class RptQuery
     // ---------------- Bonds ----------------
 
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashJournalAsync(
-        DateTime from, DateTime to, CancellationToken ct)
-        => MoneyJournalAsync("131", from, to, ct);
+        DateTime from, DateTime to, CancellationToken ct, string? accountCode = null)
+        => MoneyJournalAsync("131", from, to, ct, accountCode);
 
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BankJournalAsync(
-        DateTime from, DateTime to, CancellationToken ct)
-        => MoneyJournalAsync("132", from, to, ct);
+        DateTime from, DateTime to, CancellationToken ct, string? accountCode = null)
+        => MoneyJournalAsync("132", from, to, ct, accountCode);
+
+    public static IReadOnlyList<KeyValuePair<string, string>> CashboxChoices()
+        => MoneyAccountChoices("131");
+
+    public static IReadOnlyList<KeyValuePair<string, string>> BankAccountChoices()
+        => MoneyAccountChoices("132");
+
+    private static IReadOnlyList<KeyValuePair<string, string>> MoneyAccountChoices(string parentCode)
+        => MasterChoices($"""
+            SELECT a.account_code, COALESCE(a.name_ar, ''), a.account_name
+            FROM chart_of_accounts a
+            INNER JOIN chart_of_accounts p
+              ON p.account_id = a.parent_account_id AND p.company_id = a.company_id
+            INNER JOIN companies co ON co.company_id = a.company_id
+            WHERE co.company_code = $company AND p.account_code = '{parentCode}'
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+              AND CAST(a.is_active AS TEXT) IN ('1', 'true')
+              AND CAST(a.is_postable AS TEXT) IN ('1', 'true')
+            ORDER BY a.account_code;
+            """);
 
     private static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MoneyJournalAsync(
-        string parentCode, DateTime from, DateTime to, CancellationToken ct)
+        string parentCode, DateTime from, DateTime to, CancellationToken ct, string? accountCode)
     {
         DocSchema.Ensure();
         var counterpartyAggregate = DatabaseRuntime.IsPostgreSql()
@@ -2612,6 +2632,7 @@ public static class RptQuery
                   ON p.account_id = a.parent_account_id AND p.company_id = a.company_id
                 INNER JOIN companies co ON co.company_id = j.company_id
                 WHERE co.company_code = $company AND p.account_code = $parentCode
+                  AND ($accountCode = '' OR a.account_code = $accountCode)
                   AND j.status IN (1, 2) AND j.entry_date < $from
                   AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             ),
@@ -2632,6 +2653,7 @@ public static class RptQuery
             """);
         return await QueryAsync(sql, ct,
             ("$company", Company), ("$parentCode", parentCode),
+            ("$accountCode", accountCode?.Trim() ?? string.Empty),
             ("$from", DateStart(from)), ("$to", DateEndExclusive(to)));
     }
 
