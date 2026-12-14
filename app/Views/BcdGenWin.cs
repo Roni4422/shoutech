@@ -236,10 +236,30 @@ public sealed class BcdGenWin : BaseWin
         {
             // Load off the UI thread — material tables can hold tens of
             // thousands of rows in production databases.
-            var materials = await Task.Run(() => MatRepo.LoadAll());
+            var materialData = await Task.Run(() =>
+            {
+                var materials = MatRepo.LoadAll();
+                var groups = MatGroupRepo.LoadAll();
+                var memberships = MatGroupRepo.LoadMembership();
+                return (Materials: materials, Groups: groups, Memberships: memberships);
+            });
+            var groupNameById = materialData.Groups.ToDictionary(
+                group => group.Id,
+                group => string.IsNullOrWhiteSpace(group.Name) ? group.NameEn : group.Name);
+            var groupNameByCode = materialData.Groups.ToDictionary(
+                group => group.Code,
+                group => string.IsNullOrWhiteSpace(group.Name) ? group.NameEn : group.Name,
+                StringComparer.OrdinalIgnoreCase);
+            var groupNamesByMaterial = materialData.Memberships
+                .GroupBy(member => member.MaterialId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => string.Join(", ", group
+                        .Select(member => groupNameById.GetValueOrDefault(member.GroupId, string.Empty))
+                        .Where(name => !string.IsNullOrWhiteSpace(name))));
 
             _rows.Clear();
-            foreach (var material in materials)
+            foreach (var material in materialData.Materials)
             {
                 var unitRows = new List<MatUnitRow>();
                 if (!string.IsNullOrWhiteSpace(material.UnitsJson))
@@ -291,7 +311,8 @@ public sealed class BcdGenWin : BaseWin
                     Name = DisplayName(material),
                     Description = material.Description,
                     Category = material.Category ?? string.Empty,
-                    ItemsGroup = material.GroupCode ?? string.Empty,
+                    ItemsGroup = groupNamesByMaterial.GetValueOrDefault(material.Id,
+                        groupNameByCode.GetValueOrDefault(material.GroupCode ?? string.Empty, string.Empty)),
                     Currency = material.PriceCurrency ?? string.Empty,
                     TaxRate = material.TaxRate,
                     Units = choices
