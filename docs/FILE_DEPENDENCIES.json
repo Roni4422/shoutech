@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "138218214198890692481cf5751a51236f336212",
+  "generated_from_commit": "3b705bd2e3f9a4a7ca394f09ade55beb0095b4ed",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -125,10 +125,10 @@
     },
     {
       "path": "app/Code128.cs",
-      "bytes": 29148,
-      "lines": 751,
-      "sha256": "5361519dbe2e901de5f3facc4c68a2f6e013d91abfcbb6de5151a908e22ff144",
-      "git_blob": "4b066bbf1e63a2527778bd88060d35ed92b112a4",
+      "bytes": 29559,
+      "lines": 759,
+      "sha256": "164c504eafd577dd8d09f93d5fc20932b59d682950d01040f9aa140fd136a992",
+      "git_blob": "e7cc7b34e9d7cbdc266b5e0c7b60c61e2c99ce7e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Code-128 barcode encoder (symbol sets B and C with automatic switching). Produces the symbol sequence (start, data, checksum, stop) for any printable-ASCII payload. Non-encodable characters are sanitized to '?'."
@@ -635,20 +635,20 @@
     },
     {
       "path": "app/Rptng/LabelDesign.cs",
-      "bytes": 16775,
-      "lines": 391,
-      "sha256": "4784fd78c28d16f510fba0bac0a369aff7c10decd0af54eac38a39f8cd311db9",
-      "git_blob": "b314b62fac954d94cef0fab985898d6dcdcc9755",
+      "bytes": 18086,
+      "lines": 410,
+      "sha256": "24a0795883c67acc7cf31bc3af3b28e627b572e0ae75e765dc12ae38bf53a0a3",
+      "git_blob": "194bd27b37c12b79f47e092035e865bdf94d7c1a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "One barcode-label design (the BcdDesWin design surface, persisted). Color fields carry the designer's palette names."
     },
     {
       "path": "app/Rptng/LabelDesignRenderer.cs",
-      "bytes": 6217,
-      "lines": 164,
-      "sha256": "0451ba0fba75ec9a07f9158c3c8197b766baeb902e2793f762c28a1839611157",
-      "git_blob": "6484d49724e81e0fdbcb56ea5b930344ac406033",
+      "bytes": 6679,
+      "lines": 173,
+      "sha256": "b35b8cc8d7395d7161ca57a7ed6696ed9de326ff2e8a7d588d0c24bf48b834cc",
+      "git_blob": "416a3caa58250a8b0b71b813af1db35d42e1e285",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Shared renderer for designer preview, one-off label printing and bulk label printing. Physical geometry is always expressed in mm."
@@ -1755,20 +1755,20 @@
     },
     {
       "path": "app/Views/BcdDesWin.cs",
-      "bytes": 47820,
-      "lines": 1069,
-      "sha256": "c6db2e0a9eae3e2971de1d2f662e6f52d7b3ded67087e6ccadb83fe76a30cdf2",
-      "git_blob": "8670e33c144943fe8c065dd66daf032f8fc8f1a0",
+      "bytes": 52306,
+      "lines": 1141,
+      "sha256": "748622896823a97160b9ebc1d47b3ea8a4ca8c514ef8dca9def2efa77b4744ec",
+      "git_blob": "58f71ab12d30ca64f46fa77d16b8292a4eb63ff7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Design barcode\" (Inventory > Barcode). A mini label-design page: a style toolbar at the top controls label size, fonts, colors, and visible elements, with a live preview of the barcode label rendered with the real Code-128 encod"
     },
     {
       "path": "app/Views/BcdGenWin.cs",
-      "bytes": 30361,
-      "lines": 795,
-      "sha256": "6311712fe9e1eb059b952fcb9562bc3b1cfc2d036313a8fd190ddd006e08525a",
-      "git_blob": "64ef87035a2ed8b13187bc92352c2c33e03d8c4b",
+      "bytes": 43192,
+      "lines": 1013,
+      "sha256": "6e53f56069055bd55b7cff7167d9814020997b0130f2b0159daad73c14930f8e",
+      "git_blob": "17633f62f8670d4ce9b799745d9b06ccd2619062",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Generate barcode\" (Inventory > Barcode). Assigns unique EAN-13 barcodes to the selected materials. The primary action replaces existing barcodes; the secondary action fills missing barcodes only. Generated values are written bac"
@@ -2425,10 +2425,10 @@
     },
     {
       "path": "app/Views/LabelDesignSurface.cs",
-      "bytes": 30285,
-      "lines": 653,
-      "sha256": "be667900014d26755a024fe5d26bc24061bb16ae72f9b9821624f21b30884eef",
-      "git_blob": "59e16ba8615252893c1e12108113d74c9a97240b",
+      "bytes": 30802,
+      "lines": 665,
+      "sha256": "ea0871e727290258bb2d20fd9784c3efd872e382d63e0cf3a812da87fc737306",
+      "git_blob": "d86817bfc65e9f16f335e416e7ec70c9e4c944c6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "ShouTech's free-form label workspace. All stored coordinates and dimensions are millimetres; the canvas scale is only a screen presentation factor."
@@ -4265,10 +4265,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 721796,
-      "lines": 16847,
-      "sha256": "8c384affefe0288d8c59a60a78e3fa249f8f307c512170f89f82dd68b811733a",
-      "git_blob": "074f8bc18abf8b7485fa943059e9ebe5ad16bc22",
+      "bytes": 722921,
+      "lines": 16867,
+      "sha256": "49a8282d947e99a4b6bd5ab44fdff76618f70492ee41519868d59e6595bd6965",
+      "git_blob": "dbf873e746a1a6dc69d48455003b0d237d1e3628",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4277,28 +4277,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "4b80d785f9dc7e27a7520cff27baf168e234c0a026a069b35c106cc919661546",
-      "git_blob": "bc181586273ef10f1cdcbf5522f3c88fa859ed4d",
+      "sha256": "1dc958a09ea8ef3de4e8a60f9d1a5803f0b0f151f9c870b5338fa15e1a8ff646",
+      "git_blob": "a25eb976c36b0dd7abba9bd67b9686ec2c814b29",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 247993,
-      "lines": 966,
-      "sha256": "1c512bf975618195fe8a40b43a7fb777806e83eed9edf0e8e80cdb822accc8ea",
-      "git_blob": "dd93d7f3073c0ac0fc1381ed2f37b1d4eea1fc8b",
+      "bytes": 248606,
+      "lines": 968,
+      "sha256": "7b21ac4eee98363503c16f2e5b1e24fac25a8f41dfb8731a89bb9e207b5b9002",
+      "git_blob": "93d0d7acd96d014ded195cbea065ed60888820db",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 398582,
-      "lines": 12962,
-      "sha256": "0519a6b65eecd34e7d252e8164208387c1d35ec271ee6deb542ee9ab98214fa9",
-      "git_blob": "b2189b86d5c5127e1692917e4b6f6d5d6ac04470",
+      "bytes": 399436,
+      "lines": 12988,
+      "sha256": "2763a6d58b513075dd69e05f3564bd7dbf67209c7f88770229d6f92cc38a9b5b",
+      "git_blob": "bf919fc17738787205d25ccbfe723f78ffc55ee2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9230,6 +9230,7 @@
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/Rptng/Pivot.cs",
       "app/Rptng/ReportModels.cs",
       "app/Rptng/ReportRepo.cs",
@@ -9407,6 +9408,7 @@
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml",
       "app/Views/Lang.xaml.cs",
       "app/Views/LangVM.cs",
@@ -10098,6 +10100,7 @@
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/Rptng/Pivot.cs",
       "app/Rptng/ReportModels.cs",
       "app/Rptng/ReportRepo.cs",
@@ -10275,6 +10278,7 @@
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml",
       "app/Views/Lang.xaml.cs",
       "app/Views/LangVM.cs",
@@ -10896,6 +10900,7 @@
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/Rptng/Pivot.cs",
       "app/Rptng/ReportModels.cs",
       "app/Rptng/ReportRepo.cs",
@@ -11073,6 +11078,7 @@
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml",
       "app/Views/Lang.xaml.cs",
       "app/Views/LicenseWin.cs",
@@ -12344,6 +12350,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/Rptng/LabelDesignRenderer.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/Rptng/Pivot.cs": [
       "docs/ANALYSIS_2026-12-09.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -13371,6 +13382,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
+    ],
+    "app/Views/LabelDesignSurface.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/Lang.xaml": [
       "docs/FILE_DEPENDENCIES.json",
