@@ -31,7 +31,7 @@ namespace ShouTech.App.Reporting;
 /// persisted). Color fields carry the designer's palette names.</summary>
 public sealed class LabelDesign
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     public const string SymbologyCode128 = "CODE128";
     public const string SymbologyCode39 = "CODE39";
@@ -104,7 +104,8 @@ public sealed class LabelDesign
         {
             (25d, 38d), (38d, 25d), (38d, 50d), (50d, 30d),
             (50d, 50d), (58d, 40d), (80d, 50d), (100d, 50d),
-            (100d, 100d)
+            (100d, 100d), (50.8d, 25.4d), (50.8d, 76.2d), (76.2d, 50.8d),
+            (101.6d, 101.6d), (101.6d, 152.4d)
         };
 
     /// <summary>Normalizes the millimetre size and keeps the legacy
