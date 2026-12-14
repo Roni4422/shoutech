@@ -132,7 +132,8 @@ public sealed class LabelDesign
         Bold = Bold,
         ShowName = ShowName,
         ShowPrice = ShowPrice,
-        ShowCode = ShowCode
+        ShowCode = ShowCode,
+        Elements = Elements.ToList()
         };
     }
 
