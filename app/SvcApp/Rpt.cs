@@ -1645,13 +1645,25 @@ public static class RptQuery
                  .Replace("CAST(is_active AS TEXT) IN ('1', 'true')", "is_active = TRUE", StringComparison.Ordinal)
             : sql;
 
-    // Cash/bank GL accounts carry no flag column in the schema; the rest of
-    // the app identifies them by account name. Same heuristic everywhere in
-    // Chunk E: English account name contains cash / bank / box.
-    private const string CashAccountSql =
-        "(LOWER(COALESCE(a.account_name, '')) LIKE '%cash%' OR LOWER(COALESCE(a.account_name, '')) LIKE '%bank%' OR LOWER(COALESCE(a.account_name, '')) LIKE '%box%')";
-    private const string BankAccountSql =
-        "(LOWER(COALESCE(a.account_name, '')) LIKE '%bank%')";
+    // Liquidity accounts are classified by their actual chart parent,
+    // never by account-name text. Shipped chart parents: 131 = Cash on Hand,
+    // 132 = Bank Accounts. Every postable child account is an independent
+    // cashbox/bank account; this supports any number of them.
+    private const string CashAccountSql = """
+        EXISTS (SELECT 1 FROM chart_of_accounts money_parent
+                WHERE money_parent.company_id = a.company_id
+                  AND money_parent.account_id = a.parent_account_id
+                  AND money_parent.account_code = '131'
+                  AND money_parent.is_deleted = 0)
+        """;
+    private const string BankAccountSql = """
+        EXISTS (SELECT 1 FROM chart_of_accounts money_parent
+                WHERE money_parent.company_id = a.company_id
+                  AND money_parent.account_id = a.parent_account_id
+                  AND money_parent.account_code = '132'
+                  AND money_parent.is_deleted = 0)
+        """;
+    private const string LiquidityAccountSql = $"({CashAccountSql} OR {BankAccountSql})";
 
     // ---------------- Inventory ----------------
 
@@ -2370,7 +2382,7 @@ public static class RptQuery
                         INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
                         INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
                         WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND NOT (LOWER(COALESCE(a2.account_name, '')) LIKE '%cash%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%bank%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%box%')
+                          AND NOT (EXISTS (SELECT 1 FROM chart_of_accounts mp WHERE mp.company_id = a2.company_id AND mp.account_id = a2.parent_account_id AND mp.account_code IN ('131', '132')))
                         ORDER BY lx.line_number LIMIT 1) AS Type,
                        (SELECT a2.account_code FROM journal_entry_lines lx
                         INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
@@ -2381,8 +2393,8 @@ public static class RptQuery
                 FROM journal_entry_lines l2 GROUP BY l2.journal_entry_id
             ) cp ON cp.EntryId = j.journal_entry_id
             WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND {CashAccountSql}
-              AND j.entry_date >= $from AND j.entry_date <= $to
+              AND {LiquidityAccountSql}
+              AND j.entry_date >= $from AND j.entry_date < $to
             GROUP BY Section
             ORDER BY Section;
             """);
@@ -2486,29 +2498,141 @@ public static class RptQuery
 
     // ---------------- Bonds ----------------
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashJournalAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashJournalAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => MoneyJournalAsync("131", from, to, ct);
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BankJournalAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => MoneyJournalAsync("132", from, to, ct);
+
+    private static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MoneyJournalAsync(
+        string parentCode, DateTime from, DateTime to, CancellationToken ct)
     {
         DocSchema.Ensure();
+        var counterpartyAggregate = DatabaseRuntime.IsPostgreSql()
+            ? "STRING_AGG(q.AccountName, ', ')"
+            : "GROUP_CONCAT(q.AccountName, ', ')";
+        var moneyAccountAggregate = DatabaseRuntime.IsPostgreSql()
+            ? "STRING_AGG(q.AccountName, ', ')"
+            : "GROUP_CONCAT(q.AccountName, ', ')";
         var sql = PgBoolFix($"""
-            SELECT j.entry_date AS EntryDate,
-                   COALESCE(j.document_number, j.journal_entry_id) AS DocNo,
-                   COALESCE(j.description, '') AS Description,
-                   COALESCE(j.reference_number, '') AS Reference,
-                   COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Debit,
-                   COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) AS Credit,
-                   CASE j.status WHEN 0 THEN 'Draft' WHEN 1 THEN 'Posted' ELSE 'Reversed' END AS Status
-            FROM journal_entries j
-            INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
-            INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
-            INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {CashAccountSql}
-              AND j.status IN (1, 2)
-              AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY j.journal_entry_id, j.entry_date, j.document_number, j.description, j.reference_number, j.status
-            ORDER BY j.entry_date DESC, j.journal_entry_id DESC;
+            WITH EntryRows AS (
+                SELECT j.journal_entry_id AS JournalEntryId,
+                       j.entry_date AS EntryDate,
+                       COALESCE(NULLIF(j.source_doc_no, ''), NULLIF(j.document_number, ''),
+                                CAST(j.journal_entry_id AS TEXT)) AS DocNo,
+                       COALESCE(j.document_number, '') AS JournalNo,
+                       CASE
+                         WHEN LOWER(COALESCE(j.description, '')) LIKE '%journal voucher%'
+                           OR LOWER(COALESCE(j.description, '')) LIKE '%general journal%'
+                           OR COALESCE(j.description, '') = ''
+                         THEN COALESCE(NULLIF((
+                             SELECT {counterpartyAggregate}
+                             FROM (
+                                 SELECT DISTINCT COALESCE(NULLIF(cp.name_ar, ''), cp.account_name) AS AccountName
+                                 FROM journal_entry_lines cpl
+                                 INNER JOIN chart_of_accounts cp
+                                   ON cp.account_id = cpl.account_id AND cp.company_id = j.company_id
+                                 LEFT JOIN chart_of_accounts cpp
+                                   ON cpp.account_id = cp.parent_account_id AND cpp.company_id = cp.company_id
+                                 WHERE cpl.journal_entry_id = j.journal_entry_id
+                                   AND cpp.account_code <> $parentCode
+                                   AND (cpp.account_code IS NULL OR cpp.account_code NOT IN ('131', '132'))
+                                 ORDER BY AccountName
+                             ) q
+                         ), ''), COALESCE(j.description, ''))
+                         ELSE j.description
+                       END AS Description,
+                       COALESCE(j.reference_number, '') AS Reference,
+                       COALESCE(SUM(CASE WHEN a.parent_account_id = money_parent.account_id
+                                         THEN COALESCE(l.base_debit, l.debit) ELSE 0 END), 0) AS Debit,
+                       COALESCE(SUM(CASE WHEN a.parent_account_id = money_parent.account_id
+                                         THEN COALESCE(l.base_credit, l.credit) ELSE 0 END), 0) AS Credit,
+                       COALESCE((
+                           SELECT {moneyAccountAggregate}
+                           FROM (
+                               SELECT DISTINCT COALESCE(NULLIF(ma.name_ar, ''), ma.account_name) AS AccountName
+                               FROM journal_entry_lines ml
+                               INNER JOIN chart_of_accounts ma
+                                 ON ma.account_id = ml.account_id AND ma.company_id = j.company_id
+                               WHERE ml.journal_entry_id = j.journal_entry_id
+                                 AND ma.parent_account_id = money_parent.account_id
+                               ORDER BY AccountName
+                           ) q
+                       ), '') AS MoneyAccountName,
+                       COALESCE((
+                           SELECT {counterpartyAggregate}
+                           FROM (
+                               SELECT DISTINCT COALESCE(NULLIF(cp.name_ar, ''), cp.account_name) AS AccountName
+                               FROM journal_entry_lines cpl
+                               INNER JOIN chart_of_accounts cp
+                                 ON cp.account_id = cpl.account_id AND cp.company_id = j.company_id
+                               WHERE cpl.journal_entry_id = j.journal_entry_id
+                                 AND cp.parent_account_id <> money_parent.account_id
+                                 AND NOT EXISTS (
+                                     SELECT 1 FROM chart_of_accounts cp_parent
+                                     WHERE cp_parent.account_id = cp.parent_account_id
+                                       AND cp_parent.company_id = cp.company_id
+                                       AND cp_parent.account_code IN ('131', '132')
+                                 )
+                               ORDER BY AccountName
+                           ) q
+                       ), '') AS Counterparty,
+                       COALESCE(j.source_doc_type, '') AS SourceType,
+                       COALESCE(CAST(j.source_doc_id AS TEXT), '') AS SourceId,
+                       COALESCE(j.source_doc_no, '') AS SourceDocumentNo,
+                       CASE j.status WHEN 0 THEN 'Draft' WHEN 1 THEN 'Posted' ELSE 'Reversed' END AS Status
+                FROM journal_entries j
+                INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
+                INNER JOIN chart_of_accounts a
+                  ON a.account_id = l.account_id AND a.company_id = j.company_id
+                INNER JOIN chart_of_accounts money_parent
+                  ON money_parent.account_id = a.parent_account_id
+                 AND money_parent.company_id = a.company_id
+                 AND money_parent.account_code = $parentCode
+                INNER JOIN companies co ON co.company_id = j.company_id
+                WHERE co.company_code = $company
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                  AND CAST(money_parent.is_deleted AS TEXT) IN ('0', 'false')
+                  AND j.status IN (1, 2)
+                  AND j.entry_date >= $from AND j.entry_date < $to
+                GROUP BY j.journal_entry_id, j.entry_date, j.document_number,
+                         j.source_doc_no, j.source_doc_type, j.source_doc_id,
+                         j.description, j.reference_number, j.status, money_parent.account_id
+            ),
+            Opening AS (
+                SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)
+                                  - COALESCE(l.base_credit, l.credit)), 0) AS OpeningBalance
+                FROM journal_entry_lines l
+                INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+                INNER JOIN chart_of_accounts a
+                  ON a.account_id = l.account_id AND a.company_id = j.company_id
+                INNER JOIN chart_of_accounts p
+                  ON p.account_id = a.parent_account_id AND p.company_id = a.company_id
+                INNER JOIN companies co ON co.company_id = j.company_id
+                WHERE co.company_code = $company AND p.account_code = $parentCode
+                  AND j.status IN (1, 2) AND j.entry_date < $from
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            Running AS (
+                SELECT e.*,
+                       o.OpeningBalance
+                       + SUM(e.Debit - e.Credit) OVER (
+                           ORDER BY e.EntryDate, e.JournalEntryId
+                           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                         ) AS Balance
+                FROM EntryRows e CROSS JOIN Opening o
+            )
+            SELECT EntryDate, DocNo, JournalNo, Description, Reference,
+                   MoneyAccountName, Counterparty, Debit, Credit, Balance,
+                   SourceType, SourceId, SourceDocumentNo, JournalEntryId, Status
+            FROM Running
+            ORDER BY EntryDate DESC, JournalEntryId DESC;
             """);
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct,
+            ("$company", Company), ("$parentCode", parentCode),
+            ("$from", DateStart(from)), ("$to", DateEndExclusive(to)));
     }
 
     // ---------------- Invoices ----------------
