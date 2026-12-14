@@ -626,7 +626,7 @@ namespace ShouTech.App.Views
                     SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
-                    AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                    AppState.SetCompany(record.Code, record.Name, record.NameEn, record.DecimalPlaces);
                     var app = WpfApp.Current;
                     if (app != null)
                         app.Properties["SelectedCompany"] = BuildCompanyItem(record);
@@ -664,7 +664,7 @@ namespace ShouTech.App.Views
                 SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
                 AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
-                AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                AppState.SetCompany(record.Code, record.Name, record.NameEn, record.DecimalPlaces);
                 var app = WpfApp.Current;
                 if (app != null)
                     app.Properties["SelectedCompany"] = BuildCompanyItem(record);
@@ -691,7 +691,7 @@ namespace ShouTech.App.Views
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(
-                        previousRecord.Code, previousRecord.Name, previousRecord.NameEn);
+                        previousRecord.Code, previousRecord.Name, previousRecord.NameEn, previousRecord.DecimalPlaces);
                     var app = WpfApp.Current;
                     if (app != null)
                         app.Properties["SelectedCompany"] = BuildCompanyItem(previousRecord);
@@ -1221,7 +1221,7 @@ namespace ShouTech.App.Views
                     AppHost.RequireCompanyScope();
 
                 WpfApp.Current.Properties["SelectedCompany"] = SelectedCompany;
-                AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                AppState.SetCompany(record.Code, record.Name, record.NameEn, record.DecimalPlaces);
                 WpfApp.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
                 var loginWindow = new LogWin();
