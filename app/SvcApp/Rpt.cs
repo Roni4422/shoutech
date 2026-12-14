@@ -2510,11 +2510,11 @@ public static class RptQuery
 
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashJournalAsync(
         DateTime from, DateTime to, CancellationToken ct, string? accountCode = null)
-        => MoneyJournalAsync("131", from, to, ct, accountCode);
+        => MoneyJournalAsync("131", from, to, accountCode, ct);
 
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BankJournalAsync(
         DateTime from, DateTime to, CancellationToken ct, string? accountCode = null)
-        => MoneyJournalAsync("132", from, to, ct, accountCode);
+        => MoneyJournalAsync("132", from, to, accountCode, ct);
 
     public static IReadOnlyList<KeyValuePair<string, string>> CashboxChoices()
         => MoneyAccountChoices("131");
@@ -2522,7 +2522,7 @@ public static class RptQuery
     public static IReadOnlyList<KeyValuePair<string, string>> BankAccountChoices()
         => MoneyAccountChoices("132");
 
-    private static IReadOnlyList<KeyValuePair<string, string>> MoneyAccountChoices(string parentCode)
+    private static List<KeyValuePair<string, string>> MoneyAccountChoices(string parentCode)
         => MasterChoices($"""
             SELECT a.account_code, COALESCE(a.name_ar, ''), a.account_name
             FROM chart_of_accounts a
@@ -2544,7 +2544,7 @@ public static class RptQuery
             """);
 
     private static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MoneyJournalAsync(
-        string parentCode, DateTime from, DateTime to, CancellationToken ct, string? accountCode)
+        string parentCode, DateTime from, DateTime to, string? accountCode, CancellationToken ct)
     {
         DocSchema.Ensure();
         var counterpartyAggregate = DatabaseRuntime.IsPostgreSql()
