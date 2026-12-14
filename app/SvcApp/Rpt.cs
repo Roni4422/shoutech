@@ -2588,11 +2588,13 @@ public static class RptQuery
                          ELSE j.description
                        END AS Description,
                        COALESCE(j.reference_number, '') AS Reference,
-                       COALESCE(SUM(CASE WHEN a.parent_account_id = money_parent.account_id
-                                                  OR a.account_id = money_parent.account_id
+                       COALESCE(SUM(CASE WHEN (a.parent_account_id = money_parent.account_id
+                                                   OR a.account_id = money_parent.account_id)
+                                                  AND ($accountCode = '' OR a.account_code = $accountCode)
                                          THEN COALESCE(l.base_debit, l.debit) ELSE 0 END), 0) AS Debit,
-                       COALESCE(SUM(CASE WHEN a.parent_account_id = money_parent.account_id
-                                                  OR a.account_id = money_parent.account_id
+                       COALESCE(SUM(CASE WHEN (a.parent_account_id = money_parent.account_id
+                                                   OR a.account_id = money_parent.account_id)
+                                                  AND ($accountCode = '' OR a.account_code = $accountCode)
                                          THEN COALESCE(l.base_credit, l.credit) ELSE 0 END), 0) AS Credit,
                        COALESCE((
                            SELECT {moneyAccountAggregate}
@@ -2646,6 +2648,7 @@ public static class RptQuery
                 INNER JOIN companies co ON co.company_id = j.company_id
                 WHERE co.company_code = $company
                   AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                  AND ($accountCode = '' OR a.account_code = $accountCode)
                   AND money_parent.is_deleted = FALSE
                   AND j.status IN (1, 2)
                   AND j.entry_date >= $from AND j.entry_date < $to
