@@ -420,9 +420,9 @@ public sealed class PosReturnWin : BaseWin
             decimal ProRataType(string type) => _original.GrandTotal > 0
                 ? PosTenderMath.Round(_originalTenders.Where(t => t.TenderType == type).Sum(t => t.Amount) * total / _original.GrandTotal)
                 : 0m;
-            _cashRefund.Text = ProRataType(PosTenderTypes.Cash).ToString("N2", CultureInfo.CurrentCulture);
-            _cardRefund.Text = ProRataType(PosTenderTypes.Card).ToString("N2", CultureInfo.CurrentCulture);
-            _pointsRefund.Text = ProRataType(PosTenderTypes.Points).ToString("N2", CultureInfo.CurrentCulture);
+            _cashRefund.Text = CompanyNumberFormat.FormatMoney(ProRataType(PosTenderTypes.Cash), CultureInfo.CurrentCulture);
+            _cardRefund.Text = CompanyNumberFormat.FormatMoney(ProRataType(PosTenderTypes.Card), CultureInfo.CurrentCulture);
+            _pointsRefund.Text = CompanyNumberFormat.FormatMoney(ProRataType(PosTenderTypes.Points), CultureInfo.CurrentCulture);
         }
     }
 
