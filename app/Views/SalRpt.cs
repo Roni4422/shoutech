@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
+using ShouTech.Domain.Entities;
 
 namespace ShouTech.App.Views.Reports;
 
