@@ -40,6 +40,7 @@ public sealed class LabelDesignSurface : UserControl
     private readonly TextBlock _selectionTitle = new() { Text = "No object selected", FontWeight = FontWeights.SemiBold };
     private readonly TextBlock _sizeInfo = new();
     private LabelDesign? _design;
+    private IReadOnlyDictionary<string, string> _sampleValues = new Dictionary<string, string>();
     private LabelDesignElement? _selected;
     private bool _updatingProperties;
     private Point _dragStart;
@@ -80,9 +81,10 @@ public sealed class LabelDesignSurface : UserControl
         _fieldPicker.SelectedIndex = 0;
     }
 
-    public void SetDesign(LabelDesign design)
+    public void SetDesign(LabelDesign design, IReadOnlyDictionary<string, string>? sampleValues = null)
     {
         _design = design;
+        _sampleValues = sampleValues ?? new Dictionary<string, string>();
         _design.Elements ??= new List<LabelDesignElement>();
         Render();
     }
@@ -395,7 +397,10 @@ public sealed class LabelDesignSurface : UserControl
         return new Border { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Child = new TextBlock { Text = "Image", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
     }
 
-    private string PreviewValue(string key) => key switch
+    private string PreviewValue(string key)
+    {
+        if (_sampleValues.TryGetValue(key, out var sample)) return sample;
+        return key switch
     {
         "MATERIAL_NAME" => "Sample Product",
         "MATERIAL_CODE" => "MAT-0001",
@@ -414,7 +419,8 @@ public sealed class LabelDesignSurface : UserControl
         "BRANCH" => "Main branch",
         "PRINT_DATE" => DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         _ => key
-    };
+        };
+    }
 
     private void ElementMouseDown(object sender, MouseButtonEventArgs e)
     {
