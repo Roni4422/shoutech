@@ -253,7 +253,8 @@
     "MaterialMoveCompleted": "Historique transféré. Enregistrements : {0}",
     "MaterialDiscounts": "Remises sur les Matières",
     "PurchaseRequisitions": "Demandes d’achat",
-    "LandedCosts": "Coûts d’approche"  },
+    "LandedCosts": "Coûts d’approche"
+  },
   "Accounts": {
     "Title": "Comptes",
     "ChartOfAccounts": "Plan Comptable",
@@ -916,7 +917,9 @@
       "Customer": "Client",
       "Rep": "Commercial",
       "CostCenter": "Centre de coûts",
-      "Currency": "Devise"
+      "Currency": "Devise",
+      "Cashbox": "Caisse",
+      "BankAccount": "Compte bancaire"
     },
     "CustomerAging": "Balance âgée clients",
     "SupplierAging": "Balance âgée fournisseurs",
@@ -1008,7 +1011,8 @@
     "GroupMoves": "Mouvements par groupe d’articles",
     "Ungrouped": "Sans groupe",
     "CurrentEarnings": "Bénéfice de la période",
-    "ScheduledReports": "Rapports planifiés"
+    "ScheduledReports": "Rapports planifiés",
+    "BankJournal": "Journal bancaire"
   },
   "Tools": {
     "Title": "Outils",
@@ -1899,11 +1903,11 @@
     "Status": "Statut",
     "Type": "Type",
     "Group": "Groupe",
-"OfferGroup": "Groupe d’offres",
+    "OfferGroup": "Groupe d’offres",
     "OfferGroupSearchHint": "Rechercher par nom ou code du groupe d’offres.",
-"SelectOfferGroup": "Sélectionner un groupe d’offres",
-"SearchOfferGroup": "Rechercher les groupes d’offres par nom ou code",
-"NoOfferGroup": "Aucun groupe d’offres",
+    "SelectOfferGroup": "Sélectionner un groupe d’offres",
+    "SearchOfferGroup": "Rechercher les groupes d’offres par nom ou code",
+    "NoOfferGroup": "Aucun groupe d’offres",
     "CostMethod": "Méthode de coût",
     "Origin": "Pays d'origine",
     "Barcode": "Code-barres",
