@@ -106,6 +106,29 @@ public sealed class JrnWin : BaseWin
         ResetVoucher();
     }
 
+    /// <summary>Loads the exact journal entry selected by a report drill-through.</summary>
+    public async Task<bool> OpenEntryAsync(Guid journalEntryId)
+    {
+        if (journalEntryId == Guid.Empty)
+            return false;
+
+        var companyCode = UsrSession.Current?.CompanyId;
+        if (string.IsNullOrWhiteSpace(companyCode))
+            throw new InvalidOperationException("There is no active company in the user session.");
+
+        var companyId = await _store.ResolveCompanyIdAsync(companyCode);
+        var snapshot = await _journal.FindByIdAsync(companyId, journalEntryId);
+        if (snapshot is null)
+            return false;
+
+        _dtDate.SelectedDate = snapshot.EntryDate.ToDateTime(TimeOnly.MinValue);
+        var number = snapshot.DocumentNumber;
+        if (string.IsNullOrWhiteSpace(number))
+            throw new InvalidOperationException("The selected journal entry has no document number.");
+
+        return await LoadVoucherAsync(number, showSuccess: false, suppressNotFound: true);
+    }
+
     private void BuildUi()
     {
         var root = new DockPanel { Margin = new Thickness(8) };
