@@ -473,6 +473,245 @@ public static class DataExportSvc
         };
     }
 
+    private static void ExpandMaterialUnitExportColumns(
+        IReadOnlyDictionary<string, string> sourceKeys,
+        List<RptCol> columns,
+        List<IReadOnlyDictionary<string, object?>> rows)
+    {
+        var hiddenHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "units_json", "unit1", "unit1_factor", "unit1_barcode",
+            "unit2", "unit2_factor", "unit2_barcode",
+            "unit3", "unit3_factor", "unit3_barcode",
+            "unit4", "unit4_factor", "unit4_barcode",
+            "unit5", "unit5_factor", "unit5_barcode"
+        };
+        columns.RemoveAll(column => hiddenHeaders.Contains(column.HeaderTextKey));
+
+        var unitRowsByMaterial = new List<List<Dictionary<string, object?>>>(rows.Count);
+        foreach (var row in rows)
+        {
+            var units = ReadUnitsJson(GetSourceValue(row, sourceKeys, "units_json"));
+            if (units.Count == 0)
+                units = ReadLegacyUnits(row, sourceKeys);
+            unitRowsByMaterial.Add(units);
+        }
+
+        var maxUnits = unitRowsByMaterial.Count == 0 ? 0 : unitRowsByMaterial.Max(units => units.Count);
+        var properties = new (string JsonName, string Suffix, RptColType Type)[]
+        {
+            ("UnitName", "name", RptColType.Text),
+            ("Factor", "factor", RptColType.FractionalNumber),
+            ("PriceSale", "sale_price", RptColType.Money),
+            ("PricePurchase", "purchase_price", RptColType.Money),
+            ("PriceWholesale", "wholesale_price", RptColType.Money),
+            ("PriceRetail", "retail_price", RptColType.Money),
+            ("PriceSpecial", "special_price", RptColType.Money),
+            ("PriceExport", "export_price", RptColType.Money),
+            ("PriceDistributor", "distributor_price", RptColType.Money),
+            ("Barcode", "barcode", RptColType.Text)
+        };
+
+        for (var unitIndex = 0; unitIndex < maxUnits; unitIndex++)
+        {
+            foreach (var property in properties)
+            {
+                var hasData = unitRowsByMaterial.Any(units =>
+                    units.Count > unitIndex &&
+                    units[unitIndex].TryGetValue(property.JsonName, out var value) &&
+                    value is not null &&
+                    (value is not string text || !string.IsNullOrWhiteSpace(text)));
+                if (!hasData)
+                    continue;
+
+                var header = $"unit_{unitIndex + 1}_{property.Suffix}";
+                var key = $"Unit{unitIndex + 1}_{property.Suffix}";
+                columns.Add(new RptCol
+                {
+                    Key = key,
+                    HeaderTextKey = header,
+                    Type = property.Type,
+                    Width = 140
+                });
+
+                for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
+                {
+                    if (rows[rowIndex] is not Dictionary<string, object?> mutableRow)
+                        continue;
+                    object? value = null;
+                    if (unitRowsByMaterial[rowIndex].Count > unitIndex)
+                        unitRowsByMaterial[rowIndex][unitIndex].TryGetValue(property.JsonName, out value);
+                    mutableRow[key] = value;
+                }
+            }
+        }
+    }
+
+    private static object? GetSourceValue(
+        IReadOnlyDictionary<string, object?> row,
+        IReadOnlyDictionary<string, string> sourceKeys,
+        string field)
+        => sourceKeys.TryGetValue(field, out var key) && row.TryGetValue(key, out var value)
+            ? value
+            : null;
+
+    private static List<Dictionary<string, object?>> ReadUnitsJson(object? jsonValue)
+    {
+        var result = new List<Dictionary<string, object?>>();
+        var json = Convert.ToString(jsonValue, CultureInfo.InvariantCulture);
+        if (string.IsNullOrWhiteSpace(json))
+            return result;
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+                return result;
+
+            foreach (var element in document.RootElement.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.Object)
+                    continue;
+                var unit = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                foreach (var property in new[]
+                {
+                    "UnitName", "Factor", "PriceSale", "PricePurchase", "PriceWholesale",
+                    "PriceRetail", "PriceSpecial", "PriceExport", "PriceDistributor", "Barcode"
+                })
+                {
+                    if (!TryGetJsonProperty(element, property, out var value))
+                        continue;
+                    unit[property] = value.ValueKind switch
+                    {
+                        JsonValueKind.String => value.GetString(),
+                        JsonValueKind.Number when value.TryGetDecimal(out var number) => number,
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        _ => null
+                    };
+                }
+                if (unit.Values.Any(value => value is not null &&
+                    (value is not string text || !string.IsNullOrWhiteSpace(text))))
+                    result.Add(unit);
+            }
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+        return result;
+    }
+
+    private static bool TryGetJsonProperty(JsonElement element, string name, out JsonElement value)
+    {
+        foreach (var property in element.EnumerateObject())
+        {
+            if (property.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = property.Value;
+                return true;
+            }
+        }
+        value = default;
+        return false;
+    }
+
+    private static List<Dictionary<string, object?>> ReadLegacyUnits(
+        IReadOnlyDictionary<string, object?> row,
+        IReadOnlyDictionary<string, string> sourceKeys)
+    {
+        var result = new List<Dictionary<string, object?>>();
+        object? Read(string field) => GetSourceValue(row, sourceKeys, field);
+        for (var index = 1; index <= 5; index++)
+        {
+            var unit = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["UnitName"] = Read($"unit{index}"),
+                ["Factor"] = Read($"unit{index}_factor"),
+                ["Barcode"] = Read($"unit{index}_barcode")
+            };
+            if (index == 1)
+            {
+                unit["PriceSale"] = Read("price_list");
+                unit["PriceRetail"] = Read("price_retail");
+                unit["PriceWholesale"] = Read("price_wholesale");
+                unit["PriceSpecial"] = Read("price_special");
+                unit["PriceExport"] = Read("price_export");
+                unit["PriceDistributor"] = Read("price_distributor");
+            }
+            if (unit.Values.Any(value => value is not null &&
+                (value is not string text || !string.IsNullOrWhiteSpace(text))))
+                result.Add(unit);
+        }
+        return result;
+    }
+
+    private static void ApplyMaterialUnitsImport(Dictionary<string, object?> values)
+    {
+        var matches = values.Keys
+            .Select(key => (Key: key, Match: Regex.Match(key, @"^unit_(\d+)_(name|factor|sale_price|purchase_price|wholesale_price|retail_price|special_price|export_price|distributor_price|barcode)$", RegexOptions.IgnoreCase)))
+            .Where(item => item.Match.Success)
+            .ToArray();
+        if (matches.Length == 0)
+            return;
+
+        var byIndex = new SortedDictionary<int, Dictionary<string, object?>>();
+        foreach (var item in matches)
+        {
+            var index = int.Parse(item.Match.Groups[1].Value, CultureInfo.InvariantCulture);
+            if (!byIndex.TryGetValue(index, out var unit))
+                byIndex[index] = unit = new Dictionary<string, object?>(StringComparer.Ordinal);
+            var property = item.Match.Groups[2].Value.ToLowerInvariant() switch
+            {
+                "name" => "UnitName",
+                "factor" => "Factor",
+                "sale_price" => "PriceSale",
+                "purchase_price" => "PricePurchase",
+                "wholesale_price" => "PriceWholesale",
+                "retail_price" => "PriceRetail",
+                "special_price" => "PriceSpecial",
+                "export_price" => "PriceExport",
+                "distributor_price" => "PriceDistributor",
+                "barcode" => "Barcode",
+                _ => throw new InvalidDataException("Unknown material unit field.")
+            };
+            unit[property] = values[item.Key];
+        }
+
+        var activeUnits = byIndex.Values
+            .Where(unit => unit.Values.Any(value => value is not null &&
+                (value is not string text || !string.IsNullOrWhiteSpace(text))))
+            .ToList();
+        for (var i = 0; i < activeUnits.Count; i++)
+            activeUnits[i]["LineNo"] = i + 1;
+
+        values["units_json"] = JsonSerializer.Serialize(activeUnits);
+        for (var index = 0; index < Math.Min(5, activeUnits.Count); index++)
+        {
+            var unit = activeUnits[index];
+            values[$"unit{index + 1}"] = unit.GetValueOrDefault("UnitName") ?? string.Empty;
+            values[$"unit{index + 1}_factor"] = unit.GetValueOrDefault("Factor") ?? 0m;
+            values[$"unit{index + 1}_barcode"] = unit.GetValueOrDefault("Barcode") ?? string.Empty;
+        }
+        if (activeUnits.Count > 0)
+        {
+            var first = activeUnits[0];
+            foreach (var (column, property) in new[]
+            {
+                ("price_list", "PriceSale"), ("price_retail", "PriceRetail"),
+                ("price_wholesale", "PriceWholesale"), ("price_special", "PriceSpecial"),
+                ("price_export", "PriceExport"), ("price_distributor", "PriceDistributor")
+            })
+            {
+                if (first.TryGetValue(property, out var value))
+                    values[column] = value ?? 0m;
+            }
+        }
+
+        foreach (var item in matches)
+            values.Remove(item.Key);
+    }
+
     internal static IReadOnlyList<string> GetMaterialCardExportFieldNames(
         string tableName,
         IEnumerable<string> availableFieldNames)
