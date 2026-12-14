@@ -541,6 +541,7 @@ public class ChequeMfgServiceTests
                         permission_id INTEGER PRIMARY KEY AUTOINCREMENT,
                         permission_code TEXT NOT NULL UNIQUE,
                         permission_name TEXT NOT NULL,
+                        group_code TEXT NOT NULL DEFAULT 'SYSTEM',
                         itm_grp_code TEXT NOT NULL DEFAULT 'SYSTEM',
                         feature_code TEXT NOT NULL DEFAULT '',
                         operation_code TEXT NOT NULL DEFAULT '',
