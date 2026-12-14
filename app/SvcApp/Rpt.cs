@@ -2578,6 +2578,7 @@ public static class RptQuery
                                  ON ma.account_id = ml.account_id AND ma.company_id = j.company_id
                                WHERE ml.journal_entry_id = j.journal_entry_id
                                  AND ma.parent_account_id = money_parent.account_id
+                                 AND ($accountCode = '' OR ma.account_code = $accountCode)
                                ORDER BY AccountName
                            ) q
                        ), '') AS MoneyAccountName,
