@@ -129,9 +129,9 @@ public sealed class LabelDesign
         StockKind = string.Equals(StockKind, "A4", StringComparison.OrdinalIgnoreCase) ? "A4" : "ROLL";
         BarcodeUnit = BarcodeUnit?.ToUpperInvariant() switch { "IN" => "IN", "MIL" => "MIL", _ => "MM" };
         QuietZoneMm = double.IsFinite(QuietZoneMm) ? Math.Clamp(QuietZoneMm, 0, 20) : 2;
+        GapMm = double.IsFinite(GapMm) ? Math.Clamp(GapMm, 0, 50) : 0;
         PitchXmm = double.IsFinite(PitchXmm) && PitchXmm >= WidthMm ? Math.Clamp(PitchXmm, WidthMm, 250) : WidthMm + GapMm;
         PitchYmm = double.IsFinite(PitchYmm) && PitchYmm >= HeightMm ? Math.Clamp(PitchYmm, HeightMm, 300) : HeightMm + GapMm;
-        GapMm = double.IsFinite(GapMm) ? Math.Clamp(GapMm, 0, 50) : 0;
         PageMarginLeftMm = double.IsFinite(PageMarginLeftMm) ? Math.Clamp(PageMarginLeftMm, 0, 50) : 3;
         PageMarginTopMm = double.IsFinite(PageMarginTopMm) ? Math.Clamp(PageMarginTopMm, 0, 50) : 3;
         PageMarginRightMm = double.IsFinite(PageMarginRightMm) ? Math.Clamp(PageMarginRightMm, 0, 50) : 3;
@@ -285,9 +285,9 @@ public static class LabelStockCatalog
         new LabelStockPreset("ROLL_80X50", "Roll · 80 × 50 mm", "ROLL", 80, 50, 1, 1, 80, 50, 0, 0),
         new LabelStockPreset("ROLL_100X50", "Roll · 100 × 50 mm", "ROLL", 100, 50, 1, 1, 100, 50, 0, 0),
         new LabelStockPreset("ROLL_100X150", "Shipping · 100 × 150 mm", "ROLL", 100, 150, 1, 1, 100, 150, 0, 0),
-        new LabelStockPreset("A4_3X8_635X339", "A4 sheet · 3 × 8 · 63.5 × 33.9 mm", "A4", 63.5, 33.9, 3, 8, 66.5, 35.9, 7.25, 7.3),
-        new LabelStockPreset("A4_2X7_991X381", "A4 sheet · 2 × 7 · 99.1 × 38.1 mm", "A4", 99.1, 38.1, 2, 7, 101.6, 40.1, 3.4, 8.4),
-        new LabelStockPreset("A4_4X11_485X254", "A4 sheet · 4 × 11 · 48.5 × 25.4 mm", "A4", 48.5, 25.4, 4, 11, 50.8, 27.2, 6.3, 6.8)
+        new LabelStockPreset("A4_3X8_635X339", "A4 sheet · 3 × 8 · 63.5 × 33.9 mm", "A4", 63.5, 33.9, 3, 8, 66, 35, 6, 8.5),
+        new LabelStockPreset("A4_2X7_991X381", "A4 sheet · 2 × 7 · 99.1 × 38.1 mm", "A4", 99.1, 38.1, 2, 7, 102, 40, 3, 8.5),
+        new LabelStockPreset("A4_4X11_485X254", "A4 sheet · 4 × 11 · 48.5 × 25.4 mm", "A4", 48.5, 25.4, 4, 11, 51, 26, 3, 5.5)
     };
 }
 
