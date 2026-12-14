@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -99,6 +100,33 @@ public class DataExchangeStep10Tests
             Assert.Equal("Product classes", model.Title);
             Assert.Equal("Name", model.Translate("name"));
             Assert.False(model.Rtl);
+
+            var excelBytes = XptServ.RenderExcelBytes(model);
+            using (var archive = new ZipArchive(new MemoryStream(excelBytes), ZipArchiveMode.Read))
+            using (var sheet = new StreamReader(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open()))
+            {
+                var worksheet = sheet.ReadToEnd();
+                Assert.Contains("Name", worksheet);
+                Assert.DoesNotContain("اسم", worksheet);
+            }
+
+            var previousCulture = CultureInfo.CurrentCulture;
+            var previousUiCulture = CultureInfo.CurrentUICulture;
+            try
+            {
+                var arabicCulture = CultureInfo.GetCultureInfo("ar");
+                CultureInfo.CurrentCulture = arabicCulture;
+                CultureInfo.CurrentUICulture = arabicCulture;
+                var pdfBytes = XptServ.RenderPdfBytes(model);
+                Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(pdfBytes, 0, 5));
+                Assert.Equal("ar", CultureInfo.CurrentCulture.Name);
+                Assert.Equal("ar", CultureInfo.CurrentUICulture.Name);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previousCulture;
+                CultureInfo.CurrentUICulture = previousUiCulture;
+            }
         }
         finally
         {
