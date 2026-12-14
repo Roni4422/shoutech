@@ -72,6 +72,10 @@ public sealed class BcdDesWin : BaseWin
     private IReadOnlyList<LabelDesignListItem> _items = Array.Empty<LabelDesignListItem>();
     private int? _loadedDesignId;
     private Guid _companyId;
+    private string _companyName = string.Empty;
+    private string _companyAddress = string.Empty;
+    private string _companyPhone = string.Empty;
+    private string _companyCurrency = string.Empty;
 
     private readonly TextBox _txtName = new() { Width = VisuId.FieldWidthMedium, Text = "Sample Product" };
     private readonly TextBox _txtPrice = new() { Width = VisuId.FieldWidthTiny, Text = "25.00" };
@@ -127,7 +131,17 @@ public sealed class BcdDesWin : BaseWin
             var rec = companies.FirstOrDefault(c =>
                 string.Equals(c.Code, CurrentCompanyCode, StringComparison.OrdinalIgnoreCase));
             if (rec != null)
+            {
                 _companyId = rec.CompanyId;
+                var arabic = (App.CurrentLanguageCode ?? string.Empty).StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+                _companyName = arabic
+                    ? (string.IsNullOrWhiteSpace(rec.Name) ? rec.NameEn : rec.Name)
+                    : (string.IsNullOrWhiteSpace(rec.NameEn) ? rec.Name : rec.NameEn);
+                _companyAddress = string.Join(", ", new[] { rec.AddressLine1, rec.AddressLine2, rec.City, rec.Country }
+                    .Where(part => !string.IsNullOrWhiteSpace(part)));
+                _companyPhone = string.IsNullOrWhiteSpace(rec.Phone) ? rec.Mobile : rec.Phone;
+                _companyCurrency = rec.CurrencyCode;
+            }
             await RefreshDesignsAsync();
         }
         catch (Exception ex)
@@ -543,7 +557,10 @@ public sealed class BcdDesWin : BaseWin
                 ["MATERIAL_CODE"] = "MAT-0001",
                 ["BARCODE"] = _txtCode.Text,
                 ["SALE_PRICE"] = _txtPrice.Text,
-                ["COMPANY_NAME"] = CurrentCompanyCode
+                ["COMPANY_NAME"] = _companyName,
+                ["COMPANY_ADDRESS"] = _companyAddress,
+                ["COMPANY_PHONE"] = _companyPhone,
+                ["CURRENCY"] = _companyCurrency
             });
         }
         catch (Exception ex)
