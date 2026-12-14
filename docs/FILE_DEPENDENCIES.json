@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7602a81c334da743132a4ceb2402a047c9c980a4",
+  "generated_from_commit": "1d29190c8c947ed4a1749b356075aed0a3e19239",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1755,13 +1755,13 @@
     },
     {
       "path": "app/Views/BcdGenWin.cs",
-      "bytes": 28959,
-      "lines": 766,
-      "sha256": "0584be3b2439bb6ca9527459b91d8d006f59ff0322870f3bb141089e5026546e",
-      "git_blob": "b74662a6348bdcb03ba866d502c4aa598e0956f1",
+      "bytes": 29822,
+      "lines": 785,
+      "sha256": "a58d46104992828e65d580e929605d946f3c385eaf50736863e9657607894312",
+      "git_blob": "1fe876c863dace6d30fd9dbe7785d1392f3b0e10",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Phase 7B - \"Generate barcode\" (Inventory > Barcode). Automatically assigns a unique EAN-13 barcode to ALL materials loaded from the live materials repository. Materials that already carry a barcode are skipped by default (regenerate mode ca"
+      "description": "Phase 7B - \"Generate barcode\" (Inventory > Barcode). Assigns unique EAN-13 barcodes to the selected materials. The primary action replaces existing barcodes; the secondary action fills missing barcodes only. Generated values are written bac"
     },
     {
       "path": "app/Views/BinWin.xaml",
@@ -1915,10 +1915,10 @@
     },
     {
       "path": "app/Views/ChqListWin.cs",
-      "bytes": 22069,
-      "lines": 472,
-      "sha256": "12549f5a35efd4e0daa0f0d65a739b77f4ba394150c15633ede0a65ac5f17a57",
-      "git_blob": "481e70b1c6cb1d91f0e57fb547464fe8e325fe81",
+      "bytes": 22852,
+      "lines": 495,
+      "sha256": "4f5ba202a0bea653a418cd2d0d1de7075763879fd23ab7617d52031023dce897",
+      "git_blob": "a16b17de208321945be0f760ab6cfba837a51c7e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque register (RS-4): filter by status / direction / due-soon, Al-Ameen schedule grid (Cheque No | Direction | Party/Drawer | Bank | Amount | Due | Status | Days-to-due), footer totals per status, and the lifecycle actions (Deposit, Clear"
@@ -3115,10 +3115,10 @@
     },
     {
       "path": "app/Views/SalRpt.cs",
-      "bytes": 23591,
-      "lines": 427,
-      "sha256": "2ab2994d94458340d5029c974eb57795386b538f2a391232cb454b52f26b8c80",
-      "git_blob": "ff103b9b1faf286f7dad11fd087c0bab02dad799",
+      "bytes": 24154,
+      "lines": 439,
+      "sha256": "d59c1077bb5c1dbd42cd37e073b992f7e6eeb60e7d179d741e49fae247bb055b",
+      "git_blob": "ecb2c8880187cc5421b0a504a74112141423dc4f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Contract rows carry no rep/cost-center columns, so that window offers only the two filters it can honour."
@@ -4247,8 +4247,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 721796,
       "lines": 16847,
-      "sha256": "72abd65d354c6a1222e8e8edea8af9b2df136aad19d39af4cf7cfeec79ad11df",
-      "git_blob": "b8fb13c342252296dbb46ff1d60a98e988d99961",
+      "sha256": "4a282dfc82e3aea9dfb907bcbbf8c5dac9243d9b8e7f1fde9f3553aca5e70315",
+      "git_blob": "fac5659d5a80a6edee1c4c05df434384f2b870f6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4257,8 +4257,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "e708e8cf150f08535c093b3fcf722c6f9c7160827d98f04f1a223379f41d642c",
-      "git_blob": "e75a47e1c7077d264ebb47e7753e61594daf65ba",
+      "sha256": "290e6d7a66ef82b2be68b864b2e8f3ec334d66965f40046e9e46bddf3c945f61",
+      "git_blob": "3dbccdfac102ceebc94faeb7657185a30f732f04",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 247993,
       "lines": 966,
-      "sha256": "f4e394dc055d332027d9b4383c61d01b3fc6a6a2c501027163056defc4fbee00",
-      "git_blob": "7899365ba85beca4868ff94422e7ce729778cf33",
+      "sha256": "d70c57a0024cf4c12eee6bc5c89ee904b57ebf056a4f3fb53d91a8803f63d37f",
+      "git_blob": "4c917953577b3fd6a2418e2a257c7b8634fe9d6a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4277,8 +4277,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 398518,
       "lines": 12960,
-      "sha256": "0d83b11f3aabb6e271e2758c14e9194d230d78127330924b72f3e31307d45f20",
-      "git_blob": "44776112cbc243f92cb16ec459b623216de90df3",
+      "sha256": "4aa64894eeff1c4ac7b2e4867f529639e7197ea7dbb8a6e34c2f0298cbaadbeb",
+      "git_blob": "596f726e75cebecf9c9e1994c84ae35cdfadac36",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
