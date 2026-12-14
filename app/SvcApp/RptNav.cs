@@ -46,9 +46,11 @@ public static class RptNav
             case "Accounts.CustomerStatement":
                 OpenCustomerStatement(owner); return true;
             case "Accounts.CashJournal":
+            case "Bonds.CashJournal":
             case "Reports.CashJournal":
                 OpenCashJournal(owner); return true;
             case "Accounts.BankJournal":
+            case "Banks.BankJournal":
             case "Reports.BankJournal":
                 OpenBankJournal(owner); return true;
             case "Accounts.GeneralJournal":
