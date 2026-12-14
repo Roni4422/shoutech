@@ -486,6 +486,9 @@ public static class DataExportSvc
             "unit4", "unit4_factor", "unit4_barcode",
             "unit5", "unit5_factor", "unit5_barcode"
         };
+        var insertionIndex = columns.FindIndex(column => hiddenHeaders.Contains(column.HeaderTextKey));
+        if (insertionIndex < 0)
+            insertionIndex = columns.Count;
         columns.RemoveAll(column => hiddenHeaders.Contains(column.HeaderTextKey));
 
         var unitRowsByMaterial = new List<List<Dictionary<string, object?>>>(rows.Count);
@@ -526,7 +529,7 @@ public static class DataExportSvc
 
                 var header = $"unit_{unitIndex + 1}_{property.Suffix}";
                 var key = $"Unit{unitIndex + 1}_{property.Suffix}";
-                columns.Add(new RptCol
+                columns.Insert(insertionIndex++, new RptCol
                 {
                     Key = key,
                     HeaderTextKey = header,
