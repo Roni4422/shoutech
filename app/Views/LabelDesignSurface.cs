@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Microsoft.Win32;
+using ShouTech.App.Common;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 
@@ -283,6 +284,10 @@ public sealed class LabelDesignSurface : UserControl
         _canvas.Height = _design.HeightMm * ScreenScale;
         _canvas.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
         _canvas.Children.Clear();
+        for (var mm = 5; mm < _design.WidthMm; mm += 5)
+            _canvas.Children.Add(new Line { X1 = mm * ScreenScale, X2 = mm * ScreenScale, Y1 = 0, Y2 = _canvas.Height, Stroke = new SolidColorBrush(Color.FromArgb(35, 120, 135, 150)), StrokeThickness = 0.35 });
+        for (var mm = 5; mm < _design.HeightMm; mm += 5)
+            _canvas.Children.Add(new Line { X1 = 0, X2 = _canvas.Width, Y1 = mm * ScreenScale, Y2 = mm * ScreenScale, Stroke = new SolidColorBrush(Color.FromArgb(35, 120, 135, 150)), StrokeThickness = 0.35 });
         _sizeInfo.Text = $"Label: {_design.WidthMm:0.##} × {_design.HeightMm:0.##} mm    |    Coordinates and object sizes are stored in millimetres";
         foreach (var element in _design.Elements.Where(e => e.Visible))
         {
@@ -425,11 +430,14 @@ public sealed class LabelDesignSurface : UserControl
     private void ElementMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not Border border || border.Tag is not LabelDesignElement element) return;
-        Select(element);
+        _selected = element;
         _dragStart = e.GetPosition(_canvas);
         _dragX = element.Xmm;
         _dragY = element.Ymm;
+        border.BorderThickness = new Thickness(1.5);
+        border.BorderBrush = Brushes.DodgerBlue;
         border.CaptureMouse();
+        LoadProperties();
         e.Handled = true;
     }
 
@@ -449,6 +457,7 @@ public sealed class LabelDesignSurface : UserControl
     {
         if (sender is Border border && border.IsMouseCaptured)
             border.ReleaseMouseCapture();
+        Render();
     }
 
     private void AddResizeGrip(Border border, LabelDesignElement element)
@@ -466,16 +475,19 @@ public sealed class LabelDesignSurface : UserControl
         {
             element.WidthMm = Math.Clamp(element.WidthMm + e.HorizontalChange / ScreenScale, 1, Math.Max(1, (_design?.WidthMm ?? 200) - element.Xmm));
             element.HeightMm = Math.Clamp(element.HeightMm + e.VerticalChange / ScreenScale, 1, Math.Max(1, (_design?.HeightMm ?? 300) - element.Ymm));
+            border.Width = element.WidthMm * ScreenScale;
+            border.Height = element.HeightMm * ScreenScale;
+            LoadProperties();
+        };
+        var content = border.Child;
+        var overlay = new Grid();
+        if (content is not null) overlay.Children.Add(content);
+        overlay.Children.Add(new Border { Width = 10, Height = 10, Background = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Child = grip });
+        border.Child = overlay;
+        grip.DragCompleted += (_, _) =>
+        {
             Render();
             DesignChanged?.Invoke(this, EventArgs.Empty);
-        };
-        border.Child = new Grid
-        {
-            Children =
-            {
-                border.Child,
-                new Border { Width = 10, Height = 10, Background = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Child = grip }
-            }
         };
     }
 
