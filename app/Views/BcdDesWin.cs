@@ -530,7 +530,14 @@ public sealed class BcdDesWin : BaseWin
         {
             var design = DesignFromForm(requireName: false);
             design.Elements = _elements;
-            _surface.SetDesign(design);
+            _surface.SetDesign(design, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["MATERIAL_NAME"] = _txtName.Text,
+                ["MATERIAL_CODE"] = "MAT-0001",
+                ["BARCODE"] = _txtCode.Text,
+                ["SALE_PRICE"] = _txtPrice.Text,
+                ["COMPANY_NAME"] = CurrentCompanyCode
+            });
         }
         catch (Exception ex)
         {
