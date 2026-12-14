@@ -38,12 +38,19 @@ public sealed class BcdDesWin : BaseWin
 
     // Roll-label size is entered in millimetres, never pixels.
     private readonly ComboBox _cbRollSize = new() { Width = VisuId.FieldWidthMedium };
+    private readonly ComboBox _cbBarcodeUnit = new() { Width = VisuId.FieldWidthTiny };
+    private string _barcodeUnit = "MM";
     private readonly TextBox _txtWidth = new() { Width = VisuId.FieldWidthTiny, Text = "38" };
     private readonly TextBox _txtHeight = new() { Width = VisuId.FieldWidthTiny, Text = "50" };
     private bool _syncingRollSize;
     private bool _suppressDesignSelection;
+    private string _loadedStockKind = "ROLL";
+    private int _loadedSheetRows = 1;
+    private double _loadedPitchXmm;
+    private double _loadedPitchYmm;
     private readonly TextBox _txtModuleWidth = new() { Width = VisuId.FieldWidthTiny, Text = "0.53" };
     private readonly TextBox _txtBarHeight = new() { Width = VisuId.FieldWidthTiny, Text = "11.64" };
+    private readonly TextBox _txtQuietZone = new() { Width = VisuId.FieldWidthTiny, Text = "2" };
     private readonly TextBox _txtRollColumns = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
     private readonly TextBox _txtGapMm = new() { Width = VisuId.FieldWidthTiny, Text = "0" };
     private readonly TextBox _txtMarginLeftMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
@@ -306,7 +313,7 @@ public sealed class BcdDesWin : BaseWin
         // millimetres. Presets cover the common adhesive rolls;
         // the two fields beside it accept any custom size in mm.
         var rollSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        rollSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.RollSize", "Roll size (mm):")));
+        rollSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.StockPreset", "Label stock:")));
         _cbRollSize.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
         PopulateRollSizes();
         _cbRollSize.SelectionChanged += (_, _) =>
@@ -314,7 +321,7 @@ public sealed class BcdDesWin : BaseWin
             if (_syncingRollSize || _cbRollSize.SelectedItem is not RollSizeEntry entry
                 || entry.WidthMm is null || entry.HeightMm is null)
                 return;
-            SetRollSize(entry.WidthMm.Value, entry.HeightMm.Value, updatePreset: false);
+            ApplyStockPreset(entry);
         };
         rollSizeRow.Children.Add(_cbRollSize);
         panel.Children.Add(rollSizeRow);
@@ -392,7 +399,23 @@ public sealed class BcdDesWin : BaseWin
 
         // Barcode size (module width + bar height).
         var barcodeSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarSize", "Barcode size:")));
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarSize", "Barcode dimensions:")));
+        foreach (var unit in new[] { "MM", "IN", "MIL" }) _cbBarcodeUnit.Items.Add(unit);
+        _cbBarcodeUnit.SelectedItem = "MM";
+        _cbBarcodeUnit.SelectionChanged += (_, _) =>
+        {
+            var next = _cbBarcodeUnit.SelectedItem as string ?? "MM";
+            if (next == _barcodeUnit) return;
+            var moduleMm = BarcodeMeasurement.ToMillimetres(ParseOr(_txtModuleWidth.Text, 0.53), _barcodeUnit);
+            var heightMm = BarcodeMeasurement.ToMillimetres(ParseOr(_txtBarHeight.Text, 11.64), _barcodeUnit);
+            var quietMm = BarcodeMeasurement.ToMillimetres(ParseOr(_txtQuietZone.Text, 2), _barcodeUnit);
+            _barcodeUnit = next;
+            _txtModuleWidth.Text = BarcodeMeasurement.Format(moduleMm, next);
+            _txtBarHeight.Text = BarcodeMeasurement.Format(heightMm, next);
+            _txtQuietZone.Text = BarcodeMeasurement.Format(quietMm, next);
+            UpdatePreview();
+        };
+        barcodeSizeRow.Children.Add(_cbBarcodeUnit);
         _txtModuleWidth.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtModuleWidth.TextChanged += (_, _) => UpdatePreview();
         barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarWidth", "Module width (mm):")));
@@ -645,8 +668,14 @@ public sealed class BcdDesWin : BaseWin
             "heightMm=" + _txtHeight.Text,
             "width=" + PageSetup.MmToDip(ParseOr(_txtWidth.Text, 38)).ToString(CultureInfo.InvariantCulture),
             "height=" + PageSetup.MmToDip(ParseOr(_txtHeight.Text, 50)).ToString(CultureInfo.InvariantCulture),
-            "moduleWidthMm=" + _txtModuleWidth.Text,
-            "barHeightMm=" + _txtBarHeight.Text,
+            "barcodeUnit=" + _barcodeUnit,
+            "moduleWidthMm=" + BarcodeMeasurement.ToMillimetres(ParseOr(_txtModuleWidth.Text, 0.53), _barcodeUnit).ToString(CultureInfo.InvariantCulture),
+            "barHeightMm=" + BarcodeMeasurement.ToMillimetres(ParseOr(_txtBarHeight.Text, 11.64), _barcodeUnit).ToString(CultureInfo.InvariantCulture),
+            "quietZoneMm=" + BarcodeMeasurement.ToMillimetres(ParseOr(_txtQuietZone.Text, 2), _barcodeUnit).ToString(CultureInfo.InvariantCulture),
+            "stockKind=" + _loadedStockKind,
+            "sheetRows=" + _loadedSheetRows,
+            "pitchXmm=" + _loadedPitchXmm.ToString(CultureInfo.InvariantCulture),
+            "pitchYmm=" + _loadedPitchYmm.ToString(CultureInfo.InvariantCulture),
             "symbology=" + CurrentSymbology,
             "font=" + (_cbFont.SelectedItem ?? string.Empty),
             "fontSize=" + (_cbFontSize.SelectedItem ?? string.Empty),
@@ -704,8 +733,17 @@ public sealed class BcdDesWin : BaseWin
                     case "height" when !sawHeightMm:
                         _txtHeight.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 189)));
                         break;
+                    case "barcodeUnit":
+                        _barcodeUnit = value.ToUpperInvariant() is "IN" or "MIL" ? value.ToUpperInvariant() : "MM";
+                        _cbBarcodeUnit.SelectedItem = _barcodeUnit;
+                        break;
                     case "moduleWidthMm": sawModuleWidthMm = true; _txtModuleWidth.Text = value; break;
                     case "barHeightMm": sawBarHeightMm = true; _txtBarHeight.Text = value; break;
+                    case "quietZoneMm": _txtQuietZone.Text = value; break;
+                    case "stockKind": _loadedStockKind = value; break;
+                    case "sheetRows": _loadedSheetRows = Math.Clamp((int)ParseOr(value, 1), 1, 30); break;
+                    case "pitchXmm": _loadedPitchXmm = ParseOr(value, 0); break;
+                    case "pitchYmm": _loadedPitchYmm = ParseOr(value, 0); break;
                     case "moduleWidth" when !sawModuleWidthMm:
                         _txtModuleWidth.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 2)));
                         break;
@@ -738,6 +776,9 @@ public sealed class BcdDesWin : BaseWin
                         break;
                 }
             }
+            _txtModuleWidth.Text = BarcodeMeasurement.Format(ParseOr(_txtModuleWidth.Text, 0.53), _barcodeUnit);
+            _txtBarHeight.Text = BarcodeMeasurement.Format(ParseOr(_txtBarHeight.Text, 11.64), _barcodeUnit);
+            _txtQuietZone.Text = BarcodeMeasurement.Format(ParseOr(_txtQuietZone.Text, 2), _barcodeUnit);
             SyncRollPreset();
         }
         catch (Exception exL637)
@@ -824,7 +865,10 @@ public sealed class BcdDesWin : BaseWin
     private static string FormatMm(double value)
         => Math.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
 
-    private sealed record RollSizeEntry(double? WidthMm, double? HeightMm, string Display)
+    private sealed record RollSizeEntry(
+        double? WidthMm, double? HeightMm, string Display, string StockKind = "ROLL",
+        int Columns = 1, int Rows = 1, double PitchXmm = 0, double PitchYmm = 0,
+        double MarginLeftMm = 0, double MarginTopMm = 0)
     {
         public override string ToString() => Display;
     }
@@ -836,14 +880,17 @@ public sealed class BcdDesWin : BaseWin
         try
         {
             _cbRollSize.Items.Clear();
-            foreach (var (widthMm, heightMm) in LabelDesign.RollPresets)
-                _cbRollSize.Items.Add(new RollSizeEntry(widthMm, heightMm,
-                    $"{FormatMm(widthMm)} x {FormatMm(heightMm)} mm"));
+            foreach (var preset in LabelStockCatalog.All)
+                _cbRollSize.Items.Add(new RollSizeEntry(
+                    preset.WidthMm, preset.HeightMm, preset.DisplayName, preset.StockKind,
+                    preset.Columns, preset.Rows, preset.PitchXmm, preset.PitchYmm,
+                    preset.MarginLeftMm, preset.MarginTopMm));
             _cbRollSize.Items.Add(new RollSizeEntry(null, null,
-                L("BarcodeDesign.Custom", "Custom")));
+                L("BarcodeDesign.Custom", "Custom"), _loadedStockKind));
             _cbRollSize.SelectedItem = _cbRollSize.Items.Cast<RollSizeEntry>()
                 .FirstOrDefault(e => e.WidthMm == selected?.WidthMm
-                                     && e.HeightMm == selected?.HeightMm)
+                                     && e.HeightMm == selected?.HeightMm
+                                     && e.StockKind == selected?.StockKind)
                 ?? _cbRollSize.Items.Cast<RollSizeEntry>()
                     .FirstOrDefault(e => e.WidthMm == 38 && e.HeightMm == 50);
         }
@@ -852,6 +899,22 @@ public sealed class BcdDesWin : BaseWin
             _syncingRollSize = false;
         }
         SyncRollPreset();
+    }
+
+    private void ApplyStockPreset(RollSizeEntry entry)
+    {
+        if (entry.WidthMm is not double width || entry.HeightMm is not double height) return;
+        _loadedStockKind = entry.StockKind;
+        _loadedSheetRows = entry.Rows;
+        _loadedPitchXmm = entry.PitchXmm;
+        _loadedPitchYmm = entry.PitchYmm;
+        _txtRollColumns.Text = entry.Columns.ToString(CultureInfo.InvariantCulture);
+        _txtGapMm.Text = FormatMm(Math.Max(0, entry.PitchXmm - width));
+        _txtMarginLeftMm.Text = FormatMm(entry.MarginLeftMm);
+        _txtMarginRightMm.Text = FormatMm(entry.MarginLeftMm);
+        _txtMarginTopMm.Text = FormatMm(entry.MarginTopMm);
+        _txtMarginBottomMm.Text = FormatMm(entry.MarginTopMm);
+        SetRollSize(width, height, updatePreset: false);
     }
 
     private void SetRollSize(double widthMm, double heightMm, bool updatePreset = true)
@@ -914,9 +977,16 @@ public sealed class BcdDesWin : BaseWin
         _elements = design.Elements;
         _cbSymbology.SelectedIndex = design.Symbology == LabelDesign.SymbologyCode39 ? 1 : 0;
         design.Normalized();
+        _loadedStockKind = design.StockKind;
+        _loadedSheetRows = design.SheetRows;
+        _loadedPitchXmm = design.PitchXmm;
+        _loadedPitchYmm = design.PitchYmm;
         SetRollSize(design.WidthMm, design.HeightMm);
-        _txtModuleWidth.Text = FormatMm(design.ModuleWidth);
-        _txtBarHeight.Text = FormatMm(design.BarHeight);
+        _barcodeUnit = design.BarcodeUnit;
+        _cbBarcodeUnit.SelectedItem = _barcodeUnit;
+        _txtModuleWidth.Text = BarcodeMeasurement.Format(design.ModuleWidth, _barcodeUnit);
+        _txtBarHeight.Text = BarcodeMeasurement.Format(design.BarHeight, _barcodeUnit);
+        _txtQuietZone.Text = BarcodeMeasurement.Format(design.QuietZoneMm, _barcodeUnit);
         SelectItem(_cbFont, design.Font);
         SelectItem(_cbFontSize, design.FontSize.ToString(CultureInfo.InvariantCulture));
         _chkBold.IsChecked = design.Bold;
