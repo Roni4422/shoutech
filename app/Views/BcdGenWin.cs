@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -390,9 +391,8 @@ public sealed class BcdGenWin : BaseWin
         }
 
         var used = new HashSet<string>(
-            _rows
-                .Where(r => !string.IsNullOrWhiteSpace(r.Barcode))
-                .Select(r => r.Barcode),
+            _rows.SelectMany(r => r.Units.Select(u => u.Barcode))
+                .Where(code => !string.IsNullOrWhiteSpace(code)),
             StringComparer.Ordinal);
 
         var seq = _rows.Count > 0 ? _rows.Max(r => r.Id) : 0;
