@@ -8,8 +8,6 @@
     <Application.Resources>
         <ResourceDictionary>
 
-            <services:CompanyMoneyConverter x:Key="CompanyMoneyConverter"/>
-
             <!-- ============================================================
                  ShouTech Visual Identity — Single Source of Truth
                  ============================================================ -->
@@ -17,6 +15,8 @@
                 <ResourceDictionary Source="/Themes/VisuId.xaml"/>
                 <ResourceDictionary Source="/Themes/ShRibn.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+
+            <services:CompanyMoneyConverter x:Key="CompanyMoneyConverter"/>
 
             <FlowDirection x:Key="AppFlowDirection">LeftToRight</FlowDirection>
 
