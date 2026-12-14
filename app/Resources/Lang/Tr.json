@@ -2226,7 +2226,8 @@
     "NoData": "Görüntülenecek veri yok",
     "LoadFailed": "Rapor verileri yüklenemedi.",
     "StatusLine": "{0} satır · Şirket: {1} · Kullanıcı: {2}",
-    "Page": "Sayfa"
+    "Page": "Sayfa",
+    "OpenSourceFailed": "Kaynak belge açılamadı."
   },
   "Export": {
     "Excel": "Excel'e Aktar",
