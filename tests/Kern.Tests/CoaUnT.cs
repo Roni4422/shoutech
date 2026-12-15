@@ -82,6 +82,7 @@ public class CoaUnificationTests
             Assert.Contains("SYSTEM_CLASS_INVENTORY", systemRoles);
             Assert.Contains("SYSTEM_CLASS_CASH_EQUIVALENTS", systemRoles);
             Assert.Contains("SYSTEM_CLASS_CURRENT_LIABILITIES", systemRoles);
+            Assert.Contains("SYSTEM_CLOSING_BALANCE_SHEET", systemRoles);
             Assert.All(template.Accounts.Where(x => !string.IsNullOrWhiteSpace(x.SystemRole)),
                 account => Assert.False(account.Posting));
 
@@ -90,9 +91,12 @@ public class CoaUnificationTests
             var fixedAssets = template.Accounts.Single(x => x.SystemRole == "SYSTEM_CLASS_FIXED_ASSETS");
             var inventoryGroup = template.Accounts.Single(x => x.SystemRole == "SYSTEM_CLASS_INVENTORY");
             var cashEquivalents = template.Accounts.Single(x => x.SystemRole == "SYSTEM_CLASS_CASH_EQUIVALENTS");
+            var closingRoot = template.Accounts.Single(x => x.SystemRole == "SYSTEM_ROOT_CLOSING");
+            var balanceSheetFinal = template.Accounts.Single(x => x.SystemRole == "SYSTEM_CLOSING_BALANCE_SHEET");
             Assert.Equal(noncurrentAssets.Id, fixedAssets.ParentId);
             Assert.Equal(currentAssets.Id, inventoryGroup.ParentId);
             Assert.Equal(currentAssets.Id, cashEquivalents.ParentId);
+            Assert.Equal(closingRoot.Id, balanceSheetFinal.ParentId);
             if (!string.Equals(template.TemplateCode, "EMPTY", StringComparison.OrdinalIgnoreCase))
             {
                 Assert.Contains(template.Accounts, x => x.ParentId == fixedAssets.Id && x.Posting);
@@ -125,6 +129,7 @@ public class CoaUnificationTests
         Assert.Equal("SYSTEM_CLASS_INVENTORY", protectedRoles["120"]);
         Assert.Equal("SYSTEM_CLASS_CASH_EQUIVALENTS", protectedRoles["13"]);
         Assert.Equal("SYSTEM_CLASS_CURRENT_LIABILITIES", protectedRoles["22"]);
+        Assert.Equal("SYSTEM_CLOSING_BALANCE_SHEET", protectedRoles["63"]);
         Assert.Equal("SYSTEM_CLASS_NONCURRENT_LIABILITIES", protectedRoles["23"]);
         Assert.Equal("SYSTEM_CLASS_EQUITY", protectedRoles["29"]);
         Assert.Equal("SYSTEM_CLASS_COST_OF_SALES", protectedRoles["51"]);
@@ -146,6 +151,16 @@ public class CoaUnificationTests
         Assert.Equal("SHARE_CAPITAL", rows.Single(x => x.Code == "2901").AccountRole);
         Assert.Equal("OWNER_CURRENT", rows.Single(x => x.Code == "2902").AccountRole);
         Assert.Equal("RETAINED_EARNINGS", rows.Single(x => x.Code == "2903").AccountRole);
+        Assert.Equal("63", rows.Single(x => x.Code == "131").ClosingCode);
+        Assert.Equal("63", rows.Single(x => x.Code == "1101").ClosingCode);
+        Assert.Equal("63", rows.Single(x => x.Code == "2903").ClosingCode);
+        Assert.Equal("61", rows.Single(x => x.Code == "3101").ClosingCode);
+        Assert.Equal("61", rows.Single(x => x.Code == "4102").ClosingCode);
+        Assert.Equal("61", rows.Single(x => x.Code == "5101").ClosingCode);
+        Assert.Equal("62", rows.Single(x => x.Code == "5201").ClosingCode);
+        Assert.Equal("62", rows.Single(x => x.Code == "61").ClosingCode);
+        Assert.All(rows.Where(x => x.PostingMode == "Postable"),
+            row => Assert.False(string.IsNullOrWhiteSpace(row.ClosingCode)));
     }
 
     [Fact]
