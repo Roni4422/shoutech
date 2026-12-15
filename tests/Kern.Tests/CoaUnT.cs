@@ -286,6 +286,19 @@ public class CoaUnificationTests
         Assert.Equal("INCOME_SUMMARY", ScalarText($"SELECT closing_role FROM closing_account_map WHERE account_id = '{ids["62"]}';"));
     }
 
+
+    [Theory]
+    [InlineData("GL.TRIAL_BALANCE")]
+    [InlineData("GL.STATEMENT_OF_FINANCIAL_POSITION")]
+    [InlineData("GL.PROFIT_OR_LOSS")]
+    [InlineData("GL.CASH_FLOW")]
+    [InlineData("GL.CHANGES_IN_EQUITY")]
+    [InlineData("GL.FISCAL_CLOSING")]
+    public void FinancialReportCatalogSources_AreRegistered(string sourceKey)
+    {
+        Assert.True(RptRun.IsSource(sourceKey));
+    }
+
     private const string Actor = "coa-test";
     private const string CompanyCode = "CT1";
 
