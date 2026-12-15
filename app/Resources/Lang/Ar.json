@@ -1685,7 +1685,8 @@
     "RoleEquity": "حقوق الملكية",
     "RoleLiability": "التزام",
     "RoleRevenue": "إيراد",
-    "RoleExpense": "مصروف"
+    "RoleExpense": "مصروف",
+    "RolePaymentProvider": "مزود خدمات الدفع"
   },
   "COA": {
     "Template": {
