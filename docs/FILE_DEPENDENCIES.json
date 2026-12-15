@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "405f277cd6ddf666a05ba7c09d39af8e9bf3077e",
+  "generated_from_commit": "ddb2eec832fd6dd8292b7fd172d528cce3d2e4fa",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -975,10 +975,10 @@
     },
     {
       "path": "app/SvcApp/FinStmtRepo.cs",
-      "bytes": 25819,
-      "lines": 503,
-      "sha256": "53079ce3b7219cc9d10a9871ed0ade0d3a7b17689e01fa5d2f260010e90af231",
-      "git_blob": "d94d662626254bd53f12ae10128bd2c7cd7f5389",
+      "bytes": 30511,
+      "lines": 601,
+      "sha256": "7333497422019bdac15b1fa4ce5c2f6dc142c72bd5556f041277369842f785a2",
+      "git_blob": "f55b9f506a3cb62f98857dfb0b443e239dfe3a4a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares FinancialStatementAccountChoice, FinancialStatementLine, FinancialStatementAccountMapping, CashFlowAccountMapping and related implementation members"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729358,
       "lines": 17011,
-      "sha256": "00efc9cfe839a903d55eeec53c90e37bb76228834b3a8e74c67ee7df5bc15b91",
-      "git_blob": "a6eb0c66e20705eb774ecc24154883462904d671",
+      "sha256": "84efea2ddf4c31fe1096ac144b8a2b43c883001ac1d7bd8d2dda26ce9a1bd5fd",
+      "git_blob": "0b3c982284d607129696b8de9da5675551c9f529",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "79aa12a76c621a58438af40f42663d5bfc09081cdc4bde44b39b005548708070",
-      "git_blob": "e66fd91fba7510051fd3f9eca01dd4cb37448045",
+      "sha256": "b3eeefe9b10fae01227f20686917b8bdc43e28d801a5c621ab0c586544c4f8dd",
+      "git_blob": "3a604e9292575b3812d1d30325857201a195ecbc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250464,
       "lines": 975,
-      "sha256": "752a9836c1efb5f29faaa54cbfa1b55cab34e28eb8af5d93f2270620c23d0161",
-      "git_blob": "72c9289f22aca8f1f26ec0430055c0bf6b9b9022",
+      "sha256": "72495aefed3146129cf3c6367e3d656e767a6619c775744cd900421cb7a1f28a",
+      "git_blob": "3ca696ad6f351a25766e8ff1e88b89a91fe55588",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403256,
       "lines": 13104,
-      "sha256": "3e05393bc4d332a86ae8efb6fabcec9cdfe6307a24d7189c929377bf21a9f3e5",
-      "git_blob": "3119531a11cef472857bf83a0a287cc1db6e435c",
+      "sha256": "734f5bbda000b4581dd9e593622d0543f20bf228da15ee250c19279f5323ee80",
+      "git_blob": "0feb3d1d4d36fe5aa291d143f9a26468e2d52bf3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8265,10 +8265,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 27059,
-      "lines": 410,
-      "sha256": "8a62e1fd92c845221c62e1cf23df414f310095da3a606861a5fd784480013ad8",
-      "git_blob": "0abb14e6ece63a3e6d6d8b2e8ad77b5695469432",
+      "bytes": 28609,
+      "lines": 432,
+      "sha256": "ff31ddeb2eeab4523d80cd71792826050244b494205197cc57eaf2c4f4a9b135",
+      "git_blob": "c17e5342353c10ee217b1b173b23761b80ee8ba1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
