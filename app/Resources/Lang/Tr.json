@@ -1189,7 +1189,9 @@
     "CardSupport": "Teknik destek",
     "CardSupportDesc": "Destek istekleri ve öneriler.",
     "CardDefinePos": "POS terminallerini tanımla",
-    "CardDefinePosDesc": "Terminal hesapları, cihazlar, izinli kullanıcılar ve doğrudan giriş parolası"
+    "CardDefinePosDesc": "Terminal hesapları, cihazlar, izinli kullanıcılar ve doğrudan giriş parolası",
+    "CardPeriodClose": "Mali dönem kapatma",
+    "CardPeriodCloseDesc": "Bekleyen belgeleri inceleyin, dönemleri sırayla kapatın ve denetim kaydıyla yeniden açın."
   },
   "OtherTools": {
     "Title": "Diğer Araçlar",
