@@ -6509,5 +6509,6 @@
     "ClosingEquity": "Dönem sonu özkaynaklar",
     "OperatingProfit": "Faaliyet kârı veya zararı",
     "ProfitBeforeFinancingAndTax": "Finansman ve gelir vergisi öncesi kâr veya zarar"
-  }
+  },
+  "AccCard.MsgClosingRequired": "Muhasebeleştirilebilir bir hesap için kayıt öncesinde nihai hesap seçilmelidir."
 }
