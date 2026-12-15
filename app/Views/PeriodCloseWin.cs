@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Services;
@@ -206,9 +208,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
             _unposted.AddRange(await _service.GetPeriodUnpostedItemsAsync(CurrentCompanyCode, period.Id));
             _unpostedGrid.ItemsSource = null;
             _unpostedGrid.ItemsSource = _unposted;
-            _status.Text = string.Format(
-                System.Globalization.CultureInfo.CurrentCulture,
-                T("PeriodClose.StatusLine"), _periods.Count, _unposted.Count);
+            _status.Text = FormatText("PeriodClose.StatusLine", _periods.Count, _unposted.Count);
         }
         catch (Exception ex)
         {
@@ -236,7 +236,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
             MessageBox.Show(this, T("PeriodClose.NotOpen"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        if (!DlgSvc.ConfirmDestructive(this, string.Format(T("PeriodClose.ConfirmClose"), period.PeriodName), Title))
+        if (!DlgSvc.ConfirmDestructive(this, FormatText("PeriodClose.ConfirmClose", period.PeriodName), Title))
             return;
 
         try
@@ -275,7 +275,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
         var prompt = new PeriodReasonDialog("PeriodClose.ReopenReason") { Owner = this };
         if (prompt.ShowDialog() != true || string.IsNullOrWhiteSpace(prompt.Reason))
             return;
-        if (!DlgSvc.ConfirmDestructive(this, string.Format(T("PeriodClose.ConfirmReopen"), period.PeriodName), Title))
+        if (!DlgSvc.ConfirmDestructive(this, FormatText("PeriodClose.ConfirmReopen", period.PeriodName), Title))
             return;
 
         try
@@ -289,6 +289,9 @@ public sealed class FiscalPeriodCloseWin : BaseWin
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
+
+    private string FormatText(string key, params object?[] args) =>
+        string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(T(key)), args);
 
     private void UpdateActionState()
     {
