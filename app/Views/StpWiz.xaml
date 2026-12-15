@@ -196,7 +196,8 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+</Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
@@ -241,45 +242,49 @@
 
                         <TextBlock Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblCoaTemplate" Text="Accounts chart" Style="{StaticResource WizardLabelStyle}"/>
                         <ComboBox x:Name="cmbCoaTemplate" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardComboStyle}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
+                        <TextBlock x:Name="txtCoaGuidance" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3"
+                                   TextWrapping="Wrap" FontSize="{DynamicResource FontSize11}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="{StaticResource MarginFormField}" MaxWidth="760"/>
 
-                        <TextBlock Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblDefaultWarehouse" Text="Warehouse name" Style="{StaticResource WizardLabelStyle}"/>
-                        <TextBox x:Name="txtDefaultWarehouse" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" IsReadOnly="False" MaxLength="120" ToolTip="Created automatically with the company"/>
+                        <TextBlock Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" x:Name="lblDefaultWarehouse" Text="Warehouse name" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBox x:Name="txtDefaultWarehouse" Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" IsReadOnly="False" MaxLength="120" ToolTip="Created automatically with the company"/>
                         
-                        <TextBlock Grid.Row="6" Grid.ColumnSpan="4" x:Name="lblAuto15" Text="Fiscal year" Style="{StaticResource WizardSectionTitleStyle}" Margin="0,12,0,6"/>
-                        <TextBlock Grid.Row="7" Grid.ColumnSpan="4" TextWrapping="Wrap" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" x:Name="lblAuto16" Text="Fiscal year start and end. Prefer not to change them after posting begins."/>
+                        <TextBlock Grid.Row="7" Grid.ColumnSpan="4" x:Name="lblAuto15" Text="Fiscal year" Style="{StaticResource WizardSectionTitleStyle}" Margin="0,12,0,6"/>
+                        <TextBlock Grid.Row="8" Grid.ColumnSpan="4" TextWrapping="Wrap" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" x:Name="lblAuto16" Text="Fiscal year start and end. Prefer not to change them after posting begins."/>
                         
-                        <TextBlock Grid.Row="8" Grid.Column="0" x:Name="lblAuto17" Text="From date *" Style="{StaticResource WizardLabelStyle}"/>
-                        <DatePicker x:Name="dpFiscalStart" Grid.Row="8" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardDateStyle}"/>
+                        <TextBlock Grid.Row="9" Grid.Column="0" x:Name="lblAuto17" Text="From date *" Style="{StaticResource WizardLabelStyle}"/>
+                        <DatePicker x:Name="dpFiscalStart" Grid.Row="9" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardDateStyle}"/>
                         
-                        <TextBlock Grid.Row="8" Grid.Column="2" x:Name="lblAuto18" Text="To date *" Style="{StaticResource WizardLabelStyle}"/>
-                        <DatePicker x:Name="dpFiscalEnd" Grid.Row="8" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardDateStyle}"/>
+                        <TextBlock Grid.Row="9" Grid.Column="2" x:Name="lblAuto18" Text="To date *" Style="{StaticResource WizardLabelStyle}"/>
+                        <DatePicker x:Name="dpFiscalEnd" Grid.Row="9" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardDateStyle}"/>
                         
-                        <TextBlock x:Name="txtFiscalHint" Grid.Row="9" Grid.ColumnSpan="4" Margin="0,8,0,0" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource PrimaryBrush}"/>
+                        <TextBlock x:Name="txtFiscalHint" Grid.Row="10" Grid.ColumnSpan="4" Margin="0,8,0,0" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource PrimaryBrush}"/>
 
-                        <TextBlock Grid.Row="10" Grid.ColumnSpan="4" x:Name="lblDbSection" Text="Database" Style="{StaticResource WizardSectionTitleStyle}" Margin="0,12,0,6"/>
+                        <TextBlock Grid.Row="11" Grid.ColumnSpan="4" x:Name="lblDbSection" Text="Database" Style="{StaticResource WizardSectionTitleStyle}" Margin="0,12,0,6"/>
 
-                        <TextBlock Grid.Row="11" Grid.Column="0" x:Name="lblDbProvider" Text="Database type *" Style="{StaticResource WizardLabelStyle}"/>
-                        <ComboBox x:Name="cmbDbProvider" Grid.Row="11" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardComboStyle}">
+                        <TextBlock Grid.Row="12" Grid.Column="0" x:Name="lblDbProvider" Text="Database type *" Style="{StaticResource WizardLabelStyle}"/>
+                        <ComboBox x:Name="cmbDbProvider" Grid.Row="12" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardComboStyle}">
                             <ComboBoxItem Content="SQLite" Tag="SQLite" IsSelected="True"/>
                             <ComboBoxItem Content="PostgreSQL (bundled)" Tag="PostgreSQLBundled"/>
                             <ComboBoxItem Content="PostgreSQL (server)" Tag="PostgreSQL"/>
                         </ComboBox>
-                        <TextBlock Grid.Row="11" Grid.Column="2" Grid.ColumnSpan="2" x:Name="lblDbHint" Text="SQLite is the default. Choose PostgreSQL for a server database." Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="12" Grid.Column="2" Grid.ColumnSpan="2" x:Name="lblDbHint" Text="SQLite is the default. Choose PostgreSQL for a server database." Style="{StaticResource WizardLabelStyle}"/>
 
-                        <TextBlock Grid.Row="12" Grid.Column="0" x:Name="lblPgHost" Text="PostgreSQL host *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
-                        <TextBox x:Name="txtPgHost" Grid.Row="12" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Text="localhost" Visibility="Collapsed"/>
+                        <TextBlock Grid.Row="13" Grid.Column="0" x:Name="lblPgHost" Text="PostgreSQL host *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
+                        <TextBox x:Name="txtPgHost" Grid.Row="13" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Text="localhost" Visibility="Collapsed"/>
 
-                        <TextBlock Grid.Row="12" Grid.Column="2" x:Name="lblPgPort" Text="Port *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
-                        <TextBox x:Name="txtPgPort" Grid.Row="12" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Text="5432" Visibility="Collapsed"/>
+                        <TextBlock Grid.Row="13" Grid.Column="2" x:Name="lblPgPort" Text="Port *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
+                        <TextBox x:Name="txtPgPort" Grid.Row="13" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Text="5432" Visibility="Collapsed"/>
 
-                        <TextBlock Grid.Row="13" Grid.Column="0" x:Name="lblPgDatabase" Text="Database name *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
-                        <TextBox x:Name="txtPgDatabase" Grid.Row="13" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Visibility="Collapsed"/>
+                        <TextBlock Grid.Row="14" Grid.Column="0" x:Name="lblPgDatabase" Text="Database name *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
+                        <TextBox x:Name="txtPgDatabase" Grid.Row="14" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Visibility="Collapsed"/>
 
-                        <TextBlock Grid.Row="13" Grid.Column="2" x:Name="lblPgUsername" Text="User name *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
-                        <TextBox x:Name="txtPgUsername" Grid.Row="13" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Text="postgres" Visibility="Collapsed"/>
+                        <TextBlock Grid.Row="14" Grid.Column="2" x:Name="lblPgUsername" Text="User name *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
+                        <TextBox x:Name="txtPgUsername" Grid.Row="14" Grid.Column="3" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Text="postgres" Visibility="Collapsed"/>
 
-                        <TextBlock Grid.Row="14" Grid.Column="0" x:Name="lblPgPassword" Text="Password *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
-                        <Grid Grid.Row="14" Grid.Column="1" Margin="{StaticResource MarginFormField}" Visibility="Collapsed" x:Name="gridPgPassword">
+                        <TextBlock Grid.Row="15" Grid.Column="0" x:Name="lblPgPassword" Text="Password *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
+                        <Grid Grid.Row="15" Grid.Column="1" Margin="{StaticResource MarginFormField}" Visibility="Collapsed" x:Name="gridPgPassword">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="3"/>
@@ -289,10 +294,10 @@
                             <TextBox x:Name="txtPgPasswordVisible" Style="{StaticResource WizardTextBoxStyle}" Visibility="Collapsed"/>
                             <ToggleButton Grid.Column="2" x:Name="btnPgPasswordEye" Width="{StaticResource ControlHeight}" Height="{StaticResource ControlHeight}" Style="{DynamicResource VisuPasswordEyeToggleStyle}" VerticalAlignment="Center" AutomationProperties.Name="Show password"/>
                         </Grid>
-                        <TextBlock Grid.Row="14" Grid.Column="2" Grid.ColumnSpan="2" x:Name="lblPgPasswordHint" Text="The password you chose when PostgreSQL was installed. Only you know it." Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
+                        <TextBlock Grid.Row="15" Grid.Column="2" Grid.ColumnSpan="2" x:Name="lblPgPasswordHint" Text="The password you chose when PostgreSQL was installed. Only you know it." Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
 
-                        <Button Grid.Row="15" Grid.Column="1" x:Name="btnTestPg" Content="Test connection" Margin="{StaticResource MarginFormField}" Style="{DynamicResource SecondaryButtonStyle}" Visibility="Collapsed"/>
-                        <TextBlock Grid.Row="15" Grid.Column="2" Grid.ColumnSpan="2" x:Name="txtPgTestStatus" TextWrapping="Wrap" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        <Button Grid.Row="16" Grid.Column="1" x:Name="btnTestPg" Content="Test connection" Margin="{StaticResource MarginFormField}" Style="{DynamicResource SecondaryButtonStyle}" Visibility="Collapsed"/>
+                        <TextBlock Grid.Row="16" Grid.Column="2" Grid.ColumnSpan="2" x:Name="txtPgTestStatus" TextWrapping="Wrap" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Visibility="Collapsed"/>
                     </Grid>
 
                     <Grid x:Name="PageAdmin" Visibility="Collapsed">
