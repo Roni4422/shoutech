@@ -127,7 +127,7 @@ public static class FinStmtRepo
         DbConnection db, DbTransaction? transaction, string companyId,
         bool isPostgres, CancellationToken ct = default)
     {
-        var companyKey = isPostgres ? Guid.Parse(companyId) : companyId;
+        object companyKey = isPostgres ? Guid.Parse(companyId) : companyId;
         var lineSql = isPostgres
             ? """
               INSERT INTO financial_statement_lines
