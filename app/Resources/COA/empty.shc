@@ -120,15 +120,15 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "الالتزامات وحقوق الملكية",
-        "en": "Liabilities and Equity"
+        "ar": "الالتزامات",
+        "en": "Liabilities"
       }
     },
     {
       "id": 6,
-      "number": 21,
-      "code": "21",
-      "parentId": 5,
+      "number": 3,
+      "code": "3",
+      "parentId": null,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -180,20 +180,20 @@
     },
     {
       "id": 9,
-      "number": 3,
-      "code": "3",
-      "parentId": null,
+      "number": 51,
+      "code": "51",
+      "parentId": 11,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
       "balSheetId": 0,
-      "type": "Purchase",
+      "type": "Expense",
       "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "صافي المشتريات",
-        "en": "Net Purchases"
+        "ar": "تكلفة المبيعات والمشتريات",
+        "en": "Cost of Sales and Purchases"
       }
     },
     {
@@ -230,24 +230,6 @@
       "names": {
         "ar": "المصروفات",
         "en": "Expenses"
-      }
-    },
-    {
-      "id": 12,
-      "number": 6,
-      "code": "6",
-      "parentId": null,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Equity",
-      "balance": "Credit",
-      "posting": false,
-      "cardType": null,
-      "names": {
-        "ar": "الحسابات الختامية",
-        "en": "Closing Accounts"
       }
     },
     {
