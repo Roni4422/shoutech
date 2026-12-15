@@ -77,7 +77,7 @@
       "id": 3,
       "number": 1101,
       "code": "1101",
-      "parentId": 2,
+      "parentId": 117,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -95,7 +95,7 @@
       "id": 4,
       "number": 1102,
       "code": "1102",
-      "parentId": 2,
+      "parentId": 117,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -113,7 +113,7 @@
       "id": 5,
       "number": 1103,
       "code": "1103",
-      "parentId": 2,
+      "parentId": 117,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -131,7 +131,7 @@
       "id": 6,
       "number": 1104,
       "code": "1104",
-      "parentId": 2,
+      "parentId": 117,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -149,7 +149,7 @@
       "id": 7,
       "number": 1105,
       "code": "1105",
-      "parentId": 2,
+      "parentId": 117,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -167,7 +167,7 @@
       "id": 8,
       "number": 1106,
       "code": "1106",
-      "parentId": 2,
+      "parentId": 117,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -185,7 +185,7 @@
       "id": 9,
       "number": 1107,
       "code": "1107",
-      "parentId": 2,
+      "parentId": 117,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -203,7 +203,7 @@
       "id": 10,
       "number": 1108,
       "code": "1108",
-      "parentId": 2,
+      "parentId": 117,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -221,7 +221,7 @@
       "id": 11,
       "number": 1190,
       "code": "1190",
-      "parentId": 2,
+      "parentId": 117,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -294,7 +294,7 @@
       "id": 15,
       "number": 1203,
       "code": "1203",
-      "parentId": 12,
+      "parentId": 118,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -306,8 +306,7 @@
       "names": {
         "ar": "مخزون البضاعة",
         "en": "Merchandise Inventory"
-      },
-      "systemRole": "SYSTEM_CLASS_INVENTORY"
+      }
     },
     {
       "id": 16,
@@ -457,7 +456,7 @@
       "id": 88,
       "number": 1210,
       "code": "1210",
-      "parentId": 12,
+      "parentId": 118,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -469,14 +468,13 @@
       "names": {
         "ar": "مخزون المواد الخام",
         "en": "Raw Materials Inventory"
-      },
-      "systemRole": "SYSTEM_CLASS_INVENTORY"
+      }
     },
     {
       "id": 89,
       "number": 1211,
       "code": "1211",
-      "parentId": 12,
+      "parentId": 118,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -488,14 +486,13 @@
       "names": {
         "ar": "مخزون الإنتاج تحت التشغيل",
         "en": "Work in Progress Inventory"
-      },
-      "systemRole": "SYSTEM_CLASS_INVENTORY"
+      }
     },
     {
       "id": 90,
       "number": 1212,
       "code": "1212",
-      "parentId": 12,
+      "parentId": 118,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -507,14 +504,13 @@
       "names": {
         "ar": "مخزون المنتجات التامة",
         "en": "Finished Goods Inventory"
-      },
-      "systemRole": "SYSTEM_CLASS_INVENTORY"
+      }
     },
     {
       "id": 91,
       "number": 1213,
       "code": "1213",
-      "parentId": 12,
+      "parentId": 118,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -526,14 +522,13 @@
       "names": {
         "ar": "مخزون قطع الغيار والمستلزمات",
         "en": "Spare Parts and Supplies Inventory"
-      },
-      "systemRole": "SYSTEM_CLASS_INVENTORY"
+      }
     },
     {
       "id": 101,
       "number": 1214,
       "code": "1214",
-      "parentId": 12,
+      "parentId": 118,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -545,14 +540,13 @@
       "names": {
         "ar": "الإنتاج تحت التشغيل لأوامر الشغل",
         "en": "Work in Progress by Job Order"
-      },
-      "systemRole": "SYSTEM_CLASS_INVENTORY"
+      }
     },
     {
       "id": 106,
       "number": 1215,
       "code": "1215",
-      "parentId": 12,
+      "parentId": 118,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -564,8 +558,7 @@
       "names": {
         "ar": "بضاعة مسلّمة غير مفوترة",
         "en": "Stock Delivered But Not Billed"
-      },
-      "systemRole": "SYSTEM_CLASS_INVENTORY"
+      }
     },
     {
       "id": 107,
@@ -589,7 +582,7 @@
       "id": 22,
       "number": 13,
       "code": "13",
-      "parentId": 1,
+      "parentId": 12,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -2126,6 +2119,44 @@
         "en": "Profit and Loss Account"
       },
       "systemRole": "SYSTEM_CLOSING_PROFIT_AND_LOSS"
+    },
+    {
+      "id": 117,
+      "number": 110,
+      "code": "110",
+      "parentId": 2,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "الأصول الثابتة",
+        "en": "Property, Plant and Equipment"
+      },
+      "systemRole": "SYSTEM_CLASS_FIXED_ASSETS"
+    },
+    {
+      "id": 118,
+      "number": 120,
+      "code": "120",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "المخزون",
+        "en": "Inventories"
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     }
   ],
   "closingAccounts": [],
