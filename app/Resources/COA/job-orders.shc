@@ -306,24 +306,6 @@
       }
     },
     {
-      "id": 106,
-      "number": 1215,
-      "code": "1215",
-      "parentId": 12,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Inventory",
-      "names": {
-        "ar": "بضاعة مسلّمة غير مفوترة",
-        "en": "Stock Delivered But Not Billed"
-      }
-    },
-    {
       "id": 16,
       "number": 1204,
       "code": "1204",
@@ -360,10 +342,10 @@
       }
     },
     {
-      "id": 107,
-      "number": 1216,
-      "code": "1216",
-      "parentId": 12,
+      "id": 84,
+      "number": 12051,
+      "code": "12051",
+      "parentId": 17,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -373,8 +355,26 @@
       "posting": true,
       "cardType": "Asset",
       "names": {
-        "ar": "سلف الموردين",
-        "en": "Advances to Suppliers"
+        "ar": "ضريبة المدخلات المحلية القابلة للاسترداد",
+        "en": "Domestic Recoverable Input Tax"
+      }
+    },
+    {
+      "id": 85,
+      "number": 12052,
+      "code": "12052",
+      "parentId": 17,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Asset",
+      "names": {
+        "ar": "ضريبة المدخلات على الواردات القابلة للاسترداد",
+        "en": "Import Recoverable Input Tax"
       }
     },
     {
@@ -447,6 +447,132 @@
       "names": {
         "ar": "مخصص الخسائر الائتمانية المتوقعة",
         "en": "Allowance for Expected Credit Losses"
+      }
+    },
+    {
+      "id": 88,
+      "number": 1210,
+      "code": "1210",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Inventory",
+      "names": {
+        "ar": "مخزون المواد الخام",
+        "en": "Raw Materials Inventory"
+      }
+    },
+    {
+      "id": 89,
+      "number": 1211,
+      "code": "1211",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Inventory",
+      "names": {
+        "ar": "مخزون الإنتاج تحت التشغيل",
+        "en": "Work in Progress Inventory"
+      }
+    },
+    {
+      "id": 90,
+      "number": 1212,
+      "code": "1212",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Inventory",
+      "names": {
+        "ar": "مخزون المنتجات التامة",
+        "en": "Finished Goods Inventory"
+      }
+    },
+    {
+      "id": 91,
+      "number": 1213,
+      "code": "1213",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Inventory",
+      "names": {
+        "ar": "مخزون قطع الغيار والمستلزمات",
+        "en": "Spare Parts and Supplies Inventory"
+      }
+    },
+    {
+      "id": 101,
+      "number": 1214,
+      "code": "1214",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Inventory",
+      "names": {
+        "ar": "الإنتاج تحت التشغيل لأوامر الشغل",
+        "en": "Work in Progress by Job Order"
+      }
+    },
+    {
+      "id": 106,
+      "number": 1215,
+      "code": "1215",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Inventory",
+      "names": {
+        "ar": "بضاعة مسلّمة غير مفوترة",
+        "en": "Stock Delivered But Not Billed"
+      }
+    },
+    {
+      "id": 107,
+      "number": 1216,
+      "code": "1216",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Asset",
+      "names": {
+        "ar": "سلف الموردين",
+        "en": "Advances to Suppliers"
       }
     },
     {
@@ -555,6 +681,330 @@
       "names": {
         "ar": "الخصوم",
         "en": "Liabilities"
+      }
+    },
+    {
+      "id": 35,
+      "number": 22,
+      "code": "22",
+      "parentId": 27,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "الالتزامات المتداولة",
+        "en": "Current Liabilities"
+      }
+    },
+    {
+      "id": 36,
+      "number": 2201,
+      "code": "2201",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Supplier",
+      "names": {
+        "ar": "الذمم الدائنة التجارية",
+        "en": "Trade Accounts Payable"
+      }
+    },
+    {
+      "id": 37,
+      "number": 2202,
+      "code": "2202",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "أوراق الدفع",
+        "en": "Notes Payable"
+      }
+    },
+    {
+      "id": 38,
+      "number": 2203,
+      "code": "2203",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "المصروفات المستحقة",
+        "en": "Accrued Expenses"
+      }
+    },
+    {
+      "id": 39,
+      "number": 2204,
+      "code": "2204",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "الرواتب والأجور المستحقة",
+        "en": "Salaries and Wages Payable"
+      }
+    },
+    {
+      "id": 40,
+      "number": 2205,
+      "code": "2205",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": null,
+      "names": {
+        "ar": "ضريبة القيمة المضافة المستحقة",
+        "en": "VAT Payable"
+      }
+    },
+    {
+      "id": 86,
+      "number": 22051,
+      "code": "22051",
+      "parentId": 40,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "الضريبة المستحقة على المبيعات المحلية",
+        "en": "Tax Payable on Domestic Sales"
+      }
+    },
+    {
+      "id": 87,
+      "number": 22052,
+      "code": "22052",
+      "parentId": 40,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "الضريبة المستحقة على الواردات أو التسويات",
+        "en": "Tax Payable on Imports or Adjustments"
+      }
+    },
+    {
+      "id": 41,
+      "number": 2206,
+      "code": "2206",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "دفعات العملاء المقدمة",
+        "en": "Customer Advances"
+      }
+    },
+    {
+      "id": 42,
+      "number": 2207,
+      "code": "2207",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "القروض قصيرة الأجل",
+        "en": "Short-term Loans"
+      }
+    },
+    {
+      "id": 43,
+      "number": 2208,
+      "code": "2208",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "ضرائب الاستقطاع المستحقة",
+        "en": "Withholding Taxes Payable"
+      }
+    },
+    {
+      "id": 44,
+      "number": 2209,
+      "code": "2209",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "مخصصات والتزامات متداولة أخرى",
+        "en": "Other Current Provisions and Liabilities"
+      }
+    },
+    {
+      "id": 82,
+      "number": 2211,
+      "code": "2211",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "الزكاة المستحقة",
+        "en": "Zakat Payable"
+      }
+    },
+    {
+      "id": 108,
+      "number": 2215,
+      "code": "2215",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "ضريبة الاستقطاع المستحقة",
+        "en": "Withholding Tax Payable"
+      }
+    },
+    {
+      "id": 45,
+      "number": 23,
+      "code": "23",
+      "parentId": 27,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "الالتزامات غير المتداولة",
+        "en": "Non-current Liabilities"
+      }
+    },
+    {
+      "id": 46,
+      "number": 2301,
+      "code": "2301",
+      "parentId": 45,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "القروض طويلة الأجل",
+        "en": "Long-term Loans"
+      }
+    },
+    {
+      "id": 47,
+      "number": 2302,
+      "code": "2302",
+      "parentId": 45,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "التزامات الإيجار",
+        "en": "Lease Liabilities"
+      }
+    },
+    {
+      "id": 48,
+      "number": 2303,
+      "code": "2303",
+      "parentId": 45,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "المخصصات طويلة الأجل",
+        "en": "Long-term Provisions"
       }
     },
     {
@@ -681,258 +1131,6 @@
       "names": {
         "ar": "توزيعات الأرباح المستحقة",
         "en": "Dividends Payable"
-      }
-    },
-    {
-      "id": 35,
-      "number": 22,
-      "code": "22",
-      "parentId": 27,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": false,
-      "cardType": null,
-      "names": {
-        "ar": "الالتزامات المتداولة",
-        "en": "Current Liabilities"
-      }
-    },
-    {
-      "id": 36,
-      "number": 2201,
-      "code": "2201",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Supplier",
-      "names": {
-        "ar": "الذمم الدائنة التجارية",
-        "en": "Trade Accounts Payable"
-      }
-    },
-    {
-      "id": 37,
-      "number": 2202,
-      "code": "2202",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "أوراق الدفع",
-        "en": "Notes Payable"
-      }
-    },
-    {
-      "id": 38,
-      "number": 2203,
-      "code": "2203",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "المصروفات المستحقة",
-        "en": "Accrued Expenses"
-      }
-    },
-    {
-      "id": 39,
-      "number": 2204,
-      "code": "2204",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "الرواتب والأجور المستحقة",
-        "en": "Salaries and Wages Payable"
-      }
-    },
-    {
-      "id": 40,
-      "number": 2205,
-      "code": "2205",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": null,
-      "names": {
-        "ar": "ضريبة القيمة المضافة المستحقة",
-        "en": "VAT Payable"
-      }
-    },
-    {
-      "id": 41,
-      "number": 2206,
-      "code": "2206",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "دفعات العملاء المقدمة",
-        "en": "Customer Advances"
-      }
-    },
-    {
-      "id": 42,
-      "number": 2207,
-      "code": "2207",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "القروض قصيرة الأجل",
-        "en": "Short-term Loans"
-      }
-    },
-    {
-      "id": 43,
-      "number": 2208,
-      "code": "2208",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "ضرائب الاستقطاع المستحقة",
-        "en": "Withholding Taxes Payable"
-      }
-    },
-    {
-      "id": 44,
-      "number": 2209,
-      "code": "2209",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "مخصصات والتزامات متداولة أخرى",
-        "en": "Other Current Provisions and Liabilities"
-      }
-    },
-    {
-      "id": 45,
-      "number": 23,
-      "code": "23",
-      "parentId": 27,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": false,
-      "cardType": null,
-      "names": {
-        "ar": "الالتزامات غير المتداولة",
-        "en": "Non-current Liabilities"
-      }
-    },
-    {
-      "id": 46,
-      "number": 2301,
-      "code": "2301",
-      "parentId": 45,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "القروض طويلة الأجل",
-        "en": "Long-term Loans"
-      }
-    },
-    {
-      "id": 47,
-      "number": 2302,
-      "code": "2302",
-      "parentId": 45,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "التزامات الإيجار",
-        "en": "Lease Liabilities"
-      }
-    },
-    {
-      "id": 48,
-      "number": 2303,
-      "code": "2303",
-      "parentId": 45,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "المخصصات طويلة الأجل",
-        "en": "Long-term Provisions"
       }
     },
     {
@@ -1080,9 +1278,9 @@
       }
     },
     {
-      "id": 57,
-      "number": 5,
-      "code": "5",
+      "id": 111,
+      "number": 111,
+      "code": "4",
       "parentId": null,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1093,26 +1291,26 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "المصروفات العامة",
-        "en": "General Expenses"
+        "ar": "صافي المشتريات",
+        "en": "Net Purchases"
       }
     },
     {
-      "id": 58,
-      "number": 5101,
-      "code": "5101",
-      "parentId": 113,
+      "id": 110,
+      "number": 51,
+      "code": "41",
+      "parentId": 111,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
       "balance": "Debit",
-      "posting": true,
-      "cardType": "Expense",
+      "posting": false,
+      "cardType": null,
       "names": {
-        "ar": "تكلفة البضاعة المباعة",
-        "en": "Cost of Goods Sold"
+        "ar": "المشتريات ومسوّياتها",
+        "en": "Purchases and Purchase Adjustments"
       }
     },
     {
@@ -1221,6 +1419,60 @@
       "names": {
         "ar": "فروقات أسعار الشراء",
         "en": "Purchase Price Variance"
+      }
+    },
+    {
+      "id": 57,
+      "number": 5,
+      "code": "5",
+      "parentId": null,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "المصروفات العامة",
+        "en": "General Expenses"
+      }
+    },
+    {
+      "id": 113,
+      "number": 113,
+      "code": "51",
+      "parentId": 57,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "تكلفة المبيعات",
+        "en": "Cost of Sales"
+      }
+    },
+    {
+      "id": 58,
+      "number": 5101,
+      "code": "5101",
+      "parentId": 113,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Expense",
+      "names": {
+        "ar": "تكلفة البضاعة المباعة",
+        "en": "Cost of Goods Sold"
       }
     },
     {
@@ -1548,24 +1800,6 @@
       }
     },
     {
-      "id": 82,
-      "number": 2211,
-      "code": "2211",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "الزكاة المستحقة",
-        "en": "Zakat Payable"
-      }
-    },
-    {
       "id": 83,
       "number": 5218,
       "code": "5218",
@@ -1581,222 +1815,6 @@
       "names": {
         "ar": "مصروف الزكاة",
         "en": "Zakat Expense"
-      }
-    },
-    {
-      "id": 84,
-      "number": 12051,
-      "code": "12051",
-      "parentId": 17,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Asset",
-      "names": {
-        "ar": "ضريبة المدخلات المحلية القابلة للاسترداد",
-        "en": "Domestic Recoverable Input Tax"
-      }
-    },
-    {
-      "id": 85,
-      "number": 12052,
-      "code": "12052",
-      "parentId": 17,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Asset",
-      "names": {
-        "ar": "ضريبة المدخلات على الواردات القابلة للاسترداد",
-        "en": "Import Recoverable Input Tax"
-      }
-    },
-    {
-      "id": 86,
-      "number": 22051,
-      "code": "22051",
-      "parentId": 40,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "الضريبة المستحقة على المبيعات المحلية",
-        "en": "Tax Payable on Domestic Sales"
-      }
-    },
-    {
-      "id": 87,
-      "number": 22052,
-      "code": "22052",
-      "parentId": 40,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "الضريبة المستحقة على الواردات أو التسويات",
-        "en": "Tax Payable on Imports or Adjustments"
-      }
-    },
-    {
-      "id": 88,
-      "number": 1210,
-      "code": "1210",
-      "parentId": 12,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Inventory",
-      "names": {
-        "ar": "مخزون المواد الخام",
-        "en": "Raw Materials Inventory"
-      }
-    },
-    {
-      "id": 89,
-      "number": 1211,
-      "code": "1211",
-      "parentId": 12,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Inventory",
-      "names": {
-        "ar": "مخزون الإنتاج تحت التشغيل",
-        "en": "Work in Progress Inventory"
-      }
-    },
-    {
-      "id": 90,
-      "number": 1212,
-      "code": "1212",
-      "parentId": 12,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Inventory",
-      "names": {
-        "ar": "مخزون المنتجات التامة",
-        "en": "Finished Goods Inventory"
-      }
-    },
-    {
-      "id": 91,
-      "number": 1213,
-      "code": "1213",
-      "parentId": 12,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Inventory",
-      "names": {
-        "ar": "مخزون قطع الغيار والمستلزمات",
-        "en": "Spare Parts and Supplies Inventory"
-      }
-    },
-    {
-      "id": 92,
-      "number": 5131,
-      "code": "5331",
-      "parentId": 114,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Expense",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Expense",
-      "names": {
-        "ar": "المواد المباشرة المستهلكة",
-        "en": "Direct Materials Consumed"
-      }
-    },
-    {
-      "id": 93,
-      "number": 5132,
-      "code": "5332",
-      "parentId": 114,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Expense",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Expense",
-      "names": {
-        "ar": "العمالة الصناعية المباشرة",
-        "en": "Direct Manufacturing Labor"
-      }
-    },
-    {
-      "id": 94,
-      "number": 5133,
-      "code": "5333",
-      "parentId": 114,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Expense",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Expense",
-      "names": {
-        "ar": "التكاليف الصناعية غير المباشرة المحملة",
-        "en": "Applied Manufacturing Overhead"
-      }
-    },
-    {
-      "id": 95,
-      "number": 5134,
-      "code": "5334",
-      "parentId": 114,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Expense",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Expense",
-      "names": {
-        "ar": "تكلفة الإنتاج التام المحول إلى المخزون",
-        "en": "Cost of Completed Production Transferred to Inventory"
       }
     },
     {
@@ -1872,21 +1890,93 @@
       }
     },
     {
-      "id": 101,
-      "number": 1214,
-      "code": "1214",
-      "parentId": 12,
+      "id": 114,
+      "number": 114,
+      "code": "53",
+      "parentId": 57,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
       "balSheetId": 0,
-      "type": "Asset",
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "تكاليف التصنيع",
+        "en": "Manufacturing Costs"
+      }
+    },
+    {
+      "id": 92,
+      "number": 5131,
+      "code": "5331",
+      "parentId": 114,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
       "balance": "Debit",
       "posting": true,
-      "cardType": "Inventory",
+      "cardType": "Expense",
       "names": {
-        "ar": "الإنتاج تحت التشغيل لأوامر الشغل",
-        "en": "Work in Progress by Job Order"
+        "ar": "المواد المباشرة المستهلكة",
+        "en": "Direct Materials Consumed"
+      }
+    },
+    {
+      "id": 93,
+      "number": 5132,
+      "code": "5332",
+      "parentId": 114,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Expense",
+      "names": {
+        "ar": "العمالة الصناعية المباشرة",
+        "en": "Direct Manufacturing Labor"
+      }
+    },
+    {
+      "id": 94,
+      "number": 5133,
+      "code": "5333",
+      "parentId": 114,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Expense",
+      "names": {
+        "ar": "التكاليف الصناعية غير المباشرة المحملة",
+        "en": "Applied Manufacturing Overhead"
+      }
+    },
+    {
+      "id": 95,
+      "number": 5134,
+      "code": "5334",
+      "parentId": 114,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Expense",
+      "names": {
+        "ar": "تكلفة الإنتاج التام المحول إلى المخزون",
+        "en": "Cost of Completed Production Transferred to Inventory"
       }
     },
     {
@@ -1962,60 +2052,6 @@
       }
     },
     {
-      "id": 108,
-      "number": 2215,
-      "code": "2215",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "ضريبة الاستقطاع المستحقة",
-        "en": "Withholding Tax Payable"
-      }
-    },
-    {
-      "id": 110,
-      "number": 51,
-      "code": "41",
-      "parentId": 111,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Expense",
-      "balance": "Debit",
-      "posting": false,
-      "cardType": null,
-      "names": {
-        "ar": "المشتريات ومسوّياتها",
-        "en": "Purchases and Purchase Adjustments"
-      }
-    },
-    {
-      "id": 111,
-      "number": 111,
-      "code": "4",
-      "parentId": null,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Expense",
-      "balance": "Debit",
-      "posting": false,
-      "cardType": null,
-      "names": {
-        "ar": "صافي المشتريات",
-        "en": "Net Purchases"
-      }
-    },
-    {
       "id": 112,
       "number": 112,
       "code": "6",
@@ -2031,42 +2067,6 @@
       "names": {
         "ar": "الحسابات الختامية",
         "en": "Closing Accounts"
-      }
-    },
-    {
-      "id": 113,
-      "number": 113,
-      "code": "51",
-      "parentId": 57,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Expense",
-      "balance": "Debit",
-      "posting": false,
-      "cardType": null,
-      "names": {
-        "ar": "تكلفة المبيعات",
-        "en": "Cost of Sales"
-      }
-    },
-    {
-      "id": 114,
-      "number": 114,
-      "code": "53",
-      "parentId": 57,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Expense",
-      "balance": "Debit",
-      "posting": false,
-      "cardType": null,
-      "names": {
-        "ar": "تكاليف التصنيع",
-        "en": "Manufacturing Costs"
       }
     },
     {
