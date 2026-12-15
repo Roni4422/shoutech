@@ -3241,7 +3241,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 ("9003", "Accounts.ProfitOrLoss", "Accounts.IncomeStatement", "IAS 1 / IFRS 18 (effective 2027)", "GL.PROFIT_OR_LOSS"),
                 ("9004", "Accounts.CashFlow", "Accounts.CashFlowStatement", "IAS 7", "GL.CASH_FLOW"),
                 ("9005", "Accounts.ChangesInEquity", "Accounts.ChangesInEquity", "IAS 1", "GL.CHANGES_IN_EQUITY"),
-                ("9006", "Accounts.FiscalClosing", "Accounts.ClosingAccounts", "IAS 1 / Local requirements", "GL.FISCAL_CLOSING")
+                ("9006", "Accounts.FiscalClosing", "Accounts.ClosingAccounts", "IAS 1 / Local requirements", "GL.FISCAL_CLOSING"),
+                ("TB-CLASSIFIED", "Accounts.ClassifiedTrialBalance", "Accounts.ClassifiedTrialBalance", "IAS 1 / IFRS 18 / IAS 7", "GL.CLASSIFIED_TRIAL_BALANCE")
             };
             foreach (var report in reports)
             {
