@@ -6498,5 +6498,32 @@
     "OperatingProfit": "Operating profit or loss",
     "ProfitBeforeFinancingAndTax": "Profit or loss before financing and income taxes"
   },
-  "AccCard.MsgClosingRequired": "A final account is required for a posting account. Choose a final account before saving."
+  "AccCard.MsgClosingRequired": "A final account is required for a posting account. Choose a final account before saving.",
+  "FinStmt": {
+    "Title": "Financial classification",
+    "Account": "Selected account",
+    "Sfp": "Statement of financial position",
+    "Pl": "Profit or loss",
+    "Soce": "Changes in equity",
+    "CashFlowActivity": "Cash flow activity",
+    "CashFlowMethod": "Cash flow method",
+    "ClosingRole": "Closing role",
+    "None": "Not assigned",
+    "Operating": "Operating",
+    "Investing": "Investing",
+    "Financing": "Financing",
+    "Direct": "Direct",
+    "Indirect": "Indirect",
+    "Revenue": "Revenue",
+    "Expense": "Expense",
+    "RetainedEarnings": "Retained earnings",
+    "OwnerDistribution": "Owner distributions",
+    "Save": "Save",
+    "Cancel": "Cancel",
+    "Open": "Financial classification",
+    "SelectAccount": "Select an account first.",
+    "PostingRequired": "Only posting accounts can be classified.",
+    "LoadFailed": "Could not load financial classifications: {0}",
+    "SaveFailed": "Could not save financial classifications: {0}"
+  }
 }
