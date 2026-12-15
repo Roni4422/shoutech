@@ -31,6 +31,34 @@ The product benchmark is workflow correctness and operational completeness—not
 9. **Security by enforcement:** permissions must be checked in service/application boundaries, not only by hiding buttons or controls.
 10. **Evidence-based completion:** a feature is complete only after its end-to-end workflow, persistence, authorization, audit, localization, provider behavior, and automated tests pass.
 
+## Current v3 execution status (2026-12-15)
+
+The roadmap remains active and no phase is declared complete. The user
+has directed that implementation work continue first and the comprehensive
+test pass be performed after the planned implementation work is complete.
+Accordingly, items below are source-level implementation status, not
+verification claims.
+
+| Gate / phase | Status | Current evidence / remaining blockers |
+|---|---|---|
+| Gate 0 — Stabilize | In progress | Sales picking company scope is now enforced through API, repository and UI; cancellation is written to the shared document-event ledger. Full company-isolation audit, migrations, build and CI acceptance still remain. |
+| Phase 1 — Accounting and commercial lifecycle | In progress | Year close uses the shortened `ClsSrv`; purchasing source audit confirms requisition approvals/budget checks, PO budget commitment, RFQ invitation methods, receipt QC quarantine, rejected quantity handling and tolerance logic. Full accounting and sales/purchase reconciliation remains open. Chart-of-accounts redesign remains intentionally paused. |
+| Phase 2 — Inventory, warehouse and POS | In progress | Inventory input guards and purchasing QC diversion exist in source. Full lot/serial/warehouse reconciliation, landed-cost completion and POS offline/idempotency acceptance remain open. |
+| Phase 3 — Manufacturing and operational ERP | In progress | Core work-order issue/return/finish/close methods exist. BOM versioning, subcontracting, cost reconciliation, maintenance and country-configurable HR statutory calculations still require a complete source review and gap closure. |
+| Phase 4 — CRM, analytics, integrations | In progress | CRM and reporting foundations exist. Project/timesheet/support workflows, report-builder completeness and durable integration outbox acceptance remain open. |
+| Phase 5 — AI | Not started for release | Must follow trusted data, company isolation, permissions and audited application actions. |
+| Phase 6 — Commercial release | Blocked | Local encrypted/signed backup packages exist and the scheduled cycle now honors due/force semantics. Vendor-server upload and three-copy remote retention are not implemented. The native SecEng dongle/license provider remains a shell and cannot validate real hardware. Installer signing, full upgrade/recovery drills and release acceptance remain open. |
+
+Recent implementation commits on `v3`:
+- `980cda3` — enforce company scope for sales picking operations.
+- `5ad2fd4` — audit sales picking cancellation.
+- `c0a1bac` / `35b021b` — make the local backup cycle schedule-aware and report upload acknowledgement.
+- `4c7dab7` — refresh purchase-cycle status against the active source.
+- `f2d421d` / `a53c1ef` — document the actual backup and dongle productization blockers.
+
+The comprehensive test phase is intentionally deferred; none of the
+above source changes is marked Verified or Done.
+
 ## 3. Delivery sequence and release gates
 
 ### Gate 0 — Stabilize the existing product
