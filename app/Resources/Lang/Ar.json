@@ -1687,7 +1687,23 @@
     "RoleLiability": "التزام",
     "RoleRevenue": "إيراد",
     "RoleExpense": "مصروف",
-    "RolePaymentProvider": "مزود خدمات الدفع"
+    "RolePaymentProvider": "مزود خدمات الدفع",
+    "RoleSalesRevenue": "إيرادات المبيعات",
+    "RoleSalesReturns": "مردودات المبيعات",
+    "RoleSalesDiscounts": "خصومات المبيعات",
+    "RoleOtherIncome": "إيرادات أخرى",
+    "RoleCogs": "تكلفة المبيعات",
+    "RolePurchases": "المشتريات",
+    "RolePurchaseReturns": "مردودات المشتريات",
+    "RolePurchaseDiscounts": "خصومات المشتريات",
+    "RolePurchasePriceVariance": "فروقات أسعار الشراء",
+    "RoleForeignExchangeLosses": "خسائر فروق العملة",
+    "RoleDepreciationExpense": "مصروف الإهلاك",
+    "RoleSupplierAdvances": "دفعات مقدمة للموردين",
+    "RoleWorkInProgress": "إنتاج تحت التشغيل",
+    "RoleFinishedGoods": "إنتاج تام",
+    "RoleAppliedManufacturingOverhead": "التكاليف الصناعية غير المباشرة المحملة",
+    "RoleManufacturingVariance": "فروقات التصنيع"
   },
   "COA": {
     "Template": {

@@ -2153,7 +2153,23 @@
     "RoleLiability": "Liability",
     "RoleRevenue": "Revenue",
     "RoleExpense": "Expense",
-    "RolePaymentProvider": "Payment provider"
+    "RolePaymentProvider": "Payment provider",
+    "RoleSalesRevenue": "Sales revenue",
+    "RoleSalesReturns": "Sales returns",
+    "RoleSalesDiscounts": "Sales discounts",
+    "RoleOtherIncome": "Other income",
+    "RoleCogs": "Cost of goods sold",
+    "RolePurchases": "Purchases",
+    "RolePurchaseReturns": "Purchase returns",
+    "RolePurchaseDiscounts": "Purchase discounts",
+    "RolePurchasePriceVariance": "Purchase price variance",
+    "RoleForeignExchangeLosses": "Foreign exchange losses",
+    "RoleDepreciationExpense": "Depreciation expense",
+    "RoleSupplierAdvances": "Supplier advances",
+    "RoleWorkInProgress": "Work in progress",
+    "RoleFinishedGoods": "Finished goods",
+    "RoleAppliedManufacturingOverhead": "Applied manufacturing overhead",
+    "RoleManufacturingVariance": "Manufacturing variance"
   },
   "COA": {
     "Template": {

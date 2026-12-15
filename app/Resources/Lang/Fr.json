@@ -1626,7 +1626,23 @@
     "RoleLiability": "Passif",
     "RoleRevenue": "Produit",
     "RoleExpense": "Charge",
-    "RolePaymentProvider": "Prestataire de paiement"
+    "RolePaymentProvider": "Prestataire de paiement",
+    "RoleSalesRevenue": "Chiffre d’affaires",
+    "RoleSalesReturns": "Retours sur ventes",
+    "RoleSalesDiscounts": "Remises sur ventes",
+    "RoleOtherIncome": "Autres produits",
+    "RoleCogs": "Coût des ventes",
+    "RolePurchases": "Achats",
+    "RolePurchaseReturns": "Retours sur achats",
+    "RolePurchaseDiscounts": "Remises sur achats",
+    "RolePurchasePriceVariance": "Écarts de prix d’achat",
+    "RoleForeignExchangeLosses": "Pertes de change",
+    "RoleDepreciationExpense": "Dotations aux amortissements",
+    "RoleSupplierAdvances": "Avances aux fournisseurs",
+    "RoleWorkInProgress": "En-cours de production",
+    "RoleFinishedGoods": "Produits finis",
+    "RoleAppliedManufacturingOverhead": "Frais indirects de fabrication imputés",
+    "RoleManufacturingVariance": "Écarts de fabrication"
   },
   "COA": {
     "Template": {

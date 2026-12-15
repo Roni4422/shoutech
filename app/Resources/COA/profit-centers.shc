@@ -600,7 +600,8 @@
       "names": {
         "ar": "مبيعات البضاعة",
         "en": "Goods Sales"
-      }
+      },
+      "accountRole": "SALES_REVENUE"
     },
     {
       "id": 29,
@@ -612,13 +613,14 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Revenue",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": true,
       "cardType": "Revenue",
       "names": {
         "ar": "مردودات ومسموحات المبيعات",
         "en": "Sales Returns and Allowances"
-      }
+      },
+      "accountRole": "SALES_RETURNS"
     },
     {
       "id": 30,
@@ -709,7 +711,8 @@
       "names": {
         "ar": "مشتريات البضاعة",
         "en": "Merchandise Purchases"
-      }
+      },
+      "accountRole": "PURCHASES"
     },
     {
       "id": 34,
@@ -721,13 +724,14 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Debit",
+      "balance": "Credit",
       "posting": true,
       "cardType": "Expense",
       "names": {
         "ar": "مردودات المشتريات",
         "en": "Purchase Returns"
-      }
+      },
+      "accountRole": "PURCHASE_RETURNS"
     },
     {
       "id": 49,
@@ -745,7 +749,8 @@
       "names": {
         "ar": "فروقات أسعار الشراء",
         "en": "Purchase Price Variance"
-      }
+      },
+      "accountRole": "PURCHASE_PRICE_VARIANCE"
     },
     {
       "id": 31,
@@ -801,7 +806,8 @@
       "names": {
         "ar": "تكلفة البضاعة المباعة",
         "en": "Cost of Goods Sold"
-      }
+      },
+      "accountRole": "COGS"
     },
     {
       "id": 35,
@@ -891,7 +897,8 @@
       "names": {
         "ar": "الإهلاك والاستهلاك",
         "en": "Depreciation and Amortization"
-      }
+      },
+      "accountRole": "DEPRECIATION_EXPENSE"
     },
     {
       "id": 40,
@@ -1078,6 +1085,86 @@
         "en": "Statement of Financial Position"
       },
       "systemRole": "SYSTEM_CLOSING_BALANCE_SHEET"
+    },
+    {
+      "id": 59,
+      "number": 3105,
+      "code": "3105",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Revenue",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": null,
+      "names": {
+        "ar": "خصومات المبيعات",
+        "en": "Sales Discounts"
+      },
+      "systemRole": null,
+      "accountRole": "SALES_DISCOUNTS"
+    },
+    {
+      "id": 60,
+      "number": 3106,
+      "code": "3106",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Revenue",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": null,
+      "names": {
+        "ar": "إيرادات أخرى",
+        "en": "Other Income"
+      },
+      "systemRole": null,
+      "accountRole": "OTHER_INCOME"
+    },
+    {
+      "id": 61,
+      "number": 4105,
+      "code": "4105",
+      "parentId": 33,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": null,
+      "names": {
+        "ar": "خصومات المشتريات",
+        "en": "Purchase Discounts"
+      },
+      "systemRole": null,
+      "accountRole": "PURCHASE_DISCOUNTS"
+    },
+    {
+      "id": 62,
+      "number": 5209,
+      "code": "5209",
+      "parentId": 56,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "ContraAsset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": null,
+      "names": {
+        "ar": "خسائر فروق العملة",
+        "en": "Foreign Exchange Losses"
+      },
+      "systemRole": null,
+      "accountRole": "FOREIGN_EXCHANGE_LOSSES"
     }
   ],
   "closingAccounts": [],

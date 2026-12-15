@@ -290,6 +290,17 @@ namespace ShouTech.App.Views
             public string? Country { get; init; }
             public override string ToString() => Display;
 
+            private static string TemplateDisplayKey(string code)
+                => code.Trim().ToUpperInvariant() switch
+                {
+                    "SIMPLE" => "Coa.Simple",
+                    "SA" => "Coa.Saudi",
+                    "JO" => "Coa.Jordan",
+                    "EU" => "Coa.Europe",
+                    "SY" => "Coa.Syria",
+                    _ => $"Coa.{code}"
+                };
+
             public static List<CoaTemplateItem> FromDisk()
             {
                 var items = new List<CoaTemplateItem>();
@@ -306,7 +317,7 @@ namespace ShouTech.App.Views
                         items.Add(new CoaTemplateItem
                         {
                             Code = string.IsNullOrWhiteSpace(info.Code) ? Path.GetFileNameWithoutExtension(info.FileName) : info.Code,
-                            DisplayKey = string.IsNullOrWhiteSpace(info.Code) ? info.FileName : $"Coa.{info.Code}",
+                            DisplayKey = string.IsNullOrWhiteSpace(info.Code) ? info.FileName : TemplateDisplayKey(info.Code),
                             Display = display,
                             FileName = info.FileName,
                             Country = info.Country

@@ -163,7 +163,23 @@ internal partial class AccCardPanel : UserControl
             ("EQUITY", "AccCard.RoleEquity"),
             ("LIABILITY", "AccCard.RoleLiability"),
             ("REVENUE", "AccCard.RoleRevenue"),
-            ("EXPENSE", "AccCard.RoleExpense"));
+            ("EXPENSE", "AccCard.RoleExpense"),
+            ("SALES_REVENUE", "AccCard.RoleSalesRevenue"),
+            ("SALES_RETURNS", "AccCard.RoleSalesReturns"),
+            ("SALES_DISCOUNTS", "AccCard.RoleSalesDiscounts"),
+            ("OTHER_INCOME", "AccCard.RoleOtherIncome"),
+            ("COGS", "AccCard.RoleCogs"),
+            ("PURCHASES", "AccCard.RolePurchases"),
+            ("PURCHASE_RETURNS", "AccCard.RolePurchaseReturns"),
+            ("PURCHASE_DISCOUNTS", "AccCard.RolePurchaseDiscounts"),
+            ("PURCHASE_PRICE_VARIANCE", "AccCard.RolePurchasePriceVariance"),
+            ("FOREIGN_EXCHANGE_LOSSES", "AccCard.RoleForeignExchangeLosses"),
+            ("DEPRECIATION_EXPENSE", "AccCard.RoleDepreciationExpense"),
+            ("SUPPLIER_ADVANCES", "AccCard.RoleSupplierAdvances"),
+            ("WORK_IN_PROGRESS", "AccCard.RoleWorkInProgress"),
+            ("FINISHED_GOODS", "AccCard.RoleFinishedGoods"),
+            ("APPLIED_MANUFACTURING_OVERHEAD", "AccCard.RoleAppliedManufacturingOverhead"),
+            ("MANUFACTURING_VARIANCE", "AccCard.RoleManufacturingVariance"));
         if (status != null) SelectValue(CmbStatus, status);
         if (risk != null) SelectValue(CmbRisk, risk);
         if (posting != null) SelectValue(CmbPostingMode, posting);

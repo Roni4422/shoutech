@@ -53,7 +53,7 @@ public class CoaUnificationTests
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Resources", "COA");
         var files = Directory.EnumerateFiles(folder, "*.shc").OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
-        Assert.Equal(16, files.Count);
+        Assert.Equal(14, files.Count);
 
         foreach (var file in files)
         {
@@ -115,6 +115,7 @@ public class CoaUnificationTests
         }
 
         var simple = CoaTemplateLoader.Load(Path.Combine(folder, "simple.shc"));
+        Assert.Equal("Actifs", simple.Accounts.Single(x => x.Code == "1").Names["fr"]);
         var protectedRoles = simple.Accounts
             .Where(account => !string.IsNullOrWhiteSpace(account.SystemRole))
             .ToDictionary(account => account.Code, account => account.SystemRole, StringComparer.Ordinal);
@@ -132,6 +133,44 @@ public class CoaUnificationTests
         Assert.Equal("SYSTEM_CLASS_COST_OF_SALES", protectedRoles["51"]);
     }
 
+    [Fact]
+    public void OperationalAccountRoles_AreUniqueAndCoverStandardPostingCycles()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Resources", "COA");
+        var files = Directory.EnumerateFiles(folder, "*.shc").ToList();
+        var requiredRoles = new[]
+        {
+            "SALES_REVENUE", "SALES_RETURNS", "SALES_DISCOUNTS", "OTHER_INCOME",
+            "COGS", "PURCHASES", "PURCHASE_RETURNS", "PURCHASE_DISCOUNTS",
+            "PURCHASE_PRICE_VARIANCE", "FOREIGN_EXCHANGE_LOSSES", "DEPRECIATION_EXPENSE",
+            "SUPPLIER_ADVANCES"
+        };
+
+        foreach (var file in files)
+        {
+            var template = CoaTemplateLoader.Load(file);
+            foreach (var role in requiredRoles)
+            {
+                var matches = template.Accounts.Where(x =>
+                    string.Equals(x.AccountRole, role, StringComparison.OrdinalIgnoreCase)).ToList();
+                Assert.Single(matches);
+                Assert.True(matches[0].Posting);
+            }
+        }
+
+        foreach (var file in files.Where(path =>
+            Path.GetFileName(path).Equals("industrial.shc", StringComparison.OrdinalIgnoreCase)
+            || Path.GetFileName(path).Equals("job-orders.shc", StringComparison.OrdinalIgnoreCase)))
+        {
+            var template = CoaTemplateLoader.Load(file);
+            foreach (var role in new[] { "WORK_IN_PROGRESS", "FINISHED_GOODS", "APPLIED_MANUFACTURING_OVERHEAD", "MANUFACTURING_VARIANCE" })
+            {
+                var account = Assert.Single(template.Accounts.Where(x =>
+                    string.Equals(x.AccountRole, role, StringComparison.OrdinalIgnoreCase)));
+                Assert.True(account.Posting);
+            }
+        }
+    }
 
     [Fact]
     public void CommercialAndIndustrialTemplates_CoverKeyIfrsAccountClasses()
@@ -139,11 +178,10 @@ public class CoaUnificationTests
         var folder = Path.Combine(AppContext.BaseDirectory, "Resources", "COA");
         var fullTemplates = Directory.EnumerateFiles(folder, "*.shc")
             .Where(path => !Path.GetFileName(path).Equals("simple.shc", StringComparison.OrdinalIgnoreCase)
-                && !Path.GetFileName(path).Equals("simple-french.shc", StringComparison.OrdinalIgnoreCase)
                 && !Path.GetFileName(path).Equals("profit-centers.shc", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        Assert.Equal(13, fullTemplates.Count);
+        Assert.Equal(12, fullTemplates.Count);
         foreach (var file in fullTemplates)
         {
             var template = CoaTemplateLoader.Load(file);
@@ -200,6 +238,18 @@ public class CoaUnificationTests
         Assert.True(rows.Single(x => x.Code == "2903").IsDefault);
         Assert.True(rows.Single(x => x.Code == "5101").IsDefault);
         Assert.Equal("CASH", rows.Single(x => x.Code == "131").AccountRole);
+        Assert.Equal("SALES_REVENUE", rows.Single(x => x.Code == "3101").AccountRole);
+        Assert.Equal("SALES_RETURNS", rows.Single(x => x.Code == "3102").AccountRole);
+        Assert.Equal("SALES_DISCOUNTS", rows.Single(x => x.Code == "3105").AccountRole);
+        Assert.Equal("OTHER_INCOME", rows.Single(x => x.Code == "3106").AccountRole);
+        Assert.Equal("COGS", rows.Single(x => x.Code == "5101").AccountRole);
+        Assert.Equal("PURCHASES", rows.Single(x => x.Code == "4102").AccountRole);
+        Assert.Equal("PURCHASE_RETURNS", rows.Single(x => x.Code == "4103").AccountRole);
+        Assert.Equal("PURCHASE_DISCOUNTS", rows.Single(x => x.Code == "4105").AccountRole);
+        Assert.Equal("PURCHASE_PRICE_VARIANCE", rows.Single(x => x.Code == "4104").AccountRole);
+        Assert.Equal("FOREIGN_EXCHANGE_LOSSES", rows.Single(x => x.Code == "5209").AccountRole);
+        Assert.Equal("DEPRECIATION_EXPENSE", rows.Single(x => x.Code == "5204").AccountRole);
+        Assert.Equal("SUPPLIER_ADVANCES", rows.Single(x => x.Code == "1216").AccountRole);
         Assert.Equal("SHARE_CAPITAL", rows.Single(x => x.Code == "2901").AccountRole);
         Assert.Equal("OWNER_CURRENT", rows.Single(x => x.Code == "2902").AccountRole);
         Assert.Equal("RETAINED_EARNINGS", rows.Single(x => x.Code == "2903").AccountRole);

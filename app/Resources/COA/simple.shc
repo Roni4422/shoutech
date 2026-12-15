@@ -10,7 +10,8 @@
   "sourceEncoding": "utf-8",
   "languages": [
     "ar",
-    "en"
+    "en",
+    "fr"
   ],
   "metadata": {
     "nameKey": "COA.Template.SIMPLE",
@@ -21,7 +22,8 @@
     "author": "ShouTech",
     "version": "2.0.0",
     "releasedAt": "2026-10-14",
-    "basisNote": "Country-specific tax and statutory accounts are configurable placeholders; confirm local filing requirements before production use."
+    "basisNote": "Country-specific tax and statutory accounts are configurable placeholders; confirm local filing requirements before production use.",
+    "nameFr": "Plan comptable général simplifié"
   },
   "features": {
     "isMinimal": true,
@@ -49,7 +51,8 @@
       "cardType": null,
       "names": {
         "ar": "الأصول",
-        "en": "Assets"
+        "en": "Assets",
+        "fr": "Actifs"
       },
       "systemRole": "SYSTEM_ROOT_ASSETS"
     },
@@ -68,7 +71,8 @@
       "cardType": null,
       "names": {
         "ar": "الأصول غير المتداولة",
-        "en": "Non-current Assets"
+        "en": "Non-current Assets",
+        "fr": "Actifs non courants"
       },
       "systemRole": "SYSTEM_CLASS_NONCURRENT_ASSETS"
     },
@@ -87,7 +91,8 @@
       "cardType": "Asset",
       "names": {
         "ar": "الأراضي",
-        "en": "Land"
+        "en": "Land",
+        "fr": "Terrains"
       }
     },
     {
@@ -105,7 +110,8 @@
       "cardType": "Asset",
       "names": {
         "ar": "المباني والمنشآت",
-        "en": "Buildings and Structures"
+        "en": "Buildings and Structures",
+        "fr": "Bâtiments"
       }
     },
     {
@@ -123,7 +129,8 @@
       "cardType": "Asset",
       "names": {
         "ar": "الآلات والمعدات",
-        "en": "Machinery and Equipment"
+        "en": "Machinery and Equipment",
+        "fr": "Machines et équipements"
       }
     },
     {
@@ -141,7 +148,8 @@
       "cardType": "Asset",
       "names": {
         "ar": "مجمع الإهلاك والاستهلاك",
-        "en": "Accumulated Depreciation and Amortization"
+        "en": "Accumulated Depreciation and Amortization",
+        "fr": "Amortissements cumulés"
       }
     },
     {
@@ -159,7 +167,8 @@
       "cardType": null,
       "names": {
         "ar": "الأصول المتداولة",
-        "en": "Current Assets"
+        "en": "Current Assets",
+        "fr": "Actifs courants"
       },
       "systemRole": "SYSTEM_CLASS_CURRENT_ASSETS"
     },
@@ -178,7 +187,8 @@
       "cardType": "Customer",
       "names": {
         "ar": "الذمم المدينة التجارية",
-        "en": "Trade Accounts Receivable"
+        "en": "Trade Accounts Receivable",
+        "fr": "Clients"
       }
     },
     {
@@ -196,7 +206,8 @@
       "cardType": "Inventory",
       "names": {
         "ar": "مخزون البضاعة",
-        "en": "Merchandise Inventory"
+        "en": "Merchandise Inventory",
+        "fr": "Stocks de marchandises"
       }
     },
     {
@@ -214,7 +225,8 @@
       "cardType": "Asset",
       "names": {
         "ar": "المصروفات المدفوعة مقدماً",
-        "en": "Prepaid Expenses"
+        "en": "Prepaid Expenses",
+        "fr": "Charges payées d’avance"
       }
     },
     {
@@ -232,7 +244,8 @@
       "cardType": null,
       "names": {
         "ar": "ضريبة القيمة المضافة على المدخلات القابلة للاسترداد",
-        "en": "Recoverable Input VAT"
+        "en": "Recoverable Input VAT",
+        "fr": "Taxes récupérables sur achats"
       }
     },
     {
@@ -250,7 +263,8 @@
       "cardType": "Inventory",
       "names": {
         "ar": "بضاعة مسلّمة غير مفوترة",
-        "en": "Stock Delivered But Not Billed"
+        "en": "Stock Delivered But Not Billed",
+        "fr": "Stock livré non facturé"
       }
     },
     {
@@ -286,7 +300,8 @@
       "cardType": null,
       "names": {
         "ar": "النقدية وما في حكمها",
-        "en": "Cash and Cash Equivalents"
+        "en": "Cash and Cash Equivalents",
+        "fr": "Trésorerie et équivalents de trésorerie"
       },
       "systemRole": "SYSTEM_CLASS_CASH_EQUIVALENTS"
     },
@@ -305,7 +320,8 @@
       "cardType": "Cash",
       "names": {
         "ar": "النقدية بالصندوق",
-        "en": "Cash on Hand"
+        "en": "Cash on Hand",
+        "fr": "Caisse"
       }
     },
     {
@@ -323,7 +339,8 @@
       "cardType": "Bank",
       "names": {
         "ar": "الحسابات البنكية",
-        "en": "Bank Accounts"
+        "en": "Bank Accounts",
+        "fr": "Comptes bancaires"
       }
     },
     {
@@ -341,7 +358,8 @@
       "cardType": null,
       "names": {
         "ar": "الخصوم",
-        "en": "Liabilities"
+        "en": "Liabilities",
+        "fr": "Passifs"
       },
       "systemRole": "SYSTEM_ROOT_LIABILITIES"
     },
@@ -360,7 +378,8 @@
       "cardType": null,
       "names": {
         "ar": "الالتزامات المتداولة",
-        "en": "Current Liabilities"
+        "en": "Current Liabilities",
+        "fr": "Passifs courants"
       },
       "systemRole": "SYSTEM_CLASS_CURRENT_LIABILITIES"
     },
@@ -379,7 +398,8 @@
       "cardType": "Supplier",
       "names": {
         "ar": "الذمم الدائنة التجارية",
-        "en": "Trade Accounts Payable"
+        "en": "Trade Accounts Payable",
+        "fr": "Fournisseurs"
       }
     },
     {
@@ -397,7 +417,8 @@
       "cardType": "Liability",
       "names": {
         "ar": "المصروفات المستحقة",
-        "en": "Accrued Expenses"
+        "en": "Accrued Expenses",
+        "fr": "Charges à payer"
       }
     },
     {
@@ -415,7 +436,8 @@
       "cardType": "Liability",
       "names": {
         "ar": "الرواتب والأجور المستحقة",
-        "en": "Salaries and Wages Payable"
+        "en": "Salaries and Wages Payable",
+        "fr": "Salaires à payer"
       }
     },
     {
@@ -433,7 +455,8 @@
       "cardType": null,
       "names": {
         "ar": "ضريبة القيمة المضافة المستحقة",
-        "en": "VAT Payable"
+        "en": "VAT Payable",
+        "fr": "Taxes sur ventes à payer"
       }
     },
     {
@@ -451,7 +474,8 @@
       "cardType": "Liability",
       "names": {
         "ar": "ضريبة الاستقطاع المستحقة",
-        "en": "Withholding Tax Payable"
+        "en": "Withholding Tax Payable",
+        "fr": "Retenue à la source à payer"
       }
     },
     {
@@ -469,7 +493,8 @@
       "cardType": null,
       "names": {
         "ar": "الالتزامات غير المتداولة",
-        "en": "Non-current Liabilities"
+        "en": "Non-current Liabilities",
+        "fr": "Passifs non courants"
       },
       "systemRole": "SYSTEM_CLASS_NONCURRENT_LIABILITIES"
     },
@@ -488,7 +513,8 @@
       "cardType": "Liability",
       "names": {
         "ar": "القروض طويلة الأجل",
-        "en": "Long-term Loans"
+        "en": "Long-term Loans",
+        "fr": "Emprunts à long terme"
       }
     },
     {
@@ -506,7 +532,8 @@
       "cardType": null,
       "names": {
         "ar": "حقوق الملكية",
-        "en": "Equity"
+        "en": "Equity",
+        "fr": "Capitaux propres"
       },
       "systemRole": "SYSTEM_CLASS_EQUITY"
     },
@@ -525,7 +552,8 @@
       "cardType": "Equity",
       "names": {
         "ar": "رأس المال",
-        "en": "Share Capital"
+        "en": "Share Capital",
+        "fr": "Capital social"
       }
     },
     {
@@ -543,7 +571,8 @@
       "cardType": "Equity",
       "names": {
         "ar": "الحساب الجاري للمالك أو الشركاء",
-        "en": "Owner or Partners Current Account"
+        "en": "Owner or Partners Current Account",
+        "fr": "Compte courant du propriétaire ou des associés"
       }
     },
     {
@@ -561,7 +590,8 @@
       "cardType": "Equity",
       "names": {
         "ar": "الأرباح المحتجزة",
-        "en": "Retained Earnings"
+        "en": "Retained Earnings",
+        "fr": "Bénéfices non distribués"
       }
     },
     {
@@ -579,7 +609,8 @@
       "cardType": null,
       "names": {
         "ar": "صافي الإيرادات",
-        "en": "Net Revenue"
+        "en": "Net Revenue",
+        "fr": "Produits nets"
       },
       "systemRole": "SYSTEM_ROOT_NET_REVENUE"
     },
@@ -598,8 +629,10 @@
       "cardType": "Revenue",
       "names": {
         "ar": "مبيعات البضاعة",
-        "en": "Goods Sales"
-      }
+        "en": "Goods Sales",
+        "fr": "Ventes de marchandises"
+      },
+      "accountRole": "SALES_REVENUE"
     },
     {
       "id": 29,
@@ -611,13 +644,15 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Revenue",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": true,
       "cardType": "Revenue",
       "names": {
         "ar": "مردودات ومسموحات المبيعات",
-        "en": "Sales Returns and Allowances"
-      }
+        "en": "Sales Returns and Allowances",
+        "fr": "Retours et réductions sur ventes"
+      },
+      "accountRole": "SALES_RETURNS"
     },
     {
       "id": 30,
@@ -634,7 +669,8 @@
       "cardType": "Revenue",
       "names": {
         "ar": "إيرادات الخدمات",
-        "en": "Service Revenue"
+        "en": "Service Revenue",
+        "fr": "Produits des services"
       }
     },
     {
@@ -652,7 +688,8 @@
       "cardType": null,
       "names": {
         "ar": "صافي المشتريات",
-        "en": "Net Purchases"
+        "en": "Net Purchases",
+        "fr": "Achats nets"
       },
       "systemRole": "SYSTEM_ROOT_NET_PURCHASES"
     },
@@ -671,7 +708,8 @@
       "cardType": null,
       "names": {
         "ar": "المشتريات ومسوّياتها",
-        "en": "Purchases and Purchase Adjustments"
+        "en": "Purchases and Purchase Adjustments",
+        "fr": "Achats et ajustements"
       }
     },
     {
@@ -689,8 +727,10 @@
       "cardType": "Expense",
       "names": {
         "ar": "مشتريات البضاعة",
-        "en": "Merchandise Purchases"
-      }
+        "en": "Merchandise Purchases",
+        "fr": "Achats de marchandises"
+      },
+      "accountRole": "PURCHASES"
     },
     {
       "id": 34,
@@ -702,13 +742,15 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Debit",
+      "balance": "Credit",
       "posting": true,
       "cardType": "Expense",
       "names": {
         "ar": "مردودات المشتريات",
-        "en": "Purchase Returns"
-      }
+        "en": "Purchase Returns",
+        "fr": "Retours sur achats"
+      },
+      "accountRole": "PURCHASE_RETURNS"
     },
     {
       "id": 47,
@@ -726,7 +768,8 @@
       "names": {
         "ar": "فروقات أسعار الشراء",
         "en": "Purchase Price Variance"
-      }
+      },
+      "accountRole": "PURCHASE_PRICE_VARIANCE"
     },
     {
       "id": 31,
@@ -743,7 +786,8 @@
       "cardType": null,
       "names": {
         "ar": "المصروفات العامة",
-        "en": "General Expenses"
+        "en": "General Expenses",
+        "fr": "Charges générales"
       },
       "systemRole": "SYSTEM_ROOT_GENERAL_EXPENSES"
     },
@@ -762,7 +806,8 @@
       "cardType": null,
       "names": {
         "ar": "تكلفة المبيعات",
-        "en": "Cost of Sales"
+        "en": "Cost of Sales",
+        "fr": "Coût des ventes"
       },
       "systemRole": "SYSTEM_CLASS_COST_OF_SALES"
     },
@@ -781,8 +826,10 @@
       "cardType": "Expense",
       "names": {
         "ar": "تكلفة البضاعة المباعة",
-        "en": "Cost of Goods Sold"
-      }
+        "en": "Cost of Goods Sold",
+        "fr": "Coût des marchandises vendues"
+      },
+      "accountRole": "COGS"
     },
     {
       "id": 35,
@@ -799,7 +846,8 @@
       "cardType": null,
       "names": {
         "ar": "المصروفات التشغيلية والإدارية",
-        "en": "Operating and Administrative Expenses"
+        "en": "Operating and Administrative Expenses",
+        "fr": "Charges d’exploitation et administratives"
       }
     },
     {
@@ -817,7 +865,8 @@
       "cardType": "Expense",
       "names": {
         "ar": "الرواتب والأجور",
-        "en": "Salaries and Wages"
+        "en": "Salaries and Wages",
+        "fr": "Salaires et rémunérations"
       }
     },
     {
@@ -835,7 +884,8 @@
       "cardType": "Expense",
       "names": {
         "ar": "مصروف الإيجار",
-        "en": "Rent Expense"
+        "en": "Rent Expense",
+        "fr": "Loyers"
       }
     },
     {
@@ -853,7 +903,8 @@
       "cardType": "Expense",
       "names": {
         "ar": "المرافق والطاقة",
-        "en": "Utilities and Energy"
+        "en": "Utilities and Energy",
+        "fr": "Électricité, eau et énergie"
       }
     },
     {
@@ -871,8 +922,10 @@
       "cardType": "Expense",
       "names": {
         "ar": "الإهلاك والاستهلاك",
-        "en": "Depreciation and Amortization"
-      }
+        "en": "Depreciation and Amortization",
+        "fr": "Dotations aux amortissements"
+      },
+      "accountRole": "DEPRECIATION_EXPENSE"
     },
     {
       "id": 40,
@@ -889,7 +942,8 @@
       "cardType": "Expense",
       "names": {
         "ar": "المصروفات العامة والإدارية",
-        "en": "General and Administrative Expenses"
+        "en": "General and Administrative Expenses",
+        "fr": "Frais généraux et administratifs"
       }
     },
     {
@@ -907,7 +961,8 @@
       "cardType": "Expense",
       "names": {
         "ar": "التسويق والإعلان",
-        "en": "Marketing and Advertising"
+        "en": "Marketing and Advertising",
+        "fr": "Marketing et publicité"
       }
     },
     {
@@ -925,7 +980,8 @@
       "cardType": "Expense",
       "names": {
         "ar": "المصروفات البنكية",
-        "en": "Bank Charges"
+        "en": "Bank Charges",
+        "fr": "Frais bancaires"
       }
     },
     {
@@ -943,7 +999,8 @@
       "cardType": null,
       "names": {
         "ar": "الحسابات الختامية",
-        "en": "Closing Accounts"
+        "en": "Closing Accounts",
+        "fr": "Comptes de clôture"
       },
       "systemRole": "SYSTEM_ROOT_CLOSING"
     },
@@ -962,7 +1019,8 @@
       "cardType": null,
       "names": {
         "ar": "حساب المتاجرة",
-        "en": "Trading Account"
+        "en": "Trading Account",
+        "fr": "Compte de négoce"
       },
       "systemRole": "SYSTEM_CLOSING_TRADING"
     },
@@ -981,7 +1039,8 @@
       "cardType": null,
       "names": {
         "ar": "حساب الأرباح والخسائر",
-        "en": "Profit and Loss Account"
+        "en": "Profit and Loss Account",
+        "fr": "Compte de résultat"
       },
       "systemRole": "SYSTEM_CLOSING_PROFIT_AND_LOSS"
     },
@@ -1041,6 +1100,90 @@
         "en": "Statement of Financial Position"
       },
       "systemRole": "SYSTEM_CLOSING_BALANCE_SHEET"
+    },
+    {
+      "id": 57,
+      "number": 3105,
+      "code": "3105",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Revenue",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": null,
+      "names": {
+        "ar": "خصومات المبيعات",
+        "en": "Sales Discounts",
+        "fr": "Remises sur ventes"
+      },
+      "systemRole": null,
+      "accountRole": "SALES_DISCOUNTS"
+    },
+    {
+      "id": 58,
+      "number": 3106,
+      "code": "3106",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Revenue",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": null,
+      "names": {
+        "ar": "إيرادات أخرى",
+        "en": "Other Income",
+        "fr": "Autres produits"
+      },
+      "systemRole": null,
+      "accountRole": "OTHER_INCOME"
+    },
+    {
+      "id": 59,
+      "number": 4105,
+      "code": "4105",
+      "parentId": 33,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": null,
+      "names": {
+        "ar": "خصومات المشتريات",
+        "en": "Purchase Discounts",
+        "fr": "Remises sur achats"
+      },
+      "systemRole": null,
+      "accountRole": "PURCHASE_DISCOUNTS"
+    },
+    {
+      "id": 60,
+      "number": 5209,
+      "code": "5209",
+      "parentId": 54,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "ContraAsset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": null,
+      "names": {
+        "ar": "خسائر فروق العملة",
+        "en": "Foreign Exchange Losses",
+        "fr": "Pertes de change"
+      },
+      "systemRole": null,
+      "accountRole": "FOREIGN_EXCHANGE_LOSSES"
     }
   ],
   "closingAccounts": [],

@@ -100,3 +100,25 @@ These are explicit gaps; the presence of mapping tables alone is not enough to c
 - United Systems — Phenix 10 accounting management overview: https://unitedsys.net/blogs/phenix-10-erp/accounting-management-system
 
 Note: the Phenix comparison is based on United Systems' public product article; detailed behavior not documented there is not inferred. The Al Ameen comparison uses the current ERP 10 documentation, not older-generation help files.
+
+
+## Operational posting roles
+
+The ledger code is company-configurable; document posting must not assume one universal account number. New templates seed unique operational account-role values for sales revenue/returns/discounts, purchases/returns/discounts, cost of goods sold, purchase-price variance, other income, foreign-exchange losses, depreciation, supplier advances, and manufacturing accounts. Posting resolves the role first. A legacy numeric code is accepted only when its account type and account name still match, preventing a code such as 1215 (stock delivered but not billed in current templates) from being mistaken for supplier advances.
+
+The simplified chart includes the standard posting roles needed by ordinary sales, purchases, settlement discounts, other income, foreign-exchange losses, and depreciation. It is simplified in detail, not missing operational defaults. Its French account names are stored in the same template; the duplicate French-only template has been consolidated.
+
+Al-Ameen's ready continuous-inventory chart is a useful benchmark because its ready chart is pre-classified (the product help describes 34 classification details); ShouTech keeps that separation but stores classifications and operational roles independently of the ledger hierarchy. ERPNext and Odoo likewise distinguish group accounts from ledger accounts and use account types for report behavior; Dynamics separates main accounts from financial dimensions. Phenix's public v10 material confirms the staged setup of chart accounts, activity accounts, opening balances, and item-account links, but its detailed field-level behavior remains unverified.
+
+## Primary standards references
+
+- [IAS 1 — Presentation of Financial Statements](https://www.ifrs.org/issued-standards/list-of-standards/ias-1-presentation-of-financial-statements/)
+- [IFRS 18 — Presentation and Disclosure in Financial Statements](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-18-presentation-and-disclosure-in-financial-statements/)
+- [IAS 2 — Inventories](https://www.ifrs.org/issued-standards/list-of-standards/ias-2-inventories/)
+- [IAS 16 — Property, Plant and Equipment](https://www.ifrs.org/issued-standards/list-of-standards/ias-16-property-plant-and-equipment/)
+- [IFRS 15 — Revenue from Contracts with Customers](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/)
+- [IFRS 9 — Financial Instruments](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-9-financial-instruments/)
+- [IFRS 16 — Leases](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-16-leases/)
+- [IAS 12 — Income Taxes](https://www.ifrs.org/issued-standards/list-of-standards/ias-12-income-taxes/)
+- [IAS 7 — Statement of Cash Flows](https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/)
+- [IAS 19 — Employee Benefits](https://www.ifrs.org/issued-standards/list-of-standards/ias-19-employee-benefits/)

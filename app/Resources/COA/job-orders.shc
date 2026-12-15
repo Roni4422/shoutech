@@ -542,7 +542,8 @@
       "names": {
         "ar": "مخزون الإنتاج تحت التشغيل",
         "en": "Work in Progress Inventory"
-      }
+      },
+      "accountRole": "WORK_IN_PROGRESS"
     },
     {
       "id": 90,
@@ -560,7 +561,8 @@
       "names": {
         "ar": "مخزون المنتجات التامة",
         "en": "Finished Goods Inventory"
-      }
+      },
+      "accountRole": "FINISHED_GOODS"
     },
     {
       "id": 91,
@@ -596,7 +598,8 @@
       "names": {
         "ar": "الإنتاج تحت التشغيل لأوامر الشغل",
         "en": "Work in Progress by Job Order"
-      }
+      },
+      "accountRole": "WORK_IN_PROGRESS"
     },
     {
       "id": 106,
@@ -1322,7 +1325,8 @@
       "names": {
         "ar": "مبيعات البضاعة",
         "en": "Goods Sales"
-      }
+      },
+      "accountRole": "SALES_REVENUE"
     },
     {
       "id": 51,
@@ -1334,13 +1338,14 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Revenue",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": true,
       "cardType": "Revenue",
       "names": {
         "ar": "مردودات ومسموحات المبيعات",
         "en": "Sales Returns and Allowances"
-      }
+      },
+      "accountRole": "SALES_RETURNS"
     },
     {
       "id": 52,
@@ -1388,13 +1393,14 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Revenue",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": true,
       "cardType": "Revenue",
       "names": {
         "ar": "خصومات المبيعات",
         "en": "Sales Discounts"
-      }
+      },
+      "accountRole": "SALES_DISCOUNTS"
     },
     {
       "id": 55,
@@ -1412,7 +1418,8 @@
       "names": {
         "ar": "إيرادات أخرى",
         "en": "Other Income"
-      }
+      },
+      "accountRole": "OTHER_INCOME"
     },
     {
       "id": 56,
@@ -1485,7 +1492,8 @@
       "names": {
         "ar": "مشتريات البضاعة",
         "en": "Merchandise Purchases"
-      }
+      },
+      "accountRole": "PURCHASES"
     },
     {
       "id": 60,
@@ -1497,13 +1505,14 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Debit",
+      "balance": "Credit",
       "posting": true,
       "cardType": "Expense",
       "names": {
         "ar": "مردودات المشتريات",
         "en": "Purchase Returns"
-      }
+      },
+      "accountRole": "PURCHASE_RETURNS"
     },
     {
       "id": 61,
@@ -1533,13 +1542,14 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Debit",
+      "balance": "Credit",
       "posting": true,
       "cardType": "Expense",
       "names": {
         "ar": "خصومات المشتريات",
         "en": "Purchase Discounts"
-      }
+      },
+      "accountRole": "PURCHASE_DISCOUNTS"
     },
     {
       "id": 63,
@@ -1557,7 +1567,8 @@
       "names": {
         "ar": "فروق وتسويات المخزون",
         "en": "Inventory Variances and Adjustments"
-      }
+      },
+      "accountRole": "MANUFACTURING_VARIANCE"
     },
     {
       "id": 109,
@@ -1575,7 +1586,8 @@
       "names": {
         "ar": "فروقات أسعار الشراء",
         "en": "Purchase Price Variance"
-      }
+      },
+      "accountRole": "PURCHASE_PRICE_VARIANCE"
     },
     {
       "id": 57,
@@ -1631,7 +1643,8 @@
       "names": {
         "ar": "تكلفة البضاعة المباعة",
         "en": "Cost of Goods Sold"
-      }
+      },
+      "accountRole": "COGS"
     },
     {
       "id": 64,
@@ -1739,7 +1752,8 @@
       "names": {
         "ar": "الإهلاك والاستهلاك",
         "en": "Depreciation and Amortization"
-      }
+      },
+      "accountRole": "DEPRECIATION_EXPENSE"
     },
     {
       "id": 70,
@@ -1811,7 +1825,8 @@
       "names": {
         "ar": "خسائر فروق العملات الأجنبية",
         "en": "Foreign Exchange Losses"
-      }
+      },
+      "accountRole": "FOREIGN_EXCHANGE_LOSSES"
     },
     {
       "id": 74,
@@ -2045,7 +2060,8 @@
       "names": {
         "ar": "إهلاك معدات التصنيع",
         "en": "Manufacturing Equipment Depreciation"
-      }
+      },
+      "accountRole": "DEPRECIATION_EXPENSE"
     },
     {
       "id": 125,
@@ -2135,7 +2151,8 @@
       "names": {
         "ar": "التكاليف الصناعية غير المباشرة المحملة",
         "en": "Applied Manufacturing Overhead"
-      }
+      },
+      "accountRole": "APPLIED_MANUFACTURING_OVERHEAD"
     },
     {
       "id": 95,
@@ -2225,7 +2242,8 @@
       "names": {
         "ar": "فروق التكاليف الصناعية غير المباشرة",
         "en": "Manufacturing Overhead Variances"
-      }
+      },
+      "accountRole": "MANUFACTURING_VARIANCE"
     },
     {
       "id": 112,

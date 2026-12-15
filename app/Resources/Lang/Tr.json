@@ -1644,7 +1644,23 @@
     "RoleLiability": "Yükümlülük",
     "RoleRevenue": "Gelir",
     "RoleExpense": "Gider",
-    "RolePaymentProvider": "Ödeme sağlayıcısı"
+    "RolePaymentProvider": "Ödeme sağlayıcısı",
+    "RoleSalesRevenue": "Satış gelirleri",
+    "RoleSalesReturns": "Satış iadeleri",
+    "RoleSalesDiscounts": "Satış iskontoları",
+    "RoleOtherIncome": "Diğer gelirler",
+    "RoleCogs": "Satışların maliyeti",
+    "RolePurchases": "Alımlar",
+    "RolePurchaseReturns": "Alış iadeleri",
+    "RolePurchaseDiscounts": "Alış iskontoları",
+    "RolePurchasePriceVariance": "Alış fiyat farkları",
+    "RoleForeignExchangeLosses": "Kur farkı zararları",
+    "RoleDepreciationExpense": "Amortisman gideri",
+    "RoleSupplierAdvances": "Tedarikçi avansları",
+    "RoleWorkInProgress": "Yarı mamul üretim",
+    "RoleFinishedGoods": "Mamul stokları",
+    "RoleAppliedManufacturingOverhead": "Yüklenen genel üretim giderleri",
+    "RoleManufacturingVariance": "Üretim farkları"
   },
   "COA": {
     "Template": {
