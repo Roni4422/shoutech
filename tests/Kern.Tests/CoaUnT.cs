@@ -155,11 +155,11 @@ public class CoaUnificationTests
             Assert.Contains("2212", byCode.Keys);
             Assert.Contains("2304", byCode.Keys);
             Assert.Contains("2305", byCode.Keys);
-            Assert.Contains(byCode["1109"].NameEn, name => name.Contains("Deferred Tax Assets", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(byCode["1290"].NameEn, name => name.Contains("Expected Credit Losses", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(byCode["2212"].NameEn, name => name.Contains("Contract Liabilities", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(byCode["2304"].NameEn, name => name.Contains("Deferred Tax Liabilities", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(byCode["2305"].NameEn, name => name.Contains("Employee Benefit", StringComparison.OrdinalIgnoreCase));
+            Assert.True(byCode["1109"].NameEn.Contains("Deferred Tax Assets", StringComparison.OrdinalIgnoreCase));
+            Assert.True(byCode["1290"].NameEn.Contains("Expected Credit Losses", StringComparison.OrdinalIgnoreCase));
+            Assert.True(byCode["2212"].NameEn.Contains("Contract Liabilities", StringComparison.OrdinalIgnoreCase));
+            Assert.True(byCode["2304"].NameEn.Contains("Deferred Tax Liabilities", StringComparison.OrdinalIgnoreCase));
+            Assert.True(byCode["2305"].NameEn.Contains("Employee Benefit", StringComparison.OrdinalIgnoreCase));
 
             var contractAsset = byCode.Values.Single(row => row.NameEn.Contains("Contract Assets", StringComparison.OrdinalIgnoreCase));
             Assert.Equal("ASSET", contractAsset.AccountType);
@@ -175,12 +175,12 @@ public class CoaUnificationTests
         {
             var rows = CoCreateSvc.BuildCoaSeedRows(CoaTemplateLoader.Load(file))
                 .ToDictionary(row => row.Code, StringComparer.OrdinalIgnoreCase);
-            Assert.Contains("1210", rows);
-            Assert.Contains("1211", rows);
-            Assert.Contains("1212", rows);
-            Assert.Contains(rows["1210"].NameEn, name => name.Contains("Raw Materials", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(rows["1211"].NameEn, name => name.Contains("Work in Progress", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(rows["1212"].NameEn, name => name.Contains("Finished Goods", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains("1210", rows.Keys);
+            Assert.Contains("1211", rows.Keys);
+            Assert.Contains("1212", rows.Keys);
+            Assert.True(rows["1210"].NameEn.Contains("Raw Materials", StringComparison.OrdinalIgnoreCase));
+            Assert.True(rows["1211"].NameEn.Contains("Work in Progress", StringComparison.OrdinalIgnoreCase));
+            Assert.True(rows["1212"].NameEn.Contains("Finished Goods", StringComparison.OrdinalIgnoreCase));
         }
 
         var simple = CoCreateSvc.BuildCoaSeedRows(CoaTemplateLoader.Load(Path.Combine(folder, "simple.shc")));
