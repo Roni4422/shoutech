@@ -65,6 +65,25 @@ public sealed record SalFlt(
 /// targets) still show DOCUMENT amounts in the document's own
 /// currency — they are transaction-currency views by design.
 /// </summary>
+public sealed record IncomeStatementTotals(
+    decimal Revenue,
+    decimal CostOfSales,
+    decimal GrossProfit,
+    decimal OperatingIncome,
+    decimal OperatingExpenses,
+    decimal OperatingProfit,
+    decimal InvestingIncome,
+    decimal InvestingExpenses,
+    decimal ProfitBeforeFinancingAndIncomeTax,
+    decimal FinancingIncome,
+    decimal FinancingExpenses,
+    decimal ProfitBeforeTax,
+    decimal IncomeTaxExpense,
+    decimal DiscontinuedOperationsNet,
+    decimal ProfitForPeriod,
+    decimal UnmappedRevenue,
+    decimal UnmappedExpenses);
+
 public static class RptQuery
 {
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
@@ -418,6 +437,77 @@ public static class RptQuery
             ("$company", Company),
             ("$from", DateStart(from)),
             ("$to", DateEndExclusive(to)));
+    }
+
+    /// <summary>
+    /// Computes the IFRS 18 profit-or-loss subtotals from the classified
+    /// account rows. Account rows remain the source of truth; unmapped
+    /// balances are surfaced separately and are never silently assigned
+    /// to the operating category.
+    /// </summary>
+    public static async Task<IncomeStatementTotals> IncomeStatementTotalsAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        var rows = await IncomeStatementAsync(from, to, ct);
+        return CalculateIncomeStatementTotals(rows);
+    }
+
+    public static IncomeStatementTotals CalculateIncomeStatementTotals(
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
+    {
+        static string Text(IReadOnlyDictionary<string, object?> row, string key)
+            => row.TryGetValue(key, out var value)
+                ? Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+                : string.Empty;
+
+        static decimal Value(IReadOnlyDictionary<string, object?> row)
+            => row.TryGetValue("Amount", out var value) && value is not null
+                ? Convert.ToDecimal(value, CultureInfo.InvariantCulture)
+                : 0m;
+
+        decimal Sum(string line, string type)
+            => rows.Where(row =>
+                    string.Equals(Text(row, "LineCode"), line, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(Text(row, "Type"), type, StringComparison.OrdinalIgnoreCase))
+                .Sum(Value);
+
+        decimal Net(string line) => Sum(line, "REVENUE") - Sum(line, "EXPENSE");
+
+        var revenue = Sum("REVENUE", "REVENUE");
+        var costOfSales = rows.Where(row =>
+                string.Equals(Text(row, "LineCode"), "COST_OF_SALES", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Text(row, "SystemRole"), "SYSTEM_CLASS_COST_OF_SALES", StringComparison.Ordinal))
+            .Where(row => string.Equals(Text(row, "Type"), "EXPENSE", StringComparison.OrdinalIgnoreCase))
+            .Sum(Value)
+            - rows.Where(row =>
+                string.Equals(Text(row, "LineCode"), "COST_OF_SALES", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Text(row, "SystemRole"), "SYSTEM_CLASS_COST_OF_SALES", StringComparison.Ordinal))
+            .Where(row => string.Equals(Text(row, "Type"), "REVENUE", StringComparison.OrdinalIgnoreCase))
+            .Sum(Value);
+
+        var grossProfit = revenue - costOfSales;
+        var operatingIncome = Sum("OPERATING", "REVENUE");
+        var operatingExpenses = Sum("OPERATING", "EXPENSE");
+        var operatingProfit = grossProfit + operatingIncome - operatingExpenses;
+        var investingIncome = Sum("INVESTING", "REVENUE");
+        var investingExpenses = Sum("INVESTING", "EXPENSE");
+        var beforeFinancing = operatingProfit + investingIncome - investingExpenses;
+        var financingIncome = Sum("FINANCING", "REVENUE");
+        var financingExpenses = Sum("FINANCING", "EXPENSE");
+        var beforeTax = beforeFinancing + financingIncome - financingExpenses;
+        var incomeTaxExpense = Sum("INCOME_TAX", "EXPENSE") - Sum("INCOME_TAX", "REVENUE");
+        var discontinued = Net("DISCONTINUED_OPERATIONS");
+        var profitForPeriod = beforeTax - incomeTaxExpense + discontinued;
+        var unmappedRevenue = Sum("UNMAPPED", "REVENUE");
+        var unmappedExpenses = Sum("UNMAPPED", "EXPENSE");
+
+        return new IncomeStatementTotals(
+            revenue, costOfSales, grossProfit,
+            operatingIncome, operatingExpenses, operatingProfit,
+            investingIncome, investingExpenses, beforeFinancing,
+            financingIncome, financingExpenses, beforeTax,
+            incomeTaxExpense, discontinued, profitForPeriod,
+            unmappedRevenue, unmappedExpenses);
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountStatementAsync(
