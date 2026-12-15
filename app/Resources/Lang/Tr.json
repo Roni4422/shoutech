@@ -2449,7 +2449,7 @@
       "lblAuto29": "Şifre *",
       "lblAuto10": "Adres 1 *",
       "lblLicense": "Ticari lisans",
-      "lblCoaTemplate": "Hesap planı",
+      "lblCoaTemplate": "Muhasebe çerçevesi ve hesap planı",
       "lblPage2Section": "Şirket verileri",
       "lblAuto21": "Ondalık basamak",
       "lblCompanyName": "Şirket adı *",
@@ -2580,7 +2580,7 @@
     "TaxCountryRequired": "Vergi sistemini etkinleştirmeden önce desteklenen bir ülke adı veya ISO kodu seçin.",
     "TaxEnableTitle": "Vergi sistemi etkinleştirilsin mi?",
     "TaxEnablePrompt": "{0} için vergi sistemini etkinleştirmek istiyor musunuz? Hayır seçerseniz bu şirket için vergi devre dışı kalır.",
-    "CoaGuidance": "ShouTech, büyük defter hesaplarını, operasyonel yardımcı hesapları ve finansal tablo raporlarını birbirinden ayırır. Müşteri ve tedarikçi hesapları ayrıntılı yardımcı defterlere bağlı kontrol hesaplarıdır; kasa ve banka hesaplarının özel günlükleri, tahsilat/ödeme fişleri ve mutabakat süreçleri vardır. Finansal tablolar ve kapanış işlemleri, büyük defter hesaplarından ayrı bir rapor kataloğunda numaralı ve muhasebe kaydı yapılamayan tanımlara sahiptir. Nakit akış tablosunu (IAS 7), diğer tabloları veya özel raporları ekleyebilir ve satırlarını hesaplara bağlayabilirsiniz. Hesap planı yapılandırılabilir; IFRS evrensel hesap numaraları belirlemez. Kaynaklar: IAS 1, IAS 7 ve 1 Ocak 2027'de veya sonrasında başlayan dönemlerde yürürlüğe girecek IFRS 18."
+    "CoaGuidance": "Hesap sınıflandırmaları, muhasebe işlemleri ve finansal tablo eşleştirmeleri, geçerli IFRS/IAS hükümlerine ve yerel yasal düzenlemelere uymalıdır. ShouTech, büyük defter hesaplarını, operasyonel yardımcı hesapları ve finansal tablo raporlarını birbirinden ayırır. Müşteri ve tedarikçi hesapları ayrıntılı yardımcı defterlere bağlı kontrol hesaplarıdır; kasa ve banka hesaplarının özel günlükleri, tahsilat/ödeme fişleri ve mutabakat süreçleri vardır. Finansal tablolar ve kapanış işlemleri, büyük defter hesaplarından ayrı bir rapor kataloğunda numaralı ve muhasebe kaydı yapılamayan tanımlara sahiptir. Nakit akış tablosunu (IAS 7), diğer tabloları veya özel raporları ekleyebilir ve satırlarını hesaplara bağlayabilirsiniz. Hesap planı yapılandırılabilir; IFRS evrensel hesap numaraları belirlemez. Kaynaklar: IAS 1, IAS 7 ve 1 Ocak 2027'de veya sonrasında başlayan dönemlerde yürürlüğe girecek IFRS 18."
   },
   "FiscalHint": {
     "Length": {},
