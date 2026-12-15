@@ -2418,6 +2418,110 @@ public static class RptQuery
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ChangesInEquityAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        var openingRows = await BalanceSheetAsync(from.Date.AddDays(-1), ct);
+        var closingRows = await BalanceSheetAsync(to, ct);
+        var incomeRows = await IncomeStatementAsync(from, to, ct);
+
+        static decimal Amount(IReadOnlyDictionary<string, object?> row)
+            => row.TryGetValue("Amount", out var value) && value is not null
+                ? Convert.ToDecimal(value, CultureInfo.InvariantCulture)
+                : 0m;
+
+        static string Text(IReadOnlyDictionary<string, object?> row, string key)
+            => row.TryGetValue(key, out var value)
+                ? Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+                : string.Empty;
+
+        static decimal EquityTotal(IEnumerable<IReadOnlyDictionary<string, object?>> rows)
+            => rows.Where(row => string.Equals(Text(row, "Type"), "EQUITY", StringComparison.OrdinalIgnoreCase))
+                .Sum(Amount);
+
+        var sql = PgBoolFix("""
+            SELECT m.line_code AS LineCode,
+                   SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0)
+                       - COALESCE(COALESCE(l.base_debit, l.debit), 0)) AS Amount
+            FROM financial_statement_account_map m
+            INNER JOIN chart_of_accounts a
+              ON a.account_id = m.account_id AND a.company_id = m.company_id
+            INNER JOIN journal_entry_lines l ON l.account_id = a.account_id
+            INNER JOIN journal_entries j
+              ON j.journal_entry_id = l.journal_entry_id AND j.company_id = a.company_id
+            INNER JOIN companies co ON co.company_id = a.company_id
+            WHERE co.company_code = $company
+              AND m.statement_code = 'SOCE' AND m.is_active = TRUE
+              AND j.status IN (1, 2)
+              AND j.entry_date >= $from AND j.entry_date < $to
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            GROUP BY m.line_code
+            """);
+        var movementRows = await QueryAsync(sql, ct,
+            ("$company", Company), ("$from", DateStart(from)), ("$to", DateEndExclusive(to)));
+        var movements = movementRows.ToDictionary(
+            row => Text(row, "LineCode"), Amount, StringComparer.OrdinalIgnoreCase);
+
+        var revenue = incomeRows.Where(row => string.Equals(Text(row, "Type"), "REVENUE", StringComparison.OrdinalIgnoreCase))
+            .Sum(Amount);
+        var expenses = incomeRows.Where(row => string.Equals(Text(row, "Type"), "EXPENSE", StringComparison.OrdinalIgnoreCase))
+            .Sum(Amount);
+        var profitLoss = revenue - expenses;
+
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        void Add(string lineCode, decimal amount)
+        {
+            rows.Add(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["LineCode"] = lineCode,
+                ["Amount"] = amount,
+                ["FromDate"] = from.Date,
+                ["ToDate"] = to.Date
+            });
+        }
+
+        Add("OPENING_EQUITY", EquityTotal(openingRows));
+        Add("PROFIT_LOSS", profitLoss);
+        Add("OTHER_COMPREHENSIVE_INCOME", movements.GetValueOrDefault("OTHER_COMPREHENSIVE_INCOME"));
+        Add("OWNER_CONTRIBUTIONS", movements.GetValueOrDefault("OWNER_CONTRIBUTIONS"));
+        Add("DISTRIBUTIONS", movements.GetValueOrDefault("DISTRIBUTIONS"));
+        Add("OTHER_CHANGES", movements.GetValueOrDefault("OTHER_CHANGES"));
+        Add("CLOSING_EQUITY", EquityTotal(closingRows));
+        return rows;
+    }
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ClosingAccountsAsync(
+        CancellationToken ct)
+    {
+        AccRepo.EnsureSchema();
+        DocSchema.Ensure();
+        var sql = PgBoolFix("""
+            SELECT a.account_code AS AccountCode,
+                   COALESCE(a.name_ar, a.account_name) AS AccountName,
+                   a.account_type AS AccountType,
+                   COALESCE(a.account_role, '') AS AccountRole,
+                   COALESCE(c.account_code, '') AS FinalAccountCode,
+                   COALESCE(c.name_ar, c.account_name, '') AS FinalAccountName,
+                   CASE c.system_role
+                       WHEN 'SYSTEM_CLOSING_TRADING' THEN 'TRADING'
+                       WHEN 'SYSTEM_CLOSING_PROFIT_AND_LOSS' THEN 'PROFIT_AND_LOSS'
+                       WHEN 'SYSTEM_CLOSING_BALANCE_SHEET' THEN 'BALANCE_SHEET'
+                       ELSE ''
+                   END AS FinalAccountType,
+                   CASE WHEN c.account_id IS NULL THEN FALSE ELSE TRUE END AS IsAssigned
+            FROM chart_of_accounts a
+            INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN chart_of_accounts c
+              ON c.account_id = a.closing_account_id AND c.company_id = a.company_id
+            WHERE co.company_code = $company
+              AND a.is_postable = TRUE
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            ORDER BY a.account_code
+            """);
+        return await QueryAsync(sql, ct, ("$company", Company));
+    }
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashPositionAsync(
         DateTime asOf, CancellationToken ct)
     {
