@@ -6636,6 +6636,8 @@
     "OwnerContributions": "مساهمات الملاك",
     "Distributions": "التوزيعات",
     "OtherChangesInEquity": "تغيرات أخرى في حقوق الملكية",
-    "ClosingEquity": "حقوق الملكية في نهاية الفترة"
+    "ClosingEquity": "حقوق الملكية في نهاية الفترة",
+    "OperatingProfit": "الربح أو الخسارة التشغيلية",
+    "ProfitBeforeFinancingAndTax": "الربح أو الخسارة قبل التمويل وضريبة الدخل"
   }
 }
