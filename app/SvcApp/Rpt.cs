@@ -2419,6 +2419,7 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashPositionAsync(
         DateTime asOf, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
         var sql = PgBoolFix($"""
             SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)), 0) AS Balance
