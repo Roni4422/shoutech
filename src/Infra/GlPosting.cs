@@ -37,50 +37,42 @@ public static class GlAccounts
     public const string OutputVat = "2205";
     public const string FixedAssets = "1102";
     public const string AccumulatedDepreciation = "1190";
-    public const string SalesRevenue = "301";
-    public const string SalesReturns = "302";
-    // W8 (migration 103): settlement discounts + realized FX at payment
-    // allocation. Every seeded template carries all four codes as
-    // postable accounts (verified across cod/app/src/Resources/COA/*.shc):
-    // 305 Sales Discounts (debit-balance contra revenue), 405 Purchase
-    // Discounts (credit-balance), 509 Foreign Exchange Losses (expense),
-    // 306 Other Income (revenue). No template carries a dedicated
-    // FX-gain account, so realized FX gains credit Other Income.
-    public const string SalesDiscounts = "305";
-    public const string OtherIncome = "306";
-    public const string PurchaseDiscounts = "405";
-    public const string ForeignExchangeLosses = "509";
-    public const string Cogs = "401";
-    public const string Purchases = "402";
-    public const string PurchaseReturns = "403";
-    // Landed-cost completion (migration 108): invoice-vs-receipt price
-    // variance posts here instead of Purchases (402) so PPV is separately
-    // reportable. Seeded by migration 108 into existing companies and by
-    // the COA templates (cod/app/src/Resources/COA/*.shc) for new ones.
-    public const string PurchasePriceVariance = "415";
+    // Operational posting defaults are role references, not universal account
+    // numbers. The role is resolved against chart_of_accounts.account_role;
+    // the legacy code is used only when its account type and English name match.
+    public const string SalesRevenue = "@ROLE|SALES_REVENUE|301|REVENUE|sales";
+    public const string SalesReturns = "@ROLE|SALES_RETURNS|302|REVENUE|sales return";
+    public const string SalesDiscounts = "@ROLE|SALES_DISCOUNTS|305|REVENUE|sales discount";
+    public const string OtherIncome = "@ROLE|OTHER_INCOME|306|REVENUE|other income";
+    public const string Cogs = "@ROLE|COGS|401|EXPENSE|cost of goods sold";
+    public const string Purchases = "@ROLE|PURCHASES|402|EXPENSE|purchase";
+    public const string PurchaseReturns = "@ROLE|PURCHASE_RETURNS|403|EXPENSE|purchase return";
+    public const string PurchaseDiscounts = "@ROLE|PURCHASE_DISCOUNTS|405|EXPENSE|purchase discount";
+    public const string ForeignExchangeLosses = "@ROLE|FOREIGN_EXCHANGE_LOSSES|509|EXPENSE|foreign exchange loss";
+    public const string PurchasePriceVariance = "@ROLE|PURCHASE_PRICE_VARIANCE|415|EXPENSE|purchase price variance";
     // Supplier advances (migration 110): a PAY- voucher flagged as an
     // advance against a PO debits this current-asset account instead of
     // AP control (2201); allocation of the advance to that PO's invoice
     // clears it (Dr 2201 / Cr 1215). Seeded by migration 110 into
     // existing companies and by the COA templates for new ones.
-    public const string SupplierAdvances = "1215";
+    public const string SupplierAdvances = "@ROLE|SUPPLIER_ADVANCES|1215|ASSET|supplier advances";
     // Withholding tax (migration 114): the DEFAULT withholding payable
     // (liability) account a withholding tax rule may point at; the rule's
     // configured withholding_account_code is authoritative when set.
     // Seeded by migration 114 into existing companies and by the COA
     // templates for new ones.
     public const string WithholdingPayable = "2215";
-    public const string DepreciationExpense = "505";
+    public const string DepreciationExpense = "@ROLE|DEPRECIATION_EXPENSE|505|EXPENSE|depreciation";
     // Manufacturing (Build 058): carried by the industrial / job-orders /
     // continuous-inventory templates. The staged manufacturing posting
     // resolves each with TryResolveAccount and falls back to Inventory
     // (WIP / finished) or COGS (variance / applied overhead) on charts
     // that carry no postable account under the manufacturing code —
     // the same optional-leg pattern as the tax legs.
-    public const string WorkInProgress = "1211";
-    public const string FinishedGoods = "1212";
-    public const string ManufacturingVariance = "406";
-    public const string AppliedManufacturingOverhead = "409";
+    public const string WorkInProgress = "@ROLE|WORK_IN_PROGRESS|1211|ASSET|work in progress";
+    public const string FinishedGoods = "@ROLE|FINISHED_GOODS|1212|ASSET|finished goods";
+    public const string ManufacturingVariance = "@ROLE|MANUFACTURING_VARIANCE|406|EXPENSE|manufacturing variance";
+    public const string AppliedManufacturingOverhead = "@ROLE|APPLIED_MANUFACTURING_OVERHEAD|409|EXPENSE|manufacturing overhead";
     // W1 (migration 095): party opening balances post against Retained
     // Earnings — account 32 in every seeded template (CoaWin seed:
     // 31 Capital / 32 Retained Earnings, both postable). There is no
@@ -682,6 +674,17 @@ public static class GlPosting
         DbConnection connection, DbTransaction transaction, string provider,
         Guid companyId, string accountCode)
     {
+        var trimmedCode = accountCode.Trim();
+        if (trimmedCode.StartsWith("@ROLE|", StringComparison.OrdinalIgnoreCase))
+        {
+            var parts = trimmedCode.Split('|');
+            if (parts.Length != 5)
+                throw new ArgumentException("Invalid operational account reference.", nameof(accountCode));
+            var resolvedCode = ResolveAccountCodeByRole(connection, transaction, provider, companyId,
+                parts[1], parts[2], parts[3], parts[4]);
+            return ResolveAccount(connection, transaction, provider, companyId, resolvedCode);
+        }
+
         var prov = NormalizeProvider(provider);
         var activePredicate = prov == "PostgreSQL"
             ? "is_active=true AND is_deleted=false AND is_postable=true"
