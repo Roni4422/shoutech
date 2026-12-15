@@ -6640,5 +6640,32 @@
     "OperatingProfit": "الربح أو الخسارة التشغيلية",
     "ProfitBeforeFinancingAndTax": "الربح أو الخسارة قبل التمويل وضريبة الدخل"
   },
-  "AccCard.MsgClosingRequired": "يجب تحديد حساب ختامي للحساب القابل للترحيل قبل الحفظ."
+  "AccCard.MsgClosingRequired": "يجب تحديد حساب ختامي للحساب القابل للترحيل قبل الحفظ.",
+  "FinStmt": {
+    "Title": "تصنيف القوائم المالية",
+    "Account": "الحساب المحدد",
+    "Sfp": "قائمة المركز المالي",
+    "Pl": "قائمة الربح أو الخسارة",
+    "Soce": "قائمة التغيرات في حقوق الملكية",
+    "CashFlowActivity": "نشاط التدفق النقدي",
+    "CashFlowMethod": "طريقة التدفق النقدي",
+    "ClosingRole": "دور الحساب في الإقفال",
+    "None": "غير مصنف",
+    "Operating": "تشغيلي",
+    "Investing": "استثماري",
+    "Financing": "تمويلي",
+    "Direct": "مباشر",
+    "Indirect": "غير مباشر",
+    "Revenue": "إيراد",
+    "Expense": "مصروف",
+    "RetainedEarnings": "أرباح محتجزة",
+    "OwnerDistribution": "توزيعات الملاك",
+    "Save": "حفظ",
+    "Cancel": "إلغاء",
+    "Open": "تصنيف القوائم المالية",
+    "SelectAccount": "اختر حساباً أولاً.",
+    "PostingRequired": "يمكن تصنيف الحسابات القابلة للترحيل فقط.",
+    "LoadFailed": "تعذر تحميل تصنيفات الحساب: {0}",
+    "SaveFailed": "تعذر حفظ تصنيفات الحساب: {0}"
+  }
 }
