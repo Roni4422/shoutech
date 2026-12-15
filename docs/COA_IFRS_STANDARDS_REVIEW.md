@@ -1,0 +1,102 @@
+# ShouTech Chart of Accounts — IFRS and ERP Benchmark Review
+
+Status: implementation review for branch `v3`.
+
+## Design decisions
+
+1. Preserve ShouTech's six protected, non-posting roots:
+   - Assets
+   - Liabilities
+   - Net Revenues
+   - Net Purchases
+   - General Expenses
+   - Closing Accounts
+2. Do not treat account numbers as international standards. Keep existing numbers where possible; local and industry templates may use their own codes.
+3. Keep three separate concepts:
+   - Ledger hierarchy and posting eligibility.
+   - Operational account roles (cash, bank, receivable, payable, control accounts, etc.).
+   - Financial-statement, cash-flow, and closing classifications.
+4. Keep the simplified chart compact and populated. It is not a blank chart and retains the six roots and essential classifications. Users may remove unused detail accounts and customize it.
+5. Provide country and industry templates for additional depth; the simple chart must not be bloated with every specialist account.
+6. Keep mappings company-scoped and editable without changing ledger account numbers.
+
+## Standards coverage in full templates
+
+| Reference | Required account concepts | Template coverage |
+|---|---|---|
+| IAS 1 / IFRS 18 | Current/non-current assets and liabilities, equity, P&L presentation categories and subtotals | Existing classification groups and independent statement mappings; full IFRS 18 statement subtotals remain a report-layer task |
+| IAS 2 | Raw materials, work in progress, finished goods, inventory valuation | General inventory accounts; raw materials, WIP and finished goods in industrial and job-order templates |
+| IAS 16 | Land, buildings, equipment, accumulated depreciation, depreciation expense, disposals | Existing fixed-asset hierarchy and contra-asset accumulated depreciation |
+| IFRS 15 | Contract assets and contract liabilities, revenue | Contract asset/liability accounts added to full commercial and industrial templates; revenue accounts retained |
+| IFRS 9 | Cash, banks, receivables, expected-credit-loss allowance and impairment expense | Allowance for expected credit losses added to full templates; receivable control accounts remain separate from party subledgers |
+| IFRS 16 | Right-of-use assets and lease liabilities | Existing accounts retained in full templates |
+| IAS 12 | Current and deferred tax assets/liabilities and tax expense | Deferred tax assets, liabilities and expense added to full templates; local Zakat/tax accounts retained where applicable |
+| IAS 7 | Operating, investing and financing cash flows | Independent cash-flow map per account; defaults distinguish financing costs and investment income; tax and employee-benefit balances default to operating |
+| IAS 19 | Employee benefit obligations | Employee-benefit obligation account added to full templates |
+
+### Template policy
+
+- Full commercial and industrial templates receive the specialist accounts above.
+- Where account 5218 duplicated current income-tax expense, it is now the deferred income-tax expense account; where 5218 is already a local Zakat or other-tax account, that local meaning is retained and deferred tax expense uses 5290.
+- Industrial and job-order inventory codes are preserved. Contract assets use a free code rather than replacing an existing WIP or finished-goods account.
+- The minimal `simple` and `simple-french` templates remain minimal; the management-accounting `profit-centers` template remains separate.
+- Existing IDs and account codes are not renumbered. New account IDs are unique within each template and parent references are validated.
+
+## Financial classification behavior
+
+The account classification editor is opened from the account-card header. It maintains separate mappings for:
+
+- Statement of financial position (SFP).
+- Profit or loss (PL), including revenue, cost of sales, operating, investing, financing, income tax and discontinued operations categories.
+- Changes in equity (SOCE).
+- Cash-flow activity (operating, investing, financing).
+- Closing role (revenue, expense, retained earnings, owner distributions).
+
+The editor limits choices by account type. For example, an asset cannot be mapped to an equity line, and an expense cannot be mapped to a revenue line. Cash/bank accounts are not assigned as cash-flow counterpart accounts.
+
+Company-creation defaults use account hierarchy, account type and account name:
+- Cost of sales and net purchases map to cost of sales.
+- Finance costs and interest expense map to financing.
+- Investment income and dividend income map to investing.
+- Current/deferred income tax and Zakat expense map to income tax.
+- Other revenue and expenses map to their ordinary operating categories.
+- Deferred tax and employee-benefit balance accounts default to operating cash flow rather than being misclassified as investing or financing solely because they are non-current.
+
+The balance-sheet, profit-or-loss, cash-flow and closing report data sources now expose their mapped line/activity/closing role. The current cash-flow report path is direct-method; the editor does not offer an indirect-method choice until the indirect calculation is implemented.
+
+## ERP benchmark comparison
+
+| Product | Documented design | ShouTech decision |
+|---|---|---|
+| Al Ameen ERP 10 | Financial-statement classification is distinct from the account tree; a final-account setting determines the statement, an account classification determines the line, and cash-flow classification is separate. Parent classification can be copied to a child and optionally propagated to descendants. A classified trial balance exposes accounts that have not been mapped. | ShouTech now separates mappings from ledger roles and account numbers. Parent propagation and a classified trial-balance audit are still required to reach parity. |
+| Phenix 10 (United Systems public product material) | Describes ordinary posting accounts, aggregate non-posting accounts and closing accounts; country-specific ready charts and a blank-chart option are advertised. | ShouTech preserves posting/group/closing separation but retains the user's decision to ship a populated simple chart rather than a blank option. |
+| ERPNext | Group accounts organize the tree and cannot receive GL entries; ledger accounts are posting leaves. Account types influence transaction behavior; dimensions are preferred for analysis by branch, department, project or cost center. | ShouTech keeps the same group-vs-posting rule and must keep operational dimensions separate from the ledger tree. |
+| Odoo 18/19 | Country selection installs a fiscal-localization package containing a standard chart; account types affect legal reports, year-end closing and opening entries. Reports support drill-down and period comparisons. | ShouTech keeps company-specific local templates and editable mappings; report drill-down and comparison periods remain improvement targets. |
+| Microsoft Dynamics 365 Finance | Main accounts are combined with financial dimensions through account structures and advanced rules; dimensions can be fixed, defaulted or required. | Do not encode department, branch, project or cost center into account numbers. Keep them as separate dimensions and validation rules. |
+| SAP S/4HANA | Separates operating, group and alternative/local charts of accounts; financial statement versions map accounts for local and group reporting. | The current template set covers local/industry starting points. Group-chart and multi-company consolidation mapping are future enterprise capabilities, not a reason to change the six roots. |
+
+## Remaining acceptance work
+
+These are explicit gaps; the presence of mapping tables alone is not enough to call the financial statements IFRS-ready:
+
+1. Build grouped statement output and IFRS 18 subtotals, including operating profit and profit before financing and income taxes. Apply the standard's categories with entity-specific overrides for entities whose main business is investing or providing finance.
+2. Add a classified trial balance / unmapped-account report, so every posting account with a balance can be audited for SFP, PL, SOCE and cash-flow mappings.
+3. Add parent-to-child defaulting and an explicit, permission-checked propagation action. Never overwrite descendant mappings silently.
+4. Implement and test the indirect cash-flow method before offering it in the UI.
+5. Add report drill-down and comparative-period support.
+6. Validate country-specific statutory forms and tax treatment separately; IFRS account coverage is not a substitute for local tax compliance.
+
+## Primary references
+
+- IFRS Foundation — IFRS 18: https://www.ifrs.org/issued-standards/list-of-standards/ifrs-18-presentation-and-disclosure-in-financial-statements/
+- ERPNext — Chart of Accounts: https://docs.frappe.io/erpnext/chart-of-accounts
+- Odoo 18 — Chart of Accounts: https://www.odoo.com/documentation/18.0/applications/finance/accounting/get_started/chart_of_accounts.html
+- Odoo 18 — Fiscal localizations: https://www.odoo.com/documentation/18.0/applications/finance/fiscal_localizations.html
+- Microsoft Learn — Plan your chart of accounts: https://learn.microsoft.com/en-us/dynamics365/finance/general-ledger/plan-chart-of-accounts
+- Microsoft Learn — Financial dimensions and posting: https://learn.microsoft.com/en-us/dynamics365/finance/general-ledger/default-dimensions
+- SAP Help — Chart of Accounts: https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/cb9b75f01584475fa04952c11a67f9fc.html
+- SAP Help — Chart of Accounts: Different Types: https://help.sap.com/docs/SAP_S4HANA_CLOUD/0fa84c9d9c634132b7c4abb9ffdd8f06/32ed3c6435ea46afb4dbab6839fabe8e.html
+- Al Ameen ERP 10 — Financial statements overview: https://docs.alameensoft.com/amn10/financial/financial-statements-overview/
+- United Systems — Phenix 10 accounting management overview: https://unitedsys.net/blogs/phenix-10-erp/accounting-management-system
+
+Note: the Phenix comparison is based on United Systems' public product article; detailed behavior not documented there is not inferred. The Al Ameen comparison uses the current ERP 10 documentation, not older-generation help files.
