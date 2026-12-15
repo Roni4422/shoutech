@@ -407,6 +407,13 @@ public class CoaUnificationTests
                 INSERT INTO closing_account_map(company_id, account_id, closing_role, is_active)
                 SELECT company_id, account_id, 'EXPENSE', 1
                 FROM chart_of_accounts WHERE company_id = $company AND account_code = '41';
+                INSERT INTO closing_account_map(company_id, account_id, closing_role, is_active)
+                SELECT company_id, account_id, 'EXPENSE', 1
+                FROM chart_of_accounts WHERE company_id = $company AND account_code = '52';
+                INSERT INTO cash_flow_account_map
+                    (company_id, account_id, statement_code, activity_code, line_code, method_code, sign_multiplier, is_active)
+                SELECT company_id, account_id, 'CF', 'OPERATING', 'OPERATING', 'DIRECT', 1, 1
+                FROM chart_of_accounts WHERE company_id = $company AND account_code IN ('41', '52');
                 """;
             command.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
             await command.ExecuteNonQueryAsync();
@@ -422,6 +429,15 @@ public class CoaUnificationTests
 
         var closing = await RptQuery.ClosingAccountsAsync(CancellationToken.None);
         Assert.Equal("EXPENSE", Convert.ToString(closing.Single(row => (string)row["AccountCode"]! == "41")["ClosingRole"], CultureInfo.InvariantCulture));
+
+        var classified = await RptQuery.ClassifiedTrialBalanceAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), CancellationToken.None);
+        Assert.Equal("CURRENT_ASSETS", Convert.ToString(classified.Single(row => (string)row["Code"]! == "131")["SfpLine"], CultureInfo.InvariantCulture));
+        Assert.Equal("COST_OF_SALES", Convert.ToString(classified.Single(row => (string)row["Code"]! == "41")["ProfitLossLine"], CultureInfo.InvariantCulture));
+        Assert.Equal("OPERATING", Convert.ToString(classified.Single(row => (string)row["Code"]! == "41")["CashFlowActivity"], CultureInfo.InvariantCulture));
+        Assert.False(Convert.ToBoolean(classified.Single(row => (string)row["Code"]! == "131")["HasUnmappedClassification"], CultureInfo.InvariantCulture));
+        Assert.False(Convert.ToBoolean(classified.Single(row => (string)row["Code"]! == "41")["HasUnmappedClassification"], CultureInfo.InvariantCulture));
+        Assert.False(Convert.ToBoolean(classified.Single(row => (string)row["Code"]! == "52")["HasUnmappedClassification"], CultureInfo.InvariantCulture));
     }
 
     [Theory]
