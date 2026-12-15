@@ -149,6 +149,13 @@ public class CoaUnificationTests
         foreach (var file in files)
         {
             var template = CoaTemplateLoader.Load(file);
+            var duplicateRoles = template.Accounts
+                .Where(account => !string.IsNullOrWhiteSpace(account.AccountRole))
+                .GroupBy(account => account.AccountRole, StringComparer.OrdinalIgnoreCase)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key);
+            Assert.Empty(duplicateRoles);
+
             foreach (var role in requiredRoles)
             {
                 var matches = template.Accounts.Where(x =>
