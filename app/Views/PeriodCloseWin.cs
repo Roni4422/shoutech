@@ -30,6 +30,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
     private readonly DataGrid _periodGrid = new();
     private readonly DataGrid _unpostedGrid = new();
     private readonly TextBlock _status = new();
+    private readonly TextBlock _yearLabel = new();
     private readonly TextBlock _unpostedTitle = new();
     private readonly Button _closePeriod = new();
     private readonly Button _reopenPeriod = new();
@@ -70,9 +71,10 @@ public sealed class FiscalPeriodCloseWin : BaseWin
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
         var yearPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-        var yearLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-        yearLabel.Text = T("PeriodClose.FiscalYear");
-        yearPanel.Children.Add(yearLabel);
+        _yearLabel.VerticalAlignment = VerticalAlignment.Center;
+        _yearLabel.Margin = new Thickness(0, 0, 8, 0);
+        _yearLabel.Text = T("PeriodClose.FiscalYear");
+        yearPanel.Children.Add(_yearLabel);
         _yearBox.MinWidth = 160;
         _yearBox.DisplayMemberPath = nameof(FiscalYearRow.FiscalYear);
         _yearBox.SelectionChanged += async (_, _) =>
@@ -123,6 +125,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("PeriodClose.Title");
+        _yearLabel.Text = T("PeriodClose.FiscalYear");
         _unpostedTitle.Text = T("PeriodClose.UnpostedTitle");
         F2Ui.ApplyTexts(
             new List<(TextBlock Label, string Key)>(),
@@ -269,7 +272,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
             return;
         }
 
-        var prompt = new PeriodReasonDialog(T("PeriodClose.ReopenReason")) { Owner = this };
+        var prompt = new PeriodReasonDialog("PeriodClose.ReopenReason") { Owner = this };
         if (prompt.ShowDialog() != true || string.IsNullOrWhiteSpace(prompt.Reason))
             return;
         if (!DlgSvc.ConfirmDestructive(this, string.Format(T("PeriodClose.ConfirmReopen"), period.PeriodName), Title))
@@ -297,13 +300,24 @@ public sealed class FiscalPeriodCloseWin : BaseWin
     private sealed class PeriodReasonDialog : BaseWin
     {
         private readonly TextBox _reason = new();
+        private readonly Button _accept = new();
+        private readonly Button _cancel = new();
+        private string? _promptKey;
         public string Reason => _reason.Text.Trim();
 
-        protected override void ApplyLocalizedText() { }
-
-        public PeriodReasonDialog(string prompt)
+        protected override void ApplyLocalizedText()
         {
-            Title = prompt;
+            if (!string.IsNullOrWhiteSpace(_promptKey))
+                Title = T(_promptKey);
+            if (_accept is not null)
+                _accept.Content = T("Common.Save");
+            if (_cancel is not null)
+                _cancel.Content = T("Common.Cancel");
+        }
+
+        public PeriodReasonDialog(string promptKey)
+        {
+            _promptKey = promptKey;
             Width = 440;
             Height = 190;
             MinWidth = 360;
@@ -312,9 +326,11 @@ public sealed class FiscalPeriodCloseWin : BaseWin
 
             var root = new DockPanel { Margin = new Thickness(12) };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            var accept = new Button { Content = T("Common.Save"), MinWidth = 90, Margin = new Thickness(4) };
-            var cancel = new Button { Content = T("Common.Cancel"), MinWidth = 90, Margin = new Thickness(4) };
-            accept.Click += (_, _) =>
+            _accept.MinWidth = 90;
+            _accept.Margin = new Thickness(4);
+            _cancel.MinWidth = 90;
+            _cancel.Margin = new Thickness(4);
+            _accept.Click += (_, _) =>
             {
                 if (string.IsNullOrWhiteSpace(Reason))
                 {
@@ -323,15 +339,16 @@ public sealed class FiscalPeriodCloseWin : BaseWin
                 }
                 DialogResult = true;
             };
-            cancel.Click += (_, _) => DialogResult = false;
-            buttons.Children.Add(accept);
-            buttons.Children.Add(cancel);
+            _cancel.Click += (_, _) => DialogResult = false;
+            buttons.Children.Add(_accept);
+            buttons.Children.Add(_cancel);
             DockPanel.SetDock(buttons, Dock.Bottom);
             root.Children.Add(buttons);
             _reason.Height = 30;
             _reason.Margin = new Thickness(0, 8, 0, 8);
             root.Children.Add(_reason);
             Content = root;
+            ApplyLocalizedText();
         }
     }
 }
