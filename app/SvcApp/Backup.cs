@@ -1813,12 +1813,15 @@ internal static class SteiSvc
 
                 ct.ThrowIfCancellationRequested();
                 var path = await CreateBackupAsync(companyCode, ct).ConfigureAwait(false);
+                var uploaded = await TryUploadRotatedBackupsAsync(ct).ConfigureAwait(false);
                 return new BackupResult
                 {
                     Success = true,
                     LocalPath = path,
-                    Uploaded = false,
-                    Message = "The local backup was created and validated. Remote upload is not configured."
+                    Uploaded = uploaded,
+                    Message = uploaded
+                        ? "The local backup was created, validated, and acknowledged by the remote service."
+                        : "The local backup was created and validated. Remote upload is not configured."
                 };
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
