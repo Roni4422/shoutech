@@ -20,7 +20,7 @@ public partial class FinStmtWin : BaseWin
     private IReadOnlyList<FinancialStatementLine> _plLines = Array.Empty<FinancialStatementLine>();
     private IReadOnlyList<FinancialStatementLine> _soceLines = Array.Empty<FinancialStatementLine>();
 
-    public FinStmtWin(AccRepo.AccRec account)
+    internal FinStmtWin(AccRepo.AccRec account)
     {
         _account = account ?? throw new ArgumentNullException(nameof(account));
         InitializeComponent();
