@@ -3027,6 +3027,20 @@ public sealed class CoCreateSvc : ICoCreateSvc
             }.Where(value => !string.IsNullOrWhiteSpace(value))
              .Select(value => value!.Trim())
              .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var defaultBankCode = template.Accounts
+                .Select(account => new
+                {
+                    Account = account,
+                    NameEn = TemplateAccountName(account.Names?.En, account.Names?.Ar)
+                })
+                .Where(item => string.Equals(
+                    TemplateAccountRole(item.Account.CardType, item.NameEn, item.Account.Type),
+                    "BANK", StringComparison.OrdinalIgnoreCase))
+                .Select(item => item.Account.Code.Trim())
+                .FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(defaultBankCode))
+                defaultCodes.Add(defaultBankCode);
+
             var accountsById = template.Accounts.ToDictionary(account => account.Id);
             string? RoleFor(CoaAccount account)
             {
