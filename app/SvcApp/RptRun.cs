@@ -16,7 +16,7 @@ public static class RptRun
 {
     public static readonly string[] SourceKeys =
     {
-        "TrialBalance", "BalanceSheet", "IncomeStatement", "JournalList",
+        "TrialBalance", "BalanceSheet", "IncomeStatement", "JournalList", "GL.CLASSIFIED_TRIAL_BALANCE",
         "GL.TRIAL_BALANCE", "GL.STATEMENT_OF_FINANCIAL_POSITION", "GL.PROFIT_OR_LOSS",
         "GL.CASH_FLOW", "GL.CHANGES_IN_EQUITY", "GL.FISCAL_CLOSING",
         "CashJournal", "BankJournal", "CashPosition", "CustomerBalances", "SupplierBalances",
@@ -36,6 +36,7 @@ public static class RptRun
         return dataSourceKey switch
         {
             "TrialBalance" or "GL.TRIAL_BALANCE" => await RptQuery.TrialBalanceAsync(from, to, ct),
+            "GL.CLASSIFIED_TRIAL_BALANCE" => await RptQuery.ClassifiedTrialBalanceAsync(from, to, ct),
             "BalanceSheet" or "GL.STATEMENT_OF_FINANCIAL_POSITION" => await RptQuery.BalanceSheetAsync(to, ct),
             "IncomeStatement" or "GL.PROFIT_OR_LOSS" => await RptQuery.IncomeStatementAsync(from, to, ct),
             "GL.CASH_FLOW" => await RptQuery.CashFlowSectionsAsync(from, to, ct),
