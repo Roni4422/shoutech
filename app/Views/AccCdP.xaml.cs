@@ -143,6 +143,7 @@ internal partial class AccCardPanel : UserControl
             (string.Empty, "AccCard.RoleNone"),
             ("CASH", "AccCard.RoleCash"),
             ("BANK", "AccCard.RoleBank"),
+            ("PAYMENT_PROVIDER", "AccCard.RolePaymentProvider"),
             ("CUSTOMER", "AccCard.RoleCustomer"),
             ("SUPPLIER", "AccCard.RoleSupplier"),
             ("INVENTORY", "AccCard.RoleInventory"),
