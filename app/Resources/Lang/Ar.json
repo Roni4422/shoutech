@@ -1673,7 +1673,19 @@
     "EstimatedBudget": "الموازنة التقديرية",
     "Currency": "العملة",
     "ExchangeParity": "معادل الصرف",
-    "ReconciliationDate": "تاريخ المطابقة"
+    "ReconciliationDate": "تاريخ المطابقة",
+    "AccountRole": "وظيفة الحساب",
+    "RoleNone": "غير محدد",
+    "RoleCash": "صندوق",
+    "RoleBank": "بنك",
+    "RoleCustomer": "عميل",
+    "RoleSupplier": "مورد",
+    "RoleInventory": "مخزون",
+    "RoleAsset": "أصل",
+    "RoleEquity": "حقوق الملكية",
+    "RoleLiability": "التزام",
+    "RoleRevenue": "إيراد",
+    "RoleExpense": "مصروف"
   },
   "COA": {
     "Template": {
