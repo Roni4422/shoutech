@@ -353,6 +353,33 @@ public static class RptQuery
                 FROM chart_of_accounts child
                 INNER JOIN account_roles parent ON parent.account_id = child.parent_account_id
                 WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            account_ancestors(company_id, account_id, ancestor_id, distance) AS (
+                SELECT company_id, account_id, account_id, 0
+                FROM chart_of_accounts
+                WHERE CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT child.company_id, child.account_id, parent.ancestor_id, parent.distance + 1
+                FROM chart_of_accounts child
+                INNER JOIN account_ancestors parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            resolved_pl(company_id, account_id, line_code, sign_multiplier, priority) AS (
+                SELECT ancestors.company_id, ancestors.account_id,
+                       mapping.line_code, mapping.sign_multiplier,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY ancestors.company_id, ancestors.account_id
+                           ORDER BY ancestors.distance
+                       ) AS priority
+                FROM account_ancestors ancestors
+                INNER JOIN financial_statement_account_map mapping
+                  ON mapping.company_id = ancestors.company_id
+                 AND mapping.account_id = ancestors.ancestor_id
+                 AND mapping.statement_code = 'PL'
+                 AND mapping.is_active = TRUE
+                 AND (ancestors.distance = 0 OR mapping.include_descendants = TRUE)
             )
             SELECT a.account_code AS Code,
                    a.account_type AS Type,
@@ -362,14 +389,13 @@ public static class RptQuery
                    COALESCE(a.name_ar, a.account_name) AS Name,
                    a.account_name AS NameEn,
                    CASE WHEN a.account_type = 'REVENUE'
-                        THEN SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0))
-                        ELSE SUM(COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0))
+                        THEN SUM((COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0)) * COALESCE(m.sign_multiplier, 1))
+                        ELSE SUM((COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0)) * COALESCE(m.sign_multiplier, 1))
                    END AS Amount
             FROM chart_of_accounts a
             LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
-            LEFT JOIN financial_statement_account_map m
-              ON m.company_id = a.company_id AND m.account_id = a.account_id
-             AND m.statement_code = 'PL' AND m.is_active = TRUE
+            LEFT JOIN resolved_pl m
+              ON m.company_id = a.company_id AND m.account_id = a.account_id AND m.priority = 1
             INNER JOIN companies co ON co.company_id = a.company_id
             INNER JOIN journal_entry_lines l
               ON l.account_id = a.account_id
