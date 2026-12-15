@@ -40,10 +40,10 @@ public sealed class PeriodCloseWin : BaseWin
     public PeriodCloseWin()
     {
         _service = AppHost.Operations;
-        Width = 980;
-        Height = 660;
-        MinWidth = 720;
-        MinHeight = 480;
+        Width = 660;
+        Height = 360;
+        MinWidth = 640;
+        MinHeight = 360;
         BuildUi();
         Loaded += async (_, _) => await RefreshAsync();
     }
@@ -84,13 +84,13 @@ public sealed class PeriodCloseWin : BaseWin
         content.Children.Add(yearPanel);
 
         F2Ui.ConfigureGrid(_periodGrid);
-        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColNumber", nameof(FiscalPeriodRow.PeriodNumber), 55, center: true));
-        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColName", nameof(FiscalPeriodRow.PeriodName), 110));
-        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColStart", nameof(FiscalPeriodRow.StartDate), 110, center: true));
-        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColEnd", nameof(FiscalPeriodRow.EndDate), 110, center: true));
-        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColStatus", nameof(FiscalPeriodRow.Status), 85, center: true));
-        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColClosedBy", nameof(FiscalPeriodRow.ClosedBy), 120));
-        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColClosedAt", nameof(FiscalPeriodRow.ClosedAt), 150, center: true));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColNumber", nameof(FiscalPeriodRow.PeriodNumber), 40, center: true));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColName", nameof(FiscalPeriodRow.PeriodName), 70));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColStart", nameof(FiscalPeriodRow.StartDate), 80, center: true));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColEnd", nameof(FiscalPeriodRow.EndDate), 80, center: true));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColStatus", nameof(FiscalPeriodRow.Status), 65, center: true));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColClosedBy", nameof(FiscalPeriodRow.ClosedBy), 80));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColClosedAt", nameof(FiscalPeriodRow.ClosedAt), 100, center: true));
         _periodGrid.SelectionChanged += async (_, _) =>
         {
             if (!_loading)
@@ -106,12 +106,12 @@ public sealed class PeriodCloseWin : BaseWin
         content.Children.Add(_unpostedTitle);
 
         F2Ui.ConfigureGrid(_unpostedGrid);
-        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColKind", nameof(PeriodUnpostedItemRow.Kind), 90));
-        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDocKind", nameof(PeriodUnpostedItemRow.DocKind), 70));
-        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDocNo", nameof(PeriodUnpostedItemRow.DocNo), 120));
-        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDocDate", nameof(PeriodUnpostedItemRow.DocDate), 100, center: true));
-        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDescription", nameof(PeriodUnpostedItemRow.Description), 220));
-        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColAmount", nameof(PeriodUnpostedItemRow.Amount), 110, center: true));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColKind", nameof(PeriodUnpostedItemRow.Kind), 65));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDocKind", nameof(PeriodUnpostedItemRow.DocKind), 50));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDocNo", nameof(PeriodUnpostedItemRow.DocNo), 100));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDocDate", nameof(PeriodUnpostedItemRow.DocDate), 75, center: true));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDescription", nameof(PeriodUnpostedItemRow.Description), 150));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColAmount", nameof(PeriodUnpostedItemRow.Amount), 80, center: true));
         Grid.SetRow(_unpostedGrid, 3);
         content.Children.Add(_unpostedGrid);
 
