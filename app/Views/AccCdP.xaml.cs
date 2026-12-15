@@ -132,18 +132,32 @@ internal partial class AccCardPanel : UserControl
         var cost = SelectedValue(CmbCostCenter);
         var warning = SelectedValue(CmbWarningSide);
         var side = SelectedValue(CmbAccountSide);
+        var accountRole = SelectedValue(CmbAccountRole);
         CmbStatus.ItemsSource = Options(("Active", "AccCard.StatusActive"), ("Disabled", "AccCard.StatusDisabled"));
         CmbRisk.ItemsSource = Options(("Low", "AccCard.RiskLow"), ("Medium", "AccCard.RiskMedium"), ("High", "AccCard.RiskHigh"));
         CmbPostingMode.ItemsSource = Options(("Postable", "AccCard.PostingPostable"), ("Summary", "AccCard.PostingSummary"));
         CmbCostCenter.ItemsSource = Options(("Unspecified", "AccCard.CostUnspecified"), ("Required", "AccCard.CostRequiredOption"), ("Optional", "AccCard.CostOptional"));
         CmbWarningSide.ItemsSource = Options(("NONE", "AccCard.WarningNone"), ("DEBIT", "AccCard.Debit"), ("CREDIT", "AccCard.Credit"));
         CmbAccountSide.ItemsSource = Options(("DEBIT", "AccCard.Debit"), ("CREDIT", "AccCard.Credit"), ("BOTH", "AccCard.SideBoth"));
+        CmbAccountRole.ItemsSource = Options(
+            (string.Empty, "AccCard.RoleNone"),
+            ("CASH", "AccCard.RoleCash"),
+            ("BANK", "AccCard.RoleBank"),
+            ("CUSTOMER", "AccCard.RoleCustomer"),
+            ("SUPPLIER", "AccCard.RoleSupplier"),
+            ("INVENTORY", "AccCard.RoleInventory"),
+            ("ASSET", "AccCard.RoleAsset"),
+            ("EQUITY", "AccCard.RoleEquity"),
+            ("LIABILITY", "AccCard.RoleLiability"),
+            ("REVENUE", "AccCard.RoleRevenue"),
+            ("EXPENSE", "AccCard.RoleExpense"));
         if (status != null) SelectValue(CmbStatus, status);
         if (risk != null) SelectValue(CmbRisk, risk);
         if (posting != null) SelectValue(CmbPostingMode, posting);
         if (cost != null) SelectValue(CmbCostCenter, cost);
         if (warning != null) SelectValue(CmbWarningSide, warning);
         if (side != null) SelectValue(CmbAccountSide, side);
+        if (accountRole != null) SelectValue(CmbAccountRole, accountRole);
     }
 
     /// <summary>Relocalizes the code-built option lists after a language switch.</summary>
@@ -209,6 +223,7 @@ internal partial class AccCardPanel : UserControl
         SelectValue(CmbCostCenter, "Unspecified");
         SelectValue(CmbWarningSide, "NONE");
         SelectValue(CmbAccountSide, "BOTH");
+        SelectValue(CmbAccountRole, string.Empty);
         foreach (var check in new[] { ChkReconcile, ChkTaxable, ChkForeign, ChkCostRequired, ChkBudget, ChkDefault })
             check.IsChecked = false;
         SetBalances(0, 0);
@@ -232,7 +247,7 @@ internal partial class AccCardPanel : UserControl
     {
         foreach (var box in new[] { TxtNameAr, TxtNameEn, TxtDescription, TxtTaxRate, TxtEstBudget, TxtParity })
             box.IsReadOnly = !editable;
-        foreach (var combo in new[] { CmbParent, CmbStatus, CmbRisk, CmbPostingMode, CmbCostCenter, CmbClosing, CmbWarningSide, CmbAccountSide, CmbCurrency })
+        foreach (var combo in new[] { CmbParent, CmbStatus, CmbRisk, CmbPostingMode, CmbCostCenter, CmbClosing, CmbWarningSide, CmbAccountSide, CmbAccountRole, CmbCurrency })
             combo.IsEnabled = editable;
         foreach (var check in new[] { ChkReconcile, ChkTaxable, ChkForeign, ChkCostRequired, ChkBudget, ChkDefault })
             check.IsEnabled = editable;
@@ -262,6 +277,7 @@ internal partial class AccCardPanel : UserControl
             SelectClosing(null);
             SelectValue(CmbWarningSide, "NONE");
             SelectValue(CmbAccountSide, "BOTH");
+            SelectValue(CmbAccountRole, string.Empty);
             TxtEstBudget.Text = "0";
             CmbCurrency.Text = UsrPref.Load().CurrencyCode;
             TxtParity.Text = "1.00000";
@@ -291,6 +307,7 @@ internal partial class AccCardPanel : UserControl
         SelectClosing(_current.ClosingCode);
         SelectValue(CmbWarningSide, _current.WarningSide);
         SelectValue(CmbAccountSide, _current.AccountSide);
+        SelectValue(CmbAccountRole, _current.AccountRole);
         TxtEstBudget.Text = _current.EstimatedBudget.ToString(CultureInfo.InvariantCulture);
         CmbCurrency.Text = _current.CurrencyCode ?? string.Empty;
         TxtParity.Text = _current.ExchangeParity.ToString("0.00000", CultureInfo.InvariantCulture);
@@ -306,6 +323,7 @@ internal partial class AccCardPanel : UserControl
         TxtTaxRate.Text, TxtEstBudget.Text, TxtParity.Text, CmbCurrency.Text,
         SelectedValue(CmbStatus), SelectedValue(CmbRisk), SelectedValue(CmbPostingMode),
         SelectedValue(CmbCostCenter), SelectedValue(CmbWarningSide), SelectedValue(CmbAccountSide),
+        SelectedValue(CmbAccountRole),
         SelectedParentCode(), SelectedClosingCode(),
         ChkReconcile.IsChecked, ChkTaxable.IsChecked, ChkForeign.IsChecked,
         ChkCostRequired.IsChecked, ChkBudget.IsChecked, ChkDefault.IsChecked,
@@ -466,7 +484,8 @@ internal partial class AccCardPanel : UserControl
             EstimatedBudget: estBudget,
             CurrencyCode: string.IsNullOrWhiteSpace(CmbCurrency.Text) ? null : CmbCurrency.Text.Trim(),
             ExchangeParity: parity,
-            ReconciliationDate: DtReconcile.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            ReconciliationDate: DtReconcile.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            AccountRole: SelectedValue(CmbAccountRole) ?? string.Empty);
 
         var codeChanged = _current != null && !string.Equals(_current.Code, code, StringComparison.OrdinalIgnoreCase);
         var renumber = false;
