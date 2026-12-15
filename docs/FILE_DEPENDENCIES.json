@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ddb2eec832fd6dd8292b7fd172d528cce3d2e4fa",
+  "generated_from_commit": "349215776dfdfbdb8f25f6058d70b4af516ce314",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1565,10 +1565,10 @@
     },
     {
       "path": "app/SvcApp/YearEndClosingService.cs",
-      "bytes": 18017,
-      "lines": 345,
-      "sha256": "921744de3fda7dea37c28cc364ae1997e2ed15d5987c4d439bc78e3f4feda009",
-      "git_blob": "009fbe7bd91286695a66627a45cb0998efd30c4b",
+      "bytes": 18660,
+      "lines": 356,
+      "sha256": "94bd31299be0cc59c332b2b4559b0eaab553e6e9ba3a844e881c8aa9e45364c9",
+      "git_blob": "e3fa8feb5b7fe869ac0e061e8863a6b11c128341",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Creates the posted income-statement closing journal in the final open period. The final period must remain open until this journal is posted; the normal period/year close engines then perform the subsequent locks."
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729358,
       "lines": 17011,
-      "sha256": "84efea2ddf4c31fe1096ac144b8a2b43c883001ac1d7bd8d2dda26ce9a1bd5fd",
-      "git_blob": "0b3c982284d607129696b8de9da5675551c9f529",
+      "sha256": "64c59cf05e2c62fa3cbc65d2be2eac0faaa637ae8fcbfa9a34b1d50a27ded6d1",
+      "git_blob": "799cd9f9d418deba1e528649db043500406c61c7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "b3eeefe9b10fae01227f20686917b8bdc43e28d801a5c621ab0c586544c4f8dd",
-      "git_blob": "3a604e9292575b3812d1d30325857201a195ecbc",
+      "sha256": "df83b41509c97c45f089a2285aa6628214bdd398f4f33aed391022e84db791cc",
+      "git_blob": "e8065560e423ebdf678fbc527d8d7cbb6b86dc68",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250464,
       "lines": 975,
-      "sha256": "72495aefed3146129cf3c6367e3d656e767a6619c775744cd900421cb7a1f28a",
-      "git_blob": "3ca696ad6f351a25766e8ff1e88b89a91fe55588",
+      "sha256": "c0d861f1913acad0bd3a7c72a106779c91e06b248a4ce325a3ab919006d78db7",
+      "git_blob": "e0523e5e722f7a73065d10879a9d5b373d1b59a5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403256,
       "lines": 13104,
-      "sha256": "734f5bbda000b4581dd9e593622d0543f20bf228da15ee250c19279f5323ee80",
-      "git_blob": "0feb3d1d4d36fe5aa291d143f9a26468e2d52bf3",
+      "sha256": "e70c600f95b8afffc05d0f2256bd03f6a7244bf78701c33de086eaf627ecf4cb",
+      "git_blob": "99417932c41813590bf91131911daa743fb371f4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8265,10 +8265,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 28609,
-      "lines": 432,
-      "sha256": "ff31ddeb2eeab4523d80cd71792826050244b494205197cc57eaf2c4f4a9b135",
-      "git_blob": "c17e5342353c10ee217b1b173b23761b80ee8ba1",
+      "bytes": 28824,
+      "lines": 433,
+      "sha256": "0474590b15455e6af9da3af14279ae9ad0531c9ab415a4d74862bdc727fe606f",
+      "git_blob": "83a7f0787c1c93b13c3d1665c9ef83c176a8e5d1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
