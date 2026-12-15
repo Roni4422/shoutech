@@ -388,7 +388,7 @@ Check("posting resolves inside the rolled-forward year", cResolved is null, cRes
 var periodsAForClosing = await ops.GetFiscalPeriodsAsync("PERA", yearsA[0].Id);
 foreach (var period in periodsAForClosing.Where(x => x.PeriodNumber >= 4 && x.PeriodNumber < periodsAForClosing.Max(y => y.PeriodNumber)))
     await ops.ClosePeriodAsync("PERA", period.Id, Actor);
-var closingResult = await YearEndClosingService.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
+var closingResult = await ClsSrv.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
 Check("year-end closing journal is created with a JV source number and posted in the final open period",
     closingResult.Created && closingResult.DocumentNumber is { } closingSource &&
         closingSource.StartsWith("JV-", StringComparison.Ordinal) && closingResult.NetProfit == 375m,
@@ -401,7 +401,7 @@ Check("revenue account is cleared and profit transferred to retained earnings",
 var duplicateClosingBlocked = false;
 try
 {
-    await YearEndClosingService.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
+    await ClsSrv.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
 }
 catch (InvalidOperationException)
 {
