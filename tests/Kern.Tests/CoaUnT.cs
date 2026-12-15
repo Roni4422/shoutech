@@ -262,7 +262,7 @@ public class CoaUnificationTests
             connection, transaction, db.CompanyId, isPostgreSql: false);
         transaction.Commit();
 
-        Assert.Equal(29L, ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_lines;"));
+        Assert.Equal(31L, ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_lines;"));
         Assert.Equal(6L, ScalarLong(connection, "SELECT COUNT(*) FROM system_report_catalog;"));
         Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_account_map;") >= 10);
         Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM cash_flow_account_map;") >= 8);
@@ -279,6 +279,7 @@ public class CoaUnificationTests
         Assert.Equal(0L, ScalarLong(connection, $"SELECT COUNT(*) FROM cash_flow_account_map WHERE account_id = '{ids["131"]}';"));
         Assert.Equal("INVESTING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["1101"]}';"));
         Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["1203"]}';"));
+        Assert.Equal("DIRECT", ScalarText($"SELECT method_code FROM cash_flow_account_map WHERE account_id = '{ids["3101"]}';"));
         Assert.Equal("COST_OF_SALES", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["41"]}' AND statement_code = 'PL';"));
         Assert.Equal("OPERATING", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["52"]}' AND statement_code = 'PL';"));
         Assert.Equal("OWNER_CONTRIBUTIONS", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["2901"]}' AND statement_code = 'SOCE';"));
