@@ -397,7 +397,7 @@ public static class RptQuery
                   ON j.journal_entry_id = l.journal_entry_id
                  AND j.company_id = a.company_id
                 WHERE co.company_code = $company
-                  AND a.is_deleted = 0
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
                   AND j.status IN (1, 2)
                   AND j.entry_date < $to
                   AND a.account_type IN ('REVENUE', 'EXPENSE')
@@ -552,7 +552,11 @@ public static class RptQuery
         var discontinued = Net("DISCONTINUED_OPERATIONS");
         var profitForPeriod = beforeTax - incomeTaxExpense + discontinued;
         var unmappedRevenue = Sum("UNMAPPED", "REVENUE");
-        var unmappedExpenses = Sum("UNMAPPED", "EXPENSE");
+        var unmappedExpenses = rows.Where(row =>
+                string.Equals(Text(row, "LineCode"), "UNMAPPED", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(Text(row, "Type"), "EXPENSE", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(Text(row, "SystemRole"), "SYSTEM_CLASS_COST_OF_SALES", StringComparison.Ordinal))
+            .Sum(Value);
 
         return new IncomeStatementTotals(
             revenue, costOfSales, grossProfit,
