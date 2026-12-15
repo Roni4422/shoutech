@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b6cce0f637fcc6be0b43f4ce23c88961818a667b",
+  "generated_from_commit": "1ad73b1947b24df4d15e094483a5b302e9e57ebf",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -995,13 +995,13 @@
     },
     {
       "path": "app/SvcApp/FinStmtRepo.cs",
-      "bytes": 16169,
-      "lines": 341,
-      "sha256": "96428163dbd3d0f807608762ee6425773111d56db58721fad339b6e63d82a93e",
-      "git_blob": "b873686ee36679ab79859cb08279122f229785fa",
+      "bytes": 17310,
+      "lines": 367,
+      "sha256": "c58aea21c2391ccf7bc7c30de6bf1f5516e757b03b4a30f66975a0b3fc431f08",
+      "git_blob": "9cebc95e9758cb7ec43cd8c7a9856558c8ad5ba8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Declares FinancialStatementLine, FinancialStatementAccountMapping, CashFlowAccountMapping, ClosingAccountMapping and related implementation members"
+      "description": "Declares FinancialStatementAccountChoice, FinancialStatementLine, FinancialStatementAccountMapping, CashFlowAccountMapping and related implementation members"
     },
     {
       "path": "app/SvcApp/GridEngine.cs",
@@ -1315,10 +1315,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 222651,
-      "lines": 3927,
-      "sha256": "8e199b1d13a67b43dfca776525fe8957068e1bd5a66b287bf2c27060b20f1e74",
-      "git_blob": "09ffe425dfed8dd9df66d5f01016dcde8199fcb4",
+      "bytes": 222692,
+      "lines": 3928,
+      "sha256": "3087d1a640bfa39f9198d8f76368cd8e11baa53ddd438b9cc33819d4ef3d1393",
+      "git_blob": "04e5545cce16dc70e22ea3e9360b3f15db24d29c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -4295,10 +4295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 725016,
-      "lines": 16913,
-      "sha256": "fd67e61ac6074f3507c5a853051ff6c1ce113da7ae7a2a0eebe66629445c17cc",
-      "git_blob": "4847d74b0e1700c8be84644bfb9aaf6964af3fea",
+      "bytes": 725849,
+      "lines": 16933,
+      "sha256": "cc09c9d275129b0262120c97f4c2780913a91a6f834daee5aa332fc11cf856ed",
+      "git_blob": "e696bd7422e7b335043251476f22ada4237e1091",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4307,8 +4307,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "655213af15e0bd9054718cc0c3afdb94ac19e6813d3ea8ef5f23aa609dce8d13",
-      "git_blob": "946dbbd87fc5c517d7a0b08be1becb81f64b17e2",
+      "sha256": "d2d8e6be6e9d891004d8b8b70dfb291ce5da0e9ab86cd07ba1721326b5a4a07a",
+      "git_blob": "e8f49acabc9d06594dfd7aefae5d8aedc80a954e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4317,8 +4317,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 249351,
       "lines": 971,
-      "sha256": "fc4e75a829463b3e41909179198c2bb5eecc5f770dedf364033025648fb8f7c6",
-      "git_blob": "2821c8b9ae075c25d5620581322ba55d73f9670e",
+      "sha256": "e3de093bf544acc8698e3e94d276383b3de84156f03840c4e5e35361409b2c7f",
+      "git_blob": "1c8f4eb11029354acc5cfa286e25de1070f46d65",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 399991,
       "lines": 13006,
-      "sha256": "2c3ec2a0cec0b3113ecf4b8b04c18547d1ac71b961afe060cff26360ffc2ef01",
-      "git_blob": "fc544736a4c0f59037cae11413bcfebe45b38b2e",
+      "sha256": "7d4ebff772f9eaff91a7db231b85e95671ee42545e8f8a99d044c62c7f4d8b7c",
+      "git_blob": "5d8eebee497b867293a6f35d10653af36706c045",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
