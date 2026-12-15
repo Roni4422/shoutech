@@ -160,6 +160,15 @@ public class CoaUnificationTests
         Assert.Equal("61", rows.Single(x => x.Code == "5101").ClosingCode);
         Assert.Equal("62", rows.Single(x => x.Code == "5201").ClosingCode);
         Assert.Equal("62", rows.Single(x => x.Code == "61").ClosingCode);
+        Assert.Equal("63", rows.Single(x => x.Code == "1").ClosingCode);
+        Assert.Equal("63", rows.Single(x => x.Code == "2").ClosingCode);
+        Assert.Equal("61", rows.Single(x => x.Code == "3").ClosingCode);
+        Assert.Equal("61", rows.Single(x => x.Code == "4").ClosingCode);
+        Assert.Equal("62", rows.Single(x => x.Code == "5").ClosingCode);
+        Assert.Equal("63", rows.Single(x => x.Code == "12").ClosingCode);
+        Assert.Equal("63", rows.Single(x => x.Code == "29").ClosingCode);
+        Assert.Equal("61", rows.Single(x => x.Code == "51").ClosingCode);
+        Assert.Equal("62", rows.Single(x => x.Code == "52").ClosingCode);
         Assert.All(rows.Where(x => x.PostingMode == "Postable"),
             row => Assert.False(string.IsNullOrWhiteSpace(row.ClosingCode)));
     }
