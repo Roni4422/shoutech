@@ -3848,7 +3848,7 @@
     "Closed": "Kapalı",
     "ClosedBy": "Kapatan",
     "ClosedAt": "Kapanış zamanı",
-    "BalancesNote": "Defter süreklidir: hesap bakiyeleri otomatik devredilir. Yıl kapatma yalnızca yılı kilitler; devir kaydı oluşturulmaz.",
+    "BalancesNote": "Defter süreklidir: bilanço hesapları ve açık işlemler aynı yerde devam eder. Kapanış fişi gelir ve gider hesaplarını kapatır ve sonucu geçmiş yıl kârlarına aktarır; yinelenen açılış fişi oluşturulmaz.",
     "Created": "Sonraki mali yıl oluşturuldu.",
     "ClosedOk": "Mali yıl kapatıldı.",
     "SelectYear": "Önce bir mali yıl seçin.",
