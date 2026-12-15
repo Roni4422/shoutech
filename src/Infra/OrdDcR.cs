@@ -4168,17 +4168,43 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var update = CreateCommand(connection, null, """
-            UPDATE sales_picking SET status = @cancelled
-            WHERE picking_id = @id AND company_id = @company AND status IN (@draft, @confirmed)
-            """);
-        Add(update, "@cancelled", SalesPickingStatus.Cancelled);
-        Add(update, "@draft", SalesPickingStatus.Draft);
-        Add(update, "@confirmed", SalesPickingStatus.Confirmed);
-        Add(update, "@id", pickingId);
-        Add(update, "@company", companyId.ToString("D"));
-        if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Picking was not found or is already cancelled.");
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var picking = await ReadPickingAsync(connection, transaction, pickingId, companyId, null, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("Picking was not found.");
+            if (picking.Status is not (SalesPickingStatus.Draft or SalesPickingStatus.Confirmed))
+                throw new InvalidOperationException("Only a draft or confirmed picking can be cancelled.");
+
+            var order = await ReadSnapshotAsync(connection, transaction, CommercialDocSide.Sales,
+                picking.SalesOrderId, companyId, null, null, cancellationToken).ConfigureAwait(false);
+            await using (var update = CreateCommand(connection, transaction, """
+                UPDATE sales_picking SET status = @cancelled
+                WHERE picking_id = @id AND company_id = @company AND status IN (@draft, @confirmed)
+                """))
+            {
+                Add(update, "@cancelled", SalesPickingStatus.Cancelled);
+                Add(update, "@draft", SalesPickingStatus.Draft);
+                Add(update, "@confirmed", SalesPickingStatus.Confirmed);
+                Add(update, "@id", pickingId);
+                Add(update, "@company", companyId.ToString("D"));
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Picking was not found or is already cancelled.");
+            }
+
+            // Keep the actor and timestamp in the shared immutable document-event ledger.
+            // The detail records the workflow reason without adding a second audit mechanism.
+            DocEvents.Write(connection, transaction, _provider, companyId.ToString("D"),
+                "SALES", "PICKING", pickingId, order?.DocNo, "Cancelled", userId,
+                $"Cancelled from the Sales Delivery workflow for order {order?.DocNo ?? picking.SalesOrderId.ToString(CultureInfo.InvariantCulture)}.");
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 
     private async Task<SalesPickingSnapshot?> ReadPickingAsync(
