@@ -3857,7 +3857,11 @@
     "ClosedOk": "The fiscal year was closed.",
     "SelectYear": "Select a fiscal year first.",
     "AlreadyClosed": "This fiscal year is already closed.",
-    "ConfirmClose": "Close the selected fiscal year? It will be locked against further posting."
+    "ConfirmClose": "Close the selected fiscal year? It will be locked against further posting.",
+    "CreateClosingEntry": "Create closing journal",
+    "ConfirmClosing": "Create and post the closing journal for fiscal year {0}? The final period must remain open.",
+    "ClosingCreated": "Closing journal {0} was posted. Net result: {1:N2}.",
+    "NoClosingNeeded": "All revenue and expense accounts already have zero balances. No closing journal is required."
   },
   "Compress": {
     "Title": "Compress Invoices",
