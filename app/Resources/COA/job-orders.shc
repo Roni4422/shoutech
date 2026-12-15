@@ -543,7 +543,7 @@
         "ar": "مخزون الإنتاج تحت التشغيل",
         "en": "Work in Progress Inventory"
       },
-      "accountRole": "WORK_IN_PROGRESS"
+      "accountRole": "PROCESS_WORK_IN_PROGRESS"
     },
     {
       "id": 90,
@@ -1569,7 +1569,7 @@
         "ar": "فروق وتسويات المخزون",
         "en": "Inventory Variances and Adjustments"
       },
-      "accountRole": "MANUFACTURING_VARIANCE"
+      "accountRole": "INVENTORY_VARIANCES"
     },
     {
       "id": 109,
