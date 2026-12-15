@@ -466,6 +466,15 @@ internal static class AccRepo
         return result;
     }
 
+    /// <summary>Finds an active account by its company-scoped account code.</summary>
+    public static AccRec? FindByCode(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return null;
+        return LoadAll().FirstOrDefault(account =>
+            string.Equals(account.Code, code.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Formats an account using the active UI language and keeps its code visible.</summary>
     public static string FormatAccountDisplay(AccRec? account)
     {
@@ -1008,7 +1017,7 @@ internal static class AccRepo
         command.Transaction = transaction;
         command.CommandText = "SELECT account_code FROM chart_of_accounts WHERE company_id=$company AND account_id=$id;";
         Add(command, "$company", CompanyValue(companyGuid));
-        object finalValue = DatabaseRuntime.Provider == "PostgreSQL" ? Guid.Parse(finalAccountId) : finalAccountId;
+        object finalValue = DatabaseRuntime.IsPostgreSql() ? Guid.Parse(finalAccountId) : finalAccountId;
         Add(command, "$id", finalValue);
         var result = command.ExecuteScalar();
         transaction.Commit();
