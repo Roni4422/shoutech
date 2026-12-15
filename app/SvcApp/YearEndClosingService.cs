@@ -41,6 +41,7 @@ public static class YearEndClosingService
         public string AccountType { get; set; } = string.Empty;
         public string? ParentAccountId { get; set; }
         public bool IsPostable { get; set; }
+        public bool IsActive { get; set; }
         public decimal Debit { get; set; }
         public decimal Credit { get; set; }
     }
@@ -137,6 +138,7 @@ public static class YearEndClosingService
                    a.account_type AS AccountType,
                    CAST(a.parent_account_id AS TEXT) AS ParentAccountId,
                    CAST(a.is_postable AS TEXT) IN ('1', 'true') AS IsPostable,
+                   CAST(a.is_active AS TEXT) IN ('1', 'true') AS IsActive,
                    COALESCE(SUM(l.debit), 0) AS Debit,
                    COALESCE(SUM(l.credit), 0) AS Credit
             FROM chart_of_accounts a
@@ -149,7 +151,6 @@ public static class YearEndClosingService
               ON l.journal_entry_id = e.journal_entry_id
              AND l.account_id = a.account_id
             WHERE a.company_id = @companyId
-              AND CAST(a.is_active AS TEXT) IN ('1', 'true')
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND a.account_type IN ('REVENUE', 'EXPENSE')
             GROUP BY a.account_id, a.account_code, a.account_type
@@ -163,6 +164,10 @@ public static class YearEndClosingService
             .ToList();
         if (activeBalances.Count == 0)
             return new YearEndClosingResult(false, null, null, 0m, 0, 0);
+        var inactiveAccounts = activeBalances.Where(x => !x.IsActive).Select(x => x.AccountCode).ToArray();
+        if (inactiveAccounts.Length > 0)
+            throw new InvalidOperationException(
+                "Reactivate these accounts before creating the closing journal: " + string.Join(", ", inactiveAccounts));
 
         var mappings = (await FinStmtRepo.ListClosingMappingsAsync(cancellationToken).ConfigureAwait(false))
             .Where(x => x.IsActive)
