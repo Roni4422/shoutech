@@ -288,8 +288,8 @@ internal static class AccRepo
         {
             "1" => "ASSET",
             "2" => "LIABILITY",
-            "3" => "EQUITY",
-            "4" => "REVENUE",
+            "3" => "REVENUE",
+            "4" or "5" or "6" => "EXPENSE",
             _ => "EXPENSE"
         };
     }
