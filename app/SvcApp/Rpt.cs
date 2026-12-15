@@ -2510,6 +2510,7 @@ public static class RptQuery
                    COALESCE(a.name_ar, a.account_name) AS AccountName,
                    a.account_type AS AccountType,
                    COALESCE(a.account_role, '') AS AccountRole,
+                   COALESCE(cm.closing_role, 'UNMAPPED') AS ClosingRole,
                    COALESCE(c.account_code, '') AS FinalAccountCode,
                    COALESCE(c.name_ar, c.account_name, '') AS FinalAccountName,
                    CASE c.system_role
@@ -2523,6 +2524,8 @@ public static class RptQuery
             INNER JOIN companies co ON co.company_id = a.company_id
             LEFT JOIN chart_of_accounts c
               ON c.account_id = a.closing_account_id AND c.company_id = a.company_id
+            LEFT JOIN closing_account_map cm
+              ON cm.account_id = a.account_id AND cm.company_id = a.company_id AND cm.is_active = TRUE
             WHERE co.company_code = $company
               AND a.is_postable = TRUE
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
