@@ -85,8 +85,29 @@ public static class YearEndClosingService
         var periods = (await operations.GetFiscalPeriodsAsync(companyCode, fiscalYearId, cancellationToken).ConfigureAwait(false))
             .OrderBy(x => x.PeriodNumber)
             .ToList();
-        if (periods.Count == 0)
-            throw new InvalidOperationException("The selected fiscal year has no accounting periods.");
+        if (periods.Count != 12)
+            throw new InvalidOperationException("The selected fiscal year must contain exactly 12 accounting periods before year-end closing.");
+
+        DateOnly? previousEnd = null;
+        for (var index = 0; index < periods.Count; index++)
+        {
+            var period = periods[index];
+            if (period.PeriodNumber != index + 1 ||
+                !DateOnly.TryParse(period.StartDate[..Math.Min(10, period.StartDate.Length)], CultureInfo.InvariantCulture, out var periodStart) ||
+                !DateOnly.TryParse(period.EndDate[..Math.Min(10, period.EndDate.Length)], CultureInfo.InvariantCulture, out var periodEnd) ||
+                periodEnd < periodStart)
+                throw new InvalidOperationException("The fiscal-year periods contain an invalid number, date range, or sequence.");
+
+            if (previousEnd.HasValue && periodStart != previousEnd.Value.AddDays(1))
+                throw new InvalidOperationException("The fiscal-year periods must be contiguous and cannot contain gaps or overlaps.");
+            if (index == 0 && periodStart != startDate)
+                throw new InvalidOperationException("The first accounting period must begin on the fiscal-year start date.");
+            if (index == periods.Count - 1 && periodEnd != endDate)
+                throw new InvalidOperationException("The final accounting period must end on the fiscal-year end date.");
+
+            previousEnd = periodEnd;
+        }
+
         var finalPeriod = periods[^1];
         if (finalPeriod.Status != "OPEN")
             throw new InvalidOperationException("The final accounting period must remain open until the closing journal is posted.");
@@ -128,6 +149,7 @@ public static class YearEndClosingService
             SELECT COUNT(*) FROM journal_entries
             WHERE CAST(company_id AS TEXT) = @companyId
               AND reference_number = @closingReference
+              AND status <> 2
               AND CAST(is_deleted AS TEXT) IN ('0', 'false')
             """, new { companyId = company.CompanyId, closingReference }, cancellationToken: cancellationToken));
         if (existingCount > 0)
