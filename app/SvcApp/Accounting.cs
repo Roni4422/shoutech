@@ -275,11 +275,10 @@ internal static class AccRepo
     internal sealed record AccountGuard(bool CanDelete, bool CanDisable, IReadOnlyList<string> Reasons);
 
     /// <summary>
-    /// Account type derived from the code root, matching the seed chart's
-    /// numbering (1 Assets, 2 Liabilities, 3 Equity, 5 Revenue; 4 Purchases
-    /// and 6 Expenses are EXPENSE-nature). Used on insert and whenever a code
-    /// is renumbered, so account_type can never disagree with the code root
-    /// for UI-created accounts. Migration 059 applied the same rule.
+    /// Fallback account type for a newly created top-level account. Child
+    /// accounts inherit their parent's stored account type in SQL, so custom
+    /// account numbering never changes the accounting nature of an account.
+    /// Existing accounts retain their classification when they are renumbered.
     /// </summary>
     internal static string AccountTypeForCode(string code)
     {
@@ -1166,10 +1165,9 @@ internal static class AccRepo
         {
             using var update = connection.CreateCommand();
             update.Transaction = transaction;
-            update.CommandText = "UPDATE chart_of_accounts SET account_code=$new, account_type=$type, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND account_id=$id;";
+            update.CommandText = "UPDATE chart_of_accounts SET account_code=$new, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND account_id=$id;";
             Add(update, "$company", CompanyValue(companyGuid));
             Add(update, "$new", item.New);
-            Add(update, "$type", AccountTypeForCode(item.New));
             Add(update, "$id", AccountValue(item.Id));
             update.ExecuteNonQuery();
         }
@@ -1180,12 +1178,15 @@ internal static class AccRepo
             parent_account_id,is_postable,is_active,is_deleted,risk,cost_center_mode,
             allow_reconcile,taxable,foreign_currency,cost_required,budget,is_default,tax_rate,description,
             closing_account_id,warning_side,account_side,estimated_budget,currency_code,exchange_parity,reconciliation_date)
-        VALUES($id,$company,$code,$en,$ar,$type,$parent,$postable,$active,{FalseLiteral},$risk,$cc,$reconcile,$taxable,$foreign,$costreq,$budget,$default,$tax,$desc,
+        VALUES($id,$company,$code,$en,$ar,
+            COALESCE((SELECT account_type FROM chart_of_accounts WHERE account_id=$parent AND company_id=$company),$type),
+            $parent,$postable,$active,{FalseLiteral},$risk,$cc,$reconcile,$taxable,$foreign,$costreq,$budget,$default,$tax,$desc,
             $closing,$warnside,$accside,$estbudget,$currency,$parity,$recdate);
         """;
 
     private static string UpdateSql() => $"""
-        UPDATE chart_of_accounts SET account_code=$code,account_name=$en,name_ar=$ar,account_type=$type,
+        UPDATE chart_of_accounts SET account_code=$code,account_name=$en,name_ar=$ar,
+            account_type=COALESCE((SELECT account_type FROM chart_of_accounts WHERE account_id=$parent AND company_id=$company),account_type),
             parent_account_id=$parent,is_postable=$postable,is_active=$active,risk=$risk,cost_center_mode=$cc,
             allow_reconcile=$reconcile,taxable=$taxable,foreign_currency=$foreign,cost_required=$costreq,
             budget=$budget,is_default=$default,tax_rate=$tax,description=$desc,
