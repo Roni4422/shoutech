@@ -47,6 +47,7 @@ public sealed class ToolsWin : BaseWin
         Ribbon("ToolsWin.CardCompress", "ToolsWin.CardCompressDesc", "compress invoices delete drafts purge", "Invoices.CompressInvoices"),
         Ribbon("ToolsWin.CardRepost", "ToolsWin.CardRepostDesc", "repost totals recompute documents manufacturing", "Invoices.RepostInvoices"),
         Ribbon("ToolsWin.CardRollover", "ToolsWin.CardRolloverDesc", "rollover fiscal year close open year", "OtherTools.Rotation"),
+        new("ToolsWin.CardPeriodClose", "ToolsWin.CardPeriodCloseDesc", "fiscal period monthly close reopen year-end accounting", self => self.LaunchWindow(new PeriodCloseWin())),
         // Data
         new("ToolsWin.CardExport", "ToolsWin.CardExportDesc", "export data exchange files", self => self.LaunchWindow(new DatWin(true))),
         new("ToolsWin.CardImport", "ToolsWin.CardImportDesc", "import data exchange files", self => self.LaunchWindow(new DatWin(false))),
