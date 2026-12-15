@@ -1630,7 +1630,19 @@
     "EstimatedBudget": "Tahmini bütçe",
     "Currency": "Para birimi",
     "ExchangeParity": "Döviz paritesi",
-    "ReconciliationDate": "Mutabakat tarihi"
+    "ReconciliationDate": "Mutabakat tarihi",
+    "AccountRole": "Hesap rolü",
+    "RoleNone": "Yok",
+    "RoleCash": "Nakit",
+    "RoleBank": "Banka",
+    "RoleCustomer": "Müşteri",
+    "RoleSupplier": "Tedarikçi",
+    "RoleInventory": "Stok",
+    "RoleAsset": "Varlık",
+    "RoleEquity": "Özkaynak",
+    "RoleLiability": "Yükümlülük",
+    "RoleRevenue": "Gelir",
+    "RoleExpense": "Gider"
   },
   "COA": {
     "Template": {
