@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "af63447842469815d10a8ff8a7b8b5ac2fd87820",
+  "generated_from_commit": "df74f07d7275f0987b299147822495943276ac0e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -795,10 +795,10 @@
     },
     {
       "path": "app/SvcApp/ClsSrv.cs",
-      "bytes": 20111,
+      "bytes": 20117,
       "lines": 378,
-      "sha256": "b3b991918c36279ca4bd45be6f419ab9be128df58888fbaa5f2dd08356b9bf6b",
-      "git_blob": "988d217266cc5a066370d0f4bc0da6e8c27e49a6",
+      "sha256": "9b20041df09e16f9ed079a7291d2c79935af6d9d7b43dd7e7384ace9cf6661f8",
+      "git_blob": "bbf54ad781a5210abe755ad79c8f20c8e5decc6d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Creates the posted income-statement closing journal in the final open period. The final period must remain open until this journal is posted; the normal period/year close engines then perform the subsequent locks."
@@ -3055,10 +3055,10 @@
     },
     {
       "path": "app/Views/RolloverWin.cs",
-      "bytes": 10185,
+      "bytes": 10170,
       "lines": 228,
-      "sha256": "8ab5a812d71859bc4494c97a6977b7d6d7d75a57b12dbfbda11e95a1aebc0be7",
-      "git_blob": "accf3ad364f70bd08d6ef187ba521abb9e3aa3a3",
+      "sha256": "35871707176063ce25b2277bc3fecc03cd2ba523e2620396a4fb19b70d4f4b53",
+      "git_blob": "fae200e8e7cd0727b10fa941c56a9eefa058e570",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fiscal roll-over window over the fiscal_years table. The src/ FYearSvc exists but has no repository implementation and is not wired in AppHost, so the real operations run through OperationsService over the same fiscal_years table the app it"
@@ -3935,10 +3935,10 @@
     },
     {
       "path": "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md",
-      "bytes": 6524,
-      "lines": 80,
-      "sha256": "1d6d7560001149e58c19fdeb50339241de4a2c457118c4136df4083be8c79ed5",
-      "git_blob": "3af14b096b343969212559121a4ea078b99c6a7b",
+      "bytes": 7678,
+      "lines": 88,
+      "sha256": "56aa57a8bd9cad2c389a153bf126cf8bd6b9495e9fe7fe83e62a870e10016ec8",
+      "git_blob": "2f39a72888570e1b678fdb16e5c2a18872a2b503",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Chart of Accounts, Fiscal Periods, and Year-End Controls"
@@ -4225,10 +4225,10 @@
     },
     {
       "path": "docs/DEVELOPER_ROADMAP.md",
-      "bytes": 14415,
+      "bytes": 14422,
       "lines": 190,
-      "sha256": "9d6ff3dceb1838085b6991157443542450d50c868098a38fd401ce58ad47c86e",
-      "git_blob": "9c928965d65836f4d529fda5b73d7a9c87c4999a",
+      "sha256": "369d0f75350128375aa7198a5b7d32b6060f955297c86288dce387b8ed6b5dd3",
+      "git_blob": "8ced0ab7470616fb6ebbcabbdf982872845f480c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Developer Roadmap"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729283,
       "lines": 17011,
-      "sha256": "8910504dca13cb9ac69002ee21c00fd75c52d5061469489d4af44235c06a499f",
-      "git_blob": "71ef7e4b2d435e197755d53d39ea5c7c6ff2f01e",
+      "sha256": "5bc59888ce65f8d8c05159d8aa0d8228a8de6e8a8592b81a82b87591f70a4d93",
+      "git_blob": "ccb2dea844fb42410b410f6bbe95f52059bf525d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "40840a840cd80de10822f7c5ff53681dbf7d680a7b203a9ebd60d5cb5602112d",
-      "git_blob": "a6934c3ddcd579307c4a1eac8c6c84067a87e98b",
+      "sha256": "3ef2a89c8a7bd288fb294e43c1cf78dbd788f13c75968429b80fa6a8342d0113",
+      "git_blob": "f8942d2d82ca2625f81cc79b9022d3ab29ff630b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,18 +4347,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250449,
       "lines": 975,
-      "sha256": "0979e498ba96d26dec82f959efa7a1a93d9a5be2a266ee03223fea282d61fcc2",
-      "git_blob": "99d7bd3861178acd06abbe47794b46902b3636db",
+      "sha256": "ac4fab6c4a4009369164a8ee69839989d26d5de8e99c26995d230ee60c5f8c20",
+      "git_blob": "bd0d5e19b67adc5f5b82076e91ab2d602de6dc47",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 403172,
-      "lines": 13106,
-      "sha256": "b77eba0508c7b325edabc7c6d31c99e72d2c68c61d452bc942ea096a5a0f0233",
-      "git_blob": "56d5d31258c81054380929f17f27e26505ba6bbc",
+      "bytes": 403234,
+      "lines": 13108,
+      "sha256": "a1ddba12b91b4eddab81dfa456e0fe1175803b301af8e2bc6a600479903c8a59",
+      "git_blob": "6fa3ae8b068b802e725712bb177cacacf6bab8ee",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8265,10 +8265,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 30387,
+      "bytes": 30357,
       "lines": 454,
-      "sha256": "830085581a6aee2da944df39b8441231b6e86828f6fb8be1b73d795de5cbc0b1",
-      "git_blob": "7d01c3b9aab3a9124538a40887bd5148d83ff990",
+      "sha256": "e80c68ca28dcb6840fe9d2ee7a1f43250dbfaa7ca6ad8bff58a51a5658783387",
+      "git_blob": "a0e8cfdf223ded2f213d23ab69419bedb122048a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
