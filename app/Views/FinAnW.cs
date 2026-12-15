@@ -157,7 +157,7 @@ public sealed class FinancialAnalysisWin : BaseWin
                 Ratio = T("FinAnalysis.CurrentRatio"),
                 Value = !hasCurrentAssets || !hasCurrentLiabilities || currentLiabilities == 0
                     ? "n/a" : F2Ui.Fmt(currentAssets / Math.Abs(currentLiabilities)),
-                Inputs = $"{T("FinAnalysis.Assets")} (1*) = {F2Ui.Fmt(assets)}; {T("FinAnalysis.Liabilities")} (2*) = {F2Ui.Fmt(liabilities)}; {T("FinAnalysis.NoCurrentSplit")}"
+                Inputs = $"{T("FinAnalysis.CurrentAssets")} = {F2Ui.Fmt(currentAssets)}; {T("FinAnalysis.CurrentLiabilities")} = {F2Ui.Fmt(currentLiabilities)}; {(hasCurrentAssets && hasCurrentLiabilities ? string.Empty : T("FinAnalysis.NoCurrentSplit"))}"
             });
             _rows.Add(new RatioRow
             {
