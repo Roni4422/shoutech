@@ -198,6 +198,36 @@ public class CoaUnificationTests
     }
 
     [Fact]
+    public async Task SettlementAccounts_ResolveByRole_NotFixedAccountNumbers()
+    {
+        using var db = await SeededCompanyAsync();
+
+        var rows = AccRepo.LoadAll();
+        var cash = rows.Single(x => x.Code == "131");
+        var bank = rows.Single(x => x.Code == "132");
+
+        AccRepo.Save(cash, cash with
+        {
+            Code = "139",
+            AccountRole = "CASH",
+            IsDefault = true
+        }, renumberDescendants: false);
+
+        AccRepo.Save(bank, bank with
+        {
+            Code = "138",
+            AccountRole = "BANK"
+        }, renumberDescendants: false);
+
+        var loadedCash = AccRepo.LoadAll().Single(x => x.Code == "139");
+        var loadedBank = AccRepo.LoadAll().Single(x => x.Code == "138");
+        Assert.Equal("CASH", loadedCash.AccountRole);
+        Assert.Equal("BANK", loadedBank.AccountRole);
+        Assert.StartsWith("139", AccRepo.ResolveCashAccount());
+        Assert.StartsWith("138", AccRepo.ResolveBankAccount());
+    }
+
+    [Fact]
     public async Task Migration_LeavesOneChartStore_AndDoubleRunIsIdempotent()
     {
         var root = Path.Combine(Path.GetTempPath(), "coa-tests-" + Guid.NewGuid().ToString("N"));
