@@ -392,6 +392,10 @@ var yearAClosed = (await ops.GetFiscalYearsAsync("PERA")).Single(x => x.Id == ye
 Check("year closes after the closing journal and all periods are closed",
     yearAClosed.IsClosed && !yearAClosed.IsCurrent && yearAClosed.ClosedBy == Actor,
     $"closed={yearAClosed.IsClosed} current={yearAClosed.IsCurrent}");
+await ops.CreateNextFiscalYearAsync("PERA", Actor);
+var yearsAAfterCreate = await ops.GetFiscalYearsAsync("PERA");
+var nextYearA = yearsAAfterCreate.Single(x => x.FiscalYear == 2027);
+Check("creating a new year after close makes it current immediately", nextYearA.IsCurrent);
 
 // RolloverWin's own path (CreateNextFiscalYearAsync) now creates periods.
 await ops.CreateNextFiscalYearAsync("PERB", Actor);
@@ -400,7 +404,7 @@ var periodsB2 = await ops.GetFiscalPeriodsAsync("PERB", yearsBAfter[1].Id);
 Check("CreateNextFiscalYearAsync (RolloverWin) now creates the 12 periods too",
     yearsBAfter.Count == 2 && periodsB2.Count == 12, $"years={yearsBAfter.Count} periods={periodsB2.Count}");
 Check("CreateNextFiscalYearAsync writes a fiscal year creation audit event",
-    ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_CREATED'") == 2);
+    ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_CREATED'") == 3);
 
 Console.WriteLine($"== PeriodHarness: {pass} PASS, {fail} FAIL ==");
 return fail == 0 ? 0 : 1;
