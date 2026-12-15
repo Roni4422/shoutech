@@ -927,7 +927,7 @@ internal static class AccRepo
             ORDER BY depth;
             """;
         Add(command, "$company", CompanyValue(companyGuid));
-        object parentValue = DatabaseRuntime.Provider == "PostgreSQL" ? Guid.Parse(parentId) : parentId;
+        object parentValue = DatabaseRuntime.IsPostgreSql() ? Guid.Parse(parentId) : parentId;
         Add(command, "$parent", parentValue);
         using var reader = command.ExecuteReader();
         var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
