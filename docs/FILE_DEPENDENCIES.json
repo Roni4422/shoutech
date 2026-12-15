@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "085ce9b3de041f39d586fc74612becceda34e040",
+  "generated_from_commit": "e0737a843652e59ac4157eb8b0241dbc828dc51d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -795,10 +795,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 194384,
-      "lines": 3809,
-      "sha256": "0516c8a76fca56f6b8d977e9366e3bdf53d888c8fb8f5e5e35aa4f75b8ca2822",
-      "git_blob": "3fe13e67d67678ac9b94d3be8bd8d64442d2fa7b",
+      "bytes": 194689,
+      "lines": 3815,
+      "sha256": "b46da372170ffee4662c39f3a6716900bccdba52761c739f12c94ddb0772a7d6",
+      "git_blob": "c1a6654230736302e927146c141efe9e592e0b31",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code (AUTH-2xxx) when creation is refused."
@@ -975,10 +975,10 @@
     },
     {
       "path": "app/SvcApp/FinStmtRepo.cs",
-      "bytes": 17502,
-      "lines": 370,
-      "sha256": "743207c5d484f244add2932b5ada74abc6de8cf02b11db17635f539fd2648c25",
-      "git_blob": "280728eb414f83af40971c44b7a03e91995e748c",
+      "bytes": 25819,
+      "lines": 503,
+      "sha256": "53079ce3b7219cc9d10a9871ed0ade0d3a7b17689e01fa5d2f260010e90af231",
+      "git_blob": "d94d662626254bd53f12ae10128bd2c7cd7f5389",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares FinancialStatementAccountChoice, FinancialStatementLine, FinancialStatementAccountMapping, CashFlowAccountMapping and related implementation members"
@@ -4305,10 +4305,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 726646,
-      "lines": 16953,
-      "sha256": "d343dccdb252ec48bd99f47c1bf925b190ddeddad1bd45ee7bed063a9c9c8a0b",
-      "git_blob": "2a6253b21cfae2952726f1960f862942baf9c447",
+      "bytes": 727175,
+      "lines": 16965,
+      "sha256": "9d79e445f14bbe7da9c1ac640673af2d521c875c860a9b74186d2ce04ad64b43",
+      "git_blob": "30e9231ecc72fdb23b11a047b1c32b57b9a699c0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4317,28 +4317,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "2d15aada5fbe05bd04d935a898e70e86b94f58def689dd303ece434e2b16e7fc",
-      "git_blob": "7adf51a53bcca16be337ce0a7fbc8746e542c8c6",
+      "sha256": "cdc424381d550691a1fb753f8ad9456dadea0c3b017b18e1f2711c552b9ff593",
+      "git_blob": "1d1411f1cc56d900611dffb2c0b95d9b0d627dc9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 249544,
-      "lines": 972,
-      "sha256": "9be7e437361fe8ff0dfe9e61a4f333c0299cf681f2ca6e697063447f08109e8e",
-      "git_blob": "f770842e77ebe1c569828f6ad0712c426f582647",
+      "bytes": 249735,
+      "lines": 973,
+      "sha256": "02cac607c70e829195358d90ac1c28511820487e1e0b00b6fe4d48f921d388b7",
+      "git_blob": "0de5191e65c8877bd4c0651019728e6fd72b39af",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 401536,
-      "lines": 13054,
-      "sha256": "d67586c308279fcc0532a0fbd1c1d077ba7fc9d3a15abc75dc9db79598e40bf1",
-      "git_blob": "522c920af1ebab5828d8145d9a4e4c9051051544",
+      "bytes": 401649,
+      "lines": 13058,
+      "sha256": "f94abbac36abe274a203f69e9cd0acb8649b03bbc83fe98e85533cab0d2fb97f",
+      "git_blob": "55c8cb4b0a0bdc55aa477e050adc889779ce882b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9930,6 +9930,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FinStmtT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -10804,6 +10805,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FinStmtT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -11428,6 +11430,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FinStmtT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -16156,6 +16159,11 @@
     ],
     "tests/Kern.Tests/EulaT.cs": [
       "docs/EULA_TEMPLATE.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/FinStmtT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
