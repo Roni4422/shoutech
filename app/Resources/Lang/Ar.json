@@ -6692,6 +6692,7 @@
   "FinStmt.CashFlowActivity": "نشاط التدفقات النقدية",
   "FinStmt.CashFlowMethod": "طريقة عرض التدفقات النقدية",
   "FinStmt.ClosingRole": "دور الحساب في الإقفال",
+  "FinStmt.IncludeDescendants": "تطبيق التصنيف على الحسابات الفرعية ما لم يكن لها تصنيف مستقل",
   "FinStmt.Cancel": "إلغاء",
   "FinStmt.Save": "حفظ",
   "FinStmt.None": "غير مصنف",

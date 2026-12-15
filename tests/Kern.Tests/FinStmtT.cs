@@ -1,0 +1,61 @@
+using System.Collections.Generic;
+using ShouTech.App.Services;
+using Xunit;
+
+namespace Kern.Tests;
+
+public sealed class FinStmtT
+{
+    private static IReadOnlyDictionary<string, object?> Row(
+        string type, string line, decimal amount, string role = "")
+        => new Dictionary<string, object?>
+        {
+            ["Type"] = type,
+            ["LineCode"] = line,
+            ["Amount"] = amount,
+            ["SystemRole"] = role
+        };
+
+    [Fact]
+    public void Ifrs18Subtotals_ReconcileAcrossCategories_AndExposeUnmappedBalances()
+    {
+        var rows = new List<IReadOnlyDictionary<string, object?>>
+        {
+            Row("REVENUE", "REVENUE", 1000m),
+            Row("EXPENSE", "COST_OF_SALES", 400m),
+            Row("EXPENSE", "OPERATING", 250m),
+            Row("REVENUE", "INVESTING", 20m),
+            Row("EXPENSE", "FINANCING", 10m),
+            Row("EXPENSE", "INCOME_TAX", 70m),
+            Row("REVENUE", "DISCONTINUED_OPERATIONS", 5m),
+            Row("EXPENSE", "UNMAPPED", 99m)
+        };
+
+        var totals = RptQuery.CalculateIncomeStatementTotals(rows);
+
+        Assert.Equal(1000m, totals.Revenue);
+        Assert.Equal(600m, totals.GrossProfit);
+        Assert.Equal(350m, totals.OperatingProfit);
+        Assert.Equal(370m, totals.ProfitBeforeFinancingAndIncomeTax);
+        Assert.Equal(360m, totals.ProfitBeforeTax);
+        Assert.Equal(295m, totals.ProfitForPeriod);
+        Assert.Equal(99m, totals.UnmappedExpenses);
+    }
+
+    [Fact]
+    public void Ifrs18CostOfSales_UsesExplicitPerpetualCostRole_NotNetPurchases()
+    {
+        var rows = new List<IReadOnlyDictionary<string, object?>>
+        {
+            Row("REVENUE", "REVENUE", 1000m),
+            Row("EXPENSE", "UNMAPPED", 300m, "SYSTEM_CLASS_COST_OF_SALES"),
+            Row("EXPENSE", "UNMAPPED", 500m, "SYSTEM_ROOT_NET_PURCHASES")
+        };
+
+        var totals = RptQuery.CalculateIncomeStatementTotals(rows);
+
+        Assert.Equal(300m, totals.CostOfSales);
+        Assert.Equal(700m, totals.GrossProfit);
+        Assert.Equal(500m, totals.UnmappedExpenses);
+    }
+}

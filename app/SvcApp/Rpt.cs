@@ -217,6 +217,32 @@ public static class RptQuery
                 INNER JOIN account_roles parent ON parent.account_id = child.parent_account_id
                 WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
             ),
+            account_ancestors(company_id, account_id, ancestor_id, distance) AS (
+                SELECT company_id, account_id, account_id, 0
+                FROM chart_of_accounts
+                WHERE CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT child.company_id, child.account_id, parent.ancestor_id, parent.distance + 1
+                FROM chart_of_accounts child
+                INNER JOIN account_ancestors parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            resolved_maps(company_id, account_id, statement_code, line_code, sign_multiplier, priority) AS (
+                SELECT ancestors.company_id, ancestors.account_id,
+                       mapping.statement_code, mapping.line_code, mapping.sign_multiplier,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY ancestors.company_id, ancestors.account_id, mapping.statement_code
+                           ORDER BY ancestors.distance
+                       ) AS priority
+                FROM account_ancestors ancestors
+                INNER JOIN financial_statement_account_map mapping
+                  ON mapping.company_id = ancestors.company_id
+                 AND mapping.account_id = ancestors.ancestor_id
+                 AND mapping.is_active = TRUE
+                 AND (ancestors.distance = 0 OR mapping.include_descendants = TRUE)
+            ),
             movements AS (
                 SELECT l.account_id AS aid,
                        SUM(CASE WHEN j.entry_date < $from
@@ -265,15 +291,15 @@ public static class RptQuery
             INNER JOIN companies co ON co.company_id = a.company_id
             LEFT JOIN account_roles ar ON ar.account_id = a.account_id
             LEFT JOIN movements m ON m.aid = a.account_id
-            LEFT JOIN financial_statement_account_map sfp
+            LEFT JOIN resolved_maps sfp
               ON sfp.company_id = a.company_id AND sfp.account_id = a.account_id
-             AND sfp.statement_code = 'SFP' AND sfp.is_active = TRUE
-            LEFT JOIN financial_statement_account_map pl
+             AND sfp.statement_code = 'SFP' AND sfp.priority = 1
+            LEFT JOIN resolved_maps pl
               ON pl.company_id = a.company_id AND pl.account_id = a.account_id
-             AND pl.statement_code = 'PL' AND pl.is_active = TRUE
-            LEFT JOIN financial_statement_account_map soce
+             AND pl.statement_code = 'PL' AND pl.priority = 1
+            LEFT JOIN resolved_maps soce
               ON soce.company_id = a.company_id AND soce.account_id = a.account_id
-             AND soce.statement_code = 'SOCE' AND soce.is_active = TRUE
+             AND soce.statement_code = 'SOCE' AND soce.priority = 1
             LEFT JOIN cash_flow_account_map cf
               ON cf.company_id = a.company_id AND cf.account_id = a.account_id AND cf.is_active = TRUE
             LEFT JOIN closing_account_map cm
@@ -304,6 +330,33 @@ public static class RptQuery
         // trial balance balances.
         DocSchema.Ensure();
         var sql = """
+            WITH RECURSIVE account_ancestors(company_id, account_id, ancestor_id, distance) AS (
+                SELECT company_id, account_id, account_id, 0
+                FROM chart_of_accounts
+                WHERE CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT child.company_id, child.account_id, parent.ancestor_id, parent.distance + 1
+                FROM chart_of_accounts child
+                INNER JOIN account_ancestors parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            resolved_sfp(company_id, account_id, line_code, sign_multiplier, priority) AS (
+                SELECT ancestors.company_id, ancestors.account_id,
+                       mapping.line_code, mapping.sign_multiplier,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY ancestors.company_id, ancestors.account_id
+                           ORDER BY ancestors.distance
+                       ) AS priority
+                FROM account_ancestors ancestors
+                INNER JOIN financial_statement_account_map mapping
+                  ON mapping.company_id = ancestors.company_id
+                 AND mapping.account_id = ancestors.ancestor_id
+                 AND mapping.statement_code = 'SFP'
+                 AND mapping.is_active = TRUE
+                 AND (ancestors.distance = 0 OR mapping.include_descendants = TRUE)
+            )
             SELECT Code, Type, LineCode, Name, NameEn, Amount FROM (
                 SELECT a.account_code AS Code,
                        a.account_type AS Type,
@@ -311,25 +364,24 @@ public static class RptQuery
                        COALESCE(a.name_ar, a.account_name) AS Name,
                        a.account_name AS NameEn,
                        CASE WHEN a.account_type IN ('LIABILITY', 'EQUITY')
-                            THEN SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0))
-                            ELSE SUM(COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0))
+                            THEN SUM((COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0)) * COALESCE(m.sign_multiplier, 1))
+                            ELSE SUM((COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0)) * COALESCE(m.sign_multiplier, 1))
                        END AS Amount
                 FROM chart_of_accounts a
                 INNER JOIN companies co ON co.company_id = a.company_id
-                LEFT JOIN financial_statement_account_map m
-                  ON m.company_id = a.company_id AND m.account_id = a.account_id
-                 AND m.statement_code = 'SFP' AND m.is_active = TRUE
+                LEFT JOIN resolved_sfp m
+                  ON m.company_id = a.company_id AND m.account_id = a.account_id AND m.priority = 1
                 INNER JOIN journal_entry_lines l
                   ON l.account_id = a.account_id
                 INNER JOIN journal_entries j
                   ON j.journal_entry_id = l.journal_entry_id
                  AND j.company_id = a.company_id
                 WHERE co.company_code = $company
-                  AND a.is_deleted = 0
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
                   AND j.status IN (1, 2)
                   AND j.entry_date < $to
                   AND a.account_type IN ('ASSET', 'LIABILITY', 'EQUITY')
-                GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type, m.line_code
+                GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type, m.line_code, m.sign_multiplier
                 UNION ALL
                 SELECT 'EARNINGS' AS Code,
                        'EQUITY' AS Type,
@@ -353,7 +405,8 @@ public static class RptQuery
             ORDER BY CASE WHEN Code = 'EARNINGS' THEN 1 ELSE 0 END, LineCode, Code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace("a.is_deleted = 0", "a.is_deleted = FALSE", StringComparison.Ordinal);
+            sql = sql.Replace("CAST(a.is_deleted AS TEXT) IN ('0', 'false')", "a.is_deleted = FALSE", StringComparison.Ordinal)
+                .Replace("CAST(child.is_deleted AS TEXT) IN ('0', 'false')", "child.is_deleted = FALSE", StringComparison.Ordinal);
         return await QueryAsync(sql, ct,
             ("$company", Company),
             ("$to", DateEndExclusive(asOf)));
@@ -2645,10 +2698,37 @@ public static class RptQuery
                 .Sum(Amount);
 
         var sql = PgBoolFix("""
+            WITH RECURSIVE account_ancestors(company_id, account_id, ancestor_id, distance) AS (
+                SELECT company_id, account_id, account_id, 0
+                FROM chart_of_accounts
+                WHERE CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT child.company_id, child.account_id, parent.ancestor_id, parent.distance + 1
+                FROM chart_of_accounts child
+                INNER JOIN account_ancestors parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            resolved_soce(company_id, account_id, line_code, sign_multiplier, priority) AS (
+                SELECT ancestors.company_id, ancestors.account_id,
+                       mapping.line_code, mapping.sign_multiplier,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY ancestors.company_id, ancestors.account_id
+                           ORDER BY ancestors.distance
+                       ) AS priority
+                FROM account_ancestors ancestors
+                INNER JOIN financial_statement_account_map mapping
+                  ON mapping.company_id = ancestors.company_id
+                 AND mapping.account_id = ancestors.ancestor_id
+                 AND mapping.statement_code = 'SOCE'
+                 AND mapping.is_active = TRUE
+                 AND (ancestors.distance = 0 OR mapping.include_descendants = TRUE)
+            )
             SELECT m.line_code AS LineCode,
-                   SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0)
-                       - COALESCE(COALESCE(l.base_debit, l.debit), 0)) AS Amount
-            FROM financial_statement_account_map m
+                   SUM((COALESCE(COALESCE(l.base_credit, l.credit), 0)
+                       - COALESCE(COALESCE(l.base_debit, l.debit), 0)) * COALESCE(m.sign_multiplier, 1)) AS Amount
+            FROM resolved_soce m
             INNER JOIN chart_of_accounts a
               ON a.account_id = m.account_id AND a.company_id = m.company_id
             INNER JOIN journal_entry_lines l ON l.account_id = a.account_id
@@ -2656,7 +2736,7 @@ public static class RptQuery
               ON j.journal_entry_id = l.journal_entry_id AND j.company_id = a.company_id
             INNER JOIN companies co ON co.company_id = a.company_id
             WHERE co.company_code = $company
-              AND m.statement_code = 'SOCE' AND m.is_active = TRUE
+              AND m.priority = 1
               AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date < $to
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')

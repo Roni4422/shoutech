@@ -6562,6 +6562,7 @@
   "FinStmt.CashFlowActivity": "Nakit akış faaliyeti",
   "FinStmt.CashFlowMethod": "Nakit akış yöntemi",
   "FinStmt.ClosingRole": "Kapanış rolü",
+  "FinStmt.IncludeDescendants": "Kendi sınıflandırmaları yoksa alt hesaplara uygula",
   "FinStmt.Cancel": "İptal",
   "FinStmt.Save": "Kaydet",
   "FinStmt.None": "Sınıflandırılmamış",

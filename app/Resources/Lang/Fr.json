@@ -6562,6 +6562,7 @@
   "FinStmt.CashFlowActivity": "Activité de flux de trésorerie",
   "FinStmt.CashFlowMethod": "Méthode des flux de trésorerie",
   "FinStmt.ClosingRole": "Rôle de clôture",
+  "FinStmt.IncludeDescendants": "Appliquer aux comptes enfants sauf s’ils ont leur propre classification",
   "FinStmt.Cancel": "Annuler",
   "FinStmt.Save": "Enregistrer",
   "FinStmt.None": "Non classé",

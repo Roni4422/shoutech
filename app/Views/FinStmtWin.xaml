@@ -32,6 +32,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="220"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="190"/>
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -43,10 +44,13 @@
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Statement of financial position" loc:LocProps.Key="FinStmt.Sfp" VerticalAlignment="Center" Margin="0,4"/>
                 <ComboBox x:Name="CmbSfp" Grid.Row="0" Grid.Column="1" Margin="2,3"/>
+                <CheckBox x:Name="ChkSfpDescendants" Grid.Row="0" Grid.Column="2" Content="Include child accounts" loc:LocProps.Key="FinStmt.IncludeDescendants" VerticalAlignment="Center" Margin="6,2" IsEnabled="False"/>
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Profit or loss" loc:LocProps.Key="FinStmt.Pl" VerticalAlignment="Center" Margin="0,4"/>
                 <ComboBox x:Name="CmbPl" Grid.Row="1" Grid.Column="1" Margin="2,3"/>
+                <CheckBox x:Name="ChkPlDescendants" Grid.Row="1" Grid.Column="2" Content="Include child accounts" loc:LocProps.Key="FinStmt.IncludeDescendants" VerticalAlignment="Center" Margin="6,2" IsEnabled="False"/>
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Changes in equity" loc:LocProps.Key="FinStmt.Soce" VerticalAlignment="Center" Margin="0,4"/>
                 <ComboBox x:Name="CmbSoce" Grid.Row="2" Grid.Column="1" Margin="2,3"/>
+                <CheckBox x:Name="ChkSoceDescendants" Grid.Row="2" Grid.Column="2" Content="Include child accounts" loc:LocProps.Key="FinStmt.IncludeDescendants" VerticalAlignment="Center" Margin="6,2" IsEnabled="False"/>
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Cash flow activity" loc:LocProps.Key="FinStmt.CashFlowActivity" VerticalAlignment="Center" Margin="0,4"/>
                 <ComboBox x:Name="CmbCashFlow" Grid.Row="3" Grid.Column="1" Margin="2,3"/>
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Cash flow method" loc:LocProps.Key="FinStmt.CashFlowMethod" VerticalAlignment="Center" Margin="0,4"/>

@@ -6550,6 +6550,7 @@
   "FinStmt.CashFlowActivity": "Cash flow activity",
   "FinStmt.CashFlowMethod": "Cash flow method",
   "FinStmt.ClosingRole": "Closing role",
+  "FinStmt.IncludeDescendants": "Apply to child accounts unless they have their own classification",
   "FinStmt.Cancel": "Cancel",
   "FinStmt.Save": "Save",
   "FinStmt.None": "Not classified",

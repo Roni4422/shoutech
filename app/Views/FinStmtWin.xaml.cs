@@ -40,9 +40,6 @@ public partial class FinStmtWin : BaseWin
                 string.Equals(x.AccountId, _account.Id, StringComparison.OrdinalIgnoreCase));
             if (selected is null)
                 throw new InvalidOperationException("The account is not available in the current company.");
-            if (!selected.IsPostable)
-                throw new InvalidOperationException("Only posting accounts can be classified.");
-
             _accountType = selected.AccountType;
             _sfpLines = await FinStmtRepo.ListLinesAsync("SFP", CancellationToken.None);
             _plLines = await FinStmtRepo.ListLinesAsync("PL", CancellationToken.None);
@@ -54,9 +51,15 @@ public partial class FinStmtWin : BaseWin
             var cash = await FinStmtRepo.ListCashFlowMappingsAsync(CancellationToken.None);
             var closing = await FinStmtRepo.ListClosingMappingsAsync(CancellationToken.None);
 
-            SetLineOptions(CmbSfp, "SFP", _sfpLines, sfp.FirstOrDefault(x => x.AccountId == _account.Id)?.LineCode);
-            SetLineOptions(CmbPl, "PL", _plLines, pl.FirstOrDefault(x => x.AccountId == _account.Id)?.LineCode);
-            SetLineOptions(CmbSoce, "SOCE", _soceLines, soce.FirstOrDefault(x => x.AccountId == _account.Id)?.LineCode);
+            var sfpMapping = sfp.FirstOrDefault(x => x.AccountId == _account.Id);
+            var plMapping = pl.FirstOrDefault(x => x.AccountId == _account.Id);
+            var soceMapping = soce.FirstOrDefault(x => x.AccountId == _account.Id);
+            SetLineOptions(CmbSfp, "SFP", _sfpLines, sfpMapping?.LineCode);
+            SetLineOptions(CmbPl, "PL", _plLines, plMapping?.LineCode);
+            SetLineOptions(CmbSoce, "SOCE", _soceLines, soceMapping?.LineCode);
+            ChkSfpDescendants.IsChecked = sfpMapping?.IncludeDescendants ?? false;
+            ChkPlDescendants.IsChecked = plMapping?.IncludeDescendants ?? false;
+            ChkSoceDescendants.IsChecked = soceMapping?.IncludeDescendants ?? false;
 
             var cashMap = cash.FirstOrDefault(x => x.AccountId == _account.Id);
             SetOptions(CmbCashFlow, ActivityOptions(), cashMap?.ActivityCode);
@@ -78,6 +81,10 @@ public partial class FinStmtWin : BaseWin
             CmbCashMethod.IsEnabled = false;
             CmbClosingRole.IsEnabled = type is "REVENUE" or "EXPENSE" or "EQUITY";
             _loaded = true;
+            CmbSfp.SelectionChanged += (_, _) => UpdateDescendantOptions();
+            CmbPl.SelectionChanged += (_, _) => UpdateDescendantOptions();
+            CmbSoce.SelectionChanged += (_, _) => UpdateDescendantOptions();
+            UpdateDescendantOptions();
         }
         catch (Exception ex)
         {
@@ -156,9 +163,9 @@ public partial class FinStmtWin : BaseWin
 
         try
         {
-            await SaveStatementMappingAsync("SFP", Selected(CmbSfp));
-            await SaveStatementMappingAsync("PL", Selected(CmbPl));
-            await SaveStatementMappingAsync("SOCE", Selected(CmbSoce));
+            await SaveStatementMappingAsync("SFP", Selected(CmbSfp), ChkSfpDescendants.IsChecked == true);
+            await SaveStatementMappingAsync("PL", Selected(CmbPl), ChkPlDescendants.IsChecked == true);
+            await SaveStatementMappingAsync("SOCE", Selected(CmbSoce), ChkSoceDescendants.IsChecked == true);
 
             var activity = Selected(CmbCashFlow);
             if (CmbCashFlow.IsEnabled)
@@ -189,7 +196,7 @@ public partial class FinStmtWin : BaseWin
         }
     }
 
-    private async Task SaveStatementMappingAsync(string statementCode, string lineCode)
+    private async Task SaveStatementMappingAsync(string statementCode, string lineCode, bool includeDescendants)
     {
         var supported = statementCode switch
         {
@@ -205,7 +212,14 @@ public partial class FinStmtWin : BaseWin
             await FinStmtRepo.RemoveAccountMappingAsync(_account.Id, statementCode, CancellationToken.None);
         else
             await FinStmtRepo.SaveAccountMappingAsync(
-                _account.Id, statementCode, lineCode, 1m, false, CancellationToken.None);
+                _account.Id, statementCode, lineCode, 1m, includeDescendants, CancellationToken.None);
+    }
+
+    private void UpdateDescendantOptions()
+    {
+        ChkSfpDescendants.IsEnabled = CmbSfp.IsEnabled && !string.IsNullOrWhiteSpace(Selected(CmbSfp));
+        ChkPlDescendants.IsEnabled = CmbPl.IsEnabled && !string.IsNullOrWhiteSpace(Selected(CmbPl));
+        ChkSoceDescendants.IsEnabled = CmbSoce.IsEnabled && !string.IsNullOrWhiteSpace(Selected(CmbSoce));
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
