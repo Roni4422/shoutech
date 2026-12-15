@@ -1373,6 +1373,18 @@ public sealed class OperationsRepository : IOperationsRepository
             // (previously the year was created bare and the GL period
             // resolver could never match a date inside it).
             await InsertYearPeriodsAsync(connection, transaction, resolved, newYearId, newStart, newEnd, cancellationToken).ConfigureAwait(false);
+            if (await TableExistsAsync(connection, "security_audit_log").ConfigureAwait(false))
+            {
+                object auditCompany = IsPg && Guid.TryParse(resolved, out var auditCompanyId) ? auditCompanyId : resolved;
+                await using var audit = CreateCommand(connection, transaction, """
+                    INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
+                    VALUES (@company, @user, @user, 'FISCAL_YEAR_CREATED', @details)
+                    """);
+                Add(audit, "@company", auditCompany);
+                Add(audit, "@user", userId);
+                Add(audit, "@details", $"Fiscal year {newStart.Year} created ({newStart:yyyy-MM-dd} to {newEnd:yyyy-MM-dd}) with 12 OPEN accounting periods.");
+                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
