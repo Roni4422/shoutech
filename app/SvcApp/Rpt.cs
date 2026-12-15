@@ -123,6 +123,7 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> TrialBalanceAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         // Computed from POSTED journal lines — the pre-059 version
         // selected the never-maintained cached accounts columns and
         // ignored its own date parameters entirely (sweep R-1).
@@ -184,6 +185,7 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BalanceSheetAsync(
         DateTime asOf, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         // Same posted-lines basis as the trial balance (status 1 and
         // 2, company-scoped, base amounts). Every balance-sheet
         // account that actually carries posted lines appears — no
@@ -249,6 +251,7 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> IncomeStatementAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
         var sql = """
             WITH RECURSIVE account_roles(account_id, system_role) AS (
