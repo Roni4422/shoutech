@@ -3194,7 +3194,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 ("SFP", "EQUITY", null, "FinancialStatements.Equity", "IAS 1", 70, "CREDIT", true),
                 ("PL", "REVENUE", null, "FinancialStatements.Revenue", "IFRS 15 / IFRS 18 (effective 2027)", 10, "CREDIT", false),
                 ("PL", "COST_OF_SALES", null, "FinancialStatements.CostOfSales", "IAS 2 / IFRS 18 (effective 2027)", 20, "DEBIT", false),
-                ("PL", "PURCHASES", null, "FinancialStatements.Purchases", "IAS 2 / IFRS 18 (effective 2027)", 25, "DEBIT", false),
+                ("PL", "PURCHASES", null, "FinancialStatements.Purchases", "IAS 2 / IFRS 18 (effective 2027)", 35, "DEBIT", false),
                 ("PL", "GROSS_PROFIT", null, "FinancialStatements.GrossProfit", "IFRS 18 (effective 2027)", 30, "MIXED", true),
                 ("PL", "OPERATING", null, "FinancialStatements.OperatingCategory", "IFRS 18 (effective 2027)", 40, "MIXED", true),
                 ("PL", "OPERATING_PROFIT", null, "FinancialStatements.OperatingProfit", "IFRS 18 (effective 2027)", 45, "MIXED", true),
