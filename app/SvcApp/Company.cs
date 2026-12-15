@@ -3031,7 +3031,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
                 rows.Add((code, parentCode, nameAr, nameEn,
                     TemplateAccountType(account.Type),
-                    TemplateAccountRole(account.CardType),
+                    TemplateAccountRole(account.CardType, nameEn),
                     account.Posting ? "Postable" : "Summary"));
             }
 
@@ -3052,11 +3052,13 @@ public sealed class CoCreateSvc : ICoCreateSvc
             };
         }
 
-        private static string TemplateAccountRole(string? cardType)
+        private static string TemplateAccountRole(string? cardType, string? accountName)
         {
             return (cardType ?? string.Empty).Trim() switch
             {
                 "Cash" => "CASH",
+                "Bank" when (accountName ?? string.Empty).Contains("Payment Service Provider", StringComparison.OrdinalIgnoreCase)
+                    => "PAYMENT_PROVIDER",
                 "Bank" => "BANK",
                 "Customer" => "CUSTOMER",
                 "Supplier" => "SUPPLIER",
