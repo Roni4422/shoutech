@@ -1459,7 +1459,7 @@ UPDATE chart_of_accounts SET name_ar = 'عمالة الإشراف بالمصنع
 UPDATE chart_of_accounts SET name_ar = 'مرافق وطاقة المصنع' WHERE account_code = '522' AND account_name = 'Factory Utilities and Energy' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'إهلاك معدات التصنيع' WHERE account_code = '523' AND account_name = 'Manufacturing Equipment Depreciation' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'الحسابات الختامية' WHERE account_code = '6' AND account_name = 'Closing Accounts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
--- @shoutech-migration 163_financial_statement_mapping.sql 175C7976E531168175A95A33536D367A8F8B05CD29A079699C96A7EFDCE679F8 6469CAD6E772F5EA101293905943F3CA61E1C1654CEF88870373CD910FD0864C 6469CAD6E772F5EA101293905943F3CA61E1C1654CEF88870373CD910FD0864C 6469CAD6E772F5EA101293905943F3CA61E1C1654CEF88870373CD910FD0864C
+-- @shoutech-migration 163_financial_statement_mapping.sql A7D4298055ACCAEF815378CAE9606248BD3FD31F5447B48F8785B3C0FEC91BF6 D23E26FF1B4E8534BF3EFD1A7DFE5E9B2F93EDFEA2ACC10EE299F1AECC2DF1F8 D23E26FF1B4E8534BF3EFD1A7DFE5E9B2F93EDFEA2ACC10EE299F1AECC2DF1F8 D23E26FF1B4E8534BF3EFD1A7DFE5E9B2F93EDFEA2ACC10EE299F1AECC2DF1F8
 -- Financial statement classification, account mapping, cash-flow and closing catalogs.
 -- Report identifiers are catalog identifiers, never general-ledger account numbers.
 CREATE TABLE IF NOT EXISTS financial_statement_lines (
@@ -1508,7 +1508,7 @@ INSERT OR IGNORE INTO financial_statement_lines
 (company_id,statement_code,line_code,parent_line_code,label_key,standard_reference,sort_order,normal_balance,is_total,is_system)
 SELECT c.company_id,v.statement_code,v.line_code,v.parent_line_code,v.label_key,v.standard_reference,v.sort_order,v.normal_balance,v.is_total,1
 FROM companies c CROSS JOIN (
- SELECT 'SFP','ASSETS',NULL,'FinancialStatements.Assets','IAS 1','10','DEBIT','1'
+ SELECT 'SFP' AS statement_code,'ASSETS' AS line_code,NULL AS parent_line_code,'FinancialStatements.Assets' AS label_key,'IAS 1' AS standard_reference,'10' AS sort_order,'DEBIT' AS normal_balance,'1' AS is_total
     UNION ALL SELECT 'SFP','CURRENT_ASSETS','ASSETS','FinancialStatements.CurrentAssets','IAS 1','20','DEBIT','0'
     UNION ALL SELECT 'SFP','NONCURRENT_ASSETS','ASSETS','FinancialStatements.NonCurrentAssets','IAS 1','30','DEBIT','0'
     UNION ALL SELECT 'SFP','LIABILITIES',NULL,'FinancialStatements.Liabilities','IAS 1','40','CREDIT','1'

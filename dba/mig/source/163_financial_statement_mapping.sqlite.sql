@@ -46,7 +46,7 @@ INSERT OR IGNORE INTO financial_statement_lines
 (company_id,statement_code,line_code,parent_line_code,label_key,standard_reference,sort_order,normal_balance,is_total,is_system)
 SELECT c.company_id,v.statement_code,v.line_code,v.parent_line_code,v.label_key,v.standard_reference,v.sort_order,v.normal_balance,v.is_total,1
 FROM companies c CROSS JOIN (
- SELECT 'SFP','ASSETS',NULL,'FinancialStatements.Assets','IAS 1','10','DEBIT','1'
+ SELECT 'SFP' AS statement_code,'ASSETS' AS line_code,NULL AS parent_line_code,'FinancialStatements.Assets' AS label_key,'IAS 1' AS standard_reference,'10' AS sort_order,'DEBIT' AS normal_balance,'1' AS is_total
     UNION ALL SELECT 'SFP','CURRENT_ASSETS','ASSETS','FinancialStatements.CurrentAssets','IAS 1','20','DEBIT','0'
     UNION ALL SELECT 'SFP','NONCURRENT_ASSETS','ASSETS','FinancialStatements.NonCurrentAssets','IAS 1','30','DEBIT','0'
     UNION ALL SELECT 'SFP','LIABILITIES',NULL,'FinancialStatements.Liabilities','IAS 1','40','CREDIT','1'
