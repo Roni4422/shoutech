@@ -1349,7 +1349,8 @@ public sealed class OperationsRepository : IOperationsRepository
             throw new InvalidOperationException("No fiscal year exists yet for this company; create the first year from company setup.");
         var last = years[^1];
         if (!DateOnly.TryParse(last.EndDate.Length >= 10 ? last.EndDate[..10] : last.EndDate, CultureInfo.InvariantCulture, out var lastEnd) ||
-            !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart))
+            !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart) ||
+            lastEnd < lastStart)
             throw new InvalidOperationException("The latest fiscal year has invalid dates and cannot be rolled forward.");
         var newStart = lastEnd.AddDays(1);
         var newEnd = newStart.AddYears(1).AddDays(-1);
@@ -1621,7 +1622,8 @@ public sealed class OperationsRepository : IOperationsRepository
         if (!last.PeriodEndActivation)
             throw new InvalidOperationException("Period-end activation is already off for the latest fiscal year.");
         if (!DateOnly.TryParse(last.EndDate.Length >= 10 ? last.EndDate[..10] : last.EndDate, CultureInfo.InvariantCulture, out var lastEnd) ||
-            !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart))
+            !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart) ||
+            lastEnd < lastStart)
             throw new InvalidOperationException("The latest fiscal year has invalid dates and cannot be rolled forward.");
         var newStart = lastEnd.AddDays(1);
         var newEnd = newStart.AddYears(1).AddDays(-1);
