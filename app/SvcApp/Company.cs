@@ -9,6 +9,7 @@
 
 using System.Collections.Generic;
 using System.Data;
+using System.Data.Common;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -2786,6 +2787,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     // ONE canonical store (chart_of_accounts, migration 059),
                     // keyed by the company Guid — the key the journal uses.
                     await SeedCoaAccountsPostgreSqlAsync(connection, transaction, record, template);
+                    await SeedFinancialStatementDefaultsAsync(connection, transaction, record.CompanyId, isPostgreSql: true);
 
                     await transaction.CommitAsync();
                     return true;
@@ -2973,6 +2975,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         UPDATE chart_of_accounts SET parent_account_id = @parent WHERE account_id = @id
                         """, ("parent", parentId), ("id", seedIdByCode[row.Code]));
                 }
+                await SeedFinancialStatementDefaultsAsync(connection, transaction, record.CompanyId, isPostgreSql: false);
                 await transaction.CommitAsync();
                 return true;
             }
@@ -3064,6 +3067,260 @@ public sealed class CoCreateSvc : ICoCreateSvc
             }
 
             return rows;
+        }
+
+
+        private sealed record CoaFinancialSeedAccount(
+            string Id, string Code, string AccountType, string AccountRole,
+            string SystemRole, string? ParentId, bool IsPostable);
+
+        private static async Task SeedFinancialStatementDefaultsAsync(
+            DbConnection connection, DbTransaction transaction, Guid companyId, bool isPostgreSql)
+        {
+            var companyValue = isPostgreSql ? (object)companyId : companyId.ToString("D");
+            object AccountValue(string id) => isPostgreSql ? Guid.Parse(id) : id;
+
+            async Task ExecuteAsync(string sql, params (string Name, object? Value)[] values)
+            {
+                await using var command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = sql;
+                foreach (var (name, value) in values)
+                {
+                    var parameter = command.CreateParameter();
+                    parameter.ParameterName = "@" + name;
+                    parameter.Value = value ?? DBNull.Value;
+                    command.Parameters.Add(parameter);
+                }
+                await command.ExecuteNonQueryAsync();
+            }
+
+            var statementLines = new (string Statement, string Code, string? Parent, string Label, string Standard, int Sort, string Normal, bool Total)[]
+            {
+                ("SFP", "ASSETS", null, "FinancialStatements.Assets", "IAS 1", 10, "DEBIT", true),
+                ("SFP", "CURRENT_ASSETS", "ASSETS", "FinancialStatements.CurrentAssets", "IAS 1", 20, "DEBIT", false),
+                ("SFP", "NONCURRENT_ASSETS", "ASSETS", "FinancialStatements.NonCurrentAssets", "IAS 1", 30, "DEBIT", false),
+                ("SFP", "LIABILITIES", null, "FinancialStatements.Liabilities", "IAS 1", 40, "CREDIT", true),
+                ("SFP", "CURRENT_LIABILITIES", "LIABILITIES", "FinancialStatements.CurrentLiabilities", "IAS 1", 50, "CREDIT", false),
+                ("SFP", "NONCURRENT_LIABILITIES", "LIABILITIES", "FinancialStatements.NonCurrentLiabilities", "IAS 1", 60, "CREDIT", false),
+                ("SFP", "EQUITY", null, "FinancialStatements.Equity", "IAS 1", 70, "CREDIT", true),
+                ("PL", "REVENUE", null, "FinancialStatements.Revenue", "IFRS 18", 10, "CREDIT", false),
+                ("PL", "COST_OF_SALES", null, "FinancialStatements.CostOfSales", "IAS 1 / IFRS 18", 20, "DEBIT", false),
+                ("PL", "GROSS_PROFIT", null, "FinancialStatements.GrossProfit", "IFRS 18", 30, "MIXED", true),
+                ("PL", "OPERATING", null, "FinancialStatements.OperatingCategory", "IFRS 18", 40, "MIXED", true),
+                ("PL", "INVESTING", null, "FinancialStatements.InvestingCategory", "IFRS 18", 50, "MIXED", true),
+                ("PL", "FINANCING", null, "FinancialStatements.FinancingCategory", "IFRS 18", 60, "MIXED", true),
+                ("PL", "INCOME_TAX", null, "FinancialStatements.IncomeTax", "IAS 12 / IFRS 18", 70, "DEBIT", false),
+                ("PL", "DISCONTINUED_OPERATIONS", null, "FinancialStatements.DiscontinuedOperations", "IFRS 18", 80, "MIXED", false),
+                ("PL", "PROFIT", null, "FinancialStatements.ProfitForPeriod", "IAS 1 / IFRS 18", 90, "MIXED", true),
+                ("CF", "OPERATING", null, "FinancialStatements.CashOperating", "IAS 7", 10, "MIXED", true),
+                ("CF", "INVESTING", null, "FinancialStatements.CashInvesting", "IAS 7", 20, "MIXED", true),
+                ("CF", "FINANCING", null, "FinancialStatements.CashFinancing", "IAS 7", 30, "MIXED", true),
+                ("CF", "NET_CHANGE", null, "FinancialStatements.NetChangeInCash", "IAS 7", 40, "MIXED", true),
+                ("CF", "OPENING_CASH", null, "FinancialStatements.OpeningCash", "IAS 7", 50, "DEBIT", false),
+                ("CF", "CLOSING_CASH", null, "FinancialStatements.ClosingCash", "IAS 7", 60, "DEBIT", true),
+                ("SOCE", "OPENING_EQUITY", null, "FinancialStatements.OpeningEquity", "IAS 1", 10, "CREDIT", false),
+                ("SOCE", "PROFIT_LOSS", null, "FinancialStatements.ProfitLossForPeriod", "IAS 1", 20, "CREDIT", false),
+                ("SOCE", "OTHER_COMPREHENSIVE_INCOME", null, "FinancialStatements.OtherComprehensiveIncome", "IAS 1", 30, "MIXED", false),
+                ("SOCE", "OWNER_CONTRIBUTIONS", null, "FinancialStatements.OwnerContributions", "IAS 1", 40, "CREDIT", false),
+                ("SOCE", "DISTRIBUTIONS", null, "FinancialStatements.Distributions", "IAS 1", 50, "DEBIT", false),
+                ("SOCE", "OTHER_CHANGES", null, "FinancialStatements.OtherChangesInEquity", "IAS 1", 60, "MIXED", false),
+                ("SOCE", "CLOSING_EQUITY", null, "FinancialStatements.ClosingEquity", "IAS 1", 70, "CREDIT", true)
+            };
+
+            foreach (var line in statementLines)
+            {
+                await ExecuteAsync("""
+                    INSERT INTO financial_statement_lines
+                        (company_id, statement_code, line_code, parent_line_code, label_key,
+                         standard_reference, sort_order, normal_balance, is_total, is_system, is_active)
+                    VALUES
+                        (@companyId, @statement, @code, @parent, @label, @standard,
+                         @sort, @normal, @total, TRUE, TRUE)
+                    ON CONFLICT(company_id, statement_code, line_code) DO NOTHING
+                    """,
+                    ("companyId", companyValue), ("statement", line.Statement), ("code", line.Code),
+                    ("parent", line.Parent), ("label", line.Label), ("standard", line.Standard),
+                    ("sort", line.Sort), ("normal", line.Normal), ("total", line.Total));
+            }
+
+            var reports = new (string Code, string Key, string Title, string Standard, string Source)[]
+            {
+                ("9001", "Accounts.TrialBalance", "Accounts.TrialBalance", "General Ledger", "GL.TRIAL_BALANCE"),
+                ("9002", "Accounts.StatementOfFinancialPosition", "Accounts.BalanceSheet", "IAS 1", "GL.STATEMENT_OF_FINANCIAL_POSITION"),
+                ("9003", "Accounts.ProfitOrLoss", "Accounts.IncomeStatement", "IAS 1 / IFRS 18", "GL.PROFIT_OR_LOSS"),
+                ("9004", "Accounts.CashFlow", "Accounts.CashFlowStatement", "IAS 7", "GL.CASH_FLOW"),
+                ("9005", "Accounts.ChangesInEquity", "Accounts.ChangesInEquity", "IAS 1", "GL.CHANGES_IN_EQUITY"),
+                ("9006", "Accounts.FiscalClosing", "Accounts.ClosingAccounts", "IAS 1 / Local requirements", "GL.FISCAL_CLOSING")
+            };
+            foreach (var report in reports)
+            {
+                await ExecuteAsync("""
+                    INSERT INTO system_report_catalog
+                        (company_id, report_code, report_key, title_key, standard_reference,
+                         data_source_key, is_system, is_postable, is_active)
+                    VALUES
+                        (@companyId, @code, @key, @title, @standard, @source, TRUE, FALSE, TRUE)
+                    ON CONFLICT(company_id, report_code) DO NOTHING
+                    """,
+                    ("companyId", companyValue), ("code", report.Code), ("key", report.Key),
+                    ("title", report.Title), ("standard", report.Standard), ("source", report.Source));
+            }
+
+            var accounts = new List<CoaFinancialSeedAccount>();
+            await using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+                command.CommandText = """
+                    SELECT CAST(account_id AS TEXT), account_code, COALESCE(account_type, ''),
+                           COALESCE(account_role, ''), COALESCE(system_role, ''),
+                           CAST(parent_account_id AS TEXT), is_postable
+                    FROM chart_of_accounts
+                    WHERE company_id = @companyId AND is_deleted = FALSE
+                    ORDER BY account_code
+                    """;
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = "@companyId";
+                parameter.Value = companyValue;
+                command.Parameters.Add(parameter);
+                await using var reader = await command.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    accounts.Add(new CoaFinancialSeedAccount(
+                        Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                        reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
+                        reader.IsDBNull(5) ? null : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(6), CultureInfo.InvariantCulture)));
+                }
+            }
+
+            var byId = accounts.ToDictionary(account => account.Id, StringComparer.OrdinalIgnoreCase);
+            HashSet<string> AncestorRoles(CoaFinancialSeedAccount account)
+            {
+                var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var current = account;
+                while (seen.Add(current.Id))
+                {
+                    if (!string.IsNullOrWhiteSpace(current.SystemRole))
+                        result.Add(current.SystemRole);
+                    if (string.IsNullOrWhiteSpace(current.ParentId) || !byId.TryGetValue(current.ParentId, out current!))
+                        break;
+                }
+                return result;
+            }
+
+            async Task AddStatementMapAsync(CoaFinancialSeedAccount account, string statement, string line)
+            {
+                await ExecuteAsync("""
+                    INSERT INTO financial_statement_account_map
+                        (company_id, account_id, statement_code, line_code, sign_multiplier,
+                         include_descendants, is_active)
+                    VALUES (@companyId, @accountId, @statement, @line, 1, FALSE, TRUE)
+                    ON CONFLICT(company_id, account_id, statement_code) DO NOTHING
+                    """,
+                    ("companyId", companyValue), ("accountId", AccountValue(account.Id)),
+                    ("statement", statement), ("line", line));
+            }
+
+            foreach (var account in accounts)
+            {
+                var roles = AncestorRoles(account);
+                if (account.IsPostable)
+                {
+                    string? balanceLine = account.AccountType switch
+                    {
+                        "ASSET" => roles.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS") ? "NONCURRENT_ASSETS" : "CURRENT_ASSETS",
+                        "LIABILITY" => roles.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES") ? "NONCURRENT_LIABILITIES" : "CURRENT_LIABILITIES",
+                        "EQUITY" => "EQUITY",
+                        _ => null
+                    };
+                    if (balanceLine is not null)
+                    {
+                        var statement = account.AccountType == "EQUITY" ? "SFP" : "SFP";
+                        await AddStatementMapAsync(account, statement, balanceLine);
+                    }
+
+                    if (account.AccountType == "REVENUE")
+                        await AddStatementMapAsync(account, "PL", "REVENUE");
+                    else if (account.AccountType == "EXPENSE")
+                    {
+                        var costOfSales = roles.Contains("SYSTEM_CLASS_COST_OF_SALES")
+                            || roles.Contains("SYSTEM_ROOT_NET_PURCHASES");
+                        await AddStatementMapAsync(account, "PL", costOfSales ? "COST_OF_SALES" : "OPERATING");
+                    }
+
+                    var isCashEquivalent = roles.Contains("SYSTEM_CLASS_CASH_EQUIVALENTS")
+                        || account.AccountRole is "CASH" or "BANK" or "PAYMENT_PROVIDER";
+                    if (!isCashEquivalent)
+                    {
+                        var activity = account.AccountType switch
+                        {
+                            "ASSET" => roles.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS") ? "INVESTING" : "OPERATING",
+                            "LIABILITY" => roles.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES") ? "FINANCING" : "OPERATING",
+                            "EQUITY" => "FINANCING",
+                            "REVENUE" or "EXPENSE" => "OPERATING",
+                            _ => null
+                        };
+                        if (activity is not null)
+                        {
+                            await ExecuteAsync("""
+                                INSERT INTO cash_flow_account_map
+                                    (company_id, account_id, statement_code, activity_code, line_code,
+                                     method_code, sign_multiplier, is_active)
+                                VALUES (@companyId, @accountId, 'CF', @activity, @line, 'INDIRECT', 1, TRUE)
+                                ON CONFLICT(company_id, account_id) DO NOTHING
+                                """,
+                                ("companyId", companyValue), ("accountId", AccountValue(account.Id)),
+                                ("activity", activity), ("line", activity));
+                        }
+                    }
+
+                    var equityLine = account.AccountRole switch
+                    {
+                        "SHARE_CAPITAL" => "OWNER_CONTRIBUTIONS",
+                        "RETAINED_EARNINGS" => "CLOSING_EQUITY",
+                        "CURRENT_YEAR_RESULT" => "PROFIT_LOSS",
+                        "OWNER_DISTRIBUTION" => "DISTRIBUTIONS",
+                        "OWNER_CURRENT" or "RESERVES" => "OTHER_CHANGES",
+                        _ => null
+                    };
+                    if (account.AccountType == "EQUITY" && equityLine is not null)
+                        await AddStatementMapAsync(account, "SOCE", equityLine);
+
+                    string? closingRole = account.AccountRole switch
+                    {
+                        "RETAINED_EARNINGS" => "RETAINED_EARNINGS",
+                        "OWNER_DISTRIBUTION" => "OWNER_DISTRIBUTION",
+                        _ => account.AccountType switch
+                        {
+                            "REVENUE" => "REVENUE",
+                            "EXPENSE" => "EXPENSE",
+                            _ => null
+                        }
+                    };
+                    if (closingRole is not null)
+                    {
+                        await ExecuteAsync("""
+                            INSERT INTO closing_account_map(company_id, account_id, closing_role, is_active)
+                            VALUES (@companyId, @accountId, @closingRole, TRUE)
+                            ON CONFLICT(company_id, account_id) DO NOTHING
+                            """,
+                            ("companyId", companyValue), ("accountId", AccountValue(account.Id)),
+                            ("closingRole", closingRole));
+                    }
+                }
+
+                if (account.SystemRole == "SYSTEM_CLOSING_PROFIT_AND_LOSS")
+                {
+                    await ExecuteAsync("""
+                        INSERT INTO closing_account_map(company_id, account_id, closing_role, is_active)
+                        VALUES (@companyId, @accountId, 'INCOME_SUMMARY', TRUE)
+                        ON CONFLICT(company_id, account_id) DO NOTHING
+                        """,
+                        ("companyId", companyValue), ("accountId", AccountValue(account.Id)));
+                }
+            }
         }
 
         private static string TemplateAccountType(string? templateType)
