@@ -6562,5 +6562,6 @@
   "FinStmt.SaveFailed": "Impossible d’enregistrer les classifications financières : {0}",
   "FinStmt.Open": "Classification financière",
   "FinStmt.OpenToolTip": "Classer ce compte dans les états financiers, les flux de trésorerie et la clôture",
-  "FinStmt.SelectPostingAccount": "Sélectionnez un compte imputable avant d’ouvrir la classification financière."
+  "FinStmt.SelectPostingAccount": "Sélectionnez un compte imputable avant d’ouvrir la classification financière.",
+  "Accounts.ClassifiedTrialBalance": "Balance de vérification classée"
 }
