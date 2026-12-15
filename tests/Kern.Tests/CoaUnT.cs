@@ -55,7 +55,7 @@ public class CoaUnificationTests
         // through AccRepo below) but ResolveAccountIdAsync threw
         // "Account code '131' is missing..." because it read the other table.
         var cashId = await journalStore.ResolveAccountIdAsync(companyId, "131");
-        var salesId = await journalStore.ResolveAccountIdAsync(companyId, "51");
+        var salesId = await journalStore.ResolveAccountIdAsync(companyId, "41");
 
         var entryId = await journal.CreateDraftAsync(
             companyId, new DateOnly(2026, 3, 10), "Unification sale", Actor,
@@ -96,8 +96,8 @@ public class CoaUnificationTests
         Assert.Equal(750m, Dec(bs.Single(r => (string)r["Code"]! == "131")["Amount"]));
 
         var pl = await RptQuery.IncomeStatementAsync(new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), CancellationToken.None);
-        Assert.Equal(1000m, Dec(pl.Single(r => (string)r["Code"]! == "51")["Amount"]));
-        Assert.Equal(250m, Dec(pl.Single(r => (string)r["Code"]! == "61")["Amount"]));
+        Assert.Equal(1000m, Dec(pl.Single(r => (string)r["Code"]! == "41")["Amount"]));
+        Assert.Equal(250m, Dec(pl.Single(r => (string)r["Code"]! == "52")["Amount"]));
 
         var stmt = await RptQuery.AccountStatementAsync("131", new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), CancellationToken.None);
         Assert.Equal(2, stmt.Count);
@@ -115,7 +115,7 @@ public class CoaUnificationTests
         var store = new ShouTech.Infrastructure.JournalRepository("SQLite", db.ConnectionString);
         var journal = new JournalService(store);
         var cash = await store.ResolveAccountIdAsync(db.CompanyId, "131");
-        var sales = await store.ResolveAccountIdAsync(db.CompanyId, "51");
+        var sales = await store.ResolveAccountIdAsync(db.CompanyId, "41");
         var entry = await journal.CreateDraftAsync(
             db.CompanyId, new DateOnly(2026, 3, 10), "Sale to reverse", Actor,
             new[] { new JournalLineRequest(cash, 400m, 0m), new JournalLineRequest(sales, 0m, 400m) },
@@ -315,8 +315,10 @@ public class CoaUnificationTests
         Seed("13", null, "Cash & Cash Equivalents", "Summary");
         Seed("131", "13", "Cash", "Postable", reconcile: true);
         Seed("132", "13", "Banks", "Postable");
-        Seed("51", null, "Sales", "Postable");
-        Seed("61", null, "Rent", "Postable");
+        Seed("4", null, "Revenue", "Summary");
+        Seed("41", "4", "Sales", "Postable");
+        Seed("5", null, "Expenses", "Summary");
+        Seed("52", "5", "Rent", "Postable");
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };
     }
@@ -334,8 +336,8 @@ public class CoaUnificationTests
         var store = new ShouTech.Infrastructure.JournalRepository("SQLite", db.ConnectionString);
         var journal = new JournalService(store);
         var cash = await store.ResolveAccountIdAsync(db.CompanyId, "131");
-        var sales = await store.ResolveAccountIdAsync(db.CompanyId, "51");
-        var rent = await store.ResolveAccountIdAsync(db.CompanyId, "61");
+        var sales = await store.ResolveAccountIdAsync(db.CompanyId, "41");
+        var rent = await store.ResolveAccountIdAsync(db.CompanyId, "52");
 
         var sale = await journal.CreateDraftAsync(
             db.CompanyId, new DateOnly(2026, 3, 10), "Sale", Actor,
