@@ -4103,6 +4103,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             if (picking.Status != SalesPickingStatus.Draft)
                 throw new InvalidOperationException($"Only a draft picking can be confirmed; picking '{pickingId}' is '{picking.Status}'.");
 
+            var validSourceLines = picking.Lines.Select(line => line.SourceLineNo).ToHashSet();
+            var unknownSourceLine = pickedBySourceLine.Keys.FirstOrDefault(lineNo => !validSourceLines.Contains(lineNo));
+            if (pickedBySourceLine.Keys.Any(lineNo => !validSourceLines.Contains(lineNo)))
+                throw new ArgumentException(
+                    $"Picking '{pickingId}' does not contain source line '{unknownSourceLine}'.",
+                    nameof(pickedBySourceLine));
+
             // Over-pick guard (SAL-7012): the picked quantity of a line
             // may never exceed what the order still has to deliver,
             // recomputed inside this transaction from posted deliveries.
