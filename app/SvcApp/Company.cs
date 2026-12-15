@@ -3092,6 +3092,18 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 "Supplier" => "SUPPLIER",
                 "Inventory" => "INVENTORY",
                 "Asset" => "ASSET",
+                "Equity" when (accountName ?? string.Empty).Contains("Share Capital", StringComparison.OrdinalIgnoreCase)
+                    => "SHARE_CAPITAL",
+                "Equity" when (accountName ?? string.Empty).Contains("Retained Earnings", StringComparison.OrdinalIgnoreCase)
+                    => "RETAINED_EARNINGS",
+                "Equity" when (accountName ?? string.Empty).Contains("Current Year Profit", StringComparison.OrdinalIgnoreCase)
+                    => "CURRENT_YEAR_RESULT",
+                "Equity" when (accountName ?? string.Empty).Contains("Reserves", StringComparison.OrdinalIgnoreCase)
+                    => "RESERVES",
+                "Equity" when (accountName ?? string.Empty).Contains("Dividends Payable", StringComparison.OrdinalIgnoreCase)
+                    => "OWNER_DISTRIBUTION",
+                "Equity" when (accountName ?? string.Empty).Contains("Owner or Partners Current Account", StringComparison.OrdinalIgnoreCase)
+                    => "OWNER_CURRENT",
                 "Equity" => "EQUITY",
                 _ => string.Empty
             };
