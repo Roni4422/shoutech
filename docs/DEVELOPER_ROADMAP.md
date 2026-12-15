@@ -5,7 +5,7 @@
 
 **Status:** Living engineering plan  
 **Product:** ShouTech ERP Company  
-**Active stabilization branch:** `work/full-app-stabilization-2026-11-18`  
+**Active development branch:** `v3`  
 **Last roadmap review:** 2026-11-20
 
 This is the canonical forward-looking engineering roadmap. It describes the order in which ShouTech should be stabilized, completed, expanded, tested, and prepared for commercial release. It is not a claim that every listed capability is already implemented.
@@ -154,7 +154,7 @@ Use **Not started**, **In progress**, **Blocked**, **Implemented — unverified*
 
 ## 6. Required developer workflow
 
-1. Develop only on `reduce-latest-2026-12-04`; synchronize to `reduce` after gates pass. Do not touch `reduce-v2`.
+1. Work directly on the user-designated `v3` branch. Do not create branches or pull requests unless the user explicitly approves them.
 2. Read `README.dev.md`, `ARCHITECTURE.md`, this roadmap, and the relevant module document.
 3. Trace the complete existing path from UI to service/use case, repository, schema, and tests before changing it.
 4. Write or update acceptance criteria and identify affected providers and modules.
@@ -163,7 +163,7 @@ Use **Not started**, **In progress**, **Blocked**, **Implemented — unverified*
 7. Add tests for success, validation failure, permission denial, rollback, retries, and provider parity.
 8. Run targeted tests, full solution build/tests, migration smoke tests, and language/source checks.
 9. Update module status, architecture diagrams, docs index and changelog in the same change.
-10. Open a pull request with evidence, limitations, migration impact, and rollback notes.
+10. Report exact CI evidence, limitations, migration impact, and rollback notes; do not mark unverified work Done.
 
 ## 7. Canonical supporting documents
 
