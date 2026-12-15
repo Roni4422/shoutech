@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -198,15 +199,21 @@ public sealed class BcdGenWin : BaseWin
         });
         _grid.Columns.Add(MakeCol(T("MatCard.Code"), nameof(MatRow.Code), 90));
         _grid.Columns.Add(MakeCol(T("MatCard.Name"), nameof(MatRow.Name), 230));
-        _grid.Columns.Add(new DataGridComboBoxColumn
-        {
-            Header = L("BarcodeGen.Unit", "Print unit"),
-            ItemsSourceBinding = new Binding(nameof(MatRow.Units)),
-            SelectedItemBinding = new Binding(nameof(MatRow.SelectedUnit))
+        var unitComboFactory = new FrameworkElementFactory(typeof(ComboBox));
+        unitComboFactory.SetBinding(ItemsControl.ItemsSourceProperty,
+            new Binding(nameof(MatRow.Units)));
+        unitComboFactory.SetBinding(Selector.SelectedItemProperty,
+            new Binding(nameof(MatRow.SelectedUnit))
             {
                 Mode = BindingMode.TwoWay,
                 UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-            },
+            });
+        var unitTemplate = new DataTemplate { VisualTree = unitComboFactory };
+        _grid.Columns.Add(new DataGridTemplateColumn
+        {
+            Header = L("BarcodeGen.Unit", "Print unit"),
+            CellTemplate = unitTemplate,
+            CellEditingTemplate = unitTemplate,
             IsReadOnly = false,
             Width = new DataGridLength(125)
         });
