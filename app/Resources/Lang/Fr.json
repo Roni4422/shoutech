@@ -1612,7 +1612,19 @@
     "EstimatedBudget": "Budget estimé",
     "Currency": "Devise",
     "ExchangeParity": "Parité de change",
-    "ReconciliationDate": "Date de rapprochement"
+    "ReconciliationDate": "Date de rapprochement",
+    "AccountRole": "Rôle du compte",
+    "RoleNone": "Aucun",
+    "RoleCash": "Caisse",
+    "RoleBank": "Banque",
+    "RoleCustomer": "Client",
+    "RoleSupplier": "Fournisseur",
+    "RoleInventory": "Stock",
+    "RoleAsset": "Actif",
+    "RoleEquity": "Capitaux propres",
+    "RoleLiability": "Passif",
+    "RoleRevenue": "Produit",
+    "RoleExpense": "Charge"
   },
   "COA": {
     "Template": {
