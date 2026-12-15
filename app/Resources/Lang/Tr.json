@@ -3853,7 +3853,11 @@
     "ClosedOk": "Mali yıl kapatıldı.",
     "SelectYear": "Önce bir mali yıl seçin.",
     "AlreadyClosed": "Bu mali yıl zaten kapalı.",
-    "ConfirmClose": "Seçilen mali yıl kapatılsın mı? Kayıtlara kilitlenecektir."
+    "ConfirmClose": "Seçilen mali yıl kapatılsın mı? Kayıtlara kilitlenecektir.",
+    "CreateClosingEntry": "Kapanış fişi oluştur",
+    "ConfirmClosing": "{0} mali yılı için kapanış fişi oluşturulup kaydedilsin mi? Son dönem açık kalmalıdır.",
+    "ClosingCreated": "{0} kapanış fişi kaydedildi. Net sonuç: {1:N2}.",
+    "NoClosingNeeded": "Tüm gelir ve gider hesaplarının bakiyesi zaten sıfır. Kapanış fişi gerekmiyor."
   },
   "Compress": {
     "Title": "Faturaları Sıkıştır",
