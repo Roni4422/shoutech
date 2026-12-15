@@ -186,6 +186,7 @@
                              so it must never be pinned to one language here. -->
                         <ContextMenu Opened="TreeContextMenu_Opened">
                             <MenuItem Header="Account card" loc:LocProps.Key="CoaWin.MenuAccountCard" loc:LocProps.ToolTipKey="CoaWin.TipAccountCard" Click="OpenAccount_Click"/>
+                            <MenuItem Header="Financial classification" loc:LocProps.Key="FinStmt.Open" Click="FinancialClassification_Click"/>
                             <Separator/>
                             <MenuItem Header="Account statement" loc:LocProps.Key="CoaWin.MenuStatement" loc:LocProps.ToolTipKey="CoaWin.TipStatement" Click="Statement_Click"/>
                             <Separator/>
@@ -248,6 +249,8 @@
                         loc:LocProps.Key="Common.Delete"/>
                 <Button Content="Statement" Click="Statement_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="6,0,0,0"
                         loc:LocProps.Key="AccCard.Statement"/>
+                <Button Content="Classify" Click="FinancialClassification_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="6,0,0,0"
+                        loc:LocProps.Key="FinStmt.Open"/>
                 <Button Content="Print" Click="Print_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="6,0,0,0"
                         loc:LocProps.Key="Common.Print"/>
                 <Button Content="Disable" Click="DisableAccount_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="6,0,0,0"
