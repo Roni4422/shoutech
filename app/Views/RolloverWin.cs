@@ -32,6 +32,7 @@ public sealed class RolloverWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly Button _createButton = new();
     private readonly Button _closeYearButton = new();
+    private readonly Button _closingEntryButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -64,13 +65,16 @@ public sealed class RolloverWin : BaseWin
 
         F2Ui.StyleButton(_createButton, "Rollover.CreateNext");
         F2Ui.StyleButton(_closeYearButton, "Rollover.CloseYear");
+        F2Ui.StyleButton(_closingEntryButton, "Rollover.CreateClosingEntry");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _createButton.Click += async (_, _) => await CreateNextAsync();
         _closeYearButton.Click += async (_, _) => await CloseYearAsync();
+        _closingEntryButton.Click += async (_, _) => await CreateClosingEntryAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
+        _grid.SelectionChanged += (_, _) => UpdateActionState();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_createButton, _closeYearButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_createButton, _closingEntryButton, _closeYearButton, _refreshButton, _closeButton));
 
         var content = new DockPanel();
         _note.Margin = new Thickness(0, 0, 0, 8);
@@ -97,8 +101,9 @@ public sealed class RolloverWin : BaseWin
     {
         Title = T("Rollover.Title");
         _note.Text = T("Rollover.BalancesNote");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _createButton, _closeYearButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _createButton, _closingEntryButton, _closeYearButton, _refreshButton, _closeButton }, T);
         _statusBar.Text = $"{_years.Count}";
+        UpdateActionState();
     }
 
     private async Task RefreshAsync()
@@ -116,6 +121,7 @@ public sealed class RolloverWin : BaseWin
             _grid.ItemsSource = null;
             _grid.ItemsSource = _years;
             _statusBar.Text = $"{_years.Count}";
+            UpdateActionState();
         }
         catch (Exception ex)
         {
@@ -137,6 +143,44 @@ public sealed class RolloverWin : BaseWin
         {
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private async Task CreateClosingEntryAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
+            if (_grid.SelectedItem is not FiscalYearRow row)
+                throw new InvalidOperationException(T("Rollover.SelectYear"));
+            if (row.IsClosed)
+                throw new InvalidOperationException(T("Rollover.AlreadyClosed"));
+            if (!DlgSvc.ConfirmDestructive(
+                    this,
+                    string.Format(T("Rollover.ConfirmClosing"), row.FiscalYear),
+                    Title))
+                return;
+
+            var result = await YearEndClosingService.CreateClosingEntryAsync(
+                _service, CurrentCompanyCode, row.Id, CurrentUserId);
+            var message = result.Created
+                ? string.Format(T("Rollover.ClosingCreated"), result.DocumentNumber, result.NetProfit)
+                : T("Rollover.NoClosingNeeded");
+            MessageBox.Show(this, message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void UpdateActionState()
+    {
+        var selected = _grid.SelectedItem as FiscalYearRow;
+        var canRoll = AppHost.Permissions.Has(PermCat.System.FiscalRollForward);
+        _closingEntryButton.IsEnabled = canRoll && selected is { IsClosed: false };
+        _closeYearButton.IsEnabled = canRoll && selected is { IsClosed: false };
     }
 
     private async Task CloseYearAsync()
