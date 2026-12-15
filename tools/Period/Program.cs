@@ -389,14 +389,15 @@ var periodsAForClosing = await ops.GetFiscalPeriodsAsync("PERA", yearsA[0].Id);
 foreach (var period in periodsAForClosing.Where(x => x.PeriodNumber >= 4 && x.PeriodNumber < periodsAForClosing.Max(y => y.PeriodNumber)))
     await ops.ClosePeriodAsync("PERA", period.Id, Actor);
 var closingResult = await YearEndClosingService.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
-Check("year-end closing journal is created and posted in the final open period",
-    closingResult.Created && closingResult.DocumentNumber == "YE-CLOSE-2026" && closingResult.NetProfit == 100m,
-    $"created={closingResult.Created} doc={closingResult.DocumentNumber} profit={closingResult.NetProfit}");
-Check("closing journal is posted exactly once",
-    ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE company_id = '" + companyA.ToString("D") + "' AND document_number = 'YE-CLOSE-2026' AND status = 1") == 1);
+Check("year-end closing journal is created with a JV source number and posted in the final open period",
+    closingResult.Created && closingResult.DocumentNumber is { } closingSource &&
+        closingSource.StartsWith("JV-", StringComparison.Ordinal) && closingResult.NetProfit == 100m,
+    $"created={closingResult.Created} source={closingResult.DocumentNumber} profit={closingResult.NetProfit}");
+Check("closing journal is posted exactly once under its stable reference",
+    ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE company_id = '" + companyA.ToString("D") + "' AND reference_number = 'YE-CLOSE-2026' AND source_doc_type = 'JV' AND source_doc_no = '" + closingResult.DocumentNumber + "' AND status = 1") == 1);
 Check("revenue account is cleared and profit transferred to retained earnings",
-    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.document_number='YE-CLOSE-2026' AND l.account_id='{acctSales:D}' AND l.debit=100 AND l.credit=0") == 1 &&
-    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.document_number='YE-CLOSE-2026' AND l.account_id='{acctRetainedEarnings:D}' AND l.credit=100 AND l.debit=0") == 1);
+    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.reference_number='YE-CLOSE-2026' AND l.account_id='{acctSales:D}' AND l.debit=100 AND l.credit=0") == 1 &&
+    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.reference_number='YE-CLOSE-2026' AND l.account_id='{acctRetainedEarnings:D}' AND l.credit=100 AND l.debit=0") == 1);
 var duplicateClosingBlocked = false;
 try
 {

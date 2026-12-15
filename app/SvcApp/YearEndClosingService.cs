@@ -123,16 +123,16 @@ public static class YearEndClosingService
         object startKey = isPostgres ? startDate : startDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         object endKey = isPostgres ? endDate : endDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        var documentNumber = $"YE-CLOSE-{year.FiscalYear}";
+        var closingReference = $"YE-CLOSE-{year.FiscalYear}";
         var existingCount = await db.ExecuteScalarAsync<long>(new CommandDefinition("""
             SELECT COUNT(*) FROM journal_entries
             WHERE CAST(company_id AS TEXT) = @companyId
-              AND document_number = @documentNumber
+              AND reference_number = @closingReference
               AND CAST(is_deleted AS TEXT) IN ('0', 'false')
-            """, new { companyId = company.CompanyId, documentNumber }, cancellationToken: cancellationToken));
+            """, new { companyId = company.CompanyId, closingReference }, cancellationToken: cancellationToken));
         if (existingCount > 0)
             throw new InvalidOperationException(
-                $"A year-end closing journal already exists for fiscal year {year.FiscalYear} ({documentNumber}). It must be reviewed or reversed before another closing journal can be created.");
+                $"A year-end closing journal already exists for fiscal year {year.FiscalYear} ({closingReference}). It must be reviewed or reversed before another closing journal can be created.");
 
         var balances = (await db.QueryAsync<AccountBalance>(new CommandDefinition("""
             SELECT CAST(a.account_id AS TEXT) AS AccountId,
@@ -304,15 +304,26 @@ public static class YearEndClosingService
             userId.Trim(),
             lines,
             cancellationToken,
-            referenceNumber: documentNumber,
+            referenceNumber: closingReference,
             currencyCode: currencyCode,
             exchangeRate: 1m,
-            documentNumber: documentNumber).ConfigureAwait(false);
+            documentNumber: null).ConfigureAwait(false);
 
         await journalService.PostAsync(entryId, userId.Trim(), cancellationToken).ConfigureAwait(false);
 
+        var sourceDocumentNumber = await db.ExecuteScalarAsync<string?>(new CommandDefinition("""
+            SELECT source_doc_no
+            FROM journal_entries
+            WHERE CAST(company_id AS TEXT) = @companyId
+              AND CAST(journal_entry_id AS TEXT) = @entryId
+              AND status = 1
+            """, new { companyId = company.CompanyId, entryId = entryId.ToString("D") },
+            cancellationToken: cancellationToken));
+        if (string.IsNullOrWhiteSpace(sourceDocumentNumber))
+            throw new InvalidOperationException("The posted year-end closing journal has no JV source number.");
+
         return new YearEndClosingResult(
-            true, entryId, documentNumber, netProfit,
+            true, entryId, sourceDocumentNumber, netProfit,
             activeBalances.Count(x => x.AccountType == "REVENUE"),
             activeBalances.Count(x => x.AccountType == "EXPENSE"));
     }
