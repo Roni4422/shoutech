@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4f70fb0439238a48fb06dea22580db1dd8a19906",
+  "generated_from_commit": "fdb0c7691a083bbec025708e986e00478096ca56",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -284,16 +284,6 @@
       "description": "ShouTech packaged chart/template data"
     },
     {
-      "path": "app/Resources/COA/empty.shc",
-      "bytes": 11525,
-      "lines": 465,
-      "sha256": "87e2d6914be4be8c82cb253d7bfe2d2d6dc4ca70c9d3977faa5c2bb537d031fd",
-      "git_blob": "42de6beba81f96dfd6734495baf3f171eab57064",
-      "role": "ShouTech packaged chart/template data",
-      "area": "Localized resources, templates, icons and error catalogs",
-      "description": "ShouTech packaged chart/template data"
-    },
-    {
       "path": "app/Resources/COA/european.shc",
       "bytes": 45433,
       "lines": 1869,
@@ -565,40 +555,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 367794,
+      "bytes": 368147,
       "lines": 6644,
-      "sha256": "d42dfdf778d21f5f2d5ffec673e5f43c0e4a3ee1ac453b390c19f79e36eeca1c",
-      "git_blob": "0b4cb08f4738f608af80986893b71bb02df9c3a5",
+      "sha256": "a969eb5ad96874349ede4b13cec9ce68ed701f8a721e5d653a460e908a8bbd3f",
+      "git_blob": "2c45b8c225ed8295784149e9d897365c58d734e2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 275809,
+      "bytes": 275871,
       "lines": 6502,
-      "sha256": "f4e5e6a602ba1e9daa38905d8d3de39ca8b4d7e3a1f16fd8c9f44926225c8e0e",
-      "git_blob": "1d4be3de7d28fd39560d7dd2e4588907313c09e6",
+      "sha256": "93ce48d72300a1394854f7206ea8ed5dac93e8e4624b33115cb5070b369de60c",
+      "git_blob": "631fa1046255c9d39231a560e28aabccf02b604e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 306531,
+      "bytes": 306784,
       "lines": 6514,
-      "sha256": "0807b3e983f89a3c298a1686058af178006cd49ee3a54bfc91d029505889e5b2",
-      "git_blob": "8d4e0a536f822d1e18fdc10914588d628cfffbaa",
+      "sha256": "262e57d51f6f3eca66d9ca5078a2b731717328dcbe74d5db5cf196fdda067d58",
+      "git_blob": "8b8866dc751e77b0d3d2be594edcc179d37cad96",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 288805,
+      "bytes": 289068,
       "lines": 6514,
-      "sha256": "f3fe4b4674992ae8b0e39cd06fabbe46a4b0642bb08beb1832382928b8b20532",
-      "git_blob": "5c68641d740684489a05c9165bb53e895ec93d92",
+      "sha256": "8408f6f5650513f9d72f0c4a373ac100552d44ccf8672a3bd4e2ebea6f2c39a9",
+      "git_blob": "573986edecf9099af053b3c8db4870c1436264e9",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -705,10 +695,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 76302,
-      "lines": 1522,
-      "sha256": "f322106691541d6cf8f90d5f09ce76071ffa9e98e992fe23daabbca53e8c8833",
-      "git_blob": "1ca7f34cbfc45b4495431c5dadb0967a3fb37f0c",
+      "bytes": 76664,
+      "lines": 1531,
+      "sha256": "03bd9cf431944f7ee3be6de15ba0c77b45c9bfbc26b6bc19288122ecb2dbbe74",
+      "git_blob": "ca1642a460218cae35b83f9592c4a2210dfa6e3f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
@@ -4297,8 +4287,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 725859,
       "lines": 16933,
-      "sha256": "b535ba4c4be6005d47b6d14cebd3889b0f241e8b329fe56b9f2881728aa1a316",
-      "git_blob": "a3657583f2b44a6d5e8064d9dcae85ed49a56878",
+      "sha256": "13f01f9051c3a4e9ac2f2b295bd2828ad1c12223266e15aed7ea0128e3bfbc42",
+      "git_blob": "61948968def17dbc601bd7b94b7ad47523efc763",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4307,8 +4297,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "508fa87af365dce897a565712de4f0cb81bf7e53f7c9eae9b522431e58970f33",
-      "git_blob": "a725e80aa600d7bddcc041a06ff2f063820cd28b",
+      "sha256": "38e5eccca1fef73120fe0ecbe3f252802ccf0e43869a3c7215d3883151798289",
+      "git_blob": "9e43742915910cb1f6363000f32a9f8bbd18c221",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4317,8 +4307,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 249361,
       "lines": 971,
-      "sha256": "06d52eb2be3b339d3da600452e75a3df63821708ba496df4c280bce92f46d15b",
-      "git_blob": "084bc013329412a53b89da5f16e0ae11f84c6b77",
+      "sha256": "2472704b612fc6893dab8da87d8bd6c85228d606ba4bd25d33d26dfad0ca2e12",
+      "git_blob": "3902b31ba6de79f5b926d176f7ccee6a4fd2058a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4327,8 +4317,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 400199,
       "lines": 13012,
-      "sha256": "04ce9923a72d9557ad017c942d9460d4d4f7bde767cea813863893da10fc173f",
-      "git_blob": "b71d0c6ae272256e62920a48b08703b766e5274e",
+      "sha256": "80fea4662d47ab1881896d9e35a6d9372809a13cf001d880ddb55e5c11d6010d",
+      "git_blob": "d1740097420eced93cb492d70d0525acf762b32c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7105,10 +7095,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 35379,
-      "lines": 670,
-      "sha256": "09804f13fa4b9a243658b19106e52b9f130bcab5d88d5fd49cda5d26ed738a4b",
-      "git_blob": "ce7ab3a06ed9ef55beb78edf6211a55c71cf6b8e",
+      "bytes": 35240,
+      "lines": 667,
+      "sha256": "2ed5d59e4a36aa9a8712b1745686b913df59298ff89048ef618b98b6fe3351a2",
+      "git_blob": "cf3a679819b0a85fa3f051e09d627e1a9ba72949",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
@@ -9224,7 +9214,6 @@
       "app/Resources/COA/coa_sa.json",
       "app/Resources/COA/coa_sy.json",
       "app/Resources/COA/continuous-inventory.shc",
-      "app/Resources/COA/empty.shc",
       "app/Resources/COA/european.shc",
       "app/Resources/COA/gulf.shc",
       "app/Resources/COA/industrial.shc",
@@ -10097,7 +10086,6 @@
       "app/Resources/COA/coa_sa.json",
       "app/Resources/COA/coa_sy.json",
       "app/Resources/COA/continuous-inventory.shc",
-      "app/Resources/COA/empty.shc",
       "app/Resources/COA/european.shc",
       "app/Resources/COA/gulf.shc",
       "app/Resources/COA/industrial.shc",
@@ -12249,10 +12237,6 @@
       "docs/FILE_INDEX.md"
     ],
     "app/Resources/COA/continuous-inventory.shc": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "app/Resources/COA/empty.shc": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
