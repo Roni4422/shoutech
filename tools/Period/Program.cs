@@ -181,6 +181,28 @@ await FinStmtRepo.SaveClosingMappingAsync(acctRevenueParent.ToString("D"), "REVE
 await FinStmtRepo.SaveClosingMappingAsync(acctIncomeSummary.ToString("D"), "INCOME_SUMMARY");
 await FinStmtRepo.SaveClosingMappingAsync(acctRetainedEarnings.ToString("D"), "RETAINED_EARNINGS");
 
+var accountChoices = await FinStmtRepo.ListAccountsAsync();
+Check("financial account choices materialize SQLite boolean fields",
+    accountChoices.Any(account => account.AccountCode == "131" && account.IsPostable));
+var reportCatalog = await FinStmtRepo.ListCatalogAsync();
+Check("financial report catalog materializes SQLite boolean fields",
+    reportCatalog.Count > 0 && reportCatalog.All(report => report.IsActive));
+var profitLines = await FinStmtRepo.ListLinesAsync("PL");
+Check("financial statement lines materialize SQLite boolean fields",
+    profitLines.Count > 0 && profitLines.All(line => line.IsActive));
+await FinStmtRepo.SaveAccountMappingAsync(acctSales.ToString("D"), "PL", "REVENUE");
+var profitMappings = await FinStmtRepo.ListAccountMappingsAsync("PL");
+Check("statement account mappings materialize SQLite boolean fields",
+    profitMappings.Any(mapping => mapping.AccountId == acctSales.ToString("D") &&
+        mapping.IncludeDescendants && mapping.IsActive));
+await FinStmtRepo.SaveCashFlowMappingAsync(acctCash.ToString("D"), "OPERATING", "OPERATING");
+var cashFlowMappings = await FinStmtRepo.ListCashFlowMappingsAsync();
+Check("cash flow mappings materialize SQLite boolean fields",
+    cashFlowMappings.Any(mapping => mapping.AccountId == acctCash.ToString("D") && mapping.IsActive));
+var closingMappings = await FinStmtRepo.ListClosingMappingsAsync();
+Check("closing mappings materialize SQLite boolean fields",
+    closingMappings.Count == 3 && closingMappings.All(mapping => mapping.IsActive));
+
 var granted = new PermServ();
 granted.GrantAllCatalogPermissions(Actor);
 Check("catalog carries ACC.PERIOD.CLOSE + ACC.PERIOD.REOPEN",
