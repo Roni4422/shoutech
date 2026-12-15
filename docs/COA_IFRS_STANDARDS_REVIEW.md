@@ -75,13 +75,32 @@ The balance-sheet, profit-or-loss, cash-flow and closing report data sources now
 | Microsoft Dynamics 365 Finance | Main accounts are combined with financial dimensions through account structures and advanced rules; dimensions can be fixed, defaulted or required. | Do not encode department, branch, project or cost center into account numbers. Keep them as separate dimensions and validation rules. |
 | SAP S/4HANA | Separates operating, group and alternative/local charts of accounts; financial statement versions map accounts for local and group reporting. | The current template set covers local/industry starting points. Group-chart and multi-company consolidation mapping are future enterprise capabilities, not a reason to change the six roots. |
 
+## v3 implementation update (2026-12-15)
+
+- The profit-or-loss line catalog now seeds `PURCHASES` separately from
+  `COST_OF_SALES`. The line uses the existing localized
+  `FinancialStatements.Purchases` label and is added through the
+  idempotent company-default seeding path, so existing companies receive
+  it when defaults are ensured.
+- `IncomeStatementTotals` now exposes `NetPurchases` separately. The
+  calculation nets debit/credit balances assigned to `PURCHASES` and
+  does not add them to cost of sales or gross profit. Periodic-inventory
+  cost of sales still requires the separate opening/closing inventory
+  calculation; it is not inferred from net purchases alone.
+- Account classification now resolves the nearest applicable ancestor
+  mapping when the selected account has no direct mapping. The editor
+  therefore displays the same inherited classification that the
+  classified reports already apply, while a direct child mapping still
+  takes precedence. The existing include-descendants option controls
+  whether an ancestor mapping is inherited.
+
 ## Remaining acceptance work
 
 These are explicit gaps; the presence of mapping tables alone is not enough to call the financial statements IFRS-ready:
 
 1. Build grouped statement output and IFRS 18 subtotals, including operating profit and profit before financing and income taxes. Apply the standard's categories with entity-specific overrides for entities whose main business is investing or providing finance.
 2. Complete periodic-inventory cost-of-sales calculation from opening inventory + net purchases - closing inventory, while keeping perpetual-inventory cost of sales sourced from posted inventory/COGS movements. The NET_PURCHASES line must not be folded into COST_OF_SALES until this calculation is applied.
-3. Add parent-to-child defaulting and an explicit, permission-checked propagation action. Never overwrite descendant mappings silently.
+3. The report resolver and account editor now support nearest-ancestor defaulting, with direct child mappings taking precedence and the parent include-descendants flag controlling inheritance. A separate materialized copy-to-descendants action is not required for reporting and remains unimplemented; if added later, it must be permission-checked and must preview/confirm any descendant mappings it would replace.
 4. Implement and test the indirect cash-flow method before offering it in the UI.
 5. Add report drill-down and comparative-period support.
 6. Validate country-specific statutory forms and tax treatment separately; IFRS account coverage is not a substitute for local tax compliance.
