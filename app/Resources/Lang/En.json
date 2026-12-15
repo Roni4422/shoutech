@@ -44,7 +44,8 @@
     "TrialBalance": "Trial Balance",
     "TaxConfiguration": "Tax configuration",
     "TaxReport": "Tax period report",
-    "TaxPrograms": "Tax programs"
+    "TaxPrograms": "Tax programs",
+    "ChangesInEquity": "Statement of Changes in Equity"
   },
   "Application": {
     "Error": "Error",
@@ -6463,5 +6464,36 @@
     "Archive": "Archive",
     "ArchiveConfirm": "Archive this promotion? It will be hidden from active promotions but retained in the database.",
     "Archived": "Promotion archived."
+  },
+  "FinancialStatements": {
+    "Assets": "Assets",
+    "CurrentAssets": "Current assets",
+    "NonCurrentAssets": "Non-current assets",
+    "Liabilities": "Liabilities",
+    "CurrentLiabilities": "Current liabilities",
+    "NonCurrentLiabilities": "Non-current liabilities",
+    "Equity": "Equity",
+    "Revenue": "Revenue",
+    "CostOfSales": "Cost of sales",
+    "GrossProfit": "Gross profit",
+    "OperatingCategory": "Operating category",
+    "InvestingCategory": "Investing category",
+    "FinancingCategory": "Financing category",
+    "IncomeTax": "Income tax",
+    "DiscontinuedOperations": "Discontinued operations",
+    "ProfitForPeriod": "Profit or loss for the period",
+    "CashOperating": "Cash flows from operating activities",
+    "CashInvesting": "Cash flows from investing activities",
+    "CashFinancing": "Cash flows from financing activities",
+    "NetChangeInCash": "Net change in cash and cash equivalents",
+    "OpeningCash": "Cash and cash equivalents at beginning of period",
+    "ClosingCash": "Cash and cash equivalents at end of period",
+    "OpeningEquity": "Equity at beginning of period",
+    "ProfitLossForPeriod": "Profit or loss for the period",
+    "OtherComprehensiveIncome": "Other comprehensive income",
+    "OwnerContributions": "Owner contributions",
+    "Distributions": "Distributions to owners",
+    "OtherChangesInEquity": "Other changes in equity",
+    "ClosingEquity": "Equity at end of period"
   }
 }
