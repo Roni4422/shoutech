@@ -109,6 +109,7 @@ public sealed class CoaAccount
     [JsonPropertyName("balance")] public string Balance { get; set; } = "Debit";
     [JsonPropertyName("posting")] public bool Posting { get; set; }
     [JsonPropertyName("cardType")] public string? CardType { get; set; }
+    [JsonPropertyName("systemRole")] public string? SystemRole { get; set; }
     [JsonPropertyName("names")] public Dictionary<string, string> Names { get; set; } = new();
 }
 
