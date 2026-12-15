@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "9987e6a571969e8815947adbde951ed60e7ce513",
+  "generated_from_commit": "753e07aebf73551d96e417f141c364dd85b4b0bb",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 511,
+    "csharp_files": 512,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 607946,
+    "resolved_symbol_nodes": 608677,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -844,6 +844,7 @@
       "app/Views/MtDrW.xaml.cs",
       "app/Views/OrdTrW.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",
@@ -1208,6 +1209,7 @@
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/FinStmtWin.xaml.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/AccCdP.xaml.cs": [
@@ -2525,10 +2527,21 @@
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/PeriodCloseWin.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/AppError.cs",
       "src/Dom/Entty/Operations.cs",
       "src/Dom/ErrorCodes.cs"
+    ],
+    "app/Views/PeriodCloseWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
+      "app/Views/PerClW.cs",
+      "src/App/SvcApp/OpsSv.cs",
+      "src/Dom/Entty/Operations.cs"
     ],
     "app/Views/PermTplWin.cs": [
       "App.xaml.cs",
@@ -3207,6 +3220,8 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/OptWin.cs",
+      "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/UnlW.cs": [
@@ -5877,6 +5892,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
@@ -6224,6 +6240,7 @@
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosTermWin.cs",
       "app/Views/PosWin.cs",
@@ -6872,6 +6889,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
@@ -7690,6 +7708,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
@@ -7975,6 +7994,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
@@ -8023,6 +8043,7 @@
       "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/FinStmtWin.xaml.cs": [
+      "app/Views/AccCard.xaml.cs",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/FinStmtWin.xaml"
     ],
@@ -8222,7 +8243,14 @@
       "app/Views/InvoiceWin.cs"
     ],
     "app/Views/PerClW.cs": [
-      "app/SvcApp/RibbonNav.cs"
+      "app/SvcApp/RibbonNav.cs",
+      "app/Views/PeriodCloseWin.cs",
+      "app/Views/ToolsWin.cs"
+    ],
+    "app/Views/PeriodCloseWin.cs": [
+      "app/SvcApp/RibbonNav.cs",
+      "app/Views/PerClW.cs",
+      "app/Views/ToolsWin.cs"
     ],
     "app/Views/PermTplWin.cs": [
       "app/SvcApp/RibbonNav.cs"
@@ -8812,6 +8840,7 @@
       "app/Views/MaintWin.cs",
       "app/Views/OptWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PosSyncWin.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RolloverWin.cs",
@@ -9368,6 +9397,7 @@
       "app/Views/ComIvW.cs",
       "app/Views/MaintWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PosSyncWin.cs",
       "app/Views/RepostWin.cs",
       "app/Views/RolloverWin.cs",
@@ -10518,7 +10548,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 28,
-    "resource_key_links": 1169,
+    "resource_key_links": 1170,
     "source_path_links": 0
   },
   "native_metrics": {

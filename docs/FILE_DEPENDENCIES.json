@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9987e6a571969e8815947adbde951ed60e7ce513",
+  "generated_from_commit": "753e07aebf73551d96e417f141c364dd85b4b0bb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 372417,
-      "lines": 6715,
-      "sha256": "17c701dff8c0206b5c738a76d55fc546e798f78af0acca7317135458dd5525d8",
-      "git_blob": "bb1bc4d8d45b810b0bd0f63b89f67151a988903f",
+      "bytes": 372658,
+      "lines": 6717,
+      "sha256": "0ee65a26cc8d53c12f05c9e949c3345d1722037c32cdb1af930fc46e6d862874",
+      "git_blob": "ee9e84b490272f136ae0bd891af2a859411aa8f1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 279142,
-      "lines": 6573,
-      "sha256": "89bafd40663d98ce7fe760f185f932677ca1eb433b16df212b7acad259c5e5b1",
-      "git_blob": "af426272ca4211c6817ed8ceed6e780aac10a183",
+      "bytes": 279308,
+      "lines": 6575,
+      "sha256": "4bff3bebfc0da7295bbf25a1b428cd14645188f17e11ce8b618299242bd413ac",
+      "git_blob": "6ad66607cd40e036e6bab53e78f7667a4867c5b9",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 310404,
-      "lines": 6585,
-      "sha256": "3c7039e9dfd604874c97b84008cd9286645b19ad7e3f76f89a518fe578d8da70",
-      "git_blob": "8b0d0a6a923c79f2bd08b56d5c4217d91f5dbe21",
+      "bytes": 310598,
+      "lines": 6587,
+      "sha256": "fed835551cdfc9c3711919615487026734635611e91823d91c99d09928ab6f2d",
+      "git_blob": "c243c6b2d19b457de654eb350af3cbe0021278d8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 292482,
-      "lines": 6585,
-      "sha256": "febf2f09aa5fcfbed7c76d1353751634102185b070fa0d0355ba24d21c1a510f",
-      "git_blob": "c1a755e2e94656f8cb4f89ebf834ec05f547afb9",
+      "bytes": 292656,
+      "lines": 6587,
+      "sha256": "d18604d7f8bc732ecae7c5cd86eb8a4ad12f4a53f082223d4d58f298d1183769",
+      "git_blob": "62817db7408bc8f44c5754b3bf7cf07aa8ae6e31",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1615,20 +1615,20 @@
     },
     {
       "path": "app/Views/AccCard.xaml",
-      "bytes": 8318,
-      "lines": 138,
-      "sha256": "d4e0596028b032274e90881e5c0583991927584992c560c262fd212efabe0a3d",
-      "git_blob": "2dc33fe2871e330c447987a9f87e280ea3be39d6",
+      "bytes": 8506,
+      "lines": 139,
+      "sha256": "f68d7698455853c52485da894a785213f883cc47ffa7ef77ff5d62ae913346c1",
+      "git_blob": "50244cf54455b64b65cc8082ea4a6f6de123fdbc",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.AccCard"
     },
     {
       "path": "app/Views/AccCard.xaml.cs",
-      "bytes": 7696,
-      "lines": 203,
-      "sha256": "993338c97aea0ae692ce4f5ef565c900aaa2595ee071b74fec8305a147ca8284",
-      "git_blob": "cafc2036a0066bad4a4a587feada4695a531810a",
+      "bytes": 8105,
+      "lines": 215,
+      "sha256": "5acf2c75b7cb53446569f4db5a8706a38eac332199d3f427eb1d171b9abb0a8d",
+      "git_blob": "b6e3b830982950234f9b90ae75ed49bd2beb175b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Standalone account card window. The card body lives in , shared with the chart-of-accounts window (one-window chart + card, docs/COA_ONE_WINDOW_STUDY.md); this window adds record navigation and its action buttons for callers that open a sin"
@@ -2734,6 +2734,16 @@
       "description": "Month period-close window (docs/PERIOD_CLOSE_STUDY.md). One engine — the window calls OperationsService, which validates company ownership and delegates to AccountingStructureRepository.ClosePeriodAsync / ReopenPeriodAsync; no parallel clos"
     },
     {
+      "path": "app/Views/PeriodCloseWin.cs",
+      "bytes": 14627,
+      "lines": 337,
+      "sha256": "03b0e156968f2af4a233fb12c8be87059d04ba8b5834c88b3856a05a58fbe3ba",
+      "git_blob": "574b15df26ad329d8a41cadf85abf17ea1f76a37",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Company-scoped fiscal period control. Period close and reopen are routed through OperationsService so the same database guards and audit trail protect UI and non-UI posting paths."
+    },
+    {
       "path": "app/Views/PermTplWin.cs",
       "bytes": 31953,
       "lines": 718,
@@ -3295,10 +3305,10 @@
     },
     {
       "path": "app/Views/ToolsWin.cs",
-      "bytes": 39367,
-      "lines": 862,
-      "sha256": "134ea47116bdca500f1f2dafc6463016a9a355c674fb9f06f2d3625fc1c425d7",
-      "git_blob": "be9510519fb7ec7e39bb8875396d75c16c4fb0da",
+      "bytes": 39548,
+      "lines": 863,
+      "sha256": "03cdf413e476035b9ec17f9c41a0e8f18aa664c1ed11dab83441a79f7dc372ce",
+      "git_blob": "b58ce3ba7e00c4d9d26a33c0bb4eb567958768a3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Unified Tools window (TOOLS_WINDOW_STUDY): one home for the program's tools, in the program's own OptWin idiom (category rail + section bodies + bottom action bar). Two sections carry real content of their own — Overview (health/status deri"
@@ -4305,10 +4315,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 727452,
-      "lines": 16973,
-      "sha256": "ee549a17e8a4a62524841e2340af088a0889e8fbc444efc3eaabc6c5a2bf1329",
-      "git_blob": "4f2be91693d7455078deb17719ca54a292f3f652",
+      "bytes": 727539,
+      "lines": 16975,
+      "sha256": "605cbd153e16e0ae2b9a712047063dbec3aca3f336486f5edfb19fd4ac977f22",
+      "git_blob": "0d165807f8967f2ff5a94574d55afce26686fed8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4317,8 +4327,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "9f4d6919bfeacb091059633cba508367e99e919bea8d9f825b5613f4af516a3c",
-      "git_blob": "6d572464931ecda2d622186c057ff94b1b6a4f7e",
+      "sha256": "acd472195846bb46b872f0fc1f46b1c95af997970934a604be1c134cb3ebc740",
+      "git_blob": "3815eebe034f5e62c4e0f1b5e213014fcc2e875a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4327,8 +4337,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 249735,
       "lines": 973,
-      "sha256": "de4ecf7e57fd94075b757286cc91178d89bf39a2766ead42b593ab6609e923eb",
-      "git_blob": "63967646e7d9300013c2147cc6bbbebc143a093b",
+      "sha256": "772cff7f5a38f5f032f4060e991a38d0c3e12bb6fbcd088887cba334ad6ae427",
+      "git_blob": "e647718bc121e6909d22b6e26530c774986ac57c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4337,8 +4347,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 401717,
       "lines": 13060,
-      "sha256": "503717a2d3d245694b0e88339551aaa3ed31cf6815a6279922d0797673b834a8",
-      "git_blob": "d42cda974392e4cdc00a67be238766155cc15363",
+      "sha256": "de5dc696689ea22546a0a6dfaa2037199602461737a081243122d85760ab5a29",
+      "git_blob": "ba9ce9f44ad8c64ea4093703d6a3a36630d23169",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7985,10 +7995,10 @@
     },
     {
       "path": "tools/FinT/Program.cs",
-      "bytes": 19441,
+      "bytes": 19440,
       "lines": 303,
-      "sha256": "945da15b7fcfd8e431a8fc3bd309184f4c26c4cafc986c86c09e058e763a6514",
-      "git_blob": "295026dcc5c3ee12749a43a708dd105a72f8615c",
+      "sha256": "796e8e3327ae7eccd05abe8cbe71c1ab53cd2297f42f97bbf57a2dacdeaa5d31",
+      "git_blob": "49f836d432faac3efc6c6ffb85080e99a081d626",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8245,10 +8255,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 22573,
+      "bytes": 22582,
       "lines": 356,
-      "sha256": "0636da18fa33f031a9fb8790c49472443c812187d32c941fe172024dd1e8f995",
-      "git_blob": "3e592e65f5a9dbcdc7ec925d569a13294dd278ac",
+      "sha256": "fcaf681997b1528bd15d536b6141b27d218d715bd90b6b3bf09953c5f476bc12",
+      "git_blob": "30ff71510abdb34dcac73db25199cc66bc123a02",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
