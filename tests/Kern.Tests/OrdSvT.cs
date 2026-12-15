@@ -805,6 +805,32 @@ namespace Kern.Tests
             }
         }
         [Fact]
+        public async Task Picking_UnknownSourceLineIsRejected_AndDraftRemainsUnchanged()
+        {
+            var (service, _, companyId, _, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.SalesOrder, "SO-PICK-UNKNOWN", 4m, 25m), "order-test");
+                await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
+                var pickingId = await service.CreatePickingFromOrderAsync(orderId, "picker-1");
+
+                await Assert.ThrowsAsync<ArgumentException>(() =>
+                    service.ConfirmPickingAsync(pickingId,
+                        new Dictionary<int, decimal> { [999] = 1m }, "picker-1"));
+
+                var unchanged = await service.GetPickingAsync(pickingId);
+                Assert.NotNull(unchanged);
+                Assert.Equal(SalesPickingStatus.Draft, unchanged!.Status);
+                Assert.Equal(4m, Assert.Single(unchanged.Lines).PickedQty);
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
         public async Task SalesApprovalPolicy_WrapperRoundTrips()
         {
             // Stage 2 sales: the Options-window toggles ride these
