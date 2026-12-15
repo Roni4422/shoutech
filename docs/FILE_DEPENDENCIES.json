@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "0161b2d74b3635d9ac3eb346cbb637a23fa0292a",
+  "generated_from_commit": "c3a751745d110bc122a6c8476798eecd7bc82524",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -985,10 +985,10 @@
     },
     {
       "path": "app/SvcApp/FinStmtRepo.cs",
-      "bytes": 30511,
-      "lines": 601,
-      "sha256": "7333497422019bdac15b1fa4ce5c2f6dc142c72bd5556f041277369842f785a2",
-      "git_blob": "f55b9f506a3cb62f98857dfb0b443e239dfe3a4a",
+      "bytes": 33766,
+      "lines": 659,
+      "sha256": "15241b58e72b2c9901d06b2b32c36fbad662d37aaecf092aa136891f847dae34",
+      "git_blob": "672b5c2c1e8a8344c37b20eec859bf31a3da56a3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares FinancialStatementAccountChoice, FinancialStatementLine, FinancialStatementAccountMapping, CashFlowAccountMapping and related implementation members"
@@ -1305,10 +1305,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 245099,
-      "lines": 4324,
-      "sha256": "fbc9cd8ffa97c5b0a318432d6d0f38003c55a1cecade02a026dbd81e4d83feda",
-      "git_blob": "6cdfb0ae77452c6bcd0310d3d751b2fffd48ef6a",
+      "bytes": 247438,
+      "lines": 4365,
+      "sha256": "45aecb4ee9a27e7c6470ed050c733f9f6b1b0054d87997715caeda784e7e90c0",
+      "git_blob": "62d01312b2e4f316ae8c066d56c735e61cf12a5f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1325,10 +1325,10 @@
     },
     {
       "path": "app/SvcApp/RptRun.cs",
-      "bytes": 6219,
-      "lines": 124,
-      "sha256": "4123dd5ebfaa1a3c3dc30caa135099edfab36dafac066d4006568f4cfef82d9c",
-      "git_blob": "0a682763561c2853339fcfed224f7a65a7ea4333",
+      "bytes": 6350,
+      "lines": 125,
+      "sha256": "141d1a6ef8c337da724c16bdab756334d4c72d0ec3da274d29c93bdf724a1339",
+      "git_blob": "2800b5de50aa97ec94128bb99ae2603773e8914d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Headless report-source runner shared by the custom-report designer and scheduled reports. One registry, one execution path: a source that runs in the designer runs identically on a schedule."
@@ -2265,10 +2265,10 @@
     },
     {
       "path": "app/Views/FinStmtWin.xaml.cs",
-      "bytes": 12139,
-      "lines": 250,
-      "sha256": "77dbda3fd669d4061b7cb808d49e12c4c88e727aed1541479a61f52aed90fea8",
-      "git_blob": "b73a1175476d1c393effe3b6aed10d2665040517",
+      "bytes": 12023,
+      "lines": 249,
+      "sha256": "2a45cb7b3226152ff2e848dcf2450198cda625d9a7bfb5928143e6112661e26a",
+      "git_blob": "7f8a9927151c8098a2b71d2a1ef225d7cc8c80a7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares FinStmtWin"
@@ -4105,10 +4105,10 @@
     },
     {
       "path": "docs/COA_IFRS_STANDARDS_REVIEW.md",
-      "bytes": 14055,
-      "lines": 124,
-      "sha256": "8a0c27686993f59db1a2adfeaec1a9e7ca0a6128d25fb39c41abe082866fe5c6",
-      "git_blob": "b724f2c575da008ed7a8bb1b66d3f5bf823a4e87",
+      "bytes": 15878,
+      "lines": 150,
+      "sha256": "20267c1ba89793d18ecd2872047d8d8ce1c2efc78c3e735fdee9d0cece853ce9",
+      "git_blob": "e45542d4ae3bf3c86bac3753301a82aee7529106",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Chart of Accounts — IFRS and ERP Benchmark Review"
@@ -4225,10 +4225,10 @@
     },
     {
       "path": "docs/DEVELOPER_ROADMAP.md",
-      "bytes": 17402,
+      "bytes": 17926,
       "lines": 218,
-      "sha256": "f305ced4a0d74ca30460c7fe31b07dac8be2e40dbba0405787d9df6a3a7329a9",
-      "git_blob": "a39dd914fee182fe3d925e448d6f5d9d4360ca67",
+      "sha256": "02f9d5e2e799addbf662304ceb34b5aadd47f792f4f6e9e002d70b374fe2761a",
+      "git_blob": "b40b419e6b6b4dc735894e5d992254905bf389b6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Developer Roadmap"
@@ -4325,10 +4325,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 729318,
-      "lines": 17011,
-      "sha256": "76589b9749ac740f056766b63917e6c968c15052be37a89aa421c199c6a95f79",
-      "git_blob": "bd6484e12e68c8d6244b7b3361382fffd7b1ed91",
+      "bytes": 729454,
+      "lines": 17015,
+      "sha256": "48c03fbf92b30486b97939bf71cabe8c951af9b19e64465b779159841f76afaa",
+      "git_blob": "fd406735054ad6520fab17815efd6ac524382eb1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,28 +4337,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "a684181967ff94731d10c785aea4592bb0b8de13cee2c481458b7f0c71c16de6",
-      "git_blob": "c6ebf93cc2d023f0735bc721e3420fb156a45a72",
+      "sha256": "96b43aa66f26db398b580a8c1c1b35306529742839dbdb57431e0706bd51ed7a",
+      "git_blob": "3f9c2067d4a2619152c793f7e1a6d92ade0352e8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 250484,
+      "bytes": 250485,
       "lines": 975,
-      "sha256": "1e4f6f9470ab46e654f7c4329e69d9e7e2589baa261187883e9f5272bca3cf51",
-      "git_blob": "8a5f980be13e3ff961220be744d795728271d562",
+      "sha256": "7c890bd3d5fed45e9faf4353fdeded02a7d401842ab214d6ae5ae2d0ae3e1135",
+      "git_blob": "c2dcc31eb938bd01a79a94795b2038574bffe478",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 403234,
-      "lines": 13108,
-      "sha256": "917e3ae735f2b09d6a69c08e00d075ab855b905a5ff9603e71e421b19c264c2c",
-      "git_blob": "a177fee9e61e62be2fa002e4ee4bb87e8c23dc2a",
+      "bytes": 403297,
+      "lines": 13110,
+      "sha256": "4e35100ae54b390ea321313dcc5d03446ef45096c8b2cdca4907d7ee504d05e6",
+      "git_blob": "c2cd8191aff846b40ece565f776e982e3d77f992",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7235,10 +7235,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinStmtT.cs",
-      "bytes": 2148,
-      "lines": 61,
-      "sha256": "c60213d56116ac700d78df91370f0f18cdc219cc31c44d4bc65bac9c9303010d",
-      "git_blob": "7ae02698216aa47aee2c149ff8813d6ddc787969",
+      "bytes": 2293,
+      "lines": 64,
+      "sha256": "8fec5bc188c29e450fcb779a178a69fc13e9d329cb43f7220b2ce655512ba007",
+      "git_blob": "dd5cc9da811da558d24a0bfb2c35c7a4cf3c9c69",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares FinStmtT"
