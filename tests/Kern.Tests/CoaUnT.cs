@@ -77,8 +77,27 @@ public class CoaUnificationTests
                 Assert.Equal(expectedRootRoles[root.Code], root.SystemRole);
             var systemRoles = template.Accounts.Select(x => x.SystemRole).Where(x => x is not null).ToHashSet(StringComparer.Ordinal);
             Assert.Contains("SYSTEM_CLASS_CURRENT_ASSETS", systemRoles);
+            Assert.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS", systemRoles);
+            Assert.Contains("SYSTEM_CLASS_FIXED_ASSETS", systemRoles);
+            Assert.Contains("SYSTEM_CLASS_INVENTORY", systemRoles);
             Assert.Contains("SYSTEM_CLASS_CASH_EQUIVALENTS", systemRoles);
             Assert.Contains("SYSTEM_CLASS_CURRENT_LIABILITIES", systemRoles);
+            Assert.All(template.Accounts.Where(x => !string.IsNullOrWhiteSpace(x.SystemRole)),
+                account => Assert.False(account.Posting));
+
+            var currentAssets = template.Accounts.Single(x => x.SystemRole == "SYSTEM_CLASS_CURRENT_ASSETS");
+            var noncurrentAssets = template.Accounts.Single(x => x.SystemRole == "SYSTEM_CLASS_NONCURRENT_ASSETS");
+            var fixedAssets = template.Accounts.Single(x => x.SystemRole == "SYSTEM_CLASS_FIXED_ASSETS");
+            var inventoryGroup = template.Accounts.Single(x => x.SystemRole == "SYSTEM_CLASS_INVENTORY");
+            var cashEquivalents = template.Accounts.Single(x => x.SystemRole == "SYSTEM_CLASS_CASH_EQUIVALENTS");
+            Assert.Equal(noncurrentAssets.Id, fixedAssets.ParentId);
+            Assert.Equal(currentAssets.Id, inventoryGroup.ParentId);
+            Assert.Equal(currentAssets.Id, cashEquivalents.ParentId);
+            if (!string.Equals(template.TemplateCode, "EMPTY", StringComparison.OrdinalIgnoreCase))
+            {
+                Assert.Contains(template.Accounts, x => x.ParentId == fixedAssets.Id && x.Posting);
+                Assert.Contains(template.Accounts, x => x.ParentId == inventoryGroup.Id && x.Posting);
+            }
             Assert.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES", systemRoles);
             Assert.Contains("SYSTEM_CLASS_EQUITY", systemRoles);
             Assert.Contains("SYSTEM_CLASS_COST_OF_SALES", systemRoles);
@@ -101,7 +120,9 @@ public class CoaUnificationTests
         Assert.Equal("SYSTEM_ROOT_ASSETS", protectedRoles["1"]);
         Assert.Equal("SYSTEM_ROOT_LIABILITIES", protectedRoles["2"]);
         Assert.Equal("SYSTEM_CLASS_NONCURRENT_ASSETS", protectedRoles["11"]);
+        Assert.Equal("SYSTEM_CLASS_FIXED_ASSETS", protectedRoles["110"]);
         Assert.Equal("SYSTEM_CLASS_CURRENT_ASSETS", protectedRoles["12"]);
+        Assert.Equal("SYSTEM_CLASS_INVENTORY", protectedRoles["120"]);
         Assert.Equal("SYSTEM_CLASS_CASH_EQUIVALENTS", protectedRoles["13"]);
         Assert.Equal("SYSTEM_CLASS_CURRENT_LIABILITIES", protectedRoles["22"]);
         Assert.Equal("SYSTEM_CLASS_NONCURRENT_LIABILITIES", protectedRoles["23"]);
