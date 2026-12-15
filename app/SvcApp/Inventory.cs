@@ -331,7 +331,12 @@ public sealed class SqlInvRepo : IInvRepo
     private async Task<long> ExecuteMovementAsync(bool increase, long warehouseId, int itemId, decimal qty,
         decimal? cost, string? reference, Guid companyId, Guid userId, CancellationToken ct)
     {
+        if (warehouseId <= 0) throw new ArgumentOutOfRangeException(nameof(warehouseId), "Warehouse id must be positive.");
+        if (itemId <= 0) throw new ArgumentOutOfRangeException(nameof(itemId), "Item id must be positive.");
         if (qty <= 0) throw new ArgumentOutOfRangeException(nameof(qty), "Quantity must be positive.");
+        if (cost < 0m) throw new ArgumentOutOfRangeException(nameof(cost), "Unit cost cannot be negative.");
+        if (companyId == Guid.Empty) throw new ArgumentException("Company id is required.", nameof(companyId));
+        if (userId == Guid.Empty) throw new ArgumentException("User id is required.", nameof(userId));
         await using var db = OpenConnection();
         await db.OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
@@ -520,7 +525,12 @@ public sealed class SqliteInvRepo : IInvRepo
     private async Task<long> ExecuteMovementAsync(bool increase, long warehouseId, int itemId, decimal qty,
         decimal? cost, string? reference, Guid companyId, Guid userId, CancellationToken ct)
     {
+        if (warehouseId <= 0) throw new ArgumentOutOfRangeException(nameof(warehouseId), "Warehouse id must be positive.");
+        if (itemId <= 0) throw new ArgumentOutOfRangeException(nameof(itemId), "Item id must be positive.");
         if (qty <= 0) throw new ArgumentOutOfRangeException(nameof(qty), "Quantity must be positive.");
+        if (cost < 0m) throw new ArgumentOutOfRangeException(nameof(cost), "Unit cost cannot be negative.");
+        if (companyId == Guid.Empty) throw new ArgumentException("Company id is required.", nameof(companyId));
+        if (userId == Guid.Empty) throw new ArgumentException("User id is required.", nameof(userId));
         await using var db = OpenConnection();
         await db.OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
