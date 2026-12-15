@@ -48,6 +48,7 @@ public partial class AccCard : BaseWin, IInfoContextProvider
             PublishInfoSelection();
         };
         CardPanel.LoadAccount(record, parentCode);
+        CardPanel.SetReadOnlyMode(!string.IsNullOrWhiteSpace(record?.SystemRole));
     }
 
     // Accounts have no stored numeric serial (identity is a Guid and
