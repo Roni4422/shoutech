@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fdff250c8b7fe68acae42085b22e7e65158b3314",
+  "generated_from_commit": "d02dcc4bd8babbe95a55cb4c58068ca0769c7221",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4325,10 +4325,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 729283,
+      "bytes": 729317,
       "lines": 17011,
-      "sha256": "5e3a236bb08641afad382b25198b30eb1c01a37ff7e7afaae4daafb401234860",
-      "git_blob": "6d1a39eefc621378a2db80b330f25daa2985e59f",
+      "sha256": "94d59e0ab1cb7f87875fb320975d5bb40582a448895c107e759d1d2b3cf1a715",
+      "git_blob": "d910dd3fd3fa54667936c2620bf01ad760512bb5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,18 +4337,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "60805a5baed983d0fbe275e64ae8b9f9462e28a059fb5cc6985efeab152757fa",
-      "git_blob": "f3cdf9a959c173b2f77880997136018330f282ec",
+      "sha256": "2d8a417a5046afdc934d4bb60677d7f1ee96aa98bea79139e0c5416defe4ba16",
+      "git_blob": "ea93db7fb8320d6e22d233165bc6a0c71c8458e1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 250449,
+      "bytes": 250483,
       "lines": 975,
-      "sha256": "53d9dae7536b5d493b30327db964c0200f1ba6316624264e79d35a56c94a86c8",
-      "git_blob": "c0cce8d3410b7e7601cbfb1cf89a7b1acf9a1545",
+      "sha256": "5f05d7422883c6ec12d4d88d4e4c2ec83952237efb1aea21b15810de9a454087",
+      "git_blob": "d20a06094107549d6a01179f5c110541a7b0aa9f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403234,
       "lines": 13108,
-      "sha256": "1936c550f7573c981610d5548f7b0ea94f0a9f5862b9b48b8ab45cf7a388e97c",
-      "git_blob": "b974ab8d30bb7557e232f120a25bf1dded25b1bb",
+      "sha256": "8e6a98f46a6024469c5ab53954d01850ecf37f781e48266d1542b97fe6c2b807",
+      "git_blob": "76b94bd72b538f61fe9dd5d461b9ab8c06c04789",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6785,10 +6785,10 @@
     },
     {
       "path": "src/Infra/OrdDcR.cs",
-      "bytes": 274066,
-      "lines": 4262,
-      "sha256": "ef69d9e08a57f2bdf2b4fd029ad0ce20d65ccff2a8bc9060ecf82cbdaa29185e",
-      "git_blob": "a903385578ff335f7e13208bfb2f716c44adf8db",
+      "bytes": 274575,
+      "lines": 4269,
+      "sha256": "ec26ee6ba6eb7a49ad138943a3ada815e0eacb32f4b552e9519c1a7644b21cd6",
+      "git_blob": "4afc5bf59cd5019c29c94da241896ed566443b7c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral order persistence over the commercial document engine (SQLite + PostgreSQL). Mirrors CommercialDocumentRepository conventions: parameterized SQL only, company scoping, computed totals, and single-transaction writes. Table n"
@@ -7505,10 +7505,10 @@
     },
     {
       "path": "tests/Kern.Tests/OrdSvT.cs",
-      "bytes": 50457,
-      "lines": 985,
-      "sha256": "8b38a5b7e093d127c11e59939328cbe4ccce6a06a632384dc33f54398181c285",
-      "git_blob": "54c4ebd0ad6bc8259f1e0a0654525e79d8cda5a5",
+      "bytes": 51644,
+      "lines": 1011,
+      "sha256": "d8e9c384e21c4e8b8fb607107a977e26254325f141c71ff6c495231471661589",
+      "git_blob": "9f567b0193e8ea71d971dcfd0013cfdc53a0919d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Order engine tests (ribbon completion, RS-5/RS-6): order drafts persist with scheduling fields, posting is a status flip with no side effects, convert-to-invoice copies only the remaining unbilled quantities and writes the party ledger + do"
