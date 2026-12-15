@@ -3886,7 +3886,7 @@
     "Ratio": "Oran",
     "Value": "Değer",
     "Inputs": "Girdiler (değerin hesaplanışı)",
-    "DeterministicNote": "Deneme bakiyesi, gelir tablosu ve müşteri bakiyelerinden canlı hesaplanan deterministik analiz. Kural tabanlıdır, makine öğrenmesi modeli değildir. Hesap sınıfları kod önekine göredir: 1 varlıklar, 2 yükümlülükler, 3 özkaynak, 4 satış maliyeti, 5 gelir, 6 giderler.",
+    "DeterministicNote": "Mizan, gelir tablosu ve müşteri bakiyelerinden canlı hesaplanan deterministik analiz. Sınıflandırma, varsayılan hesap numarası veya önekler yerine hesap planındaki sabit muhasebe rollerini kullanır.",
     "CurrentRatio": "Cari oran",
     "DebtEquity": "Borç / özkaynak",
     "GrossMargin": "Brüt kâr marjı",
@@ -3903,7 +3903,9 @@
     "Receivables": "Alacaklar",
     "Inventory": "Stok",
     "PeriodDays": "Dönem gün sayısı",
-    "NoCurrentSplit": "Hesap planında cari/cari olmayan ayrımı yoktur; toplam varlık ve yükümlülük hesapları kullanılır."
+    "NoCurrentSplit": "Hesap planında dönen varlıklar ve kısa vadeli yükümlülükler eşlenmeden cari oran hesaplanamaz.",
+    "CurrentAssets": "Dönen varlıklar",
+    "CurrentLiabilities": "Kısa vadeli yükümlülükler"
   },
   "Analysis": {
     "Title": "Analiz",
