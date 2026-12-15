@@ -134,6 +134,60 @@ public class CoaUnificationTests
 
 
     [Fact]
+    public void CommercialAndIndustrialTemplates_CoverKeyIfrsAccountClasses()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Resources", "COA");
+        var fullTemplates = Directory.EnumerateFiles(folder, "*.shc")
+            .Where(path => !Path.GetFileName(path).Equals("simple.shc", StringComparison.OrdinalIgnoreCase)
+                && !Path.GetFileName(path).Equals("simple-french.shc", StringComparison.OrdinalIgnoreCase)
+                && !Path.GetFileName(path).Equals("profit-centers.shc", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.Equal(12, fullTemplates.Count);
+        foreach (var file in fullTemplates)
+        {
+            var template = CoaTemplateLoader.Load(file);
+            var rows = CoCreateSvc.BuildCoaSeedRows(template);
+            var byCode = rows.ToDictionary(row => row.Code, StringComparer.OrdinalIgnoreCase);
+
+            Assert.Contains("1109", byCode.Keys);
+            Assert.Contains("1290", byCode.Keys);
+            Assert.Contains("2212", byCode.Keys);
+            Assert.Contains("2304", byCode.Keys);
+            Assert.Contains("2305", byCode.Keys);
+            Assert.Contains(byCode["1109"].NameEn, name => name.Contains("Deferred Tax Assets", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(byCode["1290"].NameEn, name => name.Contains("Expected Credit Losses", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(byCode["2212"].NameEn, name => name.Contains("Contract Liabilities", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(byCode["2304"].NameEn, name => name.Contains("Deferred Tax Liabilities", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(byCode["2305"].NameEn, name => name.Contains("Employee Benefit", StringComparison.OrdinalIgnoreCase));
+
+            var contractAsset = byCode.Values.Single(row => row.NameEn.Contains("Contract Assets", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal("ASSET", contractAsset.AccountType);
+
+            var deferredTaxExpense = byCode.Values.Single(row =>
+                row.NameEn.Contains("Deferred Income Tax Expense", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal("EXPENSE", deferredTaxExpense.AccountType);
+        }
+
+        foreach (var file in fullTemplates.Where(path =>
+            Path.GetFileName(path).Equals("industrial.shc", StringComparison.OrdinalIgnoreCase)
+            || Path.GetFileName(path).Equals("job-orders.shc", StringComparison.OrdinalIgnoreCase)))
+        {
+            var rows = CoCreateSvc.BuildCoaSeedRows(CoaTemplateLoader.Load(file))
+                .ToDictionary(row => row.Code, StringComparer.OrdinalIgnoreCase);
+            Assert.Contains("1210", rows);
+            Assert.Contains("1211", rows);
+            Assert.Contains("1212", rows);
+            Assert.Contains(rows["1210"].NameEn, name => name.Contains("Raw Materials", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(rows["1211"].NameEn, name => name.Contains("Work in Progress", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(rows["1212"].NameEn, name => name.Contains("Finished Goods", StringComparison.OrdinalIgnoreCase));
+        }
+
+        var simple = CoCreateSvc.BuildCoaSeedRows(CoaTemplateLoader.Load(Path.Combine(folder, "simple.shc")));
+        Assert.DoesNotContain(simple, row => row.Code == "1109" || row.Code == "1290" || row.Code == "2304" || row.Code == "2305");
+    }
+
+    [Fact]
     public void CoaSeedRows_PreserveDefaultFlagsAndEquityRoles()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Resources", "COA");
