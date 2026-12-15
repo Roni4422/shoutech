@@ -6506,6 +6506,8 @@
     "OwnerContributions": "Ortak katkıları",
     "Distributions": "Ortaklara dağıtımlar",
     "OtherChangesInEquity": "Özkaynaklardaki diğer değişiklikler",
-    "ClosingEquity": "Dönem sonu özkaynaklar"
+    "ClosingEquity": "Dönem sonu özkaynaklar",
+    "OperatingProfit": "Faaliyet kârı veya zararı",
+    "ProfitBeforeFinancingAndTax": "Finansman ve gelir vergisi öncesi kâr veya zarar"
   }
 }
