@@ -2579,7 +2579,8 @@
     "EnableTaxSystem": "Activer le système fiscal du pays sélectionné pour cette entreprise",
     "TaxCountryRequired": "Choisissez un pays pris en charge ou son code ISO avant d'activer son système fiscal.",
     "TaxEnableTitle": "Activer le système fiscal ?",
-    "TaxEnablePrompt": "Voulez-vous activer le système fiscal de {0} ? Choisissez Non pour laisser la fiscalité désactivée pour cette société."
+    "TaxEnablePrompt": "Voulez-vous activer le système fiscal de {0} ? Choisissez Non pour laisser la fiscalité désactivée pour cette société.",
+    "CoaGuidance": "ShouTech distingue les comptes du grand livre, les auxiliaires opérationnels et les états financiers. Les comptes clients et fournisseurs sont des comptes de contrôle reliés à des auxiliaires détaillés ; les caisses et banques disposent de journaux dédiés, de pièces d'encaissement et de paiement et de procédures de rapprochement. Les états financiers et les opérations de clôture possèdent leurs propres définitions numérotées, non imputables, dans un catalogue de rapports distinct des comptes du grand livre. Ajoutez le tableau des flux de trésorerie (IAS 7), d'autres états ou des rapports personnalisés et reliez leurs lignes aux comptes. Le plan est configurable ; les IFRS n'imposent pas de numérotation universelle des comptes. Références : IAS 1, IAS 7 et IFRS 18 (applicable aux périodes ouvertes à compter du 1er janvier 2027)."
   },
   "FiscalHint": {
     "Length": {},
