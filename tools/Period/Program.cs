@@ -338,6 +338,8 @@ Check("year close succeeds only after all periods close", yearDAfterClose.IsClos
 Check("year close clears the current-year flag and records the actor",
     !yearDAfterClose.IsCurrent && yearDAfterClose.ClosedBy == Actor && !string.IsNullOrWhiteSpace(yearDAfterClose.ClosedAt),
     $"current={yearDAfterClose.IsCurrent} by={yearDAfterClose.ClosedBy}");
+Check("year close is recorded in the security audit log",
+    ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_CLOSED'") == 1);
 
 // ------------------------------------------------------------- activation
 var yearsC = await ops.GetFiscalYearsAsync("PERC");
@@ -393,6 +395,8 @@ var yearsBAfter = await ops.GetFiscalYearsAsync("PERB");
 var periodsB2 = await ops.GetFiscalPeriodsAsync("PERB", yearsBAfter[1].Id);
 Check("CreateNextFiscalYearAsync (RolloverWin) now creates the 12 periods too",
     yearsBAfter.Count == 2 && periodsB2.Count == 12, $"years={yearsBAfter.Count} periods={periodsB2.Count}");
+Check("CreateNextFiscalYearAsync writes a fiscal year creation audit event",
+    ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_CREATED'") == 1);
 
 Console.WriteLine($"== PeriodHarness: {pass} PASS, {fail} FAIL ==");
 return fail == 0 ? 0 : 1;
