@@ -3837,7 +3837,7 @@
   },
   "Rollover": {
     "Title": "Report d'exercice",
-    "PermissionDenied": "Vous n'avez pas l'autorisation de reporter les exercices.",
+    "PermissionDenied": "Vous n'avez pas l'autorisation d'effectuer cette opération sur l'exercice.",
     "ServiceUnavailable": "Le service des opérations est indisponible (base de données non configurée).",
     "CreateNext": "Créer l'exercice suivant",
     "CloseYear": "Clôturer l'exercice",
