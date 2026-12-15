@@ -93,6 +93,30 @@ Exec($"""
 
 var structure = new AccountingStructureRepository("SQLite", cs);
 await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
+
+// Leap-year rollover regression: a leap fiscal year must not make the
+// following year one day too long, and its 12 periods must be contiguous.
+var leapCompanyId = Guid.NewGuid();
+Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{leapCompanyId:D}', 'LEAP', 'Leap Co', 'Leap Co');");
+await structure.CreateFiscalYearAsync(leapCompanyId, 2024, Actor);
+var operations = new OperationsService(new OperationsRepository("SQLite", cs));
+await operations.CreateNextFiscalYearAsync("LEAP", Actor);
+var leapYears = await operations.GetFiscalYearsAsync("LEAP");
+var rolledYear = leapYears.Single(x => x.FiscalYear == 2025);
+Check("leap-year rollover ends on 2025-12-31",
+    rolledYear.StartDate.StartsWith("2025-01-01", StringComparison.Ordinal) &&
+    rolledYear.EndDate.StartsWith("2025-12-31", StringComparison.Ordinal),
+    $"{rolledYear.StartDate}/{rolledYear.EndDate}");
+var rolledPeriods = await operations.GetFiscalPeriodsAsync("LEAP", rolledYear.Id);
+Check("rolled fiscal year has 12 periods", rolledPeriods.Count == 12, rolledPeriods.Count.ToString(CultureInfo.InvariantCulture));
+var periodsContiguous = rolledPeriods.OrderBy(x => x.PeriodNumber).Select((period, index) =>
+    DateOnly.TryParse(period.StartDate[..Math.Min(10, period.StartDate.Length)], CultureInfo.InvariantCulture, out var start) &&
+    DateOnly.TryParse(period.EndDate[..Math.Min(10, period.EndDate.Length)], CultureInfo.InvariantCulture, out var end) &&
+    end >= start &&
+    (index == 0 || DateOnly.TryParse(rolledPeriods.OrderBy(x => x.PeriodNumber).ElementAt(index - 1).EndDate[..Math.Min(10, rolledPeriods.OrderBy(x => x.PeriodNumber).ElementAt(index - 1).EndDate.Length)], CultureInfo.InvariantCulture, out var previousEnd) && start == previousEnd.AddDays(1))
+).All(x => x);
+Check("rolled fiscal periods are contiguous", periodsContiguous);
+
 // Initialize the accounting schema before fixture rows assign operational account roles.
 await RptQuery.TrialBalanceAsync(new DateTime(2026, 1, 1), new DateTime(2026, 1, 1), CancellationToken.None);
 
