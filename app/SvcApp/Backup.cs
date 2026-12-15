@@ -1801,8 +1801,29 @@ internal static class SteiSvc
                         Message = "No active company is selected; backup was not created."
                     };
 
-                var path = await CreateBackupAsync(companyCode, ct);
-                return new BackupResult { Success = true, LocalPath = path, Uploaded = false };
+                // Startup/background callers may invoke this more than once per day.
+                // Honour the schedule so repeated checks do not create duplicate packages.
+                if (!force && !IsBackupDue())
+                    return new BackupResult
+                    {
+                        Success = true,
+                        Uploaded = false,
+                        Message = "A scheduled backup is not due."
+                    };
+
+                ct.ThrowIfCancellationRequested();
+                var path = await CreateBackupAsync(companyCode, ct).ConfigureAwait(false);
+                return new BackupResult
+                {
+                    Success = true,
+                    LocalPath = path,
+                    Uploaded = false,
+                    Message = "The local backup was created and validated. Remote upload is not configured."
+                };
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
