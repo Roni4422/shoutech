@@ -3370,16 +3370,18 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         || account.AccountRole is "CASH" or "BANK" or "PAYMENT_PROVIDER";
                     if (!isCashEquivalent)
                     {
-                        var activity = account.AccountType switch
-                        {
-                            "ASSET" => roles.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS") ? "INVESTING" : "OPERATING",
-                            "LIABILITY" => roles.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES") ? "FINANCING" : "OPERATING",
-                            "EQUITY" => "FINANCING",
-                            "REVENUE" or "EXPENSE" when profitLossLine == "INVESTING" => "INVESTING",
-                            "REVENUE" or "EXPENSE" when profitLossLine == "FINANCING" => "FINANCING",
-                            "REVENUE" or "EXPENSE" => "OPERATING",
-                            _ => null
-                        };
+                        var activity = NameContainsAny(account.AccountName, "deferred tax", "employee benefit")
+                            ? "OPERATING"
+                            : account.AccountType switch
+                            {
+                                "ASSET" => roles.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS") ? "INVESTING" : "OPERATING",
+                                "LIABILITY" => roles.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES") ? "FINANCING" : "OPERATING",
+                                "EQUITY" => "FINANCING",
+                                "REVENUE" or "EXPENSE" when profitLossLine == "INVESTING" => "INVESTING",
+                                "REVENUE" or "EXPENSE" when profitLossLine == "FINANCING" => "FINANCING",
+                                "REVENUE" or "EXPENSE" => "OPERATING",
+                                _ => null
+                            };
                         if (activity is not null)
                         {
                             await ExecuteAsync("""
