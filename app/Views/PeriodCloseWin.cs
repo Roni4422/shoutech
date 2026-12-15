@@ -15,7 +15,7 @@ namespace ShouTech.App.Views;
 /// through OperationsService so the same database guards and audit trail
 /// protect UI and non-UI posting paths.
 /// </summary>
-public sealed class PeriodCloseWin : BaseWin
+public sealed class FiscalPeriodCloseWin : BaseWin
 {
     protected override string? ScheduleTintName => "Tuff";
 
@@ -37,7 +37,7 @@ public sealed class PeriodCloseWin : BaseWin
     private readonly Button _close = new();
     private bool _loading;
 
-    public PeriodCloseWin()
+    public FiscalPeriodCloseWin()
     {
         _service = AppHost.Operations;
         Width = 660;
