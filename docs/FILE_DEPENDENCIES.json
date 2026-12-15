@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "753e07aebf73551d96e417f141c364dd85b4b0bb",
+  "generated_from_commit": "7431ec80e02ab4d0e04cfc7834a2db65f1c2fd78",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 372658,
-      "lines": 6717,
-      "sha256": "0ee65a26cc8d53c12f05c9e949c3345d1722037c32cdb1af930fc46e6d862874",
-      "git_blob": "ee9e84b490272f136ae0bd891af2a859411aa8f1",
+      "bytes": 373163,
+      "lines": 6721,
+      "sha256": "3fbbcdb1cda029fa6d75fcfdcc58cdcff73ae0cba241a5ee1ff8a0ce700d9ffc",
+      "git_blob": "7c0374b9c3506496b7b9cbce036e9804d2d2bd1e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 279308,
-      "lines": 6575,
-      "sha256": "4bff3bebfc0da7295bbf25a1b428cd14645188f17e11ce8b618299242bd413ac",
-      "git_blob": "6ad66607cd40e036e6bab53e78f7667a4867c5b9",
+      "bytes": 279677,
+      "lines": 6579,
+      "sha256": "f3f56bd0fb86b4d2aca2bb757b46bd18a0f76746d80ace1e2d525eaf93daf3d3",
+      "git_blob": "d88959d9c6fda3faa912046dc6f712ba471b57ff",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 310598,
-      "lines": 6587,
-      "sha256": "fed835551cdfc9c3711919615487026734635611e91823d91c99d09928ab6f2d",
-      "git_blob": "c243c6b2d19b457de654eb350af3cbe0021278d8",
+      "bytes": 311041,
+      "lines": 6591,
+      "sha256": "4be5e717e51f32192124b594b851b454d7e457061bcb920abb0a308af18c714c",
+      "git_blob": "fc5e665aa76c79d62c03cd0f3c86b5f2fe05cbc0",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 292656,
-      "lines": 6587,
-      "sha256": "d18604d7f8bc732ecae7c5cd86eb8a4ad12f4a53f082223d4d58f298d1183769",
-      "git_blob": "62817db7408bc8f44c5754b3bf7cf07aa8ae6e31",
+      "bytes": 293028,
+      "lines": 6591,
+      "sha256": "8191b9f0b1465814dba8e3e9e1c929979998c088ff79423971082fea428d418f",
+      "git_blob": "dd6b61a8522461ab1de894511ba060a4a2b0fb5b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1564,6 +1564,16 @@
       "description": "Unified export service for every report window. Channels: - Excel : professional styled XLSX via (no dependencies). - PDF : page-perfect PDF via + . - Data : encrypted internal container (.shx) for branch-to-branch exchange, openable only b"
     },
     {
+      "path": "app/SvcApp/YearEndClosingService.cs",
+      "bytes": 16407,
+      "lines": 315,
+      "sha256": "0a66e040e0c3645a2a8cb936811e0e9d368c05f69cdeeabe235529f773711d3e",
+      "git_blob": "c756f02aecd5cdfb40281eccada2777f27d0869c",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Creates the posted income-statement closing journal in the final open period. The final period must remain open until this journal is posted; the normal period/year close engines then perform the subsequent locks."
+    },
+    {
       "path": "app/Themes/ShMenu.xaml",
       "bytes": 868,
       "lines": 18,
@@ -1955,10 +1965,10 @@
     },
     {
       "path": "app/Views/CoaWin.xaml.cs",
-      "bytes": 58181,
-      "lines": 1462,
-      "sha256": "90b52522d85a44a04a0155ead5f0cb38f549a07f13caa6772c59f672e7b29d72",
-      "git_blob": "7389ce9f71b7da8190fb1145b38f8395d7188be3",
+      "bytes": 57891,
+      "lines": 1456,
+      "sha256": "3d14df2c78281bf0e70a756178d2ac9c32fd8754afe134e347be0ab4d70fdbe8",
+      "git_blob": "a1cb7530109f1d20629394a47caacd95aa63235f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Implementation note: UI text is provided by language resources. Implementation note: UI text is provided by language resources."
@@ -3045,10 +3055,10 @@
     },
     {
       "path": "app/Views/RolloverWin.cs",
-      "bytes": 6837,
-      "lines": 163,
-      "sha256": "bcc9bbca74e308e3725e94479ad16f2e99f79606b8730408a548e05e111611e8",
-      "git_blob": "20d8d83b094846d69ede31dc4745609dc0557614",
+      "bytes": 8923,
+      "lines": 207,
+      "sha256": "a6661583dd344b50f259b113d23d48687655fd019f42178feebff656eaf3ca9c",
+      "git_blob": "dd2f0a1b0ce9724ab63fde129a8fc9c31d280e10",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fiscal roll-over window over the fiscal_years table. The src/ FYearSvc exists but has no repository implementation and is not wired in AppHost, so the real operations run through OperationsService over the same fiscal_years table the app it"
@@ -4315,10 +4325,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 727539,
-      "lines": 16975,
-      "sha256": "605cbd153e16e0ae2b9a712047063dbec3aca3f336486f5edfb19fd4ac977f22",
-      "git_blob": "0d165807f8967f2ff5a94574d55afce26686fed8",
+      "bytes": 728132,
+      "lines": 16985,
+      "sha256": "08733aa9b5bdab520b259f87f0b6eee0336064b887af12076f03a790fa25e079",
+      "git_blob": "652caef5e8d0b5e4c55c6cdc8fc7db43b8d4c316",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4327,28 +4337,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "acd472195846bb46b872f0fc1f46b1c95af997970934a604be1c134cb3ebc740",
-      "git_blob": "3815eebe034f5e62c4e0f1b5e213014fcc2e875a",
+      "sha256": "a0cc626487c1c469451b823327a14a5042b435ac66fb3dd27304fedd05f8db83",
+      "git_blob": "64dc739f1d4b60131060a664de30195d64dbda9c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 249735,
-      "lines": 973,
-      "sha256": "772cff7f5a38f5f032f4060e991a38d0c3e12bb6fbcd088887cba334ad6ae427",
-      "git_blob": "e647718bc121e6909d22b6e26530c774986ac57c",
+      "bytes": 250072,
+      "lines": 974,
+      "sha256": "df87352277ad9d8be13733ed27d363133889569ff01321dec31addcd28678213",
+      "git_blob": "4b4d7fd74b979ff447d2d1699a22492511829219",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 401717,
-      "lines": 13060,
-      "sha256": "de5dc696689ea22546a0a6dfaa2037199602461737a081243122d85760ab5a29",
-      "git_blob": "ba9ce9f44ad8c64ea4093703d6a3a36630d23169",
+      "bytes": 402721,
+      "lines": 13090,
+      "sha256": "fb385af1c40c503804dcff04c96413bbaf46e030a056969cbaf751ba40c011f4",
+      "git_blob": "de9cc61f679f613f7cc49235c5e2d7b5ec0f4cbf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8255,10 +8265,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 22582,
-      "lines": 356,
-      "sha256": "fcaf681997b1528bd15d536b6141b27d218d715bd90b6b3bf09953c5f476bc12",
-      "git_blob": "30ff71510abdb34dcac73db25199cc66bc123a02",
+      "bytes": 25782,
+      "lines": 395,
+      "sha256": "37197cfe8e7f615580b4c88a9c25b884cfa05c5851efbcc53592098873d2befc",
+      "git_blob": "67e4edbfb01d7045c0e9df05000611b18e76d3ee",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -9501,6 +9511,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
@@ -10376,6 +10387,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
@@ -11182,6 +11194,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
@@ -13650,6 +13663,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
+    ],
+    "app/Views/PeriodCloseWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/PermTplWin.cs": [
       "docs/FILE_DEPENDENCIES.json",

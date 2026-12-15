@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "753e07aebf73551d96e417f141c364dd85b4b0bb",
+  "generated_from_commit": "7431ec80e02ab4d0e04cfc7834a2db65f1c2fd78",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 512,
+    "csharp_files": 513,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 608677,
+    "resolved_symbol_nodes": 609380,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1171,6 +1171,14 @@
       "app/SvcApp/XptCry.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs"
+    ],
+    "app/SvcApp/YearEndClosingService.cs": [
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/FinStmtRepo.cs",
+      "src/App/SvcApp/JrnSv.cs",
+      "src/App/SvcApp/OpsSv.cs",
+      "src/Infra/JrnCsD.cs",
+      "src/Infra/JrnRp.cs"
     ],
     "app/UsrPref.cs": [
       "app/AppConfig.cs",
@@ -2941,6 +2949,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/App/SvcApp/OpsSv.cs",
@@ -4921,9 +4930,11 @@
     "tools/Period/Program.cs": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
+      "app/SvcApp/FinStmtRepo.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/AppState.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/AppError.cs",
@@ -6175,6 +6186,7 @@
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/WarnGate.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/AbtWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BkpWin.xaml.cs",
@@ -6503,8 +6515,10 @@
     ],
     "app/SvcApp/FinStmtRepo.cs": [
       "app/SvcApp/Company.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/FinStmtWin.xaml.cs",
-      "tools/FinT/Program.cs"
+      "tools/FinT/Program.cs",
+      "tools/Period/Program.cs"
     ],
     "app/SvcApp/GridEngine.cs": [
       "app/Views/BomWin.cs",
@@ -7392,6 +7406,10 @@
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "tests/Kern.Tests/DtExT.cs"
+    ],
+    "app/SvcApp/YearEndClosingService.cs": [
+      "app/Views/RolloverWin.cs",
+      "tools/Period/Program.cs"
     ],
     "app/Themes/ShMenu.xaml": [
       "App.xaml",
@@ -8780,6 +8798,7 @@
     ],
     "src/App/SvcApp/JrnSv.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/CshWin.cs",
       "app/Views/JrnWin.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -8834,6 +8853,7 @@
     "src/App/SvcApp/OpsSv.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/SelfChk.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/ActLgW.cs",
       "app/Views/BankRecWin.cs",
       "app/Views/ComIvW.cs",
@@ -10140,6 +10160,7 @@
     ],
     "src/Infra/JrnCsD.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/BudgetWin.cs",
       "app/Views/CshWin.cs",
       "app/Views/JrnWin.cs",
@@ -10167,6 +10188,7 @@
     ],
     "src/Infra/JrnRp.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/BudgetWin.cs",
       "app/Views/CshWin.cs",
       "app/Views/CstCard.cs",
