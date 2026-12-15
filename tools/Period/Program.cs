@@ -424,7 +424,7 @@ Check("creating a new year after close makes it current immediately", nextYearA.
 // prior-year balance-sheet balances as opening balances in base currency,
 // without duplicating them into a second opening journal.
 AppState.SetCompany("PERA", "Period Co A", "Period Co A");
-var nextYearTrial = await Rpt.TrialBalanceAsync(
+var nextYearTrial = await RptQuery.TrialBalanceAsync(
     new DateTime(2027, 1, 1), new DateTime(2027, 12, 31), CancellationToken.None);
 var cashOpening = nextYearTrial
     .Where(row => Convert.ToString(row["Code"], CultureInfo.InvariantCulture) == "131")
