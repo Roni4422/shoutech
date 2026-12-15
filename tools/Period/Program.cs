@@ -46,6 +46,7 @@ var cs = $"Data Source={dbPath};";
 var companyA = Guid.NewGuid();
 var companyB = Guid.NewGuid();
 var companyC = Guid.NewGuid();
+var companyD = Guid.NewGuid();
 
 var pass = 0;
 var fail = 0;
@@ -102,6 +103,7 @@ settings.Database.DefaultProvider = "SQLite";
 Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyA:D}', 'PERA', 'Period Co A', 'Period Co A');");
 Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyB:D}', 'PERB', 'Period Co B', 'Period Co B');");
 Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyC:D}', 'PERC', 'Period Co C', 'Period Co C');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyD:D}', 'PERD', 'Period Co D', 'Period Co D');");
 
 var ops = new OperationsService(new OperationsRepository("SQLite", cs));
 var engine = new AccountingStructureRepository("SQLite", cs);
@@ -290,6 +292,41 @@ Exec($"DELETE FROM journal_entries WHERE journal_entry_id = '{marEntry:D}';");
 await ops.ClosePeriodAsync("PERA", mar.Id, Actor);
 var marFresh = (await ops.GetFiscalPeriodsAsync("PERA", yearsA[0].Id))[2];
 Check("March closes once the unbalanced journal is removed", marFresh.Status == "CLOSED", marFresh.Status);
+
+// ------------------------------------------------------- year-end close proof
+var yearsBForClose = await ops.GetFiscalYearsAsync("PERB");
+var yearOpenBlocked = false;
+try
+{
+    await ops.CloseFiscalYearAsync("PERB", yearsBForClose[0].Id, Actor);
+}
+catch (InvalidOperationException)
+{
+    yearOpenBlocked = true;
+}
+Check("year close is blocked while its 12 periods remain open", yearOpenBlocked);
+var yearsD = await ops.GetFiscalYearsAsync("PERD");
+Check("company D has a fiscal year for the positive close proof", yearsD.Count == 1);
+var crossCompanyBlocked = false;
+try
+{
+    await ops.CloseFiscalYearAsync("PERD", yearsBForClose[0].Id, Actor);
+}
+catch (InvalidOperationException)
+{
+    crossCompanyBlocked = true;
+}
+Check("year close refuses a fiscal year owned by another company", crossCompanyBlocked);
+var engineD = new AccountingStructureRepository("SQLite", cs);
+var periodsD = await ops.GetFiscalPeriodsAsync("PERD", yearsD[0].Id);
+foreach (var periodD in periodsD)
+    await ops.ClosePeriodAsync("PERD", periodD.Id, Actor);
+await ops.CloseFiscalYearAsync("PERD", yearsD[0].Id, Actor);
+var yearDAfterClose = (await ops.GetFiscalYearsAsync("PERD"))[0];
+Check("year close succeeds only after all periods close", yearDAfterClose.IsClosed);
+Check("year close clears the current-year flag and records the actor",
+    !yearDAfterClose.IsCurrent && yearDAfterClose.ClosedBy == Actor && !string.IsNullOrWhiteSpace(yearDAfterClose.ClosedAt),
+    $"current={yearDAfterClose.IsCurrent} by={yearDAfterClose.ClosedBy}");
 
 // ------------------------------------------------------------- activation
 var yearsC = await ops.GetFiscalYearsAsync("PERC");
