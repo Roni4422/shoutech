@@ -1,0 +1,341 @@
+using System;
+using System.Collections.Generic;
+using System.Data.Common;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Dapper;
+using Microsoft.Data.Sqlite;
+using Npgsql;
+
+namespace ShouTech.App.Services;
+
+public sealed record FinancialStatementLine(
+    string StatementCode,
+    string LineCode,
+    string? ParentLineCode,
+    string LabelKey,
+    string StandardReference,
+    int SortOrder,
+    string NormalBalance,
+    bool IsTotal,
+    bool IsSystem,
+    bool IsActive);
+
+public sealed record FinancialStatementAccountMapping(
+    string AccountId,
+    string AccountCode,
+    string AccountName,
+    string StatementCode,
+    string LineCode,
+    decimal SignMultiplier,
+    bool IncludeDescendants,
+    bool IsActive);
+
+public sealed record CashFlowAccountMapping(
+    string AccountId,
+    string AccountCode,
+    string AccountName,
+    string ActivityCode,
+    string LineCode,
+    string MethodCode,
+    decimal SignMultiplier,
+    bool IsActive);
+
+public sealed record ClosingAccountMapping(
+    string AccountId,
+    string AccountCode,
+    string AccountName,
+    string ClosingRole,
+    bool IsActive);
+
+public sealed record SystemReportCatalogEntry(
+    string ReportCode,
+    string ReportKey,
+    string TitleKey,
+    string StandardReference,
+    string DataSourceKey,
+    bool IsSystem,
+    bool IsPostable,
+    bool IsActive);
+
+public static class FinStmtRepo
+{
+    private static bool IsPg => DatabaseRuntime.IsPostgreSql();
+
+    private static DbConnection Open()
+    {
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("Database connection is not configured.");
+        return IsPg
+            ? new NpgsqlConnection(cs)
+            : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
+    }
+
+    private static object DbId(string value)
+        => IsPg ? Guid.Parse(value) : value;
+
+    private static async Task<string> CompanyIdAsync(DbConnection db, CancellationToken ct)
+    {
+        var companyCode = AppState.CurrentCompanyCode?.Trim();
+        if (string.IsNullOrWhiteSpace(companyCode))
+            throw new InvalidOperationException("No company is selected.");
+
+        var id = await db.ExecuteScalarAsync<string>(new CommandDefinition(
+            "SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @companyCode",
+            new { companyCode }, cancellationToken: ct));
+        if (!Guid.TryParse(id, out _))
+            throw new InvalidOperationException("The selected company record is missing or invalid.");
+        return id;
+    }
+
+    private static async Task EnsureAccountAsync(
+        DbConnection db, string companyId, string accountId, CancellationToken ct)
+    {
+        var exists = await db.ExecuteScalarAsync<int>(new CommandDefinition("""
+            SELECT COUNT(*) FROM chart_of_accounts
+            WHERE company_id = @companyId AND account_id = @accountId
+              AND is_deleted = @notDeleted
+            """, new { companyId = DbId(companyId), accountId = DbId(accountId), notDeleted = false },
+            cancellationToken: ct));
+        if (exists != 1)
+            throw new InvalidOperationException("The selected account does not belong to the current company or is deleted.");
+    }
+
+    private static async Task EnsureLineAsync(
+        DbConnection db, string companyId, string statementCode, string lineCode, CancellationToken ct)
+    {
+        var exists = await db.ExecuteScalarAsync<int>(new CommandDefinition("""
+            SELECT COUNT(*) FROM financial_statement_lines
+            WHERE company_id = @companyId AND statement_code = @statementCode
+              AND line_code = @lineCode AND is_active = @active
+            """, new { companyId = DbId(companyId), statementCode, lineCode, active = true },
+            cancellationToken: ct));
+        if (exists != 1)
+            throw new InvalidOperationException("The selected financial statement line is not available.");
+    }
+
+    public static async Task<IReadOnlyList<SystemReportCatalogEntry>> ListCatalogAsync(
+        CancellationToken ct = default)
+    {
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        var rows = await db.QueryAsync<SystemReportCatalogEntry>(new CommandDefinition("""
+            SELECT report_code AS ReportCode, report_key AS ReportKey, title_key AS TitleKey,
+                   standard_reference AS StandardReference, data_source_key AS DataSourceKey,
+                   is_system AS IsSystem, is_postable AS IsPostable, is_active AS IsActive
+            FROM system_report_catalog
+            WHERE company_id = @companyId AND is_active = @active
+            ORDER BY report_code
+            """, new { companyId = DbId(companyId), active = true }, cancellationToken: ct));
+        return rows.ToList();
+    }
+
+    public static async Task<IReadOnlyList<FinancialStatementLine>> ListLinesAsync(
+        string statementCode, CancellationToken ct = default)
+    {
+        statementCode = NormalizeStatement(statementCode);
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        var rows = await db.QueryAsync<FinancialStatementLine>(new CommandDefinition("""
+            SELECT statement_code AS StatementCode, line_code AS LineCode,
+                   parent_line_code AS ParentLineCode, label_key AS LabelKey,
+                   standard_reference AS StandardReference, sort_order AS SortOrder,
+                   normal_balance AS NormalBalance, is_total AS IsTotal,
+                   is_system AS IsSystem, is_active AS IsActive
+            FROM financial_statement_lines
+            WHERE company_id = @companyId AND statement_code = @statementCode AND is_active = @active
+            ORDER BY sort_order, line_code
+            """, new { companyId = DbId(companyId), statementCode, active = true },
+            cancellationToken: ct));
+        return rows.ToList();
+    }
+
+    public static async Task<IReadOnlyList<FinancialStatementAccountMapping>> ListAccountMappingsAsync(
+        string statementCode, CancellationToken ct = default)
+    {
+        statementCode = NormalizeStatement(statementCode);
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        var rows = await db.QueryAsync<FinancialStatementAccountMapping>(new CommandDefinition("""
+            SELECT m.account_id::text AS AccountId, a.account_code AS AccountCode,
+                   a.account_name AS AccountName, m.statement_code AS StatementCode,
+                   m.line_code AS LineCode, m.sign_multiplier AS SignMultiplier,
+                   m.include_descendants AS IncludeDescendants, m.is_active AS IsActive
+            FROM financial_statement_account_map m
+            INNER JOIN chart_of_accounts a ON a.account_id = m.account_id AND a.company_id = m.company_id
+            WHERE m.company_id = @companyId AND m.statement_code = @statementCode
+            ORDER BY a.account_code
+            """.Replace("m.account_id::text", IsPg ? "m.account_id::text" : "CAST(m.account_id AS TEXT)", StringComparison.Ordinal),
+            new { companyId = DbId(companyId), statementCode }, cancellationToken: ct));
+        return rows.ToList();
+    }
+
+    public static async Task SaveAccountMappingAsync(
+        string accountId, string statementCode, string lineCode,
+        decimal signMultiplier = 1m, bool includeDescendants = true,
+        CancellationToken ct = default)
+    {
+        statementCode = NormalizeStatement(statementCode);
+        if (signMultiplier is not (1m or -1m))
+            throw new ArgumentOutOfRangeException(nameof(signMultiplier), "The mapping sign must be 1 or -1.");
+
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        await EnsureAccountAsync(db, companyId, accountId, ct);
+        await EnsureLineAsync(db, companyId, statementCode, lineCode, ct);
+        await db.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO financial_statement_account_map
+                (company_id, account_id, statement_code, line_code, sign_multiplier, include_descendants, is_active)
+            VALUES (@companyId, @accountId, @statementCode, @lineCode, @signMultiplier, @includeDescendants, @active)
+            ON CONFLICT(company_id, account_id, statement_code) DO UPDATE SET
+                line_code = excluded.line_code,
+                sign_multiplier = excluded.sign_multiplier,
+                include_descendants = excluded.include_descendants,
+                is_active = excluded.is_active
+            """, new
+        {
+            companyId = DbId(companyId), accountId = DbId(accountId), statementCode, lineCode,
+            signMultiplier, includeDescendants, active = true
+        }, cancellationToken: ct));
+    }
+
+    public static async Task RemoveAccountMappingAsync(
+        string accountId, string statementCode, CancellationToken ct = default)
+    {
+        statementCode = NormalizeStatement(statementCode);
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        await db.ExecuteAsync(new CommandDefinition("""
+            DELETE FROM financial_statement_account_map
+            WHERE company_id = @companyId AND account_id = @accountId AND statement_code = @statementCode
+            """, new { companyId = DbId(companyId), accountId = DbId(accountId), statementCode },
+            cancellationToken: ct));
+    }
+
+    public static async Task<IReadOnlyList<CashFlowAccountMapping>> ListCashFlowMappingsAsync(
+        CancellationToken ct = default)
+    {
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        var sql = """
+            SELECT CAST(m.account_id AS TEXT) AS AccountId, a.account_code AS AccountCode,
+                   a.account_name AS AccountName, m.activity_code AS ActivityCode,
+                   m.line_code AS LineCode, m.method_code AS MethodCode,
+                   m.sign_multiplier AS SignMultiplier, m.is_active AS IsActive
+            FROM cash_flow_account_map m
+            INNER JOIN chart_of_accounts a ON a.account_id = m.account_id AND a.company_id = m.company_id
+            WHERE m.company_id = @companyId
+            ORDER BY m.activity_code, a.account_code
+            """;
+        var rows = await db.QueryAsync<CashFlowAccountMapping>(new CommandDefinition(
+            sql, new { companyId = DbId(companyId) }, cancellationToken: ct));
+        return rows.ToList();
+    }
+
+    public static async Task SaveCashFlowMappingAsync(
+        string accountId, string activityCode, string lineCode,
+        string methodCode = "INDIRECT", decimal signMultiplier = 1m,
+        CancellationToken ct = default)
+    {
+        activityCode = NormalizeChoice(activityCode, "OPERATING", "INVESTING", "FINANCING");
+        methodCode = NormalizeChoice(methodCode, "DIRECT", "INDIRECT");
+        if (signMultiplier is not (1m or -1m))
+            throw new ArgumentOutOfRangeException(nameof(signMultiplier), "The mapping sign must be 1 or -1.");
+
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        await EnsureAccountAsync(db, companyId, accountId, ct);
+        await EnsureLineAsync(db, companyId, "CF", lineCode, ct);
+        await db.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO cash_flow_account_map
+                (company_id, account_id, statement_code, activity_code, line_code, method_code, sign_multiplier, is_active)
+            VALUES (@companyId, @accountId, 'CF', @activityCode, @lineCode, @methodCode, @signMultiplier, @active)
+            ON CONFLICT(company_id, account_id) DO UPDATE SET
+                activity_code = excluded.activity_code, line_code = excluded.line_code,
+                method_code = excluded.method_code, sign_multiplier = excluded.sign_multiplier,
+                is_active = excluded.is_active
+            """, new
+        {
+            companyId = DbId(companyId), accountId = DbId(accountId), activityCode, lineCode,
+            methodCode, signMultiplier, active = true
+        }, cancellationToken: ct));
+    }
+
+    public static async Task RemoveCashFlowMappingAsync(
+        string accountId, CancellationToken ct = default)
+    {
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        await db.ExecuteAsync(new CommandDefinition("""
+            DELETE FROM cash_flow_account_map WHERE company_id = @companyId AND account_id = @accountId
+            """, new { companyId = DbId(companyId), accountId = DbId(accountId) }, cancellationToken: ct));
+    }
+
+    public static async Task<IReadOnlyList<ClosingAccountMapping>> ListClosingMappingsAsync(
+        CancellationToken ct = default)
+    {
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        var rows = await db.QueryAsync<ClosingAccountMapping>(new CommandDefinition("""
+            SELECT CAST(m.account_id AS TEXT) AS AccountId, a.account_code AS AccountCode,
+                   a.account_name AS AccountName, m.closing_role AS ClosingRole, m.is_active AS IsActive
+            FROM closing_account_map m
+            INNER JOIN chart_of_accounts a ON a.account_id = m.account_id AND a.company_id = m.company_id
+            WHERE m.company_id = @companyId
+            ORDER BY a.account_code
+            """, new { companyId = DbId(companyId) }, cancellationToken: ct));
+        return rows.ToList();
+    }
+
+    public static async Task SaveClosingMappingAsync(
+        string accountId, string closingRole, CancellationToken ct = default)
+    {
+        closingRole = NormalizeChoice(closingRole, "REVENUE", "EXPENSE", "INCOME_SUMMARY",
+            "RETAINED_EARNINGS", "OWNER_DISTRIBUTION");
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        await EnsureAccountAsync(db, companyId, accountId, ct);
+        await db.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO closing_account_map(company_id, account_id, closing_role, is_active)
+            VALUES (@companyId, @accountId, @closingRole, @active)
+            ON CONFLICT(company_id, account_id) DO UPDATE SET
+                closing_role = excluded.closing_role, is_active = excluded.is_active
+            """, new
+        {
+            companyId = DbId(companyId), accountId = DbId(accountId), closingRole, active = true
+        }, cancellationToken: ct));
+    }
+
+    public static async Task RemoveClosingMappingAsync(
+        string accountId, CancellationToken ct = default)
+    {
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        await db.ExecuteAsync(new CommandDefinition("""
+            DELETE FROM closing_account_map WHERE company_id = @companyId AND account_id = @accountId
+            """, new { companyId = DbId(companyId), accountId = DbId(accountId) }, cancellationToken: ct));
+    }
+
+    private static string NormalizeStatement(string value)
+        => NormalizeChoice(value, "SFP", "PL", "CF", "SOCE");
+
+    private static string NormalizeChoice(string value, params string[] allowed)
+    {
+        var normalized = value?.Trim().ToUpperInvariant() ?? string.Empty;
+        if (!allowed.Contains(normalized, StringComparer.Ordinal))
+            throw new ArgumentOutOfRangeException(nameof(value), "The selected financial classification is not supported.");
+        return normalized;
+    }
+}
