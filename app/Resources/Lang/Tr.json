@@ -1642,7 +1642,8 @@
     "RoleEquity": "Özkaynak",
     "RoleLiability": "Yükümlülük",
     "RoleRevenue": "Gelir",
-    "RoleExpense": "Gider"
+    "RoleExpense": "Gider",
+    "RolePaymentProvider": "Ödeme sağlayıcısı"
   },
   "COA": {
     "Template": {
