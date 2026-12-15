@@ -132,6 +132,7 @@
             <Button Content="Disable" loc:LocProps.Key="AccCard.Disable" Click="Disable_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
             <Button Content="Delete" loc:LocProps.Key="Common.Delete" Click="Delete_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
             <Button Content="Statement" loc:LocProps.Key="AccCard.Statement" Click="Statement_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
+            <Button Content="Financial classification" loc:LocProps.Key="FinStmt.Open" Click="FinancialClassification_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
             <Button Content="Close" loc:LocProps.Key="Common.Close" Click="Close_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
         </WrapPanel>
     </Grid>
