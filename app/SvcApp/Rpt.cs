@@ -145,6 +145,7 @@ public static class RptQuery
             )
             SELECT a.account_code AS Code,
                    a.account_type AS Type,
+                   COALESCE(m.line_code, 'UNMAPPED') AS LineCode,
                    MAX((SELECT system_role FROM account_roles ar WHERE ar.account_id = a.account_id)) AS SystemRole,
                    COALESCE(a.name_ar, a.account_name) AS Name,
                    a.account_name AS NameEn,
@@ -197,9 +198,10 @@ public static class RptQuery
         // trial balance balances.
         DocSchema.Ensure();
         var sql = """
-            SELECT Code, Type, Name, NameEn, Amount FROM (
+            SELECT Code, Type, LineCode, Name, NameEn, Amount FROM (
                 SELECT a.account_code AS Code,
                        a.account_type AS Type,
+                       COALESCE(m.line_code, 'UNMAPPED') AS LineCode,
                        COALESCE(a.name_ar, a.account_name) AS Name,
                        a.account_name AS NameEn,
                        CASE WHEN a.account_type IN ('LIABILITY', 'EQUITY')
@@ -208,6 +210,9 @@ public static class RptQuery
                        END AS Amount
                 FROM chart_of_accounts a
                 INNER JOIN companies co ON co.company_id = a.company_id
+                LEFT JOIN financial_statement_account_map m
+                  ON m.company_id = a.company_id AND m.account_id = a.account_id
+                 AND m.statement_code = 'SFP' AND m.is_active = TRUE
                 INNER JOIN journal_entry_lines l
                   ON l.account_id = a.account_id
                 INNER JOIN journal_entries j
@@ -218,10 +223,11 @@ public static class RptQuery
                   AND j.status IN (1, 2)
                   AND j.entry_date < $to
                   AND a.account_type IN ('ASSET', 'LIABILITY', 'EQUITY')
-                GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type
+                GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type, m.line_code
                 UNION ALL
                 SELECT 'EARNINGS' AS Code,
                        'EQUITY' AS Type,
+                       'EQUITY' AS LineCode,
                        '' AS Name,
                        '' AS NameEn,
                        SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0)) AS Amount
@@ -239,7 +245,7 @@ public static class RptQuery
                   AND a.account_type IN ('REVENUE', 'EXPENSE')
                 HAVING ABS(SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0))) > 0.0001
             ) bs
-            ORDER BY CASE WHEN Code = 'EARNINGS' THEN 1 ELSE 0 END, Code;
+            ORDER BY CASE WHEN Code = 'EARNINGS' THEN 1 ELSE 0 END, LineCode, Code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
             sql = sql.Replace("a.is_deleted = 0", "a.is_deleted = FALSE", StringComparison.Ordinal);
@@ -274,6 +280,9 @@ public static class RptQuery
                    END AS Amount
             FROM chart_of_accounts a
             LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
+            LEFT JOIN financial_statement_account_map m
+              ON m.company_id = a.company_id AND m.account_id = a.account_id
+             AND m.statement_code = 'PL' AND m.is_active = TRUE
             INNER JOIN companies co ON co.company_id = a.company_id
             INNER JOIN journal_entry_lines l
               ON l.account_id = a.account_id
@@ -293,7 +302,7 @@ public static class RptQuery
                     AND child.parent_account_id = a.account_id
                     AND CAST(child.is_deleted AS TEXT) IN ('0', 'false')
               )
-            GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type, p.account_code
+            GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type, p.account_code, m.line_code
             HAVING ABS(SUM(COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0))) > 0.0001
             ORDER BY a.account_code;
             """;
