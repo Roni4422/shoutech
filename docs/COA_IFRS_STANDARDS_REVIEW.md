@@ -58,9 +58,9 @@ Company-creation defaults use account hierarchy, account type and account name:
 - Direct cost-of-sales accounts map to COST_OF_SALES; accounts under Net Purchases map to a separate PURCHASES line. Net purchases are never assumed to equal cost of sales.
 - Finance costs and interest expense map to financing.
 - Investment income and dividend income map to investing.
-- Current/deferred income tax and Zakat expense map to income tax.
-- Other revenue and expenses map to their ordinary operating categories.
-- Deferred tax and employee-benefit balance accounts default to operating cash flow rather than being misclassified as investing or financing solely because they are non-current.
+- Current/deferred income tax maps to INCOME_TAX. Zakat is a local tax expense, not automatically an IAS 12 income-tax line, so it defaults to OPERATING unless the company changes its classification.
+- Other income and gains on disposal of non-investment assets default to OPERATING rather than being presented as sales revenue. Investment income and investment disposal gains remain INVESTING.
+- Short-term investments and loan receivables default to investing cash flow; short-term borrowings and current lease liabilities default to financing. Deferred-tax and employee-benefit balances default to operating rather than being misclassified solely because they are non-current.
 
 The balance-sheet, profit-or-loss, cash-flow and closing report data sources now expose their mapped line/activity/closing role. The classified trial balance is available as `GL.CLASSIFIED_TRIAL_BALANCE` and flags missing mappings. The current cash-flow report path is direct-method; the editor does not offer an indirect-method choice until the indirect calculation is implemented.
 
