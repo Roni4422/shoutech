@@ -39,6 +39,8 @@ public static class YearEndClosingService
         public string AccountId { get; set; } = string.Empty;
         public string AccountCode { get; set; } = string.Empty;
         public string AccountType { get; set; } = string.Empty;
+        public string? ParentAccountId { get; set; }
+        public bool IsPostable { get; set; }
         public decimal Debit { get; set; }
         public decimal Credit { get; set; }
     }
@@ -133,6 +135,8 @@ public static class YearEndClosingService
             SELECT CAST(a.account_id AS TEXT) AS AccountId,
                    a.account_code AS AccountCode,
                    a.account_type AS AccountType,
+                   CAST(a.parent_account_id AS TEXT) AS ParentAccountId,
+                   CAST(a.is_postable AS TEXT) IN ('1', 'true') AS IsPostable,
                    COALESCE(SUM(l.debit), 0) AS Debit,
                    COALESCE(SUM(l.credit), 0) AS Credit
             FROM chart_of_accounts a
@@ -147,7 +151,6 @@ public static class YearEndClosingService
             WHERE a.company_id = @companyId
               AND CAST(a.is_active AS TEXT) IN ('1', 'true')
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND CAST(a.is_postable AS TEXT) IN ('1', 'true')
               AND a.account_type IN ('REVENUE', 'EXPENSE')
             GROUP BY a.account_id, a.account_code, a.account_type
             ORDER BY a.account_code
@@ -155,7 +158,7 @@ public static class YearEndClosingService
             cancellationToken: cancellationToken))).ToList();
 
         var activeBalances = balances
-            .Where(x => Math.Abs(
+            .Where(x => x.IsPostable && Math.Abs(
                 x.AccountType == "REVENUE" ? x.Credit - x.Debit : x.Debit - x.Credit) > 0.0001m)
             .ToList();
         if (activeBalances.Count == 0)
@@ -164,11 +167,28 @@ public static class YearEndClosingService
         var mappings = (await FinStmtRepo.ListClosingMappingsAsync(cancellationToken).ConfigureAwait(false))
             .Where(x => x.IsActive)
             .ToList();
+        var accountsById = balances.ToDictionary(x => x.AccountId, StringComparer.OrdinalIgnoreCase);
+        var rolesByAccountId = mappings.ToDictionary(
+            x => x.AccountId, x => x.ClosingRole, StringComparer.OrdinalIgnoreCase);
+
+        string? ResolveClosingRole(AccountBalance account)
+        {
+            var current = account;
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (visited.Add(current.AccountId))
+            {
+                if (rolesByAccountId.TryGetValue(current.AccountId, out var role))
+                    return role;
+                if (string.IsNullOrWhiteSpace(current.ParentAccountId) ||
+                    !accountsById.TryGetValue(current.ParentAccountId, out var parent))
+                    break;
+                current = parent;
+            }
+            return null;
+        }
 
         var missingMappings = activeBalances
-            .Where(x => !mappings.Any(m =>
-                string.Equals(m.AccountId, x.AccountId, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(m.ClosingRole, x.AccountType, StringComparison.OrdinalIgnoreCase)))
+            .Where(x => !string.Equals(ResolveClosingRole(x), x.AccountType, StringComparison.OrdinalIgnoreCase))
             .Select(x => $"{x.AccountCode} ({x.AccountType})")
             .ToArray();
         if (missingMappings.Length > 0)
