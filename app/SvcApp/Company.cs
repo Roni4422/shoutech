@@ -3036,7 +3036,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         ?? account.Code
                 })
                 .Where(item => string.Equals(
-                    TemplateAccountRole(item.Account.CardType, item.NameEn, item.Account.Type),
+                    (string.IsNullOrWhiteSpace(item.Account.AccountRole)
+                        ? TemplateAccountRole(item.Account.CardType, item.NameEn, item.Account.Type)
+                        : item.Account.AccountRole.Trim()),
                     "BANK", StringComparison.OrdinalIgnoreCase))
                 .Select(item => item.Account.Code.Trim())
                 .FirstOrDefault();
@@ -3147,7 +3149,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
                 rows.Add((code, parentCode, nameAr, nameEn,
                     TemplateAccountType(account.Type),
-                    TemplateAccountRole(account.CardType, nameEn, account.Type),
+                    string.IsNullOrWhiteSpace(account.AccountRole)
+                        ? TemplateAccountRole(account.CardType, nameEn, account.Type)
+                        : account.AccountRole.Trim(),
                     string.IsNullOrWhiteSpace(systemRole) ? null : systemRole.Trim(),
                     account.Posting ? "Postable" : "Summary",
                     ResolveClosingCode(account),
