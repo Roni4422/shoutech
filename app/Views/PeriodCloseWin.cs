@@ -311,7 +311,7 @@ public sealed class PeriodCloseWin : BaseWin
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
             var root = new DockPanel { Margin = new Thickness(12) };
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             var accept = new Button { Content = T("Common.Save"), MinWidth = 90, Margin = new Thickness(4) };
             var cancel = new Button { Content = T("Common.Cancel"), MinWidth = 90, Margin = new Thickness(4) };
             accept.Click += (_, _) =>
