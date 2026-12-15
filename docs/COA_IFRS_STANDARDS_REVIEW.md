@@ -101,12 +101,23 @@ The balance-sheet, profit-or-loss, cash-flow and closing report data sources now
   purchases and unmapped revenue/expense balances. The existing
   `GL.PROFIT_OR_LOSS` source remains the account-level detail report.
 
+## Inventory accounting boundary confirmed in source (2026-12-15)
+
+The source audit confirms that ShouTech already has a perpetual stock-valuation path:
+
+- `StockValuationEngine` is the shared movement writer and records the applied valuation rate, signed movement cost, quantity/value after movement, and valuation-method snapshot in `cls_stock_movements`.
+- `ValuationMath` currently supports five material-level cost methods: `WeightedAvg`, `FIFO`, `LIFO`, `Standard`, and `LastPurchase`. These select how a stock issue is valued; they do not select periodic versus perpetual inventory accounting.
+- The engine updates stock balances and cost layers as part of the posting transaction. Landed-cost adjustments split the allocation between inventory still on hand and stock already consumed, with reversal data retained for exact unwind.
+- No company-level periodic/perpetual accounting-mode setting was found in the inspected company setup model or the valuation-method contract. The current engine is therefore evidence of perpetual movement valuation, not evidence that a selectable periodic accounting mode exists.
+
+Implementation rule: do not calculate periodic cost of sales by merely renaming a cost method or by adding net purchases to the existing perpetual COGS. A true periodic mode needs a company accounting-policy setting, period-boundary inventory valuation (including opening and closing stock), a controlled period-end adjustment/posting, and reconciliation against the stock subledger. It must be implemented consistently for SQLite and PostgreSQL and must not double-count COGS already posted by perpetual movements.
+
 ## Remaining acceptance work
 
 These are explicit gaps; the presence of mapping tables alone is not enough to call the financial statements IFRS-ready:
 
 1. The IFRS 18 subtotal report source is now registered and exposes the required main subtotals. Remaining work is presentation grouping, entity-specific category overrides for entities whose main business is investing or providing finance, and full report reconciliation against real period data.
-2. Complete periodic-inventory cost-of-sales calculation from opening inventory + net purchases - closing inventory, while keeping perpetual-inventory cost of sales sourced from posted inventory/COGS movements. The NET_PURCHASES line must not be folded into COST_OF_SALES until this calculation is applied.
+2. Complete periodic-inventory accounting as a distinct company policy and period-end workflow. The existing perpetual engine is confirmed in source; its five valuation methods are material-level cost methods, not periodic/perpetual switches. A periodic workflow must calculate opening inventory + net purchases + eligible direct costs - closing inventory, post a controlled adjustment, and reconcile against the inventory subledger without double-counting perpetual COGS. The NET_PURCHASES line must not be folded into COST_OF_SALES before that workflow is implemented.
 3. The report resolver and account editor now support nearest-ancestor defaulting, with direct child mappings taking precedence and the parent include-descendants flag controlling inheritance. A separate materialized copy-to-descendants action is not required for reporting and remains unimplemented; if added later, it must be permission-checked and must preview/confirm any descendant mappings it would replace.
 4. Implement and test the indirect cash-flow method before offering it in the UI.
 5. Add report drill-down and comparative-period support.
