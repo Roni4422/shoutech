@@ -271,7 +271,8 @@ internal static class AccRepo
         string? CurrencyCode = null,
         decimal ExchangeParity = 1,
         string? ReconciliationDate = null,
-        string? AccountRole = null);
+        string? AccountRole = null,
+        string? SystemRole = null);
 
     internal sealed record AccountGuard(bool CanDelete, bool CanDisable, IReadOnlyList<string> Reasons);
 
@@ -322,28 +323,33 @@ internal static class AccRepo
         if (IsPg)
         {
             using var addRole = connection.CreateCommand();
-            addRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';";
+            addRole.CommandText = """
+                ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';
+                ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS system_role VARCHAR(80);
+                """;
             addRole.ExecuteNonQuery();
         }
         else
         {
-            var hasRole = false;
+            var columnsFound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             using (var columns = connection.CreateCommand())
             {
                 columns.CommandText = "PRAGMA table_info(chart_of_accounts);";
                 using var reader = columns.ExecuteReader();
                 while (reader.Read())
-                    if (string.Equals(reader.GetString(1), "account_role", StringComparison.OrdinalIgnoreCase))
-                    {
-                        hasRole = true;
-                        break;
-                    }
+                    columnsFound.Add(reader.GetString(1));
             }
-            if (!hasRole)
+            if (!columnsFound.Contains("account_role"))
             {
                 using var addRole = connection.CreateCommand();
                 addRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN account_role TEXT NOT NULL DEFAULT '';";
                 addRole.ExecuteNonQuery();
+            }
+            if (!columnsFound.Contains("system_role"))
+            {
+                using var addSystemRole = connection.CreateCommand();
+                addSystemRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN system_role TEXT NULL;";
+                addSystemRole.ExecuteNonQuery();
             }
         }
     }
@@ -406,7 +412,7 @@ internal static class AccRepo
                COALESCE(a.estimated_budget, 0), a.currency_code,
                COALESCE(a.exchange_parity, 1),
                CAST(a.reconciliation_date AS TEXT),
-               COALESCE(a.account_role, '')
+               COALESCE(a.account_role, ''), a.system_role
         FROM chart_of_accounts a
         LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
         LEFT JOIN chart_of_accounts cl ON cl.account_id = a.closing_account_id
@@ -749,6 +755,19 @@ internal static class AccRepo
         {
             var companyGuid = ResolveCompanyGuid(connection, transaction);
 
+            if (current is not null && !string.IsNullOrWhiteSpace(current.SystemRole))
+            {
+                var structuralChange =
+                    !string.Equals(current.Code, value.Code, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(current.Name, value.Name, StringComparison.Ordinal) ||
+                    !string.Equals(current.NameEn, value.NameEn, StringComparison.Ordinal) ||
+                    !string.Equals(current.ParentCode, value.ParentCode, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(current.PostingMode, value.PostingMode, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(current.Status, value.Status, StringComparison.OrdinalIgnoreCase);
+                if (structuralChange)
+                    throw new InvalidOperationException("System chart classifications cannot be renamed, renumbered, moved, disabled, or made postable.");
+            }
+
             if (current is not null
                 && !string.Equals(current.Status, value.Status, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(value.Status, "Disabled", StringComparison.OrdinalIgnoreCase))
@@ -890,6 +909,8 @@ internal static class AccRepo
     private static AccountGuard CheckLifecycleOnConnection(DbConnection connection, DbTransaction transaction, AccRec account)
     {
         var reasons = new List<string>();
+        if (!string.IsNullOrWhiteSpace(account.SystemRole))
+            reasons.Add("System chart classifications are protected and cannot be deleted or disabled.");
 
         // C-2/C-3 fix: the financial-activity test is computed LIVE from
         // posted journal lines for THIS account's Guid — never from stored
@@ -1293,7 +1314,8 @@ internal static class AccRepo
             reader.IsDBNull(23) ? null : reader.GetString(23),
             Convert.ToDecimal(reader.GetValue(24), System.Globalization.CultureInfo.InvariantCulture),
             reader.IsDBNull(25) ? null : Convert.ToString(reader.GetValue(25), System.Globalization.CultureInfo.InvariantCulture),
-            reader.IsDBNull(26) ? string.Empty : reader.GetString(26));
+            reader.IsDBNull(26) ? string.Empty : reader.GetString(26),
+            reader.IsDBNull(27) ? null : reader.GetString(27));
     }
 
     private static DbConnection Open(string connectionString)
