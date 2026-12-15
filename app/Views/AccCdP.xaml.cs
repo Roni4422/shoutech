@@ -299,7 +299,7 @@ internal partial class AccCardPanel : UserControl
             if (!string.IsNullOrWhiteSpace(parentCode))
             {
                 GenerateNextCode(parentCode);
-                SelectClosing(AccRepo.FindByCode(parentCode)?.ClosingCode);
+                SelectClosing(FinalAccountForParent(parentCode));
             }
             return;
         }
@@ -348,6 +348,14 @@ internal partial class AccCardPanel : UserControl
         => account.SystemRole?.StartsWith("SYSTEM_CLOSING_", StringComparison.OrdinalIgnoreCase) == true
             && string.Equals(account.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
 
+    private static string? FinalAccountForParent(string parentCode)
+    {
+        var finalCode = AccRepo.FindByCode(parentCode)?.ClosingCode;
+        return string.IsNullOrWhiteSpace(finalCode)
+            ? AccRepo.SuggestFinalAccountCode(parentCode)
+            : finalCode;
+    }
+
     private void SelectParent(string? parentCode)
     {
         if (string.IsNullOrWhiteSpace(parentCode)) { CmbParent.SelectedIndex = -1; return; }
@@ -385,7 +393,7 @@ internal partial class AccCardPanel : UserControl
         if (!string.IsNullOrWhiteSpace(parent))
         {
             GenerateNextCode(parent);
-            SelectClosing(AccRepo.FindByCode(parent)?.ClosingCode);
+            SelectClosing(FinalAccountForParent(parent));
         }
         else
         {
