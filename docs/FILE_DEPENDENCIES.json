@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d02dcc4bd8babbe95a55cb4c58068ca0769c7221",
+  "generated_from_commit": "980cda3670d4d12e1dc364e7c9d9f927bcb27f1d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3145,10 +3145,10 @@
     },
     {
       "path": "app/Views/SalDlW.cs",
-      "bytes": 41701,
+      "bytes": 41749,
       "lines": 989,
-      "sha256": "d176f5b055d554133d47b1ab26478ae5ee0c4508a4391e75f7f4fdd2ab6d0909",
-      "git_blob": "2a0d0de9a069ee75f88ad1a496612f89c39518f6",
+      "sha256": "31f77cd1149f8864e7effb78e0d34d7a5ca958b3e9ea6c347f6a9a6cf413e943",
+      "git_blob": "e1bee071263589cad0ece38dcbfd332f33daf146",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Creates and posts partial delivery notes from posted sales orders. The repository revalidates the source-order quantity at posting time. Picking (sales cycle W4, spec §4) lives in THIS window rather than a new one: it is the only surface th"
@@ -4325,10 +4325,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 729317,
+      "bytes": 729318,
       "lines": 17011,
-      "sha256": "94d59e0ab1cb7f87875fb320975d5bb40582a448895c107e759d1d2b3cf1a715",
-      "git_blob": "d910dd3fd3fa54667936c2620bf01ad760512bb5",
+      "sha256": "c0baba8654501372ea635e3be5c004a3e41f04b80dfffd41db723876bc026393",
+      "git_blob": "12aa4f3597ca940880d1e3baac3cf7067093f125",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,18 +4337,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "2d8a417a5046afdc934d4bb60677d7f1ee96aa98bea79139e0c5416defe4ba16",
-      "git_blob": "ea93db7fb8320d6e22d233165bc6a0c71c8458e1",
+      "sha256": "bd9be7b85ac2d54d656b0ae008fb9a70727d71f091fd83f7ac0b716eb927ccaf",
+      "git_blob": "d92241277dfbebf6367a97385b317f381aea36ce",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 250483,
+      "bytes": 250484,
       "lines": 975,
-      "sha256": "5f05d7422883c6ec12d4d88d4e4c2ec83952237efb1aea21b15810de9a454087",
-      "git_blob": "d20a06094107549d6a01179f5c110541a7b0aa9f",
+      "sha256": "e035080f92bb77cf0634f24ebe5ff3edead52c2c82c9d7524db76d86ab1afe64",
+      "git_blob": "0348466b81128a516719d7818dc98b1360e0086e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403234,
       "lines": 13108,
-      "sha256": "8e6a98f46a6024469c5ab53954d01850ecf37f781e48266d1542b97fe6c2b807",
-      "git_blob": "76b94bd72b538f61fe9dd5d461b9ab8c06c04789",
+      "sha256": "2e2dce35be93a0aaba51754973398d78ae6ef003dfd1aa28cffcb73d826999f8",
+      "git_blob": "ecc2e26e425dd8f3a47e54718c9aa891416be2fa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5885,10 +5885,10 @@
     },
     {
       "path": "src/App/SvcApp/OrderService.cs",
-      "bytes": 60778,
-      "lines": 925,
-      "sha256": "c161d3113de451b76f400947dc4aa945a84a69caa061710af08f292a4441c67c",
-      "git_blob": "beac79766d2079ed4ebdf6a7b71f929dcc4a7ed0",
+      "bytes": 61119,
+      "lines": 928,
+      "sha256": "438abe0fcbf1bc973c20d5a491177d1857c30c9ce6d0966986e2a982139835c9",
+      "git_blob": "19cff38d7fb5e532c47c3de38bcf00be230f63ba",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Sales/purchase order service over the commercial-document engine. Orders and quotations are commitment documents: they post no GL and no stock (ERPNext pattern). All invariants are validated here before the repository is touched; the reposi"
@@ -6395,10 +6395,10 @@
     },
     {
       "path": "src/Dom/Intfc/ICommDocRepo.cs",
-      "bytes": 22934,
+      "bytes": 22998,
       "lines": 342,
-      "sha256": "b073731d2b63f22e57eda386dd0b9de1b3cd7464965c9e10d8f508c67dbc8a53",
-      "git_blob": "78b910c180652f891731b426d29750f5c20e2896",
+      "sha256": "f9cf05d46d0b9c5ab2a2cdf2f5e93aa3af1ef1e7b5ee2229257f0739198c7f81",
+      "git_blob": "8f7e79a5e26e1ea6e0717d361758d40e3c88150f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Persistence for commercial sales documents (sales_documents / sales_document_lines) and the cross-document chain links stored in document_links."
@@ -6785,10 +6785,10 @@
     },
     {
       "path": "src/Infra/OrdDcR.cs",
-      "bytes": 274575,
-      "lines": 4269,
-      "sha256": "ec26ee6ba6eb7a49ad138943a3ada815e0eacb32f4b552e9519c1a7644b21cd6",
-      "git_blob": "4afc5bf59cd5019c29c94da241896ed566443b7c",
+      "bytes": 275184,
+      "lines": 4274,
+      "sha256": "bf3bf851150fe42e0513b0f4ec807766b75619ce6186e5f35394f3ba88d43c02",
+      "git_blob": "edc5b3db7d90efe7899f1c1ba74d605a15502422",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral order persistence over the commercial document engine (SQLite + PostgreSQL). Mirrors CommercialDocumentRepository conventions: parameterized SQL only, company scoping, computed totals, and single-transaction writes. Table n"
@@ -7505,10 +7505,10 @@
     },
     {
       "path": "tests/Kern.Tests/OrdSvT.cs",
-      "bytes": 51644,
-      "lines": 1011,
-      "sha256": "d8e9c384e21c4e8b8fb607107a977e26254325f141c71ff6c495231471661589",
-      "git_blob": "9f567b0193e8ea71d971dcfd0013cfdc53a0919d",
+      "bytes": 53469,
+      "lines": 1043,
+      "sha256": "f707bdc12c51c688a4059e95aba3cfe92e803d757e10507b13e73d1c349d6924",
+      "git_blob": "52d3f61baac47272c13a46b19a2331450d6b2178",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Order engine tests (ribbon completion, RS-5/RS-6): order drafts persist with scheduling fields, posting is a status flip with no side effects, convert-to-invoice copies only the remaining unbilled quantities and writes the party ledger + do"
