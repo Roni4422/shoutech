@@ -135,7 +135,6 @@ public sealed class FinancialAnalysisWin : BaseWin
                 .Where(r => string.Equals(AccountType(r), type, StringComparison.OrdinalIgnoreCase))
                 .Sum(r => Dec(r, "Amount"));
 
-            var assets = SumTrialType("ASSET");
             var liabilities = Math.Abs(SumTrialType("LIABILITY"));
             var equity = Math.Abs(SumTrialType("EQUITY"));
             var revenue = SumIncomeType("REVENUE");
