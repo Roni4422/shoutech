@@ -2996,8 +2996,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
             foreach (var account in template.Accounts)
             {
                 var code = (account.Code ?? string.Empty).Trim();
-                if (code.Length > 0)
-                    codeById[account.Id] = code;
+                if (code.Length == 0)
+                    throw new InvalidOperationException("COA template contains an account with an empty code.");
+                if (!codeById.TryAdd(account.Id, code))
+                    throw new InvalidOperationException($"COA template contains duplicate account ID '{account.Id}'.");
             }
 
             var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string PostingMode)>();
@@ -3011,10 +3013,15 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     throw new InvalidOperationException($"COA template contains duplicate account code '{code}'.");
 
                 string? parentCode = null;
-                if (account.ParentId.HasValue &&
-                    codeById.TryGetValue(account.ParentId.Value, out var mapped) &&
-                    !string.Equals(mapped, code, StringComparison.OrdinalIgnoreCase))
+                if (account.ParentId.HasValue)
+                {
+                    if (!codeById.TryGetValue(account.ParentId.Value, out var mapped))
+                        throw new InvalidOperationException(
+                            $"COA account '{code}' refers to missing parent ID '{account.ParentId.Value}'.");
+                    if (string.Equals(mapped, code, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException($"COA account '{code}' cannot be its own parent.");
                     parentCode = mapped;
+                }
 
                 var nameEn = TemplateAccountName(account, "en")
                              ?? TemplateAccountName(account, "ar") ?? code;
