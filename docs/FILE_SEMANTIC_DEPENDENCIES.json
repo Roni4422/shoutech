@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "980cda3670d4d12e1dc364e7c9d9f927bcb27f1d",
+  "generated_from_commit": "0161b2d74b3635d9ac3eb346cbb637a23fa0292a",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 513,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 610632,
+    "resolved_symbol_nodes": 610732,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -3786,6 +3786,7 @@
       "src/Infra/BatchSerial.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/CtrRp.cs",
+      "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/PartyLedger.cs",
@@ -10096,6 +10097,7 @@
       "app/SvcApp/Permissions.cs",
       "app/Views/DocSearchWin.cs",
       "src/Infra/ComDocRepo.cs",
+      "src/Infra/OrdDcR.cs",
       "src/Infra/RecRp.cs",
       "src/Infra/StkResv.cs"
     ],

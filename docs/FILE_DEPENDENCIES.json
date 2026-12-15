@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "980cda3670d4d12e1dc364e7c9d9f927bcb27f1d",
+  "generated_from_commit": "0161b2d74b3635d9ac3eb346cbb637a23fa0292a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -745,10 +745,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 92701,
-      "lines": 1903,
-      "sha256": "d435cc12d9abf9e268b9f9230bf62f809f606738b9f2fc07cc641b96ca979f34",
-      "git_blob": "49ccb71a29bb24aeaa63328413cb407adf5c1a1a",
+      "bytes": 93835,
+      "lines": 1927,
+      "sha256": "f3cd8a257b0d2832641837944d5b1e792f17f2fa9f9d8d9a8b948094cf2b5438",
+      "git_blob": "0499ac0af1cfe143ebbcb53ed7982ae0275c0b1d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -4225,10 +4225,10 @@
     },
     {
       "path": "docs/DEVELOPER_ROADMAP.md",
-      "bytes": 14422,
-      "lines": 190,
-      "sha256": "369d0f75350128375aa7198a5b7d32b6060f955297c86288dce387b8ed6b5dd3",
-      "git_blob": "8ced0ab7470616fb6ebbcabbdf982872845f480c",
+      "bytes": 17402,
+      "lines": 218,
+      "sha256": "f305ced4a0d74ca30460c7fe31b07dac8be2e40dbba0405787d9df6a3a7329a9",
+      "git_blob": "a39dd914fee182fe3d925e448d6f5d9d4360ca67",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Developer Roadmap"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729318,
       "lines": 17011,
-      "sha256": "c0baba8654501372ea635e3be5c004a3e41f04b80dfffd41db723876bc026393",
-      "git_blob": "12aa4f3597ca940880d1e3baac3cf7067093f125",
+      "sha256": "76589b9749ac740f056766b63917e6c968c15052be37a89aa421c199c6a95f79",
+      "git_blob": "bd6484e12e68c8d6244b7b3361382fffd7b1ed91",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "bd9be7b85ac2d54d656b0ae008fb9a70727d71f091fd83f7ac0b716eb927ccaf",
-      "git_blob": "d92241277dfbebf6367a97385b317f381aea36ce",
+      "sha256": "a684181967ff94731d10c785aea4592bb0b8de13cee2c481458b7f0c71c16de6",
+      "git_blob": "c6ebf93cc2d023f0735bc721e3420fb156a45a72",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250484,
       "lines": 975,
-      "sha256": "e035080f92bb77cf0634f24ebe5ff3edead52c2c82c9d7524db76d86ab1afe64",
-      "git_blob": "0348466b81128a516719d7818dc98b1360e0086e",
+      "sha256": "1e4f6f9470ab46e654f7c4329e69d9e7e2589baa261187883e9f5272bca3cf51",
+      "git_blob": "8a5f980be13e3ff961220be744d795728271d562",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403234,
       "lines": 13108,
-      "sha256": "2e2dce35be93a0aaba51754973398d78ae6ef003dfd1aa28cffcb73d826999f8",
-      "git_blob": "ecc2e26e425dd8f3a47e54718c9aa891416be2fa",
+      "sha256": "917e3ae735f2b09d6a69c08e00d075ab855b905a5ff9603e71e421b19c264c2c",
+      "git_blob": "a177fee9e61e62be2fa002e4ee4bb87e8c23dc2a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4785,10 +4785,10 @@
     },
     {
       "path": "docs/PURCHASE_CYCLE_COMPLETION.md",
-      "bytes": 75761,
-      "lines": 1209,
-      "sha256": "5c93d08ed247fa7f83861986090c0f29f9ec6c23cd712ab489da04949d271c23",
-      "git_blob": "d830d0a06f1ba10c70399fc170c0694bd88a9bfd",
+      "bytes": 78476,
+      "lines": 1237,
+      "sha256": "2d47512975e7a4661d7439f8c89c10ce73ba90888e3d5eb4e18b358be0ed24e0",
+      "git_blob": "523c167514b27ad3969b2e799607f8c845ce7da7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Purchase Cycle Completion — ERPNext Parity (Procure-to-Pay)"
@@ -5055,10 +5055,10 @@
     },
     {
       "path": "docs/SECURITY_ENTERPRISE.md",
-      "bytes": 3593,
-      "lines": 72,
-      "sha256": "7e35e81a90a2c723b4b2e5a262df9c705d4d6ccf6680dd409cd3eb4d2c75f0cf",
-      "git_blob": "f75b230c597232fc8bec530abe5f3620621c799a",
+      "bytes": 5169,
+      "lines": 102,
+      "sha256": "751412a461794865b35d2d2eead84fb060f94c9094af6dd870e5fa9a0e85665a",
+      "git_blob": "c442909effe3879b40e41b53a7598eb52ef8fecc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Enterprise Security Controls (Phase 4)"
@@ -5185,10 +5185,10 @@
     },
     {
       "path": "docs/TELEMETRY_BACKUP_STUDY.md",
-      "bytes": 49236,
-      "lines": 840,
-      "sha256": "8fe9020e9bef0585469ef171e7615f1b29234610d317e678b47a9a04db0a2f10",
-      "git_blob": "6f39417cb2f4e5490e6462c3267d160a381d51ec",
+      "bytes": 50895,
+      "lines": 873,
+      "sha256": "95e6b61cd36dc78bfc56957b5776b7e38ba316a9dd3573539b1c587b3a56f4f1",
+      "git_blob": "c12cecca0b469e87cd67767bc23b49de0a3ecd00",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Telemetry, Daily Backup Upload & License Enforcement — Design Study"
@@ -6785,10 +6785,10 @@
     },
     {
       "path": "src/Infra/OrdDcR.cs",
-      "bytes": 275184,
-      "lines": 4274,
-      "sha256": "bf3bf851150fe42e0513b0f4ec807766b75619ce6186e5f35394f3ba88d43c02",
-      "git_blob": "edc5b3db7d90efe7899f1c1ba74d605a15502422",
+      "bytes": 276842,
+      "lines": 4300,
+      "sha256": "eada91c862bf0269a9916710206991844463d20cd0660aabd48d7fccd4107403",
+      "git_blob": "ca52bdd5f339e9f248961a20950089b3c6e23342",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral order persistence over the commercial document engine (SQLite + PostgreSQL). Mirrors CommercialDocumentRepository conventions: parameterized SQL only, company scoping, computed totals, and single-transaction writes. Table n"
@@ -11763,7 +11763,9 @@
     "docs/SECURITY_ENTERPRISE.md": [
       "app/SvcApp/Auth.cs",
       "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md",
-      "docs/usr.md"
+      "docs/usr.md",
+      "sec/src/dongle.cpp",
+      "sec/src/license.cpp"
     ],
     "docs/SHOUTECH_ERP_EN.md": [
       "cfg/appset.json",
@@ -15259,7 +15261,8 @@
     "sec/src/dongle.cpp": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/SECURITY_ENTERPRISE.md"
     ],
     "sec/src/dpapi.cpp": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15289,7 +15292,8 @@
     "sec/src/license.cpp": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/SECURITY_ENTERPRISE.md"
     ],
     "sec/src/prot.cpp": [
       "docs/FILE_DEPENDENCIES.json",
