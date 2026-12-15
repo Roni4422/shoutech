@@ -295,7 +295,8 @@
     "AIAnalysis": "IA",
     "TaxConfiguration": "Configuration fiscale",
     "TaxReport": "Rapport de période fiscale",
-    "TaxPrograms": "Programmes fiscaux"
+    "TaxPrograms": "Programmes fiscaux",
+    "ChangesInEquity": "État des variations des capitaux propres"
   },
   "Bonds": {
     "Title": "Obligations",
@@ -6475,5 +6476,36 @@
     "Archive": "Archiver",
     "ArchiveConfirm": "Archiver cette promotion ? Elle sera masquée des promotions actives mais conservée dans la base de données.",
     "Archived": "Promotion archivée."
+  },
+  "FinancialStatements": {
+    "Assets": "Actifs",
+    "CurrentAssets": "Actifs courants",
+    "NonCurrentAssets": "Actifs non courants",
+    "Liabilities": "Passifs",
+    "CurrentLiabilities": "Passifs courants",
+    "NonCurrentLiabilities": "Passifs non courants",
+    "Equity": "Capitaux propres",
+    "Revenue": "Produits",
+    "CostOfSales": "Coût des ventes",
+    "GrossProfit": "Marge brute",
+    "OperatingCategory": "Catégorie opérationnelle",
+    "InvestingCategory": "Catégorie d’investissement",
+    "FinancingCategory": "Catégorie de financement",
+    "IncomeTax": "Impôt sur le résultat",
+    "DiscontinuedOperations": "Activités abandonnées",
+    "ProfitForPeriod": "Résultat de la période",
+    "CashOperating": "Flux de trésorerie des activités opérationnelles",
+    "CashInvesting": "Flux de trésorerie des activités d’investissement",
+    "CashFinancing": "Flux de trésorerie des activités de financement",
+    "NetChangeInCash": "Variation nette de trésorerie",
+    "OpeningCash": "Trésorerie à l’ouverture",
+    "ClosingCash": "Trésorerie à la clôture",
+    "OpeningEquity": "Capitaux propres à l’ouverture",
+    "ProfitLossForPeriod": "Résultat de la période",
+    "OtherComprehensiveIncome": "Autres éléments du résultat global",
+    "OwnerContributions": "Apports des propriétaires",
+    "Distributions": "Distributions aux propriétaires",
+    "OtherChangesInEquity": "Autres variations des capitaux propres",
+    "ClosingEquity": "Capitaux propres à la clôture"
   }
 }
