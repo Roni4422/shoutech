@@ -481,6 +481,12 @@ public static class CoaTemplatesSvc
             try
             {
                 var template = CoaTemplateLoader.Load(file);
+                // The simplified chart is the supported starting point.
+                // Users may remove every non-protected detail account from it;
+                // a separate blank template is intentionally not offered.
+                if (string.Equals(template.TemplateCode, "EMPTY", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 result.Add(new CoaTemplateInfo
                 {
                     FilePath = file,
@@ -517,7 +523,8 @@ public static class CoaTemplatesSvc
     /// </summary>
     public static CoaTemplateV5? LoadByCode(string code)
     {
-        if (string.IsNullOrWhiteSpace(code))
+        if (string.IsNullOrWhiteSpace(code) ||
+            string.Equals(code.Trim(), "EMPTY", StringComparison.OrdinalIgnoreCase))
             return null;
 
         var info = GetAvailableTemplates()
@@ -542,10 +549,6 @@ public static class CoaTemplatesSvc
         var simple = Path.Combine(TemplatesFolder, "simple.shc");
         if (File.Exists(simple) || ProtPack.Contains("Resources/COA/simple.shc"))
             return CoaTemplateLoader.Load(simple);
-
-        var empty = Path.Combine(TemplatesFolder, "empty.shc");
-        if (File.Exists(empty) || ProtPack.Contains("Resources/COA/empty.shc"))
-            return CoaTemplateLoader.Load(empty);
 
         return null;
     }
