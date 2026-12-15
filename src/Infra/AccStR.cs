@@ -344,7 +344,10 @@ public sealed class AccountingStructureRepository
                     throw new InvalidOperationException("Year cannot be closed: revenue/expense accounts still have balances. Post the approved income-statement closing entry first.");
             }
             await using var update = CreateCommand(connection, transaction,
-                "UPDATE fiscal_years SET is_closed=" + (_provider == "PostgreSQL" ? "true" : "1") + ",closed_by=@actor,closed_at=CURRENT_TIMESTAMP WHERE fiscal_year_id=@year AND is_closed=" + (_provider == "PostgreSQL" ? "false" : "0"));
+                "UPDATE fiscal_years SET is_closed=" + (_provider == "PostgreSQL" ? "true" : "1") +
+                ",is_current=" + (_provider == "PostgreSQL" ? "false" : "0") +
+                ",closed_by=@actor,closed_at=CURRENT_TIMESTAMP WHERE fiscal_year_id=@year AND is_closed=" +
+                (_provider == "PostgreSQL" ? "false" : "0"));
             Add(update, "@actor", actor.Trim());
             Add(update, "@year", fiscalYearId);
             if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
