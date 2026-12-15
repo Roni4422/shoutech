@@ -143,9 +143,11 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             OpenChartAtAccount(_selected);
             return;
         }
-        // Normal use: double-click edits the account in the card panel
-        // of this same window (no separate card dialog).
-        if (_selected != null)
+        // System chart classifications are immutable. Ordinary accounts
+        // retain the existing double-click edit workflow.
+        if (_selected != null
+            && _recByCode.TryGetValue(_selected.Code, out var selectedRecord)
+            && string.IsNullOrWhiteSpace(selectedRecord.SystemRole))
             CardPanel.BeginEdit();
     }
 
@@ -418,6 +420,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
                 return;
             }
         }
+        CardPanel.SetReadOnlyMode(_pickerMode || _directoryMode || !string.IsNullOrWhiteSpace(record.SystemRole));
         CardPanel.LoadAccount(record);
         decimal debit = 0, credit = 0;
         foreach (var descendant in Flatten(node))
