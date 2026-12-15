@@ -3890,7 +3890,7 @@
     "Ratio": "Ratio",
     "Value": "Value",
     "Inputs": "Inputs (how the value is computed)",
-    "DeterministicNote": "Deterministic analysis computed live from the trial balance, income statement and customer balances. This is rule-based analysis, not a machine-learning model. Account classes follow the code prefix: 1 assets, 2 liabilities, 3 equity, 4 cost of sales, 5 revenue, 6 expenses.",
+    "DeterministicNote": "Deterministic analysis computed live from the trial balance, income statement and customer balances. Account classification follows stable chart-of-accounts roles, not assumed account numbers or prefixes.",
     "CurrentRatio": "Current ratio",
     "DebtEquity": "Debt / equity",
     "GrossMargin": "Gross margin",
@@ -3907,7 +3907,9 @@
     "Receivables": "Receivables",
     "Inventory": "Inventory",
     "PeriodDays": "Period days",
-    "NoCurrentSplit": "The chart has no current/non-current split, so total asset and liability accounts are used."
+    "NoCurrentSplit": "The current ratio cannot be calculated until current asset and liability classifications are mapped in the chart.",
+    "CurrentAssets": "Current assets",
+    "CurrentLiabilities": "Current liabilities"
   },
   "Analysis": {
     "Title": "Analysis",
