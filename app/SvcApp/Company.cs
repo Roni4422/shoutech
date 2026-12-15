@@ -2959,7 +2959,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
                         ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
-                        ("type", AccRepo.AccountTypeForCode(row.Code)),
+                        ("type", row.AccountType),
                         ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
                 }
                 foreach (var row in seedRows)
@@ -2989,7 +2989,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// 'Summary') the application reads. Duplicate template codes are
         /// seeded once.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode)>
+        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string PostingMode)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3000,13 +3000,15 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     codeById[account.Id] = code;
             }
 
-            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode)>();
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string PostingMode)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
                 var code = (account.Code ?? string.Empty).Trim();
-                if (code.Length == 0 || !seen.Add(code))
+                if (code.Length == 0)
                     continue;
+                if (!seen.Add(code))
+                    throw new InvalidOperationException($"COA template contains duplicate account code '{code}'.");
 
                 string? parentCode = null;
                 if (account.ParentId.HasValue &&
@@ -3020,10 +3022,25 @@ public sealed class CoCreateSvc : ICoCreateSvc
                              ?? TemplateAccountName(account, "en") ?? code;
 
                 rows.Add((code, parentCode, nameAr, nameEn,
+                    TemplateAccountType(account.Type),
                     account.Posting ? "Postable" : "Summary"));
             }
 
             return rows;
+        }
+
+        private static string TemplateAccountType(string? templateType)
+        {
+            return (templateType ?? string.Empty).Trim() switch
+            {
+                "Asset" or "ContraAsset" => "ASSET",
+                "Liability" => "LIABILITY",
+                "Equity" => "EQUITY",
+                "Revenue" => "REVENUE",
+                "Expense" or "Purchase" or "CostOfSales" => "EXPENSE",
+                _ => throw new InvalidOperationException(
+                    $"COA template contains unsupported account type '{templateType}'.")
+            };
         }
 
         private static string? TemplateAccountName(CoaAccount account, string language)
@@ -3067,7 +3084,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 cmd.Parameters.Add("@Code", NpgsqlDbType.Varchar).Value = row.Code;
                 cmd.Parameters.Add("@NameAr", NpgsqlDbType.Varchar).Value = row.NameAr;
                 cmd.Parameters.Add("@NameEn", NpgsqlDbType.Varchar).Value = row.NameEn;
-                cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = AccRepo.AccountTypeForCode(row.Code);
+                cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = row.AccountType;
                 cmd.Parameters.Add("@Postable", NpgsqlDbType.Boolean).Value =
                     !string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
                 await cmd.ExecuteNonQueryAsync();
