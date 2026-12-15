@@ -208,7 +208,8 @@
         "ar": "مخزون البضاعة",
         "en": "Merchandise Inventory",
         "fr": "Stocks de marchandises"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     },
     {
       "id": 10,
@@ -265,7 +266,8 @@
         "ar": "بضاعة مسلّمة غير مفوترة",
         "en": "Stock Delivered But Not Billed",
         "fr": "Stock livré non facturé"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     },
     {
       "id": 45,

@@ -305,7 +305,8 @@
       "names": {
         "ar": "مخزون البضاعة",
         "en": "Merchandise Inventory"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     },
     {
       "id": 16,
@@ -467,7 +468,8 @@
       "names": {
         "ar": "بضاعة مسلّمة غير مفوترة",
         "en": "Stock Delivered But Not Billed"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     },
     {
       "id": 90,

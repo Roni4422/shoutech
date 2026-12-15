@@ -306,7 +306,8 @@
       "names": {
         "ar": "مخزون البضاعة",
         "en": "Merchandise Inventory"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     },
     {
       "id": 16,
@@ -468,7 +469,8 @@
       "names": {
         "ar": "مخزون البضاعة بالطريق",
         "en": "Goods in Transit Inventory"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     },
     {
       "id": 90,
@@ -486,7 +488,8 @@
       "names": {
         "ar": "المخزون لدى الغير",
         "en": "Inventory Held by Third Parties"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     },
     {
       "id": 92,
@@ -504,7 +507,8 @@
       "names": {
         "ar": "بضاعة مسلّمة غير مفوترة",
         "en": "Stock Delivered But Not Billed"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     },
     {
       "id": 93,
