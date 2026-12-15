@@ -6494,6 +6494,8 @@
     "OwnerContributions": "Owner contributions",
     "Distributions": "Distributions to owners",
     "OtherChangesInEquity": "Other changes in equity",
-    "ClosingEquity": "Equity at end of period"
+    "ClosingEquity": "Equity at end of period",
+    "OperatingProfit": "Operating profit or loss",
+    "ProfitBeforeFinancingAndTax": "Profit or loss before financing and income taxes"
   }
 }
