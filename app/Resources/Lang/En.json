@@ -3852,7 +3852,7 @@
     "Closed": "Closed",
     "ClosedBy": "Closed by",
     "ClosedAt": "Closed at",
-    "BalancesNote": "The ledger is continuous: account balances carry forward automatically. Closing a year only locks it against further posting; no carry-forward journal is posted.",
+    "BalancesNote": "The ledger stays continuous: balance-sheet accounts and open transactions carry forward in place. The closing journal clears revenue and expense accounts and transfers the result to retained earnings; no duplicate opening journal is posted.",
     "Created": "The next fiscal year was created.",
     "ClosedOk": "The fiscal year was closed.",
     "SelectYear": "Select a fiscal year first.",
