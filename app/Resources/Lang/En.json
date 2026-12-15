@@ -2997,7 +2997,8 @@
     "EnableTaxSystem": "Enable the selected country's tax system for this company",
     "TaxCountryRequired": "Choose a supported country name or ISO code before enabling its tax system.",
     "TaxEnableTitle": "Enable tax system?",
-    "TaxEnablePrompt": "Would you like to enable the tax system for {0}? Choose No to keep tax disabled for this company."
+    "TaxEnablePrompt": "Would you like to enable the tax system for {0}? Choose No to keep tax disabled for this company.",
+    "CoaGuidance": "ShouTech separates general-ledger accounts, operational subledgers, and financial-statement reports. Customer and supplier accounts are control accounts linked to detailed subledgers; cash and bank accounts have dedicated journals, receipt/payment vouchers, and reconciliation workflows. Financial statements and closing procedures have their own numbered, non-posting definitions and appear in the system chart as a report catalogue—not as ordinary ledger accounts. Add the cash flow statement (IAS 7), other statements, or custom reports and map their lines to accounts. The chart is configurable; IFRS does not prescribe universal account numbers. References: IAS 1 Presentation of Financial Statements, IAS 7 Statement of Cash Flows, and IFRS 18 Presentation and Disclosure (effective for periods beginning on or after 1 January 2027)."
   },
   "FiscalHint": {
     "Length": {},
