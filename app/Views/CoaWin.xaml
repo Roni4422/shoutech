@@ -218,7 +218,12 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <Border Grid.Row="0" Padding="12,9" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                    <TextBlock Text="Account card" FontWeight="SemiBold" loc:LocProps.Key="AccountCard" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" local:FlowAlign.AlignEnd="True">
+                        <Button Content="Financial classification" Click="FinancialClassification_Click"
+                                MinWidth="{StaticResource ButtonMinWidth}" Padding="8,3" Margin="0,0,8,0"
+                                loc:LocProps.Key="FinStmt.Open" loc:LocProps.ToolTipKey="FinStmt.OpenToolTip"/>
+                        <TextBlock Text="Account card" FontWeight="SemiBold" loc:LocProps.Key="AccountCard" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </Border>
                 <local:AccCardPanel x:Name="CardPanel" Grid.Row="1" Margin="8"/>
             </Grid>
