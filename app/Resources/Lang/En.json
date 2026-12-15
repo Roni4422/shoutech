@@ -1964,7 +1964,9 @@
     "CardSupport": "Technical support",
     "CardSupportDesc": "Support requests and suggestions.",
     "CardDefinePos": "Define POS terminals",
-    "CardDefinePosDesc": "Terminal accounts, devices, permitted users and direct-entry password"
+    "CardDefinePosDesc": "Terminal accounts, devices, permitted users and direct-entry password",
+    "CardPeriodClose": "Fiscal period control",
+    "CardPeriodCloseDesc": "Review unposted documents, close periods in order, and reopen with an audited reason."
   },
   "View": {
     "ChartOfAccounts": "Chart of Accounts",
