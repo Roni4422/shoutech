@@ -5,6 +5,36 @@ This document describes the security controls implemented in Phase 4
 for production, and the honest remaining backlog. It complements
 `docs/usr.md` and `docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md`.
 
+## v3 release-readiness delta (2026-12-15)
+
+The security work below describes implemented controls, but several
+commercial deployment dependencies remain open. In particular, the
+native dongle provider is not productized:
+
+- `EntitlementService` orders providers as Dongle → LicenseFile →
+  Online → Trial → DevMode.
+- `DongleProbe` calls `SecEngInterop.ST_IsDonglePresent`, but the
+  current native `sec/src/dongle.cpp` is only a shell and
+  `sec/src/license.cpp` does not implement signed dongle-session
+  validation. The native license test deliberately expects the
+  dongle challenge to return `not_implemented`.
+- `DongleProvider.TryLoadAsync` therefore returns no entitlement
+  and falls through. A dongle-bound license cannot be treated as
+  operationally supported until HID serial acquisition, challenge /
+  response verification, signed entitlement decoding, and the native
+  DLL packaging are implemented and validated against real issued
+  hardware.
+- The file-based signed license path exists, but it is not a substitute
+  for the requested primary dongle workflow where a customer license
+  is bound to a dongle.
+- The client-side local backup package exists; vendor-server upload is
+  separately tracked in `TELEMETRY_BACKUP_STUDY.md` and remains open.
+
+Do not advertise dongle activation or remote backup as production-ready
+until those end-to-end dependencies are delivered. The remaining
+security controls below should still be reviewed against the active
+`v3` source, not the historical branch label in this document.
+
 ## 1. Authentication hardening
 
 ### Password storage (verified, unchanged)
