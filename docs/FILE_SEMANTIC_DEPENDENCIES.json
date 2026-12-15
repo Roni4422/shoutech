@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "aadd24dee884f72ab0666d8a88a610c154146e02",
+  "generated_from_commit": "9efd3f6f9096fe57e4bbfa0683551306267fa25c",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 508,
+    "csharp_files": 509,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 603095,
+    "resolved_symbol_nodes": 603647,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -521,6 +521,10 @@
       "app/SvcApp/ErrorCatalog.cs",
       "src/Dom/ErrorCodes.cs"
     ],
+    "app/SvcApp/FinStmtRepo.cs": [
+      "app/SvcApp/Data.cs",
+      "app/Views/AppState.cs"
+    ],
     "app/SvcApp/GridEngine.cs": [
       "app/GrdTbB.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -877,6 +881,7 @@
     ],
     "app/SvcApp/Rpt.cs": [
       "App.xaml.cs",
+      "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DocSchema.cs",
@@ -5649,6 +5654,7 @@
     "app/SvcApp/Accounting.cs": [
       "app/InvDoc.cs",
       "app/SvcApp/AiSvc.cs",
+      "app/SvcApp/Rpt.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
       "app/Views/ChqWin.cs",
@@ -6097,6 +6103,7 @@
       "app/SvcApp/DocSchema.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/EinvSvc.cs",
+      "app/SvcApp/FinStmtRepo.cs",
       "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
@@ -7449,6 +7456,7 @@
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/EinvSvc.cs",
       "app/SvcApp/Entitlements.cs",
+      "app/SvcApp/FinStmtRepo.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/InfoSvc.cs",

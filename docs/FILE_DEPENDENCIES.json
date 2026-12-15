@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "aadd24dee884f72ab0666d8a88a610c154146e02",
+  "generated_from_commit": "9efd3f6f9096fe57e4bbfa0683551306267fa25c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 365503,
-      "lines": 6609,
-      "sha256": "0e13766f8537750a80d4805d10dd3578e0fe2c347dd9c4275bcbc138522899dd",
-      "git_blob": "3b24797911b9f2d0b08c3703e2f12e9ec771eb25",
+      "bytes": 367467,
+      "lines": 6641,
+      "sha256": "07ce59343833e0b1f71757f5b02c0ca23cf685b0fb5634cb3b2a257c1b58224c",
+      "git_blob": "d9dc8f28a1161f4d5b1f078f715c6dee5d6785e4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 274009,
-      "lines": 6467,
-      "sha256": "dada4cd680d6166c4254d2b1dd749a05137d0dbf22584cc334993bbe8e7fd426",
-      "git_blob": "80d719ce6e7d12b4b6a10cd7508b43dc521f689a",
+      "bytes": 275544,
+      "lines": 6499,
+      "sha256": "0b6c9bc96925408c9d7b0abb09b98ccbd471a535d34efe35c9e7e0b6f0cdd4d7",
+      "git_blob": "6dbaf503cd3e68d60a3ee9430697ff84a824f349",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 304612,
-      "lines": 6479,
-      "sha256": "82b34cb98100e02baec96085ec4b0cb104981739c014df3959138658c5a41930",
-      "git_blob": "8d8489a22dcce307f4a7923cc8edf94829a8e4c3",
+      "bytes": 306246,
+      "lines": 6511,
+      "sha256": "36ae0e08c73bc3f0c3caf28250b51744284c5e2b51c379f557cdfdd88ffdd5df",
+      "git_blob": "bec998f7d5b84d92eeff60f32b4d92ac4f7396db",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 286930,
-      "lines": 6479,
-      "sha256": "61bb7d6eb607d347d378f43bb0394c927fe9e1cf8a39aea7b80393044644a497",
-      "git_blob": "3322117fc0fa04037b443225b81eca3ed3473ef0",
+      "bytes": 288538,
+      "lines": 6511,
+      "sha256": "87aedaae5f22afe9251a2585a2cd06da0ec119dbbe0134499139e0dec205309c",
+      "git_blob": "9cb8882bedaa9918b30ef35876dd41be7d5d7fe8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -994,6 +994,16 @@
       "description": "Component type names of the fingerprint (wire-stable)."
     },
     {
+      "path": "app/SvcApp/FinStmtRepo.cs",
+      "bytes": 16169,
+      "lines": 341,
+      "sha256": "96428163dbd3d0f807608762ee6425773111d56db58721fad339b6e63d82a93e",
+      "git_blob": "b873686ee36679ab79859cb08279122f229785fa",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Declares FinancialStatementLine, FinancialStatementAccountMapping, CashFlowAccountMapping, ClosingAccountMapping and related implementation members"
+    },
+    {
       "path": "app/SvcApp/GridEngine.cs",
       "bytes": 2383,
       "lines": 46,
@@ -1305,10 +1315,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 224084,
-      "lines": 3938,
-      "sha256": "e1f2acb44a65b7c8c2a59fd4240fb0546656f5ffe9e5be9a5e3c9ee228c901a5",
-      "git_blob": "1d70994f2a1ef7abc0a17879012a58aefd530ebc",
+      "bytes": 224183,
+      "lines": 3941,
+      "sha256": "2bede8f958b0f8395172045c140110e1c24f59fdbbafefe0faba352d0e094626",
+      "git_blob": "6cc684282fa24d120aa720c4ba26207dc4e7bba6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -2245,13 +2255,13 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 10406,
-      "lines": 213,
-      "sha256": "1277c79c2f6e8685e8f28867579153738a67ae1ec7dc0dfb15cd9aec674789d7",
-      "git_blob": "cba79fdfaae0a532f0c0d3e5b0da64154978df90",
+      "bytes": 10317,
+      "lines": 210,
+      "sha256": "1e5c7470fd0d67b152cf1e3d413b74f8723e573e3a84b3bc9d43f5df9e66da9c",
+      "git_blob": "892d3d2ce6a9dd0a95d9037d19f5c1ba1d03133b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance (accounts table balances), income statement (journal lines by account-code prefix: 1 assets, 2 li"
+      "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance and income statement classified by account types and inherited system roles from the chart of acc"
     },
     {
       "path": "app/Views/GrniWin.cs",
@@ -3465,20 +3475,20 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 119015,
-      "lines": 2597,
-      "sha256": "62f50e85c1e05aea340895c611518334205494ca335d6b0d38f75caf11870973",
-      "git_blob": "be56f2c1e0aa3934e553dc63cc48699779f5e3be",
+      "bytes": 119765,
+      "lines": 2613,
+      "sha256": "1e62969e3bbf2db250fe6f2271f80a80d98f70b49511ba4e4b4b4ef35212f7ce",
+      "git_blob": "90f81eb6638a1b74e9ee2160d3ac78247e3d2fd4",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "dba/mig/postgresql/acc.sql",
-      "bytes": 83934,
-      "lines": 1039,
-      "sha256": "14da93f89267f1730cef4f4451830b0146e7d59c0e53a01c74cb9a9c0f0d82a0",
-      "git_blob": "bfd5ddf13395447b317c726a768f4130325d0c83",
+      "bytes": 92386,
+      "lines": 1124,
+      "sha256": "2ab3b71d7a21d64c4c47058797ab72bec61b8dad4b3cc6ce536358c7ddc529c9",
+      "git_blob": "1298c4e17e66533bdcdc470c7a906e0cea384226",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3654,11 +3664,31 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/163_financial_statement_mapping.postgresql.sql",
+      "bytes": 8133,
+      "lines": 84,
+      "sha256": "cfdff4d1a780d4642b3c4d2b59ca44cf23af446ced89d61a659993ddd9ff4eb4",
+      "git_blob": "6d8e1725306d92a566ffea9cc4348504dd0466b2",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/163_financial_statement_mapping.sqlite.sql",
+      "bytes": 8682,
+      "lines": 86,
+      "sha256": "d23e26ff1b4e8534bf3efd1a7dfe5e9b2f93edfea2acc10ee299f1aecc2df1f8",
+      "git_blob": "c3d77fca96807bd21d7a4b5455ade0c505227017",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
-      "bytes": 108334,
-      "lines": 1461,
-      "sha256": "41c59ef5cdc0bc81414000e1a2c3ee8635a8f7c6074b782bb5ea76a403b0bb91",
-      "git_blob": "308f6da0f57d37c6fab4db59e89c1df11357b07f",
+      "bytes": 117335,
+      "lines": 1548,
+      "sha256": "d849c9cced5fc694cf7f9b1a06616d04f5928f4bbaa0b3ae8a57f88720d9fbac",
+      "git_blob": "3ba4577adaec523cea0114b641fe2b2d3a120dd6",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4265,10 +4295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 723508,
+      "bytes": 723509,
       "lines": 16883,
-      "sha256": "51689da84f963ff53cb685f3fe453ff9b6110756e4ca5c150813317150384792",
-      "git_blob": "270d3986984abc2f2e1f883f2c59c38dfe3b769a",
+      "sha256": "0a33945db79f128f75d7d566c1e15c464a001d05440b84ab83d8e7610b9c5776",
+      "git_blob": "a704152fe6fc368d1c1338d07a7dd2bb30de8a28",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4277,18 +4307,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "9623f648d50bc2e264c77bb0c5ceae720cce8df39bb805f88fda63838600c816",
-      "git_blob": "c7eb6f3d242823d572881f4b68b885e3a5cdb71c",
+      "sha256": "27ef81ed7c13d20307046bf9bfa4fc579b4081da49a749c02c93dc8358e24f3d",
+      "git_blob": "47dc05191bcab9ec131cbc078268383dd4455f18",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 248611,
+      "bytes": 248612,
       "lines": 968,
-      "sha256": "29f027f0cbed5f87b4eb18bef1222d6c1360fb6a43ea146a0052fae84a446800",
-      "git_blob": "fa65ae371f708e1cfcbc06a422fdce30b1b9157a",
+      "sha256": "73f50f2c4ecce76b8ef3cf48edee35af7643446e37e8a2410fc9992882cdbe9b",
+      "git_blob": "219212254a713889301333ae362c426ebea1cd01",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4297,8 +4327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 399752,
       "lines": 12998,
-      "sha256": "a033694f381767044175a30aa2aef1842d9d88b04eeac9adb9404021d903e099",
-      "git_blob": "1931bf15b062fb851d05845a19be41ffd817df06",
+      "sha256": "9bcd774be0e18e715b03d0ed2d38b1d093dc04d31a06529772c3c3565b38a62f",
+      "git_blob": "c1a6e86d8cf1e9a7a0d0540e38747853d12c51e2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
