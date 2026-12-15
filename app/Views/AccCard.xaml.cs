@@ -178,6 +178,18 @@ public partial class AccCard : BaseWin, IInfoContextProvider
             CardPanel.NewAccount(null);
     }
 
+    private void FinancialClassification_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardPanel.Current is not { } account)
+        {
+            MessageBox.Show(this, T("FinStmt.SelectAccount"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var window = new FinStmtWin(account) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void Edit_Click(object sender, RoutedEventArgs e) => CardPanel.BeginEdit();
 
     private void Disable_Click(object sender, RoutedEventArgs e) => CardPanel.Disable();
