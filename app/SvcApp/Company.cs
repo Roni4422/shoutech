@@ -2986,8 +2986,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// resolved through the template's id map; names fall back across
         /// languages so the NOT NULL name columns are always satisfied;
         /// posting_mode uses the canonical English tokens ('Postable' /
-        /// 'Summary') the application reads. Duplicate template codes are
-        /// seeded once.
+        /// 'Summary') the application reads. Duplicate account codes and IDs
+        /// are rejected before any company data is written.
         /// </summary>
         private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string PostingMode)>
             BuildCoaSeedRows(CoaTemplateV5 template)
