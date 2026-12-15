@@ -783,6 +783,7 @@ internal static class AccRepo
                     !string.Equals(current.Name, value.Name, StringComparison.Ordinal) ||
                     !string.Equals(current.NameEn, value.NameEn, StringComparison.Ordinal) ||
                     !string.Equals(current.ParentCode, value.ParentCode, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(current.ClosingCode, value.ClosingCode, StringComparison.OrdinalIgnoreCase) ||
                     !string.Equals(current.PostingMode, value.PostingMode, StringComparison.OrdinalIgnoreCase) ||
                     !string.Equals(current.Status, value.Status, StringComparison.OrdinalIgnoreCase);
                 if (structuralChange)
@@ -799,7 +800,13 @@ internal static class AccRepo
             }
 
             var parentId = ResolveParentId(connection, transaction, companyGuid, value.ParentCode, current?.Id);
-            var closingId = ResolveParentId(connection, transaction, companyGuid, value.ClosingCode, current?.Id);
+            var closingId = ResolveFinalAccountId(connection, transaction, companyGuid, value.ClosingCode, current?.Id);
+            if (closingId is null && parentId is not null)
+                closingId = ResolveInheritedFinalAccountId(connection, transaction, companyGuid, parentId);
+            if (string.Equals(value.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                && HasFinalAccounts(connection, transaction, companyGuid)
+                && closingId is null)
+                throw new InvalidOperationException("A final account is required for every posting account.");
 
             if (current is null)
             {
@@ -851,16 +858,125 @@ internal static class AccRepo
             return null;
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = $"SELECT CAST(account_id AS TEXT) FROM chart_of_accounts WHERE company_id=$company AND account_code=$code AND is_deleted={FalseLiteral};";
+        command.CommandText = $"""
+            SELECT CAST(account_id AS TEXT), is_postable, COALESCE(system_role, '')
+            FROM chart_of_accounts
+            WHERE company_id=$company AND account_code=$code AND is_deleted={FalseLiteral};
+            """;
         Add(command, "$company", CompanyValue(companyGuid));
         Add(command, "$code", parentCode.Trim());
-        var value = command.ExecuteScalar();
-        if (value is null or DBNull)
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
             throw new InvalidOperationException($"The parent account {parentCode.Trim()} could not be found in the current company.");
-        var parentId = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+        var parentId = reader.GetString(0);
+        var isPostable = Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
+        var systemRole = reader.GetString(2);
         if (!string.IsNullOrWhiteSpace(selfId) && string.Equals(parentId, selfId, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("An account cannot be a parent of itself.");
+        if (isPostable)
+            throw new InvalidOperationException("A posting account cannot be used as a parent. Choose a summary account.");
+        if (systemRole.StartsWith("SYSTEM_CLOSING_", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("A final account cannot contain child accounts.");
         return parentId;
+    }
+
+    private static string? ResolveFinalAccountId(
+        DbConnection connection, DbTransaction transaction, string companyGuid, string? closingCode, string? selfId)
+    {
+        if (string.IsNullOrWhiteSpace(closingCode))
+            return null;
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"""
+            SELECT CAST(account_id AS TEXT)
+            FROM chart_of_accounts
+            WHERE company_id=$company AND account_code=$code
+              AND system_role LIKE 'SYSTEM_CLOSING_%'
+              AND is_postable={FalseLiteral} AND is_deleted={FalseLiteral}
+            LIMIT 1;
+            """;
+        Add(command, "$company", CompanyValue(companyGuid));
+        Add(command, "$code", closingCode.Trim());
+        var value = command.ExecuteScalar();
+        if (value is null or DBNull)
+            throw new InvalidOperationException($"The final account {closingCode.Trim()} is not a valid closing account.");
+        var finalAccountId = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+        if (!string.IsNullOrWhiteSpace(selfId) && string.Equals(finalAccountId, selfId, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("An account cannot be its own final account.");
+        return finalAccountId;
+    }
+
+    private static string? ResolveInheritedFinalAccountId(
+        DbConnection connection, DbTransaction transaction, string companyGuid, string parentId)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"""
+            WITH RECURSIVE account_path(account_id, parent_account_id, account_code, system_role, closing_account_id, depth) AS (
+                SELECT account_id, parent_account_id, account_code, COALESCE(system_role, ''), closing_account_id, 0
+                FROM chart_of_accounts
+                WHERE account_id=$parent AND company_id=$company AND is_deleted={FalseLiteral}
+                UNION ALL
+                SELECT p.account_id, p.parent_account_id, p.account_code, COALESCE(p.system_role, ''), p.closing_account_id, ap.depth + 1
+                FROM chart_of_accounts p
+                INNER JOIN account_path ap ON p.account_id=ap.parent_account_id
+                WHERE p.company_id=$company AND p.is_deleted={FalseLiteral} AND ap.depth < 32
+            )
+            SELECT account_code, system_role, CAST(closing_account_id AS TEXT)
+            FROM account_path
+            ORDER BY depth;
+            """;
+        Add(command, "$company", CompanyValue(companyGuid));
+        Add(command, "$parent", DatabaseRuntime.Provider == "PostgreSQL" ? Guid.Parse(parentId) : parentId);
+        using var reader = command.ExecuteReader();
+        var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? rootCode = null;
+        while (reader.Read())
+        {
+            rootCode = reader.GetString(0);
+            var role = reader.GetString(1);
+            if (!string.IsNullOrWhiteSpace(role))
+                roles.Add(role);
+            if (!reader.IsDBNull(2))
+                return reader.GetString(2);
+        }
+
+        string? finalCode = null;
+        if (roles.Contains("SYSTEM_CLASS_COST_OF_SALES")
+            || roles.Contains("SYSTEM_ROOT_NET_PURCHASES")
+            || roles.Contains("SYSTEM_ROOT_NET_REVENUE"))
+            finalCode = "61";
+        else if (roles.Contains("SYSTEM_ROOT_GENERAL_EXPENSES"))
+            finalCode = "62";
+        else if (roles.Contains("SYSTEM_ROOT_ASSETS")
+            || roles.Contains("SYSTEM_ROOT_LIABILITIES")
+            || roles.Any(role => role.StartsWith("SYSTEM_CLASS_", StringComparison.OrdinalIgnoreCase)))
+            finalCode = "63";
+        else if (!string.IsNullOrWhiteSpace(rootCode))
+        {
+            finalCode = rootCode[0] switch
+            {
+                '1' or '2' => "63",
+                '3' or '4' => "61",
+                '5' => "62",
+                _ => null
+            };
+        }
+        return ResolveFinalAccountId(connection, transaction, companyGuid, finalCode, null);
+    }
+
+    private static bool HasFinalAccounts(DbConnection connection, DbTransaction transaction, string companyGuid)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"""
+            SELECT 1 FROM chart_of_accounts
+            WHERE company_id=$company AND system_role LIKE 'SYSTEM_CLOSING_%'
+              AND is_postable={FalseLiteral} AND is_deleted={FalseLiteral}
+            LIMIT 1;
+            """;
+        Add(command, "$company", CompanyValue(companyGuid));
+        return command.ExecuteScalar() is not null and not DBNull;
     }
 
     /// <summary>
