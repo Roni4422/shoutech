@@ -93,6 +93,8 @@ Exec($"""
 
 var structure = new AccountingStructureRepository("SQLite", cs);
 await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
+// Initialize the accounting schema before fixture rows assign operational account roles.
+await RptQuery.TrialBalanceAsync(new DateTime(2026, 1, 1), new DateTime(2026, 1, 1), CancellationToken.None);
 
 foreach (var (code, name, type) in new[]
 {
