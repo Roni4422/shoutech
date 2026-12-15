@@ -2975,6 +2975,15 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         UPDATE chart_of_accounts SET parent_account_id = @parent WHERE account_id = @id
                         """, ("parent", parentId), ("id", seedIdByCode[row.Code]));
                 }
+                foreach (var row in seedRows)
+                {
+                    if (string.IsNullOrWhiteSpace(row.ClosingCode)
+                        || !seedIdByCode.TryGetValue(row.ClosingCode, out var closingId))
+                        continue;
+                    await ExecuteSqliteAsync(connection, transaction, """
+                        UPDATE chart_of_accounts SET closing_account_id = @closing WHERE account_id = @id
+                        """, ("closing", closingId), ("id", seedIdByCode[row.Code]));
+                }
                 await SeedFinancialStatementDefaultsAsync(connection, transaction, record.CompanyId, isPostgreSql: false);
                 await transaction.CommitAsync();
                 return true;
@@ -2994,7 +3003,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// 'Summary') the application reads. Duplicate account codes and IDs
         /// are rejected before any company data is written.
         /// </summary>
-        internal static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, bool IsDefault)>
+        internal static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, string? ClosingCode, bool IsDefault)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3007,7 +3016,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     throw new InvalidOperationException($"COA template contains duplicate account ID '{account.Id}'.");
             }
 
-            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, bool IsDefault)>();
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, string? ClosingCode, bool IsDefault)>();
             var defaultCodes = new[]
             {
                 template.DefaultAccounts.Cash,
@@ -3018,6 +3027,63 @@ public sealed class CoCreateSvc : ICoCreateSvc
             }.Where(value => !string.IsNullOrWhiteSpace(value))
              .Select(value => value!.Trim())
              .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var accountsById = template.Accounts.ToDictionary(account => account.Id);
+            string? RoleFor(CoaAccount account)
+            {
+                if (!string.IsNullOrWhiteSpace(account.SystemRole))
+                    return account.SystemRole.Trim();
+                if (account.ParentId is not null)
+                    return null;
+                return account.Code.Trim() switch
+                {
+                    "1" => "SYSTEM_ROOT_ASSETS",
+                    "2" => "SYSTEM_ROOT_LIABILITIES",
+                    "3" => "SYSTEM_ROOT_NET_REVENUE",
+                    "4" => "SYSTEM_ROOT_NET_PURCHASES",
+                    "5" => "SYSTEM_ROOT_GENERAL_EXPENSES",
+                    "6" => "SYSTEM_ROOT_CLOSING",
+                    _ => null
+                };
+            }
+
+            HashSet<string> AncestorRoles(CoaAccount account)
+            {
+                var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var visited = new HashSet<int>();
+                var current = account;
+                while (visited.Add(current.Id))
+                {
+                    var role = RoleFor(current);
+                    if (!string.IsNullOrWhiteSpace(role))
+                        roles.Add(role);
+                    if (current.ParentId is null || !accountsById.TryGetValue(current.ParentId.Value, out current!))
+                        break;
+                }
+                return roles;
+            }
+
+            string? ResolveClosingCode(CoaAccount account)
+            {
+                var role = RoleFor(account);
+                if (string.Equals(role, "SYSTEM_CLOSING_TRADING", StringComparison.OrdinalIgnoreCase))
+                    return "62";
+                if (!account.Posting)
+                    return null;
+
+                var accountType = TemplateAccountType(account.Type);
+                if (accountType is "ASSET" or "LIABILITY" or "EQUITY")
+                    return "63";
+                if (accountType == "REVENUE")
+                    return "61";
+                if (accountType == "EXPENSE")
+                {
+                    var roles = AncestorRoles(account);
+                    return roles.Contains("SYSTEM_ROOT_NET_PURCHASES")
+                        || roles.Contains("SYSTEM_CLASS_COST_OF_SALES") ? "61" : "62";
+                }
+                return null;
+            }
+
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
@@ -3063,6 +3129,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     TemplateAccountRole(account.CardType, nameEn, account.Type),
                     string.IsNullOrWhiteSpace(systemRole) ? null : systemRole.Trim(),
                     account.Posting ? "Postable" : "Summary",
+                    ResolveClosingCode(account),
                     defaultCodes.Contains(code)));
             }
 
@@ -3489,6 +3556,22 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     continue;
                 await using var cmd = new NpgsqlCommand(linkParent, connection, transaction);
                 cmd.Parameters.Add("@ParentId", NpgsqlDbType.Uuid).Value = parentId;
+                cmd.Parameters.Add("@Id", NpgsqlDbType.Uuid).Value = idByCode[row.Code];
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            const string linkClosing = """
+                UPDATE public.chart_of_accounts
+                SET closing_account_id = @ClosingId
+                WHERE account_id = @Id;
+                """;
+            foreach (var row in rows)
+            {
+                if (string.IsNullOrWhiteSpace(row.ClosingCode)
+                    || !idByCode.TryGetValue(row.ClosingCode, out var closingId))
+                    continue;
+                await using var cmd = new NpgsqlCommand(linkClosing, connection, transaction);
+                cmd.Parameters.Add("@ClosingId", NpgsqlDbType.Uuid).Value = closingId;
                 cmd.Parameters.Add("@Id", NpgsqlDbType.Uuid).Value = idByCode[row.Code];
                 await cmd.ExecuteNonQueryAsync();
             }
