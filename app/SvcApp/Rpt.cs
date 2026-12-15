@@ -3433,6 +3433,7 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BankAccountsGlAsync(
         CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
         var sql = PgBoolFix($"""
             SELECT a.account_code AS AccountCode,
@@ -3448,7 +3449,7 @@ public static class RptQuery
                 INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
                 WHERE j.status IN (1, 2)
             ) l ON l.aid = a.account_id
-            WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {BankAccountSql}
+            WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {BankAccountSqlFor("a")}
             GROUP BY a.account_code, a.name_ar
             ORDER BY a.account_code;
             """);
