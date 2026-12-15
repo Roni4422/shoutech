@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -169,14 +170,14 @@ public sealed class RolloverWin : BaseWin
             }
             if (!DlgSvc.ConfirmDestructive(
                     this,
-                    string.Format(T("Rollover.ConfirmClosing"), row.FiscalYear),
+                    FormatText("Rollover.ConfirmClosing", row.FiscalYear),
                     Title))
                 return;
 
             var result = await YearEndClosingService.CreateClosingEntryAsync(
                 _service, CurrentCompanyCode, row.Id, CurrentUserId);
             var message = result.Created
-                ? string.Format(T("Rollover.ClosingCreated"), result.DocumentNumber, result.NetProfit)
+                ? FormatText("Rollover.ClosingCreated", result.DocumentNumber, result.NetProfit)
                 : T("Rollover.NoClosingNeeded");
             MessageBox.Show(this, message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
@@ -186,6 +187,9 @@ public sealed class RolloverWin : BaseWin
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
+
+    private string FormatText(string key, params object?[] args) =>
+        string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(T(key)), args);
 
     private void UpdateActionState()
     {
