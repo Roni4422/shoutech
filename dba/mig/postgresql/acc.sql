@@ -1037,7 +1037,7 @@ UPDATE chart_of_accounts SET name_ar = 'عمالة الإشراف بالمصنع
 UPDATE chart_of_accounts SET name_ar = 'مرافق وطاقة المصنع' WHERE account_code = '522' AND account_name = 'Factory Utilities and Energy' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'إهلاك معدات التصنيع' WHERE account_code = '523' AND account_name = 'Manufacturing Equipment Depreciation' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'الحسابات الختامية' WHERE account_code = '6' AND account_name = 'Closing Accounts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
--- @shoutech-migration 163_financial_statement_mapping.sql 2462F9857472F51F1501A3DE990D4902B76362BC576FF3CDF1B8289319C0F862 27FCFE957F7C6CF8A0CACD41332593C69674B63106A130216EF0FCB948C1CD49 27FCFE957F7C6CF8A0CACD41332593C69674B63106A130216EF0FCB948C1CD49 27FCFE957F7C6CF8A0CACD41332593C69674B63106A130216EF0FCB948C1CD49
+-- @shoutech-migration 163_financial_statement_mapping.sql 37FFBED90A3D51F31EFA5A45F747C6BF3EFC77DE852484814A6D242CD09FF2B3 CFDFF4D1A780D4642B3C4D2B59CA44CF23AF446CED89D61A659993DDD9FF4EB4 CFDFF4D1A780D4642B3C4D2B59CA44CF23AF446CED89D61A659993DDD9FF4EB4 CFDFF4D1A780D4642B3C4D2B59CA44CF23AF446CED89D61A659993DDD9FF4EB4
 -- Financial statement classification, account mapping, cash-flow and closing catalogs.
 -- Report identifiers are catalog identifiers, never general-ledger account numbers.
 CREATE TABLE IF NOT EXISTS financial_statement_lines (
