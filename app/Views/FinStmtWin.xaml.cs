@@ -73,7 +73,7 @@ public partial class FinStmtWin : BaseWin
             CmbSoce.IsEnabled = type == "EQUITY";
             var liquidityRole = (_account.AccountRole ?? string.Empty).ToUpperInvariant();
             CmbCashFlow.IsEnabled = liquidityRole is not ("CASH" or "BANK" or "PAYMENT_PROVIDER");
-            CmbCashMethod.IsEnabled = CmbCashFlow.IsEnabled;
+            CmbCashMethod.IsEnabled = false;
             CmbClosingRole.IsEnabled = type is "REVENUE" or "EXPENSE" or "EQUITY";
             _loaded = true;
         }
@@ -89,13 +89,20 @@ public partial class FinStmtWin : BaseWin
     private void SetLineOptions(ComboBox combo, string statementCode,
         IReadOnlyList<FinancialStatementLine> lines, string? selected)
     {
+        var accountType = _accountType.ToUpperInvariant();
         var allowed = statementCode switch
         {
-            "SFP" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { "CURRENT_ASSETS", "NONCURRENT_ASSETS", "CURRENT_LIABILITIES", "NONCURRENT_LIABILITIES", "EQUITY" },
-            "PL" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { "REVENUE", "COST_OF_SALES", "OPERATING", "INVESTING", "FINANCING", "INCOME_TAX", "DISCONTINUED_OPERATIONS" },
-            "SOCE" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            "SFP" when accountType == "ASSET" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { "CURRENT_ASSETS", "NONCURRENT_ASSETS" },
+            "SFP" when accountType == "LIABILITY" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { "CURRENT_LIABILITIES", "NONCURRENT_LIABILITIES" },
+            "SFP" when accountType == "EQUITY" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { "EQUITY" },
+            "PL" when accountType == "REVENUE" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { "REVENUE", "INVESTING", "FINANCING" },
+            "PL" when accountType == "EXPENSE" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { "COST_OF_SALES", "OPERATING", "INVESTING", "FINANCING", "INCOME_TAX", "DISCONTINUED_OPERATIONS" },
+            "SOCE" when accountType == "EQUITY" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 { "PROFIT_LOSS", "OTHER_COMPREHENSIVE_INCOME", "OWNER_CONTRIBUTIONS", "DISTRIBUTIONS", "OTHER_CHANGES" },
             _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         };
