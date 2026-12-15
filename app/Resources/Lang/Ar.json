@@ -6694,5 +6694,5 @@
   "FinStmt.OpenToolTip": "تصنيف حساب الترحيل في القوائم المالية والتدفقات النقدية والإقفال",
   "FinStmt.SelectPostingAccount": "اختر حساباً قابلاً للترحيل قبل فتح التصنيف المالي.",
   "Accounts.ClassifiedTrialBalance": "ميزان المراجعة المصنف",
-  "FinancialStatements.Purchases": "المشتريات"
+  "FinancialStatements.Purchases": "صافي المشتريات"
 }
