@@ -337,7 +337,7 @@
       "balSheetId": 0,
       "type": "Asset",
       "balance": "Debit",
-      "posting": true,
+      "posting": false,
       "cardType": null,
       "names": {
         "ar": "ضريبة القيمة المضافة القابلة للخصم على المدخلات",
@@ -701,7 +701,7 @@
       "balSheetId": 0,
       "type": "Liability",
       "balance": "Credit",
-      "posting": true,
+      "posting": false,
       "cardType": null,
       "names": {
         "ar": "ضريبة القيمة المضافة المستحقة",
