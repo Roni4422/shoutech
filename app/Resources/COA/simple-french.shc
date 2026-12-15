@@ -80,7 +80,7 @@
       "id": 3,
       "number": 1101,
       "code": "1101",
-      "parentId": 2,
+      "parentId": 54,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -99,7 +99,7 @@
       "id": 4,
       "number": 1102,
       "code": "1102",
-      "parentId": 2,
+      "parentId": 54,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -118,7 +118,7 @@
       "id": 5,
       "number": 1103,
       "code": "1103",
-      "parentId": 2,
+      "parentId": 54,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -137,7 +137,7 @@
       "id": 6,
       "number": 1190,
       "code": "1190",
-      "parentId": 2,
+      "parentId": 54,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -195,7 +195,7 @@
       "id": 9,
       "number": 1203,
       "code": "1203",
-      "parentId": 7,
+      "parentId": 55,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -208,8 +208,7 @@
         "ar": "مخزون البضاعة",
         "en": "Merchandise Inventory",
         "fr": "Stocks de marchandises"
-      },
-      "systemRole": "SYSTEM_CLASS_INVENTORY"
+      }
     },
     {
       "id": 10,
@@ -253,7 +252,7 @@
       "id": 44,
       "number": 1215,
       "code": "1215",
-      "parentId": 7,
+      "parentId": 55,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -266,8 +265,7 @@
         "ar": "بضاعة مسلّمة غير مفوترة",
         "en": "Stock Delivered But Not Billed",
         "fr": "Stock livré non facturé"
-      },
-      "systemRole": "SYSTEM_CLASS_INVENTORY"
+      }
     },
     {
       "id": 45,
@@ -291,7 +289,7 @@
       "id": 12,
       "number": 13,
       "code": "13",
-      "parentId": 1,
+      "parentId": 7,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1038,6 +1036,44 @@
         "fr": "Compte de résultat"
       },
       "systemRole": "SYSTEM_CLOSING_PROFIT_AND_LOSS"
+    },
+    {
+      "id": 54,
+      "number": 110,
+      "code": "110",
+      "parentId": 2,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "الأصول الثابتة",
+        "en": "Property, Plant and Equipment"
+      },
+      "systemRole": "SYSTEM_CLASS_FIXED_ASSETS"
+    },
+    {
+      "id": 55,
+      "number": 120,
+      "code": "120",
+      "parentId": 7,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "المخزون",
+        "en": "Inventories"
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     }
   ],
   "closingAccounts": [],
