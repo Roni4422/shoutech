@@ -80,10 +80,10 @@ The balance-sheet, profit-or-loss, cash-flow and closing report data sources now
 These are explicit gaps; the presence of mapping tables alone is not enough to call the financial statements IFRS-ready:
 
 1. Build grouped statement output and IFRS 18 subtotals, including operating profit and profit before financing and income taxes. Apply the standard's categories with entity-specific overrides for entities whose main business is investing or providing finance.
-2. Complete periodic-inventory cost-of-sales calculation from opening inventory + net purchases - closing inventory, while keeping perpetual-inventory cost of sales sourced from posted inventory/COGS movements.
+2. Complete periodic-inventory cost-of-sales calculation from opening inventory + net purchases - closing inventory, while keeping perpetual-inventory cost of sales sourced from posted inventory/COGS movements. The NET_PURCHASES line must not be folded into COST_OF_SALES until this calculation is applied.
 3. Add parent-to-child defaulting and an explicit, permission-checked propagation action. Never overwrite descendant mappings silently.
 4. Implement and test the indirect cash-flow method before offering it in the UI.
-5. Add grouped statement output, IFRS 18 subtotals, report drill-down and comparative-period support.
+5. Add report drill-down and comparative-period support.
 6. Validate country-specific statutory forms and tax treatment separately; IFRS account coverage is not a substitute for local tax compliance.
 
 ## Primary references
