@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "60f5ec6c62896ba373021d3809dc42653149817a",
+  "generated_from_commit": "174b0196ac27e48f3d3778b5694372101a7a8666",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -795,10 +795,10 @@
     },
     {
       "path": "app/SvcApp/ClsSrv.cs",
-      "bytes": 18660,
-      "lines": 356,
-      "sha256": "94bd31299be0cc59c332b2b4559b0eaab553e6e9ba3a844e881c8aa9e45364c9",
-      "git_blob": "e3fa8feb5b7fe869ac0e061e8863a6b11c128341",
+      "bytes": 20111,
+      "lines": 378,
+      "sha256": "b3b991918c36279ca4bd45be6f419ab9be128df58888fbaa5f2dd08356b9bf6b",
+      "git_blob": "988d217266cc5a066370d0f4bc0da6e8c27e49a6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Creates the posted income-statement closing journal in the final open period. The final period must remain open until this journal is posted; the normal period/year close engines then perform the subsequent locks."
@@ -4325,10 +4325,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 729358,
-      "lines": 17011,
-      "sha256": "2ff8572c11b70b812446386c47e72379161c5afffac885612d9c304ac779cc5d",
-      "git_blob": "f0f4c735388de1e5e726c37ac1801f19f35b62d0",
+      "bytes": 729038,
+      "lines": 17003,
+      "sha256": "d6968edab2e34d9af92ea3d2908f13b20f5b67f191f668d39e2d53129c129eed",
+      "git_blob": "a2defec2422cda164276685aaa676209587430e8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,28 +4337,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "73e4bc20eb2f68302c67ad53fff01dd0da2cae99fa121f50919c117600fb0d18",
-      "git_blob": "ba9547d0f807266c1ee603379afbfe834427c4fb",
+      "sha256": "f821720698a6d103cd2d9ca9342fb65330d649745195d1bf2a104608614b4c76",
+      "git_blob": "cf27a281bd7800208812ccca0636b6cea6781105",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 250464,
+      "bytes": 250449,
       "lines": 975,
-      "sha256": "9e699bbe983eca08e31f980f7fd1c7a0bf7dfb59f6c7b2046796c0719e8c0eda",
-      "git_blob": "bac61ec27f3e5a5612aef9185d470706b18e2bcf",
+      "sha256": "9637d7d0019fa51df284ae77797775e9e772bbeeb01f186ecce7f739cee5a838",
+      "git_blob": "03971712e4ab979485976ecb25cbaa9e86119c9e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 403256,
+      "bytes": 403106,
       "lines": 13104,
-      "sha256": "a710256f75cdde2d3b76a04c0d12ee0cc664c20b129772d662fb637a7319dc7c",
-      "git_blob": "7c6b3e00cc47d5dd845b180f9fdf312fed3920a7",
+      "sha256": "cf27fc205ac7623270b2d8a70e1326df43c4d4c50bc6d110824f4a324f2ab1f1",
+      "git_blob": "5d327a62e6cdf0761cfc81bba1c08c1900fe5443",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6505,10 +6505,10 @@
     },
     {
       "path": "src/Infra/AccStR.cs",
-      "bytes": 31697,
+      "bytes": 31979,
       "lines": 430,
-      "sha256": "4b9e9325352c10b3c81c7a49023c127acf7595fc5b7dffabdee17661e74e10a8",
-      "git_blob": "1b364c4279c4e128a1fdde53c958b6db583bf408",
+      "sha256": "1d8d4931e10298640f1fda1622e8709cae8454765da91240994d73451a65f985",
+      "git_blob": "ceecd7365d9d70e9ecb55f0aa4e6088c09304843",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Creates and closes accounting structures with checks shared by SQLite and PostgreSQL."
@@ -6775,10 +6775,10 @@
     },
     {
       "path": "src/Infra/OpsRp.cs",
-      "bytes": 125029,
-      "lines": 2193,
-      "sha256": "f8c6d0a1ddc18cc6042fde613cb2cf0d90e2184991f05cc5966028397353191e",
-      "git_blob": "34c3f798a0a1f82561f616b7d968d481dcd2ae76",
+      "bytes": 125065,
+      "lines": 2194,
+      "sha256": "7073f1b4d42952fcf9343d78fe2772a61591ab795027a17e59a65365f697c4f8",
+      "git_blob": "366a06223e8d048c68e3a227fda4ef81ff4e82a5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Operations persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Covers bank reconciliation marks (035), POS cash closings + support tickets (037), the out"
@@ -8005,10 +8005,10 @@
     },
     {
       "path": "tools/FinT/Program.cs",
-      "bytes": 19721,
-      "lines": 308,
-      "sha256": "704c49f22f67828eb479344690133fb7691d54da18598c6078b86bed11d2e81d",
-      "git_blob": "cf959c2b09e61571dfebb8e3555323ddfb203c6d",
+      "bytes": 21632,
+      "lines": 342,
+      "sha256": "ae06cd898b38257d8c30c9b7a0dd39a6cad73da089c0bb7a9c55a86fe53858bc",
+      "git_blob": "dbf96799dc7ecc6260e00c06f932cf950008b889",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8265,10 +8265,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 28824,
-      "lines": 433,
-      "sha256": "0474590b15455e6af9da3af14279ae9ad0531c9ab415a4d74862bdc727fe606f",
-      "git_blob": "83a7f0787c1c93b13c3d1665c9ef83c176a8e5d1",
+      "bytes": 30382,
+      "lines": 454,
+      "sha256": "a5d4c48489235a88fc2783ec1da4ab7e943fc11bae56d552602f63159fb60d4d",
+      "git_blob": "bbaa3aa1a96584d9bb6eb7b7e31c955806b28574",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -9317,6 +9317,7 @@
       "app/SvcApp/BcdTplSvc.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/CoOptSvc.cs",
@@ -10193,6 +10194,7 @@
       "app/SvcApp/BcdTplSvc.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/CoOptSvc.cs",
@@ -11001,6 +11003,7 @@
       "app/SvcApp/BcdTplSvc.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/CompanyNumberFormat.cs",
       "app/SvcApp/CoOptSvc.cs",
@@ -12519,6 +12522,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/CheckIn.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/ClsSrv.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
