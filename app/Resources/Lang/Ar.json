@@ -6639,5 +6639,6 @@
     "ClosingEquity": "حقوق الملكية في نهاية الفترة",
     "OperatingProfit": "الربح أو الخسارة التشغيلية",
     "ProfitBeforeFinancingAndTax": "الربح أو الخسارة قبل التمويل وضريبة الدخل"
-  }
+  },
+  "AccCard.MsgClosingRequired": "يجب تحديد حساب ختامي للحساب القابل للترحيل قبل الحفظ."
 }
