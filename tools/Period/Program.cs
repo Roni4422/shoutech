@@ -319,6 +319,7 @@ catch (InvalidOperationException)
 Check("year close is blocked while its 12 periods remain open", yearOpenBlocked);
 var yearsD = await ops.GetFiscalYearsAsync("PERD");
 Check("company D has a fiscal year for the positive close proof", yearsD.Count == 1);
+await ops.CreateNextFiscalYearAsync("PERD", Actor);
 var crossCompanyBlocked = false;
 try
 {
@@ -333,11 +334,14 @@ var periodsD = await ops.GetFiscalPeriodsAsync("PERD", yearsD[0].Id);
 foreach (var periodD in periodsD)
     await ops.ClosePeriodAsync("PERD", periodD.Id, Actor);
 await ops.CloseFiscalYearAsync("PERD", yearsD[0].Id, Actor);
-var yearDAfterClose = (await ops.GetFiscalYearsAsync("PERD"))[0];
+var yearsDAfterClose = await ops.GetFiscalYearsAsync("PERD");
+var yearDAfterClose = yearsDAfterClose.Single(x => x.Id == yearsD[0].Id);
+var nextYearD = yearsDAfterClose.Single(x => x.FiscalYear == 2027);
 Check("year close succeeds only after all periods close", yearDAfterClose.IsClosed);
-Check("year close clears the current-year flag and records the actor",
-    !yearDAfterClose.IsCurrent && yearDAfterClose.ClosedBy == Actor && !string.IsNullOrWhiteSpace(yearDAfterClose.ClosedAt),
-    $"current={yearDAfterClose.IsCurrent} by={yearDAfterClose.ClosedBy}");
+Check("closed year loses current flag and next prepared year becomes current",
+    !yearDAfterClose.IsCurrent && nextYearD.IsCurrent &&
+    yearDAfterClose.ClosedBy == Actor && !string.IsNullOrWhiteSpace(yearDAfterClose.ClosedAt),
+    $"oldCurrent={yearDAfterClose.IsCurrent} nextCurrent={nextYearD.IsCurrent} by={yearDAfterClose.ClosedBy}");
 Check("year close is recorded in the security audit log",
     ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_CLOSED'") == 1);
 
@@ -396,7 +400,7 @@ var periodsB2 = await ops.GetFiscalPeriodsAsync("PERB", yearsBAfter[1].Id);
 Check("CreateNextFiscalYearAsync (RolloverWin) now creates the 12 periods too",
     yearsBAfter.Count == 2 && periodsB2.Count == 12, $"years={yearsBAfter.Count} periods={periodsB2.Count}");
 Check("CreateNextFiscalYearAsync writes a fiscal year creation audit event",
-    ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_CREATED'") == 1);
+    ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_CREATED'") == 2);
 
 Console.WriteLine($"== PeriodHarness: {pass} PASS, {fail} FAIL ==");
 return fail == 0 ? 0 : 1;
