@@ -74,6 +74,20 @@ public class CoaUnificationTests
                 account.ParentId.HasValue &&
                 byId[account.ParentId.Value].Code == "2" && !account.Posting);
         }
+
+        var simple = CoaTemplateLoader.Load(Path.Combine(folder, "simple.shc"));
+        var protectedRoles = simple.Accounts
+            .Where(account => !string.IsNullOrWhiteSpace(account.SystemRole))
+            .ToDictionary(account => account.Code, account => account.SystemRole, StringComparer.Ordinal);
+        Assert.Equal("SYSTEM_ROOT_ASSETS", protectedRoles["1"]);
+        Assert.Equal("SYSTEM_ROOT_LIABILITIES", protectedRoles["2"]);
+        Assert.Equal("SYSTEM_CLASS_NONCURRENT_ASSETS", protectedRoles["11"]);
+        Assert.Equal("SYSTEM_CLASS_CURRENT_ASSETS", protectedRoles["12"]);
+        Assert.Equal("SYSTEM_CLASS_CASH_EQUIVALENTS", protectedRoles["13"]);
+        Assert.Equal("SYSTEM_CLASS_CURRENT_LIABILITIES", protectedRoles["22"]);
+        Assert.Equal("SYSTEM_CLASS_NONCURRENT_LIABILITIES", protectedRoles["23"]);
+        Assert.Equal("SYSTEM_CLASS_EQUITY", protectedRoles["29"]);
+        Assert.Equal("SYSTEM_CLASS_COST_OF_SALES", protectedRoles["51"]);
     }
 
     private const string Actor = "coa-test";
