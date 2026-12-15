@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "df74f07d7275f0987b299147822495943276ac0e",
+  "generated_from_commit": "fdff250c8b7fe68acae42085b22e7e65158b3314",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1055,10 +1055,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 188604,
-      "lines": 3950,
-      "sha256": "12fbd83ff365ad30e881d87eb9c2c212030e52216377f40245d3d1a2a92e204f",
-      "git_blob": "f0bc117485057b2ace7dd9899b09e3601889f1fb",
+      "bytes": 189728,
+      "lines": 3960,
+      "sha256": "350c477e1105e3f74297662d0812f7580aff4cbc906e2dfb5cdc1862367ab642",
+      "git_blob": "0f58f00c9a143301116f1c6a3de81815f3c6a7b9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729283,
       "lines": 17011,
-      "sha256": "5bc59888ce65f8d8c05159d8aa0d8228a8de6e8a8592b81a82b87591f70a4d93",
-      "git_blob": "ccb2dea844fb42410b410f6bbe95f52059bf525d",
+      "sha256": "5e3a236bb08641afad382b25198b30eb1c01a37ff7e7afaae4daafb401234860",
+      "git_blob": "6d1a39eefc621378a2db80b330f25daa2985e59f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "3ef2a89c8a7bd288fb294e43c1cf78dbd788f13c75968429b80fa6a8342d0113",
-      "git_blob": "f8942d2d82ca2625f81cc79b9022d3ab29ff630b",
+      "sha256": "60805a5baed983d0fbe275e64ae8b9f9462e28a059fb5cc6985efeab152757fa",
+      "git_blob": "f3cdf9a959c173b2f77880997136018330f282ec",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250449,
       "lines": 975,
-      "sha256": "ac4fab6c4a4009369164a8ee69839989d26d5de8e99c26995d230ee60c5f8c20",
-      "git_blob": "bd0d5e19b67adc5f5b82076e91ab2d602de6dc47",
+      "sha256": "53d9dae7536b5d493b30327db964c0200f1ba6316624264e79d35a56c94a86c8",
+      "git_blob": "c0cce8d3410b7e7601cbfb1cf89a7b1acf9a1545",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403234,
       "lines": 13108,
-      "sha256": "a1ddba12b91b4eddab81dfa456e0fe1175803b301af8e2bc6a600479903c8a59",
-      "git_blob": "6fa3ae8b068b802e725712bb177cacacf6bab8ee",
+      "sha256": "1936c550f7573c981610d5548f7b0ea94f0a9f5862b9b48b8ab45cf7a388e97c",
+      "git_blob": "b974ab8d30bb7557e232f120a25bf1dded25b1bb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7315,13 +7315,13 @@
     },
     {
       "path": "tests/Kern.Tests/InvUntT.cs",
-      "bytes": 2157,
-      "lines": 53,
-      "sha256": "43d3d650aa86e69ced28880dd07938b3e02a77224bc189e0cf9d792d16c38c84",
-      "git_blob": "3bfa3add4f187ffcf5c29181d47f8a28a7f528b4",
+      "bytes": 3432,
+      "lines": 84,
+      "sha256": "dc1908cf7bfdc78653c9f2e82c647ad42ae64978769de3789ada8d549374f77a",
+      "git_blob": "1033a65af4f93791f27222d929108d61185e7ff9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
-      "description": "Declares InvoiceUnitOptionsTests"
+      "description": "Declares InventoryMovementValidationTests, InvoiceUnitOptionsTests"
     },
     {
       "path": "tests/Kern.Tests/JrnRvT.cs",
