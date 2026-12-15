@@ -713,6 +713,91 @@ public static class GlPosting
     }
 
     /// <summary>
+    /// Resolves a company's configured operational account role. New chart templates
+    /// use account_role so posting does not depend on one universal account number.
+    /// A legacy code is accepted only when its account type and name still match.
+    /// </summary>
+    public static string? TryResolveAccountCodeByRole(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string accountRole, string fallbackCode,
+        string expectedAccountType, string legacyNameContains)
+    {
+        if (string.IsNullOrWhiteSpace(accountRole))
+            throw new ArgumentException("An operational account role is required.", nameof(accountRole));
+
+        var prov = NormalizeProvider(provider);
+        var role = accountRole.Trim().ToUpperInvariant();
+        var type = expectedAccountType.Trim().ToUpperInvariant();
+
+        using (var roleCommand = CreateCommand(connection, transaction, """
+            SELECT account_code
+            FROM chart_of_accounts
+            WHERE company_id = @company
+              AND UPPER(COALESCE(account_role, '')) = @role
+              AND UPPER(COALESCE(account_type, '')) = @type
+              AND is_postable = TRUE
+              AND is_active = TRUE
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+            ORDER BY account_code;
+            """))
+        {
+            Add(roleCommand, "@company", FormatGuid(prov, companyId));
+            Add(roleCommand, "@role", role);
+            Add(roleCommand, "@type", type);
+            using var reader = roleCommand.ExecuteReader();
+            if (reader.Read())
+            {
+                var code = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+                if (reader.Read())
+                    throw new InvalidOperationException(
+                        $"Operational account role '{role}' is assigned to more than one active posting account.");
+                return code;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(fallbackCode) || string.IsNullOrWhiteSpace(legacyNameContains))
+            return null;
+
+        using var fallbackCommand = CreateCommand(connection, transaction, """
+            SELECT account_code
+            FROM chart_of_accounts
+            WHERE company_id = @company
+              AND account_code = @code
+              AND UPPER(COALESCE(account_type, '')) = @type
+              AND (COALESCE(account_role, '') = '' OR UPPER(account_role) = @role)
+              AND LOWER(COALESCE(account_name, '')) LIKE @name
+              AND is_postable = TRUE
+              AND is_active = TRUE
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+            LIMIT 1;
+            """);
+        Add(fallbackCommand, "@company", FormatGuid(prov, companyId));
+        Add(fallbackCommand, "@code", fallbackCode.Trim());
+        Add(fallbackCommand, "@type", type);
+        Add(fallbackCommand, "@role", role);
+        Add(fallbackCommand, "@name", "%" + legacyNameContains.Trim().ToLowerInvariant() + "%");
+        var fallback = fallbackCommand.ExecuteScalar();
+        return fallback is null or DBNull
+            ? null
+            : Convert.ToString(fallback, CultureInfo.InvariantCulture);
+    }
+
+    public static string ResolveAccountCodeByRole(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string accountRole, string fallbackCode,
+        string expectedAccountType, string legacyNameContains)
+    {
+        var code = TryResolveAccountCodeByRole(connection, transaction, provider, companyId,
+            accountRole, fallbackCode, expectedAccountType, legacyNameContains);
+        if (!string.IsNullOrWhiteSpace(code))
+            return code;
+
+        throw new AppError(ErrorCodes.DocumentPostingAccountMissing,
+            $"No active postable account is assigned the operational role '{accountRole}', and no compatible legacy account '{fallbackCode}' exists.",
+            accountRole, fallbackCode);
+    }
+
+    /// <summary>
     /// The ONE per-customer settlement-account resolver (Stage 2 sales):
     /// the customer's configured <c>parties.gl_account_code</c> when it
     /// resolves to a postable chart account, otherwise the receivables
