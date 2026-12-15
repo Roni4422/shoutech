@@ -15,9 +15,10 @@ namespace ShouTech.App.Views;
 /// AppHost, so the real operations run through OperationsService over the
 /// same fiscal_years table the app itself writes: list years, create the
 /// next year (day after the latest end date, same length), and close a year
-/// (roll forward). The ledger is continuous, so account balances carry
-/// forward automatically — closing only locks the year; the window states
-/// this instead of pretending to post carry-forward journals.
+/// (roll forward). The ledger is continuous: balance-sheet accounts and
+/// open transactions remain in place. A posted closing journal clears
+/// revenue/expense accounts and transfers the result to retained earnings;
+/// no duplicate opening-balance journal is generated.
 /// </summary>
 public sealed class RolloverWin : BaseWin
 {
