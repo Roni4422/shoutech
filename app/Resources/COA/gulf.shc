@@ -552,15 +552,15 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "الالتزامات",
+        "ar": "الخصوم",
         "en": "Liabilities"
       }
     },
     {
       "id": 28,
       "number": 3,
-      "code": "3",
-      "parentId": null,
+      "code": "29",
+      "parentId": 27,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -577,7 +577,7 @@
     {
       "id": 29,
       "number": 3101,
-      "code": "3101",
+      "code": "2901",
       "parentId": 28,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -595,7 +595,7 @@
     {
       "id": 30,
       "number": 3102,
-      "code": "3102",
+      "code": "2902",
       "parentId": 28,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -613,7 +613,7 @@
     {
       "id": 31,
       "number": 3103,
-      "code": "3103",
+      "code": "2903",
       "parentId": 28,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -631,7 +631,7 @@
     {
       "id": 32,
       "number": 3104,
-      "code": "3104",
+      "code": "2904",
       "parentId": 28,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -649,7 +649,7 @@
     {
       "id": 33,
       "number": 3105,
-      "code": "3105",
+      "code": "2905",
       "parentId": 28,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -667,7 +667,7 @@
     {
       "id": 34,
       "number": 3106,
-      "code": "3106",
+      "code": "2906",
       "parentId": 28,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -937,7 +937,7 @@
     {
       "id": 49,
       "number": 4,
-      "code": "4",
+      "code": "3",
       "parentId": null,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -948,14 +948,14 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "الإيرادات",
-        "en": "Revenue"
+        "ar": "صافي الإيرادات",
+        "en": "Net Revenue"
       }
     },
     {
       "id": 50,
       "number": 4101,
-      "code": "4101",
+      "code": "3101",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -973,7 +973,7 @@
     {
       "id": 51,
       "number": 4102,
-      "code": "4102",
+      "code": "3102",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -991,7 +991,7 @@
     {
       "id": 52,
       "number": 4103,
-      "code": "4103",
+      "code": "3103",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1009,7 +1009,7 @@
     {
       "id": 53,
       "number": 4104,
-      "code": "4104",
+      "code": "3104",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1027,7 +1027,7 @@
     {
       "id": 54,
       "number": 4105,
-      "code": "4105",
+      "code": "3105",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1045,7 +1045,7 @@
     {
       "id": 55,
       "number": 4106,
-      "code": "4106",
+      "code": "3106",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1063,7 +1063,7 @@
     {
       "id": 56,
       "number": 4107,
-      "code": "4107",
+      "code": "3107",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1092,15 +1092,15 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "المصروفات",
-        "en": "Expenses"
+        "ar": "المصروفات العامة",
+        "en": "General Expenses"
       }
     },
     {
       "id": 58,
       "number": 5101,
       "code": "5101",
-      "parentId": 93,
+      "parentId": 96,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1117,7 +1117,7 @@
     {
       "id": 59,
       "number": 5102,
-      "code": "5102",
+      "code": "4102",
       "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1135,7 +1135,7 @@
     {
       "id": 60,
       "number": 5103,
-      "code": "5103",
+      "code": "4103",
       "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1153,7 +1153,7 @@
     {
       "id": 61,
       "number": 5104,
-      "code": "5104",
+      "code": "4104",
       "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1171,7 +1171,7 @@
     {
       "id": 62,
       "number": 5105,
-      "code": "5105",
+      "code": "4105",
       "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1189,7 +1189,7 @@
     {
       "id": 63,
       "number": 5106,
-      "code": "5106",
+      "code": "4106",
       "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1207,7 +1207,7 @@
     {
       "id": 92,
       "number": 5107,
-      "code": "5107",
+      "code": "4107",
       "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1675,8 +1675,8 @@
     {
       "id": 93,
       "number": 51,
-      "code": "51",
-      "parentId": 57,
+      "code": "41",
+      "parentId": 94,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1686,8 +1686,98 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "تكلفة المبيعات والمشتريات",
-        "en": "Cost of Sales and Purchases"
+        "ar": "المشتريات ومسوّياتها",
+        "en": "Purchases and Purchase Adjustments"
+      }
+    },
+    {
+      "id": 94,
+      "number": 94,
+      "code": "4",
+      "parentId": null,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "صافي المشتريات",
+        "en": "Net Purchases"
+      }
+    },
+    {
+      "id": 95,
+      "number": 95,
+      "code": "6",
+      "parentId": null,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "الحسابات الختامية",
+        "en": "Closing Accounts"
+      }
+    },
+    {
+      "id": 96,
+      "number": 96,
+      "code": "51",
+      "parentId": 57,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "تكلفة المبيعات",
+        "en": "Cost of Sales"
+      }
+    },
+    {
+      "id": 97,
+      "number": 97,
+      "code": "61",
+      "parentId": 95,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "حساب المتاجرة",
+        "en": "Trading Account"
+      }
+    },
+    {
+      "id": 98,
+      "number": 98,
+      "code": "62",
+      "parentId": 95,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "حساب الأرباح والخسائر",
+        "en": "Profit and Loss Account"
       }
     }
   ],
@@ -1696,7 +1786,7 @@
     "cash": "131",
     "customer": "1201",
     "balance": null,
-    "profitAndLoss": "3105",
+    "profitAndLoss": "2905",
     "trading": "5101"
   },
   "balSheets": [],
