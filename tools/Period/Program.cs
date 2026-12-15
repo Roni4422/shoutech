@@ -112,6 +112,7 @@ var engine = new AccountingStructureRepository("SQLite", cs);
 await engine.CreateFiscalYearAsync(companyA, 2026, Actor);
 await engine.CreateFiscalYearAsync(companyB, 2026, Actor);
 await engine.CreateFiscalYearAsync(companyC, 2026, Actor);
+await engine.CreateFiscalYearAsync(companyD, 2026, Actor);
 
 var yearsA = await ops.GetFiscalYearsAsync("PERA");
 var periodsA = await ops.GetFiscalPeriodsAsync("PERA", yearsA[0].Id);
@@ -317,7 +318,6 @@ catch (InvalidOperationException)
     crossCompanyBlocked = true;
 }
 Check("year close refuses a fiscal year owned by another company", crossCompanyBlocked);
-var engineD = new AccountingStructureRepository("SQLite", cs);
 var periodsD = await ops.GetFiscalPeriodsAsync("PERD", yearsD[0].Id);
 foreach (var periodD in periodsD)
     await ops.ClosePeriodAsync("PERD", periodD.Id, Actor);
