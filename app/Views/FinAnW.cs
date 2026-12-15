@@ -140,7 +140,10 @@ public sealed class FinancialAnalysisWin : BaseWin
             var revenue = SumIncomeType("REVENUE");
             var cogs = income.Where(r => string.Equals(SystemRole(r), "SYSTEM_CLASS_COST_OF_SALES", StringComparison.Ordinal))
                 .Sum(r => Dec(r, "Amount"));
-            var otherExpenses = SumIncomeType("EXPENSE") - cogs;
+            var otherExpenses = income
+                .Where(r => string.Equals(AccountType(r), "EXPENSE", StringComparison.OrdinalIgnoreCase)
+                    && SystemRole(r) is not ("SYSTEM_ROOT_NET_PURCHASES" or "SYSTEM_ROOT_CLOSING" or "SYSTEM_CLASS_COST_OF_SALES"))
+                .Sum(r => Dec(r, "Amount"));
             var receivables = customers.Sum(r => Math.Max(0m, Dec(r, "Balance")));
             var inventory = SumTrialRole("SYSTEM_CLASS_INVENTORY");
             var currentAssets = SumTrialRole("SYSTEM_CLASS_CURRENT_ASSETS") + SumTrialRole("SYSTEM_CLASS_CASH_EQUIVALENTS") + SumTrialRole("SYSTEM_CLASS_INVENTORY");
@@ -198,12 +201,6 @@ public sealed class FinancialAnalysisWin : BaseWin
             ReportWindowError(ex);
         }
     }
-
-    private static string Code(IReadOnlyDictionary<string, object?> row)
-        => Convert.ToString(row.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? string.Empty;
-
-    private static string NameEn(IReadOnlyDictionary<string, object?> row)
-        => Convert.ToString(row.GetValueOrDefault("NameEn"), CultureInfo.InvariantCulture) ?? string.Empty;
 
     private static decimal Dec(IReadOnlyDictionary<string, object?> row, string key)
         => row.GetValueOrDefault(key) is { } v ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0m;
