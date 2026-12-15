@@ -32,9 +32,17 @@ The database trigger independently prevents a journal from being posted into a c
 
 ## Closing a fiscal year
 
-Call `AccountingStructureRepository.CloseFiscalYearAsync(fiscalYearId, actor)` only after all twelve periods are `CLOSED` or `LOCKED`. It refuses closure if drafts remain, posted journals are unbalanced, or any active revenue/expense account retains a non-zero net balance. This last check requires an approved income-statement closing journal to have been posted first; this repository does not automatically choose retained-earnings accounts or create that closing journal because those mappings are company/accounting-policy specific.
+The year-end sequence is owned by the application closing workflow:
 
-A closed fiscal year cannot accept new journal postings. There is intentionally no automatic reopen method; reopening requires a separately authorized and audited workflow.
+1. Configure exactly one active closing mapping for the income-summary role and, when net profit/loss is non-zero, exactly one retained-earnings role. Map every non-zero revenue and expense posting account (or its applicable parent) to the matching account type.
+2. Close the first eleven periods in chronological order. The final period must remain open for the closing journal.
+3. `ClsSrv.CreateClosingEntryAsync` validates the twelve contiguous periods, year boundaries, period states, and unposted items. It reads posted/reversed balances in base currency, creates and posts one balanced JV closing journal with stable reference `YE-CLOSE-{fiscal year}`, clears revenue/expense balances, and transfers the net result to retained earnings. A duplicate active closing reference is refused.
+4. Close the final period, then close the fiscal year through the shared Operations/accounting close engine. The year close requires all periods closed/locked, no drafts, balanced journals, and zero remaining revenue/expense balances.
+5. Create the next fiscal year through `OperationsService.CreateNextFiscalYearAsync`. This creates twelve open monthly periods and writes an audit event. The ledger's next-year trial balance carries forward balance-sheet balances as opening balances; it must not duplicate them in a second opening journal.
+
+The period-end activation workflow is separately audited. Deactivating it rolls forward into a new fiscal year with twelve open periods and activation enabled for the new year. The normal year-close workflow remains explicit and must not be bypassed.
+
+A closed fiscal year cannot accept new journal postings. Reopening a period is a separately permission-gated, reason-required and audited operation; do not treat that as reopening a closed fiscal year.
 
 ## Al-Ameen reference adaptation
 
