@@ -3031,7 +3031,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 .Select(account => new
                 {
                     Account = account,
-                    NameEn = TemplateAccountName(account.Names?.En, account.Names?.Ar)
+                    NameEn = TemplateAccountName(
+                        account.Names.TryGetValue("en", out var englishName) ? englishName : null,
+                        account.Names.TryGetValue("ar", out var arabicName) ? arabicName : null)
                 })
                 .Where(item => string.Equals(
                     TemplateAccountRole(item.Account.CardType, item.NameEn, item.Account.Type),
