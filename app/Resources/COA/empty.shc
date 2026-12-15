@@ -210,8 +210,8 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "صافي المبيعات",
-        "en": "Net Sales"
+        "ar": "الإيرادات",
+        "en": "Revenue"
       }
     },
     {
