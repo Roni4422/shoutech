@@ -101,7 +101,10 @@ foreach (var (code, name, type) in new[]
     ("2215", "Withholding Tax Payable", "LIABILITY"), ("31", "Capital", "EQUITY"),
     ("51", "Sales", "REVENUE"), ("402", "Purchases", "EXPENSE"), ("61", "Rent", "EXPENSE")
 })
-    Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
+{
+    var accountRole = code == "131" ? "CASH" : string.Empty;
+    Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, account_role, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', '{accountRole}', 1, 1, 0);");
+}
 
 var salesParentId = ScalarText($"SELECT account_id FROM chart_of_accounts WHERE company_id = '{companyId:D}' AND account_code = '51';");
 Exec($"UPDATE chart_of_accounts SET is_postable = 0 WHERE account_id = '{salesParentId}';");
