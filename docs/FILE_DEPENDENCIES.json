@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e0737a843652e59ac4157eb8b0241dbc828dc51d",
+  "generated_from_commit": "9987e6a571969e8815947adbde951ed60e7ce513",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 6966,
-      "lines": 147,
-      "sha256": "6038d8b4ed16db68d971af1b8868bb131ce905cd518d7bc4ec4037471426b3fb",
-      "git_blob": "cd96769bc7877a5bad268129f92436f6ae37242b",
+      "bytes": 7278,
+      "lines": 153,
+      "sha256": "94d4923de3373cb3934150aa062c1c3fbbe94432ee72509211119a034ea436f8",
+      "git_blob": "4ea3f7d889b656cbff93b67a451ed4379777db44",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -4305,10 +4305,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 727175,
-      "lines": 16965,
-      "sha256": "9d79e445f14bbe7da9c1ac640673af2d521c875c860a9b74186d2ce04ad64b43",
-      "git_blob": "30e9231ecc72fdb23b11a047b1c32b57b9a699c0",
+      "bytes": 727452,
+      "lines": 16973,
+      "sha256": "ee549a17e8a4a62524841e2340af088a0889e8fbc444efc3eaabc6c5a2bf1329",
+      "git_blob": "4f2be91693d7455078deb17719ca54a292f3f652",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4317,8 +4317,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "cdc424381d550691a1fb753f8ad9456dadea0c3b017b18e1f2711c552b9ff593",
-      "git_blob": "1d1411f1cc56d900611dffb2c0b95d9b0d627dc9",
+      "sha256": "9f4d6919bfeacb091059633cba508367e99e919bea8d9f825b5613f4af516a3c",
+      "git_blob": "6d572464931ecda2d622186c057ff94b1b6a4f7e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4327,18 +4327,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 249735,
       "lines": 973,
-      "sha256": "02cac607c70e829195358d90ac1c28511820487e1e0b00b6fe4d48f921d388b7",
-      "git_blob": "0de5191e65c8877bd4c0651019728e6fd72b39af",
+      "sha256": "de4ecf7e57fd94075b757286cc91178d89bf39a2766ead42b593ab6609e923eb",
+      "git_blob": "63967646e7d9300013c2147cc6bbbebc143a093b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 401649,
-      "lines": 13058,
-      "sha256": "f94abbac36abe274a203f69e9cd0acb8649b03bbc83fe98e85533cab0d2fb97f",
-      "git_blob": "55c8cb4b0a0bdc55aa477e050adc889779ce882b",
+      "bytes": 401717,
+      "lines": 13060,
+      "sha256": "503717a2d3d245694b0e88339551aaa3ed31cf6815a6279922d0797673b834a8",
+      "git_blob": "d42cda974392e4cdc00a67be238766155cc15363",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6485,10 +6485,10 @@
     },
     {
       "path": "src/Infra/AccStR.cs",
-      "bytes": 29130,
-      "lines": 387,
-      "sha256": "7a9d0c43c71d895fc7a1ff23c0625ba0db184dd86a2b0bbb0825bf78bfc23ec2",
-      "git_blob": "1d3d2e43dbec318ee57d68d60162a85520ac0110",
+      "bytes": 29244,
+      "lines": 390,
+      "sha256": "b9f477640d022650b3f50a76d084306a7f164aa9d1312bfac48d58ddccfec5b2",
+      "git_blob": "c890f3504e7e063c9031d2be57cfc4ad4d36eb1c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Creates and closes accounting structures with checks shared by SQLite and PostgreSQL."
@@ -6755,10 +6755,10 @@
     },
     {
       "path": "src/Infra/OpsRp.cs",
-      "bytes": 123473,
-      "lines": 2172,
-      "sha256": "12ad72273a591a150c045d6f92a2d6341134dd59b96aa9b463445a32d15bca6f",
-      "git_blob": "b4fbf06381948655dab01474ee25edce322ac144",
+      "bytes": 124068,
+      "lines": 2181,
+      "sha256": "795c00fd4c46fefca8ba2d54ebdc9f0b786a344077d9ea01a8f96459bf62ad7f",
+      "git_blob": "0d002a1527ecace0eee53cfc54884a71a5481958",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Operations persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Covers bank reconciliation marks (035), POS cash closings + support tickets (037), the out"
@@ -8245,10 +8245,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 20834,
-      "lines": 319,
-      "sha256": "43c74cee9b15577d415a5313187fa09bac516f2da3c1201632e8c6f94a21d461",
-      "git_blob": "b27406c3d43e005a0fffafcb64199b12fecbf8ab",
+      "bytes": 22573,
+      "lines": 356,
+      "sha256": "0636da18fa33f031a9fb8790c49472443c812187d32c941fe172024dd1e8f995",
+      "git_blob": "3e592e65f5a9dbcdc7ec925d569a13294dd278ac",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8654,6 +8654,7 @@
       "tools/FinT/FinHarness.csproj",
       "tools/gen_index.py",
       "tools/main_dashboard_audit.py",
+      "tools/Period/PeriodHarness.csproj",
       "tools/ribbon_census.py",
       "tools/rtl_audit.py",
       "tools/StDevId/StDevId.csproj",
@@ -16669,6 +16670,7 @@
       "docs/MSBench.md"
     ],
     "tools/Period/PeriodHarness.csproj": [
+      ".github/workflows/windows-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
