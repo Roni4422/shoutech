@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c3a751745d110bc122a6c8476798eecd7bc82524",
+  "generated_from_commit": "c5fee0095e3f6ce4cc072331f0a28bfc6f3d980a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4105,10 +4105,10 @@
     },
     {
       "path": "docs/COA_IFRS_STANDARDS_REVIEW.md",
-      "bytes": 15878,
-      "lines": 150,
-      "sha256": "20267c1ba89793d18ecd2872047d8d8ce1c2efc78c3e735fdee9d0cece853ce9",
-      "git_blob": "e45542d4ae3bf3c86bac3753301a82aee7529106",
+      "bytes": 17792,
+      "lines": 161,
+      "sha256": "864f6dfc053da8f582256e0f542372bfb5473e1fc0a4f731257a6ea28fcbc309",
+      "git_blob": "db75e2cf8f82b0edc7d452f7e0d6c07912d1271d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Chart of Accounts — IFRS and ERP Benchmark Review"
@@ -4225,10 +4225,10 @@
     },
     {
       "path": "docs/DEVELOPER_ROADMAP.md",
-      "bytes": 17926,
+      "bytes": 18337,
       "lines": 218,
-      "sha256": "02f9d5e2e799addbf662304ceb34b5aadd47f792f4f6e9e002d70b374fe2761a",
-      "git_blob": "b40b419e6b6b4dc735894e5d992254905bf389b6",
+      "sha256": "fa7cab6678ba7ff7bd80a0c5720fa9d2239c82b41ec12b3a390db5a19ddea01a",
+      "git_blob": "1e10481fe8e840ecf82f7c149ef429a9a597f97d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Developer Roadmap"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729454,
       "lines": 17015,
-      "sha256": "48c03fbf92b30486b97939bf71cabe8c951af9b19e64465b779159841f76afaa",
-      "git_blob": "fd406735054ad6520fab17815efd6ac524382eb1",
+      "sha256": "0c3b8b2fcae169d403f26f02b1e88797a9eff8f55737714f026bcb1c8ed2bdfc",
+      "git_blob": "796cbd07ca8e0bff14b9331155083d1003539795",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "96b43aa66f26db398b580a8c1c1b35306529742839dbdb57431e0706bd51ed7a",
-      "git_blob": "3f9c2067d4a2619152c793f7e1a6d92ade0352e8",
+      "sha256": "3d1ae4715367c6ddd9120ca9ee37a2418994069b765213d7dba3d511dcfd0674",
+      "git_blob": "d96432ee77f690c99389df5070c4df5d4d27b714",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250485,
       "lines": 975,
-      "sha256": "7c890bd3d5fed45e9faf4353fdeded02a7d401842ab214d6ae5ae2d0ae3e1135",
-      "git_blob": "c2dcc31eb938bd01a79a94795b2038574bffe478",
+      "sha256": "b79f2f9ed7ad8e73ebcc23248fa035e40d1d10368d4064623dc766781aa87abb",
+      "git_blob": "016e300f922e43c4ce82c9775f437a92c68beef2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403297,
       "lines": 13110,
-      "sha256": "4e35100ae54b390ea321313dcc5d03446ef45096c8b2cdca4907d7ee504d05e6",
-      "git_blob": "c2cd8191aff846b40ece565f776e982e3d77f992",
+      "sha256": "ed379ad0ca45ab9b4d0dd56eab9c50fbefd332197e0358f7053e4868bc5c2d17",
+      "git_blob": "405f15d4e2a9906d92fbd394a5cbbbd22940ea51",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
