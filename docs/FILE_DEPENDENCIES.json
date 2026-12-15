@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d335bff6ab4e2bc62dc7e939bcea0d273933a7e0",
+  "generated_from_commit": "d708d6fb54af1c9009e7629463c0fed4331af1f3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4267,8 +4267,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 723504,
       "lines": 16883,
-      "sha256": "adb0ba14d98f7b6d36fdaab16199b4bdd66bb477b0b30c19a8ad652de9b0b885",
-      "git_blob": "c9eeea911f3d499926b95f1424db2e31febf8b61",
+      "sha256": "9acef20a8752e796260a3e19de48be1c89c57ef0f2e5810854f2727cee666bdd",
+      "git_blob": "0458a6c6fb5ef87ac524256c61a0a77ee885fa3b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4277,8 +4277,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "4277d2bff6d245bdc5f8243aed9995ceed9318145e8c1d240b318a386ee1b8fc",
-      "git_blob": "9b9690b7449d3db4fce0b841687deec307568197",
+      "sha256": "6a768a3f6f2999da763a9f15971824b3219ba9d063b15cb14fa55a313101ffc1",
+      "git_blob": "b5fce5db6b06939818c62565dc723891b03dd21b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4287,8 +4287,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 248607,
       "lines": 968,
-      "sha256": "7e465f23d00d483899fb4bd69df24319adb48931cd9c452ab3ee75e67b3e8229",
-      "git_blob": "87e141c851de1e58140ec7519649d4b5cc1c2172",
+      "sha256": "79dab166e6cbf0b519a2df73e8413e5bcdb85dfcc04c28973e4d6605d3c0d060",
+      "git_blob": "20fe64d19b10f00c4e5b821cbc75605db341862f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4297,8 +4297,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 399683,
       "lines": 12996,
-      "sha256": "d2bb518f9fc7e61d8dc807441253b03e275196888e20b5b8efd72f8f60cdbc54",
-      "git_blob": "bf09742fc415b91ce8cdce83aa1c64b0790705a0",
+      "sha256": "cdbdad8c6913fd9f6958c11b0c52506aea80a9965700eb736b251d9e1b0e3449",
+      "git_blob": "1e19acaa0aa86103607e16b52570bd7b7a5f699f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7075,10 +7075,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 16826,
-      "lines": 374,
-      "sha256": "57cddb9fb78a0cbd44680aa6930481bb0aae7ea7ce465c765a18cb1ca89fd25a",
-      "git_blob": "68fc756a9d2d97fd186894c47276aa783797c025",
+      "bytes": 16921,
+      "lines": 376,
+      "sha256": "92b029ec0920136b824f3a2a4746f2523aa2e16d8c8ec23573a62093e47668e5",
+      "git_blob": "01505df1a0690866fc96576c5f71f5165b415d05",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
