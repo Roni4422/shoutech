@@ -2623,6 +2623,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         await cmd.ExecuteNonQueryAsync();
                     }
 
+                    await FinStmtRepo.SeedCompanyDefaultsAsync(
+                        connection, transaction, record.CompanyId.ToString("D"), true);
+
                     if (record.TaxEnabled)
                     {
                         var taxScheme = TaxCountryPackCatalog.TryGet(record.TaxCountryCode, out var selectedPack)
@@ -2856,6 +2859,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ("calendar", string.IsNullOrWhiteSpace(record.CalendarType) ? "Gregorian" : record.CalendarType.Trim()),
                     ("grouping", string.IsNullOrWhiteSpace(record.NumberGrouping) ? "3-3-3" : record.NumberGrouping.Trim()),
                     ("coa", string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim()));
+
+                await FinStmtRepo.SeedCompanyDefaultsAsync(
+                    connection, transaction, record.CompanyId.ToString("D"), false);
 
                 if (record.TaxEnabled)
                 {

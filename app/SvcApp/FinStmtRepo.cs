@@ -69,7 +69,136 @@ public sealed record SystemReportCatalogEntry(
 
 public static class FinStmtRepo
 {
+    private sealed record LineSeed(
+        string StatementCode, string LineCode, string? ParentLineCode,
+        string LabelKey, string StandardReference, int SortOrder,
+        string NormalBalance, bool IsTotal);
+
+    private sealed record ReportSeed(
+        string ReportCode, string ReportKey, string TitleKey,
+        string StandardReference, string DataSourceKey);
+
+    private static readonly LineSeed[] DefaultLines =
+    [
+        new("SFP", "ASSETS", null, "FinancialStatements.Assets", "IAS 1", 10, "DEBIT", true),
+        new("SFP", "CURRENT_ASSETS", "ASSETS", "FinancialStatements.CurrentAssets", "IAS 1", 20, "DEBIT", false),
+        new("SFP", "NONCURRENT_ASSETS", "ASSETS", "FinancialStatements.NonCurrentAssets", "IAS 1", 30, "DEBIT", false),
+        new("SFP", "LIABILITIES", null, "FinancialStatements.Liabilities", "IAS 1", 40, "CREDIT", true),
+        new("SFP", "CURRENT_LIABILITIES", "LIABILITIES", "FinancialStatements.CurrentLiabilities", "IAS 1", 50, "CREDIT", false),
+        new("SFP", "NONCURRENT_LIABILITIES", "LIABILITIES", "FinancialStatements.NonCurrentLiabilities", "IAS 1", 60, "CREDIT", false),
+        new("SFP", "EQUITY", null, "FinancialStatements.Equity", "IAS 1", 70, "CREDIT", true),
+        new("PL", "REVENUE", null, "FinancialStatements.Revenue", "IFRS 18", 10, "CREDIT", false),
+        new("PL", "COST_OF_SALES", null, "FinancialStatements.CostOfSales", "IAS 1 / IFRS 18", 20, "DEBIT", false),
+        new("PL", "GROSS_PROFIT", null, "FinancialStatements.GrossProfit", "IFRS 18", 30, "MIXED", true),
+        new("PL", "OPERATING", null, "FinancialStatements.OperatingCategory", "IFRS 18", 40, "MIXED", true),
+        new("PL", "INVESTING", null, "FinancialStatements.InvestingCategory", "IFRS 18", 50, "MIXED", true),
+        new("PL", "FINANCING", null, "FinancialStatements.FinancingCategory", "IFRS 18", 60, "MIXED", true),
+        new("PL", "INCOME_TAX", null, "FinancialStatements.IncomeTax", "IAS 12 / IFRS 18", 70, "DEBIT", false),
+        new("PL", "DISCONTINUED_OPERATIONS", null, "FinancialStatements.DiscontinuedOperations", "IFRS 18", 80, "MIXED", false),
+        new("PL", "PROFIT", null, "FinancialStatements.ProfitForPeriod", "IAS 1 / IFRS 18", 90, "MIXED", true),
+        new("CF", "OPERATING", null, "FinancialStatements.CashOperating", "IAS 7", 10, "MIXED", true),
+        new("CF", "INVESTING", null, "FinancialStatements.CashInvesting", "IAS 7", 20, "MIXED", true),
+        new("CF", "FINANCING", null, "FinancialStatements.CashFinancing", "IAS 7", 30, "MIXED", true),
+        new("CF", "NET_CHANGE", null, "FinancialStatements.NetChangeInCash", "IAS 7", 40, "MIXED", true),
+        new("CF", "OPENING_CASH", null, "FinancialStatements.OpeningCash", "IAS 7", 50, "DEBIT", false),
+        new("CF", "CLOSING_CASH", null, "FinancialStatements.ClosingCash", "IAS 7", 60, "DEBIT", true),
+        new("SOCE", "OPENING_EQUITY", null, "FinancialStatements.OpeningEquity", "IAS 1", 10, "CREDIT", false),
+        new("SOCE", "PROFIT_LOSS", null, "FinancialStatements.ProfitLossForPeriod", "IAS 1", 20, "CREDIT", false),
+        new("SOCE", "OTHER_COMPREHENSIVE_INCOME", null, "FinancialStatements.OtherComprehensiveIncome", "IAS 1", 30, "MIXED", false),
+        new("SOCE", "OWNER_CONTRIBUTIONS", null, "FinancialStatements.OwnerContributions", "IAS 1", 40, "CREDIT", false),
+        new("SOCE", "DISTRIBUTIONS", null, "FinancialStatements.Distributions", "IAS 1", 50, "DEBIT", false),
+        new("SOCE", "OTHER_CHANGES", null, "FinancialStatements.OtherChangesInEquity", "IAS 1", 60, "MIXED", false),
+        new("SOCE", "CLOSING_EQUITY", null, "FinancialStatements.ClosingEquity", "IAS 1", 70, "CREDIT", true)
+    ];
+
+    private static readonly ReportSeed[] DefaultReports =
+    [
+        new("9001", "Accounts.TrialBalance", "Accounts.TrialBalance", "General Ledger", "GL.TRIAL_BALANCE"),
+        new("9002", "Accounts.StatementOfFinancialPosition", "Accounts.BalanceSheet", "IAS 1", "GL.STATEMENT_OF_FINANCIAL_POSITION"),
+        new("9003", "Accounts.ProfitOrLoss", "Accounts.IncomeStatement", "IAS 1 / IFRS 18", "GL.PROFIT_OR_LOSS"),
+        new("9004", "Accounts.CashFlow", "Accounts.CashFlowStatement", "IAS 7", "GL.CASH_FLOW"),
+        new("9005", "Accounts.ChangesInEquity", "Accounts.ChangesInEquity", "IAS 1", "GL.CHANGES_IN_EQUITY"),
+        new("9006", "Accounts.FiscalClosing", "Accounts.ClosingAccounts", "IAS 1 / Local requirements", "GL.FISCAL_CLOSING")
+    ];
+
     private static bool IsPg => DatabaseRuntime.IsPostgreSql();
+
+    internal static async Task SeedCompanyDefaultsAsync(
+        DbConnection db, DbTransaction? transaction, string companyId,
+        bool isPostgres, CancellationToken ct = default)
+    {
+        var companyKey = isPostgres ? Guid.Parse(companyId) : companyId;
+        var lineSql = isPostgres
+            ? """
+              INSERT INTO financial_statement_lines
+                  (company_id, statement_code, line_code, parent_line_code, label_key,
+                   standard_reference, sort_order, normal_balance, is_total, is_system, is_active)
+              VALUES
+                  (@CompanyId, @StatementCode, @LineCode, @ParentLineCode, @LabelKey,
+                   @StandardReference, @SortOrder, @NormalBalance, @IsTotal, TRUE, TRUE)
+              ON CONFLICT(company_id, statement_code, line_code) DO NOTHING
+              """
+            : """
+              INSERT OR IGNORE INTO financial_statement_lines
+                  (company_id, statement_code, line_code, parent_line_code, label_key,
+                   standard_reference, sort_order, normal_balance, is_total, is_system, is_active)
+              VALUES
+                  (@CompanyId, @StatementCode, @LineCode, @ParentLineCode, @LabelKey,
+                   @StandardReference, @SortOrder, @NormalBalance, @IsTotal, 1, 1)
+              """;
+
+        foreach (var line in DefaultLines)
+            await db.ExecuteAsync(new CommandDefinition(lineSql, new
+            {
+                CompanyId = companyKey,
+                line.StatementCode,
+                line.LineCode,
+                line.ParentLineCode,
+                line.LabelKey,
+                line.StandardReference,
+                line.SortOrder,
+                line.NormalBalance,
+                line.IsTotal
+            }, transaction: transaction, cancellationToken: ct));
+
+        var reportSql = isPostgres
+            ? """
+              INSERT INTO system_report_catalog
+                  (company_id, report_code, report_key, title_key, standard_reference,
+                   data_source_key, is_system, is_postable, is_active)
+              VALUES
+                  (@CompanyId, @ReportCode, @ReportKey, @TitleKey, @StandardReference,
+                   @DataSourceKey, TRUE, FALSE, TRUE)
+              ON CONFLICT(company_id, report_code) DO NOTHING
+              """
+            : """
+              INSERT OR IGNORE INTO system_report_catalog
+                  (company_id, report_code, report_key, title_key, standard_reference,
+                   data_source_key, is_system, is_postable, is_active)
+              VALUES
+                  (@CompanyId, @ReportCode, @ReportKey, @TitleKey, @StandardReference,
+                   @DataSourceKey, 1, 0, 1)
+              """;
+
+        foreach (var report in DefaultReports)
+            await db.ExecuteAsync(new CommandDefinition(reportSql, new
+            {
+                CompanyId = companyKey,
+                report.ReportCode,
+                report.ReportKey,
+                report.TitleKey,
+                report.StandardReference,
+                report.DataSourceKey
+            }, transaction: transaction, cancellationToken: ct));
+    }
+
+    public static async Task EnsureCompanyDefaultsAsync(CancellationToken ct = default)
+    {
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        await SeedCompanyDefaultsAsync(db, null, companyId, IsPg, ct);
+    }
 
     private static DbConnection Open()
     {
@@ -147,6 +276,7 @@ public static class FinStmtRepo
         await using var db = Open();
         await db.OpenAsync(ct);
         var companyId = await CompanyIdAsync(db, ct);
+        await SeedCompanyDefaultsAsync(db, null, companyId, IsPg, ct);
         var rows = await db.QueryAsync<SystemReportCatalogEntry>(new CommandDefinition("""
             SELECT report_code AS ReportCode, report_key AS ReportKey, title_key AS TitleKey,
                    standard_reference AS StandardReference, data_source_key AS DataSourceKey,
@@ -165,6 +295,7 @@ public static class FinStmtRepo
         await using var db = Open();
         await db.OpenAsync(ct);
         var companyId = await CompanyIdAsync(db, ct);
+        await SeedCompanyDefaultsAsync(db, null, companyId, IsPg, ct);
         var rows = await db.QueryAsync<FinancialStatementLine>(new CommandDefinition("""
             SELECT statement_code AS StatementCode, line_code AS LineCode,
                    parent_line_code AS ParentLineCode, label_key AS LabelKey,
@@ -213,6 +344,7 @@ public static class FinStmtRepo
         await using var db = Open();
         await db.OpenAsync(ct);
         var companyId = await CompanyIdAsync(db, ct);
+        await SeedCompanyDefaultsAsync(db, null, companyId, IsPg, ct);
         await EnsureAccountAsync(db, companyId, accountId, ct);
         await EnsureLineAsync(db, companyId, statementCode, lineCode, ct);
         await db.ExecuteAsync(new CommandDefinition("""
@@ -280,6 +412,7 @@ public static class FinStmtRepo
         await using var db = Open();
         await db.OpenAsync(ct);
         var companyId = await CompanyIdAsync(db, ct);
+        await SeedCompanyDefaultsAsync(db, null, companyId, IsPg, ct);
         await EnsureAccountAsync(db, companyId, accountId, ct);
         await EnsureLineAsync(db, companyId, "CF", lineCode, ct);
         await db.ExecuteAsync(new CommandDefinition("""
