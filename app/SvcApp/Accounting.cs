@@ -423,19 +423,19 @@ internal static class AccRepo
             : $"{account.Code.Trim()} - {name}";
     }
 
-    /// <summary>Resolves the company cash account, preferring template code 131.</summary>
+    /// <summary>Resolves the explicitly default cash account or the only unambiguous cash account.</summary>
     public static string ResolveCashAccount()
-        => ResolveSettlementAccount("131",
+        => ResolveSettlementAccount(
             "cash", "cash box", "cash on hand", "petty cash",
             "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629");
 
-    /// <summary>Resolves the company bank account, preferring template code 132.</summary>
+    /// <summary>Resolves the explicitly default bank account or the only unambiguous bank account.</summary>
     public static string ResolveBankAccount()
-        => ResolveSettlementAccount("132",
+        => ResolveSettlementAccount(
             "bank", "banks", "bank account",
             "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641");
 
-    private static string ResolveSettlementAccount(string preferredCode, params string[] nameTerms)
+    private static string ResolveSettlementAccount(params string[] nameTerms)
     {
         try
         {
@@ -444,11 +444,6 @@ internal static class AccRepo
                     string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
                 .ToList();
-
-            var preferred = postable.FirstOrDefault(account =>
-                string.Equals(account.Code, preferredCode, StringComparison.OrdinalIgnoreCase));
-            if (preferred is not null)
-                return FormatAccountDisplay(preferred);
 
             var matches = postable.Where(account =>
                 nameTerms.Any(term =>
