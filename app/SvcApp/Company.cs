@@ -3171,15 +3171,17 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 ("SFP", "CURRENT_LIABILITIES", "LIABILITIES", "FinancialStatements.CurrentLiabilities", "IAS 1", 50, "CREDIT", false),
                 ("SFP", "NONCURRENT_LIABILITIES", "LIABILITIES", "FinancialStatements.NonCurrentLiabilities", "IAS 1", 60, "CREDIT", false),
                 ("SFP", "EQUITY", null, "FinancialStatements.Equity", "IAS 1", 70, "CREDIT", true),
-                ("PL", "REVENUE", null, "FinancialStatements.Revenue", "IFRS 18", 10, "CREDIT", false),
-                ("PL", "COST_OF_SALES", null, "FinancialStatements.CostOfSales", "IAS 1 / IFRS 18", 20, "DEBIT", false),
-                ("PL", "GROSS_PROFIT", null, "FinancialStatements.GrossProfit", "IFRS 18", 30, "MIXED", true),
-                ("PL", "OPERATING", null, "FinancialStatements.OperatingCategory", "IFRS 18", 40, "MIXED", true),
-                ("PL", "INVESTING", null, "FinancialStatements.InvestingCategory", "IFRS 18", 50, "MIXED", true),
-                ("PL", "FINANCING", null, "FinancialStatements.FinancingCategory", "IFRS 18", 60, "MIXED", true),
-                ("PL", "INCOME_TAX", null, "FinancialStatements.IncomeTax", "IAS 12 / IFRS 18", 70, "DEBIT", false),
-                ("PL", "DISCONTINUED_OPERATIONS", null, "FinancialStatements.DiscontinuedOperations", "IFRS 18", 80, "MIXED", false),
-                ("PL", "PROFIT", null, "FinancialStatements.ProfitForPeriod", "IAS 1 / IFRS 18", 90, "MIXED", true),
+                ("PL", "REVENUE", null, "FinancialStatements.Revenue", "IFRS 15 / IFRS 18 (effective 2027)", 10, "CREDIT", false),
+                ("PL", "COST_OF_SALES", null, "FinancialStatements.CostOfSales", "IAS 2 / IFRS 18 (effective 2027)", 20, "DEBIT", false),
+                ("PL", "GROSS_PROFIT", null, "FinancialStatements.GrossProfit", "IFRS 18 (effective 2027)", 30, "MIXED", true),
+                ("PL", "OPERATING", null, "FinancialStatements.OperatingCategory", "IFRS 18 (effective 2027)", 40, "MIXED", true),
+                ("PL", "OPERATING_PROFIT", null, "FinancialStatements.OperatingProfit", "IFRS 18 (effective 2027)", 45, "MIXED", true),
+                ("PL", "INVESTING", null, "FinancialStatements.InvestingCategory", "IFRS 18 (effective 2027)", 50, "MIXED", true),
+                ("PL", "PROFIT_BEFORE_FINANCING_AND_TAX", null, "FinancialStatements.ProfitBeforeFinancingAndTax", "IFRS 18 (effective 2027)", 65, "MIXED", true),
+                ("PL", "FINANCING", null, "FinancialStatements.FinancingCategory", "IFRS 18 (effective 2027)", 60, "MIXED", true),
+                ("PL", "INCOME_TAX", null, "FinancialStatements.IncomeTax", "IAS 12 / IFRS 18 (effective 2027)", 80, "DEBIT", false),
+                ("PL", "DISCONTINUED_OPERATIONS", null, "FinancialStatements.DiscontinuedOperations", "IFRS 5 / IFRS 18 (effective 2027)", 90, "MIXED", false),
+                ("PL", "PROFIT", null, "FinancialStatements.ProfitForPeriod", "IAS 1 / IFRS 18 (effective 2027)", 100, "MIXED", true),
                 ("CF", "OPERATING", null, "FinancialStatements.CashOperating", "IAS 7", 10, "MIXED", true),
                 ("CF", "INVESTING", null, "FinancialStatements.CashInvesting", "IAS 7", 20, "MIXED", true),
                 ("CF", "FINANCING", null, "FinancialStatements.CashFinancing", "IAS 7", 30, "MIXED", true),
@@ -3215,7 +3217,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             {
                 ("9001", "Accounts.TrialBalance", "Accounts.TrialBalance", "General Ledger", "GL.TRIAL_BALANCE"),
                 ("9002", "Accounts.StatementOfFinancialPosition", "Accounts.BalanceSheet", "IAS 1", "GL.STATEMENT_OF_FINANCIAL_POSITION"),
-                ("9003", "Accounts.ProfitOrLoss", "Accounts.IncomeStatement", "IAS 1 / IFRS 18", "GL.PROFIT_OR_LOSS"),
+                ("9003", "Accounts.ProfitOrLoss", "Accounts.IncomeStatement", "IAS 1 / IFRS 18 (effective 2027)", "GL.PROFIT_OR_LOSS"),
                 ("9004", "Accounts.CashFlow", "Accounts.CashFlowStatement", "IAS 7", "GL.CASH_FLOW"),
                 ("9005", "Accounts.ChangesInEquity", "Accounts.ChangesInEquity", "IAS 1", "GL.CHANGES_IN_EQUITY"),
                 ("9006", "Accounts.FiscalClosing", "Accounts.ClosingAccounts", "IAS 1 / Local requirements", "GL.FISCAL_CLOSING")
@@ -3334,7 +3336,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                                 INSERT INTO cash_flow_account_map
                                     (company_id, account_id, statement_code, activity_code, line_code,
                                      method_code, sign_multiplier, is_active)
-                                VALUES (@companyId, @accountId, 'CF', @activity, @line, 'INDIRECT', 1, TRUE)
+                                VALUES (@companyId, @accountId, 'CF', @activity, @line, 'DIRECT', 1, TRUE)
                                 ON CONFLICT(company_id, account_id) DO NOTHING
                                 """,
                                 ("companyId", companyValue), ("accountId", AccountValue(account.Id)),
