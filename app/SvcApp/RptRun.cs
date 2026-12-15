@@ -18,7 +18,7 @@ public static class RptRun
     {
         "TrialBalance", "BalanceSheet", "IncomeStatement", "JournalList", "GL.CLASSIFIED_TRIAL_BALANCE",
         "GL.TRIAL_BALANCE", "GL.STATEMENT_OF_FINANCIAL_POSITION", "GL.PROFIT_OR_LOSS",
-        "GL.CASH_FLOW", "GL.CHANGES_IN_EQUITY", "GL.FISCAL_CLOSING",
+        "GL.CASH_FLOW", "GL.CHANGES_IN_EQUITY", "GL.FISCAL_CLOSING", "GL.PROFIT_OR_LOSS_SUMMARY",
         "CashJournal", "BankJournal", "CashPosition", "CustomerBalances", "SupplierBalances",
         "CustomerAging", "SupplierAging", "SalesInvoices", "PurchaseInvoices",
         "SalesByParty", "SalesByWarehouse", "SalesByGroup", "SalesReturns",
@@ -39,6 +39,7 @@ public static class RptRun
             "GL.CLASSIFIED_TRIAL_BALANCE" => await RptQuery.ClassifiedTrialBalanceAsync(from, to, ct),
             "BalanceSheet" or "GL.STATEMENT_OF_FINANCIAL_POSITION" => await RptQuery.BalanceSheetAsync(to, ct),
             "IncomeStatement" or "GL.PROFIT_OR_LOSS" => await RptQuery.IncomeStatementAsync(from, to, ct),
+            "GL.PROFIT_OR_LOSS_SUMMARY" => await RptQuery.IncomeStatementSummaryAsync(from, to, ct),
             "GL.CASH_FLOW" => await RptQuery.CashFlowSectionsAsync(from, to, ct),
             "GL.CHANGES_IN_EQUITY" => await RptQuery.ChangesInEquityAsync(from, to, ct),
             "GL.FISCAL_CLOSING" => await RptQuery.ClosingAccountsAsync(ct),

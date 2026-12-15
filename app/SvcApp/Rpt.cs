@@ -507,6 +507,42 @@ public static class RptQuery
         return CalculateIncomeStatementTotals(rows);
     }
 
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> IncomeStatementSummaryAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        var totals = await IncomeStatementTotalsAsync(from, to, ct);
+        static IReadOnlyDictionary<string, object?> Row(string code, decimal amount, bool isTotal, int order)
+            => new Dictionary<string, object?>
+            {
+                ["LineCode"] = code,
+                ["Amount"] = amount,
+                ["IsTotal"] = isTotal,
+                ["SortOrder"] = order
+            };
+
+        return new IReadOnlyDictionary<string, object?>[]
+        {
+            Row("REVENUE", totals.Revenue, false, 10),
+            Row("COST_OF_SALES", totals.CostOfSales, false, 20),
+            Row("GROSS_PROFIT", totals.GrossProfit, true, 30),
+            Row("OPERATING_INCOME", totals.OperatingIncome, false, 40),
+            Row("OPERATING_EXPENSES", totals.OperatingExpenses, false, 50),
+            Row("OPERATING_PROFIT", totals.OperatingProfit, true, 60),
+            Row("INVESTING_INCOME", totals.InvestingIncome, false, 70),
+            Row("INVESTING_EXPENSES", totals.InvestingExpenses, false, 80),
+            Row("PROFIT_BEFORE_FINANCING_AND_INCOME_TAX", totals.ProfitBeforeFinancingAndIncomeTax, true, 90),
+            Row("FINANCING_INCOME", totals.FinancingIncome, false, 100),
+            Row("FINANCING_EXPENSES", totals.FinancingExpenses, false, 110),
+            Row("PROFIT_BEFORE_TAX", totals.ProfitBeforeTax, true, 120),
+            Row("INCOME_TAX", totals.IncomeTaxExpense, false, 130),
+            Row("DISCONTINUED_OPERATIONS", totals.DiscontinuedOperationsNet, false, 140),
+            Row("PROFIT_FOR_PERIOD", totals.ProfitForPeriod, true, 150),
+            Row("NET_PURCHASES", totals.NetPurchases, false, 160),
+            Row("UNMAPPED_REVENUE", totals.UnmappedRevenue, false, 170),
+            Row("UNMAPPED_EXPENSES", totals.UnmappedExpenses, false, 180)
+        };
+    }
+
     public static IncomeStatementTotals CalculateIncomeStatementTotals(
         IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
     {

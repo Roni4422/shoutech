@@ -192,7 +192,8 @@ public static class FinStmtRepo
         new("9003", "Accounts.ProfitOrLoss", "Accounts.IncomeStatement", "IAS 1 / IFRS 18", "GL.PROFIT_OR_LOSS"),
         new("9004", "Accounts.CashFlow", "Accounts.CashFlowStatement", "IAS 7", "GL.CASH_FLOW"),
         new("9005", "Accounts.ChangesInEquity", "Accounts.ChangesInEquity", "IAS 1", "GL.CHANGES_IN_EQUITY"),
-        new("9006", "Accounts.FiscalClosing", "Accounts.ClosingAccounts", "IAS 1 / Local requirements", "GL.FISCAL_CLOSING")
+        new("9006", "Accounts.FiscalClosing", "Accounts.ClosingAccounts", "IAS 1 / Local requirements", "GL.FISCAL_CLOSING"),
+        new("9007", "Accounts.ProfitOrLossSummary", "Accounts.IncomeStatement", "IFRS 18", "GL.PROFIT_OR_LOSS_SUMMARY")
     ];
 
     private static bool IsPg => DatabaseRuntime.IsPostgreSql();
