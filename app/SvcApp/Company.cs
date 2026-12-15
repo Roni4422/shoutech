@@ -3327,6 +3327,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         return "INVESTING";
                     if (NameContainsAny(account.AccountName, "finance income", "financing income"))
                         return "FINANCING";
+                    if (NameContainsAny(account.AccountName, "other income", "gain on disposal of asset",
+                        "gain on disposal of fixed asset"))
+                        return "OPERATING";
                     return "REVENUE";
                 }
 
@@ -3337,8 +3340,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     return "COST_OF_SALES";
                 if (roles.Contains("SYSTEM_ROOT_NET_PURCHASES"))
                     return "PURCHASES";
-                if (NameContainsAny(account.AccountName, "income tax", "zakat expense", "zakat"))
+                if (NameContainsAny(account.AccountName, "income tax"))
                     return "INCOME_TAX";
+                if (NameContainsAny(account.AccountName, "zakat"))
+                    return "OPERATING";
                 if (NameContainsAny(account.AccountName, "finance cost", "financing cost",
                     "interest expense", "borrowing cost", "lease interest"))
                     return "FINANCING";
@@ -3346,6 +3351,35 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     "impairment loss on investment", "investment expense"))
                     return "INVESTING";
                 return "OPERATING";
+            }
+
+            static string? DefaultCashFlowActivity(
+                CoaFinancialSeedAccount account, HashSet<string> roles, string? profitLossLine)
+            {
+                var name = account.AccountName;
+                if (account.AccountType == "ASSET" && NameContainsAny(name,
+                    "short-term investment", "short term investment", "investment securities", "loan receivable"))
+                    return "INVESTING";
+
+                if (account.AccountType == "LIABILITY" && NameContainsAny(name,
+                    "short-term loan", "short term loan", "current portion of long-term loan",
+                    "current portion of long-term debt", "lease liability", "lease liabilities",
+                    "lease obligation", "short-term borrowing", "short term borrowing", "current borrowings"))
+                    return "FINANCING";
+
+                if (NameContainsAny(name, "deferred tax", "employee benefit"))
+                    return "OPERATING";
+
+                return account.AccountType switch
+                {
+                    "ASSET" => roles.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS") ? "INVESTING" : "OPERATING",
+                    "LIABILITY" => roles.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES") ? "FINANCING" : "OPERATING",
+                    "EQUITY" => "FINANCING",
+                    "REVENUE" or "EXPENSE" when profitLossLine == "INVESTING" => "INVESTING",
+                    "REVENUE" or "EXPENSE" when profitLossLine == "FINANCING" => "FINANCING",
+                    "REVENUE" or "EXPENSE" => "OPERATING",
+                    _ => null
+                };
             }
 
             foreach (var account in accounts)
@@ -3373,18 +3407,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         || account.AccountRole is "CASH" or "BANK" or "PAYMENT_PROVIDER";
                     if (!isCashEquivalent)
                     {
-                        var activity = NameContainsAny(account.AccountName, "deferred tax", "employee benefit")
-                            ? "OPERATING"
-                            : account.AccountType switch
-                            {
-                                "ASSET" => roles.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS") ? "INVESTING" : "OPERATING",
-                                "LIABILITY" => roles.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES") ? "FINANCING" : "OPERATING",
-                                "EQUITY" => "FINANCING",
-                                "REVENUE" or "EXPENSE" when profitLossLine == "INVESTING" => "INVESTING",
-                                "REVENUE" or "EXPENSE" when profitLossLine == "FINANCING" => "FINANCING",
-                                "REVENUE" or "EXPENSE" => "OPERATING",
-                                _ => null
-                            };
+                        var activity = DefaultCashFlowActivity(account, roles, profitLossLine);
                         if (activity is not null)
                         {
                             await ExecuteAsync("""
