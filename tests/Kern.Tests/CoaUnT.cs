@@ -64,6 +64,24 @@ public class CoaUnificationTests
 
             Assert.Equal(new[] { "1", "2", "3", "4", "5", "6" }, roots.Select(x => x.Code));
             Assert.All(roots, root => Assert.False(root.Posting));
+            var expectedRootRoles = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["1"] = "SYSTEM_ROOT_ASSETS",
+                ["2"] = "SYSTEM_ROOT_LIABILITIES",
+                ["3"] = "SYSTEM_ROOT_NET_REVENUE",
+                ["4"] = "SYSTEM_ROOT_NET_PURCHASES",
+                ["5"] = "SYSTEM_ROOT_GENERAL_EXPENSES",
+                ["6"] = "SYSTEM_ROOT_CLOSING"
+            };
+            foreach (var root in roots)
+                Assert.Equal(expectedRootRoles[root.Code], root.SystemRole);
+            var systemRoles = template.Accounts.Select(x => x.SystemRole).Where(x => x is not null).ToHashSet(StringComparer.Ordinal);
+            Assert.Contains("SYSTEM_CLASS_CURRENT_ASSETS", systemRoles);
+            Assert.Contains("SYSTEM_CLASS_CASH_EQUIVALENTS", systemRoles);
+            Assert.Contains("SYSTEM_CLASS_CURRENT_LIABILITIES", systemRoles);
+            Assert.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES", systemRoles);
+            Assert.Contains("SYSTEM_CLASS_EQUITY", systemRoles);
+            Assert.Contains("SYSTEM_CLASS_COST_OF_SALES", systemRoles);
 
             var byId = template.Accounts.ToDictionary(x => x.Id);
             Assert.All(template.Accounts.Where(x => x.ParentId.HasValue),
