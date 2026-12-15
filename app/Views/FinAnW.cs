@@ -13,10 +13,10 @@ namespace ShouTech.App.Views;
 /// <summary>
 /// Financial analysis window: ratios are
 /// computed live and deterministically from the same RptQuery data the
-/// standard reports use — trial balance (accounts table balances),
-/// income statement (journal lines by account-code prefix: 1 assets,
-/// 2 liabilities, 3 equity, 4 cost of sales, 5 revenue, 6 expenses) and
-/// customer balances (receivables). Every ratio row shows its inputs, so
+/// standard reports use — trial balance and income statement classified
+/// by account types and inherited system roles from the chart of accounts,
+/// plus customer balances (receivables). Current ratios require explicit
+/// current-asset and current-liability roles. Every ratio row shows its inputs, so
 /// no number is a black box. This is deterministic analysis, labeled as
 /// such — it is not a machine-learning model.
 /// </summary>
