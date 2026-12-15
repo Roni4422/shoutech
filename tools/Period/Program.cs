@@ -100,10 +100,10 @@ settings.ConnectionStrings["Default"] = new ConnectionStringSettings { Provider 
 settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyA:D}', 'PERA', 'Period Co A', 'Period Co A');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyB:D}', 'PERB', 'Period Co B', 'Period Co B');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyC:D}', 'PERC', 'Period Co C', 'Period Co C');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyD:D}', 'PERD', 'Period Co D', 'Period Co D');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyA:D}', 'PERA', 'Period Co A', 'Period Co A', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyB:D}', 'PERB', 'Period Co B', 'Period Co B', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyC:D}', 'PERC', 'Period Co C', 'Period Co C', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyD:D}', 'PERD', 'Period Co D', 'Period Co D', 'KWD');");
 
 var ops = new OperationsService(new OperationsRepository("SQLite", cs));
 var engine = new AccountingStructureRepository("SQLite", cs);
@@ -147,9 +147,9 @@ Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_i
 Exec($"INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, grand_total, paid_amount, status, is_deleted) VALUES (700, '{companyA:D}', 'SAL', 'SAL-DRAFT-1', '2026-01-15', 1, 'Seed Customer', 1, 250, 0, 'Draft', 0);");
 // One posted BALANCED journal in February (trial-balance status proof).
 var febEntry = Guid.NewGuid();
-Exec($"INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, created_at, fiscal_period_id, document_number, currency_code, exchange_rate, is_deleted) VALUES ('{febEntry:D}', '{companyA:D}', '2026-02-10', 'Posted February journal', 0, '{Actor}', '2026-02-10T00:00:00', '{feb.Id:D}', 'JV-FEB-1', 'KWD', 1, 0);");
-Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit) VALUES ('{febEntry:D}', 1, '{acctCash:D}', 100, 0);");
-Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit) VALUES ('{febEntry:D}', 2, '{acctSales:D}', 0, 100);");
+Exec($"INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, created_at, fiscal_period_id, document_number, currency_code, base_currency_code, exchange_rate, is_deleted) VALUES ('{febEntry:D}', '{companyA:D}', '2026-02-10', 'Posted February journal', 0, '{Actor}', '2026-02-10T00:00:00', '{feb.Id:D}', 'JV-FEB-1', 'USD', 'KWD', 3.75, 0);");
+Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, base_debit, base_credit) VALUES ('{febEntry:D}', 1, '{acctCash:D}', 100, 0, 375, 0);");
+Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, base_debit, base_credit) VALUES ('{febEntry:D}', 2, '{acctSales:D}', 0, 100, 0, 375);");
 Exec($"UPDATE journal_entries SET status = 1 WHERE journal_entry_id = '{febEntry:D}';");
 // One posted UNBALANCED journal in March (ACC-5026 proof).
 var marEntry = Guid.NewGuid();
@@ -391,13 +391,13 @@ foreach (var period in periodsAForClosing.Where(x => x.PeriodNumber >= 4 && x.Pe
 var closingResult = await YearEndClosingService.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
 Check("year-end closing journal is created with a JV source number and posted in the final open period",
     closingResult.Created && closingResult.DocumentNumber is { } closingSource &&
-        closingSource.StartsWith("JV-", StringComparison.Ordinal) && closingResult.NetProfit == 100m,
+        closingSource.StartsWith("JV-", StringComparison.Ordinal) && closingResult.NetProfit == 375m,
     $"created={closingResult.Created} source={closingResult.DocumentNumber} profit={closingResult.NetProfit}");
 Check("closing journal is posted exactly once under its stable reference",
     ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE company_id = '" + companyA.ToString("D") + "' AND reference_number = 'YE-CLOSE-2026' AND source_doc_type = 'JV' AND source_doc_no = '" + closingResult.DocumentNumber + "' AND status = 1") == 1);
 Check("revenue account is cleared and profit transferred to retained earnings",
-    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.reference_number='YE-CLOSE-2026' AND l.account_id='{acctSales:D}' AND l.debit=100 AND l.credit=0") == 1 &&
-    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.reference_number='YE-CLOSE-2026' AND l.account_id='{acctRetainedEarnings:D}' AND l.credit=100 AND l.debit=0") == 1);
+    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.reference_number='YE-CLOSE-2026' AND l.account_id='{acctSales:D}' AND l.debit=375 AND l.credit=0") == 1 &&
+    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.reference_number='YE-CLOSE-2026' AND l.account_id='{acctRetainedEarnings:D}' AND l.credit=375 AND l.debit=0") == 1);
 var duplicateClosingBlocked = false;
 try
 {
