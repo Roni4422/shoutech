@@ -2960,7 +2960,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
                         ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
-                        ("type", row.AccountType), ("role", row.AccountRole), ("systemRole", row.SystemRole),
+                        ("type", row.AccountType), ("role", row.AccountRole), ("systemRole", (object?)row.SystemRole ?? DBNull.Value),
                         ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
                 }
                 foreach (var row in seedRows)
