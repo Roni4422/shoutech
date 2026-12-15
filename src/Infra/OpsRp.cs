@@ -1435,25 +1435,34 @@ public sealed class OperationsRepository : IOperationsRepository
     public async Task CloseFiscalYearAsync(string companyId, long fiscalYearId, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
-        await using var connection = CreateConnection();
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var resolved = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
-        var hasClosedCols = await ColumnExistsAsync(connection, "fiscal_years", "closed_by").ConfigureAwait(false);
-        var extra = hasClosedCols ? $", closed_by = @user, closed_at = {NowExpr}" : string.Empty;
-        await using var cmd = CreateCommand(connection, null, $"""
-            UPDATE fiscal_years SET is_closed = @closed, is_current = @current {extra}
-            WHERE fiscal_year_id = @id AND (company_id = @company OR CAST(company_id AS TEXT) = @resolved)
-              AND is_closed = @open
-            """);
-        Add(cmd, "@closed", Bool(true));
-        Add(cmd, "@current", Bool(false));
-        Add(cmd, "@open", Bool(false));
-        Add(cmd, "@user", userId);
-        Add(cmd, "@id", fiscalYearId);
-        Add(cmd, "@company", companyId.Trim());
-        Add(cmd, "@resolved", resolved);
-        if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Fiscal year was not found or is already closed.");
+        if (fiscalYearId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(fiscalYearId));
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("Actor is required.", nameof(userId));
+
+        // Prove ownership before delegating to the shared accounting close engine.
+        // The fiscal-year ID is global, but every caller must still be company-scoped.
+        await using (var connection = CreateConnection())
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            var resolved = await ResolveChartCompanyAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
+            await using var ownership = CreateCommand(connection, null, """
+                SELECT COUNT(*) FROM fiscal_years
+                WHERE fiscal_year_id = @id
+                  AND (CAST(company_id AS TEXT) = @resolved OR CAST(company_id AS TEXT) = @company)
+                """);
+            Add(ownership, "@id", fiscalYearId);
+            Add(ownership, "@resolved", resolved);
+            Add(ownership, "@company", companyId.Trim());
+            if (Convert.ToInt64(await ownership.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 1)
+                throw new InvalidOperationException("Fiscal year was not found for the current company.");
+        }
+
+        // One engine owns the close invariants for both direct accounting callers
+        // and the Operations UI: all periods closed, no drafts, balanced journals,
+        // and zero revenue/expense balances after the approved closing journal.
+        var accounting = new AccountingStructureRepository(_provider, _connectionString);
+        await accounting.CloseFiscalYearAsync(fiscalYearId, userId.Trim(), cancellationToken).ConfigureAwait(false);
     }
 
     // ------------------------------------------------------------ Compression
