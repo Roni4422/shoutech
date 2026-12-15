@@ -174,7 +174,7 @@ public sealed class RolloverWin : BaseWin
                     Title))
                 return;
 
-            var result = await YearEndClosingService.CreateClosingEntryAsync(
+            var result = await ClsSrv.CreateClosingEntryAsync(
                 _service, CurrentCompanyCode, row.Id, CurrentUserId);
             var message = result.Created
                 ? FormatText("Rollover.ClosingCreated", result.DocumentNumber, result.NetProfit)
