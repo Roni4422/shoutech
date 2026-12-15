@@ -6510,5 +6510,32 @@
     "OperatingProfit": "Faaliyet kârı veya zararı",
     "ProfitBeforeFinancingAndTax": "Finansman ve gelir vergisi öncesi kâr veya zarar"
   },
-  "AccCard.MsgClosingRequired": "Muhasebeleştirilebilir bir hesap için kayıt öncesinde nihai hesap seçilmelidir."
+  "AccCard.MsgClosingRequired": "Muhasebeleştirilebilir bir hesap için kayıt öncesinde nihai hesap seçilmelidir.",
+  "FinStmt": {
+    "Title": "Finansal tablo sınıflandırması",
+    "Account": "Seçili hesap",
+    "Sfp": "Finansal durum tablosu",
+    "Pl": "Kâr veya zarar",
+    "Soce": "Özkaynak değişim tablosu",
+    "CashFlowActivity": "Nakit akış faaliyeti",
+    "CashFlowMethod": "Nakit akış yöntemi",
+    "ClosingRole": "Kapanış rolü",
+    "None": "Atanmamış",
+    "Operating": "İşletme",
+    "Investing": "Yatırım",
+    "Financing": "Finansman",
+    "Direct": "Doğrudan",
+    "Indirect": "Dolaylı",
+    "Revenue": "Gelir",
+    "Expense": "Gider",
+    "RetainedEarnings": "Dağıtılmamış kârlar",
+    "OwnerDistribution": "Ortaklara dağıtımlar",
+    "Save": "Kaydet",
+    "Cancel": "İptal",
+    "Open": "Finansal sınıflandırma",
+    "SelectAccount": "Önce bir hesap seçin.",
+    "PostingRequired": "Yalnızca kayıt yapılabilir hesaplar sınıflandırılabilir.",
+    "LoadFailed": "Sınıflandırmalar yüklenemedi: {0}",
+    "SaveFailed": "Sınıflandırmalar kaydedilemedi: {0}"
+  }
 }
