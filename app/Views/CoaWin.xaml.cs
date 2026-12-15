@@ -420,8 +420,8 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
                 return;
             }
         }
-        CardPanel.SetReadOnlyMode(_pickerMode || _directoryMode || !string.IsNullOrWhiteSpace(record.SystemRole));
         CardPanel.LoadAccount(record);
+        CardPanel.SetReadOnlyMode(_pickerMode || _directoryMode || !string.IsNullOrWhiteSpace(record.SystemRole));
         decimal debit = 0, credit = 0;
         foreach (var descendant in Flatten(node))
         {
