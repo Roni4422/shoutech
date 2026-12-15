@@ -365,6 +365,30 @@ public sealed class AccountingStructureRepository
                 Add(audit, "@year", fiscalYearId);
                 await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
+
+            // The next prepared fiscal year becomes the company's current year
+            // only after the prior year has passed all close controls.
+            await using (var clearCurrent = CreateCommand(connection, transaction,
+                "UPDATE fiscal_years SET is_current=" + (_provider == "PostgreSQL" ? "false" : "0") +
+                " WHERE company_id=(SELECT company_id FROM fiscal_years WHERE fiscal_year_id=@year)"))
+            {
+                Add(clearCurrent, "@year", fiscalYearId);
+                await clearCurrent.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await using (var activateNext = CreateCommand(connection, transaction,
+                "UPDATE fiscal_years SET is_current=" + (_provider == "PostgreSQL" ? "true" : "1") + """
+                 WHERE fiscal_year_id = (
+                    SELECT fiscal_year_id FROM fiscal_years
+                    WHERE company_id=(SELECT company_id FROM fiscal_years WHERE fiscal_year_id=@year)
+                      AND is_closed=""" + (_provider == "PostgreSQL" ? "false" : "0") + """
+                      AND start_date > (SELECT end_date FROM fiscal_years WHERE fiscal_year_id=@year)
+                    ORDER BY start_date ASC
+                    LIMIT 1
+                 )"""))
+            {
+                Add(activateNext, "@year", fiscalYearId);
+                await activateNext.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); throw; }
