@@ -6497,5 +6497,6 @@
     "ClosingEquity": "Equity at end of period",
     "OperatingProfit": "Operating profit or loss",
     "ProfitBeforeFinancingAndTax": "Profit or loss before financing and income taxes"
-  }
+  },
+  "AccCard.MsgClosingRequired": "A final account is required for a posting account. Choose a final account before saving."
 }
