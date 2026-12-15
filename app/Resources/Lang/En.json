@@ -3841,7 +3841,7 @@
   },
   "Rollover": {
     "Title": "Fiscal Year Roll-over",
-    "PermissionDenied": "You do not have permission to roll fiscal years forward.",
+    "PermissionDenied": "You do not have permission to perform this fiscal-year action.",
     "ServiceUnavailable": "Operations service is unavailable (database not configured).",
     "CreateNext": "Create next year",
     "CloseYear": "Close year",
