@@ -107,14 +107,25 @@ internal partial class AccCardPanel : UserControl
     public void RefreshLists()
     {
         var rows = AccRepo.LoadAll();
-        var accountItems = rows
+        var parent = SelectedParentCode();
+        var closing = SelectedClosingCode();
+        var parentItems = rows
+            .Where(x => string.Equals(x.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase)
+                && !IsFinalAccount(x)
+                && (string.Equals(x.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(x.Code, parent, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(x => x.Code, StringComparer.Ordinal)
             .Select(x => x.Code + " - " + x.Name)
             .ToList();
-        var parent = SelectedParentCode();
-        var closing = SelectedClosingCode();
-        CmbParent.ItemsSource = accountItems;
-        CmbClosing.ItemsSource = accountItems;
+        var closingItems = rows
+            .Where(x => IsFinalAccount(x)
+                && (string.Equals(x.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(x.Code, closing, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(x => x.Code, StringComparer.Ordinal)
+            .Select(x => x.Code + " - " + x.Name)
+            .ToList();
+        CmbParent.ItemsSource = parentItems;
+        CmbClosing.ItemsSource = closingItems;
         SelectParent(parent);
         SelectClosing(closing);
         var companyCurrency = UsrPref.Load().CurrencyCode;
@@ -286,7 +297,10 @@ internal partial class AccCardPanel : UserControl
             SetBalances(0, 0);
             SelectParent(parentCode);
             if (!string.IsNullOrWhiteSpace(parentCode))
+            {
                 GenerateNextCode(parentCode);
+                SelectClosing(AccRepo.FindByCode(parentCode)?.ClosingCode);
+            }
             return;
         }
 
@@ -330,6 +344,10 @@ internal partial class AccCardPanel : UserControl
         ChkCostRequired.IsChecked, ChkBudget.IsChecked, ChkDefault.IsChecked,
         DtReconcile.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
+    private static bool IsFinalAccount(AccRepo.AccRec account)
+        => account.SystemRole?.StartsWith("SYSTEM_CLOSING_", StringComparison.OrdinalIgnoreCase) == true
+            && string.Equals(account.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
+
     private void SelectParent(string? parentCode)
     {
         if (string.IsNullOrWhiteSpace(parentCode)) { CmbParent.SelectedIndex = -1; return; }
@@ -364,8 +382,16 @@ internal partial class AccCardPanel : UserControl
     {
         if (!IsInitialized || !_isNew) return;
         var parent = SelectedParentCode();
-        if (!string.IsNullOrWhiteSpace(parent)) GenerateNextCode(parent);
-        else TxtCode.Clear();
+        if (!string.IsNullOrWhiteSpace(parent))
+        {
+            GenerateNextCode(parent);
+            SelectClosing(AccRepo.FindByCode(parent)?.ClosingCode);
+        }
+        else
+        {
+            TxtCode.Clear();
+            SelectClosing(null);
+        }
     }
 
     private void GenerateNextCode(string parentCode)
@@ -468,6 +494,14 @@ internal partial class AccCardPanel : UserControl
         if (closing != null && code == closing)
         {
             ShowMsg(T("AccCard.MsgOwnParent"), T("AccCard.ClosingAccount"), MessageBoxImage.Warning);
+            return false;
+        }
+        var postingMode = SelectedValue(CmbPostingMode) ?? "Postable";
+        if (string.Equals(postingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+            && CmbClosing.Items.Count > 0
+            && string.IsNullOrWhiteSpace(closing))
+        {
+            ShowMsg(T("AccCard.MsgClosingRequired"), T("AccCard.ClosingAccount"), MessageBoxImage.Warning);
             return false;
         }
 
