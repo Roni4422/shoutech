@@ -799,7 +799,8 @@ internal static class AccRepo
                     throw new InvalidOperationException(string.Join(Environment.NewLine, guard.Reasons));
             }
 
-            var parentId = ResolveParentId(connection, transaction, companyGuid, value.ParentCode, current?.Id);
+            var allowClosingRoot = value.SystemRole?.StartsWith("SYSTEM_CLOSING_", StringComparison.OrdinalIgnoreCase) == true;
+            var parentId = ResolveParentId(connection, transaction, companyGuid, value.ParentCode, current?.Id, allowClosingRoot);
             var closingId = ResolveFinalAccountId(connection, transaction, companyGuid, value.ClosingCode, current?.Id);
             if (closingId is null && parentId is not null)
                 closingId = ResolveInheritedFinalAccountId(connection, transaction, companyGuid, parentId);
@@ -852,7 +853,9 @@ internal static class AccRepo
         }
     }
 
-    private static string? ResolveParentId(DbConnection connection, DbTransaction transaction, string companyGuid, string? parentCode, string? selfId)
+    private static string? ResolveParentId(
+        DbConnection connection, DbTransaction transaction, string companyGuid,
+        string? parentCode, string? selfId, bool allowClosingRoot = false)
     {
         if (string.IsNullOrWhiteSpace(parentCode))
             return null;
@@ -877,6 +880,9 @@ internal static class AccRepo
             throw new InvalidOperationException("A posting account cannot be used as a parent. Choose a summary account.");
         if (systemRole.StartsWith("SYSTEM_CLOSING_", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("A final account cannot contain child accounts.");
+        if (!allowClosingRoot
+            && string.Equals(systemRole, "SYSTEM_ROOT_CLOSING", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The closing accounts root can contain only protected final accounts.");
         return parentId;
     }
 
