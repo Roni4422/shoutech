@@ -3848,7 +3848,7 @@
     "Closed": "Clôturé",
     "ClosedBy": "Clôturé par",
     "ClosedAt": "Clôturé le",
-    "BalancesNote": "Le grand livre est continu : les soldes sont reportés automatiquement. Clôturer un exercice le verrouille seulement ; aucune écriture de report n'est comptabilisée.",
+    "BalancesNote": "Le grand livre reste continu : les comptes du bilan et les opérations ouvertes sont conservés. L'écriture de clôture solde les produits et les charges et transfère le résultat aux bénéfices non distribués, sans écriture d'ouverture en double.",
     "Created": "L'exercice suivant a été créé.",
     "ClosedOk": "L'exercice a été clôturé.",
     "SelectYear": "Sélectionnez d'abord un exercice.",
