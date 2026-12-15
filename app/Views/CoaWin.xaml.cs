@@ -535,12 +535,6 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        if (!string.Equals(current.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
-        {
-            MessageBox.Show(this, T("FinStmt.PostingRequired"), T("FinStmt.Title"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
         new FinStmtWin(current) { Owner = this }.ShowDialog();
     }
     private void Print_Click(object sender, RoutedEventArgs e) => ExportPdf();
