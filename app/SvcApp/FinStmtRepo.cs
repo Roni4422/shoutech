@@ -194,6 +194,7 @@ public static class FinStmtRepo
             FROM financial_statement_account_map m
             INNER JOIN chart_of_accounts a ON a.account_id = m.account_id AND a.company_id = m.company_id
             WHERE m.company_id = @companyId AND m.statement_code = @statementCode
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY a.account_code
             """.Replace("m.account_id::text", IsPg ? "m.account_id::text" : "CAST(m.account_id AS TEXT)", StringComparison.Ordinal),
             new { companyId = DbId(companyId), statementCode }, cancellationToken: ct));
@@ -258,6 +259,7 @@ public static class FinStmtRepo
             FROM cash_flow_account_map m
             INNER JOIN chart_of_accounts a ON a.account_id = m.account_id AND a.company_id = m.company_id
             WHERE m.company_id = @companyId
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY m.activity_code, a.account_code
             """;
         var rows = await db.QueryAsync<CashFlowAccountMapping>(new CommandDefinition(
@@ -318,6 +320,7 @@ public static class FinStmtRepo
             FROM closing_account_map m
             INNER JOIN chart_of_accounts a ON a.account_id = m.account_id AND a.company_id = m.company_id
             WHERE m.company_id = @companyId
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY a.account_code
             """, new { companyId = DbId(companyId) }, cancellationToken: ct));
         return rows.ToList();
