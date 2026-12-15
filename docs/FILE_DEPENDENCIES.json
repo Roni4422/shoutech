@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "bef314cbe64f5f7e08924d0f36a8288c1bc4ee65",
+  "generated_from_commit": "d80b495a3a2f421dfc4262ca54d7bea376c56edd",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -805,10 +805,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 192974,
-      "lines": 3782,
-      "sha256": "62e437aa0b9533fe8b6728b334e7a5346766ed8b32cd5cfbfec8417b37247646",
-      "git_blob": "6de6e6f3de283b110d966f636a98f9ee737c6d90",
+      "bytes": 194116,
+      "lines": 3805,
+      "sha256": "39dc682b8ea32bcbe9c22d656666ce2ea98e74531552f1bc57cf088f0a4d4eef",
+      "git_blob": "d532459587a38b25476d212566279b7dcef9d595",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code (AUTH-2xxx) when creation is refused."
@@ -2265,10 +2265,10 @@
     },
     {
       "path": "app/Views/FinStmtWin.xaml.cs",
-      "bytes": 11092,
+      "bytes": 11105,
       "lines": 236,
-      "sha256": "086d3cc708fe9920752727de1c2b41bedd641a2ae10d64be9ac77845ed876b89",
-      "git_blob": "c8c91264f590c8dabaa14ecc6b45336506469200",
+      "sha256": "57e89be603ee050a50d76dae2bc7917efda9f7fc802fab7bf42bdff9f038293e",
+      "git_blob": "e7cbfed17509717781b034848497e5b089ffc758",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares FinStmtWin"
@@ -4095,10 +4095,10 @@
     },
     {
       "path": "docs/COA_IFRS_STANDARDS_REVIEW.md",
-      "bytes": 10670,
+      "bytes": 11031,
       "lines": 102,
-      "sha256": "f4c18dcca34be21b055a5f80282ad0bdd86a576028203a1dc15a1f2b4a915654",
-      "git_blob": "331fbb5ef99de7b6ddbcf4a870db027214c1b2c5",
+      "sha256": "e6eed8996b503f349f69699ab962ef46c160424f5014045c70d7074918f74303",
+      "git_blob": "3371e9dc1b830e4f2155d6c7c25c742dff54614f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Chart of Accounts — IFRS and ERP Benchmark Review"
@@ -4317,8 +4317,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 727313,
       "lines": 16969,
-      "sha256": "5a28478e20b7efb15b1c3e0dfcb945701c726c2cc20dffbd4619c054e2e23cc2",
-      "git_blob": "1e84e300a22dba70daca73de889fc1d0b2cc095f",
+      "sha256": "4e2fe7d00fbeb46572c8ac73585e8ccbb00da00aaa8fd958657df6a0dbf7bdc3",
+      "git_blob": "58766a23aee78e7b878d7ef8520672b3125a14b6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "e3aa36bb3cc8ef1f7479eeac592eddd79a78a25a2922a9b4ab70a2c3f85ca677",
-      "git_blob": "fdf7a0f3479ed589c7af0fbf109d1ad8953d70cd",
+      "sha256": "e118568f09866a9493e21e88bbf77ab7ebfbc303fa7d223abff6cefbb1669d71",
+      "git_blob": "915eb357eac41451708957d36afe1b4ee6272a49",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 249743,
       "lines": 973,
-      "sha256": "b08a5c9fb29646baea6225d6a932c9e9d6030baf43aec639ec62afdd7d09a277",
-      "git_blob": "bad09342a504371de2e02058f8fe097cfbd8041b",
+      "sha256": "e1b8afaf1e667557f63d522573c5c22cd4c642192d0d690b98d1b5ad9f8c172d",
+      "git_blob": "552ccd3f1fc703c6fde869a8b5126f33e0ea2b9e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 401468,
       "lines": 13052,
-      "sha256": "126ca84357b03f6309becedea1541a4ee395f27eb823cd6666c5eefa62ff27eb",
-      "git_blob": "b4b1f8e8e33c42f80caf099aef5d196c631f2978",
+      "sha256": "8a0670eb190b1b81852dab716e3f06f96aa8802c4b24f957da29e027b38556af",
+      "git_blob": "a273cda78cf888819eb837710f13982fe6448811",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7125,10 +7125,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 45967,
-      "lines": 796,
-      "sha256": "0a16d109023a13155f1def1449a217d4715d5e0bda5d7f3702877dc8e7328834",
-      "git_blob": "6a5a0195a74c9c5801f7db9a1f955897de780ce3",
+      "bytes": 47328,
+      "lines": 808,
+      "sha256": "f9795e3f648cea84abe510bb85310ed4c7b52de902b4ce92169ad377eba41234",
+      "git_blob": "4f5dd75a82349c2b368f4b1544780d743dcf1767",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
