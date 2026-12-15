@@ -2399,6 +2399,7 @@ public static class RptQuery
             WHERE co.company_code = $company
               AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND NOT {counterpartLiquidityFilter}
               AND EXISTS (
                   SELECT 1
@@ -2407,6 +2408,7 @@ public static class RptQuery
                     ON cash_account.account_id = cash_line.account_id
                    AND cash_account.company_id = j.company_id
                   WHERE cash_line.journal_entry_id = j.journal_entry_id
+                    AND CAST(cash_account.is_deleted AS TEXT) IN ('0', 'false')
                     AND {cashAccountFilter}
               )
             GROUP BY m.activity_code, m.line_code, m.method_code, m.sign_multiplier
