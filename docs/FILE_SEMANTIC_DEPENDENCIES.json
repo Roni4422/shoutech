@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "fdb0c7691a083bbec025708e986e00478096ca56",
+  "generated_from_commit": "a33995f25fa6acd32fd53efe778c97d7f42e710a",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 509,
-    "xaml_files": 30,
+    "csharp_files": 510,
+    "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 605753,
+    "resolved_symbol_nodes": 606742,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1553,6 +1553,7 @@
       "app/UsrPref.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/FinStmtWin.xaml.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/ColChW.xaml.cs": [
@@ -1906,6 +1907,16 @@
       "app/SvcApp/Rpt.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs"
+    ],
+    "app/Views/FinStmtWin.xaml.cs": [
+      "app/LocRes/Loc.cs",
+      "app/SvcApp/Accounting.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/FinStmtRepo.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/Views/BaseWin.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/GrniWin.cs": [
       "app/Rptng/ReportModels.cs",
@@ -5126,6 +5137,10 @@
       "app/Themes/VisuId.xaml",
       "app/Views/DatWin.xaml.cs"
     ],
+    "app/Views/FinStmtWin.xaml": [
+      "app/Themes/VisuId.xaml",
+      "app/Views/FinStmtWin.xaml.cs"
+    ],
     "app/Views/Lang.xaml": [
       "App.xaml",
       "app/Themes/VisuId.xaml",
@@ -5571,6 +5586,7 @@
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/DashVw.xaml.cs",
+      "app/Views/FinStmtWin.xaml.cs",
       "app/Views/InfoWin.cs",
       "app/Views/LogWin.xaml.cs",
       "app/Views/MatCard.xaml.cs",
@@ -5664,6 +5680,7 @@
       "app/Views/ChqWin.cs",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/CshWin.cs",
+      "app/Views/FinStmtWin.xaml.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
@@ -5819,6 +5836,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinStmtWin.xaml.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HelpWin.cs",
@@ -6383,6 +6401,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/FinStmtWin.xaml.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HrEmW.cs",
@@ -6459,6 +6478,9 @@
       "app/Views/LicenseWin.cs",
       "tests/Kern.Tests/LicT.cs",
       "tools/LicT/Program.cs"
+    ],
+    "app/SvcApp/FinStmtRepo.cs": [
+      "app/Views/FinStmtWin.xaml.cs"
     ],
     "app/SvcApp/GridEngine.cs": [
       "app/Views/BomWin.cs",
@@ -7228,6 +7250,7 @@
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/FinStmtWin.xaml.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/InsW.cs",
@@ -7368,6 +7391,7 @@
       "app/Views/ComWin.xaml",
       "app/Views/DashVw.xaml",
       "app/Views/DatWin.xaml",
+      "app/Views/FinStmtWin.xaml",
       "app/Views/Lang.xaml",
       "app/Views/LogWin.xaml",
       "app/Views/MatCard.xaml",
@@ -7623,6 +7647,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinStmtWin.xaml.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
@@ -7988,6 +8013,10 @@
     ],
     "app/Views/FinAnW.cs": [
       "app/SvcApp/RibbonNav.cs"
+    ],
+    "app/Views/FinStmtWin.xaml.cs": [
+      "app/Views/CoaWin.xaml.cs",
+      "app/Views/FinStmtWin.xaml"
     ],
     "app/Views/GrniWin.cs": [
       "app/SvcApp/RptNav.cs"
@@ -9573,6 +9602,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/FinStmtWin.xaml.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HrEmW.cs",
@@ -10479,8 +10509,8 @@
     ]
   },
   "xaml_metrics": {
-    "xaml_class_links": 27,
-    "resource_key_links": 1156,
+    "xaml_class_links": 28,
+    "resource_key_links": 1169,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -12852,6 +12882,16 @@
       "code_file": "app/Views/DatWin.xaml.cs",
       "code_files": [
         "app/Views/DatWin.xaml.cs"
+      ],
+      "linked": true
+    },
+    {
+      "xaml_file": "app/Views/FinStmtWin.xaml",
+      "xaml_class": "ShouTech.App.Views.FinStmtWin",
+      "root_element": "BaseWin",
+      "code_file": "app/Views/FinStmtWin.xaml.cs",
+      "code_files": [
+        "app/Views/FinStmtWin.xaml.cs"
       ],
       "linked": true
     },
