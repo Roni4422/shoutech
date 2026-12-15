@@ -2952,15 +2952,15 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 {
                     await ExecuteSqliteAsync(connection, transaction, """
                         INSERT INTO chart_of_accounts
-                            (account_id, company_id, account_code, account_name, name_ar, account_type, account_role,
+                            (account_id, company_id, account_code, account_name, name_ar, account_type, account_role, system_role,
                              parent_account_id, is_postable, is_active, is_deleted,
                              risk, cost_center_mode)
-                        VALUES (@id, @company, @code, @nameEn, @nameAr, @type, @role,
+                        VALUES (@id, @company, @code, @nameEn, @nameAr, @type, @role, @systemRole,
                                 NULL, @postable, 1, 0, 'Low', 'Unspecified')
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
                         ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
-                        ("type", row.AccountType), ("role", row.AccountRole),
+                        ("type", row.AccountType), ("role", row.AccountRole), ("systemRole", row.SystemRole),
                         ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
                 }
                 foreach (var row in seedRows)
@@ -2990,7 +2990,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// 'Summary') the application reads. Duplicate account codes and IDs
         /// are rejected before any company data is written.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string PostingMode)>
+        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3003,7 +3003,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     throw new InvalidOperationException($"COA template contains duplicate account ID '{account.Id}'.");
             }
 
-            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string PostingMode)>();
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
@@ -3029,9 +3029,25 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 var nameAr = TemplateAccountName(account, "ar")
                              ?? TemplateAccountName(account, "en") ?? code;
 
+                var systemRole = account.SystemRole;
+                if (string.IsNullOrWhiteSpace(systemRole) && account.ParentId is null)
+                {
+                    systemRole = code switch
+                    {
+                        "1" => "SYSTEM_ROOT_ASSETS",
+                        "2" => "SYSTEM_ROOT_LIABILITIES",
+                        "3" => "SYSTEM_ROOT_NET_REVENUE",
+                        "4" => "SYSTEM_ROOT_NET_PURCHASES",
+                        "5" => "SYSTEM_ROOT_GENERAL_EXPENSES",
+                        "6" => "SYSTEM_ROOT_CLOSING",
+                        _ => null
+                    };
+                }
+
                 rows.Add((code, parentCode, nameAr, nameEn,
                     TemplateAccountType(account.Type),
                     TemplateAccountRole(account.CardType, nameEn),
+                    string.IsNullOrWhiteSpace(systemRole) ? null : systemRole.Trim(),
                     account.Posting ? "Postable" : "Summary"));
             }
 
@@ -3105,14 +3121,33 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     connection, transaction);
                 await alter.ExecuteNonQueryAsync();
             }
+            var hasSystemRole = false;
+            await using (var check = new SqliteCommand("PRAGMA table_info(chart_of_accounts);", connection, transaction))
+            await using (var reader = await check.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                    if (string.Equals(reader.GetString(1), "system_role", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasSystemRole = true;
+                        break;
+                    }
+            }
+            if (!hasSystemRole)
+            {
+                await using var alter = new SqliteCommand(
+                    "ALTER TABLE chart_of_accounts ADD COLUMN system_role TEXT NULL;", connection, transaction);
+                await alter.ExecuteNonQueryAsync();
+            }
         }
 
         private static async Task EnsureCoaAccountRoleColumnPostgreSqlAsync(
             NpgsqlConnection connection, NpgsqlTransaction transaction)
         {
             await using var alter = new NpgsqlCommand(
-                "ALTER TABLE public.chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';",
-                connection, transaction);
+                """
+                ALTER TABLE public.chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';
+                ALTER TABLE public.chart_of_accounts ADD COLUMN IF NOT EXISTS system_role VARCHAR(80);
+                """, connection, transaction);
             await alter.ExecuteNonQueryAsync();
         }
 
@@ -3130,10 +3165,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
             const string insertAccount = """
                 INSERT INTO public.chart_of_accounts
-                    (account_id, company_id, account_code, account_name, name_ar, account_type, account_role,
+                    (account_id, company_id, account_code, account_name, name_ar, account_type, account_role, system_role,
                      parent_account_id, is_postable, is_active, is_deleted,
                      risk, cost_center_mode)
-                VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type, @Role,
+                VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type, @Role, @SystemRole,
                         NULL, @Postable, TRUE, FALSE, 'Low', 'Unspecified')
                 ON CONFLICT (company_id, account_code) DO NOTHING;
                 """;
@@ -3148,6 +3183,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 cmd.Parameters.Add("@NameEn", NpgsqlDbType.Varchar).Value = row.NameEn;
                 cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = row.AccountType;
                 cmd.Parameters.Add("@Role", NpgsqlDbType.Varchar).Value = row.AccountRole;
+                cmd.Parameters.Add("@SystemRole", NpgsqlDbType.Varchar).Value = (object?)row.SystemRole ?? DBNull.Value;
                 cmd.Parameters.Add("@Postable", NpgsqlDbType.Boolean).Value =
                     !string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
                 await cmd.ExecuteNonQueryAsync();
