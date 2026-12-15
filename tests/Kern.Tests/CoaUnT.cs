@@ -174,6 +174,23 @@ public class CoaUnificationTests
     }
 
     [Fact]
+    public async Task PostingAccounts_InheritFinalAccountAndRejectPostingParents()
+    {
+        using var db = await SeededCompanyAsync();
+        Seed("6", null, "Closing Accounts", "Summary", systemRole: "SYSTEM_ROOT_CLOSING");
+        Seed("63", "6", "Statement of Financial Position", "Summary", systemRole: "SYSTEM_CLOSING_BALANCE_SHEET");
+
+        var cashGroup = AccRepo.FindByCode("13") ?? throw new InvalidOperationException("Cash group was not seeded.");
+        AccRepo.Save(cashGroup, cashGroup with { ClosingCode = "63" }, false);
+
+        Seed("133", "13", "Cashbox 3", "Postable");
+        Assert.Equal("63", AccRepo.FindByCode("133")?.ClosingCode);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            Seed("1311", "131", "Invalid child account", "Postable"));
+    }
+
+    [Fact]
     public async Task CompanyFinancialDefaults_SeedReportLinesAndAccountMappings()
     {
         using var db = await SeededCompanyAsync();
@@ -595,11 +612,14 @@ public class CoaUnificationTests
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };
     }
 
-    private static void Seed(string code, string? parent, string name, string postingMode, bool reconcile = false)
+    private static void Seed(
+        string code, string? parent, string name, string postingMode, bool reconcile = false,
+        string? closingCode = null, string? systemRole = null, string? accountRole = null)
     {
         AccRepo.Save(null, new AccRepo.AccRec(
             string.Empty, code, parent, name, name, postingMode, "Active", "Low", "Unspecified",
-            reconcile, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+            reconcile, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m,
+            ClosingCode: closingCode, SystemRole: systemRole, AccountRole: accountRole),
             renumberDescendants: false);
     }
 
