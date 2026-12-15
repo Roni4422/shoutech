@@ -420,6 +420,27 @@ var yearsAAfterCreate = await ops.GetFiscalYearsAsync("PERA");
 var nextYearA = yearsAAfterCreate.Single(x => x.FiscalYear == 2027);
 Check("creating a new year after close makes it current immediately", nextYearA.IsCurrent);
 
+// The ledger stays continuous: the new-year trial balance must show
+// prior-year balance-sheet balances as opening balances in base currency,
+// without duplicating them into a second opening journal.
+AppState.SetCompany("PERA", "Period Co A", "Period Co A");
+var nextYearTrial = await Rpt.TrialBalanceAsync(
+    new DateTime(2027, 1, 1), new DateTime(2027, 12, 31), CancellationToken.None);
+var cashOpening = nextYearTrial
+    .Where(row => Convert.ToString(row["Code"], CultureInfo.InvariantCulture) == "131")
+    .Select(row => Convert.ToDecimal(row["Opening"], CultureInfo.InvariantCulture))
+    .SingleOrDefault();
+var retainedOpening = nextYearTrial
+    .Where(row => Convert.ToString(row["Code"], CultureInfo.InvariantCulture) == "320")
+    .Select(row => Convert.ToDecimal(row["Opening"], CultureInfo.InvariantCulture))
+    .SingleOrDefault();
+Check("new-year trial balance carries forward cash and retained earnings in base currency",
+    cashOpening == 375m && retainedOpening == -375m,
+    $"cashOpening={cashOpening} retainedOpening={retainedOpening}");
+Check("roll-forward does not duplicate prior-year balances as opening journals",
+    ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE company_id = '" + companyA.ToString("D") +
+        "' AND entry_date >= '2027-01-01' AND entry_date < '2028-01-01' AND status IN (1,2)") == 0);
+
 // RolloverWin's own path (CreateNextFiscalYearAsync) now creates periods.
 await ops.CreateNextFiscalYearAsync("PERB", Actor);
 var yearsBAfter = await ops.GetFiscalYearsAsync("PERB");
