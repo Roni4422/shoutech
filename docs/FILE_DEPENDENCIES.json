@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d80b495a3a2f421dfc4262ca54d7bea376c56edd",
+  "generated_from_commit": "ab7d3fe40b67897eddc9271b16fd8bb4a9b68de5",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -805,10 +805,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 194116,
-      "lines": 3805,
-      "sha256": "39dc682b8ea32bcbe9c22d656666ce2ea98e74531552f1bc57cf088f0a4d4eef",
-      "git_blob": "d532459587a38b25476d212566279b7dcef9d595",
+      "bytes": 194384,
+      "lines": 3809,
+      "sha256": "0516c8a76fca56f6b8d977e9366e3bdf53d888c8fb8f5e5e35aa4f75b8ca2822",
+      "git_blob": "3fe13e67d67678ac9b94d3be8bd8d64442d2fa7b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code (AUTH-2xxx) when creation is refused."
@@ -1385,10 +1385,10 @@
     },
     {
       "path": "app/SvcApp/ShcTemp.cs",
-      "bytes": 26399,
-      "lines": 577,
-      "sha256": "20332f4013298933418b65b3e9b52db7a66228de4401a444d0c6761d2050eac0",
-      "git_blob": "3b69c07f16c644a8bd68d32e98c4a2bef88bc7f8",
+      "bytes": 26479,
+      "lines": 578,
+      "sha256": "42d757097c74d38d6b1c136801f8c579135a4059b53d21982b5b7850fa39b4cc",
+      "git_blob": "0daa6d857ebc79bdfcaad7ffe7ee222264df6e3d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "ShouTech Coa (.shc) format constants."
@@ -4317,8 +4317,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 727313,
       "lines": 16969,
-      "sha256": "4e2fe7d00fbeb46572c8ac73585e8ccbb00da00aaa8fd958657df6a0dbf7bdc3",
-      "git_blob": "58766a23aee78e7b878d7ef8520672b3125a14b6",
+      "sha256": "7ada8b50a17c92b37ed626c0c0cfd4dfbe8575faf72b4bc129c9e8da099ec655",
+      "git_blob": "0bebccaba4123b9c92b37e5bcc2bc1f9d81436c2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "e118568f09866a9493e21e88bbf77ab7ebfbc303fa7d223abff6cefbb1669d71",
-      "git_blob": "915eb357eac41451708957d36afe1b4ee6272a49",
+      "sha256": "cb8daa8c38b0ba73660a3920231f64e33e950a9e76c292368ecef6e4e8d7e936",
+      "git_blob": "514865b838f1bc0a15ec75205badaa525b616428",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 249743,
       "lines": 973,
-      "sha256": "e1b8afaf1e667557f63d522573c5c22cd4c642192d0d690b98d1b5ad9f8c172d",
-      "git_blob": "552ccd3f1fc703c6fde869a8b5126f33e0ea2b9e",
+      "sha256": "c51360ef8358c74331b77af5196f894144337d96f7bc4c8692cbe9737ba0e1e7",
+      "git_blob": "36ff4c70217410c02d6c428b5a70fef8cb1d77ce",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 401468,
       "lines": 13052,
-      "sha256": "8a0670eb190b1b81852dab716e3f06f96aa8802c4b24f957da29e027b38556af",
-      "git_blob": "a273cda78cf888819eb837710f13982fe6448811",
+      "sha256": "1c52009adcf6f3dc850cd1a2d2660e8842dc73f23e8411ef3c0321f57ca76fd6",
+      "git_blob": "9f3af4abda122604e05e4b389aa7f333858a4460",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6665,10 +6665,10 @@
     },
     {
       "path": "src/Infra/GlPosting.cs",
-      "bytes": 66459,
-      "lines": 1120,
-      "sha256": "42521ef35020fed13461c32bd02b55cc23e478800b212e12ebf988fbd61c45dd",
-      "git_blob": "0097539de7eb21aabf1a588a33cd29c93a02970e",
+      "bytes": 71400,
+      "lines": 1208,
+      "sha256": "cd82290a1b74f14ca2630ed638209e074c4a0ddc93aa83bf087cf030380f3870",
+      "git_blob": "75a36c06700592f9e9da1e2c331cfadf40f4d2b4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Canonical GL account codes of the seeded chart templates (cod/app/src/Resources/COA/*.shc — every template carries these codes). Per-material acc_* columns override the inventory / sales / COGS legs when they hold an account CODE; these con"
