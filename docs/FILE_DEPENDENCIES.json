@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "174b0196ac27e48f3d3778b5694372101a7a8666",
+  "generated_from_commit": "af63447842469815d10a8ff8a7b8b5ac2fd87820",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4325,10 +4325,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 729038,
-      "lines": 17003,
-      "sha256": "d6968edab2e34d9af92ea3d2908f13b20f5b67f191f668d39e2d53129c129eed",
-      "git_blob": "a2defec2422cda164276685aaa676209587430e8",
+      "bytes": 729283,
+      "lines": 17011,
+      "sha256": "8910504dca13cb9ac69002ee21c00fd75c52d5061469489d4af44235c06a499f",
+      "git_blob": "71ef7e4b2d435e197755d53d39ea5c7c6ff2f01e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "f821720698a6d103cd2d9ca9342fb65330d649745195d1bf2a104608614b4c76",
-      "git_blob": "cf27a281bd7800208812ccca0636b6cea6781105",
+      "sha256": "40840a840cd80de10822f7c5ff53681dbf7d680a7b203a9ebd60d5cb5602112d",
+      "git_blob": "a6934c3ddcd579307c4a1eac8c6c84067a87e98b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,18 +4347,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250449,
       "lines": 975,
-      "sha256": "9637d7d0019fa51df284ae77797775e9e772bbeeb01f186ecce7f739cee5a838",
-      "git_blob": "03971712e4ab979485976ecb25cbaa9e86119c9e",
+      "sha256": "0979e498ba96d26dec82f959efa7a1a93d9a5be2a266ee03223fea282d61fcc2",
+      "git_blob": "99d7bd3861178acd06abbe47794b46902b3636db",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 403106,
-      "lines": 13104,
-      "sha256": "cf27fc205ac7623270b2d8a70e1326df43c4d4c50bc6d110824f4a324f2ab1f1",
-      "git_blob": "5d327a62e6cdf0761cfc81bba1c08c1900fe5443",
+      "bytes": 403172,
+      "lines": 13106,
+      "sha256": "b77eba0508c7b325edabc7c6d31c99e72d2c68c61d452bc942ea096a5a0f0233",
+      "git_blob": "56d5d31258c81054380929f17f27e26505ba6bbc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8265,10 +8265,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 30382,
+      "bytes": 30387,
       "lines": 454,
-      "sha256": "a5d4c48489235a88fc2783ec1da4ab7e943fc11bae56d552602f63159fb60d4d",
-      "git_blob": "bbaa3aa1a96584d9bb6eb7b7e31c955806b28574",
+      "sha256": "830085581a6aee2da944df39b8441231b6e86828f6fb8be1b73d795de5cbc0b1",
+      "git_blob": "7d01c3b9aab3a9124538a40887bd5148d83ff990",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
