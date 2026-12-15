@@ -1,10 +1,41 @@
+using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Text.Json;
 using ShouTech.App.Services;
 using ShouTech.App.Views;
+using ShouTech.Infrastructure;
 using Xunit;
 
 namespace Kern.Tests;
+
+public sealed class InventoryMovementValidationTests
+{
+    [Fact]
+    public async Task StockInRejectsNegativeCostBeforeOpeningDatabase()
+    {
+        var sqlite = new SqliteInvRepo("Data Source=:memory:");
+        var postgres = new SqlInvRepo("Host=invalid;Database=invalid;Username=invalid;Password=invalid");
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            sqlite.PostStockInAsync(1, 1, 1m, -0.01m, null, Guid.NewGuid(), Guid.NewGuid(), default));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            postgres.PostStockInAsync(1, 1, 1m, -0.01m, null, Guid.NewGuid(), Guid.NewGuid(), default));
+    }
+
+    [Theory]
+    [InlineData(0, 1, 1)]
+    [InlineData(1, 0, 1)]
+    [InlineData(1, 1, 0)]
+    public async Task StockMovementRejectsInvalidIdentityBeforeOpeningDatabase(
+        long warehouseId, int itemId, int quantity)
+    {
+        var sqlite = new SqliteInvRepo("Data Source=:memory:");
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            sqlite.PostStockOutAsync(warehouseId, itemId, quantity, null,
+                Guid.NewGuid(), Guid.NewGuid(), default));
+    }
+}
 
 public sealed class InvoiceUnitOptionsTests
 {
