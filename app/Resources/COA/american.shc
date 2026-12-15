@@ -6,7 +6,7 @@
   "templateCode": "US",
   "templateKind": "commercial",
   "scope": "country",
-  "country": null,
+  "country": "US",
   "sourceEncoding": "utf-8",
   "languages": [
     "ar",
