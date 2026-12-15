@@ -120,15 +120,15 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "الالتزامات",
+        "ar": "الخصوم",
         "en": "Liabilities"
       }
     },
     {
       "id": 6,
       "number": 3,
-      "code": "3",
-      "parentId": null,
+      "code": "29",
+      "parentId": 5,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -181,8 +181,8 @@
     {
       "id": 9,
       "number": 51,
-      "code": "51",
-      "parentId": 11,
+      "code": "41",
+      "parentId": 16,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -192,14 +192,14 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "تكلفة المبيعات والمشتريات",
-        "en": "Cost of Sales and Purchases"
+        "ar": "المشتريات ومسوّياتها",
+        "en": "Purchases and Purchase Adjustments"
       }
     },
     {
       "id": 10,
       "number": 4,
-      "code": "4",
+      "code": "3",
       "parentId": null,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -210,8 +210,8 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "الإيرادات",
-        "en": "Revenue"
+        "ar": "صافي الإيرادات",
+        "en": "Net Revenue"
       }
     },
     {
@@ -228,8 +228,8 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "المصروفات",
-        "en": "Expenses"
+        "ar": "المصروفات العامة",
+        "en": "General Expenses"
       }
     },
     {
@@ -284,6 +284,96 @@
       "names": {
         "ar": "ضرائب المبيعات المستحقة",
         "en": "Sales Taxes Payable"
+      }
+    },
+    {
+      "id": 16,
+      "number": 16,
+      "code": "4",
+      "parentId": null,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "صافي المشتريات",
+        "en": "Net Purchases"
+      }
+    },
+    {
+      "id": 17,
+      "number": 17,
+      "code": "6",
+      "parentId": null,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "الحسابات الختامية",
+        "en": "Closing Accounts"
+      }
+    },
+    {
+      "id": 18,
+      "number": 18,
+      "code": "51",
+      "parentId": 11,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "تكلفة المبيعات",
+        "en": "Cost of Sales"
+      }
+    },
+    {
+      "id": 19,
+      "number": 19,
+      "code": "61",
+      "parentId": 17,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "حساب المتاجرة",
+        "en": "Trading Account"
+      }
+    },
+    {
+      "id": 20,
+      "number": 20,
+      "code": "62",
+      "parentId": 17,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "حساب الأرباح والخسائر",
+        "en": "Profit and Loss Account"
       }
     }
   ],
