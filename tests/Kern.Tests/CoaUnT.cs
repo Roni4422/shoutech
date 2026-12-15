@@ -82,6 +82,7 @@ public class CoaUnificationTests
             Assert.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES", systemRoles);
             Assert.Contains("SYSTEM_CLASS_EQUITY", systemRoles);
             Assert.Contains("SYSTEM_CLASS_COST_OF_SALES", systemRoles);
+            Assert.Contains("SYSTEM_CLASS_INVENTORY", systemRoles);
 
             var byId = template.Accounts.ToDictionary(x => x.Id);
             Assert.All(template.Accounts.Where(x => x.ParentId.HasValue),
