@@ -6509,5 +6509,6 @@
     "ClosingEquity": "Capitaux propres à la clôture",
     "OperatingProfit": "Résultat opérationnel",
     "ProfitBeforeFinancingAndTax": "Résultat avant financement et impôt sur le résultat"
-  }
+  },
+  "AccCard.MsgClosingRequired": "Un compte final est obligatoire pour un compte imputable. Sélectionnez-en un avant l’enregistrement."
 }
