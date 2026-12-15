@@ -112,6 +112,7 @@ internal partial class AccCardPanel : UserControl
         var parentItems = rows
             .Where(x => string.Equals(x.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase)
                 && !IsFinalAccount(x)
+                && !string.Equals(x.SystemRole, "SYSTEM_ROOT_CLOSING", StringComparison.OrdinalIgnoreCase)
                 && (string.Equals(x.Status, "Active", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(x.Code, parent, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(x => x.Code, StringComparer.Ordinal)
