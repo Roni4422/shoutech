@@ -8,6 +8,8 @@ using System.Windows.Controls;
 using ShouTech.App.Services;
 using ShouTech.App.Localization;
 using ShouTech.Domain;
+using ShouTech.App.Localization;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
