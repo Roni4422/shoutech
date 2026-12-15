@@ -314,6 +314,49 @@ public class CoaUnificationTests
     }
 
 
+    [Fact]
+    public async Task FinancialReports_ReflectAccountStatementAndClosingMappings()
+    {
+        using var db = await SeededCompanyAsync();
+        await PostTwoEntriesAsync(db);
+
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            await connection.OpenAsync();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO financial_statement_account_map
+                    (company_id, account_id, statement_code, line_code, sign_multiplier, include_descendants, is_active)
+                SELECT company_id, account_id, 'SFP', 'CURRENT_ASSETS', 1, 0, 1
+                FROM chart_of_accounts WHERE company_id = $company AND account_code = '131';
+                INSERT INTO financial_statement_account_map
+                    (company_id, account_id, statement_code, line_code, sign_multiplier, include_descendants, is_active)
+                SELECT company_id, account_id, 'PL', 'COST_OF_SALES', 1, 0, 1
+                FROM chart_of_accounts WHERE company_id = $company AND account_code = '41';
+                INSERT INTO financial_statement_account_map
+                    (company_id, account_id, statement_code, line_code, sign_multiplier, include_descendants, is_active)
+                SELECT company_id, account_id, 'PL', 'OPERATING', 1, 0, 1
+                FROM chart_of_accounts WHERE company_id = $company AND account_code = '52';
+                INSERT INTO closing_account_map(company_id, account_id, closing_role, is_active)
+                SELECT company_id, account_id, 'EXPENSE', 1
+                FROM chart_of_accounts WHERE company_id = $company AND account_code = '41';
+                """;
+            command.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var income = await RptQuery.IncomeStatementAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), CancellationToken.None);
+        Assert.Equal("COST_OF_SALES", Convert.ToString(income.Single(row => (string)row["Code"]! == "41")["LineCode"], CultureInfo.InvariantCulture));
+        Assert.Equal("OPERATING", Convert.ToString(income.Single(row => (string)row["Code"]! == "52")["LineCode"], CultureInfo.InvariantCulture));
+
+        var balance = await RptQuery.BalanceSheetAsync(new DateTime(2026, 12, 31), CancellationToken.None);
+        Assert.Equal("CURRENT_ASSETS", Convert.ToString(balance.Single(row => (string)row["Code"]! == "131")["LineCode"], CultureInfo.InvariantCulture));
+
+        var closing = await RptQuery.ClosingAccountsAsync(CancellationToken.None);
+        Assert.Equal("EXPENSE", Convert.ToString(closing.Single(row => (string)row["AccountCode"]! == "41")["ClosingRole"], CultureInfo.InvariantCulture));
+    }
+
     [Theory]
     [InlineData("GL.TRIAL_BALANCE")]
     [InlineData("GL.STATEMENT_OF_FINANCIAL_POSITION")]
