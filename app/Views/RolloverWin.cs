@@ -136,6 +136,11 @@ public sealed class RolloverWin : BaseWin
         {
             if (_service is null)
                 throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
+            if (!AppHost.Permissions.Require(PermCat.System.FiscalRollForward, docKind: "FISCAL_YEAR", docNo: "NEXT"))
+            {
+                MessageBox.Show(this, T("Rollover.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             await _service.CreateNextFiscalYearAsync(CurrentCompanyCode, CurrentUserId);
             MessageBox.Show(this, T("Rollover.Created"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
@@ -156,6 +161,11 @@ public sealed class RolloverWin : BaseWin
                 throw new InvalidOperationException(T("Rollover.SelectYear"));
             if (row.IsClosed)
                 throw new InvalidOperationException(T("Rollover.AlreadyClosed"));
+            if (!AppHost.Permissions.Require(PermCat.System.FiscalRollForward, docKind: "FISCAL_YEAR", docNo: row.FiscalYear.ToString(CultureInfo.InvariantCulture)))
+            {
+                MessageBox.Show(this, T("Rollover.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             if (!DlgSvc.ConfirmDestructive(
                     this,
                     string.Format(T("Rollover.ConfirmClosing"), row.FiscalYear),
@@ -194,6 +204,11 @@ public sealed class RolloverWin : BaseWin
                 throw new InvalidOperationException(T("Rollover.SelectYear"));
             if (row.IsClosed)
                 throw new InvalidOperationException(T("Rollover.AlreadyClosed"));
+            if (!AppHost.Permissions.Require(PermCat.System.FiscalRollForward, docKind: "FISCAL_YEAR", docNo: row.FiscalYear.ToString(CultureInfo.InvariantCulture)))
+            {
+                MessageBox.Show(this, T("Rollover.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             if (!DlgSvc.ConfirmDestructive(this, T("Rollover.ConfirmClose"), Title))
                 return;
             await _service.CloseFiscalYearAsync(CurrentCompanyCode, row.Id, CurrentUserId);
