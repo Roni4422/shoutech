@@ -10,6 +10,14 @@ using Npgsql;
 
 namespace ShouTech.App.Services;
 
+public sealed record FinancialStatementAccountChoice(
+    string AccountId,
+    string AccountCode,
+    string AccountName,
+    string AccountType,
+    string SystemRole,
+    bool IsPostable);
+
 public sealed record FinancialStatementLine(
     string StatementCode,
     string LineCode,
@@ -113,6 +121,24 @@ public static class FinStmtRepo
             cancellationToken: ct));
         if (exists != 1)
             throw new InvalidOperationException("The selected financial statement line is not available.");
+    }
+
+    public static async Task<IReadOnlyList<FinancialStatementAccountChoice>> ListAccountsAsync(
+        CancellationToken ct = default)
+    {
+        AccRepo.EnsureSchema();
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        var rows = await db.QueryAsync<FinancialStatementAccountChoice>(new CommandDefinition("""
+            SELECT CAST(account_id AS TEXT) AS AccountId, account_code AS AccountCode,
+                   account_name AS AccountName, account_type AS AccountType,
+                   COALESCE(system_role, '') AS SystemRole, is_postable AS IsPostable
+            FROM chart_of_accounts
+            WHERE company_id = @companyId AND is_deleted = @notDeleted
+            ORDER BY account_code
+            """, new { companyId = DbId(companyId), notDeleted = false }, cancellationToken: ct));
+        return rows.ToList();
     }
 
     public static async Task<IReadOnlyList<SystemReportCatalogEntry>> ListCatalogAsync(
