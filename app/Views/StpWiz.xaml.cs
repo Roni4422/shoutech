@@ -807,7 +807,10 @@ namespace ShouTech.App.Views
 
             SetText("lblAuto37", "Backup time" );
 
-            SetText("lblCoaTemplate", "Accounts chart" );
+            SetText("lblCoaTemplate", W("Fields.lblCoaTemplate", "Accounting framework and chart of accounts"));
+            if (txtCoaGuidance != null)
+                txtCoaGuidance.Text = W("CoaGuidance",
+                    "ShouTech separates ledger accounts, operational subledgers, and financial-statement reports. Customer and supplier accounts are control/subledger accounts; cash and bank accounts use dedicated journals and receipt/payment workflows. Financial statements and closing procedures are numbered, non-posting report definitions, not ordinary ledger accounts. The chart is configurable; IFRS does not prescribe one universal account numbering system. Main references: IAS 1, IAS 7, and IFRS 18 (effective 1 January 2027).");
             SetText("lblDefaultWarehouse", "Warehouse name" );
 
             SetText("lblDbSection", "Database" );
