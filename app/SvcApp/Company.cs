@@ -2944,6 +2944,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 // (see the PostgreSQL path): the ONE canonical store is
                 // chart_of_accounts (migration 059), keyed by company Guid.
                 // Two passes so template order cannot break the parent FK.
+                await EnsureCoaAccountRoleColumnSqliteAsync(connection, transaction);
                 var seedRows = BuildCoaSeedRows(template);
                 var seedIdByCode = seedRows.ToDictionary(
                     r => r.Code, _ => Guid.NewGuid().ToString(), StringComparer.OrdinalIgnoreCase);
@@ -2951,15 +2952,15 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 {
                     await ExecuteSqliteAsync(connection, transaction, """
                         INSERT INTO chart_of_accounts
-                            (account_id, company_id, account_code, account_name, name_ar, account_type,
+                            (account_id, company_id, account_code, account_name, name_ar, account_type, account_role,
                              parent_account_id, is_postable, is_active, is_deleted,
                              risk, cost_center_mode)
-                        VALUES (@id, @company, @code, @nameEn, @nameAr, @type,
+                        VALUES (@id, @company, @code, @nameEn, @nameAr, @type, @role,
                                 NULL, @postable, 1, 0, 'Low', 'Unspecified')
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
                         ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
-                        ("type", row.AccountType),
+                        ("type", row.AccountType), ("role", row.AccountRole),
                         ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
                 }
                 foreach (var row in seedRows)
@@ -2989,7 +2990,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// 'Summary') the application reads. Duplicate account codes and IDs
         /// are rejected before any company data is written.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string PostingMode)>
+        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string PostingMode)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3002,7 +3003,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     throw new InvalidOperationException($"COA template contains duplicate account ID '{account.Id}'.");
             }
 
-            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string PostingMode)>();
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string PostingMode)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
@@ -3030,6 +3031,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
                 rows.Add((code, parentCode, nameAr, nameEn,
                     TemplateAccountType(account.Type),
+                    TemplateAccountRole(account.CardType),
                     account.Posting ? "Postable" : "Summary"));
             }
 
@@ -3050,6 +3052,21 @@ public sealed class CoCreateSvc : ICoCreateSvc
             };
         }
 
+        private static string TemplateAccountRole(string? cardType)
+        {
+            return (cardType ?? string.Empty).Trim() switch
+            {
+                "Cash" => "CASH",
+                "Bank" => "BANK",
+                "Customer" => "CUSTOMER",
+                "Supplier" => "SUPPLIER",
+                "Inventory" => "INVENTORY",
+                "Asset" => "ASSET",
+                "Equity" => "EQUITY",
+                _ => string.Empty
+            };
+        }
+
         private static string? TemplateAccountName(CoaAccount account, string language)
         {
             foreach (var pair in account.Names)
@@ -3062,6 +3079,41 @@ public sealed class CoCreateSvc : ICoCreateSvc
             return null;
         }
 
+        private static async Task EnsureCoaAccountRoleColumnSqliteAsync(
+            SqliteConnection connection, SqliteTransaction transaction)
+        {
+            var hasColumn = false;
+            await using (var check = new SqliteCommand("PRAGMA table_info(chart_of_accounts);", connection, transaction))
+            await using (var reader = await check.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                {
+                    if (string.Equals(reader.GetString(1), "account_role", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!hasColumn)
+            {
+                await using var alter = new SqliteCommand(
+                    "ALTER TABLE chart_of_accounts ADD COLUMN account_role TEXT NOT NULL DEFAULT '';",
+                    connection, transaction);
+                await alter.ExecuteNonQueryAsync();
+            }
+        }
+
+        private static async Task EnsureCoaAccountRoleColumnPostgreSqlAsync(
+            NpgsqlConnection connection, NpgsqlTransaction transaction)
+        {
+            await using var alter = new NpgsqlCommand(
+                "ALTER TABLE public.chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';",
+                connection, transaction);
+            await alter.ExecuteNonQueryAsync();
+        }
+
         private static async Task SeedCoaAccountsPostgreSqlAsync(
             NpgsqlConnection connection, NpgsqlTransaction transaction,
             StoredCoRec record, CoaTemplateV5 template)
@@ -3070,15 +3122,16 @@ public sealed class CoCreateSvc : ICoCreateSvc
             // the only chart store. Two passes — insert every account with a
             // fresh Guid and no parent, then resolve parent_account_id by
             // code — so template row order can never break the parent FK.
+            await EnsureCoaAccountRoleColumnPostgreSqlAsync(connection, transaction);
             var rows = BuildCoaSeedRows(template);
             var idByCode = rows.ToDictionary(r => r.Code, _ => Guid.NewGuid(), StringComparer.OrdinalIgnoreCase);
 
             const string insertAccount = """
                 INSERT INTO public.chart_of_accounts
-                    (account_id, company_id, account_code, account_name, name_ar, account_type,
+                    (account_id, company_id, account_code, account_name, name_ar, account_type, account_role,
                      parent_account_id, is_postable, is_active, is_deleted,
                      risk, cost_center_mode)
-                VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type,
+                VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type, @Role,
                         NULL, @Postable, TRUE, FALSE, 'Low', 'Unspecified')
                 ON CONFLICT (company_id, account_code) DO NOTHING;
                 """;
@@ -3092,6 +3145,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 cmd.Parameters.Add("@NameAr", NpgsqlDbType.Varchar).Value = row.NameAr;
                 cmd.Parameters.Add("@NameEn", NpgsqlDbType.Varchar).Value = row.NameEn;
                 cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = row.AccountType;
+                cmd.Parameters.Add("@Role", NpgsqlDbType.Varchar).Value = row.AccountRole;
                 cmd.Parameters.Add("@Postable", NpgsqlDbType.Boolean).Value =
                     !string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
                 await cmd.ExecuteNonQueryAsync();
