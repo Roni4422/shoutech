@@ -30,12 +30,14 @@ public static class YearEndClosingService
 {
     private sealed class CompanyInfo
     {
+        public CompanyInfo() { }
         public string CompanyId { get; set; } = string.Empty;
         public string CurrencyCode { get; set; } = string.Empty;
     }
 
     private sealed class AccountBalance
     {
+        public AccountBalance() { }
         public string AccountId { get; set; } = string.Empty;
         public string AccountCode { get; set; } = string.Empty;
         public string AccountType { get; set; } = string.Empty;
@@ -48,6 +50,7 @@ public static class YearEndClosingService
 
     private sealed class AccountControl
     {
+        public AccountControl() { }
         public string AccountType { get; set; } = string.Empty;
         public bool IsActive { get; set; }
         public bool IsDeleted { get; set; }
