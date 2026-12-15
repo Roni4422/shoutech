@@ -271,7 +271,7 @@ internal static class AccRepo
         string? CurrencyCode = null,
         decimal ExchangeParity = 1,
         string? ReconciliationDate = null,
-        string AccountRole = "");
+        string? AccountRole = null);
 
     internal sealed record AccountGuard(bool CanDelete, bool CanDisable, IReadOnlyList<string> Reasons);
 
@@ -1210,14 +1210,14 @@ internal static class AccRepo
             closing_account_id,warning_side,account_side,estimated_budget,currency_code,exchange_parity,reconciliation_date)
         VALUES($id,$company,$code,$en,$ar,
             COALESCE((SELECT account_type FROM chart_of_accounts WHERE account_id=$parent AND company_id=$company),$type),
-            $role,$parent,$postable,$active,{FalseLiteral},$risk,$cc,$reconcile,$taxable,$foreign,$costreq,$budget,$default,$tax,$desc,
+            COALESCE($role,''),$parent,$postable,$active,{FalseLiteral},$risk,$cc,$reconcile,$taxable,$foreign,$costreq,$budget,$default,$tax,$desc,
             $closing,$warnside,$accside,$estbudget,$currency,$parity,$recdate);
         """;
 
     private static string UpdateSql() => $"""
         UPDATE chart_of_accounts SET account_code=$code,account_name=$en,name_ar=$ar,
             account_type=COALESCE((SELECT account_type FROM chart_of_accounts WHERE account_id=$parent AND company_id=$company),account_type),
-            account_role=CASE WHEN $role='' THEN account_role ELSE $role END,
+            account_role=COALESCE($role,account_role),
             parent_account_id=$parent,is_postable=$postable,is_active=$active,risk=$risk,cost_center_mode=$cc,
             allow_reconcile=$reconcile,taxable=$taxable,foreign_currency=$foreign,cost_required=$costreq,
             budget=$budget,is_default=$default,tax_rate=$tax,description=$desc,
@@ -1234,7 +1234,7 @@ internal static class AccRepo
         Add(command, "$en", string.IsNullOrWhiteSpace(value.NameEn) ? value.Name : value.NameEn);
         Add(command, "$ar", value.Name);
         Add(command, "$type", AccountTypeForCode(value.Code));
-        Add(command, "$role", value.AccountRole ?? string.Empty);
+        Add(command, "$role", value.AccountRole);
         Add(command, "$parent", parentId is null ? null : AccountValue(parentId));
         Add(command, "$postable", !string.Equals(value.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase));
         Add(command, "$active", !string.Equals(value.Status, "Disabled", StringComparison.OrdinalIgnoreCase));
