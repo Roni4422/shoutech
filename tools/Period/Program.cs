@@ -131,6 +131,10 @@ var acctCash = Guid.Parse("11111111-1111-1111-1111-111111111111");
 var acctSales = Guid.Parse("22222222-2222-2222-2222-222222222222");
 Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted, created_at, risk, cost_center_mode, allow_reconcile, taxable, foreign_currency, cost_required, budget, is_default, tax_rate, description, warning_side, account_side, estimated_budget, exchange_parity) VALUES ('{acctCash:D}', '{companyA:D}', '131', 'Cash', 'ASSET', 1, 1, 0, '2026-01-01T00:00:00', 'NONE', 'NONE', 0, 0, 0, 0, 0, 0, 0, '', 'NONE', 'DEBIT', 0, 1);");
 Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted, created_at, risk, cost_center_mode, allow_reconcile, taxable, foreign_currency, cost_required, budget, is_default, tax_rate, description, warning_side, account_side, estimated_budget, exchange_parity) VALUES ('{acctSales:D}', '{companyA:D}', '411', 'Sales', 'REVENUE', 1, 1, 0, '2026-01-01T00:00:00', 'NONE', 'NONE', 0, 0, 0, 0, 0, 0, 0, '', 'NONE', 'CREDIT', 0, 1);");
+var acctIncomeSummary = Guid.NewGuid();
+var acctRetainedEarnings = Guid.NewGuid();
+Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{acctIncomeSummary:D}', '{companyA:D}', '399', 'Income Summary', 'EQUITY', 1, 1, 0);");
+Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{acctRetainedEarnings:D}', '{companyA:D}', '320', 'Retained Earnings', 'EQUITY', 1, 1, 0);");
 
 // One draft journal assigned to January + one draft sales document
 // dated inside January: the two unposted items.
@@ -170,6 +174,10 @@ Check("PermServ.Require refuses the permission-less user (window's gate)",
     !denied.Require(PermCat.System.PeriodClose, docKind: "PERIOD", docNo: "2026-01"));
 Check("the refusal is audited (AccessDenied event naming the permission)",
     ScalarLong("SELECT COUNT(*) FROM sau_document_events WHERE event_type = 'AccessDenied' AND details LIKE '%ACC.PERIOD.CLOSE%'") >= 1);
+await FinStmtRepo.SaveClosingMappingAsync(acctSales.ToString("D"), "REVENUE");
+await FinStmtRepo.SaveClosingMappingAsync(acctIncomeSummary.ToString("D"), "INCOME_SUMMARY");
+await FinStmtRepo.SaveClosingMappingAsync(acctRetainedEarnings.ToString("D"), "RETAINED_EARNINGS");
+
 var granted = new PermServ();
 granted.GrantAllCatalogPermissions(Actor);
 Check("catalog carries ACC.PERIOD.CLOSE + ACC.PERIOD.REOPEN",
@@ -344,6 +352,37 @@ Check("roll-forward is audited (FISCAL_YEAR_ROLL_FORWARD)",
     ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_ROLL_FORWARD'") == 1);
 var cResolved = CatchSync(() => Resolve(companyC, new DateOnly(2027, 3, 15)));
 Check("posting resolves inside the rolled-forward year", cResolved is null, cResolved?.Code ?? "");
+
+// ------------------------------------------------------ year-end closing
+var periodsAForClosing = await ops.GetFiscalPeriodsAsync("PERA", yearsA[0].Id);
+foreach (var period in periodsAForClosing.Where(x => x.PeriodNumber >= 4 && x.PeriodNumber < periodsAForClosing.Max(y => y.PeriodNumber)))
+    await ops.ClosePeriodAsync("PERA", period.Id, Actor);
+var closingResult = await YearEndClosingService.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
+Check("year-end closing journal is created and posted in the final open period",
+    closingResult.Created && closingResult.DocumentNumber == "YE-CLOSE-2026" && closingResult.NetProfit == 100m,
+    $"created={closingResult.Created} doc={closingResult.DocumentNumber} profit={closingResult.NetProfit}");
+Check("closing journal is posted exactly once",
+    ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE company_id = '" + companyA.ToString("D") + "' AND document_number = 'YE-CLOSE-2026' AND status = 1") == 1);
+Check("revenue account is cleared and profit transferred to retained earnings",
+    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.document_number='YE-CLOSE-2026' AND l.account_id='{acctSales:D}' AND l.debit=100 AND l.credit=0") == 1 &&
+    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.document_number='YE-CLOSE-2026' AND l.account_id='{acctRetainedEarnings:D}' AND l.credit=100 AND l.debit=0") == 1);
+var duplicateClosingBlocked = false;
+try
+{
+    await YearEndClosingService.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
+}
+catch (InvalidOperationException)
+{
+    duplicateClosingBlocked = true;
+}
+Check("duplicate year-end closing journals are refused", duplicateClosingBlocked);
+var finalPeriodA = periodsAForClosing[^1];
+await ops.ClosePeriodAsync("PERA", finalPeriodA.Id, Actor);
+await ops.CloseFiscalYearAsync("PERA", yearsA[0].Id, Actor);
+var yearAClosed = (await ops.GetFiscalYearsAsync("PERA")).Single(x => x.Id == yearsA[0].Id);
+Check("year closes after the closing journal and all periods are closed",
+    yearAClosed.IsClosed && !yearAClosed.IsCurrent && yearAClosed.ClosedBy == Actor,
+    $"closed={yearAClosed.IsClosed} current={yearAClosed.IsCurrent}");
 
 // RolloverWin's own path (CreateNextFiscalYearAsync) now creates periods.
 await ops.CreateNextFiscalYearAsync("PERB", Actor);
