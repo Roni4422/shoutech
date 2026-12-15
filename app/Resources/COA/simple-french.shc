@@ -53,7 +53,8 @@
         "ar": "الأصول",
         "en": "Assets",
         "fr": "Actifs"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_ASSETS"
     },
     {
       "id": 2,
@@ -72,7 +73,8 @@
         "ar": "الأصول غير المتداولة",
         "en": "Non-current Assets",
         "fr": "Actifs non courants"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_NONCURRENT_ASSETS"
     },
     {
       "id": 3,
@@ -167,7 +169,8 @@
         "ar": "الأصول المتداولة",
         "en": "Current Assets",
         "fr": "Actifs courants"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_CURRENT_ASSETS"
     },
     {
       "id": 8,
@@ -299,7 +302,8 @@
         "ar": "النقدية وما في حكمها",
         "en": "Cash and Cash Equivalents",
         "fr": "Trésorerie et équivalents de trésorerie"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_CASH_EQUIVALENTS"
     },
     {
       "id": 13,
@@ -356,7 +360,8 @@
         "ar": "الخصوم",
         "en": "Liabilities",
         "fr": "Passifs"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_LIABILITIES"
     },
     {
       "id": 20,
@@ -375,7 +380,8 @@
         "ar": "الالتزامات المتداولة",
         "en": "Current Liabilities",
         "fr": "Passifs courants"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_CURRENT_LIABILITIES"
     },
     {
       "id": 21,
@@ -489,7 +495,8 @@
         "ar": "الالتزامات غير المتداولة",
         "en": "Non-current Liabilities",
         "fr": "Passifs non courants"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_NONCURRENT_LIABILITIES"
     },
     {
       "id": 26,
@@ -527,7 +534,8 @@
         "ar": "حقوق الملكية",
         "en": "Equity",
         "fr": "Capitaux propres"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_EQUITY"
     },
     {
       "id": 17,
@@ -603,7 +611,8 @@
         "ar": "صافي الإيرادات",
         "en": "Net Revenue",
         "fr": "Produits nets"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_NET_REVENUE"
     },
     {
       "id": 28,
@@ -679,7 +688,8 @@
         "ar": "صافي المشتريات",
         "en": "Net Purchases",
         "fr": "Achats nets"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_NET_PURCHASES"
     },
     {
       "id": 48,
@@ -773,7 +783,8 @@
         "ar": "المصروفات العامة",
         "en": "General Expenses",
         "fr": "Charges générales"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_GENERAL_EXPENSES"
     },
     {
       "id": 51,
@@ -792,7 +803,8 @@
         "ar": "تكلفة المبيعات",
         "en": "Cost of Sales",
         "fr": "Coût des ventes"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_COST_OF_SALES"
     },
     {
       "id": 32,
@@ -982,7 +994,8 @@
         "ar": "الحسابات الختامية",
         "en": "Closing Accounts",
         "fr": "Comptes de clôture"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_CLOSING"
     },
     {
       "id": 52,
@@ -1001,7 +1014,8 @@
         "ar": "حساب المتاجرة",
         "en": "Trading Account",
         "fr": "Compte de négoce"
-      }
+      },
+      "systemRole": "SYSTEM_CLOSING_TRADING"
     },
     {
       "id": 53,
@@ -1020,7 +1034,8 @@
         "ar": "حساب الأرباح والخسائر",
         "en": "Profit and Loss Account",
         "fr": "Compte de résultat"
-      }
+      },
+      "systemRole": "SYSTEM_CLOSING_PROFIT_AND_LOSS"
     }
   ],
   "closingAccounts": [],

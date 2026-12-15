@@ -51,7 +51,8 @@
       "names": {
         "ar": "الأصول",
         "en": "Assets"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_ASSETS"
     },
     {
       "id": 2,
@@ -69,7 +70,8 @@
       "names": {
         "ar": "الأصول غير المتداولة",
         "en": "Non-current Assets"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_NONCURRENT_ASSETS"
     },
     {
       "id": 3,
@@ -249,7 +251,8 @@
       "names": {
         "ar": "الأصول المتداولة",
         "en": "Current Assets"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_CURRENT_ASSETS"
     },
     {
       "id": 13,
@@ -591,7 +594,8 @@
       "names": {
         "ar": "النقدية وما في حكمها",
         "en": "Cash and Cash Equivalents"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_CASH_EQUIVALENTS"
     },
     {
       "id": 23,
@@ -681,7 +685,8 @@
       "names": {
         "ar": "الخصوم",
         "en": "Liabilities"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_LIABILITIES"
     },
     {
       "id": 35,
@@ -699,7 +704,8 @@
       "names": {
         "ar": "الالتزامات المتداولة",
         "en": "Current Liabilities"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_CURRENT_LIABILITIES"
     },
     {
       "id": 36,
@@ -951,7 +957,8 @@
       "names": {
         "ar": "الالتزامات غير المتداولة",
         "en": "Non-current Liabilities"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_NONCURRENT_LIABILITIES"
     },
     {
       "id": 46,
@@ -1023,7 +1030,8 @@
       "names": {
         "ar": "حقوق الملكية",
         "en": "Equity"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_EQUITY"
     },
     {
       "id": 29,
@@ -1149,7 +1157,8 @@
       "names": {
         "ar": "صافي الإيرادات",
         "en": "Net Revenue"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_NET_REVENUE"
     },
     {
       "id": 50,
@@ -1293,7 +1302,8 @@
       "names": {
         "ar": "صافي المشتريات",
         "en": "Net Purchases"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_NET_PURCHASES"
     },
     {
       "id": 110,
@@ -1437,7 +1447,8 @@
       "names": {
         "ar": "المصروفات العامة",
         "en": "General Expenses"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_GENERAL_EXPENSES"
     },
     {
       "id": 113,
@@ -1455,7 +1466,8 @@
       "names": {
         "ar": "تكلفة المبيعات",
         "en": "Cost of Sales"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_COST_OF_SALES"
     },
     {
       "id": 58,
@@ -2067,7 +2079,8 @@
       "names": {
         "ar": "الحسابات الختامية",
         "en": "Closing Accounts"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_CLOSING"
     },
     {
       "id": 115,
@@ -2085,7 +2098,8 @@
       "names": {
         "ar": "حساب المتاجرة",
         "en": "Trading Account"
-      }
+      },
+      "systemRole": "SYSTEM_CLOSING_TRADING"
     },
     {
       "id": 116,
@@ -2103,7 +2117,8 @@
       "names": {
         "ar": "حساب الأرباح والخسائر",
         "en": "Profit and Loss Account"
-      }
+      },
+      "systemRole": "SYSTEM_CLOSING_PROFIT_AND_LOSS"
     }
   ],
   "closingAccounts": [],
