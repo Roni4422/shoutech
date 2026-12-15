@@ -290,7 +290,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
         }
     }
 
-    private string FormatText(string key, params object?[] args) =>
+    private static string FormatText(string key, params object?[] args) =>
         string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(T(key)), args);
 
     private void UpdateActionState()
