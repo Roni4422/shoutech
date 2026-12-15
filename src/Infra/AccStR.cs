@@ -352,6 +352,19 @@ public sealed class AccountingStructureRepository
             Add(update, "@year", fiscalYearId);
             if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                 throw new InvalidOperationException("Fiscal year was not found or is already closed.");
+            if (await TableExistsAsync(connection, transaction, "security_audit_log", cancellationToken).ConfigureAwait(false))
+            {
+                await using var audit = CreateCommand(connection, transaction, """
+                    INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
+                    SELECT company_id, @actor, @actor, 'FISCAL_YEAR_CLOSED', @details
+                    FROM fiscal_years
+                    WHERE fiscal_year_id = @year
+                    """);
+                Add(audit, "@actor", actor.Trim());
+                Add(audit, "@details", $"Fiscal year {fiscalYearId} closed after all periods were closed and revenue/expense balances were cleared.");
+                Add(audit, "@year", fiscalYearId);
+                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); throw; }
