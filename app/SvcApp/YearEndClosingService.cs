@@ -28,12 +28,28 @@ public sealed record YearEndClosingResult(
 /// </summary>
 public static class YearEndClosingService
 {
-    private sealed record CompanyInfo(string CompanyId, string CurrencyCode);
-    private sealed record AccountBalance(
-        string AccountId, string AccountCode, string AccountType,
-        decimal Debit, decimal Credit);
-    private sealed record AccountControl(
-        string AccountType, bool IsActive, bool IsDeleted, bool IsPostable);
+    private sealed class CompanyInfo
+    {
+        public string CompanyId { get; set; } = string.Empty;
+        public string CurrencyCode { get; set; } = string.Empty;
+    }
+
+    private sealed class AccountBalance
+    {
+        public string AccountId { get; set; } = string.Empty;
+        public string AccountCode { get; set; } = string.Empty;
+        public string AccountType { get; set; } = string.Empty;
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+    }
+
+    private sealed class AccountControl
+    {
+        public string AccountType { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+        public bool IsDeleted { get; set; }
+        public bool IsPostable { get; set; }
+    }
 
     public static async Task<YearEndClosingResult> CreateClosingEntryAsync(
         OperationsService operations,
@@ -139,7 +155,8 @@ public static class YearEndClosingService
             cancellationToken: cancellationToken))).ToList();
 
         var activeBalances = balances
-            .Where(x => Math.Abs(x.Debit) > 0.0001m || Math.Abs(x.Credit) > 0.0001m)
+            .Where(x => Math.Abs(
+                x.AccountType == "REVENUE" ? x.Credit - x.Debit : x.Debit - x.Credit) > 0.0001m)
             .ToList();
         if (activeBalances.Count == 0)
             return new YearEndClosingResult(false, null, null, 0m, 0, 0);
