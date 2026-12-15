@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ee63f1e483d45098aa5250761eaadd8f6afa337b",
+  "generated_from_commit": "7054929064017b583ebf4bee6dba51405f23ea17",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1565,10 +1565,10 @@
     },
     {
       "path": "app/SvcApp/YearEndClosingService.cs",
-      "bytes": 18049,
-      "lines": 346,
-      "sha256": "7daa93d54973d611fd35a408ab6b15916beb1d918053348864de81f187f36be4",
-      "git_blob": "a5c80210d02155b341c3f8309b45e5b157024684",
+      "bytes": 18017,
+      "lines": 345,
+      "sha256": "921744de3fda7dea37c28cc364ae1997e2ed15d5987c4d439bc78e3f4feda009",
+      "git_blob": "009fbe7bd91286695a66627a45cb0998efd30c4b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Creates the posted income-statement closing journal in the final open period. The final period must remain open until this journal is posted; the normal period/year close engines then perform the subsequent locks."
@@ -2745,10 +2745,10 @@
     },
     {
       "path": "app/Views/PeriodCloseWin.cs",
-      "bytes": 15173,
-      "lines": 354,
-      "sha256": "9f86d04acde20fe61c7866d8ac7a287e7550b8b5fe18803b296a6a0f6dd67f82",
-      "git_blob": "3c4bf34e8fbff9a3f09f36781753e7fc29bc0565",
+      "bytes": 15287,
+      "lines": 357,
+      "sha256": "7d8a27df7f0579d1a337bdfa63d8752ac0fd8de715de602072436a2447500d74",
+      "git_blob": "399ec0818342ad1b412a89407da5524e6f4ee41b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Company-scoped fiscal period control. Period close and reopen are routed through OperationsService so the same database guards and audit trail protect UI and non-UI posting paths."
@@ -3055,10 +3055,10 @@
     },
     {
       "path": "app/Views/RolloverWin.cs",
-      "bytes": 10010,
-      "lines": 224,
-      "sha256": "c88207a03eb5cca2f3255d62d112a3b23d1523c83ec50134e6a255be639a5662",
-      "git_blob": "e3a5dfc009e823ea9eafbe6e26960918f16a86f2",
+      "bytes": 10185,
+      "lines": 228,
+      "sha256": "8ab5a812d71859bc4494c97a6977b7d6d7d75a57b12dbfbda11e95a1aebc0be7",
+      "git_blob": "accf3ad364f70bd08d6ef187ba521abb9e3aa3a3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fiscal roll-over window over the fiscal_years table. The src/ FYearSvc exists but has no repository implementation and is not wired in AppHost, so the real operations run through OperationsService over the same fiscal_years table the app it"
@@ -4325,10 +4325,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 729357,
+      "bytes": 729358,
       "lines": 17011,
-      "sha256": "6c2aa6e33075747d248c789ccc42753140785e30a78a7df0a6a3c5ce237d53c4",
-      "git_blob": "e544ad08e6bc5b0e57e62d35993781e4ea7af31d",
+      "sha256": "e19e651f161a2133f0e9a2a55bba889edba2c2d73cf41c11618cd473606ac3ff",
+      "git_blob": "5bf4108e1d6ad3862f587f4b4eb1a28379f0a435",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,18 +4337,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "d85110b4bb5c4241532c98336d64256f6fb36a23be2168a49c5f528e279c5a1d",
-      "git_blob": "cc0063107cb96ebd44c69894f9e8bc00a1c741a1",
+      "sha256": "31a1fdf0a685da10b1edb407534b04cfe120d71e3b08bb06347c33d77d709820",
+      "git_blob": "2512fae6a9f7f8a307bf91896a33e220694ba6cb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 250463,
+      "bytes": 250464,
       "lines": 975,
-      "sha256": "6c1098070822511bd7b0d92f13c23edbab3a24423cd2a1cfa61628d6cbccda5a",
-      "git_blob": "6b00f73d153805df21b984d55bce21edfe5f7680",
+      "sha256": "a2b2b14cc0e1d84029ae60bb6e23f35997a71ac087b4fb6fefad6ae2c98246c0",
+      "git_blob": "18c83f6a6a57c5db7cd6eb0ba16316365bbde19d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403256,
       "lines": 13104,
-      "sha256": "18e4e4e5d8cbaa2bc123d96ee7f85500baabf83448c6706791348bf871d9d3dd",
-      "git_blob": "109d93985077c6263e16c9082807f0748b643aa5",
+      "sha256": "c332da534eb0e2106c4a6bab4e590d18c71e7eb278a32e180aff07e8a8e8c2bc",
+      "git_blob": "45297c22bf737072baa6c203ecc4538b66681927",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
