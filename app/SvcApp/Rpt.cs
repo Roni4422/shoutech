@@ -145,7 +145,6 @@ public static class RptQuery
             )
             SELECT a.account_code AS Code,
                    a.account_type AS Type,
-                   COALESCE(m.line_code, 'UNMAPPED') AS LineCode,
                    MAX((SELECT system_role FROM account_roles ar WHERE ar.account_id = a.account_id)) AS SystemRole,
                    COALESCE(a.name_ar, a.account_name) AS Name,
                    a.account_name AS NameEn,
@@ -270,6 +269,7 @@ public static class RptQuery
             )
             SELECT a.account_code AS Code,
                    a.account_type AS Type,
+                   COALESCE(m.line_code, 'UNMAPPED') AS LineCode,
                    MAX((SELECT system_role FROM account_roles ar WHERE ar.account_id = a.account_id)) AS SystemRole,
                    COALESCE(p.account_code, '') AS ParentCode,
                    COALESCE(a.name_ar, a.account_name) AS Name,
@@ -304,7 +304,7 @@ public static class RptQuery
               )
             GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type, p.account_code, m.line_code
             HAVING ABS(SUM(COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0))) > 0.0001
-            ORDER BY a.account_code;
+            ORDER BY LineCode, a.account_code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
             sql = sql.Replace("CAST(a.is_deleted AS TEXT) IN ('0', 'false')", "a.is_deleted = FALSE", StringComparison.Ordinal)
