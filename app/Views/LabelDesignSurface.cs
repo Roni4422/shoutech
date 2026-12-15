@@ -572,7 +572,7 @@ public sealed class LabelDesignSurface : UserControl
         try
         {
             var bytes = File.ReadAllBytes(dialog.FileName);
-            var ext = Path.GetExtension(dialog.FileName).ToLowerInvariant();
+            var ext = System.IO.Path.GetExtension(dialog.FileName).ToLowerInvariant();
             var mime = ext is ".jpg" or ".jpeg" ? "image/jpeg" : ext == ".gif" ? "image/gif" : ext == ".bmp" ? "image/bmp" : "image/png";
             AddElement(new LabelDesignElement { Kind = "IMAGE", Text = $"data:{mime};base64,{Convert.ToBase64String(bytes)}", Xmm = 2, Ymm = 2, WidthMm = 20, HeightMm = 12 });
         }
