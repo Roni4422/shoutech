@@ -53,7 +53,7 @@ public class CoaUnificationTests
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Resources", "COA");
         var files = Directory.EnumerateFiles(folder, "*.shc").OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
-        Assert.Equal(15, files.Count);
+        Assert.Equal(16, files.Count);
 
         foreach (var file in files)
         {
@@ -143,7 +143,7 @@ public class CoaUnificationTests
                 && !Path.GetFileName(path).Equals("profit-centers.shc", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        Assert.Equal(12, fullTemplates.Count);
+        Assert.Equal(13, fullTemplates.Count);
         foreach (var file in fullTemplates)
         {
             var template = CoaTemplateLoader.Load(file);
@@ -334,7 +334,13 @@ public class CoaUnificationTests
         UpdateAccount("5", "SYSTEM_ROOT_GENERAL_EXPENSES");
         AddAccount("5215", "Finance Costs and Interest", "EXPENSE", "5", true);
         AddAccount("5216", "Income Tax Expense", "EXPENSE", "5", true);
+        AddAccount("5218", "Zakat Expense", "EXPENSE", "5", true);
         AddAccount("51", "Cost of Sales", "EXPENSE", "5", false, systemRole: "SYSTEM_CLASS_COST_OF_SALES");
+        AddAccount("1208", "Short-term Investments", "ASSET", "12", true);
+        AddAccount("2207", "Short-term Loans", "LIABILITY", "22", true);
+        AddAccount("2213", "Current Lease Liabilities", "LIABILITY", "22", true);
+        AddAccount("3106", "Other Income", "REVENUE", "3", true);
+        AddAccount("3107", "Gain on Disposal of Assets", "REVENUE", "3", true);
         AddAccount("1109", "Deferred Tax Assets", "ASSET", "11", true);
         AddAccount("23", "Non-current Liabilities", "LIABILITY", "2", false, systemRole: "SYSTEM_CLASS_NONCURRENT_LIABILITIES");
         AddAccount("2304", "Deferred Tax Liabilities", "LIABILITY", "23", true);
@@ -378,6 +384,12 @@ public class CoaUnificationTests
         Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '1109');"));
         Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '2304');"));
         Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '2305');"));
+        Assert.Equal("INVESTING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["1208"]}';"));
+        Assert.Equal("FINANCING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["2207"]}';"));
+        Assert.Equal("FINANCING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["2213"]}';"));
+        Assert.Equal("OPERATING", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["3106"]}' AND statement_code = 'PL';"));
+        Assert.Equal("OPERATING", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["3107"]}' AND statement_code = 'PL';"));
+        Assert.Equal("OPERATING", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["5218"]}' AND statement_code = 'PL';"));
         Assert.Equal("OWNER_CONTRIBUTIONS", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["2901"]}' AND statement_code = 'SOCE';"));
         Assert.Equal("RETAINED_EARNINGS", ScalarText($"SELECT closing_role FROM closing_account_map WHERE account_id = '{ids["2903"]}';"));
         Assert.Equal("INCOME_SUMMARY", ScalarText($"SELECT closing_role FROM closing_account_map WHERE account_id = '{ids["62"]}';"));
