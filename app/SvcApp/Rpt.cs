@@ -182,6 +182,94 @@ public static class RptQuery
             ("$to", DateEndExclusive(to)));
     }
 
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ClassifiedTrialBalanceAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        AccRepo.EnsureSchema();
+        DocSchema.Ensure();
+        var sql = PgBoolFix("""
+            WITH RECURSIVE account_roles(account_id, system_role) AS (
+                SELECT account_id, system_role
+                FROM chart_of_accounts
+                WHERE parent_account_id IS NULL
+                UNION ALL
+                SELECT child.account_id, COALESCE(child.system_role, parent.system_role)
+                FROM chart_of_accounts child
+                INNER JOIN account_roles parent ON parent.account_id = child.parent_account_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            movements AS (
+                SELECT l.account_id AS aid,
+                       SUM(CASE WHEN j.entry_date < $from
+                           THEN COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)
+                           ELSE 0 END) AS opening,
+                       SUM(CASE WHEN j.entry_date >= $from AND j.entry_date < $to
+                           THEN COALESCE(l.base_debit, l.debit) ELSE 0 END) AS debit,
+                       SUM(CASE WHEN j.entry_date >= $from AND j.entry_date < $to
+                           THEN COALESCE(l.base_credit, l.credit) ELSE 0 END) AS credit
+                FROM journal_entry_lines l
+                INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+                INNER JOIN chart_of_accounts ja
+                  ON ja.account_id = l.account_id AND ja.company_id = j.company_id
+                INNER JOIN companies jc ON jc.company_id = j.company_id
+                WHERE jc.company_code = $company AND j.status IN (1, 2) AND j.entry_date < $to
+                GROUP BY l.account_id
+            )
+            SELECT a.account_code AS Code,
+                   a.account_type AS Type,
+                   COALESCE(a.account_role, '') AS AccountRole,
+                   COALESCE(ar.system_role, '') AS SystemRole,
+                   COALESCE(a.name_ar, a.account_name) AS Name,
+                   a.account_name AS NameEn,
+                   COALESCE(m.opening, 0) AS Opening,
+                   COALESCE(m.debit, 0) AS Debit,
+                   COALESCE(m.credit, 0) AS Credit,
+                   COALESCE(m.opening, 0) + COALESCE(m.debit, 0) - COALESCE(m.credit, 0) AS Closing,
+                   COALESCE(sfp.line_code, 'UNMAPPED') AS SfpLine,
+                   COALESCE(pl.line_code, 'UNMAPPED') AS ProfitLossLine,
+                   COALESCE(soce.line_code, 'UNMAPPED') AS EquityLine,
+                   COALESCE(cf.activity_code, 'UNMAPPED') AS CashFlowActivity,
+                   COALESCE(cf.method_code, 'UNMAPPED') AS CashFlowMethod,
+                   COALESCE(cm.closing_role, 'UNMAPPED') AS ClosingRole,
+                   CASE WHEN
+                       (a.account_type IN ('ASSET', 'LIABILITY', 'EQUITY') AND sfp.account_id IS NULL)
+                       OR (a.account_type IN ('REVENUE', 'EXPENSE') AND pl.account_id IS NULL)
+                       OR (a.account_type = 'EQUITY' AND soce.account_id IS NULL)
+                       OR (a.account_type IN ('REVENUE', 'EXPENSE') AND cm.account_id IS NULL)
+                       OR (
+                           COALESCE(ar.system_role, '') <> 'SYSTEM_CLASS_CASH_EQUIVALENTS'
+                           AND COALESCE(a.account_role, '') NOT IN ('CASH', 'BANK', 'PAYMENT_PROVIDER')
+                           AND cf.account_id IS NULL
+                       )
+                       THEN TRUE ELSE FALSE END AS HasUnmappedClassification
+            FROM chart_of_accounts a
+            INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN account_roles ar ON ar.account_id = a.account_id
+            LEFT JOIN movements m ON m.aid = a.account_id
+            LEFT JOIN financial_statement_account_map sfp
+              ON sfp.company_id = a.company_id AND sfp.account_id = a.account_id
+             AND sfp.statement_code = 'SFP' AND sfp.is_active = TRUE
+            LEFT JOIN financial_statement_account_map pl
+              ON pl.company_id = a.company_id AND pl.account_id = a.account_id
+             AND pl.statement_code = 'PL' AND pl.is_active = TRUE
+            LEFT JOIN financial_statement_account_map soce
+              ON soce.company_id = a.company_id AND soce.account_id = a.account_id
+             AND soce.statement_code = 'SOCE' AND soce.is_active = TRUE
+            LEFT JOIN cash_flow_account_map cf
+              ON cf.company_id = a.company_id AND cf.account_id = a.account_id AND cf.is_active = TRUE
+            LEFT JOIN closing_account_map cm
+              ON cm.company_id = a.company_id AND cm.account_id = a.account_id AND cm.is_active = TRUE
+            WHERE co.company_code = $company
+              AND a.is_postable = TRUE
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            ORDER BY a.account_code;
+            """);
+        return await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$from", DateStart(from)),
+            ("$to", DateEndExclusive(to)));
+    }
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BalanceSheetAsync(
         DateTime asOf, CancellationToken ct)
     {
