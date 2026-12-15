@@ -141,8 +141,8 @@ public static class YearEndClosingService
                    CAST(a.parent_account_id AS TEXT) AS ParentAccountId,
                    CAST(a.is_postable AS TEXT) IN ('1', 'true') AS IsPostable,
                    CAST(a.is_active AS TEXT) IN ('1', 'true') AS IsActive,
-                   COALESCE(SUM(l.debit), 0) AS Debit,
-                   COALESCE(SUM(l.credit), 0) AS Credit
+                   COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Debit,
+                   COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) AS Credit
             FROM chart_of_accounts a
             LEFT JOIN journal_entries e
               ON e.company_id = a.company_id
