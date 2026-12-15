@@ -130,6 +130,147 @@ public class CoaUnificationTests
         Assert.Equal("SYSTEM_CLASS_COST_OF_SALES", protectedRoles["51"]);
     }
 
+
+    [Fact]
+    public void CoaSeedRows_PreserveDefaultFlagsAndEquityRoles()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Resources", "COA");
+        var template = CoaTemplateLoader.Load(Path.Combine(folder, "simple.shc"));
+        var rows = CoCreateSvc.BuildCoaSeedRows(template);
+
+        Assert.True(rows.Single(x => x.Code == "131").IsDefault);
+        Assert.True(rows.Single(x => x.Code == "1201").IsDefault);
+        Assert.True(rows.Single(x => x.Code == "2903").IsDefault);
+        Assert.True(rows.Single(x => x.Code == "5101").IsDefault);
+        Assert.Equal("CASH", rows.Single(x => x.Code == "131").AccountRole);
+        Assert.Equal("SHARE_CAPITAL", rows.Single(x => x.Code == "2901").AccountRole);
+        Assert.Equal("OWNER_CURRENT", rows.Single(x => x.Code == "2902").AccountRole);
+        Assert.Equal("RETAINED_EARNINGS", rows.Single(x => x.Code == "2903").AccountRole);
+    }
+
+    [Fact]
+    public async Task CompanyFinancialDefaults_SeedReportLinesAndAccountMappings()
+    {
+        using var db = await SeededCompanyAsync();
+        using var connection = new SqliteConnection(db.ConnectionString);
+        await connection.OpenAsync();
+        using var transaction = connection.BeginTransaction();
+
+        var ids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        using (var read = connection.CreateCommand())
+        {
+            read.Transaction = transaction;
+            read.CommandText = "SELECT account_code, CAST(account_id AS TEXT) FROM chart_of_accounts WHERE company_id = $company;";
+            read.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
+            using var reader = read.ExecuteReader();
+            while (reader.Read())
+                ids[reader.GetString(0)] = reader.GetString(1);
+        }
+
+        void UpdateAccount(string code, string? systemRole = null, string? parentCode = null, string? accountRole = null)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                UPDATE chart_of_accounts
+                SET system_role = COALESCE($systemRole, system_role),
+                    parent_account_id = CASE WHEN $setParent = 1 THEN $parentId ELSE parent_account_id END,
+                    account_role = COALESCE($accountRole, account_role)
+                WHERE company_id = $company AND account_code = $code;
+                """;
+            command.Parameters.AddWithValue("$systemRole", (object?)systemRole ?? DBNull.Value);
+            command.Parameters.AddWithValue("$setParent", parentCode is null ? 0 : 1);
+            command.Parameters.AddWithValue("$parentId", parentCode is null ? DBNull.Value : ids[parentCode]);
+            command.Parameters.AddWithValue("$accountRole", (object?)accountRole ?? DBNull.Value);
+            command.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
+            command.Parameters.AddWithValue("$code", code);
+            command.ExecuteNonQuery();
+        }
+
+        void AddAccount(string code, string name, string type, string? parentCode,
+            bool postable, string? accountRole = null, string? systemRole = null)
+        {
+            var id = Guid.NewGuid().ToString("D");
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO chart_of_accounts
+                    (account_id, company_id, account_code, account_name, name_ar, account_type,
+                     account_role, system_role, parent_account_id, is_postable, is_active,
+                     is_deleted, is_default, risk, cost_center_mode)
+                VALUES
+                    ($id, $company, $code, $name, $name, $type, $role, $systemRole,
+                     $parent, $postable, 1, 0, 0, 'Low', 'Unspecified');
+                """;
+            command.Parameters.AddWithValue("$id", id);
+            command.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
+            command.Parameters.AddWithValue("$code", code);
+            command.Parameters.AddWithValue("$name", name);
+            command.Parameters.AddWithValue("$type", type);
+            command.Parameters.AddWithValue("$role", accountRole ?? string.Empty);
+            command.Parameters.AddWithValue("$systemRole", (object?)systemRole ?? DBNull.Value);
+            command.Parameters.AddWithValue("$parent", parentCode is null ? DBNull.Value : ids[parentCode]);
+            command.Parameters.AddWithValue("$postable", postable ? 1 : 0);
+            command.ExecuteNonQuery();
+            ids[code] = id;
+        }
+
+        AddAccount("1", "Assets", "ASSET", null, false, systemRole: "SYSTEM_ROOT_ASSETS");
+        AddAccount("11", "Non-current Assets", "ASSET", "1", false, systemRole: "SYSTEM_CLASS_NONCURRENT_ASSETS");
+        AddAccount("110", "Fixed Assets", "ASSET", "11", false, systemRole: "SYSTEM_CLASS_FIXED_ASSETS");
+        AddAccount("1101", "Equipment", "ASSET", "110", true);
+        AddAccount("12", "Current Assets", "ASSET", "1", false, systemRole: "SYSTEM_CLASS_CURRENT_ASSETS");
+        AddAccount("120", "Inventories", "ASSET", "12", false, systemRole: "SYSTEM_CLASS_INVENTORY");
+        AddAccount("1203", "Inventory", "ASSET", "120", true);
+        UpdateAccount("13", "SYSTEM_CLASS_CASH_EQUIVALENTS", "12");
+        UpdateAccount("131", accountRole: "CASH");
+        UpdateAccount("132", accountRole: "BANK");
+
+        AddAccount("2", "Liabilities", "LIABILITY", null, false, systemRole: "SYSTEM_ROOT_LIABILITIES");
+        AddAccount("22", "Current Liabilities", "LIABILITY", "2", false, systemRole: "SYSTEM_CLASS_CURRENT_LIABILITIES");
+        AddAccount("2201", "Trade Payables", "LIABILITY", "22", true);
+        AddAccount("29", "Equity", "EQUITY", "2", false, systemRole: "SYSTEM_CLASS_EQUITY");
+        AddAccount("2901", "Share Capital", "EQUITY", "29", true, "SHARE_CAPITAL");
+        AddAccount("2903", "Retained Earnings", "EQUITY", "29", true, "RETAINED_EARNINGS");
+
+        AddAccount("3", "Net Revenue", "REVENUE", null, false, systemRole: "SYSTEM_ROOT_NET_REVENUE");
+        AddAccount("3101", "Sales", "REVENUE", "3", true);
+        UpdateAccount("4", "SYSTEM_ROOT_NET_PURCHASES");
+        UpdateAccount("5", "SYSTEM_ROOT_GENERAL_EXPENSES");
+        AddAccount("51", "Cost of Sales", "EXPENSE", "5", false, systemRole: "SYSTEM_CLASS_COST_OF_SALES");
+        AddAccount("5101", "Cost of Goods Sold", "EXPENSE", "51", true);
+        AddAccount("6", "Closing Accounts", "EXPENSE", null, false, systemRole: "SYSTEM_ROOT_CLOSING");
+        AddAccount("61", "Trading Account", "EXPENSE", "6", false, systemRole: "SYSTEM_CLOSING_TRADING");
+        AddAccount("62", "Profit and Loss Account", "EXPENSE", "6", false, systemRole: "SYSTEM_CLOSING_PROFIT_AND_LOSS");
+
+        await CoCreateSvc.SeedFinancialStatementDefaultsAsync(
+            connection, transaction, db.CompanyId, isPostgreSql: false);
+        transaction.Commit();
+
+        Assert.Equal(29L, ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_lines;"));
+        Assert.Equal(6L, ScalarLong(connection, "SELECT COUNT(*) FROM system_report_catalog;"));
+        Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_account_map;") >= 10);
+        Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM cash_flow_account_map;") >= 8);
+        Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM closing_account_map;") >= 6);
+
+        string ScalarText(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            return Convert.ToString(command.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
+        }
+
+        Assert.Equal("CURRENT_ASSETS", ScalarText($"SELECT m.line_code FROM financial_statement_account_map m WHERE m.account_id = '{ids["131"]}' AND m.statement_code = 'SFP';"));
+        Assert.Equal(0L, ScalarLong(connection, $"SELECT COUNT(*) FROM cash_flow_account_map WHERE account_id = '{ids["131"]}';"));
+        Assert.Equal("INVESTING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["1101"]}';"));
+        Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["1203"]}';"));
+        Assert.Equal("COST_OF_SALES", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["41"]}' AND statement_code = 'PL';"));
+        Assert.Equal("OPERATING", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["52"]}' AND statement_code = 'PL';"));
+        Assert.Equal("OWNER_CONTRIBUTIONS", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["2901"]}' AND statement_code = 'SOCE';"));
+        Assert.Equal("RETAINED_EARNINGS", ScalarText($"SELECT closing_role FROM closing_account_map WHERE account_id = '{ids["2903"]}';"));
+        Assert.Equal("INCOME_SUMMARY", ScalarText($"SELECT closing_role FROM closing_account_map WHERE account_id = '{ids["62"]}';"));
+    }
+
     private const string Actor = "coa-test";
     private const string CompanyCode = "CT1";
 
