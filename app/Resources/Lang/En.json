@@ -2151,7 +2151,8 @@
     "RoleEquity": "Equity",
     "RoleLiability": "Liability",
     "RoleRevenue": "Revenue",
-    "RoleExpense": "Expense"
+    "RoleExpense": "Expense",
+    "RolePaymentProvider": "Payment provider"
   },
   "COA": {
     "Template": {
