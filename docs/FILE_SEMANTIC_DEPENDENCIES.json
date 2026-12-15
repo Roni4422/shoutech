@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "349215776dfdfbdb8f25f6058d70b4af516ce314",
+  "generated_from_commit": "60f5ec6c62896ba373021d3809dc42653149817a",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 513,
@@ -357,6 +357,14 @@
       "app/SvcApp/Online.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs"
+    ],
+    "app/SvcApp/ClsSrv.cs": [
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/FinStmtRepo.cs",
+      "src/App/SvcApp/JrnSv.cs",
+      "src/App/SvcApp/OpsSv.cs",
+      "src/Infra/JrnCsD.cs",
+      "src/Infra/JrnRp.cs"
     ],
     "app/SvcApp/Company.cs": [
       "app/AppConfig.cs",
@@ -1170,14 +1178,6 @@
       "app/SvcApp/XptCry.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs"
-    ],
-    "app/SvcApp/YearEndClosingService.cs": [
-      "app/SvcApp/Data.cs",
-      "app/SvcApp/FinStmtRepo.cs",
-      "src/App/SvcApp/JrnSv.cs",
-      "src/App/SvcApp/OpsSv.cs",
-      "src/Infra/JrnCsD.cs",
-      "src/Infra/JrnRp.cs"
     ],
     "app/UsrPref.cs": [
       "app/AppConfig.cs",
@@ -2944,9 +2944,9 @@
     ],
     "app/Views/RolloverWin.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
-      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/App/SvcApp/OpsSv.cs",
@@ -4926,11 +4926,11 @@
     "tools/Period/Program.cs": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/SvcApp/FinStmtRepo.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/StkPost.cs",
-      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/AppState.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/AppError.cs",
@@ -6080,6 +6080,10 @@
       "tests/Kern.Tests/LicT.cs",
       "tools/LicT/Program.cs"
     ],
+    "app/SvcApp/ClsSrv.cs": [
+      "app/Views/RolloverWin.cs",
+      "tools/Period/Program.cs"
+    ],
     "app/SvcApp/Company.cs": [
       "App.xaml.cs",
       "app/DocDesign.cs",
@@ -6148,6 +6152,7 @@
       "app/SvcApp/BcdTplSvc.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
@@ -6182,7 +6187,6 @@
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/WarnGate.cs",
-      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/AbtWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BkpWin.xaml.cs",
@@ -6510,8 +6514,8 @@
       "tools/LicT/Program.cs"
     ],
     "app/SvcApp/FinStmtRepo.cs": [
+      "app/SvcApp/ClsSrv.cs",
       "app/SvcApp/Company.cs",
-      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/FinStmtWin.xaml.cs",
       "tools/FinT/Program.cs",
       "tools/Period/Program.cs"
@@ -7402,10 +7406,6 @@
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "tests/Kern.Tests/DtExT.cs"
-    ],
-    "app/SvcApp/YearEndClosingService.cs": [
-      "app/Views/RolloverWin.cs",
-      "tools/Period/Program.cs"
     ],
     "app/Themes/ShMenu.xaml": [
       "App.xaml",
@@ -8790,7 +8790,7 @@
     ],
     "src/App/SvcApp/JrnSv.cs": [
       "app/SvcApp/AppHost.cs",
-      "app/SvcApp/YearEndClosingService.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/Views/CshWin.cs",
       "app/Views/JrnWin.cs",
       "tests/Kern.Tests/BdGdT.cs",
@@ -8844,8 +8844,8 @@
     ],
     "src/App/SvcApp/OpsSv.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/SvcApp/SelfChk.cs",
-      "app/SvcApp/YearEndClosingService.cs",
       "app/Views/ActLgW.cs",
       "app/Views/BankRecWin.cs",
       "app/Views/ComIvW.cs",
@@ -10152,7 +10152,7 @@
     ],
     "src/Infra/JrnCsD.cs": [
       "app/SvcApp/AppHost.cs",
-      "app/SvcApp/YearEndClosingService.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/Views/BudgetWin.cs",
       "app/Views/CshWin.cs",
       "app/Views/JrnWin.cs",
@@ -10180,7 +10180,7 @@
     ],
     "src/Infra/JrnRp.cs": [
       "app/SvcApp/AppHost.cs",
-      "app/SvcApp/YearEndClosingService.cs",
+      "app/SvcApp/ClsSrv.cs",
       "app/Views/BudgetWin.cs",
       "app/Views/CshWin.cs",
       "app/Views/CstCard.cs",

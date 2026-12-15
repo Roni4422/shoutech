@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "349215776dfdfbdb8f25f6058d70b4af516ce314",
+  "generated_from_commit": "60f5ec6c62896ba373021d3809dc42653149817a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -794,6 +794,16 @@
       "description": "The per-installation API keypair (study §6.2): the license key is the installation's IDENTITY; this keypair is its CREDENTIAL. Generated once, at first use (the registration act), and never silently regenerated — a lost or corrupt key is a "
     },
     {
+      "path": "app/SvcApp/ClsSrv.cs",
+      "bytes": 18660,
+      "lines": 356,
+      "sha256": "94bd31299be0cc59c332b2b4559b0eaab553e6e9ba3a844e881c8aa9e45364c9",
+      "git_blob": "e3fa8feb5b7fe869ac0e061e8863a6b11c128341",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Creates the posted income-statement closing journal in the final open period. The final period must remain open until this journal is posted; the normal period/year close engines then perform the subsequent locks."
+    },
+    {
       "path": "app/SvcApp/Company.cs",
       "bytes": 194689,
       "lines": 3815,
@@ -1562,16 +1572,6 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified export service for every report window. Channels: - Excel : professional styled XLSX via (no dependencies). - PDF : page-perfect PDF via + . - Data : encrypted internal container (.shx) for branch-to-branch exchange, openable only b"
-    },
-    {
-      "path": "app/SvcApp/YearEndClosingService.cs",
-      "bytes": 18660,
-      "lines": 356,
-      "sha256": "94bd31299be0cc59c332b2b4559b0eaab553e6e9ba3a844e881c8aa9e45364c9",
-      "git_blob": "e3fa8feb5b7fe869ac0e061e8863a6b11c128341",
-      "role": "C# source; inspect declarations and callers for semantic impact",
-      "area": "Desktop presentation layer and user interaction",
-      "description": "Creates the posted income-statement closing journal in the final open period. The final period must remain open until this journal is posted; the normal period/year close engines then perform the subsequent locks."
     },
     {
       "path": "app/Themes/ShMenu.xaml",
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729358,
       "lines": 17011,
-      "sha256": "64c59cf05e2c62fa3cbc65d2be2eac0faaa637ae8fcbfa9a34b1d50a27ded6d1",
-      "git_blob": "799cd9f9d418deba1e528649db043500406c61c7",
+      "sha256": "2ff8572c11b70b812446386c47e72379161c5afffac885612d9c304ac779cc5d",
+      "git_blob": "f0f4c735388de1e5e726c37ac1801f19f35b62d0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "df83b41509c97c45f089a2285aa6628214bdd398f4f33aed391022e84db791cc",
-      "git_blob": "e8065560e423ebdf678fbc527d8d7cbb6b86dc68",
+      "sha256": "73e4bc20eb2f68302c67ad53fff01dd0da2cae99fa121f50919c117600fb0d18",
+      "git_blob": "ba9547d0f807266c1ee603379afbfe834427c4fb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250464,
       "lines": 975,
-      "sha256": "c0d861f1913acad0bd3a7c72a106779c91e06b248a4ce325a3ab919006d78db7",
-      "git_blob": "e0523e5e722f7a73065d10879a9d5b373d1b59a5",
+      "sha256": "9e699bbe983eca08e31f980f7fd1c7a0bf7dfb59f6c7b2046796c0719e8c0eda",
+      "git_blob": "bac61ec27f3e5a5612aef9185d470706b18e2bcf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403256,
       "lines": 13104,
-      "sha256": "e70c600f95b8afffc05d0f2256bd03f6a7244bf78701c33de086eaf627ecf4cb",
-      "git_blob": "99417932c41813590bf91131911daa743fb371f4",
+      "sha256": "a710256f75cdde2d3b76a04c0d12ee0cc664c20b129772d662fb637a7319dc7c",
+      "git_blob": "7c6b3e00cc47d5dd845b180f9fdf312fed3920a7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9394,7 +9394,6 @@
       "app/SvcApp/XlsxWrt.cs",
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
-      "app/SvcApp/YearEndClosingService.cs",
       "app/Themes/ShMenu.xaml",
       "app/Themes/ShRibn.xaml",
       "app/Themes/VisuId.xaml",
@@ -10271,7 +10270,6 @@
       "app/SvcApp/XlsxWrt.cs",
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
-      "app/SvcApp/YearEndClosingService.cs",
       "app/Themes/ShMenu.xaml",
       "app/Themes/ShRibn.xaml",
       "app/Themes/VisuId.xaml",
@@ -11080,7 +11078,6 @@
       "app/SvcApp/XlsxWrt.cs",
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
-      "app/SvcApp/YearEndClosingService.cs",
       "app/Themes/ShMenu.xaml",
       "app/Themes/ShRibn.xaml",
       "app/Themes/VisuId.xaml",
@@ -12934,11 +12931,6 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/XptServ.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "app/SvcApp/YearEndClosingService.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
