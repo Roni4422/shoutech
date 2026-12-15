@@ -134,7 +134,17 @@ public static class RptQuery
         // so Closing reconciles to the cumulative balance sheet.
         DocSchema.Ensure();
         var sql = """
+            WITH RECURSIVE account_roles(account_id, system_role) AS (
+                SELECT account_id, system_role FROM chart_of_accounts WHERE parent_account_id IS NULL
+                UNION ALL
+                SELECT child.account_id, COALESCE(child.system_role, parent.system_role)
+                FROM chart_of_accounts child
+                INNER JOIN account_roles parent ON parent.account_id = child.parent_account_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            )
             SELECT a.account_code AS Code,
+                   a.account_type AS Type,
+                   MAX((SELECT system_role FROM account_roles ar WHERE ar.account_id = a.account_id)) AS SystemRole,
                    COALESCE(a.name_ar, a.account_name) AS Name,
                    a.account_name AS NameEn,
                    COALESCE(SUM(m.opening), 0) AS Opening,
@@ -241,8 +251,17 @@ public static class RptQuery
     {
         DocSchema.Ensure();
         var sql = """
+            WITH RECURSIVE account_roles(account_id, system_role) AS (
+                SELECT account_id, system_role FROM chart_of_accounts WHERE parent_account_id IS NULL
+                UNION ALL
+                SELECT child.account_id, COALESCE(child.system_role, parent.system_role)
+                FROM chart_of_accounts child
+                INNER JOIN account_roles parent ON parent.account_id = child.parent_account_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            )
             SELECT a.account_code AS Code,
                    a.account_type AS Type,
+                   MAX((SELECT system_role FROM account_roles ar WHERE ar.account_id = a.account_id)) AS SystemRole,
                    COALESCE(p.account_code, '') AS ParentCode,
                    COALESCE(a.name_ar, a.account_name) AS Name,
                    a.account_name AS NameEn,
