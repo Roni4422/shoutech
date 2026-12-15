@@ -123,6 +123,7 @@ var journal = new JournalService(store);
 var cash = await store.ResolveAccountIdAsync(companyId, "131");
 var sales = await store.ResolveAccountIdAsync(companyId, "511");
 var rent = await store.ResolveAccountIdAsync(companyId, "61");
+await FinStmtRepo.SaveAccountMappingAsync(rent.ToString(), "PL", "OPERATING", 1m, false);
 
 var sale = await journal.CreateDraftAsync(companyId, new DateOnly(2026, 1, 10), "Sale", Actor,
     new[] { new JournalLineRequest(cash, 1000m, 0m), new JournalLineRequest(sales, 0m, 1000m) },
@@ -175,6 +176,13 @@ var janPl = await RptQuery.IncomeStatementAsync(new DateTime(2026, 1, 1), new Da
 Check("P&L child account inherits the parent financial-statement mapping",
     janPl.Any(r => Convert.ToString(r["Code"], CultureInfo.InvariantCulture) == "511"
         && Convert.ToString(r["LineCode"], CultureInfo.InvariantCulture) == "REVENUE"));
+var janTotals = RptQuery.CalculateIncomeStatementTotals(janPl);
+Check("IFRS 18 revenue and gross profit subtotals reconcile to classified accounts",
+    janTotals.Revenue == 1000m && janTotals.GrossProfit == 1000m);
+Check("IFRS 18 operating profit and profit for period include mapped operating expenses",
+    janTotals.OperatingExpenses == 250m && janTotals.OperatingProfit == 750m
+        && janTotals.ProfitForPeriod == 750m,
+    $"Operating expenses {janTotals.OperatingExpenses}; operating profit {janTotals.OperatingProfit}; profit {janTotals.ProfitForPeriod}");
 
 var febPl = await RptQuery.IncomeStatementAsync(new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
 Check("P&L Feb reversed pair nets to zero (no revenue/expense rows)", febPl.Count == 0,
