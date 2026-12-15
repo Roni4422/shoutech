@@ -144,6 +144,7 @@ public class CoaUnificationTests
         var rows = CoCreateSvc.BuildCoaSeedRows(template);
 
         Assert.True(rows.Single(x => x.Code == "131").IsDefault);
+        Assert.True(rows.Single(x => x.Code == "132").IsDefault);
         Assert.True(rows.Single(x => x.Code == "1201").IsDefault);
         Assert.True(rows.Single(x => x.Code == "2903").IsDefault);
         Assert.True(rows.Single(x => x.Code == "5101").IsDefault);
