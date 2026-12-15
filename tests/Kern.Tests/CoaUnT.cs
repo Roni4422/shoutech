@@ -53,7 +53,7 @@ public class CoaUnificationTests
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Resources", "COA");
         var files = Directory.EnumerateFiles(folder, "*.shc").OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
-        Assert.Equal(16, files.Count);
+        Assert.Equal(15, files.Count);
 
         foreach (var file in files)
         {
@@ -97,11 +97,8 @@ public class CoaUnificationTests
             Assert.Equal(currentAssets.Id, inventoryGroup.ParentId);
             Assert.Equal(currentAssets.Id, cashEquivalents.ParentId);
             Assert.Equal(closingRoot.Id, balanceSheetFinal.ParentId);
-            if (!string.Equals(template.TemplateCode, "EMPTY", StringComparison.OrdinalIgnoreCase))
-            {
-                Assert.Contains(template.Accounts, x => x.ParentId == fixedAssets.Id && x.Posting);
-                Assert.Contains(template.Accounts, x => x.ParentId == inventoryGroup.Id && x.Posting);
-            }
+            Assert.Contains(template.Accounts, x => x.ParentId == fixedAssets.Id && x.Posting);
+            Assert.Contains(template.Accounts, x => x.ParentId == inventoryGroup.Id && x.Posting);
             Assert.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES", systemRoles);
             Assert.Contains("SYSTEM_CLASS_EQUITY", systemRoles);
             Assert.Contains("SYSTEM_CLASS_COST_OF_SALES", systemRoles);
