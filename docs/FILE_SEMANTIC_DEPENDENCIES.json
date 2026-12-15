@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "cc3ecd4b07c0f017cf111fcb44a6ca2c16e63b11",
+  "generated_from_commit": "1efeabdebe1564838873694f8a6027e55b0290a2",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 510,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 607333,
+    "resolved_symbol_nodes": 607369,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4720,6 +4720,7 @@
       "app/AppConfig.cs",
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/FinStmtRepo.cs",
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/Rpt.cs",
@@ -6480,7 +6481,8 @@
       "tools/LicT/Program.cs"
     ],
     "app/SvcApp/FinStmtRepo.cs": [
-      "app/Views/FinStmtWin.xaml.cs"
+      "app/Views/FinStmtWin.xaml.cs",
+      "tools/FinT/Program.cs"
     ],
     "app/SvcApp/GridEngine.cs": [
       "app/Views/BomWin.cs",
