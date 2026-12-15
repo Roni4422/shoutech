@@ -3980,8 +3980,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     // in SalesDeliveryWin. Remaining quantities always come from the one
     // progress computation, inside the caller's transaction.
 
-    public async Task<long> CreatePickingFromOrderAsync(long salesOrderId, string userId, CancellationToken cancellationToken = default)
+    public async Task<long> CreatePickingFromOrderAsync(Guid companyId, long salesOrderId, string userId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (salesOrderId <= 0) throw new ArgumentOutOfRangeException(nameof(salesOrderId));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         await using var connection = CreateConnection();
@@ -3989,7 +3990,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var order = await ReadSnapshotAsync(connection, transaction, CommercialDocSide.Sales, salesOrderId, null, null, null, cancellationToken).ConfigureAwait(false)
+            var order = await ReadSnapshotAsync(connection, transaction, CommercialDocSide.Sales, salesOrderId, companyId, null, null, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Sales order was not found.");
             if (order.DocKind != CommercialDocKinds.SalesOrder)
                 throw new AppError(ErrorCodes.ChainTransitionNotAllowed,
@@ -4055,12 +4056,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         }
     }
 
-    public async Task<SalesPickingSnapshot?> GetPickingAsync(long pickingId, CancellationToken cancellationToken = default)
+    public async Task<SalesPickingSnapshot?> GetPickingAsync(Guid companyId, long pickingId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (pickingId <= 0) throw new ArgumentOutOfRangeException(nameof(pickingId));
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        return await ReadPickingAsync(connection, null, pickingId, null, null, cancellationToken).ConfigureAwait(false);
+        return await ReadPickingAsync(connection, null, pickingId, companyId, null, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<SalesPickingSnapshot?> FindConfirmedPickingAsync(Guid companyId, long salesOrderId, CancellationToken cancellationToken = default)
@@ -4085,11 +4087,12 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         }
         if (pickingId is null)
             return null;
-        return await ReadPickingAsync(connection, null, pickingId.Value, null, null, cancellationToken).ConfigureAwait(false);
+        return await ReadPickingAsync(connection, null, pickingId.Value, companyId, null, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task ConfirmPickingAsync(long pickingId, IReadOnlyDictionary<int, decimal> pickedBySourceLine, string userId, CancellationToken cancellationToken = default)
+    public async Task ConfirmPickingAsync(Guid companyId, long pickingId, IReadOnlyDictionary<int, decimal> pickedBySourceLine, string userId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (pickingId <= 0) throw new ArgumentOutOfRangeException(nameof(pickingId));
         ArgumentNullException.ThrowIfNull(pickedBySourceLine);
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
@@ -4098,7 +4101,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var picking = await ReadPickingAsync(connection, transaction, pickingId, null, null, cancellationToken).ConfigureAwait(false)
+            var picking = await ReadPickingAsync(connection, transaction, pickingId, companyId, null, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Picking was not found.");
             if (picking.Status != SalesPickingStatus.Draft)
                 throw new InvalidOperationException($"Only a draft picking can be confirmed; picking '{pickingId}' is '{picking.Status}'.");
@@ -4158,20 +4161,22 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         }
     }
 
-    public async Task CancelPickingAsync(long pickingId, string userId, CancellationToken cancellationToken = default)
+    public async Task CancelPickingAsync(Guid companyId, long pickingId, string userId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (pickingId <= 0) throw new ArgumentOutOfRangeException(nameof(pickingId));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var update = CreateCommand(connection, null, """
             UPDATE sales_picking SET status = @cancelled
-            WHERE picking_id = @id AND status IN (@draft, @confirmed)
+            WHERE picking_id = @id AND company_id = @company AND status IN (@draft, @confirmed)
             """);
         Add(update, "@cancelled", SalesPickingStatus.Cancelled);
         Add(update, "@draft", SalesPickingStatus.Draft);
         Add(update, "@confirmed", SalesPickingStatus.Confirmed);
         Add(update, "@id", pickingId);
+        Add(update, "@company", companyId.ToString("D"));
         if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
             throw new InvalidOperationException("Picking was not found or is already cancelled.");
     }

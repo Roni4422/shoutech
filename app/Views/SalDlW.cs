@@ -764,8 +764,8 @@ public sealed class SalesDeliveryWin : BaseWin
         {
             _busy = true;
             UpdateState();
-            var pickingId = await AppHost.Orders.CreatePickingFromOrderAsync(_orderId.Value, CurrentUserId);
-            var picking = await AppHost.Orders.GetPickingAsync(pickingId);
+            var pickingId = await AppHost.Orders.CreatePickingFromOrderAsync(_companyId, _orderId.Value, CurrentUserId);
+            var picking = await AppHost.Orders.GetPickingAsync(_companyId, pickingId);
             if (picking is not null)
                 ApplyPicking(picking);
             _lblStatus.Text = $"{T("SalesDelivery.PickingCreated")}: #{pickingId}";
@@ -808,7 +808,7 @@ public sealed class SalesDeliveryWin : BaseWin
             var picked = _lines.ToDictionary(line => line.SourceLineNo, line => line.PickedQty);
             _busy = true;
             UpdateState();
-            await AppHost.Orders.ConfirmPickingAsync(_pickingId.Value, picked, CurrentUserId);
+            await AppHost.Orders.ConfirmPickingAsync(_companyId, _pickingId.Value, picked, CurrentUserId);
             _pickingStatus = SalesPickingStatus.Confirmed;
             foreach (var line in _lines)
                 line.QtyToDeliver = Math.Min(line.PickedQty, line.RemainingQty);
@@ -847,7 +847,7 @@ public sealed class SalesDeliveryWin : BaseWin
         {
             _busy = true;
             UpdateState();
-            await AppHost.Orders.CancelPickingAsync(_pickingId.Value, CurrentUserId);
+            await AppHost.Orders.CancelPickingAsync(_companyId, _pickingId.Value, CurrentUserId);
             _pickingStatus = SalesPickingStatus.Cancelled;
             _lblStatus.Text = $"{T("SalesDelivery.PickingCancelled")}: #{_pickingId}";
             _pickingId = null;

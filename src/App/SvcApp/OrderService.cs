@@ -176,11 +176,14 @@ public sealed class OrderService
     /// what was actually picked, and a confirmed picking feeds
     /// delivery-note creation in the delivery window.
     /// </summary>
-    public async Task<long> CreatePickingFromOrderAsync(long salesOrderId, string userId, CancellationToken cancellationToken = default)
+    public async Task<long> CreatePickingFromOrderAsync(Guid companyId, long salesOrderId, string userId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (salesOrderId <= 0) throw new ArgumentOutOfRangeException(nameof(salesOrderId));
         var order = await _orders.FindByIdAsync(CommercialDocSide.Sales, salesOrderId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Sales order was not found.");
+        if (order.CompanyId != companyId)
+            throw new InvalidOperationException("Sales order was not found.");
         if (order.DocKind != CommercialDocKinds.SalesOrder)
             throw new AppError(ErrorCodes.ChainTransitionNotAllowed,
                 $"Documents cannot be converted from '{order.DocKind}' to a picking.",
@@ -189,11 +192,11 @@ public sealed class OrderService
             throw new AppError(ErrorCodes.ChainSourceNotPosted,
                 $"The source document '{order.DocNo}' must be posted before it can be converted.",
                 order.DocNo);
-        return await _orders.CreatePickingFromOrderAsync(salesOrderId, userId, cancellationToken).ConfigureAwait(false);
+        return await _orders.CreatePickingFromOrderAsync(companyId, salesOrderId, userId, cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<SalesPickingSnapshot?> GetPickingAsync(long pickingId, CancellationToken cancellationToken = default)
-        => _orders.GetPickingAsync(pickingId, cancellationToken);
+    public Task<SalesPickingSnapshot?> GetPickingAsync(Guid companyId, long pickingId, CancellationToken cancellationToken = default)
+        => _orders.GetPickingAsync(companyId, pickingId, cancellationToken);
 
     /// <summary>The order's latest confirmed picking, whose picked
     /// quantities delivery creation defaults from; null when none.</summary>
@@ -202,11 +205,11 @@ public sealed class OrderService
 
     /// <summary>Confirms a draft picking. Picking more than the order's
     /// remaining-to-deliver quantity on a line fails with SAL-7012.</summary>
-    public Task ConfirmPickingAsync(long pickingId, IReadOnlyDictionary<int, decimal> pickedBySourceLine, string userId, CancellationToken cancellationToken = default)
-        => _orders.ConfirmPickingAsync(pickingId, pickedBySourceLine, userId, cancellationToken);
+    public Task ConfirmPickingAsync(Guid companyId, long pickingId, IReadOnlyDictionary<int, decimal> pickedBySourceLine, string userId, CancellationToken cancellationToken = default)
+        => _orders.ConfirmPickingAsync(companyId, pickingId, pickedBySourceLine, userId, cancellationToken);
 
-    public Task CancelPickingAsync(long pickingId, string userId, CancellationToken cancellationToken = default)
-        => _orders.CancelPickingAsync(pickingId, userId, cancellationToken);
+    public Task CancelPickingAsync(Guid companyId, long pickingId, string userId, CancellationToken cancellationToken = default)
+        => _orders.CancelPickingAsync(companyId, pickingId, userId, cancellationToken);
 
     /// <summary>True when a posted sales invoice is linked to the
     /// delivery note — the gate the delivery desk's Returned flow uses

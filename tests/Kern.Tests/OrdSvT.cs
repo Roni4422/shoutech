@@ -725,8 +725,8 @@ namespace Kern.Tests
                     Order(companyId, CommercialDocKinds.SalesOrder, "SO-PICK-1", 10m, 25m), "order-test");
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
 
-                var pickingId = await service.CreatePickingFromOrderAsync(orderId, "picker-1");
-                var picking = await service.GetPickingAsync(pickingId);
+                var pickingId = await service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1");
+                var picking = await service.GetPickingAsync(companyId, pickingId);
                 Assert.NotNull(picking);
                 Assert.Equal(SalesPickingStatus.Draft, picking!.Status);
                 Assert.Equal(orderId, picking.SalesOrderId);
@@ -736,9 +736,9 @@ namespace Kern.Tests
                 Assert.Equal(10m, line.PickedQty); // pre-filled with remaining-to-deliver
                 Assert.Equal(42, line.MaterialId);
 
-                await service.ConfirmPickingAsync(pickingId,
+                await service.ConfirmPickingAsync(companyId, pickingId,
                     new Dictionary<int, decimal> { [1] = 7m }, "picker-2");
-                var confirmed = await service.GetPickingAsync(pickingId);
+                var confirmed = await service.GetPickingAsync(companyId, pickingId);
                 Assert.Equal(SalesPickingStatus.Confirmed, confirmed!.Status);
                 Assert.Equal("picker-2", confirmed.ConfirmedBy);
                 Assert.False(string.IsNullOrWhiteSpace(confirmed.ConfirmedAt));
@@ -778,25 +778,25 @@ namespace Kern.Tests
 
                 // Draft orders cannot be picked.
                 var notPosted = await Assert.ThrowsAsync<AppError>(() =>
-                    service.CreatePickingFromOrderAsync(orderId, "picker-1"));
+                    service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1"));
                 Assert.Equal(ErrorCodes.ChainSourceNotPosted, notPosted.Code);
 
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
-                var pickingId = await service.CreatePickingFromOrderAsync(orderId, "picker-1");
+                var pickingId = await service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1");
 
                 var overPick = await Assert.ThrowsAsync<AppError>(() =>
-                    service.ConfirmPickingAsync(pickingId,
+                    service.ConfirmPickingAsync(companyId, pickingId,
                         new Dictionary<int, decimal> { [1] = 5m }, "picker-1"));
                 Assert.Equal(ErrorCodes.PickingExceedsRemaining, overPick.Code);
                 Assert.Equal("SAL-7012", overPick.Code);
 
                 // The failed confirmation left the picking in Draft.
                 Assert.Equal(SalesPickingStatus.Draft,
-                    (await service.GetPickingAsync(pickingId))!.Status);
+                    (await service.GetPickingAsync(companyId, pickingId))!.Status);
 
-                await service.CancelPickingAsync(pickingId, "picker-1");
+                await service.CancelPickingAsync(companyId, pickingId, "picker-1");
                 Assert.Equal(SalesPickingStatus.Cancelled,
-                    (await service.GetPickingAsync(pickingId))!.Status);
+                    (await service.GetPickingAsync(companyId, pickingId))!.Status);
                 Assert.Null(await service.FindConfirmedPickingAsync(companyId, orderId));
             }
             finally
@@ -813,16 +813,48 @@ namespace Kern.Tests
                 var orderId = await service.CreateOrderAsync(
                     Order(companyId, CommercialDocKinds.SalesOrder, "SO-PICK-UNKNOWN", 4m, 25m), "order-test");
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
-                var pickingId = await service.CreatePickingFromOrderAsync(orderId, "picker-1");
+                var pickingId = await service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1");
 
                 await Assert.ThrowsAsync<ArgumentException>(() =>
-                    service.ConfirmPickingAsync(pickingId,
+                    service.ConfirmPickingAsync(companyId, pickingId,
                         new Dictionary<int, decimal> { [999] = 1m }, "picker-1"));
 
-                var unchanged = await service.GetPickingAsync(pickingId);
+                var unchanged = await service.GetPickingAsync(companyId, pickingId);
                 Assert.NotNull(unchanged);
                 Assert.Equal(SalesPickingStatus.Draft, unchanged!.Status);
                 Assert.Equal(4m, Assert.Single(unchanged.Lines).PickedQty);
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task Picking_OperationsAreCompanyScoped()
+        {
+            var (service, _, companyId, _, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.SalesOrder, "SO-PICK-COMPANY", 3m, 25m), "order-test");
+                await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
+                var pickingId = await service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1");
+                var otherCompanyId = Guid.NewGuid();
+
+                Assert.Null(await service.GetPickingAsync(otherCompanyId, pickingId));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    service.CreatePickingFromOrderAsync(otherCompanyId, orderId, "picker-2"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    service.ConfirmPickingAsync(otherCompanyId, pickingId,
+                        new Dictionary<int, decimal> { [1] = 2m }, "picker-2"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    service.CancelPickingAsync(otherCompanyId, pickingId, "picker-2"));
+
+                var unchanged = await service.GetPickingAsync(companyId, pickingId);
+                Assert.NotNull(unchanged);
+                Assert.Equal(SalesPickingStatus.Draft, unchanged!.Status);
+                Assert.Equal(3m, Assert.Single(unchanged.Lines).PickedQty);
             }
             finally
             {
