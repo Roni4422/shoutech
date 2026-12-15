@@ -270,7 +270,8 @@ internal static class AccRepo
         decimal EstimatedBudget = 0,
         string? CurrencyCode = null,
         decimal ExchangeParity = 1,
-        string? ReconciliationDate = null);
+        string? ReconciliationDate = null,
+        string AccountRole = "");
 
     internal sealed record AccountGuard(bool CanDelete, bool CanDisable, IReadOnlyList<string> Reasons);
 
@@ -317,6 +318,34 @@ internal static class AccRepo
             : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'chart_of_accounts';";
         if (Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 1)
             throw new InvalidOperationException("Chart of accounts schema is missing. Apply the provider migrations under dba/mig.");
+
+        if (IsPg)
+        {
+            using var addRole = connection.CreateCommand();
+            addRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';";
+            addRole.ExecuteNonQuery();
+        }
+        else
+        {
+            var hasRole = false;
+            using (var columns = connection.CreateCommand())
+            {
+                columns.CommandText = "PRAGMA table_info(chart_of_accounts);";
+                using var reader = columns.ExecuteReader();
+                while (reader.Read())
+                    if (string.Equals(reader.GetString(1), "account_role", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasRole = true;
+                        break;
+                    }
+            }
+            if (!hasRole)
+            {
+                using var addRole = connection.CreateCommand();
+                addRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN account_role TEXT NOT NULL DEFAULT '';";
+                addRole.ExecuteNonQuery();
+            }
+        }
     }
 
     /// <summary>
@@ -376,7 +405,8 @@ internal static class AccRepo
                COALESCE(a.warning_side, 'NONE'), COALESCE(a.account_side, 'BOTH'),
                COALESCE(a.estimated_budget, 0), a.currency_code,
                COALESCE(a.exchange_parity, 1),
-               CAST(a.reconciliation_date AS TEXT)
+               CAST(a.reconciliation_date AS TEXT),
+               COALESCE(a.account_role, '')
         FROM chart_of_accounts a
         LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
         LEFT JOIN chart_of_accounts cl ON cl.account_id = a.closing_account_id
@@ -425,17 +455,17 @@ internal static class AccRepo
 
     /// <summary>Resolves the explicitly default cash account or the only unambiguous cash account.</summary>
     public static string ResolveCashAccount()
-        => ResolveSettlementAccount(
+        => ResolveSettlementAccount("CASH",
             "cash", "cash box", "cash on hand", "petty cash",
             "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629");
 
     /// <summary>Resolves the explicitly default bank account or the only unambiguous bank account.</summary>
     public static string ResolveBankAccount()
-        => ResolveSettlementAccount(
+        => ResolveSettlementAccount("BANK",
             "bank", "banks", "bank account",
             "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641");
 
-    private static string ResolveSettlementAccount(params string[] nameTerms)
+    private static string ResolveSettlementAccount(string accountRole, params string[] nameTerms)
     {
         try
         {
@@ -445,11 +475,16 @@ internal static class AccRepo
                     string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            var matches = postable.Where(account =>
-                nameTerms.Any(term =>
-                    account.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    account.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase)))
+            var roleMatches = postable.Where(account =>
+                string.Equals(account.AccountRole, accountRole, StringComparison.OrdinalIgnoreCase))
                 .ToList();
+            var matches = roleMatches.Count > 0
+                ? roleMatches
+                : postable.Where(account =>
+                    nameTerms.Any(term =>
+                        account.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                        account.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                    .ToList();
 
             var defaults = matches.Where(account => account.IsDefault).ToList();
             var selected = defaults.Count == 1
@@ -1169,19 +1204,20 @@ internal static class AccRepo
     }
 
     private static string InsertSql() => $"""
-        INSERT INTO chart_of_accounts(account_id,company_id,account_code,account_name,name_ar,account_type,
+        INSERT INTO chart_of_accounts(account_id,company_id,account_code,account_name,name_ar,account_type,account_role,
             parent_account_id,is_postable,is_active,is_deleted,risk,cost_center_mode,
             allow_reconcile,taxable,foreign_currency,cost_required,budget,is_default,tax_rate,description,
             closing_account_id,warning_side,account_side,estimated_budget,currency_code,exchange_parity,reconciliation_date)
         VALUES($id,$company,$code,$en,$ar,
             COALESCE((SELECT account_type FROM chart_of_accounts WHERE account_id=$parent AND company_id=$company),$type),
-            $parent,$postable,$active,{FalseLiteral},$risk,$cc,$reconcile,$taxable,$foreign,$costreq,$budget,$default,$tax,$desc,
+            $role,$parent,$postable,$active,{FalseLiteral},$risk,$cc,$reconcile,$taxable,$foreign,$costreq,$budget,$default,$tax,$desc,
             $closing,$warnside,$accside,$estbudget,$currency,$parity,$recdate);
         """;
 
     private static string UpdateSql() => $"""
         UPDATE chart_of_accounts SET account_code=$code,account_name=$en,name_ar=$ar,
             account_type=COALESCE((SELECT account_type FROM chart_of_accounts WHERE account_id=$parent AND company_id=$company),account_type),
+            account_role=CASE WHEN $role='' THEN account_role ELSE $role END,
             parent_account_id=$parent,is_postable=$postable,is_active=$active,risk=$risk,cost_center_mode=$cc,
             allow_reconcile=$reconcile,taxable=$taxable,foreign_currency=$foreign,cost_required=$costreq,
             budget=$budget,is_default=$default,tax_rate=$tax,description=$desc,
@@ -1198,6 +1234,7 @@ internal static class AccRepo
         Add(command, "$en", string.IsNullOrWhiteSpace(value.NameEn) ? value.Name : value.NameEn);
         Add(command, "$ar", value.Name);
         Add(command, "$type", AccountTypeForCode(value.Code));
+        Add(command, "$role", value.AccountRole ?? string.Empty);
         Add(command, "$parent", parentId is null ? null : AccountValue(parentId));
         Add(command, "$postable", !string.Equals(value.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase));
         Add(command, "$active", !string.Equals(value.Status, "Disabled", StringComparison.OrdinalIgnoreCase));
@@ -1255,7 +1292,8 @@ internal static class AccRepo
             Convert.ToDecimal(reader.GetValue(22), System.Globalization.CultureInfo.InvariantCulture),
             reader.IsDBNull(23) ? null : reader.GetString(23),
             Convert.ToDecimal(reader.GetValue(24), System.Globalization.CultureInfo.InvariantCulture),
-            reader.IsDBNull(25) ? null : Convert.ToString(reader.GetValue(25), System.Globalization.CultureInfo.InvariantCulture));
+            reader.IsDBNull(25) ? null : Convert.ToString(reader.GetValue(25), System.Globalization.CultureInfo.InvariantCulture),
+            reader.IsDBNull(26) ? string.Empty : reader.GetString(26));
     }
 
     private static DbConnection Open(string connectionString)
