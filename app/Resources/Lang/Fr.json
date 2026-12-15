@@ -6510,5 +6510,32 @@
     "OperatingProfit": "Résultat opérationnel",
     "ProfitBeforeFinancingAndTax": "Résultat avant financement et impôt sur le résultat"
   },
-  "AccCard.MsgClosingRequired": "Un compte final est obligatoire pour un compte imputable. Sélectionnez-en un avant l’enregistrement."
+  "AccCard.MsgClosingRequired": "Un compte final est obligatoire pour un compte imputable. Sélectionnez-en un avant l’enregistrement.",
+  "FinStmt": {
+    "Title": "Classement des états financiers",
+    "Account": "Compte sélectionné",
+    "Sfp": "État de la situation financière",
+    "Pl": "Résultat net",
+    "Soce": "Variations des capitaux propres",
+    "CashFlowActivity": "Activité de flux de trésorerie",
+    "CashFlowMethod": "Méthode des flux de trésorerie",
+    "ClosingRole": "Rôle de clôture",
+    "None": "Non classé",
+    "Operating": "Opérationnel",
+    "Investing": "Investissement",
+    "Financing": "Financement",
+    "Direct": "Directe",
+    "Indirect": "Indirecte",
+    "Revenue": "Produit",
+    "Expense": "Charge",
+    "RetainedEarnings": "Résultats non distribués",
+    "OwnerDistribution": "Distributions aux propriétaires",
+    "Save": "Enregistrer",
+    "Cancel": "Annuler",
+    "Open": "Classement financier",
+    "SelectAccount": "Sélectionnez d’abord un compte.",
+    "PostingRequired": "Seuls les comptes imputables peuvent être classés.",
+    "LoadFailed": "Impossible de charger le classement : {0}",
+    "SaveFailed": "Impossible d’enregistrer le classement : {0}"
+  }
 }
