@@ -165,8 +165,8 @@ public class CoaUnificationTests
             var template = CoaTemplateLoader.Load(file);
             foreach (var role in new[] { "WORK_IN_PROGRESS", "FINISHED_GOODS", "APPLIED_MANUFACTURING_OVERHEAD", "MANUFACTURING_VARIANCE" })
             {
-                var account = Assert.Single(template.Accounts.Where(x =>
-                    string.Equals(x.AccountRole, role, StringComparison.OrdinalIgnoreCase)));
+                var account = Assert.Single(template.Accounts, x =>
+                    string.Equals(x.AccountRole, role, StringComparison.OrdinalIgnoreCase));
                 Assert.True(account.Posting);
             }
         }
