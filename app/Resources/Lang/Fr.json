@@ -1189,7 +1189,9 @@
     "CardSupport": "Support technique",
     "CardSupportDesc": "Demandes de support et suggestions.",
     "CardDefinePos": "Définir les terminaux POS",
-    "CardDefinePosDesc": "Comptes du terminal, appareils, utilisateurs autorisés et mot de passe d'entrée directe"
+    "CardDefinePosDesc": "Comptes du terminal, appareils, utilisateurs autorisés et mot de passe d'entrée directe",
+    "CardPeriodClose": "Clôture des périodes",
+    "CardPeriodCloseDesc": "Examiner les pièces non comptabilisées, clôturer les périodes dans l'ordre et rouvrir avec un motif audité."
   },
   "OtherTools": {
     "Title": "Autres Outils",
