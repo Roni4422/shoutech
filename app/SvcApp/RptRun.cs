@@ -17,6 +17,8 @@ public static class RptRun
     public static readonly string[] SourceKeys =
     {
         "TrialBalance", "BalanceSheet", "IncomeStatement", "JournalList",
+        "GL.TRIAL_BALANCE", "GL.STATEMENT_OF_FINANCIAL_POSITION", "GL.PROFIT_OR_LOSS",
+        "GL.CASH_FLOW", "GL.CHANGES_IN_EQUITY", "GL.FISCAL_CLOSING",
         "CashJournal", "BankJournal", "CashPosition", "CustomerBalances", "SupplierBalances",
         "CustomerAging", "SupplierAging", "SalesInvoices", "PurchaseInvoices",
         "SalesByParty", "SalesByWarehouse", "SalesByGroup", "SalesReturns",
@@ -33,9 +35,12 @@ public static class RptRun
     {
         return dataSourceKey switch
         {
-            "TrialBalance" => await RptQuery.TrialBalanceAsync(from, to, ct),
-            "BalanceSheet" => await RptQuery.BalanceSheetAsync(to, ct),
-            "IncomeStatement" => await RptQuery.IncomeStatementAsync(from, to, ct),
+            "TrialBalance" or "GL.TRIAL_BALANCE" => await RptQuery.TrialBalanceAsync(from, to, ct),
+            "BalanceSheet" or "GL.STATEMENT_OF_FINANCIAL_POSITION" => await RptQuery.BalanceSheetAsync(to, ct),
+            "IncomeStatement" or "GL.PROFIT_OR_LOSS" => await RptQuery.IncomeStatementAsync(from, to, ct),
+            "GL.CASH_FLOW" => await RptQuery.CashFlowSectionsAsync(from, to, ct),
+            "GL.CHANGES_IN_EQUITY" => await RptQuery.ChangesInEquityAsync(from, to, ct),
+            "GL.FISCAL_CLOSING" => await RptQuery.ClosingAccountsAsync(ct),
             "JournalList" => await RptQuery.JournalListAsync(from, to, ct),
             "CashJournal" => await RptQuery.CashJournalAsync(from, to, ct),
             "BankJournal" => await RptQuery.BankJournalAsync(from, to, ct),
