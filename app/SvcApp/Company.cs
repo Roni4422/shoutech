@@ -2994,7 +2994,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// 'Summary') the application reads. Duplicate account codes and IDs
         /// are rejected before any company data is written.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, bool IsDefault)>
+        internal static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, bool IsDefault)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3074,7 +3074,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             string Id, string Code, string AccountType, string AccountRole,
             string SystemRole, string? ParentId, bool IsPostable);
 
-        private static async Task SeedFinancialStatementDefaultsAsync(
+        internal static async Task SeedFinancialStatementDefaultsAsync(
             DbConnection connection, DbTransaction transaction, Guid companyId, bool isPostgreSql)
         {
             var companyValue = isPostgreSql ? (object)companyId : companyId.ToString("D");
