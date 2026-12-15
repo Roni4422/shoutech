@@ -1028,7 +1028,7 @@ public sealed class BcdDesWin : BaseWin
         _txtDesignName.Text = design.Name;
         _elements = design.Elements ?? new List<LabelDesignElement>();
         LabelDesignSurface.EnsureStarterElements(design);
-        _elements = design.Elements;
+        _elements = design.Elements ?? new List<LabelDesignElement>();
         _cbSymbology.SelectedIndex = design.Symbology == LabelDesign.SymbologyCode39 ? 1 : 0;
         design.Normalized();
         _loadedStockKind = design.StockKind;
