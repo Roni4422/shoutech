@@ -559,7 +559,8 @@
       "names": {
         "ar": "سلف الموردين",
         "en": "Advances to Suppliers"
-      }
+      },
+      "accountRole": "SUPPLIER_ADVANCES"
     },
     {
       "id": 104,
