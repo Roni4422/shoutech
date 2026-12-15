@@ -121,28 +121,33 @@ public sealed class FinancialAnalysisWin : BaseWin
             var income = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
             var customers = await RptQuery.CustomerBalancesAsync(cts.Token);
 
-            decimal SumTrial(char prefix) => trial
-                .Where(r => Code(r).StartsWith(prefix))
+            string AccountType(IReadOnlyDictionary<string, object?> row)
+                => Convert.ToString(row.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? string.Empty;
+            string SystemRole(IReadOnlyDictionary<string, object?> row)
+                => Convert.ToString(row.GetValueOrDefault("SystemRole"), CultureInfo.InvariantCulture) ?? string.Empty;
+            decimal SumTrialType(string type) => trial
+                .Where(r => string.Equals(AccountType(r), type, StringComparison.OrdinalIgnoreCase))
                 .Sum(r => Dec(r, "Balance"));
-            decimal SumIncome(char prefix) => income
-                .Where(r => Code(r).StartsWith(prefix))
+            decimal SumTrialRole(string role) => trial
+                .Where(r => string.Equals(SystemRole(r), role, StringComparison.Ordinal))
+                .Sum(r => Dec(r, "Balance"));
+            decimal SumIncomeType(string type) => income
+                .Where(r => string.Equals(AccountType(r), type, StringComparison.OrdinalIgnoreCase))
                 .Sum(r => Dec(r, "Amount"));
 
-            var assets = SumTrial('1');
-            var liabilities = SumTrial('2');
-            // Liability/equity balances are credit-natured in the trial balance
-            // (stored balance may be negative); use magnitudes for ratios.
-            liabilities = Math.Abs(liabilities);
-            var equity = Math.Abs(SumTrial('3'));
-            var revenue = SumIncome('5');
-            var cogs = SumIncome('4');
-            var otherExpenses = SumIncome('6');
+            var assets = SumTrialType("ASSET");
+            var liabilities = Math.Abs(SumTrialType("LIABILITY"));
+            var equity = Math.Abs(SumTrialType("EQUITY"));
+            var revenue = SumIncomeType("REVENUE");
+            var cogs = income.Where(r => string.Equals(SystemRole(r), "SYSTEM_CLASS_COST_OF_SALES", StringComparison.Ordinal))
+                .Sum(r => Dec(r, "Amount"));
+            var otherExpenses = SumIncomeType("EXPENSE") - cogs;
             var receivables = customers.Sum(r => Math.Max(0m, Dec(r, "Balance")));
-            var inventory = trial
-                .Where(r => Code(r).StartsWith("13", StringComparison.Ordinal) ||
-                            (NameEn(r).Contains("invent", StringComparison.OrdinalIgnoreCase) ||
-                             NameEn(r).Contains("stock", StringComparison.OrdinalIgnoreCase)))
-                .Sum(r => Dec(r, "Balance"));
+            var inventory = SumTrialRole("SYSTEM_CLASS_INVENTORY");
+            var currentAssets = SumTrialRole("SYSTEM_CLASS_CURRENT_ASSETS") + SumTrialRole("SYSTEM_CLASS_CASH_EQUIVALENTS");
+            var currentLiabilities = SumTrialRole("SYSTEM_CLASS_CURRENT_LIABILITIES");
+            var hasCurrentAssets = trial.Any(r => SystemRole(r) is "SYSTEM_CLASS_CURRENT_ASSETS" or "SYSTEM_CLASS_CASH_EQUIVALENTS");
+            var hasCurrentLiabilities = trial.Any(r => SystemRole(r) == "SYSTEM_CLASS_CURRENT_LIABILITIES");
             var periodDays = Math.Max(1, (to.Date - from.Date).Days + 1);
             var netIncome = revenue - cogs - otherExpenses;
 
@@ -150,7 +155,8 @@ public sealed class FinancialAnalysisWin : BaseWin
             _rows.Add(new RatioRow
             {
                 Ratio = T("FinAnalysis.CurrentRatio"),
-                Value = liabilities == 0 ? "n/a" : F2Ui.Fmt(assets / liabilities),
+                Value = !hasCurrentAssets || !hasCurrentLiabilities || currentLiabilities == 0
+                    ? "n/a" : F2Ui.Fmt(currentAssets / Math.Abs(currentLiabilities)),
                 Inputs = $"{T("FinAnalysis.Assets")} (1*) = {F2Ui.Fmt(assets)}; {T("FinAnalysis.Liabilities")} (2*) = {F2Ui.Fmt(liabilities)}; {T("FinAnalysis.NoCurrentSplit")}"
             });
             _rows.Add(new RatioRow
