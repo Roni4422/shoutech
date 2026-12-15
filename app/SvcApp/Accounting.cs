@@ -352,6 +352,27 @@ internal static class AccRepo
                 addSystemRole.ExecuteNonQuery();
             }
         }
+
+        // One-time role assignment for existing company charts. The role is
+        // persisted and all subsequent protection checks use only system_role.
+        using (var seedRoles = connection.CreateCommand())
+        {
+            seedRoles.CommandText = """
+                UPDATE chart_of_accounts
+                SET system_role = CASE account_code
+                    WHEN '1' THEN 'SYSTEM_ROOT_ASSETS'
+                    WHEN '2' THEN 'SYSTEM_ROOT_LIABILITIES'
+                    WHEN '3' THEN 'SYSTEM_ROOT_NET_REVENUE'
+                    WHEN '4' THEN 'SYSTEM_ROOT_NET_PURCHASES'
+                    WHEN '5' THEN 'SYSTEM_ROOT_GENERAL_EXPENSES'
+                    WHEN '6' THEN 'SYSTEM_ROOT_CLOSING'
+                END
+                WHERE parent_account_id IS NULL
+                  AND account_code IN ('1', '2', '3', '4', '5', '6')
+                  AND system_role IS NULL;
+                """;
+            seedRoles.ExecuteNonQuery();
+        }
     }
 
     /// <summary>
