@@ -49,12 +49,15 @@ public sealed class FinStmtT
         {
             Row("REVENUE", "REVENUE", 1000m),
             Row("EXPENSE", "UNMAPPED", 300m, "SYSTEM_CLASS_COST_OF_SALES"),
+            Row("EXPENSE", "PURCHASES", 500m),
+            Row("REVENUE", "PURCHASES", 20m),
             Row("EXPENSE", "UNMAPPED", 500m, "SYSTEM_ROOT_NET_PURCHASES")
         };
 
         var totals = RptQuery.CalculateIncomeStatementTotals(rows);
 
         Assert.Equal(300m, totals.CostOfSales);
+        Assert.Equal(480m, totals.NetPurchases);
         Assert.Equal(700m, totals.GrossProfit);
         Assert.Equal(500m, totals.UnmappedExpenses);
     }

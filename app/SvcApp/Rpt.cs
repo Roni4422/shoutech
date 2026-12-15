@@ -68,6 +68,7 @@ public sealed record SalFlt(
 public sealed record IncomeStatementTotals(
     decimal Revenue,
     decimal CostOfSales,
+    decimal NetPurchases,
     decimal GrossProfit,
     decimal OperatingIncome,
     decimal OperatingExpenses,
@@ -539,6 +540,10 @@ public static class RptQuery
             .Where(row => string.Equals(Text(row, "Type"), "REVENUE", StringComparison.OrdinalIgnoreCase))
             .Sum(Value);
 
+        // Net purchases are reported independently. They are not cost of
+        // sales; periodic-inventory cost of sales needs opening and closing
+        // inventory valuation before the two can be reconciled.
+        var netPurchases = Net("PURCHASES");
         var grossProfit = revenue - costOfSales;
         var operatingIncome = Sum("OPERATING", "REVENUE");
         var operatingExpenses = Sum("OPERATING", "EXPENSE");
@@ -560,7 +565,7 @@ public static class RptQuery
             .Sum(Value);
 
         return new IncomeStatementTotals(
-            revenue, costOfSales, grossProfit,
+            revenue, costOfSales, netPurchases, grossProfit,
             operatingIncome, operatingExpenses, operatingProfit,
             investingIncome, investingExpenses, beforeFinancing,
             financingIncome, financingExpenses, beforeTax,
