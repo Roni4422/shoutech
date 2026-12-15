@@ -335,6 +335,10 @@ public class CoaUnificationTests
         AddAccount("5215", "Finance Costs and Interest", "EXPENSE", "5", true);
         AddAccount("5216", "Income Tax Expense", "EXPENSE", "5", true);
         AddAccount("51", "Cost of Sales", "EXPENSE", "5", false, systemRole: "SYSTEM_CLASS_COST_OF_SALES");
+        AddAccount("1109", "Deferred Tax Assets", "ASSET", "11", true);
+        AddAccount("23", "Non-current Liabilities", "LIABILITY", "2", false, systemRole: "SYSTEM_CLASS_NONCURRENT_LIABILITIES");
+        AddAccount("2304", "Deferred Tax Liabilities", "LIABILITY", "23", true);
+        AddAccount("2305", "Employee Benefit Obligations", "LIABILITY", "23", true);
         AddAccount("5101", "Cost of Goods Sold", "EXPENSE", "51", true);
         AddAccount("6", "Closing Accounts", "EXPENSE", null, false, systemRole: "SYSTEM_ROOT_CLOSING");
         AddAccount("61", "Trading Account", "EXPENSE", "6", false, systemRole: "SYSTEM_CLOSING_TRADING");
@@ -368,6 +372,9 @@ public class CoaUnificationTests
         Assert.Equal("INCOME_TAX", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '5216') AND statement_code = 'PL';"));
         Assert.Equal("FINANCING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '5215');"));
         Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '5216');"));
+        Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '1109');"));
+        Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '2304');"));
+        Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '2305');"));
         Assert.Equal("OWNER_CONTRIBUTIONS", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["2901"]}' AND statement_code = 'SOCE';"));
         Assert.Equal("RETAINED_EARNINGS", ScalarText($"SELECT closing_role FROM closing_account_map WHERE account_id = '{ids["2903"]}';"));
         Assert.Equal("INCOME_SUMMARY", ScalarText($"SELECT closing_role FROM closing_account_map WHERE account_id = '{ids["62"]}';"));
