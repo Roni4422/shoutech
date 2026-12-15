@@ -6563,5 +6563,6 @@
   "FinStmt.Open": "Classification financière",
   "FinStmt.OpenToolTip": "Classer ce compte dans les états financiers, les flux de trésorerie et la clôture",
   "FinStmt.SelectPostingAccount": "Sélectionnez un compte imputable avant d’ouvrir la classification financière.",
-  "Accounts.ClassifiedTrialBalance": "Balance de vérification classée"
+  "Accounts.ClassifiedTrialBalance": "Balance de vérification classée",
+  "FinancialStatements.Purchases": "Achats"
 }
