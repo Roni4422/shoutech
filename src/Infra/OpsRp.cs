@@ -1352,8 +1352,7 @@ public sealed class OperationsRepository : IOperationsRepository
             !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart))
             throw new InvalidOperationException("The latest fiscal year has invalid dates and cannot be rolled forward.");
         var newStart = lastEnd.AddDays(1);
-        var length = lastEnd.DayNumber - lastStart.DayNumber;
-        var newEnd = newStart.AddDays(length);
+        var newEnd = newStart.AddYears(1).AddDays(-1);
 
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -1426,7 +1425,8 @@ public sealed class OperationsRepository : IOperationsRepository
             var pStart = yearStart.AddMonths(i - 1);
             if (pStart > yearEnd)
                 break;
-            var pEnd = pStart.AddMonths(1).AddDays(-1);
+            var nextStart = i == 12 ? yearEnd.AddDays(1) : yearStart.AddMonths(i);
+            var pEnd = nextStart.AddDays(-1);
             if (pEnd > yearEnd)
                 pEnd = yearEnd;
             await using var cmd = CreateCommand(connection, transaction, """
@@ -1624,8 +1624,7 @@ public sealed class OperationsRepository : IOperationsRepository
             !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart))
             throw new InvalidOperationException("The latest fiscal year has invalid dates and cannot be rolled forward.");
         var newStart = lastEnd.AddDays(1);
-        var length = lastEnd.DayNumber - lastStart.DayNumber;
-        var newEnd = newStart.AddDays(length);
+        var newEnd = newStart.AddYears(1).AddDays(-1);
 
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
