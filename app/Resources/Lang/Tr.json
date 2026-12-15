@@ -3837,7 +3837,7 @@
   },
   "Rollover": {
     "Title": "Mali Yıl Devri",
-    "PermissionDenied": "Mali yılları devretme yetkiniz yok.",
+    "PermissionDenied": "Bu mali yıl işlemini gerçekleştirmek için yetkiniz yok.",
     "ServiceUnavailable": "İşlem hizmeti kullanılamıyor (veritabanı yapılandırılmadı).",
     "CreateNext": "Sonraki yılı oluştur",
     "CloseYear": "Yılı kapat",
