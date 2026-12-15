@@ -107,14 +107,24 @@ Check("leap-year rollover ends on 2025-12-31",
     rolledYear.StartDate.StartsWith("2025-01-01", StringComparison.Ordinal) &&
     rolledYear.EndDate.StartsWith("2025-12-31", StringComparison.Ordinal),
     $"{rolledYear.StartDate}/{rolledYear.EndDate}");
-var rolledPeriods = await operations.GetFiscalPeriodsAsync("LEAP", rolledYear.Id);
+var rolledPeriods = (await operations.GetFiscalPeriodsAsync("LEAP", rolledYear.Id))
+    .OrderBy(x => x.PeriodNumber)
+    .ToList();
 Check("rolled fiscal year has 12 periods", rolledPeriods.Count == 12, rolledPeriods.Count.ToString(CultureInfo.InvariantCulture));
-var periodsContiguous = rolledPeriods.OrderBy(x => x.PeriodNumber).Select((period, index) =>
-    DateOnly.TryParse(period.StartDate[..Math.Min(10, period.StartDate.Length)], CultureInfo.InvariantCulture, out var start) &&
-    DateOnly.TryParse(period.EndDate[..Math.Min(10, period.EndDate.Length)], CultureInfo.InvariantCulture, out var end) &&
-    end >= start &&
-    (index == 0 || DateOnly.TryParse(rolledPeriods.OrderBy(x => x.PeriodNumber).ElementAt(index - 1).EndDate[..Math.Min(10, rolledPeriods.OrderBy(x => x.PeriodNumber).ElementAt(index - 1).EndDate.Length)], CultureInfo.InvariantCulture, out var previousEnd) && start == previousEnd.AddDays(1))
-).All(x => x);
+var periodsContiguous = rolledPeriods.Count == 12;
+DateOnly? previousPeriodEnd = null;
+foreach (var period in rolledPeriods)
+{
+    if (!DateOnly.TryParse(period.StartDate[..Math.Min(10, period.StartDate.Length)], CultureInfo.InvariantCulture, out var periodStart) ||
+        !DateOnly.TryParse(period.EndDate[..Math.Min(10, period.EndDate.Length)], CultureInfo.InvariantCulture, out var periodEnd) ||
+        periodEnd < periodStart ||
+        (previousPeriodEnd.HasValue && periodStart != previousPeriodEnd.Value.AddDays(1)))
+    {
+        periodsContiguous = false;
+        break;
+    }
+    previousPeriodEnd = periodEnd;
+}
 Check("rolled fiscal periods are contiguous", periodsContiguous);
 
 // Initialize the accounting schema before fixture rows assign operational account roles.
