@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7431ec80e02ab4d0e04cfc7834a2db65f1c2fd78",
+  "generated_from_commit": "60356b36cb64ba67bc8c4af8a75eb9fbbcd8f68a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 373163,
+      "bytes": 373279,
       "lines": 6721,
-      "sha256": "3fbbcdb1cda029fa6d75fcfdcc58cdcff73ae0cba241a5ee1ff8a0ce700d9ffc",
-      "git_blob": "7c0374b9c3506496b7b9cbce036e9804d2d2bd1e",
+      "sha256": "37f3fe7de54d38da46a6328e42b625d4abe3848fb2402ff981c20021b6e4d6f0",
+      "git_blob": "d310f132064def290b579bdcedba5a95ea809afb",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 279677,
+      "bytes": 279756,
       "lines": 6579,
-      "sha256": "f3f56bd0fb86b4d2aca2bb757b46bd18a0f76746d80ace1e2d525eaf93daf3d3",
-      "git_blob": "d88959d9c6fda3faa912046dc6f712ba471b57ff",
+      "sha256": "b2e0bff53edc9c5f02c9ebadbc2c0954ed0056fd8f25a75f2620117540774e73",
+      "git_blob": "990720619a510e7313f466daf7950ff6086c7240",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 311041,
+      "bytes": 311125,
       "lines": 6591,
-      "sha256": "4be5e717e51f32192124b594b851b454d7e457061bcb920abb0a308af18c714c",
-      "git_blob": "fc5e665aa76c79d62c03cd0f3c86b5f2fe05cbc0",
+      "sha256": "c3c8d58b04be35f9c0fe68054229dc82d1f7bb3413494018da96803c292d4422",
+      "git_blob": "350cbf055dbb1343807b3d0af2ce920e327b48c0",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 293028,
+      "bytes": 293128,
       "lines": 6591,
-      "sha256": "8191b9f0b1465814dba8e3e9e1c929979998c088ff79423971082fea428d418f",
-      "git_blob": "dd6b61a8522461ab1de894511ba060a4a2b0fb5b",
+      "sha256": "350e5241e22f4da4a6822e145e59260aed7b9725ff7431a0fb6b890451fda6cf",
+      "git_blob": "fc4cbbaaf602f78d7b193ba801f9a71931c6cee5",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1565,10 +1565,10 @@
     },
     {
       "path": "app/SvcApp/YearEndClosingService.cs",
-      "bytes": 16407,
-      "lines": 315,
-      "sha256": "0a66e040e0c3645a2a8cb936811e0e9d368c05f69cdeeabe235529f773711d3e",
-      "git_blob": "c756f02aecd5cdfb40281eccada2777f27d0869c",
+      "bytes": 17941,
+      "lines": 343,
+      "sha256": "2c0f63fa7872c94ce2d6f959d2720924001bf97ce6c9a7756d1704d31edc0e52",
+      "git_blob": "bce801eb939cacac8761480a5d5c35ca0a919e4d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Creates the posted income-statement closing journal in the final open period. The final period must remain open until this journal is posted; the normal period/year close engines then perform the subsequent locks."
@@ -2745,10 +2745,10 @@
     },
     {
       "path": "app/Views/PeriodCloseWin.cs",
-      "bytes": 14627,
+      "bytes": 14639,
       "lines": 337,
-      "sha256": "03b0e156968f2af4a233fb12c8be87059d04ba8b5834c88b3856a05a58fbe3ba",
-      "git_blob": "574b15df26ad329d8a41cadf85abf17ea1f76a37",
+      "sha256": "ec94a51a65bcc4abcac02b27c241ab19de688193b5f078960836c50a2eca1cdc",
+      "git_blob": "c68d6bfb1dc8098b4693a0e0ed99156d041a8686",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Company-scoped fiscal period control. Period close and reopen are routed through OperationsService so the same database guards and audit trail protect UI and non-UI posting paths."
@@ -3055,10 +3055,10 @@
     },
     {
       "path": "app/Views/RolloverWin.cs",
-      "bytes": 8923,
-      "lines": 207,
-      "sha256": "a6661583dd344b50f259b113d23d48687655fd019f42178feebff656eaf3ca9c",
-      "git_blob": "dd2f0a1b0ce9724ab63fde129a8fc9c31d280e10",
+      "bytes": 8987,
+      "lines": 208,
+      "sha256": "9c177f6dc82867586dce2923aa09594ce9ec5d4df0551b9e91fde65b5d2425e2",
+      "git_blob": "154d330804fff8a94891f0b209df3c5160efd5cb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fiscal roll-over window over the fiscal_years table. The src/ FYearSvc exists but has no repository implementation and is not wired in AppHost, so the real operations run through OperationsService over the same fiscal_years table the app it"
@@ -3315,10 +3315,10 @@
     },
     {
       "path": "app/Views/ToolsWin.cs",
-      "bytes": 39548,
+      "bytes": 39554,
       "lines": 863,
-      "sha256": "03cdf413e476035b9ec17f9c41a0e8f18aa664c1ed11dab83441a79f7dc372ce",
-      "git_blob": "b58ce3ba7e00c4d9d26a33c0bb4eb567958768a3",
+      "sha256": "b66e316a1807509f909525b9fdcb7fd6bc75946db51d9f10a2ebc367f125506c",
+      "git_blob": "47d3382f5bb6f1678f4742d0e27cf60eba639374",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Unified Tools window (TOOLS_WINDOW_STUDY): one home for the program's tools, in the program's own OptWin idiom (category rail + section bodies + bottom action bar). Two sections carry real content of their own — Overview (health/status deri"
@@ -4325,10 +4325,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 728132,
-      "lines": 16985,
-      "sha256": "08733aa9b5bdab520b259f87f0b6eee0336064b887af12076f03a790fa25e079",
-      "git_blob": "652caef5e8d0b5e4c55c6cdc8fc7db43b8d4c316",
+      "bytes": 729052,
+      "lines": 17003,
+      "sha256": "d04e9b93d1e4f2f6adb77cf90c62a2b7b9c3b76d740591ffe612856f805d62a8",
+      "git_blob": "2313895e0c49401d44da747e82edb500b6501e1b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,28 +4337,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "a0cc626487c1c469451b823327a14a5042b435ac66fb3dd27304fedd05f8db83",
-      "git_blob": "64dc739f1d4b60131060a664de30195d64dbda9c",
+      "sha256": "bc6d7af707022b41f4d963c5587b8e8bf8128e1c461694fde22139667206ca1f",
+      "git_blob": "0ed343a1f5b7d7d5d41474969c9022412db10a58",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 250072,
-      "lines": 974,
-      "sha256": "df87352277ad9d8be13733ed27d363133889569ff01321dec31addcd28678213",
-      "git_blob": "4b4d7fd74b979ff447d2d1699a22492511829219",
+      "bytes": 250463,
+      "lines": 975,
+      "sha256": "fcb7f72a3ad9b39efe64cce967628789d91ee9f0d6ff51aa4f643287426e5084",
+      "git_blob": "bd9a50b4a1d18879cda4dac5a84e275d678bb4a8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 402721,
-      "lines": 13090,
-      "sha256": "fb385af1c40c503804dcff04c96413bbaf46e030a056969cbaf751ba40c011f4",
-      "git_blob": "de9cc61f679f613f7cc49235c5e2d7b5ec0f4cbf",
+      "bytes": 403526,
+      "lines": 13112,
+      "sha256": "00ee9398f0293948c593c860ecbfb26cfaa81fad483bfd85b3dbc4ab0ec70f4b",
+      "git_blob": "767f379dd554de468a0f47960c34609c538f8af2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6505,10 +6505,10 @@
     },
     {
       "path": "src/Infra/AccStR.cs",
-      "bytes": 29244,
-      "lines": 390,
-      "sha256": "b9f477640d022650b3f50a76d084306a7f164aa9d1312bfac48d58ddccfec5b2",
-      "git_blob": "c890f3504e7e063c9031d2be57cfc4ad4d36eb1c",
+      "bytes": 31697,
+      "lines": 430,
+      "sha256": "4b9e9325352c10b3c81c7a49023c127acf7595fc5b7dffabdee17661e74e10a8",
+      "git_blob": "1b364c4279c4e128a1fdde53c958b6db583bf408",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Creates and closes accounting structures with checks shared by SQLite and PostgreSQL."
@@ -6775,10 +6775,10 @@
     },
     {
       "path": "src/Infra/OpsRp.cs",
-      "bytes": 124068,
-      "lines": 2181,
-      "sha256": "795c00fd4c46fefca8ba2d54ebdc9f0b786a344077d9ea01a8f96459bf62ad7f",
-      "git_blob": "0d002a1527ecace0eee53cfc54884a71a5481958",
+      "bytes": 124975,
+      "lines": 2193,
+      "sha256": "c13cfe034f1522e6612e964460802a58f251c15f3247fa51b77dbfa355b7f71d",
+      "git_blob": "0d097a613c35e91d7101cd71b065cc6cdd0ee553",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Operations persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Covers bank reconciliation marks (035), POS cash closings + support tickets (037), the out"
@@ -8265,10 +8265,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 25782,
-      "lines": 395,
-      "sha256": "37197cfe8e7f615580b4c88a9c25b884cfa05c5851efbcc53592098873d2befc",
-      "git_blob": "67e4edbfb01d7045c0e9df05000611b18e76d3ee",
+      "bytes": 26799,
+      "lines": 406,
+      "sha256": "387b833d2b338577a810c31d1f573b208fb0cd9862be6ff6b229b5ad171e2dc2",
+      "git_blob": "bfc82a50b83cd39c1cb055c5b01a0bc756df6e45",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -9394,6 +9394,7 @@
       "app/SvcApp/XlsxWrt.cs",
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Themes/ShMenu.xaml",
       "app/Themes/ShRibn.xaml",
       "app/Themes/VisuId.xaml",
@@ -10270,6 +10271,7 @@
       "app/SvcApp/XlsxWrt.cs",
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Themes/ShMenu.xaml",
       "app/Themes/ShRibn.xaml",
       "app/Themes/VisuId.xaml",
@@ -11078,6 +11080,7 @@
       "app/SvcApp/XlsxWrt.cs",
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
+      "app/SvcApp/YearEndClosingService.cs",
       "app/Themes/ShMenu.xaml",
       "app/Themes/ShRibn.xaml",
       "app/Themes/VisuId.xaml",
@@ -12931,6 +12934,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/XptServ.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/YearEndClosingService.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
