@@ -138,7 +138,7 @@ public sealed class FinancialAnalysisWin : BaseWin
             var liabilities = Math.Abs(SumTrialType("LIABILITY"));
             var equity = Math.Abs(SumTrialType("EQUITY"));
             var revenue = SumIncomeType("REVENUE");
-            var cogs = income.Where(r => string.Equals(SystemRole(r), "SYSTEM_CLASS_COST_OF_SALES", StringComparison.Ordinal))
+            var cogs = income.Where(r => SystemRole(r) is "SYSTEM_CLASS_COST_OF_SALES" or "SYSTEM_ROOT_NET_PURCHASES")
                 .Sum(r => Dec(r, "Amount"));
             var otherExpenses = income
                 .Where(r => string.Equals(AccountType(r), "EXPENSE", StringComparison.OrdinalIgnoreCase)
@@ -148,7 +148,8 @@ public sealed class FinancialAnalysisWin : BaseWin
             var inventory = SumTrialRole("SYSTEM_CLASS_INVENTORY");
             var currentAssets = SumTrialRole("SYSTEM_CLASS_CURRENT_ASSETS") + SumTrialRole("SYSTEM_CLASS_CASH_EQUIVALENTS") + SumTrialRole("SYSTEM_CLASS_INVENTORY");
             var currentLiabilities = SumTrialRole("SYSTEM_CLASS_CURRENT_LIABILITIES");
-            var hasCurrentAssets = trial.Any(r => SystemRole(r) is "SYSTEM_CLASS_CURRENT_ASSETS" or "SYSTEM_CLASS_CASH_EQUIVALENTS");
+            var hasCurrentAssets = trial.Any(r => SystemRole(r) is
+                "SYSTEM_CLASS_CURRENT_ASSETS" or "SYSTEM_CLASS_CASH_EQUIVALENTS" or "SYSTEM_CLASS_INVENTORY");
             var hasCurrentLiabilities = trial.Any(r => SystemRole(r) == "SYSTEM_CLASS_CURRENT_LIABILITIES");
             var periodDays = Math.Max(1, (to.Date - from.Date).Days + 1);
             var netIncome = revenue - cogs - otherExpenses;
