@@ -980,7 +980,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Revenue",
-      "balance": "Debit",
+      "balance": "Credit",
       "posting": true,
       "cardType": "Revenue",
       "names": {
@@ -1034,7 +1034,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Revenue",
-      "balance": "Debit",
+      "balance": "Credit",
       "posting": true,
       "cardType": "Revenue",
       "names": {
@@ -1142,7 +1142,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": true,
       "cardType": "Expense",
       "names": {
@@ -1178,7 +1178,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": true,
       "cardType": "Expense",
       "names": {
@@ -1916,7 +1916,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
@@ -1934,7 +1934,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
@@ -1952,7 +1952,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
@@ -1970,7 +1970,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
@@ -1988,7 +1988,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
@@ -2006,7 +2006,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
