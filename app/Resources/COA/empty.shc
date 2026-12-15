@@ -296,7 +296,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
@@ -314,7 +314,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
@@ -332,7 +332,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
@@ -350,7 +350,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
@@ -368,7 +368,7 @@
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
-      "balance": "Credit",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
