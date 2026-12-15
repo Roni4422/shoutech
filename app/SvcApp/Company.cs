@@ -3400,10 +3400,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     {
                         "SHARE_CAPITAL" => "OWNER_CONTRIBUTIONS",
                         "OWNER_DISTRIBUTION" => "DISTRIBUTIONS",
-                        "OWNER_CURRENT" or "RESERVES" => "OTHER_CHANGES",
-                        _ => null
+                        "OWNER_CURRENT" or "RESERVES" or "RETAINED_EARNINGS" => "OTHER_CHANGES",
+                        _ => "OTHER_CHANGES"
                     };
-                    if (account.AccountType == "EQUITY" && equityLine is not null)
+                    if (account.AccountType == "EQUITY")
                         await AddStatementMapAsync(account, "SOCE", equityLine);
 
                     string? closingRole = account.AccountRole switch
