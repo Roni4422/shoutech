@@ -2953,15 +2953,16 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     await ExecuteSqliteAsync(connection, transaction, """
                         INSERT INTO chart_of_accounts
                             (account_id, company_id, account_code, account_name, name_ar, account_type, account_role, system_role,
-                             parent_account_id, is_postable, is_active, is_deleted,
+                             parent_account_id, is_postable, is_active, is_deleted, is_default,
                              risk, cost_center_mode)
                         VALUES (@id, @company, @code, @nameEn, @nameAr, @type, @role, @systemRole,
-                                NULL, @postable, 1, 0, 'Low', 'Unspecified')
+                                NULL, @postable, 1, 0, @isDefault, 'Low', 'Unspecified')
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
                         ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
                         ("type", row.AccountType), ("role", row.AccountRole), ("systemRole", (object?)row.SystemRole ?? DBNull.Value),
-                        ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
+                        ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1),
+                        ("isDefault", row.IsDefault ? 1 : 0));
                 }
                 foreach (var row in seedRows)
                 {
@@ -2990,7 +2991,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// 'Summary') the application reads. Duplicate account codes and IDs
         /// are rejected before any company data is written.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode)>
+        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, bool IsDefault)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3003,7 +3004,17 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     throw new InvalidOperationException($"COA template contains duplicate account ID '{account.Id}'.");
             }
 
-            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode)>();
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, bool IsDefault)>();
+            var defaultCodes = new[]
+            {
+                template.DefaultAccounts.Cash,
+                template.DefaultAccounts.Customer,
+                template.DefaultAccounts.Balance,
+                template.DefaultAccounts.ProfitAndLoss,
+                template.DefaultAccounts.Trading
+            }.Where(value => !string.IsNullOrWhiteSpace(value))
+             .Select(value => value!.Trim())
+             .ToHashSet(StringComparer.OrdinalIgnoreCase);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
@@ -3048,7 +3059,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     TemplateAccountType(account.Type),
                     TemplateAccountRole(account.CardType, nameEn),
                     string.IsNullOrWhiteSpace(systemRole) ? null : systemRole.Trim(),
-                    account.Posting ? "Postable" : "Summary"));
+                    account.Posting ? "Postable" : "Summary",
+                    defaultCodes.Contains(code)));
             }
 
             return rows;
@@ -3166,10 +3178,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
             const string insertAccount = """
                 INSERT INTO public.chart_of_accounts
                     (account_id, company_id, account_code, account_name, name_ar, account_type, account_role, system_role,
-                     parent_account_id, is_postable, is_active, is_deleted,
+                     parent_account_id, is_postable, is_active, is_deleted, is_default,
                      risk, cost_center_mode)
                 VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type, @Role, @SystemRole,
-                        NULL, @Postable, TRUE, FALSE, 'Low', 'Unspecified')
+                        NULL, @Postable, TRUE, FALSE, @IsDefault, 'Low', 'Unspecified')
                 ON CONFLICT (company_id, account_code) DO NOTHING;
                 """;
 
@@ -3186,6 +3198,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 cmd.Parameters.Add("@SystemRole", NpgsqlDbType.Varchar).Value = (object?)row.SystemRole ?? DBNull.Value;
                 cmd.Parameters.Add("@Postable", NpgsqlDbType.Boolean).Value =
                     !string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
+                cmd.Parameters.Add("@IsDefault", NpgsqlDbType.Boolean).Value = row.IsDefault;
                 await cmd.ExecuteNonQueryAsync();
             }
 
