@@ -52,17 +52,17 @@ public partial class FinStmtWin : BaseWin
             var cash = await FinStmtRepo.ListCashFlowMappingsAsync(CancellationToken.None);
             var closing = await FinStmtRepo.ListClosingMappingsAsync(CancellationToken.None);
 
-            SetLineOptions(CmbSfp, _sfpLines, sfp.FirstOrDefault(x => x.AccountId == _account.Id)?.LineCode);
-            SetLineOptions(CmbPl, _plLines, pl.FirstOrDefault(x => x.AccountId == _account.Id)?.LineCode);
-            SetLineOptions(CmbSoce, _soceLines, soce.FirstOrDefault(x => x.AccountId == _account.Id)?.LineCode);
+            SetLineOptions(CmbSfp, "SFP", _sfpLines, sfp.FirstOrDefault(x => x.AccountId == _account.Id)?.LineCode);
+            SetLineOptions(CmbPl, "PL", _plLines, pl.FirstOrDefault(x => x.AccountId == _account.Id)?.LineCode);
+            SetLineOptions(CmbSoce, "SOCE", _soceLines, soce.FirstOrDefault(x => x.AccountId == _account.Id)?.LineCode);
 
             var cashMap = cash.FirstOrDefault(x => x.AccountId == _account.Id);
             SetOptions(CmbCashFlow, ActivityOptions(), cashMap?.ActivityCode);
             SetOptions(CmbCashMethod, new[]
             {
-                new Choice("DIRECT", T("FinStmt.Direct")),
-                new Choice("INDIRECT", T("FinStmt.Indirect"))
-            }, cashMap?.MethodCode ?? "DIRECT");
+                new Choice("DIRECT", T("FinStmt.Direct"))
+            }, "DIRECT");
+            CmbCashMethod.IsEnabled = false;
 
             var closingMap = closing.FirstOrDefault(x => x.AccountId == _account.Id);
             SetOptions(CmbClosingRole, ClosingOptions(), closingMap?.ClosingRole);
@@ -86,10 +86,21 @@ public partial class FinStmtWin : BaseWin
         }
     }
 
-    private void SetLineOptions(ComboBox combo, IReadOnlyList<FinancialStatementLine> lines, string? selected)
+    private void SetLineOptions(ComboBox combo, string statementCode,
+        IReadOnlyList<FinancialStatementLine> lines, string? selected)
     {
+        var allowed = statementCode switch
+        {
+            "SFP" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { "CURRENT_ASSETS", "NONCURRENT_ASSETS", "CURRENT_LIABILITIES", "NONCURRENT_LIABILITIES", "EQUITY" },
+            "PL" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { "REVENUE", "COST_OF_SALES", "OPERATING", "INVESTING", "FINANCING", "INCOME_TAX", "DISCONTINUED_OPERATIONS" },
+            "SOCE" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { "PROFIT_LOSS", "OTHER_COMPREHENSIVE_INCOME", "OWNER_CONTRIBUTIONS", "DISTRIBUTIONS", "OTHER_CHANGES" },
+            _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        };
         var choices = new List<Choice> { new(string.Empty, T("FinStmt.None")) };
-        choices.AddRange(lines.Select(line =>
+        choices.AddRange(lines.Where(line => allowed.Contains(line.LineCode)).Select(line =>
             new Choice(line.LineCode, $"{line.LineCode} - {T(line.LabelKey)}")));
         SetOptions(combo, choices, selected);
     }
@@ -134,17 +145,23 @@ public partial class FinStmtWin : BaseWin
             await SaveStatementMappingAsync("SOCE", Selected(CmbSoce));
 
             var activity = Selected(CmbCashFlow);
-            if (string.IsNullOrWhiteSpace(activity) || !CmbCashFlow.IsEnabled)
-                await FinStmtRepo.RemoveCashFlowMappingAsync(_account.Id, CancellationToken.None);
-            else
-                await FinStmtRepo.SaveCashFlowMappingAsync(
-                    _account.Id, activity, activity, Selected(CmbCashMethod), 1m, CancellationToken.None);
+            if (CmbCashFlow.IsEnabled)
+            {
+                if (string.IsNullOrWhiteSpace(activity))
+                    await FinStmtRepo.RemoveCashFlowMappingAsync(_account.Id, CancellationToken.None);
+                else
+                    await FinStmtRepo.SaveCashFlowMappingAsync(
+                        _account.Id, activity, activity, "DIRECT", 1m, CancellationToken.None);
+            }
 
             var closingRole = Selected(CmbClosingRole);
-            if (string.IsNullOrWhiteSpace(closingRole) || !CmbClosingRole.IsEnabled)
-                await FinStmtRepo.RemoveClosingMappingAsync(_account.Id, CancellationToken.None);
-            else
-                await FinStmtRepo.SaveClosingMappingAsync(_account.Id, closingRole, CancellationToken.None);
+            if (CmbClosingRole.IsEnabled)
+            {
+                if (string.IsNullOrWhiteSpace(closingRole))
+                    await FinStmtRepo.RemoveClosingMappingAsync(_account.Id, CancellationToken.None);
+                else
+                    await FinStmtRepo.SaveClosingMappingAsync(_account.Id, closingRole, CancellationToken.None);
+            }
 
             DialogResult = true;
         }
@@ -160,9 +177,9 @@ public partial class FinStmtWin : BaseWin
     {
         var supported = statementCode switch
         {
-            "SFP" => _accountType is "ASSET" or "LIABILITY" or "EQUITY",
-            "PL" => _accountType is "REVENUE" or "EXPENSE",
-            "SOCE" => _accountType == "EQUITY",
+            "SFP" => _accountType.ToUpperInvariant() is "ASSET" or "LIABILITY" or "EQUITY",
+            "PL" => _accountType.ToUpperInvariant() is "REVENUE" or "EXPENSE",
+            "SOCE" => _accountType.Equals("EQUITY", StringComparison.OrdinalIgnoreCase),
             _ => false
         };
         if (!supported)
@@ -184,15 +201,14 @@ public partial class FinStmtWin : BaseWin
             UiLoczr.ApplyToWindow(this);
             if (_loaded)
             {
-                SetLineOptions(CmbSfp, _sfpLines, Selected(CmbSfp));
-                SetLineOptions(CmbPl, _plLines, Selected(CmbPl));
-                SetLineOptions(CmbSoce, _soceLines, Selected(CmbSoce));
+                SetLineOptions(CmbSfp, "SFP", _sfpLines, Selected(CmbSfp));
+                SetLineOptions(CmbPl, "PL", _plLines, Selected(CmbPl));
+                SetLineOptions(CmbSoce, "SOCE", _soceLines, Selected(CmbSoce));
                 SetOptions(CmbCashFlow, ActivityOptions(), Selected(CmbCashFlow));
                 SetOptions(CmbCashMethod, new[]
                 {
-                    new Choice("DIRECT", T("FinStmt.Direct")),
-                    new Choice("INDIRECT", T("FinStmt.Indirect"))
-                }, Selected(CmbCashMethod));
+                    new Choice("DIRECT", T("FinStmt.Direct"))
+                }, "DIRECT");
                 SetOptions(CmbClosingRole, ClosingOptions(), Selected(CmbClosingRole));
             }
         }
