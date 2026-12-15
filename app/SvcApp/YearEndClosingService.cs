@@ -291,7 +291,10 @@ public static class YearEndClosingService
         if (currencyCode.Length != 3)
             throw new InvalidOperationException("The company's base currency must be a valid three-letter currency code.");
 
-        var journalService = new JournalService(new JournalRepository(provider, connectionString));
+        var journalConnectionString = isPostgres
+            ? connectionString
+            : DatabaseRuntime.NormalizeSqliteConnectionString(connectionString);
+        var journalService = new JournalService(new JournalRepository(provider, journalConnectionString));
         var entryId = await journalService.CreateDraftAsync(
             companyId,
             endDate,
