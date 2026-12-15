@@ -615,7 +615,8 @@
       "names": {
         "ar": "سلف الموردين",
         "en": "Advances to Suppliers"
-      }
+      },
+      "accountRole": "SUPPLIER_ADVANCES"
     },
     {
       "id": 121,
@@ -2040,8 +2041,7 @@
       "names": {
         "ar": "إهلاك معدات التصنيع",
         "en": "Manufacturing Equipment Depreciation"
-      },
-      "accountRole": "DEPRECIATION_EXPENSE"
+      }
     },
     {
       "id": 120,
