@@ -3060,7 +3060,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
                 rows.Add((code, parentCode, nameAr, nameEn,
                     TemplateAccountType(account.Type),
-                    TemplateAccountRole(account.CardType, nameEn),
+                    TemplateAccountRole(account.CardType, nameEn, account.Type),
                     string.IsNullOrWhiteSpace(systemRole) ? null : systemRole.Trim(),
                     account.Posting ? "Postable" : "Summary",
                     defaultCodes.Contains(code)));
@@ -3237,8 +3237,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     };
                     if (balanceLine is not null)
                     {
-                        var statement = account.AccountType == "EQUITY" ? "SFP" : "SFP";
-                        await AddStatementMapAsync(account, statement, balanceLine);
+                        await AddStatementMapAsync(account, "SFP", balanceLine);
                     }
 
                     if (account.AccountType == "REVENUE")
@@ -3337,9 +3336,29 @@ public sealed class CoCreateSvc : ICoCreateSvc
             };
         }
 
-        private static string TemplateAccountRole(string? cardType, string? accountName)
+        private static string TemplateAccountRole(string? cardType, string? accountName, string? accountType)
         {
-            return (cardType ?? string.Empty).Trim() switch
+            var card = (cardType ?? string.Empty).Trim();
+            if (string.Equals(card, "Equity", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(accountType, "Equity", StringComparison.OrdinalIgnoreCase))
+            {
+                var name = accountName ?? string.Empty;
+                if (name.Contains("Share Capital", StringComparison.OrdinalIgnoreCase))
+                    return "SHARE_CAPITAL";
+                if (name.Contains("Retained Earnings", StringComparison.OrdinalIgnoreCase))
+                    return "RETAINED_EARNINGS";
+                if (name.Contains("Current Year Profit", StringComparison.OrdinalIgnoreCase))
+                    return "CURRENT_YEAR_RESULT";
+                if (name.Contains("Reserves", StringComparison.OrdinalIgnoreCase))
+                    return "RESERVES";
+                if (name.Contains("Dividends Payable", StringComparison.OrdinalIgnoreCase))
+                    return "OWNER_DISTRIBUTION";
+                if (name.Contains("Owner or Partners Current Account", StringComparison.OrdinalIgnoreCase))
+                    return "OWNER_CURRENT";
+                return "EQUITY";
+            }
+
+            return card switch
             {
                 "Cash" => "CASH",
                 "Bank" when (accountName ?? string.Empty).Contains("Payment Service Provider", StringComparison.OrdinalIgnoreCase)
@@ -3349,19 +3368,6 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 "Supplier" => "SUPPLIER",
                 "Inventory" => "INVENTORY",
                 "Asset" => "ASSET",
-                "Equity" when (accountName ?? string.Empty).Contains("Share Capital", StringComparison.OrdinalIgnoreCase)
-                    => "SHARE_CAPITAL",
-                "Equity" when (accountName ?? string.Empty).Contains("Retained Earnings", StringComparison.OrdinalIgnoreCase)
-                    => "RETAINED_EARNINGS",
-                "Equity" when (accountName ?? string.Empty).Contains("Current Year Profit", StringComparison.OrdinalIgnoreCase)
-                    => "CURRENT_YEAR_RESULT",
-                "Equity" when (accountName ?? string.Empty).Contains("Reserves", StringComparison.OrdinalIgnoreCase)
-                    => "RESERVES",
-                "Equity" when (accountName ?? string.Empty).Contains("Dividends Payable", StringComparison.OrdinalIgnoreCase)
-                    => "OWNER_DISTRIBUTION",
-                "Equity" when (accountName ?? string.Empty).Contains("Owner or Partners Current Account", StringComparison.OrdinalIgnoreCase)
-                    => "OWNER_CURRENT",
-                "Equity" => "EQUITY",
                 _ => string.Empty
             };
         }
