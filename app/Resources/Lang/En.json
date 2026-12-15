@@ -6550,5 +6550,6 @@
   "FinStmt.SaveFailed": "Could not save financial classifications: {0}",
   "FinStmt.Open": "Financial classification",
   "FinStmt.OpenToolTip": "Classify this posting account in financial statements, cash flows and closing",
-  "FinStmt.SelectPostingAccount": "Select a posting account before opening financial classification."
+  "FinStmt.SelectPostingAccount": "Select a posting account before opening financial classification.",
+  "Accounts.ClassifiedTrialBalance": "Classified trial balance"
 }
