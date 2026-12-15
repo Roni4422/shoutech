@@ -368,23 +368,26 @@ public sealed class AccountingStructureRepository
 
             // The next prepared fiscal year becomes the company's current year
             // only after the prior year has passed all close controls.
+            var trueValue = _provider == "PostgreSQL" ? "true" : "1";
+            var falseValue = _provider == "PostgreSQL" ? "false" : "0";
             await using (var clearCurrent = CreateCommand(connection, transaction,
-                "UPDATE fiscal_years SET is_current=" + (_provider == "PostgreSQL" ? "false" : "0") +
-                " WHERE company_id=(SELECT company_id FROM fiscal_years WHERE fiscal_year_id=@year)"))
+                $"UPDATE fiscal_years SET is_current={falseValue} WHERE company_id=(SELECT company_id FROM fiscal_years WHERE fiscal_year_id=@year)"))
             {
                 Add(clearCurrent, "@year", fiscalYearId);
                 await clearCurrent.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
-            await using (var activateNext = CreateCommand(connection, transaction,
-                "UPDATE fiscal_years SET is_current=" + (_provider == "PostgreSQL" ? "true" : "1") + """
-                 WHERE fiscal_year_id = (
+            var activateNextSql = $"""
+                UPDATE fiscal_years SET is_current={trueValue}
+                WHERE fiscal_year_id = (
                     SELECT fiscal_year_id FROM fiscal_years
                     WHERE company_id=(SELECT company_id FROM fiscal_years WHERE fiscal_year_id=@year)
-                      AND is_closed=""" + (_provider == "PostgreSQL" ? "false" : "0") + """
+                      AND is_closed={falseValue}
                       AND start_date > (SELECT end_date FROM fiscal_years WHERE fiscal_year_id=@year)
                     ORDER BY start_date ASC
                     LIMIT 1
-                 )"""))
+                )
+                """;
+            await using (var activateNext = CreateCommand(connection, transaction, activateNextSql))
             {
                 Add(activateNext, "@year", fiscalYearId);
                 await activateNext.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
