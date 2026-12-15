@@ -927,7 +927,8 @@ internal static class AccRepo
             ORDER BY depth;
             """;
         Add(command, "$company", CompanyValue(companyGuid));
-        Add(command, "$parent", DatabaseRuntime.Provider == "PostgreSQL" ? Guid.Parse(parentId) : parentId);
+        object parentValue = DatabaseRuntime.Provider == "PostgreSQL" ? Guid.Parse(parentId) : parentId;
+        Add(command, "$parent", parentValue);
         using var reader = command.ExecuteReader();
         var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string? rootCode = null;
@@ -976,7 +977,36 @@ internal static class AccRepo
             LIMIT 1;
             """;
         Add(command, "$company", CompanyValue(companyGuid));
-        return command.ExecuteScalar() is not null and not DBNull;
+        var value = command.ExecuteScalar();
+        return value is not null && value is not DBNull;
+    }
+
+    public static string? SuggestFinalAccountCode(string? parentCode)
+    {
+        if (string.IsNullOrWhiteSpace(parentCode))
+            return null;
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            return null;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var transaction = connection.BeginTransaction();
+        var companyGuid = ResolveCompanyGuid(connection, transaction);
+        var parentId = ResolveParentId(connection, transaction, companyGuid, parentCode, null);
+        if (parentId is null)
+            return null;
+        var finalAccountId = ResolveInheritedFinalAccountId(connection, transaction, companyGuid, parentId);
+        if (finalAccountId is null)
+            return null;
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT account_code FROM chart_of_accounts WHERE company_id=$company AND account_id=$id;";
+        Add(command, "$company", CompanyValue(companyGuid));
+        object finalValue = DatabaseRuntime.Provider == "PostgreSQL" ? Guid.Parse(finalAccountId) : finalAccountId;
+        Add(command, "$id", finalValue);
+        var result = command.ExecuteScalar();
+        transaction.Commit();
+        return result is null or DBNull ? null : Convert.ToString(result, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
