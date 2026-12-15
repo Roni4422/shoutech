@@ -6552,5 +6552,5 @@
   "FinStmt.OpenToolTip": "Classify this posting account in financial statements, cash flows and closing",
   "FinStmt.SelectPostingAccount": "Select a posting account before opening financial classification.",
   "Accounts.ClassifiedTrialBalance": "Classified trial balance",
-  "FinancialStatements.Purchases": "Purchases"
+  "FinancialStatements.Purchases": "Net Purchases"
 }
