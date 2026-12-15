@@ -67,8 +67,7 @@ public static class YearEndClosingService
         ArgumentNullException.ThrowIfNull(operations);
         if (string.IsNullOrWhiteSpace(companyCode))
             throw new ArgumentException("Company code is required.", nameof(companyCode));
-        if (fiscalYearId <= 0)
-            throw new ArgumentOutOfRangeException(nameof(fiscalYearId));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(fiscalYearId);
         if (string.IsNullOrWhiteSpace(userId))
             throw new ArgumentException("User is required.", nameof(userId));
 
