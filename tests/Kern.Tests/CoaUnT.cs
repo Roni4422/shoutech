@@ -188,6 +188,8 @@ public class CoaUnificationTests
 
         Assert.Throws<InvalidOperationException>(() =>
             Seed("1311", "131", "Invalid child account", "Postable"));
+        Assert.Throws<InvalidOperationException>(() =>
+            Seed("64", "6", "Invalid closing-root child", "Postable"));
     }
 
     [Fact]
