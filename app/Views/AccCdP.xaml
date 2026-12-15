@@ -91,8 +91,10 @@
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="8" Grid.Column="2" Text="Exchange parity" loc:LocProps.Key="AccCard.ExchangeParity" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <TextBox x:Name="TxtParity" Grid.Row="8" Grid.Column="3" Margin="{StaticResource MarginFormField}" Text="1.00000"/>
 
-                    <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="9" Grid.Column="0" Text="Reconciliation date" loc:LocProps.Key="AccCard.ReconciliationDate" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    <DatePicker x:Name="DtReconcile" Grid.Row="9" Grid.Column="1" Margin="{StaticResource MarginFormField}"/>
+                    <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="9" Grid.Column="0" Text="Account role" loc:LocProps.Key="AccCard.AccountRole" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbAccountRole" Grid.Row="9" Grid.Column="1" Margin="{StaticResource MarginFormField}"/>
+                    <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="9" Grid.Column="2" Text="Reconciliation date" loc:LocProps.Key="AccCard.ReconciliationDate" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <DatePicker x:Name="DtReconcile" Grid.Row="9" Grid.Column="3" Margin="{StaticResource MarginFormField}"/>
 
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="10" Grid.Column="0" Text="Description" loc:LocProps.Key="AccCard.Description" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,2,0,2"/>
                     <TextBox x:Name="TxtDescription" Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="3" Height="{StaticResource MultilineFieldHeight}" Margin="{StaticResource MarginFormField}" AcceptsReturn="True" TextWrapping="Wrap"/>
