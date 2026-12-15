@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "75d9e4f54b0bdee3b637bbe65ac1df9f4ce5cee0",
+  "generated_from_commit": "9b15bf156dcd7998135a039b79c49fa19fd8b87a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -815,10 +815,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 185370,
+      "bytes": 185372,
       "lines": 3644,
-      "sha256": "82bd0b61500c48c57f07fa3ffed8c9f7c800116e9bc29ca6d8f90f2cbdb33b26",
-      "git_blob": "07b4587f60f6d6bf3124e01adc09fd2b1df5b38b",
+      "sha256": "f9a30a9fdc5aaffcd2d90ecbbfaa787edf51f403120311cc50797c2192916167",
+      "git_blob": "c7b5df2ce15ef83594867ea3d7406b6e87cd0fe7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code (AUTH-2xxx) when creation is refused."
@@ -2255,10 +2255,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 10317,
-      "lines": 210,
-      "sha256": "1e5c7470fd0d67b152cf1e3d413b74f8723e573e3a84b3bc9d43f5df9e66da9c",
-      "git_blob": "892d3d2ce6a9dd0a95d9037d19f5c1ba1d03133b",
+      "bytes": 10354,
+      "lines": 211,
+      "sha256": "30e4d3a7add78e62df56f86a383c1244c2769591824d6c1fcfca2c40d52fbc9d",
+      "git_blob": "4784e3a54996e8ffb124d1db20583f967ce8e1fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance and income statement classified by account types and inherited system roles from the chart of acc"
@@ -4297,8 +4297,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 725859,
       "lines": 16933,
-      "sha256": "3f5e60cdc2162c0c9ab3b56d68a24d07968582b0391042bef6704e7f82ed8d4a",
-      "git_blob": "6be190a03f6bc47c51ba68b34924f8a016a14f06",
+      "sha256": "f751338113ea2014024ead62d3895b245feb783781ae24fb05fb425eebeec388",
+      "git_blob": "53c5b6dead699201cd61df3d63368501f1bfc421",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4307,8 +4307,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "6f4be21fe706309d420fb4e64d8c37ab88931ca931f86dd404c1172c4f1a3623",
-      "git_blob": "7f5f63b045fe2becd0dc801233cc413d6cba49a1",
+      "sha256": "2b82d407d8ec608f62a1ae25a2ef202c5a289043c3c8f7e4fc1e645d22568c30",
+      "git_blob": "9f773febb66c5b1d3fb5ff18ab1e6fb5b05a89a5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4317,8 +4317,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 249361,
       "lines": 971,
-      "sha256": "668ca8a5610a0c59adb0f950c783ee726a11b89571ff8c8c57da5e84b76024f3",
-      "git_blob": "e856b0c08eb8fbc6b5819a9839b3f774892619d9",
+      "sha256": "b949d345b4a1c7964b081dda89ae574e011d9e894da9afc57037c4b3b01192e6",
+      "git_blob": "796d5a0d769317b9e138842a8f74c34717a56d9c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 400062,
       "lines": 13008,
-      "sha256": "203f2c57c3ffbd80e09456383b289673654d3e8e619d6d461740d90347141a62",
-      "git_blob": "2ad9adb1bdec5855fbde86e1a32d5810f31bd341",
+      "sha256": "87e01b497328837a611aaf5bfe667ef56cf59ba9b2992593403651cfebc85af6",
+      "git_blob": "adc305a919d11fb6d6f9b26d61a95340e2209f3b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7105,10 +7105,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 22421,
-      "lines": 468,
-      "sha256": "21a0acfa8474dca7e45402267dc95b98bf9617904d69d944ddae2363c8b1cd7f",
-      "git_blob": "cbcf1c078cd67939e15643eaef2aa439c9ab8a71",
+      "bytes": 31756,
+      "lines": 609,
+      "sha256": "4892448ec1959c59f7847dfe0c9b6b26508e7e82454f6a06234f79c06f9d9ca2",
+      "git_blob": "b0497c1972114dc56ae41c29d63bfff406e3cb41",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
