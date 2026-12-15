@@ -1022,6 +1022,25 @@
         "en": "Inventories"
       },
       "systemRole": "SYSTEM_CLASS_INVENTORY"
+    },
+    {
+      "id": 56,
+      "number": 63,
+      "code": "63",
+      "parentId": 50,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "قائمة المركز المالي",
+        "en": "Statement of Financial Position"
+      },
+      "systemRole": "SYSTEM_CLOSING_BALANCE_SHEET"
     }
   ],
   "closingAccounts": [],
