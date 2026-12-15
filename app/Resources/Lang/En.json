@@ -2139,7 +2139,19 @@
     "EstimatedBudget": "Estimated budget",
     "Currency": "Currency",
     "ExchangeParity": "Exchange parity",
-    "ReconciliationDate": "Reconciliation date"
+    "ReconciliationDate": "Reconciliation date",
+    "AccountRole": "Account role",
+    "RoleNone": "None",
+    "RoleCash": "Cash",
+    "RoleBank": "Bank",
+    "RoleCustomer": "Customer",
+    "RoleSupplier": "Supplier",
+    "RoleInventory": "Inventory",
+    "RoleAsset": "Asset",
+    "RoleEquity": "Equity",
+    "RoleLiability": "Liability",
+    "RoleRevenue": "Revenue",
+    "RoleExpense": "Expense"
   },
   "COA": {
     "Template": {
