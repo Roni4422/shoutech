@@ -128,14 +128,21 @@ public partial class FinStmtWin : BaseWin
         new("FINANCING", T("FinStmt.Financing"))
     ];
 
-    private Choice[] ClosingOptions() =>
-    [
-        new(string.Empty, T("FinStmt.None")),
-        new("REVENUE", T("FinStmt.Revenue")),
-        new("EXPENSE", T("FinStmt.Expense")),
-        new("RETAINED_EARNINGS", T("FinStmt.RetainedEarnings")),
-        new("OWNER_DISTRIBUTION", T("FinStmt.OwnerDistribution"))
-    ];
+    private Choice[] ClosingOptions()
+    {
+        var type = _accountType.ToUpperInvariant();
+        var choices = new List<Choice> { new(string.Empty, T("FinStmt.None")) };
+        if (type == "REVENUE")
+            choices.Add(new("REVENUE", T("FinStmt.Revenue")));
+        else if (type == "EXPENSE")
+            choices.Add(new("EXPENSE", T("FinStmt.Expense")));
+        else if (type == "EQUITY")
+        {
+            choices.Add(new("RETAINED_EARNINGS", T("FinStmt.RetainedEarnings")));
+            choices.Add(new("OWNER_DISTRIBUTION", T("FinStmt.OwnerDistribution")));
+        }
+        return choices.ToArray();
+    }
 
     private static string Selected(ComboBox combo)
         => Convert.ToString(combo.SelectedValue, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
