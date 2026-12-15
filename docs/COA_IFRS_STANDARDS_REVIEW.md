@@ -94,11 +94,18 @@ The balance-sheet, profit-or-loss, cash-flow and closing report data sources now
   takes precedence. The existing include-descendants option controls
   whether an ancestor mapping is inherited.
 
+- A separate report source `GL.PROFIT_OR_LOSS_SUMMARY` is now registered
+  in the system report catalog. It exposes the IFRS 18 subtotal rows
+  (gross profit, operating profit, profit before financing and income
+  taxes, profit before tax, and profit for the period), plus net
+  purchases and unmapped revenue/expense balances. The existing
+  `GL.PROFIT_OR_LOSS` source remains the account-level detail report.
+
 ## Remaining acceptance work
 
 These are explicit gaps; the presence of mapping tables alone is not enough to call the financial statements IFRS-ready:
 
-1. Build grouped statement output and IFRS 18 subtotals, including operating profit and profit before financing and income taxes. Apply the standard's categories with entity-specific overrides for entities whose main business is investing or providing finance.
+1. The IFRS 18 subtotal report source is now registered and exposes the required main subtotals. Remaining work is presentation grouping, entity-specific category overrides for entities whose main business is investing or providing finance, and full report reconciliation against real period data.
 2. Complete periodic-inventory cost-of-sales calculation from opening inventory + net purchases - closing inventory, while keeping perpetual-inventory cost of sales sourced from posted inventory/COGS movements. The NET_PURCHASES line must not be folded into COST_OF_SALES until this calculation is applied.
 3. The report resolver and account editor now support nearest-ancestor defaulting, with direct child mappings taking precedence and the parent include-descendants flag controlling inheritance. A separate materialized copy-to-descendants action is not required for reporting and remains unimplemented; if added later, it must be permission-checked and must preview/confirm any descendant mappings it would replace.
 4. Implement and test the indirect cash-flow method before offering it in the UI.
