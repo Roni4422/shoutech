@@ -1624,7 +1624,8 @@
     "RoleEquity": "Capitaux propres",
     "RoleLiability": "Passif",
     "RoleRevenue": "Produit",
-    "RoleExpense": "Charge"
+    "RoleExpense": "Charge",
+    "RolePaymentProvider": "Prestataire de paiement"
   },
   "COA": {
     "Template": {
