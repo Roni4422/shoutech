@@ -348,7 +348,7 @@ public class CoaUnificationTests
             connection, transaction, db.CompanyId, isPostgreSql: false);
         transaction.Commit();
 
-        Assert.Equal(31L, ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_lines;"));
+        Assert.Equal(32L, ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_lines;"));
         Assert.Equal(7L, ScalarLong(connection, "SELECT COUNT(*) FROM system_report_catalog;"));
         Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_account_map;") >= 10);
         Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM cash_flow_account_map;") >= 8);
@@ -368,7 +368,8 @@ public class CoaUnificationTests
         Assert.Equal("INVESTING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["1101"]}';"));
         Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["1203"]}';"));
         Assert.Equal("DIRECT", ScalarText($"SELECT method_code FROM cash_flow_account_map WHERE account_id = '{ids["3101"]}';"));
-        Assert.Equal("COST_OF_SALES", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["41"]}' AND statement_code = 'PL';"));
+        Assert.Equal("PURCHASES", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["41"]}' AND statement_code = 'PL';"));
+        Assert.Equal("COST_OF_SALES", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["5101"]}' AND statement_code = 'PL';"));
         Assert.Equal("OPERATING", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = '{ids["52"]}' AND statement_code = 'PL';"));
         Assert.Equal("FINANCING", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '5215') AND statement_code = 'PL';"));
         Assert.Equal("INCOME_TAX", ScalarText($"SELECT line_code FROM financial_statement_account_map WHERE account_id = (SELECT account_id FROM chart_of_accounts WHERE company_id = '{db.CompanyId:D}' AND account_code = '5216') AND statement_code = 'PL';"));
