@@ -101,7 +101,7 @@ public partial class FinStmtWin : BaseWin
             "SFP" when accountType == "EQUITY" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 { "EQUITY" },
             "PL" when accountType == "REVENUE" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { "REVENUE", "INVESTING", "FINANCING", "DISCONTINUED_OPERATIONS" },
+                { "REVENUE", "OPERATING", "INVESTING", "FINANCING", "DISCONTINUED_OPERATIONS" },
             "PL" when accountType == "EXPENSE" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 { "PURCHASES", "COST_OF_SALES", "OPERATING", "INVESTING", "FINANCING", "INCOME_TAX", "DISCONTINUED_OPERATIONS" },
             "SOCE" when accountType == "EQUITY" => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
