@@ -5,7 +5,7 @@
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         loc:LocProps.WindowKey="FinStmt.Title"
         Title="Financial classification"
-        Width="760" Height="520" MinWidth="640" MinHeight="440"
+        Width="760" Height="520" MinWidth="640" MinHeight="360"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
