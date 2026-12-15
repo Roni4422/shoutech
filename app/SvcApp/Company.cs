@@ -3345,8 +3345,6 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     var equityLine = account.AccountRole switch
                     {
                         "SHARE_CAPITAL" => "OWNER_CONTRIBUTIONS",
-                        "RETAINED_EARNINGS" => "CLOSING_EQUITY",
-                        "CURRENT_YEAR_RESULT" => "PROFIT_LOSS",
                         "OWNER_DISTRIBUTION" => "DISTRIBUTIONS",
                         "OWNER_CURRENT" or "RESERVES" => "OTHER_CHANGES",
                         _ => null
