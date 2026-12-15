@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Services;
+using ShouTech.App.Localization;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -120,7 +122,7 @@ public partial class FinStmtWin : BaseWin
         combo.SelectedValue = selected ?? string.Empty;
     }
 
-    private Choice[] ActivityOptions() =>
+    private static Choice[] ActivityOptions() =>
     [
         new(string.Empty, T("FinStmt.None")),
         new("OPERATING", T("FinStmt.Operating")),
