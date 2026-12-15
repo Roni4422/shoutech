@@ -423,6 +423,62 @@ public static class FinStmtRepo
 
     
 
+    public static async Task<FinancialStatementAccountMapping?> GetEffectiveAccountMappingAsync(
+        string accountId, string statementCode, CancellationToken ct = default)
+    {
+        statementCode = NormalizeStatement(statementCode);
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        var companyId = await CompanyIdAsync(db, ct);
+        await EnsureAccountAsync(db, companyId, accountId, ct);
+        var row = await db.QueryFirstOrDefaultAsync<FinancialStatementAccountMappingRow>(new CommandDefinition("""
+            WITH RECURSIVE ancestors(account_id, parent_account_id, distance) AS (
+                SELECT account_id, parent_account_id, 0
+                FROM chart_of_accounts
+                WHERE company_id = @companyId AND account_id = @accountId
+                  AND is_deleted = @notDeleted
+                UNION ALL
+                SELECT parent.account_id, parent.parent_account_id, child.distance + 1
+                FROM chart_of_accounts parent
+                INNER JOIN ancestors child ON parent.account_id = child.parent_account_id
+                WHERE parent.company_id = @companyId AND parent.is_deleted = @notDeleted
+            )
+            SELECT mapping.account_id::text AS AccountId,
+                   account.account_code AS AccountCode,
+                   account.account_name AS AccountName,
+                   mapping.statement_code AS StatementCode,
+                   mapping.line_code AS LineCode,
+                   mapping.sign_multiplier AS SignMultiplier,
+                   mapping.include_descendants AS IncludeDescendants,
+                   mapping.is_active AS IsActive
+            FROM ancestors
+            INNER JOIN financial_statement_account_map mapping
+              ON mapping.company_id = @companyId
+             AND mapping.account_id = ancestors.account_id
+             AND mapping.statement_code = @statementCode
+             AND mapping.is_active = @active
+             AND (ancestors.distance = 0 OR mapping.include_descendants = @active)
+            INNER JOIN chart_of_accounts account
+              ON account.account_id = mapping.account_id
+             AND account.company_id = @companyId
+            ORDER BY ancestors.distance
+            LIMIT 1
+            """.Replace("mapping.account_id::text",
+                IsPg ? "mapping.account_id::text" : "CAST(mapping.account_id AS TEXT)",
+                StringComparison.Ordinal),
+            new
+            {
+                companyId = DbId(companyId),
+                accountId = DbId(accountId),
+                statementCode,
+                notDeleted = false,
+                active = true
+            }, cancellationToken: ct));
+        return row is null ? null : new FinancialStatementAccountMapping(
+            row.AccountId, row.AccountCode, row.AccountName, row.StatementCode, row.LineCode,
+            row.SignMultiplier, ReadBoolean(row.IncludeDescendants), ReadBoolean(row.IsActive));
+    }
+
     public static async Task SaveAccountMappingAsync(
         string accountId, string statementCode, string lineCode,
         decimal signMultiplier = 1m, bool includeDescendants = true,

@@ -45,15 +45,14 @@ public partial class FinStmtWin : BaseWin
             _plLines = await FinStmtRepo.ListLinesAsync("PL", CancellationToken.None);
             _soceLines = await FinStmtRepo.ListLinesAsync("SOCE", CancellationToken.None);
 
-            var sfp = await FinStmtRepo.ListAccountMappingsAsync("SFP", CancellationToken.None);
-            var pl = await FinStmtRepo.ListAccountMappingsAsync("PL", CancellationToken.None);
-            var soce = await FinStmtRepo.ListAccountMappingsAsync("SOCE", CancellationToken.None);
+            var sfpMapping = await FinStmtRepo.GetEffectiveAccountMappingAsync(
+                _account.Id, "SFP", CancellationToken.None);
+            var plMapping = await FinStmtRepo.GetEffectiveAccountMappingAsync(
+                _account.Id, "PL", CancellationToken.None);
+            var soceMapping = await FinStmtRepo.GetEffectiveAccountMappingAsync(
+                _account.Id, "SOCE", CancellationToken.None);
             var cash = await FinStmtRepo.ListCashFlowMappingsAsync(CancellationToken.None);
             var closing = await FinStmtRepo.ListClosingMappingsAsync(CancellationToken.None);
-
-            var sfpMapping = sfp.FirstOrDefault(x => x.AccountId == _account.Id);
-            var plMapping = pl.FirstOrDefault(x => x.AccountId == _account.Id);
-            var soceMapping = soce.FirstOrDefault(x => x.AccountId == _account.Id);
             SetLineOptions(CmbSfp, "SFP", _sfpLines, sfpMapping?.LineCode);
             SetLineOptions(CmbPl, "PL", _plLines, plMapping?.LineCode);
             SetLineOptions(CmbSoce, "SOCE", _soceLines, soceMapping?.LineCode);
