@@ -38,6 +38,44 @@ namespace Kern.Tests;
 /// </summary>
 public class CoaUnificationTests
 {
+    [Theory]
+    [InlineData("1", "ASSET")]
+    [InlineData("2", "LIABILITY")]
+    [InlineData("3", "REVENUE")]
+    [InlineData("4", "EXPENSE")]
+    [InlineData("5", "EXPENSE")]
+    [InlineData("6", "EXPENSE")]
+    public void SixRootFallbackTypes_AreConsistent(string code, string expectedType)
+        => Assert.Equal(expectedType, AccRepo.AccountTypeForCode(code));
+
+    [Fact]
+    public void ShippedCoaTemplates_KeepSixProtectedNonPostableRoots()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Resources", "COA");
+        var files = Directory.EnumerateFiles(folder, "*.shc").OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+        Assert.Equal(16, files.Count);
+
+        foreach (var file in files)
+        {
+            var template = CoaTemplateLoader.Load(file);
+            var roots = template.Accounts.Where(x => x.ParentId is null)
+                .OrderBy(x => int.Parse(x.Code, CultureInfo.InvariantCulture))
+                .ToList();
+
+            Assert.Equal(new[] { "1", "2", "3", "4", "5", "6" }, roots.Select(x => x.Code));
+            Assert.All(roots, root => Assert.False(root.Posting));
+
+            var byId = template.Accounts.ToDictionary(x => x.Id);
+            Assert.All(template.Accounts.Where(x => x.ParentId.HasValue),
+                account => Assert.Contains(account.ParentId!.Value, byId.Keys));
+
+            Assert.Contains(template.Accounts, account =>
+                account.Code == "29" && account.Type == "Equity" &&
+                account.ParentId.HasValue &&
+                byId[account.ParentId.Value].Code == "2" && !account.Posting);
+        }
+    }
+
     private const string Actor = "coa-test";
     private const string CompanyCode = "CT1";
 
