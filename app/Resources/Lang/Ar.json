@@ -290,7 +290,8 @@
     "AIAnalysis": "AI",
     "TaxConfiguration": "إعدادات الضرائب",
     "TaxReport": "تقرير الفترة الضريبية",
-    "TaxPrograms": "برامج الضرائب"
+    "TaxPrograms": "برامج الضرائب",
+    "ChangesInEquity": "قائمة التغيرات في حقوق الملكية"
   },
   "Bonds": {
     "Title": "السندات",
@@ -6605,5 +6606,36 @@
     "Archive": "أرشفة",
     "ArchiveConfirm": "هل تريد أرشفة هذا العرض؟ سيختفي من العروض النشطة مع الاحتفاظ بسجله في قاعدة البيانات.",
     "Archived": "تمت أرشفة العرض."
+  },
+  "FinancialStatements": {
+    "Assets": "الأصول",
+    "CurrentAssets": "الأصول المتداولة",
+    "NonCurrentAssets": "الأصول غير المتداولة",
+    "Liabilities": "الخصوم",
+    "CurrentLiabilities": "الخصوم المتداولة",
+    "NonCurrentLiabilities": "الخصوم غير المتداولة",
+    "Equity": "حقوق الملكية",
+    "Revenue": "الإيرادات",
+    "CostOfSales": "تكلفة المبيعات",
+    "GrossProfit": "مجمل الربح",
+    "OperatingCategory": "الأنشطة التشغيلية",
+    "InvestingCategory": "الأنشطة الاستثمارية",
+    "FinancingCategory": "الأنشطة التمويلية",
+    "IncomeTax": "ضريبة الدخل",
+    "DiscontinuedOperations": "العمليات غير المستمرة",
+    "ProfitForPeriod": "ربح أو خسارة الفترة",
+    "CashOperating": "التدفقات النقدية من الأنشطة التشغيلية",
+    "CashInvesting": "التدفقات النقدية من الأنشطة الاستثمارية",
+    "CashFinancing": "التدفقات النقدية من الأنشطة التمويلية",
+    "NetChangeInCash": "صافي التغير في النقدية",
+    "OpeningCash": "النقدية في بداية الفترة",
+    "ClosingCash": "النقدية في نهاية الفترة",
+    "OpeningEquity": "حقوق الملكية في بداية الفترة",
+    "ProfitLossForPeriod": "ربح أو خسارة الفترة",
+    "OtherComprehensiveIncome": "الدخل الشامل الآخر",
+    "OwnerContributions": "مساهمات الملاك",
+    "Distributions": "التوزيعات",
+    "OtherChangesInEquity": "تغيرات أخرى في حقوق الملكية",
+    "ClosingEquity": "حقوق الملكية في نهاية الفترة"
   }
 }
