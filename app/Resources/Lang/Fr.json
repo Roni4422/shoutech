@@ -3853,7 +3853,11 @@
     "ClosedOk": "L'exercice a été clôturé.",
     "SelectYear": "Sélectionnez d'abord un exercice.",
     "AlreadyClosed": "Cet exercice est déjà clôturé.",
-    "ConfirmClose": "Clôturer l'exercice sélectionné ? Il sera verrouillé."
+    "ConfirmClose": "Clôturer l'exercice sélectionné ? Il sera verrouillé.",
+    "CreateClosingEntry": "Créer l'écriture de clôture",
+    "ConfirmClosing": "Créer et comptabiliser l'écriture de clôture de l'exercice {0} ? La dernière période doit rester ouverte.",
+    "ClosingCreated": "L'écriture de clôture {0} a été comptabilisée. Résultat net : {1:N2}.",
+    "NoClosingNeeded": "Tous les comptes de produits et de charges ont déjà un solde nul. Aucune écriture de clôture n'est nécessaire."
   },
   "Compress": {
     "Title": "Compression des factures",
