@@ -58,6 +58,15 @@ decimal Scalar(string sql)
     return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
 }
 
+string ScalarText(string sql)
+{
+    using var connection = new SqliteConnection(cs);
+    connection.Open();
+    using var cmd = connection.CreateCommand();
+    cmd.CommandText = sql;
+    return Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
+}
+
 decimal Dec(object? value) => value is null ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
 decimal Row(IReadOnlyList<IReadOnlyDictionary<string, object?>> rows, string code, string key)
     => Dec(rows.Single(r => (string)r["Code"]! == code)[key]);
@@ -94,6 +103,11 @@ foreach (var (code, name, type) in new[]
 })
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
 
+var salesParentId = ScalarText($"SELECT account_id FROM chart_of_accounts WHERE company_id = '{companyId:D}' AND account_code = '51';");
+var salesChildId = Guid.NewGuid();
+Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, parent_account_id, is_postable, is_active, is_deleted) VALUES ('{salesChildId:D}', '{companyId:D}', '511', 'Domestic Sales', 'REVENUE', '{salesParentId}', 1, 1, 0);");
+await FinStmtRepo.SaveAccountMappingAsync(salesParentId, "PL", "REVENUE", 1m, true);
+
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
 Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
@@ -106,7 +120,7 @@ await partyRepo.SavePartyAsync(CompanyCode, supplier, Actor);
 var store = new JournalRepository("SQLite", cs);
 var journal = new JournalService(store);
 var cash = await store.ResolveAccountIdAsync(companyId, "131");
-var sales = await store.ResolveAccountIdAsync(companyId, "51");
+var sales = await store.ResolveAccountIdAsync(companyId, "511");
 var rent = await store.ResolveAccountIdAsync(companyId, "61");
 
 var sale = await journal.CreateDraftAsync(companyId, new DateOnly(2026, 1, 10), "Sale", Actor,
@@ -134,9 +148,9 @@ Check("TB Jan opening all zero", jan.All(r => Dec(r["Opening"]) == 0m));
 
 var febTb = await RptQuery.TrialBalanceAsync(new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
 Check("TB Feb opening carries Jan closing (cash 750, sales -1,000)",
-    Row(febTb, "131", "Opening") == 750m && Row(febTb, "51", "Opening") == -1000m);
+    Row(febTb, "131", "Opening") == 750m && Row(febTb, "511", "Opening") == -1000m);
 Check("TB Feb reversed pair nets to zero (cash closing still 750)",
-    Row(febTb, "131", "Balance") == 750m && Row(febTb, "51", "Balance") == -1000m,
+    Row(febTb, "131", "Balance") == 750m && Row(febTb, "511", "Balance") == -1000m,
     $"{Row(febTb, "131", "Balance")}/{Row(febTb, "51", "Balance")}");
 Check("TB Feb debits == credits", febTb.Sum(r => Dec(r["Debit"])) == febTb.Sum(r => Dec(r["Credit"])));
 Check("TB Feb closing nets to zero", febTb.Sum(r => Dec(r["Balance"])) == 0m);
@@ -156,6 +170,11 @@ Check("BS Feb reconciles to TB closing (cash)",
 // the reversed original (status 2) together with its compensating
 // reversal (status 1); counting status 1 alone showed the Feb sale as
 // -400 revenue and cash 350 instead of netting to zero / 750.
+var janPl = await RptQuery.IncomeStatementAsync(new DateTime(2026, 1, 1), new DateTime(2026, 1, 31), CancellationToken.None);
+Check("P&L child account inherits the parent financial-statement mapping",
+    janPl.Any(r => Convert.ToString(r["Code"], CultureInfo.InvariantCulture) == "511"
+        && Convert.ToString(r["LineCode"], CultureInfo.InvariantCulture) == "REVENUE"));
+
 var febPl = await RptQuery.IncomeStatementAsync(new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
 Check("P&L Feb reversed pair nets to zero (no revenue/expense rows)", febPl.Count == 0,
     string.Join(",", febPl.Select(r => $"{r["Code"]}={Dec(r["Amount"])}")));
