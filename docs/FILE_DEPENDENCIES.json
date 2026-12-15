@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1efeabdebe1564838873694f8a6027e55b0290a2",
+  "generated_from_commit": "ea821e9d4f893b372ca3d2e8ee5c5c9a1771eaa1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1295,10 +1295,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 235247,
-      "lines": 4149,
-      "sha256": "6a6fd62da31692ead40e40f3fdc33d94aae785b736a2b91dfb950edcdfc3aae0",
-      "git_blob": "0227a7c2bbedd5f942eecf7becd81b52f2c600bb",
+      "bytes": 239705,
+      "lines": 4239,
+      "sha256": "fe0087c7d7c320aa18e16796a52c66bb2d66e436a1883f495873ec9f482357ee",
+      "git_blob": "2ccced8d1ec81bd7e05bdd3d7809dbe126ff8540",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -2235,10 +2235,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 10354,
-      "lines": 211,
-      "sha256": "30e4d3a7add78e62df56f86a383c1244c2769591824d6c1fcfca2c40d52fbc9d",
-      "git_blob": "4784e3a54996e8ffb124d1db20583f967ce8e1fa",
+      "bytes": 10029,
+      "lines": 207,
+      "sha256": "daca6ccbce0a3f89ba1e00621242ec4a0d53f913ea9aee8e59c1debd2ec3d609",
+      "git_blob": "91ed7bee6fcc317828cc4a8c8b9c6907c89b69a9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance and income statement classified by account types and inherited system roles from the chart of acc"
@@ -4307,8 +4307,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 726646,
       "lines": 16953,
-      "sha256": "a2a55ed3a2c3635c090918059fd7225eced01a2ec8d8c1e7938c973579d776e9",
-      "git_blob": "1629edef5e17ee161a5c9983976cb662e693b318",
+      "sha256": "948e9346a4352dae8b2bcf1328dc051caf4420c04c3bad5336aed486d696c0b6",
+      "git_blob": "374c7381820102152671b49c8d5fedd6e094256a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4317,8 +4317,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "78fcf076c0bd4b02ddc8c293a9b7d8eacc221ee643f789d0f6609b1c42d2c91c",
-      "git_blob": "c14f7e839a69da5a8f8145179005b2e02b991011",
+      "sha256": "d988690b67eb7e6d540fbcaea6eabb783dc8e8abd0bbdd500bf440051f6a7656",
+      "git_blob": "27333d86afe95235680ab32f976f0ac6882722e2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4327,18 +4327,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 249544,
       "lines": 972,
-      "sha256": "cf02bf83cd7f70dc75f26c7440a54f6aaa2ce3809cc216d232e1e675e81fb534",
-      "git_blob": "498783ed2bed3f91a9249d3cde0b65c83d960f55",
+      "sha256": "7a94bfe625f8e1eeed9d7e97c46b6f158e30b10cf26416ea747e7d92dd94eaad",
+      "git_blob": "68c1ad088192bd293ae0dc6b2d053d7247933caf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 401468,
-      "lines": 13052,
-      "sha256": "d1910b8914a9d6f7903eb123954a1686a18d5fcec4ded985d79a5be29a6bceb5",
-      "git_blob": "9e7a9927593ccc06ce9301505c983511a1dc79b5",
+      "bytes": 401536,
+      "lines": 13054,
+      "sha256": "ec9e7bb888d0657e9d3d16bc9175181f371e196916546835164303eafa6f466b",
+      "git_blob": "bc1731f9ec5bd39389d862fdc58fa0102e9c436c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7975,10 +7975,10 @@
     },
     {
       "path": "tools/FinT/Program.cs",
-      "bytes": 18774,
-      "lines": 295,
-      "sha256": "fcd2c7203ca59619fd52b46a4a4c965ae7ee3b9547a056617b51772f6007672a",
-      "git_blob": "2674923c7d7d64372a69744c241ccf975e9f7f51",
+      "bytes": 19441,
+      "lines": 303,
+      "sha256": "945da15b7fcfd8e431a8fc3bd309184f4c26c4cafc986c86c09e058e763a6514",
+      "git_blob": "295026dcc5c3ee12749a43a708dd105a72f8615c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
