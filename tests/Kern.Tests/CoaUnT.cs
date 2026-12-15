@@ -64,6 +64,11 @@ public class CoaUnificationTests
 
             Assert.Equal(new[] { "1", "2", "3", "4", "5", "6" }, roots.Select(x => x.Code));
             Assert.All(roots, root => Assert.False(root.Posting));
+            var parentIds = template.Accounts.Where(account => account.ParentId.HasValue)
+                .Select(account => account.ParentId!.Value)
+                .ToHashSet();
+            Assert.All(template.Accounts.Where(account => parentIds.Contains(account.Id)),
+                parent => Assert.False(parent.Posting));
             var expectedRootRoles = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["1"] = "SYSTEM_ROOT_ASSETS",
