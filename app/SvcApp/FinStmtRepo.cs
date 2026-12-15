@@ -162,6 +162,7 @@ public static class FinStmtRepo
         new("SFP", "EQUITY", null, "FinancialStatements.Equity", "IAS 1", 70, "CREDIT", true),
         new("PL", "REVENUE", null, "FinancialStatements.Revenue", "IFRS 18", 10, "CREDIT", false),
         new("PL", "COST_OF_SALES", null, "FinancialStatements.CostOfSales", "IAS 1 / IFRS 18", 20, "DEBIT", false),
+        new("PL", "PURCHASES", null, "FinancialStatements.Purchases", "IAS 2 / IFRS 18", 25, "DEBIT", false),
         new("PL", "GROSS_PROFIT", null, "FinancialStatements.GrossProfit", "IFRS 18", 30, "MIXED", true),
         new("PL", "OPERATING", null, "FinancialStatements.OperatingCategory", "IFRS 18", 40, "MIXED", true),
         new("PL", "INVESTING", null, "FinancialStatements.InvestingCategory", "IFRS 18", 50, "MIXED", true),
