@@ -1667,27 +1667,28 @@ public static class RptQuery
                  .Replace("CAST(is_active AS TEXT) IN ('1', 'true')", "is_active = TRUE", StringComparison.Ordinal)
             : sql;
 
-    // Liquidity accounts are classified by their actual chart parent,
-    // never by account-name text. Shipped chart parents: 131 = Cash on Hand,
-    // 132 = Bank Accounts. Every postable child account is an independent
-    // cashbox/bank account; this supports any number of them.
-    private const string CashAccountSql = """
-        (a.account_code = '131' OR EXISTS (
+    // Liquidity accounts are classified by operational account roles,
+    // not account numbers or translated names. Parent roles are inherited
+    // by child cashboxes and bank accounts.
+    private static string CashAccountSqlFor(string alias) => $"""
+        ({alias}.account_role = 'CASH' OR EXISTS (
             SELECT 1 FROM chart_of_accounts money_parent
-            WHERE money_parent.company_id = a.company_id
-              AND money_parent.account_id = a.parent_account_id
-              AND money_parent.account_code = '131'
+            WHERE money_parent.company_id = {alias}.company_id
+              AND money_parent.account_id = {alias}.parent_account_id
+              AND money_parent.account_role = 'CASH'
               AND money_parent.is_deleted = FALSE))
         """;
-    private const string BankAccountSql = """
-        (a.account_code = '132' OR EXISTS (
+    private static string BankAccountSqlFor(string alias) => $"""
+        ({alias}.account_role IN ('BANK', 'PAYMENT_PROVIDER') OR EXISTS (
             SELECT 1 FROM chart_of_accounts money_parent
-            WHERE money_parent.company_id = a.company_id
-              AND money_parent.account_id = a.parent_account_id
-              AND money_parent.account_code = '132'
+            WHERE money_parent.company_id = {alias}.company_id
+              AND money_parent.account_id = {alias}.parent_account_id
+              AND money_parent.account_role IN ('BANK', 'PAYMENT_PROVIDER')
               AND money_parent.is_deleted = FALSE))
         """;
-    private const string LiquidityAccountSql = $"({CashAccountSql} OR {BankAccountSql})";
+    private static string LiquidityAccountSqlFor(string alias)
+        => $"({CashAccountSqlFor(alias)} OR {BankAccountSqlFor(alias)})";
+    private static string LiquidityAccountSql => LiquidityAccountSqlFor("a");
 
     // ---------------- Inventory ----------------
 
@@ -2377,60 +2378,42 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashFlowSectionsAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
-        // Indirect approximation (documented method): every posted journal
-        // line that touches a cash/bank account is classified by the
-        // account TYPE of the entry's first non-cash counterpart line —
-        // EQUITY counterparts and long-term liability family (23x in the
-        // shipped templates) are Financing, non-current ASSET
-        // counterparts (outside the 11x/12x/13x current families) are
-        // Investing, everything else (revenue, expense, receivables,
-        // payables, inventory) is Operating. Classification follows
-        // account_type, never bare code prefixes: on the shipped
-        // templates 3xx is Revenue, so the old prefix rule put revenue
-        // counterparts in Financing.
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
-        var sql = PgBoolFix($"""
-            SELECT CASE
-                     WHEN cp.Type = 'EQUITY' THEN 'Financing'
-                     WHEN cp.Type = 'LIABILITY' AND cp.Code LIKE '23%' THEN 'Financing'
-                     WHEN cp.Type = 'ASSET' AND NOT (cp.Code LIKE '11%' OR cp.Code LIKE '12%' OR cp.Code LIKE '13%') THEN 'Investing'
-                     ELSE 'Operating' END AS Section,
-                   COALESCE(SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)), 0) AS Amount
+        var cashAccountFilter = LiquidityAccountSqlFor("cash_account");
+        var counterpartLiquidityFilter = LiquidityAccountSqlFor("a");
+        var sql = $"""
+            SELECT COALESCE(m.activity_code, 'UNMAPPED') AS Section,
+                   COALESCE(m.line_code, 'UNMAPPED') AS LineCode,
+                   COALESCE(m.method_code, 'UNMAPPED') AS MethodCode,
+                   COALESCE(SUM(
+                       -(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit))
+                       * COALESCE(m.sign_multiplier, 1)
+                   ), 0) AS Amount
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            LEFT JOIN (
-                SELECT l2.journal_entry_id AS EntryId,
-                       (SELECT a2.account_type FROM journal_entry_lines lx
-                        INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
-                        INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
-                        WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND a2.account_code NOT IN ('131', '132')
-                          AND NOT EXISTS (SELECT 1 FROM chart_of_accounts mp
-                                          WHERE mp.company_id = a2.company_id
-                                            AND mp.account_id = a2.parent_account_id
-                                            AND mp.account_code IN ('131', '132'))
-                        ORDER BY lx.line_number LIMIT 1) AS Type,
-                       (SELECT a2.account_code FROM journal_entry_lines lx
-                        INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
-                        INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
-                        WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND a2.account_code NOT IN ('131', '132')
-                          AND NOT EXISTS (SELECT 1 FROM chart_of_accounts mp
-                                          WHERE mp.company_id = a2.company_id
-                                            AND mp.account_id = a2.parent_account_id
-                                            AND mp.account_code IN ('131', '132'))
-                        ORDER BY lx.line_number LIMIT 1) AS Code
-                FROM journal_entry_lines l2 GROUP BY l2.journal_entry_id
-            ) cp ON cp.EntryId = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND {LiquidityAccountSql}
+            LEFT JOIN cash_flow_account_map m
+              ON m.company_id = a.company_id AND m.account_id = a.account_id AND m.is_active = TRUE
+            WHERE co.company_code = $company
+              AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY Section
-            ORDER BY Section;
-            """);
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+              AND NOT {counterpartLiquidityFilter}
+              AND EXISTS (
+                  SELECT 1
+                  FROM journal_entry_lines cash_line
+                  INNER JOIN chart_of_accounts cash_account
+                    ON cash_account.account_id = cash_line.account_id
+                   AND cash_account.company_id = j.company_id
+                  WHERE cash_line.journal_entry_id = j.journal_entry_id
+                    AND {cashAccountFilter}
+              )
+            GROUP BY m.activity_code, m.line_code, m.method_code, m.sign_multiplier
+            ORDER BY Section, LineCode, MethodCode;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashPositionAsync(
