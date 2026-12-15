@@ -1368,7 +1368,7 @@ public sealed class OperationsRepository : IOperationsRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var newYearId = await InsertFiscalYearAsync(connection, transaction, resolved, newStart, newEnd, dbName, cancellationToken).ConfigureAwait(false);
+            var newYearId = await InsertFiscalYearAsync(connection, transaction, resolved, newStart, newEnd, dbName, cancellationToken, isCurrent: last.IsClosed).ConfigureAwait(false);
             // The rolled year must be postable: create its 12 OPEN periods
             // (previously the year was created bare and the GL period
             // resolver could never match a date inside it).
@@ -1394,7 +1394,7 @@ public sealed class OperationsRepository : IOperationsRepository
         }
     }
 
-    private async Task<long> InsertFiscalYearAsync(DbConnection connection, DbTransaction transaction, string resolvedCompany, DateOnly newStart, DateOnly newEnd, string dbName, CancellationToken ct)
+    private async Task<long> InsertFiscalYearAsync(DbConnection connection, DbTransaction transaction, string resolvedCompany, DateOnly newStart, DateOnly newEnd, string dbName, CancellationToken ct, bool isCurrent = false)
     {
         await using var insert = CreateCommand(connection, transaction, """
             INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed)
@@ -1405,7 +1405,7 @@ public sealed class OperationsRepository : IOperationsRepository
         Add(insert, "@db", dbName);
         Add(insert, "@start", newStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Add(insert, "@end", newEnd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        Add(insert, "@current", Bool(false));
+        Add(insert, "@current", Bool(isCurrent));
         Add(insert, "@closed", Bool(false));
         if (IsPg)
             return Convert.ToInt64(await insert.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
