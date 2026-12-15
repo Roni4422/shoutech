@@ -3886,7 +3886,7 @@
     "Ratio": "Ratio",
     "Value": "Valeur",
     "Inputs": "Entrées (calcul de la valeur)",
-    "DeterministicNote": "Analyse déterministe calculée en direct depuis la balance, le compte de résultat et les soldes clients. Analyse par règles, pas un modèle d'apprentissage. Classes par préfixe : 1 actifs, 2 passifs, 3 capitaux, 4 coût des ventes, 5 revenus, 6 charges.",
+    "DeterministicNote": "Analyse déterministe calculée en direct depuis la balance, le compte de résultat et les soldes clients. La classification suit les rôles comptables stables du plan, sans supposer de numéros ou préfixes uniformes.",
     "CurrentRatio": "Ratio de liquidité",
     "DebtEquity": "Dette / capitaux",
     "GrossMargin": "Marge brute",
@@ -3903,7 +3903,9 @@
     "Receivables": "Créances clients",
     "Inventory": "Stock",
     "PeriodDays": "Jours de la période",
-    "NoCurrentSplit": "Le plan comptable ne distingue pas courant/non-courant ; les totaux sont utilisés."
+    "NoCurrentSplit": "Le ratio de liquidité ne peut être calculé tant que les actifs et passifs courants ne sont pas classés dans le plan.",
+    "CurrentAssets": "Actifs courants",
+    "CurrentLiabilities": "Passifs courants"
   },
   "Analysis": {
     "Title": "Analyse",
