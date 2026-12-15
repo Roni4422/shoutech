@@ -3083,7 +3083,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 var role = RoleFor(account);
                 if (string.Equals(role, "SYSTEM_CLOSING_TRADING", StringComparison.OrdinalIgnoreCase))
                     return "62";
-                if (!account.Posting)
+                if (string.Equals(role, "SYSTEM_ROOT_CLOSING", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(role, "SYSTEM_CLOSING_PROFIT_AND_LOSS", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(role, "SYSTEM_CLOSING_BALANCE_SHEET", StringComparison.OrdinalIgnoreCase))
                     return null;
 
                 var accountType = TemplateAccountType(account.Type);
@@ -3094,8 +3096,11 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 if (accountType == "EXPENSE")
                 {
                     var roles = AncestorRoles(account);
-                    return roles.Contains("SYSTEM_ROOT_NET_PURCHASES")
-                        || roles.Contains("SYSTEM_CLASS_COST_OF_SALES") ? "61" : "62";
+                    if (roles.Contains("SYSTEM_ROOT_NET_PURCHASES")
+                        || roles.Contains("SYSTEM_CLASS_COST_OF_SALES"))
+                        return "61";
+                    if (roles.Contains("SYSTEM_ROOT_GENERAL_EXPENSES"))
+                        return "62";
                 }
                 return null;
             }
