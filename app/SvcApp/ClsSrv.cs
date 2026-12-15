@@ -26,7 +26,7 @@ public sealed record YearEndClosingResult(
 /// period. The final period must remain open until this journal is posted;
 /// the normal period/year close engines then perform the subsequent locks.
 /// </summary>
-public static class YearEndClosingService
+public static class ClsSrv
 {
     private sealed class CompanyInfo
     {
@@ -177,7 +177,7 @@ public static class YearEndClosingService
             WHERE a.company_id = @companyId
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND a.account_type IN ('REVENUE', 'EXPENSE')
-            GROUP BY a.account_id, a.account_code, a.account_type
+            GROUP BY a.account_id, a.account_code, a.account_type, a.parent_account_id
             ORDER BY a.account_code
             """, new { companyId = companyKey, startDate = startKey, endDate = endKey },
             cancellationToken: cancellationToken))).ToList();
