@@ -6692,5 +6692,6 @@
   "FinStmt.SaveFailed": "تعذر حفظ التصنيفات المالية: {0}",
   "FinStmt.Open": "التصنيف المالي",
   "FinStmt.OpenToolTip": "تصنيف حساب الترحيل في القوائم المالية والتدفقات النقدية والإقفال",
-  "FinStmt.SelectPostingAccount": "اختر حساباً قابلاً للترحيل قبل فتح التصنيف المالي."
+  "FinStmt.SelectPostingAccount": "اختر حساباً قابلاً للترحيل قبل فتح التصنيف المالي.",
+  "Accounts.ClassifiedTrialBalance": "ميزان المراجعة المصنف"
 }
