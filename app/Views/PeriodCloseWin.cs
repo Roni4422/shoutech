@@ -197,13 +197,20 @@ public sealed class PeriodCloseWin : BaseWin
             return;
         }
 
-        _unposted.Clear();
-        _unposted.AddRange(await _service.GetPeriodUnpostedItemsAsync(CurrentCompanyCode, period.Id));
-        _unpostedGrid.ItemsSource = null;
-        _unpostedGrid.ItemsSource = _unposted;
-        _status.Text = string.Format(
-            System.Globalization.CultureInfo.CurrentCulture,
-            T("PeriodClose.StatusLine"), _periods.Count, _unposted.Count);
+        try
+        {
+            _unposted.Clear();
+            _unposted.AddRange(await _service.GetPeriodUnpostedItemsAsync(CurrentCompanyCode, period.Id));
+            _unpostedGrid.ItemsSource = null;
+            _unpostedGrid.ItemsSource = _unposted;
+            _status.Text = string.Format(
+                System.Globalization.CultureInfo.CurrentCulture,
+                T("PeriodClose.StatusLine"), _periods.Count, _unposted.Count);
+        }
+        catch (Exception ex)
+        {
+            _status.Text = ex.Message;
+        }
         UpdateActionState();
     }
 
@@ -291,6 +298,8 @@ public sealed class PeriodCloseWin : BaseWin
     {
         private readonly TextBox _reason = new();
         public string Reason => _reason.Text.Trim();
+
+        protected override void ApplyLocalizedText() { }
 
         public PeriodReasonDialog(string prompt)
         {
