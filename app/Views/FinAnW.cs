@@ -119,6 +119,7 @@ public sealed class FinancialAnalysisWin : BaseWin
 
             var trial = await RptQuery.TrialBalanceAsync(from, to, cts.Token);
             var income = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
+            var statementTotals = RptQuery.CalculateIncomeStatementTotals(income);
             var customers = await RptQuery.CustomerBalancesAsync(cts.Token);
 
             string AccountType(IReadOnlyDictionary<string, object?> row)
@@ -131,19 +132,14 @@ public sealed class FinancialAnalysisWin : BaseWin
             decimal SumTrialRole(string role) => trial
                 .Where(r => string.Equals(SystemRole(r), role, StringComparison.Ordinal))
                 .Sum(r => Dec(r, "Balance"));
-            decimal SumIncomeType(string type) => income
-                .Where(r => string.Equals(AccountType(r), type, StringComparison.OrdinalIgnoreCase))
-                .Sum(r => Dec(r, "Amount"));
-
             var liabilities = Math.Abs(SumTrialType("LIABILITY"));
             var equity = Math.Abs(SumTrialType("EQUITY"));
-            var revenue = SumIncomeType("REVENUE");
-            var cogs = income.Where(r => SystemRole(r) is "SYSTEM_CLASS_COST_OF_SALES" or "SYSTEM_ROOT_NET_PURCHASES")
-                .Sum(r => Dec(r, "Amount"));
-            var otherExpenses = income
-                .Where(r => string.Equals(AccountType(r), "EXPENSE", StringComparison.OrdinalIgnoreCase)
-                    && SystemRole(r) is not ("SYSTEM_ROOT_NET_PURCHASES" or "SYSTEM_ROOT_CLOSING" or "SYSTEM_CLASS_COST_OF_SALES"))
-                .Sum(r => Dec(r, "Amount"));
+            var revenue = statementTotals.Revenue;
+            var cogs = statementTotals.CostOfSales;
+            var otherExpenses = statementTotals.OperatingExpenses
+                + statementTotals.InvestingExpenses
+                + statementTotals.FinancingExpenses
+                + statementTotals.IncomeTaxExpense;
             var receivables = customers.Sum(r => Math.Max(0m, Dec(r, "Balance")));
             var inventory = SumTrialRole("SYSTEM_CLASS_INVENTORY");
             var currentAssets = SumTrialRole("SYSTEM_CLASS_CURRENT_ASSETS") + SumTrialRole("SYSTEM_CLASS_CASH_EQUIVALENTS") + SumTrialRole("SYSTEM_CLASS_INVENTORY");
@@ -152,7 +148,7 @@ public sealed class FinancialAnalysisWin : BaseWin
                 "SYSTEM_CLASS_CURRENT_ASSETS" or "SYSTEM_CLASS_CASH_EQUIVALENTS" or "SYSTEM_CLASS_INVENTORY");
             var hasCurrentLiabilities = trial.Any(r => SystemRole(r) == "SYSTEM_CLASS_CURRENT_LIABILITIES");
             var periodDays = Math.Max(1, (to.Date - from.Date).Days + 1);
-            var netIncome = revenue - cogs - otherExpenses;
+            var netIncome = statementTotals.ProfitForPeriod;
 
             _rows.Clear();
             _rows.Add(new RatioRow
@@ -171,7 +167,7 @@ public sealed class FinancialAnalysisWin : BaseWin
             _rows.Add(new RatioRow
             {
                 Ratio = T("FinAnalysis.GrossMargin"),
-                Value = revenue == 0 ? "n/a" : Percent((revenue - cogs) / revenue),
+                Value = revenue == 0 ? "n/a" : Percent(statementTotals.GrossProfit / revenue),
                 Inputs = $"{T("FinAnalysis.Revenue")} (5*) = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.Cogs")} (4*) = {F2Ui.Fmt(cogs)}"
             });
             _rows.Add(new RatioRow
