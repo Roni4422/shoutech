@@ -6562,5 +6562,6 @@
   "FinStmt.SaveFailed": "Finansal sınıflandırmalar kaydedilemedi: {0}",
   "FinStmt.Open": "Finansal sınıflandırma",
   "FinStmt.OpenToolTip": "Bu kayıt hesabını finansal tablolarda, nakit akışında ve kapanışta sınıflandırın",
-  "FinStmt.SelectPostingAccount": "Finansal sınıflandırmayı açmadan önce kayıt yapılabilir bir hesap seçin."
+  "FinStmt.SelectPostingAccount": "Finansal sınıflandırmayı açmadan önce kayıt yapılabilir bir hesap seçin.",
+  "Accounts.ClassifiedTrialBalance": "Sınıflandırılmış mizan"
 }
