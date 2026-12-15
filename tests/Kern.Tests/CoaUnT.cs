@@ -349,7 +349,7 @@ public class CoaUnificationTests
         transaction.Commit();
 
         Assert.Equal(31L, ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_lines;"));
-        Assert.Equal(6L, ScalarLong(connection, "SELECT COUNT(*) FROM system_report_catalog;"));
+        Assert.Equal(7L, ScalarLong(connection, "SELECT COUNT(*) FROM system_report_catalog;"));
         Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM financial_statement_account_map;") >= 10);
         Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM cash_flow_account_map;") >= 8);
         Assert.True(ScalarLong(connection, "SELECT COUNT(*) FROM closing_account_map;") >= 6);
@@ -362,6 +362,8 @@ public class CoaUnificationTests
         }
 
         Assert.Equal("CURRENT_ASSETS", ScalarText($"SELECT m.line_code FROM financial_statement_account_map m WHERE m.account_id = '{ids["131"]}' AND m.statement_code = 'SFP';"));
+        Assert.Equal("OTHER_CHANGES", ScalarText($"SELECT m.line_code FROM financial_statement_account_map m WHERE m.account_id = '{ids["2903"]}' AND m.statement_code = 'SOCE';"));
+        Assert.True(RptRun.IsSource("GL.CLASSIFIED_TRIAL_BALANCE"));
         Assert.Equal(0L, ScalarLong(connection, $"SELECT COUNT(*) FROM cash_flow_account_map WHERE account_id = '{ids["131"]}';"));
         Assert.Equal("INVESTING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["1101"]}';"));
         Assert.Equal("OPERATING", ScalarText($"SELECT activity_code FROM cash_flow_account_map WHERE account_id = '{ids["1203"]}';"));
