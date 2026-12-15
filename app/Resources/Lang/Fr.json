@@ -6506,6 +6506,8 @@
     "OwnerContributions": "Apports des propriétaires",
     "Distributions": "Distributions aux propriétaires",
     "OtherChangesInEquity": "Autres variations des capitaux propres",
-    "ClosingEquity": "Capitaux propres à la clôture"
+    "ClosingEquity": "Capitaux propres à la clôture",
+    "OperatingProfit": "Résultat opérationnel",
+    "ProfitBeforeFinancingAndTax": "Résultat avant financement et impôt sur le résultat"
   }
 }
