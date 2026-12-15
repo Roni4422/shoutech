@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using ShouTech.App.Services;
+using ShouTech.Application.Services;
+using ShouTech.Domain.Entities;
+
+namespace ShouTech.App.Views;
+
+/// <summary>
+/// Company-scoped fiscal period control. Period close and reopen are routed
+/// through OperationsService so the same database guards and audit trail
+/// protect UI and non-UI posting paths.
+/// </summary>
+public sealed class PeriodCloseWin : BaseWin
+{
+    protected override string? ScheduleTintName => "Tuff";
+
+    private readonly OperationsService? _service;
+    private readonly List<FiscalYearRow> _years = new();
+    private readonly List<FiscalPeriodRow> _periods = new();
+    private readonly List<PeriodUnpostedItemRow> _unposted = new();
+    private readonly List<(DataGridColumn Column, string Key)> _periodHeaders = new();
+    private readonly List<(DataGridColumn Column, string Key)> _unpostedHeaders = new();
+
+    private readonly ComboBox _yearBox = new();
+    private readonly DataGrid _periodGrid = new();
+    private readonly DataGrid _unpostedGrid = new();
+    private readonly TextBlock _status = new();
+    private readonly TextBlock _unpostedTitle = new();
+    private readonly Button _closePeriod = new();
+    private readonly Button _reopenPeriod = new();
+    private readonly Button _refresh = new();
+    private readonly Button _close = new();
+    private bool _loading;
+
+    public PeriodCloseWin()
+    {
+        _service = AppHost.Operations;
+        Width = 980;
+        Height = 660;
+        MinWidth = 720;
+        MinHeight = 480;
+        BuildUi();
+        Loaded += async (_, _) => await RefreshAsync();
+    }
+
+    private void BuildUi()
+    {
+        var root = new DockPanel { Margin = new Thickness(12) };
+        root.Children.Add(F2Ui.StatusBar(_status));
+
+        F2Ui.StyleButton(_closePeriod, "PeriodClose.ClosePeriod");
+        F2Ui.StyleButton(_reopenPeriod, "PeriodClose.ReopenPeriod");
+        F2Ui.StyleButton(_refresh, "Common.Refresh");
+        F2Ui.StyleButton(_close, "Common.Close");
+        _closePeriod.Click += async (_, _) => await CloseSelectedPeriodAsync();
+        _reopenPeriod.Click += async (_, _) => await ReopenSelectedPeriodAsync();
+        _refresh.Click += async (_, _) => await RefreshAsync();
+        _close.Click += (_, _) => Close();
+        root.Children.Add(F2Ui.BottomBar(_closePeriod, _reopenPeriod, _refresh, _close));
+
+        var content = new Grid();
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.35, GridUnitType.Star) });
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+        var yearPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        var yearLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        yearLabel.Text = T("PeriodClose.FiscalYear");
+        yearPanel.Children.Add(yearLabel);
+        _yearBox.MinWidth = 160;
+        _yearBox.DisplayMemberPath = nameof(FiscalYearRow.FiscalYear);
+        _yearBox.SelectionChanged += async (_, _) =>
+        {
+            if (!_loading)
+                await LoadPeriodsAsync();
+        };
+        yearPanel.Children.Add(_yearBox);
+        content.Children.Add(yearPanel);
+
+        F2Ui.ConfigureGrid(_periodGrid);
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColNumber", nameof(FiscalPeriodRow.PeriodNumber), 55, center: true));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColName", nameof(FiscalPeriodRow.PeriodName), 110));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColStart", nameof(FiscalPeriodRow.StartDate), 110, center: true));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColEnd", nameof(FiscalPeriodRow.EndDate), 110, center: true));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColStatus", nameof(FiscalPeriodRow.Status), 85, center: true));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColClosedBy", nameof(FiscalPeriodRow.ClosedBy), 120));
+        _periodGrid.Columns.Add(F2Ui.TextCol(_periodHeaders, "PeriodClose.ColClosedAt", nameof(FiscalPeriodRow.ClosedAt), 150, center: true));
+        _periodGrid.SelectionChanged += async (_, _) =>
+        {
+            if (!_loading)
+                await LoadUnpostedAsync();
+        };
+        Grid.SetRow(_periodGrid, 1);
+        content.Children.Add(_periodGrid);
+
+        _unpostedTitle.Margin = new Thickness(0, 8, 0, 4);
+        _unpostedTitle.FontWeight = FontWeights.SemiBold;
+        _unpostedTitle.Text = T("PeriodClose.UnpostedTitle");
+        Grid.SetRow(_unpostedTitle, 2);
+        content.Children.Add(_unpostedTitle);
+
+        F2Ui.ConfigureGrid(_unpostedGrid);
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColKind", nameof(PeriodUnpostedItemRow.Kind), 90));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDocKind", nameof(PeriodUnpostedItemRow.DocKind), 70));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDocNo", nameof(PeriodUnpostedItemRow.DocNo), 120));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDocDate", nameof(PeriodUnpostedItemRow.DocDate), 100, center: true));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColDescription", nameof(PeriodUnpostedItemRow.Description), 220));
+        _unpostedGrid.Columns.Add(F2Ui.TextCol(_unpostedHeaders, "PeriodClose.ColAmount", nameof(PeriodUnpostedItemRow.Amount), 110, center: true));
+        Grid.SetRow(_unpostedGrid, 3);
+        content.Children.Add(_unpostedGrid);
+
+        root.Children.Add(content);
+        Content = root;
+        ApplyLocalizedText();
+    }
+
+    protected override void ApplyLocalizedText()
+    {
+        Title = T("PeriodClose.Title");
+        _unpostedTitle.Text = T("PeriodClose.UnpostedTitle");
+        F2Ui.ApplyTexts(
+            new List<(TextBlock Label, string Key)>(),
+            _periodHeaders,
+            new[] { _closePeriod, _reopenPeriod, _refresh, _close },
+            T);
+        F2Ui.ApplyTexts(
+            new List<(TextBlock Label, string Key)>(),
+            _unpostedHeaders,
+            Array.Empty<Button>(),
+            T);
+        UpdateActionState();
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_service is null)
+        {
+            _status.Text = T("PeriodClose.ServiceUnavailable");
+            return;
+        }
+
+        try
+        {
+            var selectedId = (_yearBox.SelectedItem as FiscalYearRow)?.Id;
+            _loading = true;
+            _years.Clear();
+            _years.AddRange(await _service.GetFiscalYearsAsync(CurrentCompanyCode));
+            _yearBox.ItemsSource = null;
+            _yearBox.ItemsSource = _years;
+            _yearBox.SelectedItem = _years.FirstOrDefault(x => x.Id == selectedId) ?? _years.LastOrDefault();
+            _loading = false;
+            await LoadPeriodsAsync();
+        }
+        catch (Exception ex)
+        {
+            _loading = false;
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task LoadPeriodsAsync()
+    {
+        if (_service is null || _yearBox.SelectedItem is not FiscalYearRow year)
+            return;
+        try
+        {
+            var selectedId = (_periodGrid.SelectedItem as FiscalPeriodRow)?.Id;
+            _loading = true;
+            _periods.Clear();
+            _periods.AddRange(await _service.GetFiscalPeriodsAsync(CurrentCompanyCode, year.Id));
+            _periodGrid.ItemsSource = null;
+            _periodGrid.ItemsSource = _periods;
+            _periodGrid.SelectedItem = _periods.FirstOrDefault(x => x.Id == selectedId) ?? _periods.FirstOrDefault();
+            _loading = false;
+            await LoadUnpostedAsync();
+        }
+        catch (Exception ex)
+        {
+            _loading = false;
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task LoadUnpostedAsync()
+    {
+        if (_service is null || _periodGrid.SelectedItem is not FiscalPeriodRow period)
+        {
+            _unposted.Clear();
+            _unpostedGrid.ItemsSource = null;
+            UpdateActionState();
+            return;
+        }
+
+        _unposted.Clear();
+        _unposted.AddRange(await _service.GetPeriodUnpostedItemsAsync(CurrentCompanyCode, period.Id));
+        _unpostedGrid.ItemsSource = null;
+        _unpostedGrid.ItemsSource = _unposted;
+        _status.Text = string.Format(
+            System.Globalization.CultureInfo.CurrentCulture,
+            T("PeriodClose.StatusLine"), _periods.Count, _unposted.Count);
+        UpdateActionState();
+    }
+
+    private async Task CloseSelectedPeriodAsync()
+    {
+        if (_service is null)
+            return;
+        if (_periodGrid.SelectedItem is not FiscalPeriodRow period)
+        {
+            MessageBox.Show(this, T("PeriodClose.SelectPeriod"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (!AppHost.Permissions.Require(PermCat.System.PeriodClose, docKind: "PERIOD", docNo: period.PeriodName))
+        {
+            MessageBox.Show(this, T("PeriodClose.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (period.Status != "OPEN")
+        {
+            MessageBox.Show(this, T("PeriodClose.NotOpen"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (!DlgSvc.ConfirmDestructive(this, string.Format(T("PeriodClose.ConfirmClose"), period.PeriodName), Title))
+            return;
+
+        try
+        {
+            await _service.ClosePeriodAsync(CurrentCompanyCode, period.Id, CurrentUserId);
+            MessageBox.Show(this, T("PeriodClose.ClosedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await LoadPeriodsAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            await LoadUnpostedAsync();
+        }
+    }
+
+    private async Task ReopenSelectedPeriodAsync()
+    {
+        if (_service is null)
+            return;
+        if (_periodGrid.SelectedItem is not FiscalPeriodRow period)
+        {
+            MessageBox.Show(this, T("PeriodClose.SelectPeriod"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (!AppHost.Permissions.Require(PermCat.System.PeriodReopen, docKind: "PERIOD", docNo: period.PeriodName))
+        {
+            MessageBox.Show(this, T("PeriodClose.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (period.Status != "CLOSED")
+        {
+            MessageBox.Show(this, T("PeriodClose.NotClosed"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var prompt = new PeriodReasonDialog(T("PeriodClose.ReopenReason")) { Owner = this };
+        if (prompt.ShowDialog() != true || string.IsNullOrWhiteSpace(prompt.Reason))
+            return;
+        if (!DlgSvc.ConfirmDestructive(this, string.Format(T("PeriodClose.ConfirmReopen"), period.PeriodName), Title))
+            return;
+
+        try
+        {
+            await _service.ReopenPeriodAsync(CurrentCompanyCode, period.Id, CurrentUserId, prompt.Reason);
+            MessageBox.Show(this, T("PeriodClose.ReopenedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await LoadPeriodsAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void UpdateActionState()
+    {
+        var period = _periodGrid.SelectedItem as FiscalPeriodRow;
+        _closePeriod.IsEnabled = period?.Status == "OPEN" && AppHost.Permissions.Has(PermCat.System.PeriodClose);
+        _reopenPeriod.IsEnabled = period?.Status == "CLOSED" && AppHost.Permissions.Has(PermCat.System.PeriodReopen);
+    }
+
+    private sealed class PeriodReasonDialog : BaseWin
+    {
+        private readonly TextBox _reason = new();
+        public string Reason => _reason.Text.Trim();
+
+        public PeriodReasonDialog(string prompt)
+        {
+            Title = prompt;
+            Width = 440;
+            Height = 190;
+            MinWidth = 360;
+            MinHeight = 170;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+
+            var root = new DockPanel { Margin = new Thickness(12) };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var accept = new Button { Content = T("Common.Save"), MinWidth = 90, Margin = new Thickness(4) };
+            var cancel = new Button { Content = T("Common.Cancel"), MinWidth = 90, Margin = new Thickness(4) };
+            accept.Click += (_, _) =>
+            {
+                if (string.IsNullOrWhiteSpace(Reason))
+                {
+                    MessageBox.Show(this, T("PeriodClose.ReopenReason"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                DialogResult = true;
+            };
+            cancel.Click += (_, _) => DialogResult = false;
+            buttons.Children.Add(accept);
+            buttons.Children.Add(cancel);
+            DockPanel.SetDock(buttons, Dock.Bottom);
+            root.Children.Add(buttons);
+            _reason.Height = 30;
+            _reason.Margin = new Thickness(0, 8, 0, 8);
+            root.Children.Add(_reason);
+            Content = root;
+        }
+    }
+}
