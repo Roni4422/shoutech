@@ -295,7 +295,8 @@
     "AIAnalysis": "Yapay Zeka",
     "TaxConfiguration": "Vergi yapılandırması",
     "TaxReport": "Vergi dönem raporu",
-    "TaxPrograms": "Vergi Programları"
+    "TaxPrograms": "Vergi Programları",
+    "ChangesInEquity": "Özkaynak Değişim Tablosu"
   },
   "Bonds": {
     "Title": "Senetler",
@@ -6475,5 +6476,36 @@
     "Archive": "Arşivle",
     "ArchiveConfirm": "Bu promosyon arşivlensin mi? Etkin promosyonlardan gizlenir ancak veritabanında saklanır.",
     "Archived": "Promosyon arşivlendi."
+  },
+  "FinancialStatements": {
+    "Assets": "Varlıklar",
+    "CurrentAssets": "Dönen varlıklar",
+    "NonCurrentAssets": "Duran varlıklar",
+    "Liabilities": "Yükümlülükler",
+    "CurrentLiabilities": "Kısa vadeli yükümlülükler",
+    "NonCurrentLiabilities": "Uzun vadeli yükümlülükler",
+    "Equity": "Özkaynaklar",
+    "Revenue": "Gelirler",
+    "CostOfSales": "Satışların maliyeti",
+    "GrossProfit": "Brüt kâr",
+    "OperatingCategory": "Faaliyet kategorisi",
+    "InvestingCategory": "Yatırım kategorisi",
+    "FinancingCategory": "Finansman kategorisi",
+    "IncomeTax": "Gelir vergisi",
+    "DiscontinuedOperations": "Durdurulan faaliyetler",
+    "ProfitForPeriod": "Dönem kârı veya zararı",
+    "CashOperating": "İşletme faaliyetlerinden nakit akışları",
+    "CashInvesting": "Yatırım faaliyetlerinden nakit akışları",
+    "CashFinancing": "Finansman faaliyetlerinden nakit akışları",
+    "NetChangeInCash": "Nakit ve nakit benzerlerindeki net değişim",
+    "OpeningCash": "Dönem başındaki nakit ve nakit benzerleri",
+    "ClosingCash": "Dönem sonundaki nakit ve nakit benzerleri",
+    "OpeningEquity": "Dönem başı özkaynaklar",
+    "ProfitLossForPeriod": "Dönem kârı veya zararı",
+    "OtherComprehensiveIncome": "Diğer kapsamlı gelir",
+    "OwnerContributions": "Ortak katkıları",
+    "Distributions": "Ortaklara dağıtımlar",
+    "OtherChangesInEquity": "Özkaynaklardaki diğer değişiklikler",
+    "ClosingEquity": "Dönem sonu özkaynaklar"
   }
 }
