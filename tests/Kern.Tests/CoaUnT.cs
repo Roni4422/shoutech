@@ -710,9 +710,9 @@ public class CoaUnificationTests
         var structure = new ShouTech.Infrastructure.AccountingStructureRepository("SQLite", connectionString);
         await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
 
-        Seed("13", null, "Cash & Cash Equivalents", "Summary");
-        Seed("131", "13", "Cash", "Postable", reconcile: true);
-        Seed("132", "13", "Banks", "Postable");
+        Seed("13", null, "Cash & Cash Equivalents", "Summary", systemRole: "SYSTEM_CLASS_CASH_EQUIVALENTS");
+        Seed("131", "13", "Cash", "Postable", reconcile: true, accountRole: "CASH");
+        Seed("132", "13", "Banks", "Postable", accountRole: "BANK");
         Seed("4", null, "Revenue", "Summary");
         Seed("41", "4", "Sales", "Postable");
         Seed("5", null, "Expenses", "Summary");
