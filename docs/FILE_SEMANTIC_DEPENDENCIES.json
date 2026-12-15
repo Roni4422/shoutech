@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "9b15bf156dcd7998135a039b79c49fa19fd8b87a",
+  "generated_from_commit": "ae9a0f6ff6710b4a01d35d6e987b1bab900cfda6",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 509,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 604580,
+    "resolved_symbol_nodes": 605112,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4004,6 +4004,7 @@
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptRun.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/ShcTemp.cs",
       "app/Views/AppState.cs",
@@ -7015,7 +7016,8 @@
     "app/SvcApp/RptRun.cs": [
       "app/SvcApp/RptSch.cs",
       "app/Views/CusRpW.cs",
-      "app/Views/RptSchWin.cs"
+      "app/Views/RptSchWin.cs",
+      "tests/Kern.Tests/CoaUnT.cs"
     ],
     "app/SvcApp/RptSch.cs": [
       "app/Views/MWin.xaml.cs",
