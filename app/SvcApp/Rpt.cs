@@ -317,7 +317,7 @@ public static class RptQuery
                        'EQUITY' AS LineCode,
                        '' AS Name,
                        '' AS NameEn,
-                       SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0)) AS Amount
+                       COALESCE(SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0)), 0) AS Amount
                 FROM chart_of_accounts a
                 INNER JOIN companies co ON co.company_id = a.company_id
                 INNER JOIN journal_entry_lines l
