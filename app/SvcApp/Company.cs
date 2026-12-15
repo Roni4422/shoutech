@@ -3159,7 +3159,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
 
         private sealed record CoaFinancialSeedAccount(
-            string Id, string Code, string AccountType, string AccountRole,
+            string Id, string Code, string AccountName, string AccountType, string AccountRole,
             string SystemRole, string? ParentId, bool IsPostable);
 
         internal static async Task SeedFinancialStatementDefaultsAsync(
@@ -3262,8 +3262,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
             {
                 command.Transaction = transaction;
                 command.CommandText = """
-                    SELECT CAST(account_id AS TEXT), account_code, COALESCE(account_type, ''),
-                           COALESCE(account_role, ''), COALESCE(system_role, ''),
+                    SELECT CAST(account_id AS TEXT), account_code, COALESCE(account_name, ''),
+                           COALESCE(account_type, ''), COALESCE(account_role, ''), COALESCE(system_role, ''),
                            CAST(parent_account_id AS TEXT), is_postable
                     FROM chart_of_accounts
                     WHERE company_id = @companyId AND is_deleted = FALSE
@@ -3278,9 +3278,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 {
                     accounts.Add(new CoaFinancialSeedAccount(
                         Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
-                        reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
-                        reader.IsDBNull(5) ? null : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture),
-                        Convert.ToBoolean(reader.GetValue(6), CultureInfo.InvariantCulture)));
+                        reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5),
+                        reader.IsDBNull(6) ? null : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(7), CultureInfo.InvariantCulture)));
                 }
             }
 
@@ -3313,6 +3313,38 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ("statement", statement), ("line", line));
             }
 
+            static bool NameContainsAny(string name, params string[] terms)
+                => terms.Any(term => name.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+            static string? DefaultProfitLossLine(CoaFinancialSeedAccount account, HashSet<string> roles)
+            {
+                if (account.AccountType == "REVENUE")
+                {
+                    if (NameContainsAny(account.AccountName, "interest income", "investment income",
+                        "dividend income", "gain on disposal of investment"))
+                        return "INVESTING";
+                    if (NameContainsAny(account.AccountName, "finance income", "financing income"))
+                        return "FINANCING";
+                    return "REVENUE";
+                }
+
+                if (account.AccountType != "EXPENSE")
+                    return null;
+
+                if (roles.Contains("SYSTEM_CLASS_COST_OF_SALES")
+                    || roles.Contains("SYSTEM_ROOT_NET_PURCHASES"))
+                    return "COST_OF_SALES";
+                if (NameContainsAny(account.AccountName, "income tax", "zakat expense", "zakat"))
+                    return "INCOME_TAX";
+                if (NameContainsAny(account.AccountName, "finance cost", "financing cost",
+                    "interest expense", "borrowing cost", "lease interest"))
+                    return "FINANCING";
+                if (NameContainsAny(account.AccountName, "loss on disposal of fixed asset",
+                    "impairment loss on investment", "investment expense"))
+                    return "INVESTING";
+                return "OPERATING";
+            }
+
             foreach (var account in accounts)
             {
                 var roles = AncestorRoles(account);
@@ -3330,14 +3362,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         await AddStatementMapAsync(account, "SFP", balanceLine);
                     }
 
-                    if (account.AccountType == "REVENUE")
-                        await AddStatementMapAsync(account, "PL", "REVENUE");
-                    else if (account.AccountType == "EXPENSE")
-                    {
-                        var costOfSales = roles.Contains("SYSTEM_CLASS_COST_OF_SALES")
-                            || roles.Contains("SYSTEM_ROOT_NET_PURCHASES");
-                        await AddStatementMapAsync(account, "PL", costOfSales ? "COST_OF_SALES" : "OPERATING");
-                    }
+                    var profitLossLine = DefaultProfitLossLine(account, roles);
+                    if (profitLossLine is not null)
+                        await AddStatementMapAsync(account, "PL", profitLossLine);
 
                     var isCashEquivalent = roles.Contains("SYSTEM_CLASS_CASH_EQUIVALENTS")
                         || account.AccountRole is "CASH" or "BANK" or "PAYMENT_PROVIDER";
@@ -3348,6 +3375,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
                             "ASSET" => roles.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS") ? "INVESTING" : "OPERATING",
                             "LIABILITY" => roles.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES") ? "FINANCING" : "OPERATING",
                             "EQUITY" => "FINANCING",
+                            "REVENUE" or "EXPENSE" when profitLossLine == "INVESTING" => "INVESTING",
+                            "REVENUE" or "EXPENSE" when profitLossLine == "FINANCING" => "FINANCING",
                             "REVENUE" or "EXPENSE" => "OPERATING",
                             _ => null
                         };
