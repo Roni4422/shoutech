@@ -143,7 +143,7 @@ public sealed class FinancialAnalysisWin : BaseWin
             var otherExpenses = SumIncomeType("EXPENSE") - cogs;
             var receivables = customers.Sum(r => Math.Max(0m, Dec(r, "Balance")));
             var inventory = SumTrialRole("SYSTEM_CLASS_INVENTORY");
-            var currentAssets = SumTrialRole("SYSTEM_CLASS_CURRENT_ASSETS") + SumTrialRole("SYSTEM_CLASS_CASH_EQUIVALENTS");
+            var currentAssets = SumTrialRole("SYSTEM_CLASS_CURRENT_ASSETS") + SumTrialRole("SYSTEM_CLASS_CASH_EQUIVALENTS") + SumTrialRole("SYSTEM_CLASS_INVENTORY");
             var currentLiabilities = SumTrialRole("SYSTEM_CLASS_CURRENT_LIABILITIES");
             var hasCurrentAssets = trial.Any(r => SystemRole(r) is "SYSTEM_CLASS_CURRENT_ASSETS" or "SYSTEM_CLASS_CASH_EQUIVALENTS");
             var hasCurrentLiabilities = trial.Any(r => SystemRole(r) == "SYSTEM_CLASS_CURRENT_LIABILITIES");
