@@ -526,20 +526,6 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
 
     // Opens the real account statement report (was a placeholder
     // "Action: ..." message box via ShowAction).
-    private void FinancialClassification_Click(object sender, RoutedEventArgs e)
-    {
-        if (CardPanel.Current is not { } account
-            || !string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
-        {
-            MessageBox.Show(this, T("FinStmt.SelectPostingAccount"), T("FinStmt.Title"),
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        var window = new FinStmtWin(account) { Owner = this };
-        window.ShowDialog();
-    }
-
     private void Statement_Click(object sender, RoutedEventArgs e) => RptNav.OpenAccountStatement(this);
     private void FinancialClassification_Click(object sender, RoutedEventArgs e)
     {
