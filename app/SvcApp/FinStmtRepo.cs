@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -77,6 +78,78 @@ public static class FinStmtRepo
     private sealed record ReportSeed(
         string ReportCode, string ReportKey, string TitleKey,
         string StandardReference, string DataSourceKey);
+
+    private sealed class FinancialStatementAccountChoiceRow
+    {
+        public string AccountId { get; set; } = string.Empty;
+        public string AccountCode { get; set; } = string.Empty;
+        public string AccountName { get; set; } = string.Empty;
+        public string AccountType { get; set; } = string.Empty;
+        public string SystemRole { get; set; } = string.Empty;
+        public object? IsPostable { get; set; }
+    }
+
+    private sealed class SystemReportCatalogEntryRow
+    {
+        public string ReportCode { get; set; } = string.Empty;
+        public string ReportKey { get; set; } = string.Empty;
+        public string TitleKey { get; set; } = string.Empty;
+        public string StandardReference { get; set; } = string.Empty;
+        public string DataSourceKey { get; set; } = string.Empty;
+        public object? IsSystem { get; set; }
+        public object? IsPostable { get; set; }
+        public object? IsActive { get; set; }
+    }
+
+    private sealed class FinancialStatementLineRow
+    {
+        public string StatementCode { get; set; } = string.Empty;
+        public string LineCode { get; set; } = string.Empty;
+        public string? ParentLineCode { get; set; }
+        public string LabelKey { get; set; } = string.Empty;
+        public string StandardReference { get; set; } = string.Empty;
+        public int SortOrder { get; set; }
+        public string NormalBalance { get; set; } = string.Empty;
+        public object? IsTotal { get; set; }
+        public object? IsSystem { get; set; }
+        public object? IsActive { get; set; }
+    }
+
+    private sealed class FinancialStatementAccountMappingRow
+    {
+        public string AccountId { get; set; } = string.Empty;
+        public string AccountCode { get; set; } = string.Empty;
+        public string AccountName { get; set; } = string.Empty;
+        public string StatementCode { get; set; } = string.Empty;
+        public string LineCode { get; set; } = string.Empty;
+        public decimal SignMultiplier { get; set; }
+        public object? IncludeDescendants { get; set; }
+        public object? IsActive { get; set; }
+    }
+
+    private sealed class CashFlowAccountMappingRow
+    {
+        public string AccountId { get; set; } = string.Empty;
+        public string AccountCode { get; set; } = string.Empty;
+        public string AccountName { get; set; } = string.Empty;
+        public string ActivityCode { get; set; } = string.Empty;
+        public string LineCode { get; set; } = string.Empty;
+        public string MethodCode { get; set; } = string.Empty;
+        public decimal SignMultiplier { get; set; }
+        public object? IsActive { get; set; }
+    }
+
+    private sealed class ClosingAccountMappingRow
+    {
+        public string AccountId { get; set; } = string.Empty;
+        public string AccountCode { get; set; } = string.Empty;
+        public string AccountName { get; set; } = string.Empty;
+        public string ClosingRole { get; set; } = string.Empty;
+        public object? IsActive { get; set; }
+    }
+
+    private static bool ReadBoolean(object? value)
+        => value is not null and not DBNull && Convert.ToBoolean(value, CultureInfo.InvariantCulture);
 
     private static readonly LineSeed[] DefaultLines =
     [
@@ -259,7 +332,7 @@ public static class FinStmtRepo
         await using var db = Open();
         await db.OpenAsync(ct);
         var companyId = await CompanyIdAsync(db, ct);
-        var rows = await db.QueryAsync<FinancialStatementAccountChoice>(new CommandDefinition("""
+        var rows = await db.QueryAsync<FinancialStatementAccountChoiceRow>(new CommandDefinition("""
             SELECT CAST(account_id AS TEXT) AS AccountId, account_code AS AccountCode,
                    account_name AS AccountName, account_type AS AccountType,
                    COALESCE(system_role, '') AS SystemRole, is_postable AS IsPostable
@@ -267,8 +340,12 @@ public static class FinStmtRepo
             WHERE company_id = @companyId AND is_deleted = @notDeleted
             ORDER BY account_code
             """, new { companyId = DbId(companyId), notDeleted = false }, cancellationToken: ct));
-        return rows.ToList();
+        return rows.Select(row => new FinancialStatementAccountChoice(
+            row.AccountId, row.AccountCode, row.AccountName, row.AccountType,
+            row.SystemRole, ReadBoolean(row.IsPostable))).ToList();
     }
+
+    
 
     public static async Task<IReadOnlyList<SystemReportCatalogEntry>> ListCatalogAsync(
         CancellationToken ct = default)
@@ -277,7 +354,7 @@ public static class FinStmtRepo
         await db.OpenAsync(ct);
         var companyId = await CompanyIdAsync(db, ct);
         await SeedCompanyDefaultsAsync(db, null, companyId, IsPg, ct);
-        var rows = await db.QueryAsync<SystemReportCatalogEntry>(new CommandDefinition("""
+        var rows = await db.QueryAsync<SystemReportCatalogEntryRow>(new CommandDefinition("""
             SELECT report_code AS ReportCode, report_key AS ReportKey, title_key AS TitleKey,
                    standard_reference AS StandardReference, data_source_key AS DataSourceKey,
                    is_system AS IsSystem, is_postable AS IsPostable, is_active AS IsActive
@@ -285,8 +362,12 @@ public static class FinStmtRepo
             WHERE company_id = @companyId AND is_active = @active
             ORDER BY report_code
             """, new { companyId = DbId(companyId), active = true }, cancellationToken: ct));
-        return rows.ToList();
+        return rows.Select(row => new SystemReportCatalogEntry(
+            row.ReportCode, row.ReportKey, row.TitleKey, row.StandardReference, row.DataSourceKey,
+            ReadBoolean(row.IsSystem), ReadBoolean(row.IsPostable), ReadBoolean(row.IsActive))).ToList();
     }
+
+    
 
     public static async Task<IReadOnlyList<FinancialStatementLine>> ListLinesAsync(
         string statementCode, CancellationToken ct = default)
@@ -296,7 +377,7 @@ public static class FinStmtRepo
         await db.OpenAsync(ct);
         var companyId = await CompanyIdAsync(db, ct);
         await SeedCompanyDefaultsAsync(db, null, companyId, IsPg, ct);
-        var rows = await db.QueryAsync<FinancialStatementLine>(new CommandDefinition("""
+        var rows = await db.QueryAsync<FinancialStatementLineRow>(new CommandDefinition("""
             SELECT statement_code AS StatementCode, line_code AS LineCode,
                    parent_line_code AS ParentLineCode, label_key AS LabelKey,
                    standard_reference AS StandardReference, sort_order AS SortOrder,
@@ -307,8 +388,13 @@ public static class FinStmtRepo
             ORDER BY sort_order, line_code
             """, new { companyId = DbId(companyId), statementCode, active = true },
             cancellationToken: ct));
-        return rows.ToList();
+        return rows.Select(row => new FinancialStatementLine(
+            row.StatementCode, row.LineCode, row.ParentLineCode, row.LabelKey,
+            row.StandardReference, row.SortOrder, row.NormalBalance,
+            ReadBoolean(row.IsTotal), ReadBoolean(row.IsSystem), ReadBoolean(row.IsActive))).ToList();
     }
+
+    
 
     public static async Task<IReadOnlyList<FinancialStatementAccountMapping>> ListAccountMappingsAsync(
         string statementCode, CancellationToken ct = default)
@@ -317,7 +403,7 @@ public static class FinStmtRepo
         await using var db = Open();
         await db.OpenAsync(ct);
         var companyId = await CompanyIdAsync(db, ct);
-        var rows = await db.QueryAsync<FinancialStatementAccountMapping>(new CommandDefinition("""
+        var rows = await db.QueryAsync<FinancialStatementAccountMappingRow>(new CommandDefinition("""
             SELECT m.account_id::text AS AccountId, a.account_code AS AccountCode,
                    a.account_name AS AccountName, m.statement_code AS StatementCode,
                    m.line_code AS LineCode, m.sign_multiplier AS SignMultiplier,
@@ -329,8 +415,12 @@ public static class FinStmtRepo
             ORDER BY a.account_code
             """.Replace("m.account_id::text", IsPg ? "m.account_id::text" : "CAST(m.account_id AS TEXT)", StringComparison.Ordinal),
             new { companyId = DbId(companyId), statementCode }, cancellationToken: ct));
-        return rows.ToList();
+        return rows.Select(row => new FinancialStatementAccountMapping(
+            row.AccountId, row.AccountCode, row.AccountName, row.StatementCode, row.LineCode,
+            row.SignMultiplier, ReadBoolean(row.IncludeDescendants), ReadBoolean(row.IsActive))).ToList();
     }
+
+    
 
     public static async Task SaveAccountMappingAsync(
         string accountId, string statementCode, string lineCode,
@@ -394,10 +484,14 @@ public static class FinStmtRepo
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY m.activity_code, a.account_code
             """;
-        var rows = await db.QueryAsync<CashFlowAccountMapping>(new CommandDefinition(
+        var rows = await db.QueryAsync<CashFlowAccountMappingRow>(new CommandDefinition(
             sql, new { companyId = DbId(companyId) }, cancellationToken: ct));
-        return rows.ToList();
+        return rows.Select(row => new CashFlowAccountMapping(
+            row.AccountId, row.AccountCode, row.AccountName, row.ActivityCode, row.LineCode,
+            row.MethodCode, row.SignMultiplier, ReadBoolean(row.IsActive))).ToList();
     }
+
+    
 
     public static async Task SaveCashFlowMappingAsync(
         string accountId, string activityCode, string lineCode,
@@ -447,7 +541,7 @@ public static class FinStmtRepo
         await using var db = Open();
         await db.OpenAsync(ct);
         var companyId = await CompanyIdAsync(db, ct);
-        var rows = await db.QueryAsync<ClosingAccountMapping>(new CommandDefinition("""
+        var rows = await db.QueryAsync<ClosingAccountMappingRow>(new CommandDefinition("""
             SELECT CAST(m.account_id AS TEXT) AS AccountId, a.account_code AS AccountCode,
                    a.account_name AS AccountName, m.closing_role AS ClosingRole, m.is_active AS IsActive
             FROM closing_account_map m
@@ -456,8 +550,12 @@ public static class FinStmtRepo
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY a.account_code
             """, new { companyId = DbId(companyId) }, cancellationToken: ct));
-        return rows.ToList();
+        return rows.Select(row => new ClosingAccountMapping(
+            row.AccountId, row.AccountCode, row.AccountName, row.ClosingRole,
+            ReadBoolean(row.IsActive))).ToList();
     }
+
+    
 
     public static async Task SaveClosingMappingAsync(
         string accountId, string closingRole, CancellationToken ct = default)
