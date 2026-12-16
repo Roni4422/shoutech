@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 
@@ -11,8 +12,23 @@ namespace ShouTech.Application.Services;
 public sealed class MfgOpsService
 {
     private readonly IMfgOpsRepository _repository;
-    public MfgOpsService(IMfgOpsRepository repository)
-        => _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+    private readonly Func<string, bool>? _hasPermission;
+    public MfgOpsService(IMfgOpsRepository repository, Func<string, bool>? hasPermission = null)
+    {
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    // Service-layer RBAC (AssetService pattern): work-center maintenance
+    // (MFG.WORKCENTER.MANAGE) and job-card execution
+    // (MFG.JOBCARD.EXECUTE, which posts WIP cost) are gated here, not
+    // only in the windows. AppHost passes the session predicate.
+    private void RequirePermission(string permission)
+    {
+        if (_hasPermission is not null && !_hasPermission(permission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{permission}' permission.", permission);
+    }
     internal IMfgOpsRepository Repository => _repository;
 
     public Task<IReadOnlyList<WorkCenter>> GetWorkCentersAsync(string companyId, CancellationToken cancellationToken = default)
@@ -20,6 +36,7 @@ public sealed class MfgOpsService
 
     public async Task<Guid> SaveWorkCenterAsync(string companyId, WorkCenter workCenter, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("MFG.WORKCENTER.MANAGE");
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(workCenter);
         if (string.IsNullOrWhiteSpace(workCenter.Code))
@@ -36,6 +53,7 @@ public sealed class MfgOpsService
 
     public Task DeleteWorkCenterAsync(string companyId, Guid workCenterId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("MFG.WORKCENTER.MANAGE");
         if (workCenterId == Guid.Empty) throw new ArgumentException("Work center is required.", nameof(workCenterId));
         return _repository.DeleteWorkCenterAsync(RequireCompany(companyId), workCenterId, RequireUser(userId), cancellationToken);
     }
@@ -51,18 +69,21 @@ public sealed class MfgOpsService
 
     public Task<IReadOnlyList<JobCard>> GenerateJobCardsAsync(string companyId, Guid orderId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("MFG.JOBCARD.EXECUTE");
         if (orderId == Guid.Empty) throw new ArgumentException("Order is required.", nameof(orderId));
         return _repository.GenerateJobCardsAsync(RequireCompany(companyId), orderId, RequireUser(userId), cancellationToken);
     }
 
     public Task StartJobCardAsync(string companyId, Guid jobCardId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("MFG.JOBCARD.EXECUTE");
         if (jobCardId == Guid.Empty) throw new ArgumentException("Job card is required.", nameof(jobCardId));
         return _repository.StartJobCardAsync(RequireCompany(companyId), jobCardId, RequireUser(userId), cancellationToken);
     }
 
     public Task<JobTimeResult> RecordTimeAsync(string companyId, Guid jobCardId, decimal minutes, string? employeeName, string? notes, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("MFG.JOBCARD.EXECUTE");
         if (jobCardId == Guid.Empty) throw new ArgumentException("Job card is required.", nameof(jobCardId));
         if (minutes <= 0) throw new InvalidOperationException("Recorded minutes must be greater than zero.");
         return _repository.RecordTimeAsync(RequireCompany(companyId), jobCardId, minutes,
@@ -73,6 +94,7 @@ public sealed class MfgOpsService
 
     public Task CompleteJobCardAsync(string companyId, Guid jobCardId, decimal completedQty, decimal scrapQty, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("MFG.JOBCARD.EXECUTE");
         if (jobCardId == Guid.Empty) throw new ArgumentException("Job card is required.", nameof(jobCardId));
         if (completedQty < 0 || scrapQty < 0)
             throw new InvalidOperationException("Completed and scrap quantities cannot be negative.");

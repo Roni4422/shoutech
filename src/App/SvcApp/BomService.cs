@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 
@@ -12,8 +13,23 @@ namespace ShouTech.Application.Services;
 public sealed class BomService
 {
     private readonly IBomRepository _repository;
-    public BomService(IBomRepository repository)
-        => _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+    private readonly Func<string, bool>? _hasPermission;
+    public BomService(IBomRepository repository, Func<string, bool>? hasPermission = null)
+    {
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    // Service-layer RBAC (AssetService pattern): BOM create/update/delete
+    // is gated here on MFG.BOM.MANAGE, not only in the window, so a direct
+    // service caller cannot bypass the session permissions. The
+    // composition root (AppHost) passes the session predicate.
+    private void RequirePermission(string permission)
+    {
+        if (_hasPermission is not null && !_hasPermission(permission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{permission}' permission.", permission);
+    }
     internal IBomRepository Repository => _repository;
 
     public Task<IReadOnlyList<Bom>> GetAllAsync(string companyId, bool includeInactive = false, CancellationToken cancellationToken = default)
@@ -33,6 +49,7 @@ public sealed class BomService
 
     public async Task<Guid> SaveAsync(string companyId, Bom bom, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("MFG.BOM.MANAGE");
         RequireCompany(companyId);
         Validate(bom);
         await _repository.SaveAsync(companyId, bom, RequireUser(userId), cancellationToken).ConfigureAwait(false);
@@ -41,6 +58,7 @@ public sealed class BomService
 
     public Task DeleteAsync(string companyId, Guid bomId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("MFG.BOM.MANAGE");
         if (bomId == Guid.Empty) throw new ArgumentException("BOM is required.", nameof(bomId));
         return _repository.SoftDeleteAsync(RequireCompany(companyId), bomId, RequireUser(userId), cancellationToken);
     }
