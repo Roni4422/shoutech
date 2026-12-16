@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4a2945fa29ef4b71377c512a9a2f9ddb583e41de",
+  "generated_from_commit": "36b18bc1b36b9a11ce042d39c1a09bf1035181f0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -865,10 +865,10 @@
     },
     {
       "path": "app/SvcApp/DlgSvc.cs",
-      "bytes": 8913,
-      "lines": 208,
-      "sha256": "fc7b935cb2258d544c9658d0e08a09bcd7e06a31cc0e61c9ca7bc5694516a0d4",
-      "git_blob": "a6569774b98aae270e06720bdf0100aa5e10af51",
+      "bytes": 9632,
+      "lines": 219,
+      "sha256": "3b8f065b91ee22f049702b04319496afabb86dd8fe60862f313e4eb38494f48e",
+      "git_blob": "372b1ea9670932d732757346438344d52ba8459c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central dialog service. Every confirmation and notice that goes through here gets the same Windows 11 shape, live shell context (language direction, theme, accent), bottom action buttons, and a safe default: destructive actions are never th"
@@ -1015,10 +1015,10 @@
     },
     {
       "path": "app/SvcApp/GridSearchBehavior.cs",
-      "bytes": 19730,
-      "lines": 539,
-      "sha256": "e24454332ba99394f52d2fb4006c30e79bf7fdd3e4f183f52aed791d232f458b",
-      "git_blob": "368b434baeb4d51aa40b27584c9ef4b273bb8219",
+      "bytes": 22082,
+      "lines": 588,
+      "sha256": "dd3ce930e113b7e8aad70ed5726829af75c559ac0d2c6672a4ea520536c05d26",
+      "git_blob": "73c08ff14f5a732e57623ae1d439e98f693765a2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. Microsoft-pattern phase (2026-12-09, Excel Find/Filter + Business Central list search, owner priority field/table search): partial/ contains matching over code/barcode/"
@@ -1615,10 +1615,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 234086,
+      "bytes": 234116,
       "lines": 4596,
-      "sha256": "08de67763d35814c8eda8c66d12d06aad26d36decad3c9735e1cc31f2fd4cf06",
-      "git_blob": "dae72c590fa3a7483272efe5dba36b38d2e354bd",
+      "sha256": "35b10355e29b7bb50bdcfc696b3d3fe25e56e6a1146006f3abbcdd222c1b47e2",
+      "git_blob": "a721ca07258184827ca8935e435015a2252b9869",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1765,10 +1765,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 105249,
-      "lines": 2483,
-      "sha256": "566be6c54e722aa8729ea59bda475c089bd6328d39cbd6d307d7f16b9e44b4ab",
-      "git_blob": "e968ec308b77f2bf3449b3d9813871b97a50c0e3",
+      "bytes": 108863,
+      "lines": 2564,
+      "sha256": "fe61cd573926fdadefd06a6ab43980aeafa02c9261a54f596c4dab9a91f5df77",
+      "git_blob": "5fab6f0d1d034aa3f88e4d2e780040a4763f002c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -3085,10 +3085,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 44263,
-      "lines": 1040,
-      "sha256": "4ae286d64d91e82d18699946ab0b5f15a0bcfa2db128b7123ce506ca6a1ec09b",
-      "git_blob": "223b70831dbe3b11df89a4c823f6aac906a6dadb",
+      "bytes": 45547,
+      "lines": 1072,
+      "sha256": "f4d1f60f31edfb2325a3bdb3902a609b2cf4f34e9bea3d9be315211655b9d802",
+      "git_blob": "d124ea1a2b1d3b8d6224d5d959d0f5efdbd65c9b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4625,10 +4625,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 787559,
-      "lines": 18281,
-      "sha256": "8881cc2d3243d1e79b445b46eafff30cb3a080e4b3e691239181db150a0318b8",
-      "git_blob": "5bc9180d5b29c55b21b9dce8479821d3822502d8",
+      "bytes": 790879,
+      "lines": 18353,
+      "sha256": "65af1eb3ad0664dbd1dac276478f62bc6d789e46cc39349c1a8e3da2690f811f",
+      "git_blob": "112b06802d0862405ec3586157d5aefc707b22c2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4637,28 +4637,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "00355f3074a0a197be6418e0ff7c4b26e4665bbcce9454ddbb1e036b293b59c1",
-      "git_blob": "9562e53a0567dcc64ee2dac308b5d3ff004f53fe",
+      "sha256": "c264abc9884498928a15e19a94ea171dd8ed995bff2986548b54178e66590838",
+      "git_blob": "ab147d18d5d8f19e4452456e9a30feed0b14ddb4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 271869,
-      "lines": 1050,
-      "sha256": "083d993efd42cad0827e5642456e92dab05ba1063d8b567ffa651f89108f2cdd",
-      "git_blob": "067b568fae35517c60e495eb55408d484522ba71",
+      "bytes": 273143,
+      "lines": 1054,
+      "sha256": "f620bca9b5dd2ec747a0348e288c9c72e42d71725a891eb316ba4450a93673d9",
+      "git_blob": "d4fb04c5344ad6fda4810775e6d023ade7460fc6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 422339,
-      "lines": 13728,
-      "sha256": "b2e21a0ae32138f8e7026586513297df5b95de102d14abf15a9d2af89e5abc0e",
-      "git_blob": "4d4512b74f3d66df15527727bb460f94c2e2e983",
+      "bytes": 423421,
+      "lines": 13760,
+      "sha256": "de88616b07a223fb27a91998b5564941da68756bc9bd39a1a41e1f85b9f3b091",
+      "git_blob": "4abf8ea0f43a950a2eef22793a09fee102f41894",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4932,6 +4932,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Module Catalog"
+    },
+    {
+      "path": "docs/MS_FORM_ALL_MENUS_AUDIT.md",
+      "bytes": 4173,
+      "lines": 47,
+      "sha256": "54df480a616b042864c4a7b959a66d2a02cf7277b0646f42668695e994cb5696",
+      "git_blob": "66c28fe0760a36089a2707de47a66a6aa70de48e",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Microsoft form + all-menus central audit (2026-12-16)"
     },
     {
       "path": "docs/MS_REVIEW_2026-12-10.md",
@@ -7994,6 +8004,16 @@
       "description": "Declares MaintenanceReportTests"
     },
     {
+      "path": "tests/Kern.Tests/MsFormT.cs",
+      "bytes": 4125,
+      "lines": 98,
+      "sha256": "7283bba263df00432ca4f2a8dd22ff2ce33531345668c8a0c96d394966e128ed",
+      "git_blob": "e4f331eeadfdb91bda717d48d942b28a33d2fe7e",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Microsoft-form / all-menus central guards (2026-12-16): every BaseWin window gets a bottom Close, report windows carry action keys + material-filter Enter, grid search row-colors its match, dialogs mirror RTL and announce to UI Automation, "
+    },
+    {
       "path": "tests/Kern.Tests/MstCdT.cs",
       "bytes": 43318,
       "lines": 713,
@@ -10440,6 +10460,7 @@
       "docs/CRM_STAGE8_2026-12-08.md",
       "docs/CUSTOMIZATION.md",
       "docs/CYCLES_AUDIT_2026-12-11.md",
+      "docs/CYCLES_VERIFY_2026-12-16.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATWIN_ROUNDTRIP.md",
@@ -10560,6 +10581,7 @@
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_STANDARDS.md",
       "docs/WAREHOUSE_BINS.md",
+      "docs/WAREHOUSE_WINDOWS_AUDIT.md",
       "docs/WINDOW_PROPORTIONS.md",
       "docs/WINDOW_STATE.md",
       "docs/WinFieldAudit.md",
@@ -10756,6 +10778,7 @@
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
+      "tests/Kern.Tests/CycVerT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DocSrchT.cs",
@@ -10834,6 +10857,7 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
+      "tests/Kern.Tests/WhWinT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
@@ -11388,6 +11412,7 @@
       "docs/CRM_STAGE8_2026-12-08.md",
       "docs/CUSTOMIZATION.md",
       "docs/CYCLES_AUDIT_2026-12-11.md",
+      "docs/CYCLES_VERIFY_2026-12-16.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATWIN_ROUNDTRIP.md",
@@ -11508,6 +11533,7 @@
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_STANDARDS.md",
       "docs/WAREHOUSE_BINS.md",
+      "docs/WAREHOUSE_WINDOWS_AUDIT.md",
       "docs/WINDOW_PROPORTIONS.md",
       "docs/WINDOW_STATE.md",
       "docs/WinFieldAudit.md",
@@ -11704,6 +11730,7 @@
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
+      "tests/Kern.Tests/CycVerT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DocSrchT.cs",
@@ -11782,6 +11809,7 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
+      "tests/Kern.Tests/WhWinT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
@@ -12364,6 +12392,7 @@
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
+      "tests/Kern.Tests/CycVerT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DocSrchT.cs",
@@ -12562,6 +12591,9 @@
       "docs/STARTUP_PERF_STUDY.md",
       "docs/VISUAL_PASS.md",
       "tools/PerfT/Program.cs"
+    ],
+    "docs/MS_FORM_ALL_MENUS_AUDIT.md": [
+      "tests/Kern.Tests/MsFormT.cs"
     ],
     "docs/MS_REVIEW_2026-12-10.md": [
       "cfg/appset.json",
@@ -15592,6 +15624,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/CYCLES_VERIFY_2026-12-16.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/DATABASE_MIGRATIONS.md": [
       "DEV.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -16265,6 +16301,10 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/WAREHOUSE_BINS.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/WAREHOUSE_WINDOWS_AUDIT.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -17383,6 +17423,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/CycVerT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/DefSvT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -17570,6 +17615,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/MsFormT.cs": [
+      "docs/MS_FORM_ALL_MENUS_AUDIT.md"
     ],
     "tests/Kern.Tests/MstCdT.cs": [
       "docs/FILE_ABBR.md",
@@ -17833,6 +17881,8 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/WhWinT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/WAREHOUSE_WINDOWS_AUDIT.md"
     ],
     "tests/Kern.Tests/WthTxT.cs": [
