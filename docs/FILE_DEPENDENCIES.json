@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f3dae155b5bc7bdb679901315d3f9ed18463889e",
+  "generated_from_commit": "d0c0f92d915d9cdcffc1ec67ab32662c08ea8c46",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 5469,
+      "bytes": 5432,
       "lines": 134,
-      "sha256": "19a162a21a77768fa2ef64e676b163c150c8c6d04628e08099a776cb24944b0c",
-      "git_blob": "4d45a4d09bf4cac0ecb46b1ffedecd0359e29ba9",
+      "sha256": "6d3596944ad2cc12953253ce5ea30c61ba247b343b328acd349adb953a6da4c0",
+      "git_blob": "65a4f897ea93cc15d515bacb011b7469f75a50db",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -4675,30 +4675,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 792350,
-      "lines": 18781,
-      "sha256": "80ecfe8ad9dcdafd439fb6507e2a7c2a4d3b54cba4830174d7daa39e17c57365",
-      "git_blob": "c7cd0aee074a32309e6487ab7b81b469deb9a393",
-      "role": "Structured configuration, localization, or data",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Structured configuration, localization, or data"
-    },
-    {
-      "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 792350,
-      "lines": 18781,
-      "sha256": "80ecfe8ad9dcdafd439fb6507e2a7c2a4d3b54cba4830174d7daa39e17c57365",
-      "git_blob": "c7cd0aee074a32309e6487ab7b81b469deb9a393",
-      "role": "Structured configuration, localization, or data",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Structured configuration, localization, or data"
-    },
-    {
-      "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 792350,
-      "lines": 18781,
-      "sha256": "80ecfe8ad9dcdafd439fb6507e2a7c2a4d3b54cba4830174d7daa39e17c57365",
-      "git_blob": "c7cd0aee074a32309e6487ab7b81b469deb9a393",
+      "bytes": 795616,
+      "lines": 18863,
+      "sha256": "3bd89f9498955c9f3f7996a9fbd3f1754bc7e117e118b5c03fda3d4223deff78",
+      "git_blob": "3720b5bf4ab09af3321fe9eb5d10a1a7c40edc54",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4715,30 +4695,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 280346,
-      "lines": 1079,
-      "sha256": "585b4ed3d33bf2c83b46e5483959599f3885fa13e13b0dd97e40ca53165436b2",
-      "git_blob": "1278179056d08e7eb1613824671ecebf56254d05",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: ShouTech ERP — Engineering File Index"
-    },
-    {
-      "path": "docs/FILE_INDEX.md",
-      "bytes": 280346,
-      "lines": 1079,
-      "sha256": "585b4ed3d33bf2c83b46e5483959599f3885fa13e13b0dd97e40ca53165436b2",
-      "git_blob": "1278179056d08e7eb1613824671ecebf56254d05",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: ShouTech ERP — Engineering File Index"
-    },
-    {
-      "path": "docs/FILE_INDEX.md",
-      "bytes": 280346,
-      "lines": 1079,
-      "sha256": "585b4ed3d33bf2c83b46e5483959599f3885fa13e13b0dd97e40ca53165436b2",
-      "git_blob": "1278179056d08e7eb1613824671ecebf56254d05",
+      "bytes": 281172,
+      "lines": 1083,
+      "sha256": "daf0d7b5c50e340f146bd4c95940d6f99502c0ebf3d15f05b641f0c3bbd254ea",
+      "git_blob": "55bf6710fc957dd29fb84423930a9ba90c673186",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -8347,8 +8307,8 @@
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
       "bytes": 5578,
       "lines": 123,
-      "sha256": "bf4ede2092de3ede0858b42df03955b4a25924a88bd688c00dfec02040b5342c",
-      "git_blob": "2aa833f6cdfac025377bcf3531206d5341ed3563",
+      "sha256": "9bddc23ea8d89a46b37bd8f9257388e7ed5ca148f5f58cc3065abb0435b0e6c4",
+      "git_blob": "d884158f23eeffbd0aad1ae8673ee40531061be8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -8755,10 +8715,10 @@
     },
     {
       "path": "tests/Kern.Tests/WpfTmpT.cs",
-      "bytes": 3582,
-      "lines": 81,
-      "sha256": "d13a17333f656e3f3afb3f85690f935757e09297be58b1d53ad8e3811f0d5992",
-      "git_blob": "725b5fda24810870970a6d4b112f130ffa83c3a7",
+      "bytes": 3845,
+      "lines": 84,
+      "sha256": "acb30e405d1cce9bc8ebe0e22e1d5e89df103e92140106bc9f8475f80cff5422",
+      "git_blob": "dd053dad358fa86f7fba9d5ac367821f2bafb2b6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "WPF temp-project guard (owner report, 2026-12-16): markup compilation generates ShouTech.ERP_&lt;hash&gt;_wpftmp.csproj beside the real root project; a leftover from an interrupted/failed build made a bare `dotnet run` in PowerShell fail wi"
