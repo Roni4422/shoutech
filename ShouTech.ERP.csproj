@@ -119,4 +119,36 @@
     <None Include="dba\mig\postgresql\*.sql" Link="dba/mig/postgresql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('dba\mig\postgresql')" />
     <None Include="dba\mig\checksums.json" Link="dba/mig/checksums.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('dba\mig\checksums.json')" />
   </ItemGroup>
+  <!-- WPF markup compilation generates a temporary
+       ShouTech.ERP_<hash>_wpftmp.csproj beside this project. If a
+       build is interrupted or fails after that file is created, the
+       leftover makes a bare `dotnet run` in the repository root fail
+       with "more than one project file" (owner report, 2026-12-16).
+       Delete stale temp projects before building and again after
+       markup compilation / a successful build, so the root always
+       returns to exactly one project file. The condition limits this
+       to the real project: the generated *_wpftmp project is a copy
+       of this file and must never delete itself mid-build. Deletion
+       failures are ignored because the documented run command names
+       this project explicitly and stays unambiguous either way. -->
+  <Target Name="CleanStaleWpfTempProjectBeforeBuild"
+          BeforeTargets="PrepareForBuild"
+          Condition="'$(MSBuildProjectName)' == 'ShouTech.ERP'">
+    <ItemGroup>
+      <_StaleWpfTempProject Include="$(MSBuildProjectDirectory)\*_wpftmp.csproj" />
+    </ItemGroup>
+    <Delete Files="@(_StaleWpfTempProject)"
+            Condition="'@(_StaleWpfTempProject)' != ''"
+            ContinueOnError="true" />
+  </Target>
+  <Target Name="CleanWpfTempProjectAfterMarkup"
+          AfterTargets="MarkupCompilePass1;Build"
+          Condition="'$(MSBuildProjectName)' == 'ShouTech.ERP'">
+    <ItemGroup>
+      <_WpfTempProject Include="$(MSBuildProjectDirectory)\*_wpftmp.csproj" />
+    </ItemGroup>
+    <Delete Files="@(_WpfTempProject)"
+            Condition="'@(_WpfTempProject)' != ''"
+            ContinueOnError="true" />
+  </Target>
 </Project>

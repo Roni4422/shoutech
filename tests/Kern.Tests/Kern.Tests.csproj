@@ -26,6 +26,7 @@
     <Compile Include="MenuMfgHrCrmT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MenuCrmRptToolsT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="PerfBudgetT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="WpfTmpT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ShouTech.ERP.csproj" Condition="'$(DatabaseOnly)' != 'true'" />
