@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 
 namespace ShouTech.App.Views;
@@ -165,7 +166,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
         catch (Exception ex)
         {
             _loading = false;
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            ReportWindowError(ex);
         }
     }
 
@@ -188,7 +189,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
         catch (Exception ex)
         {
             _loading = false;
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            ReportWindowError(ex);
         }
     }
 
@@ -212,6 +213,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
         }
         catch (Exception ex)
         {
+            AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, nameof(FiscalPeriodCloseWin));
             _status.Text = ex.Message;
         }
         UpdateActionState();
@@ -247,7 +249,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            ReportWindowError(ex, MessageBoxImage.Warning);
             await LoadUnpostedAsync();
         }
     }
@@ -286,7 +288,7 @@ public sealed class FiscalPeriodCloseWin : BaseWin
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            ReportWindowError(ex);
         }
     }
 
