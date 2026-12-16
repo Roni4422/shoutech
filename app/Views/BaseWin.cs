@@ -1970,19 +1970,6 @@ public abstract class BaseWin : Window
         return segment is "Close" or "Cancel";
     }
 
-    private bool HasCloseButton()
-    {
-        var buttons = new List<Button>();
-        CollectButtons(this, buttons);
-        var closeText = T("Common.Close");
-        var cancelText = T("Common.Cancel");
-        return buttons.Any(b => b.IsCancel
-            || IsCloseActionKey(ActionKey(b))
-            || (b.Content is string text
-                && (string.Equals(text, closeText, StringComparison.Ordinal)
-                    || string.Equals(text, cancelText, StringComparison.Ordinal))));
-    }
-
     // Microsoft form guidance: a window opens with keyboard focus on
     // its first input, not nowhere (Tab then starts mid-form). Only
     // when nothing claimed focus yet, so windows that focus a field

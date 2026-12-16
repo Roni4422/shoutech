@@ -412,7 +412,8 @@ public abstract class RptBase : BaseWin
                     materialFilter.Tag = material.Code;
                     _highlightValue = material.Code;
                     _ = RefreshAndSelectFirstAsync();
-                };
+                }
+                lookup.Click += (_, _) => PickAndShow();
                 // Enter in the material search field must search/open
                 // (owner directive 2026-12-16), not fall through to
                 // the default Refresh with unresolved free text:
