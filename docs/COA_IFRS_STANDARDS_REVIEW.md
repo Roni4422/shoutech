@@ -167,3 +167,15 @@ Al-Ameen's ready continuous-inventory chart is a useful benchmark because its re
 - The stock-subledger total now sums the signed `cls_stock_movements.cost_amount` written by `StockValuationEngine`. This is the authoritative movement value used by the stock-balance invariant; quantity multiplied by unit cost remains only as a compatibility fallback for legacy rows where `cost_amount` is null.
 - The PostgreSQL soft-delete predicate now rewrites the correct `m` alias.
 - This fixes the reconciliation query only. It does not add periodic inventory accounting or prove that the GL control-account set is correctly mapped for every customized chart. Those remain separate acceptance items.
+
+
+## Periodic/perpetual posting-path audit (2026-12-16)
+
+The source review shows why a company-level mode cannot safely be implemented as a setting alone:
+
+- Commercial posting in `InvRepo` writes stock movements through `StkPost` and the shared valuation engine in the same transaction as the GL entry. Sales invoices and POS sales then call `AddCogs` using the signed movement `cost_amount`; sales returns reverse the corresponding cost leg. POS deliberately shares this path rather than maintaining a separate COGS implementation.
+- The `PurchaseInvoice` GL branch debits each material's purchase account (or the configured purchase default), while `StkPost` also writes the stock-subledger receipt. Receipt/invoice matching adds GRNI and purchase-price-variance clearing. A switch must therefore define direct invoices, matched receipts, invoice matching, returns, and reversals together; changing only sales COGS would create a hybrid P&L.
+- Manufacturing is a separate integrated flow: `MfgOdR` records raw-material consumption and finished-goods movements through `StockValuationEngine`, while posting WIP, inventory, applied overhead, and variance journals through `GlPosting`. Periodic-mode behavior must preserve WIP and finished-goods accounting and cannot be implemented by bypassing the shared stock engine.
+- Delivery notes, stock returns, landed-cost allocations, opening stock, counts, transfers, and reversals also affect either the inventory subledger or control accounts and must be included in the same policy matrix.
+
+Implementation gate: first define and enforce one company-scoped posting policy for every document family on both SQLite and PostgreSQL, including the exact purchase/GRNI and manufacturing treatment. Only then add the period-end COGS calculation and idempotent adjustment. Until that matrix exists, the existing movement valuation and the P&L posting path must not be relabelled as a selectable periodic/perpetual mode.
