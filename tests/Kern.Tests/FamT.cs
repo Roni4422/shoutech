@@ -89,6 +89,27 @@ public sealed class FamT
             Assert.DoesNotContain("AttachSerialSearch", text);
         }
 
+        // Assets, projects and employees carry the same central
+        // bar (they were the remaining cards without one): wired
+        // through CreateCardNavigator, docked at the top, refreshed
+        // on refresh/select/new, list kept in code order so the
+        // serial position matches the visible rows.
+        foreach (var (file, wiring) in new[]
+        {
+            ("AssetWin.cs", "CreateCardNavigator<FixedAsset>"),
+            ("ProjWin.cs", "CreateCardNavigator<Project>"),
+            ("HrEmW.cs", "CreateCardNavigator<HrEmployee>")
+        })
+        {
+            var text = File.ReadAllText(Path.Combine(root, "app", "Views", file));
+            Assert.Contains(wiring, text);
+            Assert.Contains("DockPanel.SetDock(_nav.Bar, Dock.Top)", text);
+            Assert.True(Regex.Matches(text, @"_nav\?\.RefreshAsync\(\)").Count >= 3,
+                $"{file}: navigator refresh missing on a Refresh/Select/New path");
+            Assert.DoesNotContain("CreateNavArrowButton", text);
+            Assert.DoesNotContain("AttachSerialSearch", text);
+        }
+
         // Normalize line endings: a Windows checkout (autocrlf)
         // reads back CRLF, which must not fail the multi-line
         // wiring assertion below.

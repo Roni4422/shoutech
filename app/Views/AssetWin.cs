@@ -66,6 +66,7 @@ public sealed class AssetWin : BaseWin
     private readonly Button _closeButton = new();
 
     private Guid? _selectedId;
+    private CardSerialNavigator<FixedAsset>? _nav;
 
     public AssetWin()
     {
@@ -238,6 +239,32 @@ public sealed class AssetWin : BaseWin
         Grid.SetColumnSpan(_scheduleGrid, 2);
         content.Children.Add(_scheduleGrid);
 
+        // Central serial number bar (owner rule): search-only
+        // serial, last+1 preview on a new asset, first/prev-10/
+        // prev/next/next-10/last arrows at the reading-direction
+        // end — the BaseWin navigator every card carries.
+        _nav = CreateCardNavigator<FixedAsset>(
+            async () => _service is { } service
+                ? (await service.GetAllAsync(CurrentCompanyCode))
+                    .OrderBy(a => a.Code, StringComparer.OrdinalIgnoreCase).ToList()
+                : throw new InvalidOperationException(T("Assets.ServiceUnavailable")),
+            asset => asset.Id, asset => asset.Code, () => _selectedId,
+            async asset =>
+            {
+                var row = _assets.FirstOrDefault(a => a.Id == asset.Id);
+                if (row is null)
+                {
+                    await RefreshAsync();
+                    row = _assets.FirstOrDefault(a => a.Id == asset.Id);
+                }
+                if (row is not null)
+                {
+                    _grid.SelectedItem = row;
+                    _grid.ScrollIntoView(row);
+                }
+            });
+        DockPanel.SetDock(_nav.Bar, Dock.Top);
+        root.Children.Add(_nav.Bar);
         root.Children.Add(content);
         Content = root;
         ApplyLocalizedText();
@@ -269,10 +296,11 @@ public sealed class AssetWin : BaseWin
             }
             var rows = await _service.GetAllAsync(CurrentCompanyCode);
             _assets.Clear();
-            _assets.AddRange(rows);
+            _assets.AddRange(rows.OrderBy(a => a.Code, StringComparer.OrdinalIgnoreCase));
             _grid.ItemsSource = null;
             _grid.ItemsSource = _assets;
             UpdateStatusBar();
+            _ = _nav?.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -313,6 +341,7 @@ public sealed class AssetWin : BaseWin
         _scheduleGrid.ItemsSource = null;
         _scheduleGrid.ItemsSource = _schedule;
         UpdateStatusBar();
+        _ = _nav?.RefreshAsync();
     }
 
     private async Task SaveAsync()
@@ -571,6 +600,7 @@ public sealed class AssetWin : BaseWin
         _schedule.Clear();
         _scheduleGrid.ItemsSource = null;
         UpdateStatusBar();
+        _ = _nav?.RefreshAsync();
     }
 
     private void UpdateStatusBar()
