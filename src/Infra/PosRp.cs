@@ -107,9 +107,7 @@ public sealed class PosRepository : IPosRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT id, session_no, terminal_code, cashier, warehouse_id, currency_code, opening_cash,
-                   status, CAST(opened_at AS TEXT), opened_by, CAST(closed_at AS TEXT), closed_by,
-                   counted_cash, expected_cash, variance, notes
+            SELECT {SessionColumns(connection, null)}
             FROM pos_sessions
             WHERE company_id = @company AND terminal_code = @terminal AND status = 'Open' AND {NotDeleted}
             ORDER BY created_at DESC LIMIT 1
@@ -152,9 +150,7 @@ public sealed class PosRepository : IPosRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT id, session_no, terminal_code, cashier, warehouse_id, currency_code, opening_cash,
-                   status, CAST(opened_at AS TEXT), opened_by, CAST(closed_at AS TEXT), closed_by,
-                   counted_cash, expected_cash, variance, notes
+            SELECT {SessionColumns(connection, null)}
             FROM pos_sessions WHERE company_id = @company AND id = @id AND {NotDeleted}
             """);
         Add(command, "@company", companyId.Trim());
@@ -169,9 +165,7 @@ public sealed class PosRepository : IPosRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT id, session_no, terminal_code, cashier, warehouse_id, currency_code, opening_cash,
-                   status, CAST(opened_at AS TEXT), opened_by, CAST(closed_at AS TEXT), closed_by,
-                   counted_cash, expected_cash, variance, notes
+            SELECT {SessionColumns(connection, null)}
             FROM pos_sessions WHERE company_id = @company AND {NotDeleted}
             ORDER BY created_at DESC LIMIT 200
             """);
@@ -203,16 +197,18 @@ public sealed class PosRepository : IPosRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var status = await ScalarStringAsync(connection, transaction,
-                $"SELECT status FROM pos_sessions WHERE company_id = @company AND id = @id AND {NotDeleted}",
-                ("@company", companyId.Trim()), ("@id", FormatGuid(sessionId))).ConfigureAwait(false)
-                ?? throw new AppError(ErrorCodes.PosSessionStateInvalid, "The POS session was not found for this company.");
-            if (!string.Equals(status, PosSessionStatuses.Open, StringComparison.Ordinal))
-                throw new AppError(ErrorCodes.PosSessionStateInvalid, "Only an open session can be closed.", status);
+            var session = await GetSessionInTxAsync(connection, transaction, companyId, sessionId).ConfigureAwait(false);
+            if (!string.Equals(session.Status, PosSessionStatuses.Open, StringComparison.Ordinal))
+                throw new AppError(ErrorCodes.PosSessionStateInvalid, "Only an open session can be closed.", session.Status);
 
             var z = await BuildZReportAsync(connection, transaction, companyId, sessionId).ConfigureAwait(false);
             var variance = countedCash - z.ExpectedCash;
-            await ExecAsync(connection, transaction, $"""
+            // Compare-and-swap: a concurrent close that already flipped
+            // the session must not mirror a second register row or post
+            // a second journal (the PCL duplicate guard is the second
+            // line; this check also covers zero-variance closes that
+            // need no journal at all).
+            var flipped = await ExecAsync(connection, transaction, $"""
                 UPDATE pos_sessions
                 SET status = 'Closed', counted_cash = @counted, expected_cash = @expected,
                     variance = @variance, closed_by = @user, closed_at = {NowExpr},
@@ -221,6 +217,8 @@ public sealed class PosRepository : IPosRepository
                 """,
                 ("@counted", countedCash), ("@expected", z.ExpectedCash), ("@variance", variance),
                 ("@user", userId), ("@company", companyId.Trim()), ("@id", FormatGuid(sessionId))).ConfigureAwait(false);
+            if (flipped != 1)
+                throw new AppError(ErrorCodes.PosSessionStateInvalid, "Only an open session can be closed.", session.Status);
 
             if (denominations is not null)
             {
@@ -241,21 +239,46 @@ public sealed class PosRepository : IPosRepository
                         ("@qty", row.Quantity), ("@amount", row.Amount), ("@user", userId)).ConfigureAwait(false);
             }
 
+            // The terminal's separate cashbox-CLOSING account (P4):
+            // where the counted cash closes to, per the terminal
+            // definition. Recorded on the register row and, since
+            // migration 185, actually journaled (below).
+            var closingAccount = NullIfBlank(await ScalarStringAsync(connection, transaction,
+                $"SELECT closing_account_code FROM pos_terminals WHERE company_id = @company AND code = @terminal AND {NotDeleted}",
+                ("@company", companyId.Trim()), ("@terminal", session.TerminalCode)).ConfigureAwait(false));
+
+            // Shift-close GL (migration 185), same transaction: the
+            // counted drawer must agree with the Cash account, which
+            // already carries the session's cash tenders and drawer
+            // movements. With a closing account the counted cash
+            // transfers there (Dr closing / Cr Cash expected) and the
+            // over/short leg makes the Cash credit equal the
+            // expectation; without one only the variance journals
+            // (short: Dr 518 / Cr Cash; over: Dr Cash / Cr 306) and
+            // the counted cash stays in Cash as the next float. A
+            // missing account or closed fiscal period refuses the
+            // close whole, exactly like a drawer movement.
+            var journalRef = await PostSessionCloseGlAsync(connection, transaction, companyId,
+                session, countedCash, z.ExpectedCash, closingAccount, userId).ConfigureAwait(false);
+            if (journalRef is not null
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "pos_sessions", "journal_ref"))
+                await ExecAsync(connection, transaction,
+                    "UPDATE pos_sessions SET journal_ref = @journal WHERE company_id = @company AND id = @id",
+                    ("@journal", journalRef), ("@company", companyId.Trim()),
+                    ("@id", FormatGuid(sessionId))).ConfigureAwait(false);
+
             // Mirror into the day-close register (migration 037)
             // so the closings history keeps one row per close.
-            var session = await GetSessionInTxAsync(connection, transaction, companyId, sessionId).ConfigureAwait(false);
-            // The terminal's separate cashbox-CLOSING account (P4) is
-            // recorded on the register row: where the counted cash
-            // closes to, per the terminal definition.
-            var closingAccount = await ScalarStringAsync(connection, transaction,
-                "SELECT closing_account_code FROM pos_terminals WHERE company_id = @company AND code = @terminal AND is_deleted = 0",
-                ("@company", companyId.Trim()), ("@terminal", session.TerminalCode)).ConfigureAwait(false);
-            await ExecAsync(connection, transaction, """
+            var hasClosingSession = PartyLedger.ColumnExists(connection, transaction, _provider, "pos_cash_closings", "session_id");
+            var hasClosingJournal = PartyLedger.ColumnExists(connection, transaction, _provider, "pos_cash_closings", "journal_ref");
+            await ExecAsync(connection, transaction, $"""
                 INSERT INTO pos_cash_closings
                     (id, company_id, terminal_code, business_date, opened_by, closed_by,
-                     opening_amount, expected_amount, counted_amount, difference, status, notes, created_by, closing_account_code)
+                     opening_amount, expected_amount, counted_amount, difference, status, notes, created_by, closing_account_code
+                     {(hasClosingSession ? ", session_id" : string.Empty)}{(hasClosingJournal ? ", journal_ref" : string.Empty)})
                 VALUES (@id, @company, @terminal, @date, @opened, @closed,
-                        @opening, @expected, @counted, @diff, 'Closed', @notes, @user, @closingAccount)
+                        @opening, @expected, @counted, @diff, 'Closed', @notes, @user, @closingAccount
+                        {(hasClosingSession ? ", @session" : string.Empty)}{(hasClosingJournal ? ", @journal" : string.Empty)})
                 """,
                 ("@id", (object)FormatGuid(Guid.NewGuid())), ("@company", companyId.Trim()),
                 ("@terminal", session.TerminalCode), ("@date", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
@@ -263,19 +286,192 @@ public sealed class PosRepository : IPosRepository
                 ("@opening", session.OpeningCash), ("@expected", z.ExpectedCash),
                 ("@counted", countedCash), ("@diff", variance),
                 ("@notes", (object)$"Session {session.SessionNo}"), ("@user", userId),
-                ("@closingAccount", (object?)NullIfBlank(closingAccount) ?? DBNull.Value)).ConfigureAwait(false);
+                ("@closingAccount", (object?)closingAccount ?? DBNull.Value),
+                ("@session", FormatGuid(sessionId)),
+                ("@journal", (object?)journalRef ?? DBNull.Value)).ConfigureAwait(false);
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             z.CountedCash = countedCash;
             z.Variance = variance;
             z.Status = PosSessionStatuses.Closed;
             z.ReportKind = PosReportKinds.Z;
+            z.JournalRef = journalRef;
+            z.ClosingAccountCode = closingAccount;
             if (denominations is not null)
                 z.Denominations = denominations.Where(r => r.Quantity > 0)
                     .OrderByDescending(r => r.DenominationValue).ToList();
             return z;
         }
         catch { await RollbackAsync(transaction).ConfigureAwait(false); throw; }
+    }
+
+    /// <summary>Builds and posts the PCL shift-close entry, or
+    /// returns null when the close needs no entry (zero variance and
+    /// no closing-account transfer — the counted cash already sits
+    /// in Cash). Legs are built from 2-dp rounded counted/expected
+    /// so the entry balances exactly even when a typed float carried
+    /// more precision; the variance leg is their rounded difference.</summary>
+    private async Task<string?> PostSessionCloseGlAsync(DbConnection connection, DbTransaction transaction,
+        string companyId, PosSession session, decimal countedCash, decimal expectedCash,
+        string? closingAccount, string userId)
+    {
+        var counted = PosTenderMath.Round(countedCash);
+        var expected = PosTenderMath.Round(expectedCash);
+        var variance = counted - expected;
+        var transfer = closingAccount is not null
+            && !string.Equals(closingAccount, GlAccounts.Cash, StringComparison.OrdinalIgnoreCase);
+        if (!transfer && variance == 0m) return null;
+        if (transfer && counted == 0m && variance == 0m) return null;
+
+        var note = $"POS session {session.SessionNo} close";
+        var lines = new List<GlLineRequest>();
+        if (transfer)
+        {
+            // Counted cash leaves the drawer for the closing account;
+            // Cash is credited with the EXPECTATION, so a shortage
+            // debits 518 and an overage credits 306 for the difference.
+            if (counted > 0m)
+                lines.Add(new GlLineRequest(closingAccount!, counted, 0m, Note: note));
+            if (expected > 0m)
+                lines.Add(new GlLineRequest(GlAccounts.Cash, 0m, expected, Note: note));
+            else if (expected < 0m)
+                lines.Add(new GlLineRequest(GlAccounts.Cash, -expected, 0m, Note: note));
+            if (variance < 0m)
+                lines.Add(new GlLineRequest(GlAccounts.MiscellaneousExpenses, -variance, 0m, Note: note));
+            else if (variance > 0m)
+                lines.Add(new GlLineRequest(GlAccounts.OtherIncome, 0m, variance, Note: note));
+        }
+        else if (variance < 0m)
+        {
+            lines.Add(new GlLineRequest(GlAccounts.MiscellaneousExpenses, -variance, 0m, Note: note));
+            lines.Add(new GlLineRequest(GlAccounts.Cash, 0m, -variance, Note: note));
+        }
+        else
+        {
+            lines.Add(new GlLineRequest(GlAccounts.Cash, variance, 0m, Note: note));
+            lines.Add(new GlLineRequest(GlAccounts.OtherIncome, 0m, variance, Note: note));
+        }
+        if (lines.Count < 2) return null;
+
+        var companyGuid = await RequireCompanyGuidAsync(connection, transaction, companyId).ConfigureAwait(false);
+        var (currency, rate) = SessionCurrencyRate(connection, transaction, companyGuid, session.CurrencyCode);
+        var gl = GlPosting.PostInTransaction(connection, transaction, _provider,
+            new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(DateTime.Today),
+                $"POS shift close {session.SessionNo}: counted {counted} expected {expected} variance {variance}",
+                GlAccounts.PosSessionCloseSource, session.Id.ToString("D"), session.SessionNo,
+                currency, rate, lines),
+            userId);
+        return gl.DocumentNumber;
+    }
+
+    /// <summary>Reverses a shift close (reopen): the PCL journal is
+    /// reversed as a linked compensating entry and the session
+    /// returns to Open in ONE transaction, so the drawer, the Cash
+    /// account and the session state can never disagree. The
+    /// reversal is dated today, posting into today's open period
+    /// rather than backdating into a possibly closed close period.
+    /// When the close needed no journal (or its journal was already
+    /// reversed before the PCL guard existed) there is nothing to
+    /// reverse and the session simply reopens — reclosing then
+    /// posts a fresh PCL entry, which the duplicate guard allows
+    /// because the original stands Reversed.</summary>
+    public async Task<PosSession> ReopenSessionAsync(string companyId, Guid sessionId, string reason, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new AppError(ErrorCodes.PosSessionStateInvalid, "A reason is required to reopen a closed POS session.");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var session = await GetSessionInTxAsync(connection, transaction, companyId, sessionId).ConfigureAwait(false);
+            if (!string.Equals(session.Status, PosSessionStatuses.Closed, StringComparison.Ordinal))
+                throw new AppError(ErrorCodes.PosSessionStateInvalid, "Only a closed session can be reopened.", session.Status);
+            if (await CountAsync(connection, transaction,
+                    $"SELECT COUNT(*) FROM pos_sessions WHERE company_id = @company AND terminal_code = @terminal AND status = 'Open' AND id <> @id AND {NotDeleted}",
+                    ("@company", companyId.Trim()), ("@terminal", session.TerminalCode),
+                    ("@id", FormatGuid(sessionId))).ConfigureAwait(false) > 0)
+                throw new AppError(ErrorCodes.PosSessionAlreadyOpen,
+                    $"Terminal '{session.TerminalCode}' already has an open session; close it before reopening '{session.SessionNo}'.",
+                    session.TerminalCode);
+
+            var companyGuid = await RequireCompanyGuidAsync(connection, transaction, companyId).ConfigureAwait(false);
+            var closeEntry = GlPosting.FindEntryBySource(connection, transaction, _provider,
+                companyGuid, GlAccounts.PosSessionCloseSource, sessionId.ToString("D"));
+            if (closeEntry is Guid entryId)
+                GlPosting.ReverseInTransaction(connection, transaction, _provider, entryId, userId,
+                    $"POS session {session.SessionNo} reopened. Reason: {reason.Trim()}",
+                    DateOnly.FromDateTime(DateTime.Today), allowPosSessionCloseReversal: true);
+
+            var hasJournal = PartyLedger.ColumnExists(connection, transaction, _provider, "pos_sessions", "journal_ref");
+            var flipped = await ExecAsync(connection, transaction, $"""
+                UPDATE pos_sessions
+                SET status = 'Open', counted_cash = NULL, expected_cash = NULL, variance = NULL,
+                    closed_by = NULL, closed_at = NULL{(hasJournal ? ", journal_ref = NULL" : string.Empty)},
+                    updated_by = @user, updated_at = {NowExpr}
+                WHERE company_id = @company AND id = @id AND status = 'Closed'
+                """,
+                ("@user", userId), ("@company", companyId.Trim()), ("@id", FormatGuid(sessionId))).ConfigureAwait(false);
+            if (flipped != 1)
+                throw new AppError(ErrorCodes.PosSessionStateInvalid, "Only a closed session can be reopened.", session.Status);
+
+            // The denomination count belonged to the reversed close;
+            // a reclose recounts from a fresh sheet.
+            await ExecAsync(connection, transaction,
+                "DELETE FROM pos_session_denominations WHERE company_id = @company AND session_id = @session",
+                ("@company", companyId.Trim()), ("@session", FormatGuid(sessionId))).ConfigureAwait(false);
+
+            // Mark the register row reversed (never deleted: the
+            // closings history keeps the close AND its reversal).
+            var hasClosingSession = PartyLedger.ColumnExists(connection, transaction, _provider, "pos_cash_closings", "session_id");
+            var closingId = await ScalarStringAsync(connection, transaction, hasClosingSession
+                ? "SELECT id FROM pos_cash_closings WHERE company_id = @company AND session_id = @session AND status = 'Closed' ORDER BY created_at DESC LIMIT 1"
+                : "SELECT id FROM pos_cash_closings WHERE company_id = @company AND terminal_code = @terminal AND notes = @notes AND status = 'Closed' ORDER BY created_at DESC LIMIT 1",
+                ("@company", companyId.Trim()), ("@session", FormatGuid(sessionId)),
+                ("@terminal", session.TerminalCode), ("@notes", $"Session {session.SessionNo}")).ConfigureAwait(false);
+            if (closingId is not null)
+                await ExecAsync(connection, transaction, $"""
+                    UPDATE pos_cash_closings
+                    SET status = 'Reversed', notes = @notes, updated_by = @user, updated_at = {NowExpr}
+                    WHERE company_id = @company AND id = @id AND status = 'Closed'
+                    """,
+                    ("@notes", $"Session {session.SessionNo} reopened: {reason.Trim()}"),
+                    ("@user", userId), ("@company", companyId.Trim()),
+                    ("@id", _provider == "PostgreSQL" && Guid.TryParse(closingId, out var closingGuid) ? (object)closingGuid : (object)closingId)).ConfigureAwait(false);
+
+            var reopened = await GetSessionInTxAsync(connection, transaction, companyId, sessionId).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return reopened;
+        }
+        catch { await RollbackAsync(transaction).ConfigureAwait(false); throw; }
+    }
+
+    /// <summary>Company GUID for GL posting (POS tables key the
+    /// company by CODE; journal entries key it by GUID).</summary>
+    private async Task<Guid> RequireCompanyGuidAsync(DbConnection connection, DbTransaction transaction, string companyId)
+    {
+        var text = await ScalarStringAsync(connection, transaction,
+            "SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @company",
+            ("@company", companyId.Trim())).ConfigureAwait(false);
+        if (!Guid.TryParse(text, out var companyGuid))
+            throw new AppError(ErrorCodes.PosSessionStateInvalid, "The POS session company was not found.");
+        return companyGuid;
+    }
+
+    /// <summary>Session currency + document rate for drawer/close
+    /// journals: base-currency sessions (and legacy companies with
+    /// no base currency on file) journal at rate 1; a foreign
+    /// session resolves its rate from the master (rate 0), never
+    /// silently at 1.</summary>
+    private (string Currency, decimal Rate) SessionCurrencyRate(
+        DbConnection connection, DbTransaction transaction, Guid companyGuid, string? sessionCurrency)
+    {
+        var currency = string.IsNullOrWhiteSpace(sessionCurrency) ? "SAR" : sessionCurrency.Trim();
+        var baseCurrency = FxRates.ResolveBaseCurrency(connection, transaction, _provider, companyGuid);
+        var rate = baseCurrency is null
+            || string.Equals(currency, baseCurrency, StringComparison.OrdinalIgnoreCase) ? 1m : 0m;
+        return (currency, rate);
     }
 
     // ==================================================================
@@ -1150,7 +1346,7 @@ public sealed class PosRepository : IPosRepository
             SessionId = sessionId, SessionNo = session.SessionNo,
             TerminalCode = session.TerminalCode, Cashier = session.Cashier,
             Status = session.Status, OpeningCash = session.OpeningCash,
-            CountedCash = session.CountedCash
+            CountedCash = session.CountedCash, JournalRef = session.JournalRef
         };
         await using (var command = CreateCommand(connection, transaction, $"""
             SELECT doc_kind, COUNT(*), COALESCE(SUM(grand_total), 0), COALESCE(SUM(tax_amount), 0), COALESCE(SUM(discount_amount), 0)
@@ -1242,9 +1438,7 @@ public sealed class PosRepository : IPosRepository
     private async Task<PosSession> GetSessionInTxAsync(DbConnection connection, DbTransaction? transaction, string companyId, Guid sessionId)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT id, session_no, terminal_code, cashier, warehouse_id, currency_code, opening_cash,
-                   status, CAST(opened_at AS TEXT), opened_by, CAST(closed_at AS TEXT), closed_by,
-                   counted_cash, expected_cash, variance, notes
+            SELECT {SessionColumns(connection, transaction)}
             FROM pos_sessions WHERE company_id = @company AND id = @id AND {NotDeleted}
             """);
         Add(command, "@company", companyId.Trim());
@@ -1320,11 +1514,7 @@ public sealed class PosRepository : IPosRepository
             // expense from cash; IN tops the float up against the
             // drawer clearing account. A missing account or closed
             // fiscal period refuses the movement whole.
-            var companyGuidText = await ScalarStringAsync(connection, transaction,
-                "SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @company",
-                ("@company", companyId.Trim())).ConfigureAwait(false);
-            if (!Guid.TryParse(companyGuidText, out var companyGuid))
-                throw new AppError(ErrorCodes.PosSessionStateInvalid, "The POS session company was not found.");
+            var companyGuid = await RequireCompanyGuidAsync(connection, transaction, companyId).ConfigureAwait(false);
             var glLines = kind == PosDrawerMovementKinds.In
                 ? new List<GlLineRequest>
                   {
@@ -1340,10 +1530,7 @@ public sealed class PosRepository : IPosRepository
             // sessions (and legacy companies with no base currency on
             // file) journal at rate 1; a foreign-currency session
             // resolves its rate from the master, never silently at 1.
-            var drawerCurrency = string.IsNullOrWhiteSpace(sessionCurrency) ? "SAR" : sessionCurrency.Trim();
-            var baseCurrency = FxRates.ResolveBaseCurrency(connection, transaction, _provider, companyGuid);
-            var drawerRate = baseCurrency is null
-                || string.Equals(drawerCurrency, baseCurrency, StringComparison.OrdinalIgnoreCase) ? 1m : 0m;
+            var (drawerCurrency, drawerRate) = SessionCurrencyRate(connection, transaction, companyGuid, sessionCurrency);
             var gl = GlPosting.PostInTransaction(connection, transaction, _provider,
                 new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(DateTime.Today),
                     $"POS drawer {(kind == PosDrawerMovementKinds.In ? "paid-in" : "paid-out")} {expense.ExpenseNo}: {expense.Reason}",
@@ -1554,6 +1741,16 @@ public sealed class PosRepository : IPosRepository
     // Helpers (HrRepository shape)
     // ==================================================================
 
+    /// <summary>Session select list; journal_ref (migration 185) is
+    /// read only when the column exists, so a pre-185 database still
+    /// opens sessions instead of failing every read.</summary>
+    private string SessionColumns(DbConnection connection, DbTransaction? transaction)
+        => "id, session_no, terminal_code, cashier, warehouse_id, currency_code, opening_cash, "
+           + "status, CAST(opened_at AS TEXT), opened_by, CAST(closed_at AS TEXT), closed_by, "
+           + "counted_cash, expected_cash, variance, notes, "
+           + (PartyLedger.ColumnExists(connection, transaction, _provider, "pos_sessions", "journal_ref")
+               ? "journal_ref" : "NULL");
+
     private static PosSession ReadSession(DbDataReader reader) => new()
     {
         Id = ReadGuid(reader, 0), SessionNo = ReadString(reader, 1) ?? string.Empty,
@@ -1565,7 +1762,8 @@ public sealed class PosRepository : IPosRepository
         CountedCash = reader.IsDBNull(12) ? null : ReadDecimal(reader, 12),
         ExpectedCash = reader.IsDBNull(13) ? null : ReadDecimal(reader, 13),
         Variance = reader.IsDBNull(14) ? null : ReadDecimal(reader, 14),
-        Notes = ReadString(reader, 15)
+        Notes = ReadString(reader, 15),
+        JournalRef = reader.FieldCount > 16 ? ReadString(reader, 16) : null
     };
 
     private static PosTender ReadTender(DbDataReader reader) => new()
@@ -1598,11 +1796,11 @@ public sealed class PosRepository : IPosRepository
         return result is null or DBNull ? null : Convert.ToString(result, CultureInfo.InvariantCulture);
     }
 
-    private static async Task ExecAsync(DbConnection connection, DbTransaction? transaction, string sql, params (string Name, object Value)[] parameters)
+    private static async Task<int> ExecAsync(DbConnection connection, DbTransaction? transaction, string sql, params (string Name, object Value)[] parameters)
     {
         await using var command = CreateCommand(connection, transaction, sql);
         foreach (var (name, value) in parameters) Add(command, name, value);
-        await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+        return await command.ExecuteNonQueryAsync().ConfigureAwait(false);
     }
 
     private static async Task RollbackAsync(DbTransaction transaction)

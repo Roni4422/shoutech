@@ -222,10 +222,18 @@ Exec($"INSERT INTO party_groups (id, company_id, kind, code, name_en, is_active,
 Exec($"INSERT INTO doc_designs (CompanyID, DocKind, DesignName, IsDefault, PayloadJson, IsDeleted) VALUES ('{CompanyCode}', 'SAL', 'Thermal A', 0, '{{}}', 0);");
 Check("M2 design + customer-group loaders read real rows",
     PosTermRepo.LoadDesignNames().Contains("Thermal A") && PosTermRepo.LoadCustomerGroups().Contains("RETAIL"));
+// Shift-close GL (185): counted cash transfers to the closing
+// account, so Cash/closing accounts must exist; the company has no
+// base currency on file, so the KWD close journals at rate 1.
+Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '131', 'Cash', 'ASSET', 1, 1, 0);");
+Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '132', 'Bank', 'ASSET', 1, 1, 0);");
 var sesT9 = await posRepo.OpenSessionAsync(CompanyCode, "T9", "cashier", 1, "KWD", 25m, Actor);
 await posRepo.CloseSessionAsync(CompanyCode, sesT9.Id, 25m, Actor);
 Check("M3 the close register records the terminal's closing account",
     Scalar("SELECT COUNT(*) FROM pos_cash_closings WHERE company_id='NUMH' AND terminal_code='T9' AND closing_account_code='132'") == 1);
+Check("M4 counted cash journaled to the closing account (Dr 132 / Cr 131, PCL)",
+    Scalar($"SELECT COUNT(*) FROM journal_entries WHERE source_doc_type='PCL' AND source_doc_id='{sesT9.Id:D}' AND status=1") == 1
+    && Scalar($"SELECT COALESCE(SUM(l.debit),0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id=l.account_id JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.source_doc_type='PCL' AND a.account_code='132'") == 25m);
 
 Console.WriteLine($"== NumHarness: {pass} PASS / {fail} FAIL ==");
 return fail == 0 ? 0 : 1;

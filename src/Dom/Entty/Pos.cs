@@ -80,6 +80,11 @@ public sealed class PosSession
     public decimal? ExpectedCash { get; set; }
     public decimal? Variance { get; set; }
     public string? Notes { get; set; }
+    /// <summary>Journal document number of the shift-close GL entry
+    /// (migration 185, source PCL); null while open, after a reopen,
+    /// and on a close that needed no entry (zero variance and no
+    /// closing-account transfer).</summary>
+    public string? JournalRef { get; set; }
     public string DisplayName => $"{SessionNo} — {TerminalCode} ({Status})";
 }
 
@@ -458,10 +463,11 @@ public static class PosDrawerMovementKinds
 
 /// <summary>One drawer movement recorded against an open session
 /// (paid-out migration 104; paid-in migration 150): money that left
-/// (OUT) or entered (IN) the drawer — it is NOT a tender and posts
-/// no GL of its own (sessions reconcile cash, they do not journal
-/// at close); OUT subtracts from and IN adds to the session's
-/// expected cash in the Z report and at close.</summary>
+/// (OUT) or entered (IN) the drawer — it is NOT a tender; it posts
+/// its own drawer GL (migration 180) and OUT subtracts from / IN
+/// adds to the session's expected cash in the Z report and at
+/// close, where the over/short variance (and any counted-cash
+/// transfer to the terminal closing account) journals as PCL.</summary>
 public sealed class PosSessionExpense
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -552,6 +558,13 @@ public sealed class PosZReport
     public decimal ExpectedCash { get; set; }
     public decimal? CountedCash { get; set; }
     public decimal? Variance { get; set; }
+    /// <summary>Shift-close GL journal document number (PCL,
+    /// migration 185); null on X reports and on closes that needed
+    /// no entry.</summary>
+    public string? JournalRef { get; set; }
+    /// <summary>Terminal cashbox-closing account the counted cash
+    /// closed to, when the terminal defines one.</summary>
+    public string? ClosingAccountCode { get; set; }
     public decimal NetSales => SalesTotal - ReturnsTotal;
 }
 

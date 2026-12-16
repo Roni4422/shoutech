@@ -41,7 +41,11 @@ namespace Kern.Tests;
 ///   * a held bill persists and recalls with identical lines/totals,
 ///     and cannot be recalled twice (POS-1009);
 ///   * the Z close: expected = opening + net cash tenders exactly,
-///     variance = counted − expected.
+///     variance = counted − expected, and the close journals the
+///     over/short (PCL: short Dr 518 / over Cr 306 against Cash, or
+///     counted cash to the terminal closing account); reopening
+///     reverses that journal and the session together, and the
+///     generic journal reversal refuses PCL entries.
 /// Execution requires Windows (net8.0-windows testhost); the
 /// repository/service scenarios are verified headlessly by
 /// ~/workspace/research/build-pos/pos_harness.py (see
@@ -621,6 +625,165 @@ public class PosBuildTests
     }
 
     [Fact]
+    public async Task ShiftClose_ShortJournalsOverShort_ReopenReverses_ReclosePostsFresh()
+    {
+        using var db = await SeededAsync();
+        var repo = new PosRepository("SQLite", db.ConnectionString);
+        var service = new PosService(repo);
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 200m, Actor);
+        var doc = BuildSale(qty: 1m, price: 100m, partyId: null);
+        var tenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m } };
+        PosPosting.CompleteSale(doc, session.Id, tenders, Actor, NoCapture);
+
+        // Expected 300, counted 270: shortage Dr 518 / Cr 131 (PCL),
+        // stamped on the session and the closings register.
+        var z = await service.CloseSessionWithDenominationsAsync(CompanyCode, session.Id,
+            new List<PosCashDenomination>
+            {
+                new() { DenominationValue = 100m, Quantity = 2 },
+                new() { DenominationValue = 50m, Quantity = 1 },
+                new() { DenominationValue = 20m, Quantity = 1 }
+            }, Actor);
+        Assert.Equal(-30m, z.Variance);
+        Assert.False(string.IsNullOrWhiteSpace(z.JournalRef));
+        var closeEntry = SingleEntry(db, "PCL", session.Id);
+        AssertBalanced(closeEntry);
+        Assert.Equal(30m, Line(closeEntry, "518").Debit);
+        Assert.Equal(30m, Line(closeEntry, "131").Credit);
+        Assert.Equal(z.JournalRef, (await service.GetSessionAsync(CompanyCode, session.Id))!.JournalRef);
+        Assert.Equal(z.JournalRef, ScalarString(db,
+            $"SELECT journal_ref FROM pos_cash_closings WHERE session_id = '{session.Id:D}' AND status = 'Closed'"));
+        Assert.Equal(4m, ScalarDecimal(db,
+            $"SELECT COALESCE(SUM(quantity),0) FROM pos_session_denominations WHERE session_id = '{session.Id:D}'"));
+
+        // Double close refused; no second register row or journal.
+        var doubleClose = await Assert.ThrowsAsync<AppError>(() =>
+            service.CloseSessionAsync(CompanyCode, session.Id, 270m, Actor));
+        Assert.Equal(ErrorCodes.PosSessionStateInvalid, doubleClose.Code);
+        Assert.Equal(1m, ScalarDecimal(db, "SELECT COUNT(*) FROM pos_cash_closings"));
+        Assert.Equal(1m, ScalarDecimal(db,
+            "SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'PCL' AND reversal_of_entry_id IS NULL"));
+
+        // The generic journal reversal cannot desync session and GL.
+        var entryId = Guid.Parse(ScalarString(db,
+            "SELECT journal_entry_id FROM journal_entries WHERE source_doc_type = 'PCL' AND status = 1")!);
+        var journal = new JournalRepository("SQLite", db.ConnectionString);
+        var generic = await Assert.ThrowsAsync<AppError>(() =>
+            journal.ReverseAsync(entryId, Actor, "manual reversal attempt"));
+        Assert.Equal(ErrorCodes.PosSessionStateInvalid, generic.Code);
+        Assert.Equal(PosSessionStatuses.Closed, (await service.GetSessionAsync(CompanyCode, session.Id))!.Status);
+
+        // Reopen gates: permission, then mandatory reason.
+        var gated = new PosService(repo, _ => false);
+        var denied = await Assert.ThrowsAsync<AppError>(() =>
+            gated.ReopenSessionAsync(CompanyCode, session.Id, "recount", Actor));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
+        var noReason = await Assert.ThrowsAsync<AppError>(() =>
+            service.ReopenSessionAsync(CompanyCode, session.Id, " ", Actor));
+        Assert.Equal(ErrorCodes.PosSessionStateInvalid, noReason.Code);
+
+        // Reopen reverses the PCL journal and restores the session.
+        var reopened = await service.ReopenSessionAsync(CompanyCode, session.Id, "Drawer recount found the missing notes", Actor);
+        Assert.Equal(PosSessionStatuses.Open, reopened.Status);
+        Assert.Null(reopened.CountedCash);
+        Assert.Null(reopened.Variance);
+        Assert.Null(reopened.JournalRef);
+        Assert.Equal(2m, ScalarDecimal(db,
+            $"SELECT status FROM journal_entries WHERE journal_entry_id = '{entryId:D}'"));
+        Assert.Equal(1m, ScalarDecimal(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE reversal_of_entry_id = '{entryId:D}' AND status = 1"));
+        Assert.Equal("Reversed", ScalarString(db,
+            $"SELECT status FROM pos_cash_closings WHERE session_id = '{session.Id:D}'"));
+        Assert.Equal(0m, ScalarDecimal(db,
+            $"SELECT COUNT(*) FROM pos_session_denominations WHERE session_id = '{session.Id:D}'"));
+
+        // Double reopen refused (session already open).
+        var doubleReopen = await Assert.ThrowsAsync<AppError>(() =>
+            service.ReopenSessionAsync(CompanyCode, session.Id, "again", Actor));
+        Assert.Equal(ErrorCodes.PosSessionStateInvalid, doubleReopen.Code);
+
+        // Reclose over: expected 300, counted 310 -> Dr 131 / Cr 306,
+        // a fresh PCL entry (the reversed original does not block it).
+        var over = await service.CloseSessionAsync(CompanyCode, session.Id, countedCash: 310m, Actor);
+        Assert.Equal(10m, over.Variance);
+        var overEntry = SingleEntry(db, "PCL", session.Id);
+        AssertBalanced(overEntry);
+        Assert.Equal(10m, Line(overEntry, "131").Debit);
+        Assert.Equal(10m, Line(overEntry, "306").Credit);
+        Assert.NotEqual(z.JournalRef, over.JournalRef);
+    }
+
+    [Fact]
+    public async Task ShiftClose_ClosingAccountTransfersCounted_ReopenBlockedByNewSession()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var insert = connection.CreateCommand();
+            insert.CommandText = "INSERT INTO pos_terminals (id, company_id, code, name_en, warehouse_code, cash_account_code, closing_account_code, is_active, is_deleted) VALUES ('terminal-close', $company, 'T1', 'Main terminal', '1', '131', '132', 1, 0);";
+            insert.Parameters.AddWithValue("$company", CompanyCode);
+            Assert.Equal(1, insert.ExecuteNonQuery());
+        }
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 200m, Actor);
+        var doc = BuildSale(qty: 1m, price: 100m, partyId: null);
+        var tenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m } };
+        PosPosting.CompleteSale(doc, session.Id, tenders, Actor, NoCapture);
+
+        // Expected 300, counted 280: Dr closing (132) 280 + Dr 518 20
+        // = Cr Cash 300 (the expectation leaves Cash exactly).
+        var z = await service.CloseSessionAsync(CompanyCode, session.Id, countedCash: 280m, Actor);
+        Assert.Equal("132", z.ClosingAccountCode);
+        var entry = SingleEntry(db, "PCL", session.Id);
+        AssertBalanced(entry);
+        Assert.Equal(280m, Line(entry, "132").Debit);
+        Assert.Equal(20m, Line(entry, "518").Debit);
+        Assert.Equal(300m, Line(entry, "131").Credit);
+
+        // A new open session on the terminal blocks reopening the old.
+        var next = await service.OpenSessionAsync(CompanyCode, "T1", "NextCashier", 1, "SAR", 0m, Actor);
+        var blocked = await Assert.ThrowsAsync<AppError>(() =>
+            service.ReopenSessionAsync(CompanyCode, session.Id, "recount", Actor));
+        Assert.Equal(ErrorCodes.PosSessionAlreadyOpen, blocked.Code);
+        var nextClose = await service.CloseSessionAsync(CompanyCode, next.Id, countedCash: 0m, Actor);
+        Assert.Null(nextClose.JournalRef); // zero counted/expected: no entry
+
+        var reopened = await service.ReopenSessionAsync(CompanyCode, session.Id, "recount", Actor);
+        Assert.Equal(PosSessionStatuses.Open, reopened.Status);
+        // PCL lines (original Reversed + compensating reversal) net
+        // to zero on the closing account.
+        Assert.Equal(0m, ScalarDecimal(db, """
+            SELECT COALESCE(SUM(l.debit),0) - COALESCE(SUM(l.credit),0)
+            FROM journal_entry_lines l
+            JOIN chart_of_accounts a ON a.account_id = l.account_id
+            JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+            WHERE a.account_code = '132' AND e.source_doc_type = 'PCL' AND e.status IN (1, 2);
+            """));
+    }
+
+    [Fact]
+    public async Task ShiftClose_MissingOverAccount_RefusesWholeClose()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 100m, Actor);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var delete = connection.CreateCommand();
+            delete.CommandText = "DELETE FROM chart_of_accounts WHERE account_code = '306';";
+            Assert.Equal(1, delete.ExecuteNonQuery());
+        }
+        var error = await Assert.ThrowsAsync<AppError>(() =>
+            service.CloseSessionAsync(CompanyCode, session.Id, countedCash: 130m, Actor));
+        Assert.Equal(ErrorCodes.DocumentPostingAccountMissing, error.Code);
+        // Nothing half-closed: session still open, no register row.
+        Assert.Equal(PosSessionStatuses.Open, (await service.GetSessionAsync(CompanyCode, session.Id))!.Status);
+        Assert.Equal(0m, ScalarDecimal(db, "SELECT COUNT(*) FROM pos_cash_closings"));
+    }
+
+    [Fact]
     public async Task Exchange_PositiveNet_ReturnCreditCoversPart_CashSettlesDifference()
     {
         using var db = await SeededAsync();
@@ -1107,7 +1270,7 @@ public class PosBuildTests
             ("131", "Cash"), ("132", "Bank"), ("1201", "Receivable"), ("1203", "Inventory"),
             ("2201", "Payable"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
             ("402", "Purchases"), ("403", "Purchase Returns"),
-            ("518", "Miscellaneous Expenses"), ("1217", "POS Drawer Clearing")
+            ("306", "Other Income"), ("518", "Miscellaneous Expenses"), ("1217", "POS Drawer Clearing")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(
