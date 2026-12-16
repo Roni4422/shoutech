@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "4a2945fa29ef4b71377c512a9a2f9ddb583e41de",
+  "generated_from_commit": "36b18bc1b36b9a11ce042d39c1a09bf1035181f0",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 545,
+    "csharp_files": 546,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 661189,
+    "resolved_symbol_nodes": 661611,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4455,6 +4455,9 @@
       "src/App/SvcApp/OpsSv.cs",
       "src/Infra/OpsRp.cs"
     ],
+    "tests/Kern.Tests/MsFormT.cs": [
+      "app/Views/BaseWin.cs"
+    ],
     "tests/Kern.Tests/MstCdT.cs": [
       "src/App/SvcApp/MstCdS.cs",
       "src/Dom/Entty/MasterCards.cs",
@@ -8173,6 +8176,7 @@
       "app/Views/WhBinWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/FamT.cs",
+      "tests/Kern.Tests/MsFormT.cs",
       "tests/Kern.Tests/MtDirTreeT.cs"
     ],
     "app/Views/BatSrW.cs": [
