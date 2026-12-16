@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1a2d692e3e6fd01ecdf70cbe79623b9e8704aec4",
+  "generated_from_commit": "f3dae155b5bc7bdb679901315d3f9ed18463889e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4675,10 +4675,30 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 787793,
-      "lines": 18701,
-      "sha256": "064943ef7feb23dc4f523374335758e5bd9ace1c3f1da3767ecb3ff55cffba11",
-      "git_blob": "537cc9c8d54d80987514a519b2e0cee0c2e463d4",
+      "bytes": 792350,
+      "lines": 18781,
+      "sha256": "80ecfe8ad9dcdafd439fb6507e2a7c2a4d3b54cba4830174d7daa39e17c57365",
+      "git_blob": "c7cd0aee074a32309e6487ab7b81b469deb9a393",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 792350,
+      "lines": 18781,
+      "sha256": "80ecfe8ad9dcdafd439fb6507e2a7c2a4d3b54cba4830174d7daa39e17c57365",
+      "git_blob": "c7cd0aee074a32309e6487ab7b81b469deb9a393",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 792350,
+      "lines": 18781,
+      "sha256": "80ecfe8ad9dcdafd439fb6507e2a7c2a4d3b54cba4830174d7daa39e17c57365",
+      "git_blob": "c7cd0aee074a32309e6487ab7b81b469deb9a393",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4687,18 +4707,38 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2600,
       "lines": 59,
-      "sha256": "e64b878f24c3b394d1c274edbebbd8f161a7ea8ce1031d8d9ab708f518cdc29e",
-      "git_blob": "87c795a9f37a9745d7109def76160a7068062ec9",
+      "sha256": "19a7a0a94fbba72e010b4f6cc946db422852c9ae6b60cd5ede096a10c2b4c774",
+      "git_blob": "10caabc0d7a6a71fe0141ae416724aed2e45122f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 277850,
-      "lines": 1072,
-      "sha256": "dcfd2ef024361fd81aaa920d01247d9c885ed4d16931a4c16f7d16c56c9a0f4f",
-      "git_blob": "4fa4e14e9efce5d46ed27f19e323521865a7f750",
+      "bytes": 280346,
+      "lines": 1079,
+      "sha256": "585b4ed3d33bf2c83b46e5483959599f3885fa13e13b0dd97e40ca53165436b2",
+      "git_blob": "1278179056d08e7eb1613824671ecebf56254d05",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 280346,
+      "lines": 1079,
+      "sha256": "585b4ed3d33bf2c83b46e5483959599f3885fa13e13b0dd97e40ca53165436b2",
+      "git_blob": "1278179056d08e7eb1613824671ecebf56254d05",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 280346,
+      "lines": 1079,
+      "sha256": "585b4ed3d33bf2c83b46e5483959599f3885fa13e13b0dd97e40ca53165436b2",
+      "git_blob": "1278179056d08e7eb1613824671ecebf56254d05",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4707,8 +4747,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 413407,
       "lines": 13882,
-      "sha256": "1d0752c223267cd61564d89ace5efd39ac54facde6591631c3f049772c73eeb6",
-      "git_blob": "b888e8b9405a2f0e89d567d644d97fa4ab803678",
+      "sha256": "7996e8d1c42158b832b4795efb32bd3a74e70f06a627fa961708213aeeead850",
+      "git_blob": "97320fa210dcc9a081cbdc5382b3caf2092ffec1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8305,10 +8345,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 5527,
+      "bytes": 5578,
       "lines": 123,
-      "sha256": "57c952ee380532c77cff29aecac85a837c33960673a9aa3d4216af356fdb009c",
-      "git_blob": "da92d2fd8d982030351537692a5d09b7cc77a743",
+      "sha256": "bf4ede2092de3ede0858b42df03955b4a25924a88bd688c00dfec02040b5342c",
+      "git_blob": "2aa833f6cdfac025377bcf3531206d5341ed3563",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -10660,6 +10700,8 @@
       "dba/mig/source/184_approval_edited_action.sqlite.sql",
       "dba/mig/source/185_pos_shift_close_gl.postgresql.sql",
       "dba/mig/source/185_pos_shift_close_gl.sqlite.sql",
+      "dba/mig/source/186_warranty_parts_legal_hold.postgresql.sql",
+      "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11031,6 +11073,7 @@
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
+      "tests/Kern.Tests/CtxSrchT.cs",
       "tests/Kern.Tests/CycVerT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
@@ -11048,6 +11091,7 @@
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/GroupPromotionMathTests.cs",
+      "tests/Kern.Tests/GrpColT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
@@ -11081,6 +11125,7 @@
       "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PerfBudgetT.cs",
+      "tests/Kern.Tests/PermPoT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/Ph3SvT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
@@ -11112,6 +11157,7 @@
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
       "tests/Kern.Tests/TstAsm.cs",
+      "tests/Kern.Tests/TstMig.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
@@ -11119,6 +11165,7 @@
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WhWinT.cs",
+      "tests/Kern.Tests/WpfTmpT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
@@ -11628,6 +11675,8 @@
       "dba/mig/source/184_approval_edited_action.sqlite.sql",
       "dba/mig/source/185_pos_shift_close_gl.postgresql.sql",
       "dba/mig/source/185_pos_shift_close_gl.sqlite.sql",
+      "dba/mig/source/186_warranty_parts_legal_hold.postgresql.sql",
+      "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11999,6 +12048,7 @@
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
+      "tests/Kern.Tests/CtxSrchT.cs",
       "tests/Kern.Tests/CycVerT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
@@ -12016,6 +12066,7 @@
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/GroupPromotionMathTests.cs",
+      "tests/Kern.Tests/GrpColT.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
@@ -12049,6 +12100,7 @@
       "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PerfBudgetT.cs",
+      "tests/Kern.Tests/PermPoT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/Ph3SvT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
@@ -12080,6 +12132,7 @@
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
       "tests/Kern.Tests/TstAsm.cs",
+      "tests/Kern.Tests/TstMig.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
@@ -12087,6 +12140,7 @@
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WhWinT.cs",
+      "tests/Kern.Tests/WpfTmpT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
@@ -15683,6 +15737,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/186_warranty_parts_legal_hold.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -17762,6 +17824,10 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/CtxSrchT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "tests/Kern.Tests/CycVerT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -17857,6 +17923,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/GrpColT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/HrPayT.cs": [
       "docs/FILE_ABBR.md",
@@ -18045,6 +18115,10 @@
       "docs/FILE_INDEX.md",
       "docs/STARTUP_PERF_STUDY.md"
     ],
+    "tests/Kern.Tests/PermPoT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "tests/Kern.Tests/PgChT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -18220,6 +18294,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "tests/Kern.Tests/TstMig.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "tests/Kern.Tests/UiScaleMetricsT.cs": [
       ".github/workflows/ui-scaling-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
@@ -18259,6 +18337,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/WAREHOUSE_WINDOWS_AUDIT.md"
+    ],
+    "tests/Kern.Tests/WpfTmpT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/WthTxT.cs": [
       "docs/FILE_ABBR.md",
