@@ -104,7 +104,7 @@ public class ChequeBankRecStep8Tests
         Assert.Equal(400m, db.AccountNetDebit(Supplier));
         Assert.Equal(-400m, db.AccountNetDebit(Portfolio));
 
-        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 25), Actor, Bank);
+        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 25), Actor, Bank, transitionAuthorized: true);
 
         // Clearance (CHQ-04): Dr Box / Cr Bank — the bank is credited,
         // the box leg unwinds to zero.
