@@ -759,7 +759,7 @@ public static class RptQuery
                   )
             """;
         if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal);
+            sql = sql.Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal);
         // Step 6: a STOCK report excludes service and non-stocked
         // materials (sweep finding — they inflated the stock value).
         sql += DatabaseRuntime.IsPostgreSql()
@@ -1536,7 +1536,7 @@ public static class RptQuery
             FROM valuation CROSS JOIN gl_control;
             """;
         if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal);
+            sql = sql.Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal);
         return await QueryAsync(sql, ct,
             ("$company", Company),
             ("$asOfText", FmtDate(asOf)));
