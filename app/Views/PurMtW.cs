@@ -166,6 +166,11 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
         _history.AutoGenerateColumns = false;
         _history.IsReadOnly = true;
         _history.CanUserAddRows = false;
+        // Read-only list: full-row selection so the chosen evaluation
+        // row takes the selected-row colour (cell selection never did).
+        _history.SelectionMode = DataGridSelectionMode.Single;
+        _history.SelectionUnit = DataGridSelectionUnit.FullRow;
+        _history.AlternationCount = 2;
         _history.Columns.Add(Column("PurchaseMatch.ColInvoice", nameof(EvaluationRow.InvoiceDocId), 95));
         _history.Columns.Add(Column("PurchaseMatch.ColDecision", nameof(EvaluationRow.Decision), 105));
         _history.Columns.Add(Column("PurchaseMatch.ColVersion", nameof(EvaluationRow.EvaluationVersion), 75));

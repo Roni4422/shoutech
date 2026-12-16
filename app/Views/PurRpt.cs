@@ -56,6 +56,16 @@ internal static class PurRptUtil
         var code = Convert.ToString(row.GetValueOrDefault("PartyCode"), CultureInfo.InvariantCulture);
         if (string.IsNullOrWhiteSpace(code))
             return;
+        // An already-open statement window is re-targeted instead of
+        // the drill being discarded by the activator dedupe.
+        var existing = System.Windows.Application.Current?.Windows
+            .OfType<SupStatementWin>().FirstOrDefault(w => w.IsVisible);
+        if (existing is not null)
+        {
+            existing.Activate();
+            _ = existing.ApplyInitialSearchAsync(code);
+            return;
+        }
         WindowActivator.Show(new SupStatementWin { InitialSearch = code }, owner);
     }
 }

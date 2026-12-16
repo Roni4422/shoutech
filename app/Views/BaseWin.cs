@@ -1743,26 +1743,46 @@ public abstract class BaseWin : Window
 
     private void AttachGridSearch(DependencyObject root)
     {
-        var ordinal = 0;
-        AttachGridBehaviors(root, this, ref ordinal);
-    }
-
-    private static void AttachGridBehaviors(DependencyObject root, BaseWin owner, ref int ordinal)
-    {
-        if (root is DataGrid grid)
+        // Visual tree alone misses grids on unselected tabs (a
+        // TabControl realizes only the selected tab), so those tables
+        // never got Ctrl+F search, layout persistence, or the Excel
+        // cell contract. Walk the logical tree as well and attach to
+        // every distinct grid exactly once, in encounter order.
+        var grids = new List<DataGrid>();
+        var seen = new HashSet<DataGrid>();
+        CollectGrids(root, grids, seen, visual: true);
+        CollectGrids(root, grids, seen, visual: false);
+        for (var ordinal = 0; ordinal < grids.Count; ordinal++)
         {
+            var grid = grids[ordinal];
             GridSearchBehavior.Attach(grid,
-                $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{owner.GetType().Name}-Grid{ordinal}");
-            GridLayoutBehavior.Attach(grid, owner, ordinal++);
+                $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{GetType().Name}-Grid{ordinal}");
+            GridLayoutBehavior.Attach(grid, this, ordinal);
             // Every grid gets the Excel cell contract + standard
             // right-click menu centrally, not only windows that call
             // GridEngine.ApplyStandard (neighbour audit 2026-12-16).
             ShouTech.App.Interaction.DataGridTableBehavior.SetEnableCellInteraction(grid, true);
             ShouTech.App.Interaction.DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
         }
+    }
 
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-            AttachGridBehaviors(VisualTreeHelper.GetChild(root, index), owner, ref ordinal);
+    private static void CollectGrids(
+        DependencyObject root, List<DataGrid> grids, HashSet<DataGrid> seen, bool visual)
+    {
+        if (root is DataGrid grid && seen.Add(grid))
+            grids.Add(grid);
+
+        if (visual)
+        {
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+                CollectGrids(VisualTreeHelper.GetChild(root, index), grids, seen, visual);
+        }
+        else
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(root))
+                if (child is DependencyObject dependency)
+                    CollectGrids(dependency, grids, seen, visual);
+        }
     }
 
     /// <summary>True when WinPref restored a saved geometry for

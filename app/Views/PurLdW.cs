@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using ShouTech.App.Services;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
@@ -176,6 +177,12 @@ public sealed class PurchaseLandedCostWin : BaseWin
         _refresh.Click += async (_, _) => await RefreshHistoryAsync();
         _loadSelected.Click += LoadSelectedVoucher;
         _close.Click += (_, _) => Close();
+        // Enter in the search field searches the voucher history.
+        _search.PreviewKeyDown += async (_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Return) { e.Handled = true; await RefreshHistoryAsync(); }
+        };
+        _voucherId.IsReadOnly = true;
         _addReceipt.Click += async (_, _) => await AddReceiptAsync();
         _clearReceipts.Click += (_, _) => { _receiptLines.Clear(); _addedReceipts.Clear(); };
         foreach (var button in new[] { _add, _remove, _create, _post, _reverse, _refresh, _loadSelected, _close }) toolbar.Children.Add(button);
@@ -291,6 +298,15 @@ public sealed class PurchaseLandedCostWin : BaseWin
         _historyGrid.AutoGenerateColumns = false;
         _historyGrid.IsReadOnly = true;
         _historyGrid.CanUserAddRows = false;
+        _historyGrid.SelectionMode = DataGridSelectionMode.Single;
+        _historyGrid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        _historyGrid.AlternationCount = 2;
+        // Double-click / Enter on a history row loads that voucher.
+        _historyGrid.MouseDoubleClick += LoadSelectedVoucher;
+        _historyGrid.PreviewKeyDown += (sender, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Return) { e.Handled = true; LoadSelectedVoucher(sender, e); }
+        };
         _historyGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColNumber"), Binding = new Binding(nameof(VoucherRow.Number)), Width = 130 });
         _historyGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColReceipt"), Binding = new Binding(nameof(VoucherRow.Receipt)), Width = 130 });
         _historyGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColDate"), Binding = new Binding(nameof(VoucherRow.Date)), Width = 110 });
@@ -382,6 +398,12 @@ public sealed class PurchaseLandedCostWin : BaseWin
                 _historyRows.Add(new VoucherRow(row.Id, row.DocumentNumber, row.ReceiptDocumentNumber,
                     row.DocumentDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     row.TotalAmount.ToString("N4", CultureInfo.InvariantCulture), row.Status));
+            // After a search, move to and highlight the first match.
+            if (!string.IsNullOrWhiteSpace(_search.Text) && _historyRows.Count > 0)
+            {
+                _historyGrid.SelectedItem = _historyRows[0];
+                _historyGrid.ScrollIntoView(_historyRows[0]);
+            }
         }
         catch (Exception ex)
         {

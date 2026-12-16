@@ -30,6 +30,8 @@ public sealed class AiWin : BaseWin
         Title = T("Ai.Title");
         Width = 760;
         Height = 560;
+        MinWidth = 660;
+        MinHeight = 360;
         var root = new DockPanel { Margin = new Thickness(10) };
 
         var top = new StackPanel();
@@ -51,6 +53,7 @@ public sealed class AiWin : BaseWin
         {
             var chip = new Button { Content = T(key), Margin = new Thickness(0, 0, 6, 6) };
             chip.Click += async (_, _) => { _question.Text = T(key); await AskAsync(); };
+            _buttons.Add((chip, key));
             examples.Children.Add(chip);
         }
         top.Children.Add(examples);
@@ -58,6 +61,7 @@ public sealed class AiWin : BaseWin
         root.Children.Add(top);
 
         var bottom = new StackPanel { Orientation = Orientation.Horizontal };
+        FlowAlign.End(bottom);
         var approve = new Button { Content = T("Ai.Approve"), MinWidth = 110, Margin = new Thickness(6, 6, 0, 0) };
         approve.Click += (_, _) => Decide(true);
         _buttons.Add((approve, "Ai.Approve"));

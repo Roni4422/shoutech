@@ -157,6 +157,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly Button _btnAddLine = new();
     private readonly Button _btnRemoveLine = new();
     private readonly Button _btnFindMaterial = new();
+    private readonly Button _btnCloseWindow = new();
     /// <summary>Phenix "voucher" - journal voucher after post.</summary>
     private readonly Button _btnVoucher = new();
     /// <summary>Phenix "original" - original invoice when opened from a linked document.</summary>
@@ -902,6 +903,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
         StyleButton(_btnFindMaterial, "Invoice.FindMaterial");
+        StyleButton(_btnCloseWindow, "Common.Close");
+        _btnCloseWindow.Click += (_, _) => Close();
         StyleButton(_btnCollect, "Invoice.Collect");
         _btnCollect.Click += (_, _) => OpenCollect();
         StyleButton(_btnSubmitApproval, "SalesDoc.SubmitApproval");
@@ -918,7 +921,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnAddLine.Click += (_, _) => AddInvoiceLine();
         _btnRemoveLine.Click += (_, _) => RemoveSelectedInvoiceLine();
         _btnFindMaterial.Click += (_, _) => PickMaterial();
-        foreach (var b in new[] { _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc })
+        foreach (var b in new[] { _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnCloseWindow })
             toolbar.Children.Add(b);
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
@@ -4357,7 +4360,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _ => "Invoice.SalesTitle"
         }, WindowTitleFor(_doc.Kind));
 
-        foreach (var btn in new[] { _btnSave, _btnPost, _btnReverse, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv })
+        foreach (var btn in new[] { _btnSave, _btnPost, _btnReverse, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv, _btnCloseWindow })
         {
             if (btn.Tag is string key)
                 btn.Content = Tf(key, btn.Content?.ToString());

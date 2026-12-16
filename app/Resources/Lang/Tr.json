@@ -297,6 +297,7 @@
     "ReceiptVoucher": "Tahsilat Fişi",
     "PaymentVoucher": "Ödeme Fişi",
     "JournalVoucher": "Günlük Fiş",
+    "DailyVoucher": "Günlük Yevmiye Fişi",
     "CashJournal": "Kasa Günlüğü",
     "DefineVoucherTypes": "Fiş Türlerini Tanımla",
     "Installment": "Taksitlendirme",

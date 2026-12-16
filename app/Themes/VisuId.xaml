@@ -2325,6 +2325,14 @@
                  focused-cell border, not a physical side bar: a
                  left border does not mirror in RTL
                  (UI_UPGRADE_STUDY finding 3). -->
+            <!-- Entry grids select CELLS (Excel policy), so IsSelected
+                 alone never coloured the row the user is working in.
+                 The row containing the focused cell takes the same
+                 selected-row colour, so choosing/typing a material
+                 visibly moves the highlight to its row. -->
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
+            </Trigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
             </Trigger>

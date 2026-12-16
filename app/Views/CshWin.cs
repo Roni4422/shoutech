@@ -42,7 +42,7 @@ public sealed class CshWin : BaseWin, IWindowMode
 
     // Voucher family: purpose verbs stay visible, the rest overflow.
     protected override string[]? EssentialActionKeys => new[]
-        { "Common.New", "Common.Save", "Vouchers.Post", "Vouchers.Reverse", "Invoice.Print" };
+        { "Common.New", "Common.Save", "Vouchers.Post", "Vouchers.Reverse", "Common.Close" };
 
     private readonly JournalService _journal;
     private readonly JournalRepository _store;
@@ -85,6 +85,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     private readonly Button _btnPrint = new();
     private readonly Button _btnAddLine = new();
     private readonly Button _btnRemoveLine = new();
+    private readonly Button _btnClose = new();
 
     private readonly TextBlock _lblTotCalc = new();
     private readonly TextBlock _lblDiff = new();
@@ -157,6 +158,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         StyleButton(_btnPrint, "Invoice.Print");
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
+        StyleButton(_btnClose, "Common.Close");
         _btnDelete.IsEnabled = false; // Enabled when a voucher is loaded.
 
         _btnNew.Click += (_, _) =>
@@ -186,9 +188,10 @@ public sealed class CshWin : BaseWin, IWindowMode
                 RefreshCalculations();
             }
         };
+        _btnClose.Click += (_, _) => Close();
         _txtAmount.TextChanged += (_, _) => RefreshCalculations();
 
-        foreach (var b in new[] { _btnNew, _btnLoad, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnAddLine, _btnRemoveLine })
+        foreach (var b in new[] { _btnNew, _btnLoad, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnAddLine, _btnRemoveLine, _btnClose })
             toolbar.Children.Add(b);
 
         var actionBar = new Border

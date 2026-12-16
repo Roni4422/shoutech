@@ -147,6 +147,13 @@ public sealed class TaxProgWin : BaseWin
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
+        // Localized headers from the first paint, not only after a
+        // language switch (auto-generated columns otherwise show raw
+        // English property names in Arabic/French/Turkish).
+        _programs.AutoGeneratingColumn += (_, e) =>
+            e.Column.Header = T("TaxProg.Column." + e.PropertyName);
+        _codes.AutoGeneratingColumn += (_, e) =>
+            e.Column.Header = T("TaxProg.CodeColumn." + e.PropertyName);
         _programs.SelectionChanged += (_, _) => ShowSelected();
         Grid.SetRow(_programs, 0);
         body.Children.Add(_programs);

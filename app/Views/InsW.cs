@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Data;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
@@ -135,7 +136,11 @@ public sealed class InstallmentsWin : BaseWin
         StyleButton(_searchButton, "Installments.Search");
         _searchButton.Margin = new Thickness(8, 0, 0, 0);
         _searchButton.VerticalAlignment = VerticalAlignment.Top;
-        _searchButton.Click += async (_, _) => await RefreshAsync();
+        _searchButton.Click += async (_, _) => await SearchAsync();
+        // Enter in the search fields searches (owner rule), it is
+        // never dead and never needs the side button.
+        _filterParty.PreviewKeyDown += OnSearchEnter;
+        _filterStatus.PreviewKeyDown += OnSearchEnter;
         var searchBar = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(_searchButton, Dock.Right);
         searchBar.Children.Add(_searchButton);
@@ -236,6 +241,30 @@ public sealed class InstallmentsWin : BaseWin
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
+    }
+
+    private void OnSearchEnter(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Return))
+            return;
+        if (sender is ComboBox combo && combo.IsDropDownOpen)
+            return;
+        e.Handled = true;
+        _ = SearchAsync();
+    }
+
+    /// <summary>Search, then move to/highlight the first matching
+    /// plan row (selected-row color) so the result is visible.</summary>
+    private async Task SearchAsync()
+    {
+        await RefreshAsync();
+        if (_grid.Items.Count == 0)
+            return;
+        var first = _grid.Items[0];
+        _grid.SelectedItem = first;
+        _grid.ScrollIntoView(first);
+        if (_grid.Columns.Count > 0)
+            _grid.CurrentCell = new DataGridCellInfo(first, _grid.Columns[0]);
     }
 
     private async Task RefreshAsync()

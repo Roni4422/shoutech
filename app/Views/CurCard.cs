@@ -39,6 +39,7 @@ public sealed class CurCard : BaseWin
     private readonly Button _btnSave = new();
     private readonly Button _btnDelete = new();
     private readonly Button _btnAddRate = new();
+    private readonly Button _btnClose = new();
 
     private readonly DataGrid _grid = new();
     private readonly ObservableCollection<RateRow> _rates = new();
@@ -109,14 +110,16 @@ public sealed class CurCard : BaseWin
         StyleButton(_btnSave, "Common.Save");
         StyleButton(_btnDelete, "Common.Delete");
         StyleButton(_btnAddRate, "MasterCards.AddRate");
+        StyleButton(_btnClose, "Common.Close");
 
         _btnLoad.Click += async (_, _) => await LoadByCodeAsync(_txtCode.Text.Trim());
         _btnNew.Click += (_, _) => ResetCard();
         _btnSave.Click += async (_, _) => await SaveAsync();
         _btnDelete.Click += async (_, _) => await DeleteAsync();
         _btnAddRate.Click += async (_, _) => await AddRateAsync();
+        _btnClose.Click += (_, _) => Close();
 
-        foreach (var b in new[] { _btnLoad, _btnNew, _btnSave, _btnDelete, _btnAddRate })
+        foreach (var b in new[] { _btnLoad, _btnNew, _btnSave, _btnDelete, _btnAddRate, _btnClose })
             toolbar.Children.Add(b);
 
         var actionBar = new Border

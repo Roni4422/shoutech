@@ -122,6 +122,7 @@ public static class RptNav
             case "Invoices.Quotation":
             case "Sales.Quotation":
                 OpenQuotation(owner); return true;
+            case "Bonds.DailyVoucher":
             case "Bonds.JournalVoucher":
             case "Accounts.JournalVoucher":
             case "Vouchers.JournalTitle":
