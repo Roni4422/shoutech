@@ -92,7 +92,7 @@ public class ReplenishmentTests
             WarehouseOnHand: 120m, MinQty: 0m, MaxQty: 0m, ReorderQty: 0m,
             IsStocked: true, SafetyStock: 120m, IsStockIn: false);
         hits = WarnEval.StockWarnings(settings, new[] { sale });
-        var hit = Assert.Single(hits.Where(h => h.Kind == "Warn.StockBelowReorder"));
+        var hit = Assert.Single(hits, h => h.Kind == "Warn.StockBelowReorder");
         Assert.Equal(120m, hit.Args[2]);
     }
 }
