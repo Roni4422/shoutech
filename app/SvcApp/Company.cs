@@ -3051,7 +3051,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
             // it into pre-existing companies) has already run by the time
             // a new company is seeded.
             if (seen.Contains("21") && !seen.Contains("2104"))
-                rows.Add(("2104", "21", "الأرباح المحتجزة", "Retained Earnings",
+                rows.Add(("2104", "21",
+                    AppHost.Localization.GetString(
+                        "CoaWin.AccountNames.2104", "ar", "Retained Earnings"),
+                    "Retained Earnings",
                     "Postable", "EQUITY"));
 
             return rows;

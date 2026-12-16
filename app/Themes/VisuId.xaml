@@ -71,6 +71,10 @@
          application level when the user switches accent, so
          components keep referencing the brushes). ===== -->
     <Color x:Key="AccentPrimaryColor">#51708E</Color>
+    <!-- Shell accent swatch color (MWin quick access); declared
+         here so the resource resolves before Services/VisuId.cs
+         overwrites it with the user's chosen accent at runtime. -->
+    <Color x:Key="ShellAccentColor">#51708E</Color>
     <Color x:Key="AccentDarkColor">#3D576E</Color>
     <Color x:Key="AccentLightColor">#E8EEF3</Color>
     <Color x:Key="AccentHoverColor">#D3DEE8</Color>
