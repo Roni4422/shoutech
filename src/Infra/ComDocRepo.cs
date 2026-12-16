@@ -1144,6 +1144,14 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 DocEventTypes.Posted, userId,
                 $"grand_total={grandTotal.ToString(CultureInfo.InvariantCulture)} {currencyCode}");
 
+            // Sales commissions, ATOMIC with posting: chain invoices
+            // and recurring auto-posted invoices (which post through
+            // here) earn their entries in this transaction; a failure
+            // rolls the posting back instead of losing them.
+            if (docKind == CommercialDocKinds.SalesInvoice)
+                await CommRepository.GenerateForInvoiceInTransactionAsync(
+                    connection, transaction, _provider, docId, userId, cancellationToken).ConfigureAwait(false);
+
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch

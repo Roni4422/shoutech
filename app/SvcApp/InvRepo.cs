@@ -1722,6 +1722,20 @@ public static class InvRepo
         if (doc is not null)
             BinRepo.ApplyPostingEffects(connection, tx, postProvider, Company, doc, userId);
 
+        // Sales commissions, ATOMIC with posting: a sales invoice
+        // earns its Sales/Profit entries and a sales return claws
+        // back proportionally (Sales/Profit + Collection) inside this
+        // same transaction — every native caller (InvoiceWin, the
+        // sales-return window, POS returns, reversal documents) is
+        // covered, and a commission failure rolls the posting back
+        // instead of losing the entries after commit.
+        if (kind == InvDocKind.SalesInvoice)
+            CommRepository.GenerateForInvoiceInTransactionAsync(
+                connection, tx, postProvider, docId, userId).GetAwaiter().GetResult();
+        else if (kind == InvDocKind.SalesReturn)
+            CommRepository.GenerateForReturnInTransactionAsync(
+                connection, tx, postProvider, docId, userId).GetAwaiter().GetResult();
+
         tx.Commit();
     }
 

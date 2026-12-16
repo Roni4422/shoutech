@@ -77,18 +77,6 @@ public sealed class OrderService
 
     internal IOrderDocumentRepository Orders => _orders;
 
-    /// <summary>
-    /// Sales-commission generation hook (Phase 09, W7b), invoked after a
-    /// chain SALES INVOICE posts: (companyKey, docId, userId) -&gt; task.
-    /// Set by the composition root (AppHost) to CommService generation.
-    /// The hook is FAIL-SOFT by contract: the delegate catches and
-    /// reports its own failures, because a commission problem must never
-    /// break invoice posting. Null (tests, headless hosts) disables
-    /// generation on this path; the commission window's period actions
-    /// and the native InvoiceWin hook cover the other paths.
-    /// </summary>
-    public Func<string, long, string, CancellationToken, Task>? CommissionHook { get; set; }
-
     public static CommercialDocSide SideFor(string docKind) => docKind switch
     {
         CommercialDocKinds.SalesOrder or CommercialDocKinds.SalesQuotation or CommercialDocKinds.DeliveryNote or CommercialDocKinds.SalesInvoice => CommercialDocSide.Sales,
@@ -395,14 +383,10 @@ public sealed class OrderService
             ?? throw new InvalidOperationException("Sales document was not found.");
         RequirePermission(hasPermission,
             document.DocKind == CommercialDocKinds.SalesInvoice ? InvoicePostPermission : OrderConvertPermission);
+        // Commissions generate inside the posting transaction
+        // (CommercialDocumentRepository.PostSalesAsync), atomically.
         await _chain.PostSalesAsync(documentId, userId, cancellationToken, priceOverride).ConfigureAwait(false);
         await RefreshStoredChainProgressAsync(documentId, cancellationToken).ConfigureAwait(false);
-        if (CommissionHook is not null)
-        {
-            var posted = await _chain.FindSalesByIdAsync(documentId, cancellationToken).ConfigureAwait(false);
-            if (posted is not null && posted.DocKind == CommercialDocKinds.SalesInvoice)
-                await CommissionHook(posted.CompanyId.ToString("D", CultureInfo.InvariantCulture), documentId, userId, cancellationToken).ConfigureAwait(false);
-        }
     }
 
     /// <summary>
@@ -758,11 +742,9 @@ public sealed class OrderService
             ?? throw new InvalidOperationException("Order was not found.");
         var invoiceKind = side == CommercialDocSide.Sales ? CommercialDocKinds.SalesInvoice : CommercialDocKinds.PurchaseInvoice;
         var invoiceDocNo = await _orders.NextDocNoAsync(side, order.CompanyId, invoiceKind, cancellationToken).ConfigureAwait(false);
+        // Commissions generate inside the conversion transaction
+        // (OrderDocumentRepository.ConvertToInvoiceAsync), atomically.
         var invoiceId = await _orders.ConvertToInvoiceAsync(side, orderDocId, invoiceDocNo, invoiceDate, userId, cancellationToken).ConfigureAwait(false);
-        // Commission generation, exactly like a chain-posted invoice
-        // (fail-soft hook; conversion must not skip the rep's entry).
-        if (CommissionHook is not null)
-            await CommissionHook(order.CompanyId.ToString("D", CultureInfo.InvariantCulture), invoiceId, userId, cancellationToken).ConfigureAwait(false);
         return (invoiceId, invoiceDocNo);
     }
 
