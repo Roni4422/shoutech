@@ -85,6 +85,8 @@ public static class GrniClose
     public static async Task<long> SaveDraftAsync(
         DateTime? from, DateTime asOf, string? note, string user, CancellationToken ct)
     {
+        if (!AppHost.Permissions.Require(PermCat.Purchasing.GrniManage, "PURCHASING"))
+            throw new InvalidOperationException("Permission denied: GRNI closing management.");
         if (from.HasValue && from.Value.Date > asOf.Date)
             throw new InvalidOperationException("The GRNI closing start date cannot be after the period-end date.");
         if (string.IsNullOrWhiteSpace(Company))
@@ -181,6 +183,8 @@ public static class GrniClose
     /// silent no-op.</summary>
     public static async Task ApproveAsync(long closingId, string user, CancellationToken ct)
     {
+        if (!AppHost.Permissions.Require(PermCat.Purchasing.GrniApprove, "PURCHASING"))
+            throw new InvalidOperationException("Permission denied: GRNI closing approval.");
         int updated;
         await using (var connection = Open())
         {
@@ -193,13 +197,14 @@ public static class GrniClose
                     updated_at = {Now}
                 WHERE closing_id = $id AND company_id = $company
                   AND status = '{StatusDraft}'
+                  AND COALESCE(created_by, '') <> $user
                   AND CAST(is_deleted AS TEXT) IN ('0', 'false');
                 """, ct,
                 ("$user", user), ("$id", closingId), ("$company", Company));
         }
         if (updated == 0)
             throw new InvalidOperationException(
-                "Only a draft GRNI closing of the open company can be approved; it may already be approved.");
+                "Only a draft GRNI closing of the open company can be approved, and never by its creator; it may already be approved.");
         await AuditAsync(user, "GrniClosingApproved", $"closing {closingId}");
     }
 

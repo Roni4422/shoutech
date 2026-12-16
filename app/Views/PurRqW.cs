@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
@@ -22,7 +23,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
     private long? _documentId;
     private string _storedNumber = string.Empty;
     private string _editSnapshot = string.Empty;
-    private readonly TextBox _number=new(),_department=new(),_notes=new(),_approvers=new(),_reason=new(),_supplierId=new(),_supplierName=new(),_currency=new(){Text="USD"},_rate=new(){Text="1"},_warehouse=new();
+    private readonly TextBox _number=new(),_department=new(),_notes=new(),_approvers=new(),_reason=new(),_supplierId=new(),_supplierName=new(),_currency=new(){Text=UsrPref.Load().CurrencyCode},_rate=new(){Text="1"},_warehouse=new();
     private readonly DatePicker _date=new(){SelectedDate=DateTime.Today};
     private readonly DatePicker _requiredBy=new();
     private readonly ComboBox _requestType=new();
