@@ -322,7 +322,7 @@ public class ValuationEngineTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         PointAppAt(dbPath);
         AppState.SetCompany(CompanyCode, "Valuation Test Co", "Valuation Test Co");
 

@@ -257,8 +257,8 @@ public class ChequeBankRecStep8Tests
         try
         {
             var dbPath = Path.Combine(root, "mig.db");
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
             using var connection = new SqliteConnection($"Data Source={dbPath};");
             connection.Open();
             long Scalar(string sql)
@@ -312,7 +312,7 @@ public class ChequeBankRecStep8Tests
         var dbPath = Path.Combine(root, "step8.db");
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
 
         using (var connection = new SqliteConnection(connectionString))
         {

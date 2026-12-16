@@ -2750,7 +2750,7 @@ public sealed class InvPostCorrectnessTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
+        var migration = await TstMig.ApplyAllAsync("SQLite", dbPath);
         Assert.True(migration.Success, migration.Message);
         using (var schemaProbe = new SqliteConnection(connectionString))
         {

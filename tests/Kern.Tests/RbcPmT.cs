@@ -412,7 +412,7 @@ public class RbacPermissionTests
         Directory.CreateDirectory(root);
         var dbPath = Path.Combine(root, "rbac.db");
 
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         PointAppAt(dbPath);
 
         using (var c = Open(dbPath))

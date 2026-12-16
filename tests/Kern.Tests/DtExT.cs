@@ -36,8 +36,16 @@ namespace Kern.Tests;
 /// key); the same scenarios are verified headlessly on any OS by the
 /// Step 10 harness described in docs/FIX_PHASE_STEP1.md.
 /// </summary>
-public class DataExchangeStep10Tests
+public class DataExchangeStep10Tests : IDisposable
 {
+    // xUnit creates one instance per test: never leak the signed-in
+    // user (with cleared permissions) into the next test class.
+    public void Dispose()
+    {
+        AppHost.Permissions.Clear();
+        AppState.CurrentUser = null;
+    }
+
     private const string CompanyCode = "C1";
     private const string CompanyGuid = "11111111-1111-1111-1111-111111111111";
 
@@ -633,7 +641,7 @@ public class DataExchangeStep10Tests
         var root = Path.Combine(Path.GetTempPath(), "step10-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var path = Path.Combine(root, "test.db");
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", path)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", path)).Success);
         return new TestDb(root, path);
     }
 

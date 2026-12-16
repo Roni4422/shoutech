@@ -193,7 +193,7 @@ public sealed class PurchaseReportCatalogTests
         var guid = companyId.ToString("D");
         var connectionString = $"Data Source={dbPath};";
 
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         var settings = AppCfgSvc.Current;
         settings.ConnectionStrings["Default"] = new ConnectionStringSettings
         {

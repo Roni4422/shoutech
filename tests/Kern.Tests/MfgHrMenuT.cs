@@ -114,7 +114,7 @@ public sealed class MfgHrMenuT
         var dbPath = Path.Combine(root, "hr.db");
         try
         {
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
             var connectionString = $"Data Source={dbPath};";
             var companyId = Guid.NewGuid();
             using (var connection = new SqliteConnection(connectionString))

@@ -2732,7 +2732,9 @@ namespace Kern.Tests
                     "SELECT discount_amount FROM purchase_documents WHERE doc_kind = 'RCV';"));
                 Assert.Equal(3m, Scalar(connectionString,
                     "SELECT extra_amount FROM purchase_documents WHERE doc_kind = 'RCV';"));
-                Assert.Equal(57m, Scalar(connectionString,
+                // Seeded balance is 1000 (100 x 10); the receipt adds
+                // its NET 57, not the gross 60.
+                Assert.Equal(1057m, Scalar(connectionString,
                     $"SELECT stock_value FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = 42;"));
                 Assert.Equal(0m, Scalar(connectionString,
                     "SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '2203';"));
@@ -3152,49 +3154,7 @@ namespace Kern.Tests
 
         private static void ApplySqliteMigrations(string databasePath)
         {
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "dba", "mig")))
-                root = root.Parent;
-
-            Assert.NotNull(root);
-            var migratorRoot = Path.Combine(root!.FullName, "tools", "SqlMigrator", "bin");
-            var migrator = Path.Combine(migratorRoot, "Release", "net10.0", "SqlMigrator.dll");
-            if (Directory.Exists(migratorRoot))
-            {
-                foreach (var candidate in Directory.EnumerateFiles(migratorRoot, "SqlMigrator.dll", SearchOption.AllDirectories))
-                {
-                    if (!File.Exists(migrator) || File.GetLastWriteTimeUtc(candidate) > File.GetLastWriteTimeUtc(migrator))
-                        migrator = candidate;
-                }
-            }
-            Assert.True(File.Exists(migrator), $"SQL migrator was not built: {migrator}");
-
-            using var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "dotnet",
-                    WorkingDirectory = root.FullName,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
-            };
-            process.StartInfo.ArgumentList.Add(migrator);
-            process.StartInfo.ArgumentList.Add("--provider");
-            process.StartInfo.ArgumentList.Add("sqlite");
-            process.StartInfo.ArgumentList.Add("--connection");
-            process.StartInfo.ArgumentList.Add($"Data Source={databasePath};");
-
-            Assert.True(process.Start(), "Could not start the DBA SQL migrator.");
-            var stdout = process.StandardOutput.ReadToEndAsync();
-            var stderr = process.StandardError.ReadToEndAsync();
-            Assert.True(process.WaitForExit(120_000), "DBA SQL migrations timed out.");
-            var output = stdout.GetAwaiter().GetResult();
-            var errors = stderr.GetAwaiter().GetResult();
-            Assert.True(process.ExitCode == 0,
-                $"Applying SQLite DBA migrations failed (exit {process.ExitCode}).\n{output}\n{errors}");
+            TstMig.ApplySqliteMigrations(databasePath);
         }
     }
 }

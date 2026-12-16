@@ -775,7 +775,7 @@ public class CrmPipelineTests
         Directory.CreateDirectory(root);
         var dbPath = Path.Combine(root, "crm.db");
         var cs = $"Data Source={dbPath};";
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
 
         using (var c = new SqliteConnection(cs))
         {

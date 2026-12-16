@@ -51,9 +51,9 @@ public sealed class P1OrdT
         var dir = Path.Combine(Path.GetTempPath(), "p1ord-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var dbPath = Path.Combine(dir, "p1.db");
-        var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
+        var migration = await TstMig.ApplyAllAsync("SQLite", dbPath);
         Assert.True(migration.Success, migration.Message);
-        var again = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
+        var again = await TstMig.ApplyAllAsync("SQLite", dbPath);
         Assert.True(again.Success && again.AppliedCount == 0, "migration rerun must be a no-op");
         var cs = $"Data Source={dbPath};";
         var companyId = Guid.NewGuid();

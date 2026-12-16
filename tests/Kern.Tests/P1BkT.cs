@@ -454,9 +454,9 @@ public class P1BankChequeTests
         var dbPath = Path.Combine(root, "p1bank.db");
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         // Double-run: migration 178 (and the whole chain) idempotent.
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
 
         using (var connection = new SqliteConnection(connectionString))
         {

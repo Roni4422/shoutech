@@ -730,7 +730,7 @@ public class HrPayrollTests
         var dbPath = Path.Combine(root, "hr.db");
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         var db = new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };
 
         void Exec(string sql)

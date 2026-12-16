@@ -198,6 +198,47 @@ public class CoaUnificationTests
     }
 
     [Fact]
+    public async Task CardGate_DeniesUnauthorizedUser_AllowsAdministratorAndSystemSeed()
+    {
+        using var db = await SeededCompanyAsync();
+        var previousUser = AppState.CurrentUser;
+        try
+        {
+            // Signed-in non-administrator without the grant: card CRUD
+            // is denied (the gate the audit added).
+            AppHost.Permissions.Clear();
+            AppState.CurrentUser = new UserInfo
+            {
+                Id = "u-limited", Username = "limited", CompanyId = CompanyCode
+            };
+            var denied = Assert.Throws<InvalidOperationException>(() => Seed("71", null, "Gate Probe", "Postable"));
+            Assert.Contains("Permission denied", denied.Message);
+
+            // Administrator semantics are the full catalog minus
+            // explicit denies, even before the async session permission
+            // load lands: the chart must not lock the admin out.
+            AppState.CurrentUser = new UserInfo
+            {
+                Id = "u-admin", Username = "admin", CompanyId = CompanyCode,
+                AccessLevel = UsrAccLvl.Administrator
+            };
+            Seed("71", null, "Gate Probe", "Postable");
+            Assert.Contains(AccRepo.LoadAll(), x => x.Code == "71");
+
+            // No signed-in user (company creation / seeding / internal
+            // system paths): unaffected by the interactive gate.
+            AppState.CurrentUser = null;
+            Seed("72", null, "System Probe", "Postable");
+            Assert.Contains(AccRepo.LoadAll(), x => x.Code == "72");
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+            AppState.CurrentUser = previousUser;
+        }
+    }
+
+    [Fact]
     public async Task Migration_LeavesOneChartStore_AndDoubleRunIsIdempotent()
     {
         var root = Path.Combine(Path.GetTempPath(), "coa-tests-" + Guid.NewGuid().ToString("N"));
@@ -264,7 +305,7 @@ public class CoaUnificationTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         PointAppAt(dbPath);
         AppState.SetCompany(CompanyCode, "Unification Test Co", "Unification Test Co");
 
