@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "e5b0a76daad248cc5f27bb973ca06068524fb829",
+  "generated_from_commit": "d71eddd43dd3c8a3820cd9a0b8015f21ba7be0f2",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 513,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 610912,
+    "resolved_symbol_nodes": 610928,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2173,7 +2173,11 @@
     "app/Views/LabelDesignSurface.cs": [
       "app/Code128.cs",
       "app/Rptng/LabelDesign.cs",
-      "app/SvcApp/PrnPg.cs"
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/PrnPg.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/Lang.xaml.cs": [
       "App.xaml.cs",
@@ -2542,11 +2546,14 @@
     "app/Views/PeriodCloseWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/App/SvcApp/OpsSv.cs",
-      "src/Dom/Entty/Operations.cs"
+      "src/Dom/AppError.cs",
+      "src/Dom/Entty/Operations.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/PermTplWin.cs": [
       "App.xaml.cs",
@@ -5883,6 +5890,7 @@
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/LogWin.xaml.cs",
@@ -6447,6 +6455,7 @@
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/LogWin.xaml.cs",
@@ -6463,6 +6472,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
@@ -9003,6 +9013,7 @@
       "app/Views/InfoWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/MfgOpsWin.cs",
       "app/Views/MfgPlanWin.cs",
@@ -9010,6 +9021,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosTermWin.cs",
@@ -9666,6 +9678,7 @@
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/LogWin.xaml.cs",
@@ -9682,6 +9695,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
+      "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",

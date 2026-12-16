@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e5b0a76daad248cc5f27bb973ca06068524fb829",
+  "generated_from_commit": "d71eddd43dd3c8a3820cd9a0b8015f21ba7be0f2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2445,10 +2445,10 @@
     },
     {
       "path": "app/Views/LabelDesignSurface.cs",
-      "bytes": 30836,
-      "lines": 665,
-      "sha256": "e799d19535e285aab8cea8832a7ad9e322572f52e20420dfa4f9cd58c32b7315",
-      "git_blob": "56960b9a4f65d8b052bd00fa6df4c8a71f3206a7",
+      "bytes": 31169,
+      "lines": 670,
+      "sha256": "4924037b457c8a0bb02ee3537b252dac0fd8e6d6928a82e0e6bf3e3e6d813951",
+      "git_blob": "9de6e1253adaf3f057fee65cd14b844d3d24fe95",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "ShouTech's free-form label workspace. All stored coordinates and dimensions are millimetres; the canvas scale is only a screen presentation factor."
@@ -2745,10 +2745,10 @@
     },
     {
       "path": "app/Views/PeriodCloseWin.cs",
-      "bytes": 15287,
-      "lines": 357,
-      "sha256": "7d8a27df7f0579d1a337bdfa63d8752ac0fd8de715de602072436a2447500d74",
-      "git_blob": "399ec0818342ad1b412a89407da5524e6f4ee41b",
+      "bytes": 15228,
+      "lines": 359,
+      "sha256": "9fcc8ef737af853628752a63084d1c969cf54a078a8c0c3c5259d18ff114b3c1",
+      "git_blob": "969c7b7956af8a73c6237eeef46183bff33658bb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Company-scoped fiscal period control. Period close and reopen are routed through OperationsService so the same database guards and audit trail protect UI and non-UI posting paths."
@@ -4325,10 +4325,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 729454,
-      "lines": 17015,
-      "sha256": "78c0683025e59fe83a7581b00b30f8aedae345480a2179649b55c0e9c679a462",
-      "git_blob": "f2ea3545b24c433f7477a7e8ea7488719b9e2129",
+      "bytes": 730604,
+      "lines": 17047,
+      "sha256": "2a66a52aeb4bdcc43de87f86f6e8ecce40c333fbf3898a9ce0a8b51a8e856e4d",
+      "git_blob": "8e2a9ff3580bcaa37d4b427cbd3551a4bc67c04a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,18 +4337,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "98dfe5688c3d4339cac33944bef48525affcb4cc1a9b3c31220c2354f7ce3dfb",
-      "git_blob": "397d2e81c436e3581cd78d3b148f491dc7183975",
+      "sha256": "2e129772300a157135bcb5f332f1e638e83f008cd4478137ecb64c87a219b688",
+      "git_blob": "6a190a21d530e06affea3766dc73502cc7d6e555",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 250485,
-      "lines": 975,
-      "sha256": "3164179b417971da4335b1e5953406b1e4da1305ab37a4924ad6cd6c893adce9",
-      "git_blob": "db109c6ba9cb061237e9604d60561cfb518546d4",
+      "bytes": 250681,
+      "lines": 976,
+      "sha256": "c596094b8710b8f4d6b1c06411702dc5e70719d2d3c863f69b020386eee1fa7d",
+      "git_blob": "43798ae8dec2a591b94b7cbc3ea68a2b28959eb7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403297,
       "lines": 13110,
-      "sha256": "3dccb74a05bcc8fd81a162436a2f3e136ad781247f06b99319b9e56d6e6f18b0",
-      "git_blob": "40119c26ebda5cb0b0a08ceb0818f2d97d253d2f",
+      "sha256": "5638b9b47d464435ba33c30274ead791095dcfdcfb91d16792f674f3062a05eb",
+      "git_blob": "6c109a58d375f24001bae3ff37bbc1b24de7eb52",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7995,10 +7995,10 @@
     },
     {
       "path": "tools/erridx.py",
-      "bytes": 5410,
-      "lines": 123,
-      "sha256": "99a5bdcd3dca1ed2e2ce35a8d094b9dfdc8cf3efa3731ed8fbd63f4a585d22a3",
-      "git_blob": "df6cde076a57a35b6893f6e460660ab9f39a8696",
+      "bytes": 5514,
+      "lines": 124,
+      "sha256": "f6604273f22230ea4d95508bb99a50b078b3d54be8e43f09380426f0f8ddb74f",
+      "git_blob": "198fb4718916c477021d5f1222ada79431426911",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -10049,6 +10049,7 @@
       "tools/EinvT/Program.cs",
       "tools/engcheck.py",
       "tools/errcheck.py",
+      "tools/erridx.py",
       "tools/FinT/FinHarness.csproj",
       "tools/FinT/Program.cs",
       "tools/fldcheck.py",
@@ -10926,6 +10927,7 @@
       "tools/EinvT/Program.cs",
       "tools/engcheck.py",
       "tools/errcheck.py",
+      "tools/erridx.py",
       "tools/FinT/FinHarness.csproj",
       "tools/FinT/Program.cs",
       "tools/fldcheck.py",
@@ -16977,7 +16979,9 @@
       "docs/REPORTS_STAGE9_2026-12-08.md"
     ],
     "tools/erridx.py": [
-      ".github/workflows/windows-ci.yml"
+      ".github/workflows/windows-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tools/fldcheck.py": [
       "docs/ALAMEEN10_BENCHMARK_2026-12-08.md",
