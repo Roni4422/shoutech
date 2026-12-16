@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "16ff833c23678a5c4aa7d5a487274be86cce80d0",
+  "generated_from_commit": "e5b0a76daad248cc5f27bb973ca06068524fb829",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 7278,
-      "lines": 153,
-      "sha256": "94d4923de3373cb3934150aa062c1c3fbbe94432ee72509211119a034ea436f8",
-      "git_blob": "4ea3f7d889b656cbff93b67a451ed4379777db44",
+      "bytes": 7474,
+      "lines": 159,
+      "sha256": "ef47a61a891565b0ffc78eff81b9353c497189254ad8a4d3fcd4c53ec4bc4f4c",
+      "git_blob": "c887caab3d727abd66ec329f042c3d3ec4844335",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -4265,10 +4265,10 @@
     },
     {
       "path": "docs/ERROR_CATALOG.md",
-      "bytes": 52156,
-      "lines": 398,
-      "sha256": "399b2cc364d25eacc96d019fc71ef030038ca4ebcb85e8520e661ee7478c225d",
-      "git_blob": "ddf4cb604390a9e4824ef5bf2a2cfcccc97cfcb5",
+      "bytes": 100075,
+      "lines": 644,
+      "sha256": "f949bf82ac016dc9ef917a60724bc20592d0a247c4df9e04748df01ed812b536",
+      "git_blob": "0e4dd379b245e8ad1ec51caa3ee4819e316a89cd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Error Catalog (the index)"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729454,
       "lines": 17015,
-      "sha256": "7aad3a987ebc17efe0a91666eb72710275927358a091ff10e7f8a9138d16fe76",
-      "git_blob": "17112584d4423b1ecf322d8aaa3bc262d89bc570",
+      "sha256": "78c0683025e59fe83a7581b00b30f8aedae345480a2179649b55c0e9c679a462",
+      "git_blob": "f2ea3545b24c433f7477a7e8ea7488719b9e2129",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "d5b2e9850639ca2ec08ca5ed318cc09958b7725c4ebc5bc7a13fcfcbed619ac7",
-      "git_blob": "071796148dd4dd1466df815aef89ff3a2dfd3f19",
+      "sha256": "98dfe5688c3d4339cac33944bef48525affcb4cc1a9b3c31220c2354f7ce3dfb",
+      "git_blob": "397d2e81c436e3581cd78d3b148f491dc7183975",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250485,
       "lines": 975,
-      "sha256": "fe23bd0bf7743ed350ad9bf7982541687b833041056c791c2e0ecdf4c3f6100c",
-      "git_blob": "0caad443289015c394ff512af9ab4b0784bd9e93",
+      "sha256": "3164179b417971da4335b1e5953406b1e4da1305ab37a4924ad6cd6c893adce9",
+      "git_blob": "db109c6ba9cb061237e9604d60561cfb518546d4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403297,
       "lines": 13110,
-      "sha256": "7202e2c164a53a40e5562c18fee9cac2725d30fd4e881c88637372146622811a",
-      "git_blob": "6bdafec0ccd755f4c4878c8b939e6dc3e3513dd0",
+      "sha256": "3dccb74a05bcc8fd81a162436a2f3e136ad781247f06b99319b9e56d6e6f18b0",
+      "git_blob": "40119c26ebda5cb0b0a08ceb0818f2d97d253d2f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7994,6 +7994,16 @@
       "description": "Developer automation or verification script"
     },
     {
+      "path": "tools/erridx.py",
+      "bytes": 5410,
+      "lines": 123,
+      "sha256": "99a5bdcd3dca1ed2e2ce35a8d094b9dfdc8cf3efa3731ed8fbd63f4a585d22a3",
+      "git_blob": "df6cde076a57a35b6893f6e460660ab9f39a8696",
+      "role": "Developer automation or verification script",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "Developer automation or verification script"
+    },
+    {
       "path": "tools/FinT/FinHarness.csproj",
       "bytes": 1017,
       "lines": 24,
@@ -8671,6 +8681,8 @@
       "docs/FILE_INDEX.md",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tools/audit_new_look.py",
+      "tools/errcheck.py",
+      "tools/erridx.py",
       "tools/FinT/FinHarness.csproj",
       "tools/gen_index.py",
       "tools/main_dashboard_audit.py",
@@ -9023,8 +9035,16 @@
       "README.md"
     ],
     "docs/ERROR_CATALOG.md": [
+      "app/LocRes/ErrorCatalog.cs",
       "app/Resources/Errors/En.json",
-      "docs/ERROR_REPORTING_COVERAGE.md"
+      "app/Resources/Errors/Errors.json",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/Views/DatWin.xaml.cs",
+      "cfg/appset.json",
+      "docs/ERROR_REPORTING_COVERAGE.md",
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "docs/ERROR_REPORTING_COVERAGE.md": [
       "docs/ERROR_CATALOG.md"
@@ -12255,6 +12275,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/LocRes/ErrorCatalog.cs": [
+      "docs/ERROR_CATALOG.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -12367,6 +12388,7 @@
       "docs/FILE_INDEX.md"
     ],
     "app/Resources/Errors/Errors.json": [
+      "docs/ERROR_CATALOG.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -12554,6 +12576,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Data.cs": [
+      "docs/ERROR_CATALOG.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
@@ -12616,6 +12639,7 @@
       "docs/SALE_READINESS.md"
     ],
     "app/SvcApp/ErrorCatalog.cs": [
+      "docs/ERROR_CATALOG.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
@@ -13324,6 +13348,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/DatWin.xaml.cs": [
+      "docs/ERROR_CATALOG.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
@@ -14106,6 +14131,7 @@
       "app/SvcApp/SelfChk.cs",
       "DEV.md",
       "docs/ARCHITECTURE.md",
+      "docs/ERROR_CATALOG.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
@@ -15490,6 +15516,7 @@
       "docs/FILE_INDEX.md"
     ],
     "src/Dom/AppError.cs": [
+      "docs/ERROR_CATALOG.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
@@ -15706,6 +15733,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/ErrorCodes.cs": [
+      "docs/ERROR_CATALOG.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
@@ -16941,11 +16969,15 @@
       "docs/RELEASE_STAGE12_2026-12-08.md"
     ],
     "tools/errcheck.py": [
+      ".github/workflows/windows-ci.yml",
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/OPTIONS_STAGE10_2026-12-08.md",
       "docs/REPORTS_STAGE9_2026-12-08.md"
+    ],
+    "tools/erridx.py": [
+      ".github/workflows/windows-ci.yml"
     ],
     "tools/fldcheck.py": [
       "docs/ALAMEEN10_BENCHMARK_2026-12-08.md",
