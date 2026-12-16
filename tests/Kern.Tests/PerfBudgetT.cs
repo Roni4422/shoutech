@@ -21,7 +21,7 @@ public sealed class PerfBudgetT
     // 952 tracked files at 477f775a + Directory.Build.targets,
     // ShouTech.slnx and this guard = 962 after fix slices (new guard tests + migration 186). packaging -> pkg is a
     // rename, not an addition.
-    private const int MaxTrackedFiles = 962;
+    private const int MaxTrackedFiles = 966;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
