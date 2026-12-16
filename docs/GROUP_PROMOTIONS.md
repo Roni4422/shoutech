@@ -51,3 +51,65 @@ The editor currently supports percentage discounts, per-line or mixed whole-grou
 - Odoo pricelists: specificity and quantity-based rule ordering.
 
 The implementation intentionally starts with a smaller, deterministic set of group rules rather than pretending to support every campaign mechanic.
+
+## itemsGroup window fields: research comparison and chosen model
+
+The material-groups window is two vertical columns side by side: group
+fields/info at the reading start (right in Arabic RTL, left in LTR
+languages) and the selected group's linked-materials table beside it,
+both tight to the window edges and full height. Which fields belong in
+the fields column was decided by comparing the benchmarks and keeping
+only fields with a real ShouTech consumer and persistence:
+
+| Benchmark | Group fields / rule fields | Adopted in ShouTech |
+| --- | --- | --- |
+| ERPNext Item Group | Name, is-group/parent; per-company defaults: warehouse, price list, discount account, buying/selling cost center, supplier, expense/income accounts; item-tax template/category/valid-from/min-max rate | Name (local + English), parent, default warehouse, active status. Price-list/account/cost-center/supplier/tax defaults are **not** shown: ShouTech has no schema or consumer for group-level values yet, and a decorative field that silently does nothing is worse than none. They are the documented next step if group defaults are extended. |
+| ERPNext Pricing Rule | Customer/group/territory, valid dates, quantity/amount slabs, rate/%/fixed/margin/free item, priority | Already in the group-offer editor: customer, validity, min quantity (slabs = multiple rules), discount % or gift, priority, channel, quantity basis, concurrency. Fixed price/amount and margin outcomes remain a documented boundary above. |
+| Dynamics 365 Commerce | Assortments separate membership from channel; discounts carry status, currency, unit, concurrency mode and pricing priority; simple/quantity/mix-and-match/threshold types | The separation itself: membership (`material_group_items`), conditions (offer rules), caller (invoice/POS/order channel) stay separate and resolve centrally. Status and concurrency adopted; mix-and-match/threshold remain boundaries. |
+| Odoo pricelists | Discount/surcharge/fixed price, category or product scope, minimum quantity, validity, specificity ordering (product rule beats category rule) | Minimum quantity, validity and deterministic priority ordering adopted. Scope stays the explicit itemsGroup membership, distinct from `class`. |
+| Al-Ameen aggregate groups | Aggregate groups enumerate materials (and ordinary groups) for offers/reports; special offers separate discount, buy-one-get-one, slabs, bundle and spend-and-get types with customer/bill-type restrictions | Aggregate membership + offer types subset (discount, gift, slabs via multiple rules) adopted; bundle/spend types remain boundaries. |
+
+Chosen model: ShouTech's own policy entity — membership, conditions and
+caller separate (Dynamics separation), ERPNext-style group defaults only
+where a consumer exists (warehouse today), offer conditions in the
+offer editor rather than duplicated on the group card. `class` (الصنف,
+category card) and `itemsGroup` (مجموعات المواد) stay distinct concepts
+even though both currently store headers in `material_groups`; the
+fields column edits the itemsGroup view and preserves class-card fields
+(specs, image, sales-class flag) untouched.
+
+## Consumer audit (central invocation, no duplicated logic)
+
+- **Sales invoice:** line entry resolves with channel `INVOICE` and the
+  whole document's lines; save-time gift expansion now also passes the
+  channel and document lines, so channel-scoped and mixed-group
+  (quantity-basis GROUP) gift rules fire at save exactly as at entry.
+  An EXCLUSIVE group discount now stands in the window even below a
+  higher manual discount (the resolver reports exclusivity; windows no
+  longer re-derive it with a plain maximum).
+- **POS:** merge/reprice already resolved with channel `POS` and the
+  cart; first add (scan and product button) now re-resolves the same
+  way instead of keeping the channel-less first resolution.
+- **Sales order:** line entry now passes the whole order's lines so
+  mixed-group quantity rules resolve; orders keep the `ALL` channel so
+  INVOICE/POS-scoped offers do not leak into orders, while ALL-scoped
+  gift expansion at order save receives the document lines centrally.
+- **Purchases:** group offers are sales promotions and do not apply to
+  purchase documents. The group default warehouse is the purchase-side
+  consumer: invoice line entry (purchase and sales) asks
+  `MatGroupRepo.DefaultWarehouseCodeFor` centrally; a line still
+  carrying only the document-header warehouse takes the active group's
+  default (primary group first), a user-changed line warehouse is kept.
+  Group-level purchase accounts/tax/supplier defaults do not exist yet
+  (see comparison table) and are not simulated.
+- **Material card:** the itemsGroup field keeps membership in sync
+  transactionally (`SyncMaterialGroupMembership`): changing the primary
+  group removes only the previous primary membership, other memberships
+  managed in the groups window remain; inactive groups cannot be newly
+  assigned. Inactive groups also no longer supply offers or warehouse
+  defaults.
+- **Reports:** sales/purchase/inventory group filters read the same
+  `material_group_items` membership, so window edits are reflected
+  without a second linkage.
+- **Commissions:** commission policies may scope by material group code
+  (existing consumer, unchanged).

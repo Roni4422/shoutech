@@ -372,6 +372,7 @@ public sealed class SalesPriceResolver
         // may accompany an independently eligible price discount.
         string? promotionId = null;
         string? promotionTitle = null;
+        var promotionExclusive = false;
         if (matId > 0
             && PartyLedger.TableExists(connection, transaction, provider, "group_promotion_rules")
             && PartyLedger.TableExists(connection, transaction, provider, "material_group_items"))
@@ -383,6 +384,11 @@ public sealed class SalesPriceResolver
                        r.gift_material_code, r.gift_qty, r.min_qty,
                        r.group_id, r.channel, r.qty_mode, r.concurrency
                 FROM group_promotion_rules r
+                INNER JOIN material_groups g
+                    ON g.company_id = r.company_id
+                   AND g.group_id = r.group_id
+                   AND COALESCE(g.is_deleted, 0) = 0
+                   AND g.status = 'Active'
                 INNER JOIN material_group_items gi
                     ON gi.company_id = r.company_id
                    AND gi.group_id = r.group_id
@@ -472,6 +478,8 @@ public sealed class SalesPriceResolver
                     discount = rule.Discount;
                     promotionId = rule.Id;
                     promotionTitle = rule.Title;
+                    promotionExclusive = string.Equals(
+                        rule.Concurrency, "EXCLUSIVE", StringComparison.OrdinalIgnoreCase);
                     break;
                 }
             }
@@ -480,7 +488,7 @@ public sealed class SalesPriceResolver
         return new PriceResolution(
             price ?? 0m, source, discount, freeQty,
             string.IsNullOrWhiteSpace(bonusItemCode) ? null : bonusItemCode.Trim(),
-            tier, promotionId, promotionTitle);
+            tier, promotionId, promotionTitle, promotionExclusive);
     }
 
     /// <summary>
@@ -730,7 +738,8 @@ public sealed class SalesPriceResolver
     /// </summary>
     public IReadOnlyList<CommercialLineDraft> ExpandBonusLines(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyKey, string? partyCode, IReadOnlyList<CommercialLineDraft> lines, string? asOfDate = null)
+        string companyKey, string? partyCode, IReadOnlyList<CommercialLineDraft> lines, string? asOfDate = null,
+        string channel = "ALL")
     {
         var paidMaterials = new HashSet<long>(lines
             .Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
@@ -745,9 +754,14 @@ public sealed class SalesPriceResolver
         {
             if (line.MaterialId is not > 0 || line.UnitPrice <= 0m || line.Qty <= 0m)
                 continue;
+            // Caller channel + whole-document lines: channel-scoped
+            // and mixed-group (qty_mode GROUP) gift rules must fire at
+            // save exactly as they did at line entry.
             var resolution = Resolve(connection, transaction, provider, companyKey,
                 partyCode, line.MaterialId.Value, line.MaterialCode, line.Qty, line.Unit,
-                asOfDate: asOfDate);
+                asOfDate: asOfDate, channel: channel,
+                documentLines: kept.Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
+                    .Select(l => (l.MaterialId!.Value, l.Qty)).ToList());
             if (resolution.BonusFreeQty <= 0m)
                 continue;
             long? bonusId = line.MaterialId;

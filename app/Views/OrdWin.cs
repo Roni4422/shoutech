@@ -618,11 +618,17 @@ public sealed class OrdWin : BaseWin, IWindowMode
             {
                 var resolution = TaxSvc.ResolveSalesPrice(
                     _txtPartyCode.Text.Trim(), material.Id, line.ItemCode.Trim(),
-                    line.Qty <= 0m ? 1m : line.Qty, line.Unit);
+                    line.Qty <= 0m ? 1m : line.Qty, line.Unit,
+                    documentLines: _lines.Where(x => x.MaterialId is > 0)
+                        .Select(x => (x.MaterialId!.Value, x.Qty <= 0m ? 1m : x.Qty)).ToList());
                 if (resolution is not null)
                 {
                     if (resolution.Price > 0m) line.UnitPrice = resolution.Price;
-                    if (resolution.DiscountPct > line.DiscountPct) line.DiscountPct = resolution.DiscountPct;
+                    // EXCLUSIVE group offer stands even below a manual
+                    // discount; otherwise the higher percentage wins.
+                    line.DiscountPct = resolution.PromotionExclusive
+                        ? resolution.DiscountPct
+                        : Math.Max(line.DiscountPct, resolution.DiscountPct);
                     _lblStatus.Text = T("Pricing.Resolved")
                         .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
                         .Replace("{1}", resolution.Source);
