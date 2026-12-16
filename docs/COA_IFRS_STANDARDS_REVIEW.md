@@ -183,9 +183,7 @@ Implementation gate: first define and enforce one company-scoped posting policy 
 
 ## Inventory control-account classification correction (2026-12-16)
 
-The reconciliation report must not query `chart_of_accounts.card_type`: neither provider migration defines that column. The canonical account model exposes `account_role` (ensured by `AccRepo.EnsureSchema`) and persists it with each account. The report now selects only accounts explicitly classified as `INVENTORY`, `INVENTORY_CONTROL`, `WORK_IN_PROGRESS`, or `FINISHED_GOODS`, and ensures the role columns exist before querying. This removes the invalid-column failure and avoids hard-coded account numbers.
-
-Operational prerequisite: inventory control accounts in each company chart must carry one of these roles. Existing accounts are not automatically reclassified by this report; confirm the role assignment in the account card before relying on the reconciliation total. The report still requires SQLite/PostgreSQL runtime verification and a customized-chart acceptance test.
+The reconciliation report must not query `chart_of_accounts.card_type`: neither provider migration defines that column. The canonical company-creation path persists the template's `systemRole` into `chart_of_accounts.system_role`; templates place `SYSTEM_CLASS_INVENTORY` on the inventory grouping account. The report therefore expands that role recursively to all descendants, with explicit inventory-related `account_role` values as a fallback for customized charts. This avoids fixed account codes and does not sweep unrelated assets into the reconciliation. The query ensures the role columns exist before reading them. SQLite/PostgreSQL runtime verification and customized-chart acceptance tests remain open.
 
 
 ## Inventory chart-role resolution (2026-12-16)
