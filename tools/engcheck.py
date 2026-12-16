@@ -11,8 +11,10 @@ Arabic lives ONLY in these approved places (Option A, owner decision):
     exchange preserves non-Latin text;
   - the intentional Arabic test fixtures
     (tests/Kern.Tests/DtExT.cs,
-    tests/Kern.Tests/UnitTest1.cs) — Arabic headers/names prove header
-    resolution and payload handling for non-Latin input;
+    tests/Kern.Tests/UnitTest1.cs,
+    tests/Kern.Tests/CoaFxT.cs) — Arabic headers/names prove header
+    resolution, payload handling, and seeded Arabic account names
+    for non-Latin input;
   - the design docs (docs/) — comparison tables quote Arabic UI terms;
   - the bilingual installer EULA (packaging/EULA.txt) — the Arabic
     half is co-official customer legal text, not source.
@@ -37,6 +39,7 @@ ALLOWED_PARTS = {
     Path("tests/Kern.Tests/StiRtT.cs"),
     Path("tests/Kern.Tests/DtExT.cs"),
     Path("tests/Kern.Tests/UnitTest1.cs"),
+    Path("tests/Kern.Tests/CoaFxT.cs"),
 }
 SKIP_DIRS = {".git", "bin", "obj", "node_modules", "packages", "TestResults"}
 TEXT_EXTS = {

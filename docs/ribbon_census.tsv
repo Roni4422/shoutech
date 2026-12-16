@@ -172,8 +172,8 @@ TabSalesRep	SalesRep.SalesRepTargetsReport	Sales rep targets report	RibbonNav	Ta
 TabSalesRep	SalesRep.Commissions	Sales commissions	RibbonNav	CommWin	a-window-class-found
 TabSalesRep	SalesRep.Contracts	Sales contracts	RibbonNav	ContractWin	a-window-class-found
 TabSalesRep	SalesRep.SearchCustomers	Search customers	RibbonNav	PartySearchWin	a-window-class-found
-TabSalesRep	SalesRep.SalesRepMovement	Sales rep movement	RibbonNav	RepMovementWin	a-window-class-found
-TabSalesRep	SalesRep.SalesRepCollections	Sales rep collections	RibbonNav	RepCollectionsWin	a-window-class-found
+TabSalesRep	SalesRep.SalesRepMovement	Sales rep movement	RibbonNav	SalExceptWin	a-window-class-found
+TabSalesRep	SalesRep.SalesRepCollections	Sales rep collections	RibbonNav	SalExceptWin	a-window-class-found
 TabSalesRep	SalesRep.HandheldDevices	Handheld device cards	RibbonNav	DefManagerWin:Devices	a-definition-window-class-found
 TabSalesRep	SalesRep.DeviceRoutes	Handheld device routes	RibbonNav	DefManagerWin:DeviceRoutes	a-definition-window-class-found
 TabManufacturing	Manufacturing.ManufacturingModels	Manufacturing templates	RptNav	BomWin	a-window-class-found
@@ -198,6 +198,7 @@ TabHR	HR.Leave	Leave	RibbonNav	HrLeaveWin	a-window-class-found
 TabHR	HR.Structures	Salary structures	RibbonNav	HrStructureWin	a-window-class-found
 TabHR	HR.Payroll	Payroll runs	RibbonNav	HrPayrollWin	a-window-class-found
 TabHR	HR.Loans	Loans &amp; advances	RibbonNav	HrLoanWin	a-window-class-found
+TabHR	HR.FinalSettlement	Final settlement	RibbonNav	HrEosWin	a-window-class-found
 TabHR	HR.PayrollSummary	Payroll summary	RibbonNav	HrPayrollSummaryWin	a-window-class-found
 TabHR	HR.PayslipReport	Payslip	RibbonNav	HrPayslipWin	a-window-class-found
 TabHR	HR.AttendanceSummary	Attendance summary	RibbonNav	HrAttendanceSummaryWin	a-window-class-found
@@ -224,14 +225,18 @@ TabReports	Reports.GoodsReceivedNotInvoiced	Goods received not invoiced	RptNav	G
 TabReports	Reports.SalesChainExceptions	Sales chain exceptions	RptNav	SalExceptWin	a-window-class-found
 TabReports	Reports.SupplierStatement	Supplier statement	RptNav	SupStatementWin	a-window-class-found
 TabReports	Reports.NewCustomers	New customers	RptNav	NewCustWin	a-window-class-found
-TabReports	Reports.SalesByPeriod	Sales by period	RptNav	SalPeriodWin	a-window-class-found
-TabReports	Reports.SalesByCustomer	Sales by customer	RptNav	SalByCustWin	a-window-class-found
-TabReports	Reports.SalesByWarehouse	Sales by warehouse	RptNav	SalByWhWin	a-window-class-found
-TabReports	Reports.SalesByGroup	Sales by material group	RptNav	SalByGroupWin	a-window-class-found
-TabReports	Reports.SalesByMaterial	Sales by material	RptNav	SalByMatWin	a-window-class-found
-TabReports	Reports.SalesReturns	Sales returns	RptNav	SalReturnsWin	a-window-class-found
-TabReports	Reports.ContractFulfillment	Contract fulfillment	RptNav	ContractFulWin	a-window-class-found
+TabReports	Reports.SalesByPeriod	Sales by period	RptNav	SalExceptWin	a-window-class-found
+TabReports	Reports.SalesByCustomer	Sales by customer	RptNav	SalExceptWin	a-window-class-found
+TabReports	Reports.SalesByWarehouse	Sales by warehouse	RptNav	SalExceptWin	a-window-class-found
+TabReports	Reports.SalesByGroup	Sales by material group	RptNav	SalExceptWin	a-window-class-found
+TabReports	Reports.SalesByMaterial	Sales by material	RptNav	PurPricingWin	a-window-class-found
+TabReports	Reports.SalesReturns	Sales returns	RptNav	SalExceptWin	a-window-class-found
+TabReports	Reports.ContractFulfillment	Contract fulfillment	RptNav	SalExceptWin	a-window-class-found
 TabReports	Reports.SerialMovement	Serial movement	RptNav	SerialMoveWin	a-window-class-found
+TabReports	Reports.SalesPricing	Price and discount analysis	RptNav	SalExceptWin	a-window-class-found
+TabReports	Reports.SalesOrdersOpen	Open sales orders	RptNav	SalExceptWin	a-window-class-found
+TabReports	Reports.SalesDeliveriesOpen	Open deliveries	RptNav	SalExceptWin	a-window-class-found
+TabReports	Reports.CustomerCollections	Customer collections	RptNav	SalExceptWin	a-window-class-found
 TabReports	Reports.PurchasesBySupplier	Purchases by supplier	RptNav	PurBySupWin	a-window-class-found
 TabReports	Reports.PurchasesByMaterial	Purchases by material	RptNav	PurByMatWin	a-window-class-found
 TabReports	Reports.PurchasesByPeriod	Purchases by period	RptNav	PurPeriodWin	a-window-class-found
@@ -239,6 +244,9 @@ TabReports	Reports.PurchasesByWarehouse	Purchases by warehouse	RptNav	PurByWhWin
 TabReports	Reports.PurchasesByGroup	Purchases by material group	RptNav	PurByGroupWin	a-window-class-found
 TabReports	Reports.PurchaseReturns	Purchase returns	RptNav	PurReturnsWin	a-window-class-found
 TabReports	Reports.GrniClosings	GRNI closings	RptNav	GrniCloseWin	a-window-class-found
+TabReports	Reports.PurchasePricing	Purchase price analysis	RptNav	PurPricingWin	a-window-class-found
+TabReports	Reports.PurchaseOrdersOpen	Open purchase orders	RptNav	PurOrdersWin	a-window-class-found
+TabReports	Reports.SupplierPayments	Supplier payments	RptNav	SupPaymentsWin	a-window-class-found
 TabReports	Reports.Statistics	Statistics	RptNav	TrialBalanceWin	a-window-class-found
 TabReports	Reports.CustomReports	Custom reports	RibbonNav	-	b-routed-target-needs-resolution
 TabReports	Reports.CustomizeReports	Customize reports	RibbonNav	CustomReportsWin	a-window-class-found

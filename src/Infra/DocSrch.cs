@@ -592,7 +592,8 @@ public sealed class DocSearchService
     /// LookupSearch.Normalize (diacritics/tatweel dropped, alef and
     /// ya variants folded, case folded, whitespace collapsed) plus
     /// Arabic-Indic digits folded to Western digits, so a query typed
-    /// with ١٢٣ matches a document numbered 123 and vice versa.</summary>
+    /// with Arabic-Indic digits matches a document numbered with the
+    /// same Western digits and vice versa.</summary>
     public static string Normalize(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))

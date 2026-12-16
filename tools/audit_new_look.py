@@ -40,9 +40,7 @@ PIN_RE = re.compile(
 
 # Hard-coded color pins tolerated with a recorded reason. Everything
 # else must resolve through central tokens.
-PIN_ALLOWLIST = {
-    ("MWin.xaml", "#555555"): "shell-local decorative border; shell file outside central-only scope",
-}
+PIN_ALLOWLIST = {}
 
 SPLASH_NAMES = {"SplWin"}
 

@@ -139,6 +139,7 @@ def main() -> int:
                     r"\b(?:Parse\w*|Pick|Fill|DateText|FormatDate|"
                     r"SelectedTag|SelectByTag|Resolve\w*|TryInt|TryDecimal|"
                     r"Num|Get\w*|Read\w*|AttachSerialSearch|"
+                    r"CreateRecordNumberBar|"
                     r"BuildRecordNavigationBar)\s*\([^)]*\b" + name + r"\b", text))
                 events = len(re.findall(
                     rf"\b{name}\s*\.\s*(?:TextChanged|SelectionChanged|"

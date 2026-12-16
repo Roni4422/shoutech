@@ -813,7 +813,7 @@
                             ToolTip="Accent color"
                             Click="OnAccentPickerClick">
                         <Border Width="18" Height="18" CornerRadius="3"
-                                BorderBrush="#555555" BorderThickness="1">
+                                BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1">
                             <Border.Background>
                                 <SolidColorBrush Color="{DynamicResource ShellAccentColor}"/>
                             </Border.Background>
