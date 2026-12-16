@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f217b584a1c66ef5dc14cdc33bed0fd927197fd0",
+  "generated_from_commit": "ec500b1e236f0df9a1e8312b80a439c4e398be82",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -465,20 +465,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 90539,
-      "lines": 1735,
-      "sha256": "1e025f4a8c92e4e549f674fd84f1a9a2ab150b1a8818a68af2e5f1bd020920f6",
-      "git_blob": "cd90462e7528d61cb7157810bc00d95cadd06d77",
+      "bytes": 91122,
+      "lines": 1741,
+      "sha256": "4f1f146b8fc41e304b191883d0272a710be60f87277ecdb75a438efc6592aff8",
+      "git_blob": "e610f85a857f343a5b80f79fad0e22e7723f81f8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 73443,
-      "lines": 1735,
-      "sha256": "8fb7c631b4f70f7bf26c67c73f342a7de0a5df15956e1da867f7ef33a731f991",
-      "git_blob": "4dbcc8fb318d38fea9e9a5b40317a7a5f1d7db1f",
+      "bytes": 73889,
+      "lines": 1741,
+      "sha256": "dd1129e10f48426cb2ed048eeba8e8962a669255ab29b228a2faf29292219715",
+      "git_blob": "fbcf7fcb17450c4662f94990fccc256065342fae",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -495,20 +495,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 81656,
-      "lines": 1735,
-      "sha256": "1174d6cd5ddde197e93c6fc9400b9a93e29d08d25a28d76589f5b43283380602",
-      "git_blob": "9c6a719f49363902869bc34e979db5024ed4522b",
+      "bytes": 82153,
+      "lines": 1741,
+      "sha256": "44b38a073ff1610fc01d453d71ba2657129ca4f290098595bfd245d9fdbed0c0",
+      "git_blob": "8552c15c8fe5449dd13bbfad60852553bc8dc12f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 75594,
-      "lines": 1735,
-      "sha256": "6be066eab68aeae5ad23312bc6fcd8df6410957e4a7e568c9ecb320228e55ec7",
-      "git_blob": "ff5c1fbc7a8140a2f77d88d37a6c15d1b8385f61",
+      "bytes": 76098,
+      "lines": 1741,
+      "sha256": "5615cee025c4a5e039c200a7f48e11eda44dd0a63f841ebf936d5b721a13462c",
+      "git_blob": "6943bd4dd5fe0efd882f1b6f28deeee9e37a7f1b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 782879,
       "lines": 18187,
-      "sha256": "4946a6328dce50a5281b9b2616e13bb27d05fbf7512c136a5cb376e9f139f0ec",
-      "git_blob": "04341d3a552c1057255d97ee541ae9f4a5c6dde7",
+      "sha256": "cadc2a4f30a078ac0ebb1c868c501317cba87d97a9e9cfbb0902890eaa8f22ea",
+      "git_blob": "7ec4051de32a2e893b5f5af056cb0a7698a154ad",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "dad48aa896d1799d39babd0a349205c241a30f0e85ebaa175694596f39c8b468",
-      "git_blob": "6ece8a5c63ede0101299bf31d09fe89e4f98f711",
+      "sha256": "aac3693cd53dd1c7be180f2bf287f984276c15901337923d4b5e9dc6e0a6e097",
+      "git_blob": "32ff7e73fce90f64e8e64c75224dffe94a3dfc32",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4637,18 +4637,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 269798,
       "lines": 1044,
-      "sha256": "13b95a479cf177202b45f0b67c31823e0bfcccd19b6e7520fe7b310a1c5a0773",
-      "git_blob": "0d10dcda23c57a5a78fd32c3dbba9b1990731683",
+      "sha256": "019b36f93b42e342ead2f00267a7735231b813a8725eef2c076af406cf7c1f83",
+      "git_blob": "064538e2de1e2918ee2d47ae3c8062bd09a35e0c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 420122,
-      "lines": 13658,
-      "sha256": "77b79892022c133a382cab99662d14f78b85bc4de2a2508cb72618b392ef10c3",
-      "git_blob": "bf40588bf53e61c2a0b5358a336ea6ce43604e31",
+      "bytes": 420188,
+      "lines": 13660,
+      "sha256": "7d46b0b2350459d180a7dba1a9d50161b7065da950335eeef043941c15429475",
+      "git_blob": "40a6f7ed6c1d453497edd7a758a0b9cf9267a0bd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6115,10 +6115,10 @@
     },
     {
       "path": "src/App/SvcApp/ChqSv.cs",
-      "bytes": 30241,
-      "lines": 494,
-      "sha256": "1e28666f76b6ea8fee7df4aa02441462ee5d53962fb120c12ecfd2c55373e8fc",
-      "git_blob": "91dadf7eae0936b90f2c4470799e759cc2ce9fe9",
+      "bytes": 31162,
+      "lines": 507,
+      "sha256": "09b86f0b21338d7c8cff27e48d02a478cf0dff67443d0755debf55ded0dc07a2",
+      "git_blob": "4c8f4d8242e13d612eafafb32f129d3db61c1583",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Cheque portfolio service: lifecycle transitions post through the Step-3 GlPosting engine (via IJournalRepository.PostDocumentAsync). Step 8 posting map — EVERY cheque event is its OWN journal entry, linked to that cheque alone (migration 06"
@@ -6755,10 +6755,10 @@
     },
     {
       "path": "src/Dom/ErrorCodes.cs",
-      "bytes": 32060,
-      "lines": 532,
-      "sha256": "a71ce858d72d34560bd0302f89b528f5ac11d60611885d368f08cb79d1e76c6d",
-      "git_blob": "db39d6553e41ea8d5a9b519936883bc18618e0b2",
+      "bytes": 32331,
+      "lines": 536,
+      "sha256": "d1e3b4686e4d74f72df3997441d2432ab68e24df3ef53596096c83e9fa482410",
+      "git_blob": "1516a26427d5f1a7f27edf4e82b3887300fc6baf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
@@ -6815,10 +6815,10 @@
     },
     {
       "path": "src/Dom/Intfc/IReconRepo.cs",
-      "bytes": 13545,
-      "lines": 192,
-      "sha256": "112f7ea0f66dca04a21bf2fe5f268df0a549650a68d614b1a0a9ad16289c3d38",
-      "git_blob": "9fd69384b5794a23ffe121b7c09772c4b9a6317c",
+      "bytes": 14851,
+      "lines": 211,
+      "sha256": "c57cdbf383f10a041a1eed78f8551bff0361d1dd379da66eedea95886cd1b8b5",
+      "git_blob": "9647ec8fa32817d29ba37e4221d482523c03e1be",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "partyKind: \"C\" = customers (sales documents), \"S\" = suppliers (purchase documents)."
@@ -6975,10 +6975,10 @@
     },
     {
       "path": "src/Infra/ChqRp.cs",
-      "bytes": 36249,
-      "lines": 580,
-      "sha256": "3b033a1d9d4fa603fd6a368899dd2aa6aa57589d5a88eadf6b09b98a53f892a4",
-      "git_blob": "9879a42a17e051324c5e44aff04fd1c2d8a3ee17",
+      "bytes": 41206,
+      "lines": 661,
+      "sha256": "57b0148276fee24f62bd6dec64c0ae994bc21b8e55fdafaafb58976655719db5",
+      "git_blob": "707f52ea120ab96181ac0b45cbe466d61ab53348",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Cheque persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Lifecycle updates are compare-and-swap on the stored status so a stale caller can never transi"
@@ -7145,10 +7145,10 @@
     },
     {
       "path": "src/Infra/JrnRp.cs",
-      "bytes": 89825,
-      "lines": 1369,
-      "sha256": "e1b903eaddaba4b7dad74ed7c9e96055a70790f6dac43998984760ff777115d4",
-      "git_blob": "1dad270b80f62d4c5dc9090105a0fad01b2bc5d3",
+      "bytes": 93929,
+      "lines": 1432,
+      "sha256": "d4d0a97e45cfaec52cecafcc464519f67fa661cba683ecb9917e3510621f5e88",
+      "git_blob": "389bb08b3deb607756f6ff5bcb125eaff98d1728",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral journal persistence for the supported SQLite and PostgreSQL engines."
@@ -7232,6 +7232,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "The party-ledger primitives shared by every posting path (Fix Phase Step 4, migration 061). After unification there is ONE party master — parties (031) — and every operational reference ( party_ledger.party_id , document party_id , payment_"
+    },
+    {
+      "path": "src/Infra/PayGrd.cs",
+      "bytes": 24593,
+      "lines": 439,
+      "sha256": "15c0e6c7959455de9721ffc29ae4a7ca65233c15d005e9be5b53bc342184870c",
+      "git_blob": "65f9bcf8704478a4fdb460f50bcd89eed5318b19",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Database providers and infrastructure adapters",
+      "description": "Three-way-match payment guard for money leaving the company to a supplier WITHOUT an invoice allocation: payment vouchers (PAY) and outgoing / endorsed cheques. Allocation itself is guarded per invoice in ReconciliationRepository, but a vou"
     },
     {
       "path": "src/Infra/PlnRp.cs",
@@ -8032,6 +8042,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "P1 order/POS interconnect fixes, against a fully migrated SQLite database: a converted (born-Posted) sales invoice passes the unified SAL approval gate, picks bins FEFO and earns commission; chain delivery picks bins and its reversal puts t"
+    },
+    {
+      "path": "tests/Kern.Tests/Pay3wT.cs",
+      "bytes": 23232,
+      "lines": 461,
+      "sha256": "2899c88ca730a52e01b587c02858134ca1960c04bbf0730c8b1b0e7f3ca70496",
+      "git_blob": "af56f4dcc97c0929ac6f9443d66d26cb72168b86",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Three-way-match payment guard (PUR-1022): allocation was already blocked per invoice, but a supplier payment voucher or an outgoing cheque put cash in the supplier's hands before any allocation existed, bypassing the Blocked decision (manda"
     },
     {
       "path": "tests/Kern.Tests/PgChT.cs",

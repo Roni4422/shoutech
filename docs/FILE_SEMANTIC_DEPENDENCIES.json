@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "f217b584a1c66ef5dc14cdc33bed0fd927197fd0",
+  "generated_from_commit": "ec500b1e236f0df9a1e8312b80a439c4e398be82",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 539,
+    "csharp_files": 541,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 654210,
+    "resolved_symbol_nodes": 656256,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -3696,7 +3696,8 @@
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Infra/AuditTx.cs",
       "src/Infra/GlPosting.cs",
-      "src/Infra/PartyLedger.cs"
+      "src/Infra/PartyLedger.cs",
+      "src/Infra/PayGrd.cs"
     ],
     "src/Infra/ComDocRepo.cs": [
       "src/Dom/AppError.cs",
@@ -3828,6 +3829,7 @@
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnCsD.cs",
       "src/Infra/PartyLedger.cs",
+      "src/Infra/PayGrd.cs",
       "src/Infra/SeqAl.cs"
     ],
     "src/Infra/MfgOdR.cs": [
@@ -3917,6 +3919,13 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs"
+    ],
+    "src/Infra/PayGrd.cs": [
+      "src/Dom/AppError.cs",
+      "src/Dom/Entty/Cheque.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/GlPosting.cs",
+      "src/Infra/PartyLedger.cs"
     ],
     "src/Infra/PlnRp.cs": [
       "src/Dom/AppError.cs",
@@ -4539,6 +4548,21 @@
       "src/Infra/JrnRp.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PosRp.cs"
+    ],
+    "tests/Kern.Tests/Pay3wT.cs": [
+      "app/SvcApp/SchMig.cs",
+      "src/App/SvcApp/ChqSv.cs",
+      "src/App/SvcApp/JrnSv.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/Entty/Cheque.cs",
+      "src/Dom/Entty/JournalEntry.cs",
+      "src/Dom/Entty/MasterCards.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/AccStR.cs",
+      "src/Infra/ChqRp.cs",
+      "src/Infra/JrnCsD.cs",
+      "src/Infra/JrnRp.cs",
+      "src/Infra/MstCdR.cs"
     ],
     "tests/Kern.Tests/PgChT.cs": [
       "app/AppConfig.cs",
@@ -7415,6 +7439,7 @@
       "tests/Kern.Tests/MfgBdT.cs",
       "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/P1OrdT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRptT.cs",
@@ -9072,6 +9097,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tools/BankT/Program.cs"
     ],
@@ -9152,6 +9178,7 @@
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/OrdChT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
@@ -9417,6 +9444,7 @@
       "src/Infra/OpsRp.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PartyLedger.cs",
+      "src/Infra/PayGrd.cs",
       "src/Infra/PlnRp.cs",
       "src/Infra/PosRp.cs",
       "src/Infra/PtyCrG.cs",
@@ -9452,6 +9480,7 @@
       "tests/Kern.Tests/OrdSvT.cs",
       "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/P1OrdT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
@@ -9540,9 +9569,11 @@
       "src/App/SvcApp/ChqSv.cs",
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Infra/ChqRp.cs",
+      "src/Infra/PayGrd.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tools/BankT/Program.cs"
     ],
     "src/Dom/Entty/ComDoc.cs": [
@@ -9724,6 +9755,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/Unt1.cs",
@@ -9757,6 +9789,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/Program.cs",
@@ -10160,6 +10193,7 @@
       "src/Infra/OpsRp.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PartyLedger.cs",
+      "src/Infra/PayGrd.cs",
       "src/Infra/PlnRp.cs",
       "src/Infra/PosRp.cs",
       "src/Infra/PtyCrG.cs",
@@ -10195,6 +10229,7 @@
       "tests/Kern.Tests/OrdSvT.cs",
       "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/P1OrdT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
@@ -10389,6 +10424,7 @@
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/MfgBdT.cs",
       "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
@@ -10508,6 +10544,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tools/BankT/Program.cs"
     ],
     "src/Infra/ComDocRepo.cs": [
@@ -10631,6 +10668,7 @@
       "src/Infra/MstCdR.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PartyLedger.cs",
+      "src/Infra/PayGrd.cs",
       "src/Infra/PosRp.cs",
       "src/Infra/PurLcR.cs",
       "src/Infra/PurReqWfRepo.cs",
@@ -10671,6 +10709,7 @@
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/P1OrdT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
@@ -10715,6 +10754,7 @@
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/P1OrdT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRqT.cs",
@@ -10767,6 +10807,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/OrdSvT.cs",
+      "tests/Kern.Tests/Pay3wT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/Program.cs",
@@ -10837,6 +10878,7 @@
       "src/Infra/MfgOdR.cs",
       "src/Infra/MstCdR.cs",
       "src/Infra/OrdDcR.cs",
+      "src/Infra/PayGrd.cs",
       "src/Infra/PosRp.cs",
       "src/Infra/PtyCrG.cs",
       "src/Infra/PurLcR.cs",
@@ -10853,6 +10895,10 @@
       "tests/Kern.Tests/WthTxT.cs",
       "tools/P2pT/Program.cs",
       "tools/W1Tst/Program.cs"
+    ],
+    "src/Infra/PayGrd.cs": [
+      "src/Infra/ChqRp.cs",
+      "src/Infra/JrnRp.cs"
     ],
     "src/Infra/PlnRp.cs": [
       "app/SvcApp/AppHost.cs",
