@@ -52,6 +52,25 @@ public static class RecycleBinSvc
     private const string LogCategory = "RecycleBin";
     private const int MaxRowsPerTable = 500;
 
+    // Audit-trigger installation scans every table/column and compares
+    // every trigger definition. Once per database per process is
+    // enough: in-process schema change goes through SchemaMigrator,
+    // which drops the generated triggers before applying a migration
+    // and whose company-open path re-runs this initializer -- the
+    // cache key therefore also carries the applied-migration count
+    // probe result via InvalidateAuditCache below.
+    private static readonly System.Collections.Generic.HashSet<string>
+        AuditInitializedFor = new(StringComparer.Ordinal);
+    private static readonly System.Threading.SemaphoreSlim AuditGate = new(1, 1);
+
+    /// <summary>Forget cached audit initialization (call after a
+    /// migration changed the schema of the current database).</summary>
+    public static void InvalidateAuditCache()
+    {
+        lock (AuditInitializedFor)
+            AuditInitializedFor.Clear();
+    }
+
     /// <summary>Issues from the most recent ListAsync: tables whose
     /// listing failed and tables truncated at the per-table cap. The
     /// bin window surfaces these instead of silently hiding rows.</summary>
@@ -177,9 +196,33 @@ public static class RecycleBinSvc
     public static async Task InitializeAuditInfrastructureAsync(
         CancellationToken cancellationToken = default)
     {
-        await using var connection = CreateConnection();
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await EnsureDeletionAuditTableAsync(connection, cancellationToken).ConfigureAwait(false);
+        var key = DatabaseRuntime.GetConnectionString() ?? string.Empty;
+        lock (AuditInitializedFor)
+        {
+            if (AuditInitializedFor.Contains(key))
+                return;
+        }
+
+        await AuditGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            lock (AuditInitializedFor)
+            {
+                if (AuditInitializedFor.Contains(key))
+                    return;
+            }
+
+            await using var connection = CreateConnection();
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await EnsureDeletionAuditTableAsync(connection, cancellationToken).ConfigureAwait(false);
+
+            lock (AuditInitializedFor)
+                AuditInitializedFor.Add(key);
+        }
+        finally
+        {
+            AuditGate.Release();
+        }
     }
 
     /// <summary>

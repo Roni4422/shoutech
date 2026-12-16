@@ -64,9 +64,11 @@ namespace ShouTech.App
                     "Company database connection is not configured; schema migrations cannot run.");
 
             var normalizedProvider = SchemaMigrator.NormalizeProvider(provider);
-            var normalizedConnection = normalizedProvider == "sqlite"
-                ? DatabaseRuntime.NormalizeSqliteConnectionString(connectionString)
-                : connectionString.Trim();
+            // One canonical form for both the cache key and the runtime
+            // comparison below (SQLite normalization / PG SSL mode).
+            var normalizedConnection =
+                DatabaseRuntime.PrepareConnectionString(connectionString, normalizedProvider)
+                ?? connectionString.Trim();
             var databaseKey = normalizedProvider + "|" + normalizedConnection;
 
             lock (Gate)
@@ -82,6 +84,39 @@ namespace ShouTech.App
                     throw new AppError(ErrorCodes.MigrationFailed, result.Message);
 
                 AppliedDatabases.Add(databaseKey);
+                StartupTiming.Mark("SchemaEnsured");
+                if (result.AppliedCount > 0)
+                    RecycleBinSvc.InvalidateAuditCache();
+
+                // Audit triggers must exist before any business screen
+                // can mutate this database. Only the CURRENT runtime
+                // database is audited here (company-open configures it
+                // before calling); a temp/backup target is not the
+                // runtime database and must not be touched. Cached per
+                // connection inside RecycleBinSvc, so repeat calls are
+                // free. Failure stays non-fatal exactly as the former
+                // pre-splash bootstrap treated it.
+                try
+                {
+                    var runtime = DatabaseRuntime.GetConnectionString();
+                    var runtimeKey = string.IsNullOrWhiteSpace(runtime)
+                        ? null
+                        : SchemaMigrator.NormalizeProvider(DatabaseRuntime.GetProvider())
+                          + "|" + (DatabaseRuntime.PrepareConnectionString(
+                                runtime, normalizedProvider) ?? runtime.Trim());
+                    if (string.Equals(runtimeKey, databaseKey, StringComparison.Ordinal))
+                    {
+                        RecycleBinSvc.InitializeAuditInfrastructureAsync()
+                            .GetAwaiter().GetResult();
+                        StartupTiming.Mark("AuditInfraEnsured");
+                    }
+                }
+                catch (Exception auditEx)
+                {
+                    try { AppHost.Logging?.LogWarning("Audit", "Delete-audit bootstrap deferred until a company database is available: " + auditEx.Message); }
+                    catch (Exception exAuditLog) {
+                        AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exAuditLog, "App.SchemaBootstrapper.Audit"); }
+                }
             }
         }
 
@@ -89,6 +124,7 @@ namespace ShouTech.App
         {
             lock (Gate)
                 AppliedDatabases.Clear();
+            RecycleBinSvc.InvalidateAuditCache();
         }
 
         public static void Reset(string connectionString)
@@ -553,55 +589,14 @@ namespace ShouTech.App
 
             StartupTiming.Mark("ContainerBuilt");
 
-            try
-            {
-                SchemaBootstrapper.EnsureSchema();
-                StartupTiming.Mark("SchemaEnsured");
-                // Install database-level audit triggers before any business screen can mutate data.
-                // A missing/unselected company database must not prevent the application from starting.
-                try
-                {
-                    RecycleBinSvc.InitializeAuditInfrastructureAsync().GetAwaiter().GetResult();
-                }
-                catch (Exception auditEx)
-                {
-                    try { AppHost.Logging?.LogWarning("Audit", "Delete-audit bootstrap deferred until a company database is available: " + auditEx.Message); } catch (Exception exL393) {
-                        AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL393, "App.xaml.OnStartup"); }
-                }
-
-                StartupTiming.Mark("AuditInfraEnsured");
-            }
-            catch (Exception ex)
-            {
-                try
-                {
-                    AppHost.Logging?.LogError(
-                        "App",
-                        "Schema bootstrap failed at startup.",
-                        ex);
-                }
-                catch (Exception exL405)
-                {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL405, "App.xaml.OnStartup");
-                }
-
-                try
-                {
-                    MessageBox.Show(
-                        "Failed to initialize database schema:\n\n" + ex.Message,
-                        "ShouTech ERP",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
-                }
-                catch (Exception exL415)
-                {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL415, "App.xaml.OnStartup");
-                }
-
-                try { Shutdown(1); } catch (Exception exL417) {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL417, "App.xaml.OnStartup"); }
-                return;
-            }
+            // No database work before the splash: schema migration and
+            // audit-trigger installation run at company-open
+            // (SchemaBootstrapper.EnsureSchema, called by ComWin before
+            // login and again, cached, by ShowLogin/ShowMainApp) against
+            // the SELECTED company. The former pre-splash block migrated
+            // whatever default connection was configured -- delaying the
+            // first visible pixel, and doing the work twice when the
+            // user then opened a different company.
 
             // ---------- Initialize Application Host ----------
             AppHost.Initialize(_serviceProvider);

@@ -1415,6 +1415,11 @@ public abstract class BaseWin : Window
                 }
             }
 
+            // Do not descend into item containers: their rows/cells are
+            // template-generated (TemplatedParent != null, never form
+            // labels) and a realized grid can hold thousands of them.
+            if (current is DataGrid or TreeView or ListBox)
+                continue;
             var childCount = VisualTreeHelper.GetChildrenCount(current);
             for (var i = childCount - 1; i >= 0; i--)
                 pending.Push(VisualTreeHelper.GetChild(current, i));
@@ -1510,6 +1515,12 @@ public abstract class BaseWin : Window
                 ApplyTypeScale(label);
             }
 
+            // Prune item containers: everything inside a grid/tree/list
+            // is template-generated and skipped by the checks above, so
+            // walking its realized rows/cells is pure cost (Dec-16
+            // regression: central passes now run in every window).
+            if (current is DataGrid or TreeView or ListBox)
+                continue;
             var childCount = VisualTreeHelper.GetChildrenCount(current);
             for (var i = childCount - 1; i >= 0; i--)
                 pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
@@ -1912,8 +1923,12 @@ public abstract class BaseWin : Window
     private static void CollectGrids(
         DependencyObject root, List<DataGrid> grids, HashSet<DataGrid> seen, bool visual)
     {
-        if (root is DataGrid grid && seen.Add(grid))
-            grids.Add(grid);
+        if (root is DataGrid grid)
+        {
+            if (seen.Add(grid))
+                grids.Add(grid);
+            return; // never walk a grid's realized rows/cells
+        }
 
         if (visual)
         {
@@ -2069,6 +2084,8 @@ public abstract class BaseWin : Window
                 continue;
             if (node is Button button)
                 into.Add(button);
+            if (node is DataGrid or TreeView or ListBox)
+                continue;
             CollectButtons(node, into);
         }
     }

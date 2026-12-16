@@ -56,6 +56,7 @@ namespace ShouTech.App.Views
         private bool _recycleBinUserMoved;
         private bool _recycleBinRefreshRunning;
         private bool _recycleBinRefreshQueued;
+        private DateTime _recycleBinBadgeAt = DateTime.MinValue;
         private DependencyPropertyDescriptor? _ribbonDropDownDescriptor;
         private DashVw? _ribbonOffsetDashboard;
 
@@ -1471,6 +1472,15 @@ namespace ShouTech.App.Views
                 _recycleBinRefreshQueued = true;
                 return;
             }
+
+            // Activation fires on every focus change; the badge count
+            // is a metadata scan + UNION count over the bin catalog.
+            // At most one automatic refresh per 30 s (delete/restore
+            // paths queue through the running flag above and the
+            // count is never stale by more than that window).
+            if (DateTime.UtcNow - _recycleBinBadgeAt < TimeSpan.FromSeconds(30))
+                return;
+            _recycleBinBadgeAt = DateTime.UtcNow;
 
             _recycleBinRefreshRunning = true;
             try

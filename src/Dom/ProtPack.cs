@@ -13,7 +13,7 @@ namespace ShouTech.Domain;
 /// used to install as plaintext — machine configuration, language and
 /// error catalogs, chart-of-accounts templates, migration SQL and its
 /// checksum manifest, and the shipped help text — is packed at build
-/// time (tools/ProtPack, run by packaging/build-installer.ps1) into this
+/// time (tools/ProtPack, run by pkg/build-installer.ps1) into this
 /// single AES-256-GCM container and the plaintext files are removed
 /// from the publish output. Loaders ask this class first and fall back
 /// to the loose file only when no pack is present (developer builds

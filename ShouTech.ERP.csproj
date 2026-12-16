@@ -34,17 +34,26 @@
     <ContinuousIntegrationBuild>false</ContinuousIntegrationBuild>
     <InvariantGlobalization>false</InvariantGlobalization>
     <Prefer32Bit>false</Prefer32Bit>
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <!-- Analyzers OFF in Debug/local, ON in Release/CI: latest-recommended
+         over this codebase took build 98s -> 699s (owner-measured
+         2026-12-16). CI builds Release -warnaserror, so the 0-warning
+         gate is unchanged where it is enforced. -->
+    <EnableNETAnalyzers Condition="'$(Configuration)' == 'Release'">true</EnableNETAnalyzers>
+    <EnableNETAnalyzers Condition="'$(Configuration)' != 'Release'">false</EnableNETAnalyzers>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Markup compile in-process: the default spawns a separate
+         AppDomain per markup pass. The XAML set is fixed and trusted
+         (our own windows), so the isolation buys nothing here. -->
+    <AlwaysCompileMarkupFilesInSeparateDomain>false</AlwaysCompileMarkupFilesInSeparateDomain>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
-    <PackageReference Include="Serilog" Version="4.3.0" />
-    <PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0" />
-    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+    <!-- Only DI is used (AppHost.ConfigureDesktopServices); the former
+         Hosting + Serilog packages had zero code references and only
+         enlarged restore, reference resolution and copy-local. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="Npgsql" Version="10.0.0" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.12" />
@@ -73,8 +82,8 @@
     <None Include="app\Resources\Lang\*.json" Link="Resources\Lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="docs\USER_GUIDE_EN.md" Link="docs/USER_GUIDE_EN.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="docs\QUICK_START.md" Link="docs/QUICK_START.md" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="packaging\EULA.txt" Link="EULA.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="packaging\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="pkg\EULA.txt" Link="EULA.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="pkg\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="app\Resources\COA\**\*" Link="Resources\COA\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="app\Resources\Currencies\**\*" Link="Resources\Currencies\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="app\Resources\Ico\**\*.png"><Link>Resources\Ico\%(RecursiveDir)%(Filename)%(Extension)</Link></Resource>

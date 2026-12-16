@@ -2,5 +2,11 @@
   <PropertyGroup>
     <!-- Offline restore: no vulnerability audit calls to nuget.org -->
     <NuGetAudit>false</NuGetAudit>
+    <!-- Build speed (docs/STARTUP_PERF_STUDY.md section 7): one shared compiler
+         server for every project (incl. the WPF wpftmp pass), no
+         code-style enforcement during build (the
+         recommended analyzers still run in Release/CI). -->
+    <UseSharedCompilation>true</UseSharedCompilation>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
   </PropertyGroup>
 </Project>

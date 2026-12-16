@@ -64,7 +64,7 @@ public sealed class ProtPackTests
     public void PackagingPipelineProtectsAndGatesSaleBuilds()
     {
         var root = RepoRoot();
-        var build = File.ReadAllText(Path.Combine(root, "packaging", "build-installer.ps1"));
+        var build = File.ReadAllText(Path.Combine(root, "pkg", "build-installer.ps1"));
         Assert.Contains("tools/ProtPack/ProtPack.csproj", build, StringComparison.Ordinal);
         Assert.Contains("pack $publishDir", build, StringComparison.Ordinal);
         Assert.Contains("SHOUTECH_OBFUSCATOR_CMD", build, StringComparison.Ordinal);
@@ -79,7 +79,7 @@ public sealed class ProtPackTests
         var packTool = File.ReadAllText(Path.Combine(root, "tools", "ProtPack", "Program.cs"));
         Assert.Contains("unclassified readable file ships", packTool, StringComparison.Ordinal);
 
-        var installer = File.ReadAllText(Path.Combine(root, "packaging", "ShouTech.iss"));
+        var installer = File.ReadAllText(Path.Combine(root, "pkg", "ShouTech.iss"));
         // Upgrades delete legacy plaintext so it cannot survive
         // beside the encrypted pack.
         Assert.Contains("[InstallDelete]", installer, StringComparison.Ordinal);
@@ -113,11 +113,11 @@ public sealed class ProtPackTests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "packaging", "build-installer.ps1")))
+            if (File.Exists(Path.Combine(dir.FullName, "pkg", "build-installer.ps1")))
                 return dir.FullName;
             dir = dir.Parent;
         }
         throw new DirectoryNotFoundException(
-            "Repository root (packaging/build-installer.ps1) not found above the test output.");
+            "Repository root (pkg/build-installer.ps1) not found above the test output.");
     }
 }

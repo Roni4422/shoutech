@@ -1,5 +1,5 @@
 ﻿; ShouTech ERP - Inno Setup installer script.
-; Build with packaging/build-installer.ps1 on Windows (Inno Setup 6).
+; Build with pkg/build-installer.ps1 on Windows (Inno Setup 6).
 ; Company data lives per Windows user under %LOCALAPPDATA%\ShouTech\ERP
 ; (AppPaths), outside the install folder: upgrades replace program
 ; files only, and uninstall asks before touching company data.

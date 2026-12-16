@@ -700,12 +700,8 @@ public static class LangDirSv
             {
                 try
                 {
-                    var data = JsonSerializer.Deserialize<Dictionary<string, object>>(catalogJson);
-                    if (data == null)
-                        continue;
-
                     var flat = new Dictionary<string, string>();
-                    FlattenToDictionary(data, string.Empty, flat);
+                    FlattenJson(catalogJson, flat);
                     foreach (var pair in flat)
                     {
                         if (!string.IsNullOrWhiteSpace(pair.Value) && !_labelToKey.ContainsKey(pair.Value))
@@ -729,33 +725,29 @@ public static class LangDirSv
             return i < value.Length ? value[i..].Trim() : value.Trim();
         }
 
-        private static void FlattenToDictionary(Dictionary<string, object> dict, string prefix, Dictionary<string, string> target)
+        // Single parse, recursive JsonElement walk. The former form
+        // deserialized Dictionary<string,object> and then re-serialized
+        // + re-parsed every nested object (GetRawText), so a catalog
+        // was parsed once per nesting level on the startup path.
+        private static void FlattenJson(string json, Dictionary<string, string> target)
         {
-            foreach (var kvp in dict)
-            {
-                var key = string.IsNullOrEmpty(prefix) ? kvp.Key : $"{prefix}.{kvp.Key}";
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+                FlattenElement(document.RootElement, string.Empty, target);
+        }
 
-                if (kvp.Value is JsonElement jsonElement)
-                {
-                    if (jsonElement.ValueKind == JsonValueKind.Object)
-                    {
-                        var nested = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonElement.GetRawText());
-                        if (nested != null)
-                            FlattenToDictionary(nested, key, target);
-                    }
-                    else if (jsonElement.ValueKind == JsonValueKind.String)
-                    {
-                        target[key] = jsonElement.GetString() ?? key;
-                    }
-                }
-                else if (kvp.Value is string str)
-                {
-                    target[key] = str;
-                }
-                else if (kvp.Value is Dictionary<string, object> nestedDict)
-                {
-                    FlattenToDictionary(nestedDict, key, target);
-                }
+        private static void FlattenElement(
+            JsonElement element, string prefix, Dictionary<string, string> target)
+        {
+            foreach (var property in element.EnumerateObject())
+            {
+                var key = string.IsNullOrEmpty(prefix)
+                    ? property.Name
+                    : $"{prefix}.{property.Name}";
+                if (property.Value.ValueKind == JsonValueKind.Object)
+                    FlattenElement(property.Value, key, target);
+                else if (property.Value.ValueKind == JsonValueKind.String)
+                    target[key] = property.Value.GetString() ?? key;
             }
         }
 
@@ -824,9 +816,7 @@ public static class LangDirSv
                 if (catalogJson == null)
                     return resources;
 
-                var data = JsonSerializer.Deserialize<Dictionary<string, object>>(catalogJson);
-                if (data != null)
-                    FlattenToDictionary(data, string.Empty, resources);
+                FlattenJson(catalogJson, resources);
             }
             catch (Exception exL371)
             {

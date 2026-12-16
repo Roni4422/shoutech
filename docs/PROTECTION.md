@@ -91,12 +91,12 @@ ever placed in the pack; the build fails if one is found.
 ```powershell
 # Internal build (pack + audit always run; unsigned, unobfuscated,
 # with loud warnings):
-powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1
+powershell -ExecutionPolicy Bypass -File pkg\build-installer.ps1
 
 # Sale build (fails closed without certificate + obfuscator):
 $env:SHOUTECH_SIGN_CERT_THUMBPRINT = "<vendor cert thumbprint>"
 $env:SHOUTECH_OBFUSCATOR_CMD = "<obfuscator command line; publish folder is appended>"
-powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1 -Sign -Sale
+powershell -ExecutionPolicy Bypass -File pkg\build-installer.ps1 -Sign -Sale
 ```
 
 `tools/ProtPack` commands (build-time only, never shipped):

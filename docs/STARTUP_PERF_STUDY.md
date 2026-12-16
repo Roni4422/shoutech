@@ -266,3 +266,87 @@ BinHarness 22/22, NumHarness 27/27, InfoHarness 35/35.
    reordering OnStartup around the language-adoption invariant is
    the riskiest change in this file. Revisit only if the Windows
    phase lines show `SplashShown` still dominating.
+
+---
+
+## 7. Dec-16 regression + build 524-699 s (fix/perf-startup)
+
+Owner report: build 524 s (WPF 510 s), later 699 s (WPF 672 s),
+startup ~109 s; "before startup not slow".
+
+### Bisect evidence (Dec-11 `fa04f4a5` -> Dec-16 `477f775a`)
+
+- Startup-chain files (`App.xaml.cs`, SplWin, ComWin, LogWin, MWin,
+  SchMig, MigBdR, Localization, Data) are **byte-identical**; XAML
+  count unchanged (30), app+src bytes +1.6%. Size is not the cause.
+- What changed on the window-open path: Dec-16 central-grid
+  (`6a19f3d3`) + ms-form/all-menus (`990774cf`) — `BaseWin.OnBaseLoaded`
+  gained extra full-tree walks (visual **and** logical grid collect,
+  bottom-close button collect, focus-first walk) and every grid in
+  every window (incl. unselected tabs) now gets cell interaction,
+  context menu, sort, layout persistence and initial-row selection.
+  `GridLayoutBehavior` subscribed to `LayoutUpdated` (fires on every
+  layout pass) to re-walk columns. Tree walks descended into
+  realized DataGrid rows/cells.
+- Earlier Dec-9/10 additions on the company-open path:
+  migration checksum manifest validation (`292d1ebc`) and the
+  encrypted resource pack (`8a4bb0a2`): every company open re-read,
+  re-hashed (~351 SHA-256) and re-parsed the 128 KB manifest;
+  pre-splash `OnStartup` migrated the default DB and installed
+  audit triggers (full table/column/trigger scan) before the first
+  pixel, then company-open did it again for the selected company.
+
+### Fixes landed on this branch
+
+Build (WPF markup pass dominates because XAML referencing local
+types makes MSBuild compile the whole app C# twice: wpftmp temp
+assembly + final, ~335 app files / 310k lines incl. src+tests):
+
+- Debug: recommended analyzers off (`Directory.Build.targets`);
+  Release/CI keep them, so the 0/0 gate is unchanged where enforced.
+- `AlwaysCompileMarkupFilesInSeparateDomain=false` (no AppDomain
+  spawn per markup pass), shared compilation.
+- Reference assemblies for Dom/App/Infra: body-only library edits
+  no longer force the WPF app + wpftmp to recompile.
+- Removed unused Hosting + Serilog packages (zero code references);
+  DI referenced directly. Smaller restore/reference/copy graph.
+- `ShouTech.slnx` at root: `dotnet run`/build unambiguous even when
+  an interrupted markup compile leaves `*_wpftmp.csproj` at root
+  (found in this worktree; deleted).
+
+Startup / window-open:
+
+- No DB work before splash: schema + audit triggers run once at
+  company-open for the selected company (cached per connection;
+  invalidated when a migration actually applies).
+- Migration bundle + manifest validation cached per bundle stamp
+  (packed installs immutable; loose files stamp-checked).
+- Localization flatten is single-parse (was re-parse per nesting
+  level); recycle-bin badge refresh throttled to 30 s;
+  `GridLayoutBehavior` hooks columns on `CollectionChanged`, not
+  `LayoutUpdated`; central tree walks prune DataGrid/TreeView/
+  ListBox descent.
+- `packaging/` renamed to `pkg/` (all refs updated; output paths
+  inside the installer are relative and unchanged in layout).
+  `Properties/`, `tools/`, `tests/`, `docs/` keep their names:
+  VS publish-profile convention and hundreds of CI/script/test
+  path references; renaming them buys nothing and risks CI.
+  Migration source files are never renamed (applied/checksum).
+
+### Guard
+
+`tests/Kern.Tests/PerfBudgetT.cs`: tracked-file budget (955),
+XAML budget (30), app/*.cs budget (335), no DB work in OnStartup
+before AppHost init, no `LayoutUpdated` grid hook, no Serilog/
+Hosting, markup-domain + analyzer/reference-assembly settings,
+root solution present. Raising a budget is a deliberate edit there.
+
+### Still owed / next structural step
+
+- Windows before/after from the STARTUP log lines (this VM cannot
+  run WPF; Linux build timing is recorded in the branch report).
+- The durable build fix is splitting views/XAML from services so
+  the wpftmp pass compiles only view code; services and views
+  currently reference each other, so that is a separate, reviewed
+  restructuring, not a tuning tweak.
+- ReadyToRun remains a packaging decision (see section 6).

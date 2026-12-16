@@ -18,7 +18,12 @@
 
     <!-- Windows Service integration -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <!-- Analyzers OFF in Debug/local, ON in Release/CI: latest-recommended
+         over this codebase took build 98s -> 699s (owner-measured
+         2026-12-16). CI builds Release -warnaserror, so the 0-warning
+         gate is unchanged where it is enforced. -->
+    <EnableNETAnalyzers Condition="'$(Configuration)' == 'Release'">true</EnableNETAnalyzers>
+    <EnableNETAnalyzers Condition="'$(Configuration)' != 'Release'">false</EnableNETAnalyzers>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <Deterministic>true</Deterministic>
     <InvariantGlobalization>false</InvariantGlobalization>

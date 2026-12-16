@@ -22,7 +22,7 @@ public sealed class CfgNotTests
         while (dir is not null)
         {
             if (File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")) &&
-                File.Exists(Path.Combine(dir.FullName, "packaging", "EULA.txt")))
+                File.Exists(Path.Combine(dir.FullName, "pkg", "EULA.txt")))
                 return dir.FullName;
             dir = dir.Parent;
         }
@@ -50,9 +50,9 @@ public sealed class CfgNotTests
         Assert.Contains("<Copyright>© 2026 ShouTech Software. All rights reserved.</Copyright>",
             csproj, StringComparison.Ordinal);
         Assert.Contains("#define MyAppVersion \"10.6.0\"",
-            ReadRepo("packaging", "ShouTech.iss"), StringComparison.Ordinal);
+            ReadRepo("pkg", "ShouTech.iss"), StringComparison.Ordinal);
         Assert.Contains("ShouTech ERP 10.6.0",
-            ReadRepo("packaging", "THIRD-PARTY-NOTICES.txt"), StringComparison.Ordinal);
+            ReadRepo("pkg", "THIRD-PARTY-NOTICES.txt"), StringComparison.Ordinal);
 
         var defaults = new ApplicationSettings();
         Assert.Equal("10.6.0", defaults.Version);
@@ -116,7 +116,7 @@ public sealed class CfgNotTests
     [Fact]
     public void Notices_CoverActualPackagesAndShip()
     {
-        var notices = ReadRepo("packaging", "THIRD-PARTY-NOTICES.txt");
+        var notices = ReadRepo("pkg", "THIRD-PARTY-NOTICES.txt");
         var csproj = ReadRepo("ShouTech.ERP.csproj");
         // Every direct package reference must be inventoried.
         foreach (Match m in Regex.Matches(csproj,
@@ -131,7 +131,7 @@ public sealed class CfgNotTests
                  })
             Assert.Contains(expected, notices, StringComparison.Ordinal);
         // Shipped to output and publish (installer packages publish).
-        Assert.Contains("packaging\\THIRD-PARTY-NOTICES.txt", csproj,
+        Assert.Contains("pkg\\THIRD-PARTY-NOTICES.txt", csproj,
             StringComparison.Ordinal);
         Assert.Contains("CopyToPublishDirectory", csproj, StringComparison.Ordinal);
     }
@@ -148,9 +148,9 @@ public sealed class CfgNotTests
             csproj, StringComparison.Ordinal);
         Assert.DoesNotContain("LICENSE.txt", csproj, StringComparison.Ordinal);
         Assert.DoesNotContain("LICENSE.txt",
-            ReadRepo("packaging", "ShouTech.iss"), StringComparison.Ordinal);
+            ReadRepo("pkg", "ShouTech.iss"), StringComparison.Ordinal);
         Assert.DoesNotContain("LICENSE.txt",
-            ReadRepo("packaging", "build-installer.ps1"), StringComparison.Ordinal);
+            ReadRepo("pkg", "build-installer.ps1"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -163,8 +163,8 @@ public sealed class CfgNotTests
         foreach (var file in new[]
                  {
                      ReadRepo("cfg", "appset.json"),
-                     ReadRepo("packaging", "THIRD-PARTY-NOTICES.txt"),
-                     ReadRepo("packaging", "README.md")
+                     ReadRepo("pkg", "THIRD-PARTY-NOTICES.txt"),
+                     ReadRepo("pkg", "README.md")
                  })
             Assert.DoesNotMatch(pattern, file);
     }
