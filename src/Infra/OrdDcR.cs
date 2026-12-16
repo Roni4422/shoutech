@@ -3215,6 +3215,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 await RefreshStoredProgressAsync(connection, transaction, orderDocId, cancellationToken).ConfigureAwait(false);
             }
 
+            // Sales commissions, ATOMIC with the born-Posted converted
+            // invoice: entries are generated in this transaction, so
+            // conversion can neither skip nor lose them.
+            if (side == CommercialDocSide.Sales)
+                await CommRepository.GenerateForInvoiceInTransactionAsync(
+                    connection, transaction, _provider, invoiceId, userId, cancellationToken).ConfigureAwait(false);
+
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return invoiceId;
         }

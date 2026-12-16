@@ -879,9 +879,9 @@ namespace Kern.Tests
                 Exec(connectionString, $"UPDATE sales_documents SET sales_rep_name = 'REP-1' WHERE doc_id = {invoiceId}");
                 await chain.PostAsync(invoiceId, Actor);
 
-                // 10 units x 25 = 250 grand total; 10% = 25.
-                Assert.Equal(1, await service.GenerateForInvoiceAsync(companyId.ToString("D"), invoiceId, Actor));
-                // Idempotent: a second hook fire creates nothing.
+                // 10 units x 25 = 250 grand total; 10% = 25. The entry
+                // was generated ATOMICALLY inside the chain posting
+                // transaction, so manual regeneration creates nothing.
                 Assert.Equal(0, await service.GenerateForInvoiceAsync(companyId.ToString("D"), invoiceId, Actor));
                 var entries = await service.GetEntriesAsync(CO, "REP-1");
                 var entry = Assert.Single(entries);
@@ -946,7 +946,8 @@ namespace Kern.Tests
                 var invoiceId = await chain.CreateFromSourceAsync(deliveryId, "SAL-PAY", new DateOnly(2026, 10, 22), Actor);
                 Exec(connectionString, $"UPDATE sales_documents SET sales_rep_name = 'REP-1' WHERE doc_id = {invoiceId}");
                 await chain.PostAsync(invoiceId, Actor);
-                Assert.Equal(1, await service.GenerateForInvoiceAsync(companyId.ToString("D"), invoiceId, Actor));
+                // Generated atomically at posting; regeneration is a no-op.
+                Assert.Equal(0, await service.GenerateForInvoiceAsync(companyId.ToString("D"), invoiceId, Actor));
 
                 // Collection basis: 200 collected against the invoice in
                 // the period run -> 5% = 10, keyed by the allocation id.

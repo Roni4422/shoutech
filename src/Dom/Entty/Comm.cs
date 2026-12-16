@@ -78,6 +78,13 @@ public static class CommSourceKinds
     /// <summary>Chain/native invoice reversal clawback: a negative
     /// mirror of every entry the reversed invoice earned.</summary>
     public const string SalesReversal = "SREV";
+    /// <summary>Recycle-bin neutralization: a negative mirror of every
+    /// entry the binned sales document carries (source_ref carries
+    /// the mirrored entry id and the bin event id).</summary>
+    public const string SalesBin = "SBIN";
+    /// <summary>Recycle-bin restore: negates the SBIN mirrors of the
+    /// open bin event (source_ref carries the SBIN entry id).</summary>
+    public const string SalesBinRestore = "SBINR";
 }
 
 /// <summary>One commission rate definition (migration 097,

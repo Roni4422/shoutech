@@ -34,6 +34,15 @@ public sealed class CommRepository : ICommRepository
         _connectionString = connectionString;
     }
 
+    /// <summary>In-transaction generation only: the caller owns the
+    /// connection and transaction (a posting/bin transaction), so no
+    /// connection string is needed and none may be opened.</summary>
+    private CommRepository(string provider)
+    {
+        _provider = GlPosting.NormalizeProvider(provider);
+        _connectionString = string.Empty;
+    }
+
     private bool IsPg => _provider == "PostgreSQL";
     private string NotDeleted => IsPg ? "is_deleted = false" : "is_deleted = 0";
     private string NowExpr => IsPg ? "now()" : "datetime('now')";
@@ -472,9 +481,14 @@ public sealed class CommRepository : ICommRepository
 
     // ------------------------------------------------------------------
     // Generation: invoice (Sales / Profit), return adjustments, period
-    // collection run. Every generator runs in ONE transaction and is
-    // idempotent; "no rep / no policy" is a normal outcome (0 created),
-    // never an error — the posting hooks stay fail-soft by design.
+    // collection run. Every generator is idempotent; "no rep / no
+    // policy" is a normal outcome (0 created), never an error. Posting
+    // paths call the *InTransactionAsync cores INSIDE the posting
+    // transaction, so a commission failure rolls the posting back
+    // instead of silently losing the entries after commit (the old
+    // fail-soft post-commit hooks). The standalone Generate* wrappers
+    // remain for manual regeneration/repair and run in their own
+    // transaction.
     // ------------------------------------------------------------------
 
     /// <summary>Generates Sales- and Profit-basis entries for one POSTED
@@ -497,27 +511,46 @@ public sealed class CommRepository : ICommRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            var created = await GenerateForInvoiceCoreAsync(connection, transaction, docId, userId, repairLinked: true, cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return created;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Atomic seam for posting paths (native InvRepo.Post,
+    /// chain PostSalesAsync incl. recurring auto-post, order-to-invoice
+    /// conversion): generates inside the caller's posting transaction.
+    /// The document must already read Posted inside that transaction.</summary>
+    public static Task<int> GenerateForInvoiceInTransactionAsync(
+        DbConnection connection, DbTransaction transaction, string provider,
+        long docId, string userId, CancellationToken cancellationToken = default)
+        => new CommRepository(provider).GenerateForInvoiceCoreAsync(
+            connection, transaction, docId, userId, repairLinked: true, cancellationToken);
+
+    private async Task<int> GenerateForInvoiceCoreAsync(
+        DbConnection connection, DbTransaction transaction, long docId, string userId,
+        bool repairLinked, CancellationToken cancellationToken)
+    {
+        if (!CommissionSchemaReady(connection, transaction))
+            return 0;
+        {
             var doc = await ReadSalesDocAsync(connection, transaction, docId, cancellationToken).ConfigureAwait(false);
             if (doc is null || doc.DocKind != "SAL" || doc.Status != "Posted")
-            {
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 return 0;
-            }
             var company = await PartyLedger.ResolveCompanyCodeAsync(connection, transaction, _provider, doc.CompanyKey, cancellationToken).ConfigureAwait(false);
             var repCode = await ResolveRepCodeAsync(connection, transaction, company, doc.RepName, cancellationToken).ConfigureAwait(false);
             if (repCode is null)
-            {
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 return 0;
-            }
             var lines = await ReadDocLinesAsync(connection, transaction, docId, cancellationToken).ConfigureAwait(false);
             var policies = await ReadPoliciesAsync(connection, transaction, company, null, cancellationToken).ConfigureAwait(false);
             await LoadTiersAsync(connection, transaction, company, policies, cancellationToken).ConfigureAwait(false);
             if (policies.Count == 0)
-            {
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 return 0;
-            }
 
             var created = 0;
             var periodDate = DatePart(doc.DocDate);
@@ -611,19 +644,24 @@ public sealed class CommRepository : ICommRepository
                 }
             }
 
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            // Repair-linked returns: a return that posted while this
+            // invoice's entries were missing (legacy fail-soft loss)
+            // booked no adjustment. Generating the invoice now must
+            // book those adjustments in the same transaction, or the
+            // rep keeps commission on returned goods.
+            if (repairLinked)
+            {
+                foreach (var returnId in await PostedReturnIdsAsync(connection, transaction, docId, cancellationToken).ConfigureAwait(false))
+                    created += await GenerateForReturnCoreAsync(connection, transaction, returnId, userId, repairLinked: false, cancellationToken).ConfigureAwait(false);
+            }
             return created;
-        }
-        catch
-        {
-            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-            throw;
         }
     }
 
     /// <summary>Generates NEGATIVE adjustment entries for a POSTED sales
     /// return (SRT): for every non-Rejected commission entry on the
-    /// original invoice, an adjustment of −(entry amount × returned
+    /// original invoice (Sales/Profit and Collection entries alike),
+    /// an adjustment of −(entry amount × returned
     /// share), where the returned share is the return's grand total over
     /// the original invoice's grand total. Adjustments keep the original
     /// policy and rate (no re-resolution: the return claws back what the
@@ -637,18 +675,39 @@ public sealed class CommRepository : ICommRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            var created = await GenerateForReturnCoreAsync(connection, transaction, returnDocId, userId, repairLinked: true, cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return created;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Atomic seam for return posting paths (native
+    /// InvRepo.Post covers InvoiceWin, the sales-return window and POS
+    /// returns): clawback inside the caller's posting transaction.</summary>
+    public static Task<int> GenerateForReturnInTransactionAsync(
+        DbConnection connection, DbTransaction transaction, string provider,
+        long returnDocId, string userId, CancellationToken cancellationToken = default)
+        => new CommRepository(provider).GenerateForReturnCoreAsync(
+            connection, transaction, returnDocId, userId, repairLinked: true, cancellationToken);
+
+    private async Task<int> GenerateForReturnCoreAsync(
+        DbConnection connection, DbTransaction transaction, long returnDocId, string userId,
+        bool repairLinked, CancellationToken cancellationToken)
+    {
+        if (!CommissionSchemaReady(connection, transaction))
+            return 0;
+        {
             var ret = await ReadSalesDocAsync(connection, transaction, returnDocId, cancellationToken).ConfigureAwait(false);
             if (ret is null || ret.DocKind != "SRT" || ret.Status != "Posted" || ret.OriginalDocId is null)
-            {
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 return 0;
-            }
             var original = await ReadSalesDocAsync(connection, transaction, ret.OriginalDocId.Value, cancellationToken).ConfigureAwait(false);
             if (original is null || original.GrandTotal <= 0m)
-            {
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 return 0;
-            }
             var company = await PartyLedger.ResolveCompanyCodeAsync(connection, transaction, _provider, ret.CompanyKey, cancellationToken).ConfigureAwait(false);
             // A sales return that was itself reversed (re-invoiced)
             // earns no clawback: generating the negative adjustment
@@ -664,10 +723,7 @@ public sealed class CommRepository : ICommRepository
                 Add(reversed, "@c", company);
                 Add(reversed, "@doc", returnDocId);
                 if (Convert.ToInt64(await reversed.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
-                {
-                    await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                     return 0;
-                }
             }
             // Net-of-tax share: tax proportion differences between
             // return and original must not skew the clawback.
@@ -676,13 +732,23 @@ public sealed class CommRepository : ICommRepository
                 : Math.Abs(ret.GrandTotal) / original.GrandTotal;
             if (share > 1m) share = 1m;
 
+            // Repair-linked original: if the invoice's entries were
+            // lost by the old fail-soft hook, generate them now (same
+            // transaction) so this return still claws back instead of
+            // finding nothing. Collection (ALLOC) entries the invoice
+            // already earned claw back proportionally too — returned
+            // goods refund/credit the collection they were paid from.
+            var repaired = 0;
+            if (repairLinked && original.DocKind == "SAL" && original.Status == "Posted")
+                repaired = await GenerateForInvoiceCoreAsync(connection, transaction,
+                    ret.OriginalDocId.Value, userId, repairLinked: false, cancellationToken).ConfigureAwait(false);
             var originals = new List<CommEntry>();
             await using (var command = CreateCommand(connection, transaction, $"""
                 SELECT entry_id, policy_id, rep_code, source_doc_kind, source_doc_id, source_doc_no, source_ref,
                        party_id, party_name, basis, basis_amount, rate_pct, commission_amount, status,
                        period_date, settlement_id, notes
                 FROM sco_commission_entries
-                WHERE company_id = @c AND source_doc_kind = 'SAL' AND source_doc_id = @doc
+                WHERE company_id = @c AND source_doc_kind IN ('SAL', 'ALLOC') AND source_doc_id = @doc
                   AND status <> 'Rejected' AND {NotDeleted}
                 """))
             {
@@ -693,9 +759,30 @@ public sealed class CommRepository : ICommRepository
                     originals.Add(ReadEntry(reader));
             }
 
-            var created = 0;
+            var created = repaired;
             foreach (var entry in originals)
             {
+                // Cumulative cap: earlier returns against the same
+                // entry already clawed part of it; this return may
+                // claw at most the remainder, never more than the
+                // entry earned in total.
+                var effectiveShare = share;
+                if (entry.BasisAmount != 0m)
+                {
+                    await using var clawedCmd = CreateCommand(connection, transaction, $"""
+                        SELECT COALESCE(SUM(ABS(basis_amount)), 0) FROM sco_commission_entries
+                        WHERE company_id = @c AND source_doc_kind = 'SRT' AND source_ref = @ref
+                          AND source_doc_id <> @ret AND status <> 'Rejected' AND {NotDeleted}
+                        """);
+                    Add(clawedCmd, "@c", company);
+                    Add(clawedCmd, "@ref", entry.Id.ToString("D"));
+                    Add(clawedCmd, "@ret", returnDocId);
+                    var alreadyClawed = Convert.ToDecimal(
+                        await clawedCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+                    var remaining = 1m - alreadyClawed / Math.Abs(entry.BasisAmount);
+                    if (remaining <= 0m) continue;
+                    if (effectiveShare > remaining) effectiveShare = remaining;
+                }
                 created += await InsertEntryIfAbsentAsync(connection, transaction, company, new CommEntry
                 {
                     PolicyId = entry.PolicyId,
@@ -707,21 +794,15 @@ public sealed class CommRepository : ICommRepository
                     PartyId = entry.PartyId,
                     PartyName = entry.PartyName,
                     Basis = entry.Basis,
-                    BasisAmount = -Math.Round(entry.BasisAmount * share, 2),
+                    BasisAmount = -Math.Round(entry.BasisAmount * effectiveShare, 2),
                     RatePct = entry.RatePct,
-                    CommissionAmount = -Math.Round(entry.CommissionAmount * share, 2),
+                    CommissionAmount = -Math.Round(entry.CommissionAmount * effectiveShare, 2),
                     Status = CommEntryStatuses.Pending,
                     PeriodDate = DatePart(ret.DocDate),
                     Notes = $"Return adjustment for {original.DocNo}"
                 }, userId, cancellationToken).ConfigureAwait(false);
             }
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return created;
-        }
-        catch
-        {
-            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-            throw;
         }
     }
 
@@ -811,7 +892,14 @@ public sealed class CommRepository : ICommRepository
                     ? allocation.NetAmount / allocation.GrandTotal : 1m;
                 var fxRate = await ResolveDocRateAsync(connection, transaction, company,
                     allocation.CurrencyCode, allocation.DocDate, allocation.ExchangeRate, cancellationToken).ConfigureAwait(false);
-                var basis = Math.Round(FxRates.ToBase(allocation.Amount * netShare, fxRate), 2);
+                // A collection generated after part of the invoice was
+                // returned earns only on the kept share; the return's
+                // own clawback covers collection entries that already
+                // existed when it posted, so scaling here prevents
+                // earning on returned goods without double-clawing.
+                var returnedShare = await ReturnedShareAsync(connection, transaction, allocation.DocId, cancellationToken).ConfigureAwait(false);
+                var basis = Math.Round(FxRates.ToBase(allocation.Amount * netShare * (1m - returnedShare), fxRate), 2);
+                if (basis <= 0m) continue;
                 var rate = CommPolicyResolver.ResolveRate(policy, basis);
                 created += await InsertEntryIfAbsentAsync(connection, transaction, company, new CommEntry
                 {
@@ -871,7 +959,7 @@ public sealed class CommRepository : ICommRepository
               AND ((source_doc_kind IN ('SAL', 'ALLOC') AND source_doc_id = @doc)
                    OR (source_doc_kind = 'SRT' AND source_ref IN (
                        SELECT CAST(entry_id AS TEXT) FROM sco_commission_entries
-                       WHERE company_id = @c AND source_doc_kind = 'SAL' AND source_doc_id = @doc)))
+                       WHERE company_id = @c AND source_doc_kind IN ('SAL', 'ALLOC') AND source_doc_id = @doc)))
             """))
         {
             Add(command, "@c", companyCode);
@@ -918,6 +1006,181 @@ public sealed class CommRepository : ICommRepository
             Add(insert, "@amount", -entry.Amount);
             Add(insert, "@period", periodDate);
             Add(insert, "@notes", $"Reversal clawback for {invoiceDocNo}");
+            Add(insert, "@user", actor);
+            created += await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        return created;
+    }
+
+    /// <summary>True when the commission schema (migration 097) and
+    /// the document columns generation reads are installed. A database
+    /// that predates them has no commission system to be atomic with,
+    /// so posting proceeds exactly as before; once installed, any
+    /// generation failure aborts the posting transaction.</summary>
+    private bool CommissionSchemaReady(DbConnection connection, DbTransaction transaction)
+        => PartyLedger.TableExists(connection, transaction, _provider, "sco_commission_entries")
+           && PartyLedger.TableExists(connection, transaction, _provider, "sco_commission_policies")
+           && PartyLedger.TableExists(connection, transaction, _provider, "sco_commission_policy_tiers")
+           && PartyLedger.ColumnExists(connection, transaction, _provider, "sales_documents", "sales_rep_name")
+           && PartyLedger.ColumnExists(connection, transaction, _provider, "sales_documents", "original_doc_id");
+
+    /// <summary>Posted sales returns against one invoice, oldest first
+    /// (repair-linked generation).</summary>
+    private async Task<List<long>> PostedReturnIdsAsync(
+        DbConnection connection, DbTransaction transaction, long invoiceDocId, CancellationToken cancellationToken)
+    {
+        var result = new List<long>();
+        // A return that was itself reversed (re-invoiced) no longer
+        // claws back; exclude it when the reversal ledger exists.
+        var reversedGuard = PartyLedger.TableExists(connection, transaction, _provider, "document_reversals")
+            ? "AND NOT EXISTS (SELECT 1 FROM document_reversals r WHERE r.original_doc_id = sales_documents.doc_id"
+              + " AND r.original_doc_kind IN ('SalesReturn', 'SRT') AND r.status = 'Completed')"
+            : string.Empty;
+        await using var command = CreateCommand(connection, transaction, $"""
+            SELECT doc_id FROM sales_documents
+            WHERE doc_kind = 'SRT' AND status = 'Posted' AND original_doc_id = @doc AND {NotDeleted}
+              {reversedGuard}
+            ORDER BY doc_id
+            """);
+        Add(command, "@doc", invoiceDocId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            result.Add(Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture));
+        return result;
+    }
+
+    /// <summary>Share (0..1) of an invoice already returned by posted
+    /// sales returns, net-of-tax like the return clawback share.</summary>
+    private async Task<decimal> ReturnedShareAsync(
+        DbConnection connection, DbTransaction transaction, long invoiceDocId, CancellationToken cancellationToken)
+    {
+        var original = await ReadSalesDocAsync(connection, transaction, invoiceDocId, cancellationToken).ConfigureAwait(false);
+        if (original is null) return 0m;
+        var denominator = original.NetAmount > 0m ? original.NetAmount : original.GrandTotal;
+        if (denominator <= 0m) return 0m;
+        decimal returned = 0m;
+        foreach (var returnId in await PostedReturnIdsAsync(connection, transaction, invoiceDocId, cancellationToken).ConfigureAwait(false))
+        {
+            var ret = await ReadSalesDocAsync(connection, transaction, returnId, cancellationToken).ConfigureAwait(false);
+            if (ret is null) continue;
+            returned += Math.Abs(original.NetAmount > 0m ? ret.NetAmount : ret.GrandTotal);
+        }
+        var share = returned / denominator;
+        return share > 1m ? 1m : share;
+    }
+
+    /// <summary>
+    /// Recycle-bin neutralization of a posted sales document's
+    /// commission effects, inside the bin transaction (DocBinSvc):
+    /// every non-Rejected entry the document carries — for an invoice
+    /// its SAL/ALLOC/SREV entries plus the SRT adjustments booked
+    /// against them, for a return its SRT adjustments — is mirrored
+    /// negated as an SBIN entry keyed by the bin event, so the rep's
+    /// net follows the document into the bin exactly like GL, stock,
+    /// party ledger and tax already do. Idempotent per (entry, event).
+    /// </summary>
+    public static Task<int> MirrorForBinAsync(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, string docKind, long docId, string docNo,
+        Guid binEventId, string actor, CancellationToken cancellationToken = default)
+        => MirrorEntriesAsync(connection, transaction, provider, companyCode, docId, docNo,
+            CommSourceKinds.SalesBin,
+            entry => $"{entry.Id}:{binEventId:D}",
+            $"Recycle bin neutralization of {docNo}",
+            docKind == "SRT"
+                ? "source_doc_kind = 'SRT' AND source_doc_id = @doc"
+                : "(source_doc_kind IN ('SAL', 'ALLOC', 'SREV') AND source_doc_id = @doc)"
+                  + " OR (source_doc_kind = 'SRT' AND source_ref IN ("
+                  + "SELECT CAST(entry_id AS TEXT) FROM sco_commission_entries"
+                  + " WHERE company_id = @c AND source_doc_kind IN ('SAL', 'ALLOC') AND source_doc_id = @doc))",
+            actor, cancellationToken);
+
+    /// <summary>Restore counterpart of <see cref="MirrorForBinAsync"/>:
+    /// negates exactly the SBIN mirrors the open bin event wrote, as
+    /// SBINR entries, inside the restore transaction. A later
+    /// bin/restore cycle writes fresh mirrors under its own event, so
+    /// the net is exact after every cycle.</summary>
+    public static Task<int> MirrorForBinRestoreAsync(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, long docId, string docNo,
+        Guid openBinEventId, string actor, CancellationToken cancellationToken = default)
+        => MirrorEntriesAsync(connection, transaction, provider, companyCode, docId, docNo,
+            CommSourceKinds.SalesBinRestore,
+            entry => entry.Id,
+            $"Recycle bin reinstatement of {docNo}",
+            "source_doc_kind = 'SBIN' AND source_doc_id = @doc AND source_ref LIKE @eventRef",
+            actor, cancellationToken, "%:" + openBinEventId.ToString("D"));
+
+    private static async Task<int> MirrorEntriesAsync(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, long docId, string docNo, string mirrorKind,
+        Func<(string Id, string PolicyId, string Rep, long? PartyId, string? PartyName,
+            string Basis, decimal BasisAmount, decimal Rate, decimal Amount), string> sourceRefOf,
+        string notes, string selection, string actor, CancellationToken cancellationToken,
+        string? eventRef = null)
+    {
+        var isPg = GlPosting.NormalizeProvider(provider) == "PostgreSQL";
+        var notDeleted = isPg ? "is_deleted = false" : "is_deleted = 0";
+        if (!PartyLedger.TableExists(connection, transaction, provider, "sco_commission_entries"))
+            return 0;
+        var originals = new List<(string Id, string PolicyId, string Rep, long? PartyId, string? PartyName,
+            string Basis, decimal BasisAmount, decimal Rate, decimal Amount)>();
+        await using (var command = CreateCommand(connection, transaction, $"""
+            SELECT CAST(entry_id AS TEXT), CAST(policy_id AS TEXT), rep_code, party_id, party_name,
+                   basis, basis_amount, rate_pct, commission_amount
+            FROM sco_commission_entries
+            WHERE company_id = @c AND status <> 'Rejected' AND {notDeleted}
+              AND ({selection})
+            """))
+        {
+            Add(command, "@c", companyCode);
+            Add(command, "@doc", docId);
+            if (eventRef is not null) Add(command, "@eventRef", eventRef);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                originals.Add((
+                    ReadString(reader, 0) ?? string.Empty,
+                    ReadString(reader, 1) ?? string.Empty,
+                    ReadString(reader, 2) ?? string.Empty,
+                    reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
+                    ReadString(reader, 4),
+                    ReadString(reader, 5) ?? CommBases.Sales,
+                    ReadDecimalOrNull(reader, 6) ?? 0m,
+                    ReadDecimalOrNull(reader, 7) ?? 0m,
+                    ReadDecimalOrNull(reader, 8) ?? 0m));
+        }
+        var periodDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var created = 0;
+        foreach (var entry in originals)
+        {
+            if (entry.Amount == 0m && entry.BasisAmount == 0m) continue;
+            var sourceRef = sourceRefOf(entry);
+            await using var insert = CreateCommand(connection, transaction, $"""
+                INSERT INTO sco_commission_entries
+                    (entry_id, company_id, policy_id, rep_code, source_doc_kind, source_doc_id, source_doc_no, source_ref,
+                     party_id, party_name, basis, basis_amount, rate_pct, commission_amount, status, period_date, notes, created_by)
+                SELECT @id, @c, @p, @rep, @kind, @doc, @docNo, @ref,
+                       @party, @partyName, @basis, @basisAmount, @rate, @amount, 'Pending', @period, @notes, @user
+                WHERE NOT EXISTS (SELECT 1 FROM sco_commission_entries
+                                  WHERE company_id = @c AND policy_id = @p AND source_doc_kind = @kind
+                                    AND source_doc_id = @doc AND COALESCE(source_ref, '') = @ref AND {notDeleted})
+                """);
+            Add(insert, "@id", isPg ? (object)Guid.NewGuid() : Guid.NewGuid().ToString("D"));
+            Add(insert, "@c", companyCode);
+            Add(insert, "@p", isPg && Guid.TryParse(entry.PolicyId, out var policyGuid) ? policyGuid : entry.PolicyId);
+            Add(insert, "@rep", entry.Rep);
+            Add(insert, "@kind", mirrorKind);
+            Add(insert, "@doc", docId);
+            Add(insert, "@docNo", docNo);
+            Add(insert, "@ref", sourceRef);
+            Add(insert, "@party", entry.PartyId is null ? DBNull.Value : entry.PartyId.Value);
+            Add(insert, "@partyName", entry.PartyName is null ? DBNull.Value : entry.PartyName);
+            Add(insert, "@basis", entry.Basis);
+            Add(insert, "@basisAmount", -entry.BasisAmount);
+            Add(insert, "@rate", entry.Rate);
+            Add(insert, "@amount", -entry.Amount);
+            Add(insert, "@period", periodDate);
+            Add(insert, "@notes", notes);
             Add(insert, "@user", actor);
             created += await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -1016,7 +1279,8 @@ public sealed class CommRepository : ICommRepository
         foreach (var row in rows)
         {
             string? group = null;
-            if (row.MaterialId is long materialId)
+            if (row.MaterialId is long materialId
+                && PartyLedger.TableExists(connection, transaction, _provider, "materials"))
             {
                 await using var command = CreateCommand(connection, transaction, """
                     SELECT group_code FROM materials WHERE material_id = @m LIMIT 1
@@ -1039,6 +1303,7 @@ public sealed class CommRepository : ICommRepository
     private async Task<Dictionary<long, decimal>> ReadCogsByMaterialAsync(DbConnection connection, DbTransaction transaction, string companyCode, DocHead doc, long docId, CancellationToken cancellationToken)
     {
         var docNos = new List<string> { doc.DocNo };
+        if (PartyLedger.TableExists(connection, transaction, _provider, "document_links"))
         await using (var links = CreateCommand(connection, transaction, """
             SELECT d.doc_no FROM document_links l
             JOIN sales_documents d ON d.doc_id = l.source_doc_id
@@ -1078,6 +1343,7 @@ public sealed class CommRepository : ICommRepository
     private async Task<string?> ResolveRepCodeAsync(DbConnection connection, DbTransaction transaction, string companyCode, string? repName, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(repName)) return null;
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "sales_reps")) return null;
         await using var command = CreateCommand(connection, transaction, $"""
             SELECT code FROM sales_reps
             WHERE company_id = @c AND code = @name AND is_active = @t AND {NotDeleted} LIMIT 1

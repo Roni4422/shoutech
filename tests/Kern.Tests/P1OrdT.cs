@@ -100,13 +100,11 @@ public sealed class P1OrdT
         }
 
         var commissions = new CommService(new CommRepository("SQLite", cs), new JournalRepository("SQLite", cs));
+        // No commission hook: generation is atomic inside the
+        // posting/conversion transactions themselves.
         var orders = new OrderService(
             new OrderDocumentRepository("SQLite", cs),
-            new CommercialDocumentRepository("SQLite", cs), _ => true)
-        {
-            CommissionHook = async (companyKey, docId, userId, ct) =>
-                await commissions.GenerateForInvoiceAsync(companyKey, docId, userId, ct)
-        };
+            new CommercialDocumentRepository("SQLite", cs), _ => true);
         var fixture = new Fixture { Dir = dir, Cs = cs, CompanyId = companyId, Orders = orders, Commissions = commissions };
 
         // One bin holding 100 units: every pick/putaway below is

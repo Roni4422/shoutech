@@ -3719,35 +3719,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtGoodsAccount.IsEnabled = allowed;
     }
 
-    /// <summary>
-    /// Phase 09 (W7b) commission generation for the NATIVE posting path:
-    /// InvRepo is application code with no service-level post-posting
-    /// event, so the window — which already calls services after a
-    /// successful post — is the least invasive seam. Sales invoices
-    /// generate Sales/Profit entries; sales returns generate the
-    /// negative adjustments. FAIL-SOFT by design: generation runs after
-    /// the post has committed, catches everything, and reports through
-    /// the error catalog — a commission failure never breaks posting.
-    /// Generation is idempotent, so a repost/retry cannot double-pay.
-    /// </summary>
-    private static async void GenerateCommissionsFailSoft(long docId, InvDocKind kind)
-    {
-        try
-        {
-            var service = AppHost.Commissions;
-            if (service is null) return;
-            var user = AppState.CurrentUser?.Username ?? Environment.UserName;
-            if (kind == InvDocKind.SalesInvoice)
-                await service.GenerateForInvoiceAsync(CurrentCompanyCode, docId, user);
-            else if (kind == InvDocKind.SalesReturn)
-                await service.GenerateForReturnAsync(CurrentCompanyCode, docId, user);
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.GenerateCommissionsFailSoft");
-        }
-    }
-
     private void SaveDraft()
     {
         if (!EnsureDocPermission(_doc.DocId > 0 ? "update" : "create", "SaveDraft")) return;
@@ -3851,9 +3822,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var requirements = WarnGate.InvoiceRequirements(doc);
             if (requirements.Count > 0) { ShowRequirements(requirements); return; }
             if (!ConfirmWarnings(WarnGate.InvoiceWarnings(doc))) return;
+            // Commissions generate inside InvRepo.Post's transaction.
             InvRepo.Post(doc.DocId, doc.Kind, AppState.CurrentUser?.Username ?? Environment.UserName, captures, creditOverride: creditOverride);
             doc.Status = InvDocStatus.Posted;
-            GenerateCommissionsFailSoft(doc.DocId, doc.Kind);
             // Reload so JournalDocNo assigned during post is visible to the voucher button.
             var reloaded = InvRepo.Load(doc.DocId, doc.Kind);
             if (reloaded is not null)
@@ -3938,22 +3909,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             var reason = Tf("Invoice.ReverseReason", "User requested reversal from invoice window");
-            var reversalId = InvRepo.ReversePostedInvoice(
+            InvRepo.ReversePostedInvoice(
                 _doc.DocId,
                 _doc.Kind,
                 reason,
                 AppState.CurrentUser?.Username ?? Environment.UserName,
                 AppHost.Permissions.Has);
-            // The reversal document earns its own commission effects
-            // (negative adjustment for a generated sales return,
-            // positive entries for the re-invoice reversing one),
-            // fail-soft exactly like a normal post.
-            if (_doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale or InvDocKind.SalesReturn)
-                GenerateCommissionsFailSoft(reversalId, _doc.Kind switch
-                {
-                    InvDocKind.SalesInvoice or InvDocKind.PosSale => InvDocKind.SalesReturn,
-                    _ => InvDocKind.SalesInvoice
-                });
+            // The reversal document's commission effects (clawback
+            // adjustment for a generated sales return, positive
+            // entries for the re-invoice reversing one) were generated
+            // atomically inside the reversal document's posting.
             ShowInfo("Invoice.Reversed");
             _btnReverse.IsEnabled = false;
         }

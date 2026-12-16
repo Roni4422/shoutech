@@ -249,19 +249,11 @@ namespace ShouTech.App.Services
             });
             services.AddScoped<OrderService>(sp => {
                 var db = GetCompanyDb(sp);
-                var orders = new OrderService(
+                // Commissions generate inside the posting transactions
+                // themselves; no post-commit hook to wire (or lose).
+                return new OrderService(
                     new OrderDocumentRepository(db.Provider, db.Connection),
                     new CommercialDocumentRepository(db.Provider, db.Connection), Permissions.Has);
-                orders.CommissionHook = async (companyKey, docId, userId, cancellationToken) => {
-                    try {
-                        await sp.GetRequiredService<CommService>()
-                            .GenerateForInvoiceAsync(companyKey, docId, userId, cancellationToken);
-                    }
-                    catch (Exception ex) {
-                        Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AppHost.CommissionHook");
-                    }
-                };
-                return orders;
             });
             services.AddScoped<PurchaseRequisitionWorkflowService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -748,32 +740,11 @@ namespace ShouTech.App.Services
             }
         }
 
-        /// <summary>
-        /// OrderService factory with the Phase 09 commission hook wired:
-        /// after a chain sales invoice posts, commission entries are
-        /// generated through CommService. FAIL-SOFT by design — the hook
-        /// catches and reports every failure itself, because a commission
-        /// problem must never break invoice posting.
-        /// </summary>
+        /// <summary>OrderService factory. Sales commissions generate
+        /// inside the posting transactions, so no hook is wired here.</summary>
         private static OrderService CreateOrderService(string provider, string connection)
-        {
-            var orders = new OrderService(
-                new OrderDocumentRepository(provider, connection),
+            => new(new OrderDocumentRepository(provider, connection),
                 new CommercialDocumentRepository(provider, connection), Permissions.Has);
-            orders.CommissionHook = async (companyKey, docId, userId, cancellationToken) =>
-            {
-                try
-                {
-                    if (Commissions is not null)
-                        await Commissions.GenerateForInvoiceAsync(companyKey, docId, userId, cancellationToken);
-                }
-                catch (System.Exception ex)
-                {
-                    Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AppHost.CommissionHook");
-                }
-            };
-            return orders;
-        }
 
         /// <summary>
         /// Shared factory for the Phase 3 module services (Projects, Fixed
