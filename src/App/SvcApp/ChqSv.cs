@@ -131,6 +131,12 @@ public sealed class ChequeService
             cheque.PortfolioAccountCode = boxAccountCode.Trim();
         }
 
+        // Three-way-match payment guard (PUR-1022) BEFORE any GL is
+        // posted: an outgoing supplier cheque is payment, and paying
+        // by cheque must not bypass the Blocked decision that
+        // allocation enforces.
+        await _repository.EnsureChequePaymentsAllowedAsync(companyId, cheques, cancellationToken).ConfigureAwait(false);
+
         var posted = new List<Guid>();
         try
         {
@@ -225,6 +231,9 @@ public sealed class ChequeService
                 : throw new InvalidOperationException(cheque.Direction == ChequeDirections.In
                     ? "Deposit the cheque before clearing it (a deposit bank account is required)."
                     : "A paying bank account is required to clear an outgoing cheque.");
+        // PUR-1022 re-check at clearance: the bank pays out now, so
+        // an invoice blocked after issue must stop the clearance.
+        await _repository.EnsureChequeClearanceAllowedAsync(companyId, cheque, cancellationToken).ConfigureAwait(false);
         var expected = cheque.Status;
         cheque.ClearanceDate = clearanceDate;
         if (cheque.Direction == ChequeDirections.Out && string.IsNullOrWhiteSpace(cheque.DepositBankAccountCode))
@@ -364,6 +373,10 @@ public sealed class ChequeService
         var portfolioCode = !string.IsNullOrWhiteSpace(cheque.PortfolioAccountCode)
             ? cheque.PortfolioAccountCode!
             : throw new InvalidOperationException("The cheque has no portfolio account recorded.");
+        // PUR-1022: endorsing a received cheque to a supplier
+        // account pays that supplier; same block as issuing one.
+        await _repository.EnsureChequeEndorsementAllowedAsync(
+            companyId, cheque, endorsedToAccountCode.Trim(), cancellationToken).ConfigureAwait(false);
         var expected = cheque.Status;
         cheque.EndorsedToAccountCode = endorsedToAccountCode.Trim();
         cheque.Status = ChequeStatuses.Endorsed;

@@ -80,11 +80,22 @@ public sealed class ChequeRepository : IChequeRepository
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(cheques);
         if (cheques.Count == 0) throw new InvalidOperationException("At least one cheque is required.");
+        var outgoing = cheques.Where(c => c.Direction == ChequeDirections.Out).ToList();
+        var companyGuid = outgoing.Count == 0
+            ? Guid.Empty
+            : await ResolveCompanyGuidAsync(companyId, cancellationToken).ConfigureAwait(false);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // Three-way-match payment guard (PUR-1022) re-checked
+            // inside the insert transaction: direct repository callers
+            // cannot bypass the service-level pre-check, and the GL
+            // the service posted is compensated on this failure.
+            PurchaseMatchPaymentGuard.EnsureChequePaymentsAllowed(
+                connection, transaction, _provider, companyId.Trim(), companyGuid,
+                outgoing);
             foreach (var cheque in cheques)
             {
                 // Duplicate guard inside the transaction (the partial unique
@@ -211,6 +222,76 @@ public sealed class ChequeRepository : IChequeRepository
         if (value is null or DBNull || !Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out var accountId) || accountId == Guid.Empty)
             throw new InvalidOperationException($"Account code '{accountCode.Trim()}' is missing, inactive, deleted, or not postable for this company.");
         return accountId;
+    }
+
+    public async Task EnsureChequePaymentsAllowedAsync(string companyId, IReadOnlyList<Cheque> cheques, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(cheques);
+        var outgoing = cheques.Where(c => c.Direction == ChequeDirections.Out).ToList();
+        if (outgoing.Count == 0) return;
+        var companyGuid = await ResolveCompanyGuidAsync(companyId, cancellationToken).ConfigureAwait(false);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        PurchaseMatchPaymentGuard.EnsureChequePaymentsAllowed(
+            connection, transaction, _provider, companyId.Trim(), companyGuid, outgoing);
+        await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+    }
+
+    public async Task EnsureChequeEndorsementAllowedAsync(string companyId, Cheque cheque, string endorsedToAccountCode, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(cheque);
+        if (string.IsNullOrWhiteSpace(endorsedToAccountCode)) return;
+        // The endorsed-to account is the payment account; the cheque's
+        // own party name is the original drawer, never the supplier,
+        // so only a supplier-specific GL account can identify the
+        // payee — a generic payable endorsement fails closed.
+        var probe = new Cheque
+        {
+            Direction = ChequeDirections.Out,
+            ChequeNo = cheque.ChequeNo,
+            PartyAccountCode = endorsedToAccountCode.Trim(),
+            PartyName = null,
+            DrawerName = null,
+            Amount = cheque.Amount,
+            CurrencyCode = cheque.CurrencyCode
+        };
+        await EnsureChequePaymentsAllowedAsync(companyId, new[] { probe }, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task EnsureChequeClearanceAllowedAsync(string companyId, Cheque cheque, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(cheque);
+        if (cheque.Direction != ChequeDirections.Out) return;
+        var companyGuid = await ResolveCompanyGuidAsync(companyId, cancellationToken).ConfigureAwait(false);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var account = cheque.PartyAccountCode?.Trim() ?? string.Empty;
+        if (account.Length > 0)
+        {
+            var supplier = PurchaseMatchPaymentGuard.ResolveChequeSupplier(
+                connection, transaction, _provider, companyId.Trim(), companyGuid,
+                account, cheque.PartyName ?? cheque.DrawerName, out var isSupplierPayment);
+            if (isSupplierPayment
+                && PurchaseMatchPaymentGuard.PolicyEnabled(connection, transaction, _provider, companyId.Trim()))
+            {
+                if (supplier is null)
+                    throw new AppError(ErrorCodes.PurchaseMatchPaymentBlocked,
+                        $"Cheque '{cheque.ChequeNo}' debits supplier payable account '{account}' but its party name does not identify exactly one supplier, so the three-way-match payment block cannot be verified at clearance.",
+                        cheque.ChequeNo,
+                        cheque.Amount.ToString("N2", CultureInfo.InvariantCulture),
+                        "0", cheque.CurrencyCode);
+                PurchaseMatchPaymentGuard.EnsureSupplierPaymentAllowed(
+                    connection, transaction, _provider, companyId.Trim(), companyGuid,
+                    supplier.Value, cheque.Amount, cheque.CurrencyCode, cheque.ChequeNo,
+                    excludeChequeId: cheque.Id);
+            }
+        }
+        await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
     }
 
     private void Bind(DbCommand command, string companyId, Cheque cheque, string userId)

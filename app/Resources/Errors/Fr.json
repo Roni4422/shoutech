@@ -1714,6 +1714,12 @@
     "message": "La commande d'achat '{0}' ne peut pas être annulée tant qu'une avance fournisseur reste non appliquée.",
     "hint": "Remboursez ou appliquez d'abord l'avance fournisseur, puis annulez la commande."
   },
+  "PUR-1022": {
+    "code": "PUR-1022",
+    "name": "PurchaseMatchPaymentBlocked",
+    "message": "Le paiement fournisseur '{0}' de {1} {3} dépasse les {2} {3} encore payables sur des factures conformes au contrôle trois voies. Le solde réglerait une facture bloquée, non évaluée ou sans réception.",
+    "hint": "Réévaluez la facture selon la politique actuelle ou obtenez une libération autorisée et auditée avant de payer. Les factures Pass et Warning restent payables."
+  },
   "MFG-1013": {
     "code": "MFG-1013",
     "name": "BomVersionInUse",

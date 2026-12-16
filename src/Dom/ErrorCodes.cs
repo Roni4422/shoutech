@@ -343,6 +343,10 @@ public static class ErrorCodes
     public const string SupplierAdvanceInvalid = "PUR-1019";
     public const string SupplierAdvanceRefundExceedsAvailable = "PUR-1020";
     public const string PurchaseOrderCancelBlockedByAdvance = "PUR-1021";
+    // Three-way-match payment guard: a supplier payment voucher or
+    // cheque that would settle a Blocked / unevaluated / no-receipt
+    // invoice (allocation alone was already guarded in RecRp).
+    public const string PurchaseMatchPaymentBlocked = "PUR-1022";
 
     // ---- DSG 8101-8199 (designer template files, reduce services phase)
     // Encrypted proprietary design files (.strd/.stid/.stld): the file
