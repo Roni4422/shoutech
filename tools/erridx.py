@@ -14,6 +14,7 @@ LANGUAGES = ("En", "Ar", "Fr", "Tr")
 CODE_RE = re.compile(r"^[A-Z]+-\d{4}$")
 CONST_RE = re.compile(r'public const string (\w+)\s*=\s*"([A-Z]+-\d{4})"')
 ROW_RE = re.compile(r"^\|\s*([A-Z]+-\d{4})\s*\|\s*([^|]+?)\s*\|", re.M)
+LEGACY_ROW_RE = re.compile(r"^\|\s*([A-Z]+(?:-[A-Z]+)*-\d{3,4})\s*\|\s*[^|]*\|\s*([^|]+?)\s*\|", re.M)
 
 
 def load_catalog(path: Path) -> dict:
