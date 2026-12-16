@@ -17,26 +17,32 @@ ShouTech supports SQLite and PostgreSQL only. SQL Server-specific scripts and im
 
 - Install the .NET 10 SDK. CI currently uses this SDK.
 - The desktop application, supporting libraries, background service, SQL migration tool and test project currently target .NET 10. The native security component is built separately with CMake and is not a .NET target.
-- CI validates the default root application entry point, the full .NET solution, the native security build and its license-rejection test. Passing CI does not by itself prove compatibility on every supported Windows 10/11 release; retain that as a separate release-validation requirement.
+- CI validates the root application entry point, the test project, the native security build and its license-rejection test. Passing CI does not by itself prove compatibility on every supported Windows 10/11 release; retain that as a separate release-validation requirement.
 - SQLite is suitable for local development and single-user deployments.
 - PostgreSQL is suitable for server deployments and concurrent multi-user workloads.
 
 ## Configure and run
 
-From the repository root, the root `ShouTech.ERP.csproj` is the default application entry point:
+From the repository root, `ShouTech.ERP.csproj` is the application entry point:
 
 ```powershell
-dotnet build
-dotnet run
+dotnet build ShouTech.ERP.csproj
+dotnet run --project ShouTech.ERP.csproj
 
-# Full solution and tests
-dotnet build build/ShouTech.sln
+# Tests
 dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release
 ```
 
+Always name the project explicitly. WPF markup compilation can leave a
+generated `ShouTech.ERP_<hash>_wpftmp.csproj` beside the real project
+after an interrupted or failed build; a bare `dotnet run` then fails
+with "more than one project file". The explicit `--project` form is
+unambiguous, the build deletes stale `*_wpftmp.csproj` files, and any
+leftover can safely be deleted by hand.
+
 Use `cfg/appset.json` for non-secret provider defaults. Keep credentials out of source control and provide connection strings through `SHOUTECH_CONNECTION_STRING` or `SHOUTECH_DB_CONNECTION`. Select the provider with `SHOUTECH_DB_PROVIDER=sqlite` or `SHOUTECH_DB_PROVIDER=postgresql`.
 
-Run `dotnet run --project tools/SqlMigrator -- --provider sqlite --connection "Data Source=./shoutech_erp.sqlite3" --dry-run` to inspect migrations before applying them. Review `docs/DATABASE_MIGRATIONS.md` before migrating an existing database.
+Run `dotnet run --project tools/SqlMig/SqlMigrator.csproj -- --provider sqlite --connection "Data Source=./shoutech_erp.sqlite3" --dry-run` to inspect migrations before applying them. Review `docs/DATABASE_MIGRATIONS.md` before migrating an existing database.
 
 The Windows background service currently runs the provider-neutral outbound webhook queue worker. Configure `SHOUTECH_DB_CONNECTION` and optionally `SHOUTECH_DB_PROVIDER=SQLite|PostgreSQL`. POS synchronization is intentionally not advertised as active until a portable, idempotent synchronization contract is defined. See `docs/ALAMEEN_LOGIC_ADAPTATION.md` for the business rules extracted from the Al-Ameen reference archive and the remaining accounting reversal caveat.
 
