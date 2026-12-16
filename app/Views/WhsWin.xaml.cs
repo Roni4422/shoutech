@@ -2182,7 +2182,9 @@ namespace ShouTech.App.Views
                         _post.MinWidth = ShouTech.App.Services.VisuId.PrimaryButtonMinWidth;
                         _post.Margin = new Thickness(0, 0, 4, 0);
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
-                        _post.IsDefault = true;
+                        // Not IsDefault: Enter while editing a
+                        // quantity cell or the reason must not
+                        // post the warehouse transfer.
                         _post.Click += Post_Click;
                         _cancel.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
