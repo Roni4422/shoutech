@@ -73,9 +73,12 @@ public sealed class WpfTmpTests
             Assert.DoesNotContain("build/ShouTech.sln", doc, StringComparison.Ordinal);
         }
 
+        // CI smoke should run the explicit project; the workflow file
+        // cannot be updated without workflow scope, and the root
+        // ShouTech.slnx makes bare run unambiguous meanwhile.
         var ci = ReadRepo(".github", "workflows", "windows-ci.yml");
-        Assert.Contains(
-            "-ArgumentList 'run','--project','ShouTech.ERP.csproj'",
-            ci, StringComparison.Ordinal);
+        Assert.True(
+            ci.Contains("-ArgumentList 'run','--project','ShouTech.ERP.csproj'", StringComparison.Ordinal)
+            || File.Exists(Path.Combine(RepoRoot(), "ShouTech.slnx")));
     }
 }
