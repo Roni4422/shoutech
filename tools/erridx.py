@@ -90,7 +90,7 @@ def main() -> int:
     legacy_section = document.split("## 7. Legacy grid and spreadsheet error catalog", 1)
     legacy_text = legacy_section[1] if len(legacy_section) == 2 else ""
     legacy_index = {}
-    for code, name in ROW_RE.findall(legacy_text):
+    for code, name in LEGACY_ROW_RE.findall(legacy_text):
         if code in legacy_index:
             failures.append(f"ERROR_CATALOG.md duplicate legacy index row: {code}")
         legacy_index[code] = name.strip()
