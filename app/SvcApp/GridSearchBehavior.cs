@@ -40,6 +40,7 @@ internal sealed class GridSearchBehavior
     private readonly string? _scope;
     private readonly List<object> _matches = new();
     private readonly List<DataGridCell> _highlighted = new();
+    private DataGridRow? _highlightedRow;
     private int _matchIndex = -1;
     private bool _highlightQueued;
     private readonly Popup _popup;
@@ -171,6 +172,26 @@ internal sealed class GridSearchBehavior
         Attach(grid);
         if (Instances.TryGetValue(grid, out var behavior))
             behavior.OpenPopup();
+    }
+
+    /// <summary>Search-field Enter contract (all-menus audit
+    /// 2026-12-16): a window search box hands its text here on
+    /// Enter; the first match is selected, scrolled into view and
+    /// row-colored. Returns false when nothing matches, so the
+    /// caller can open its search window instead.</summary>
+    public static bool SearchAndSelect(DataGrid grid, string query)
+    {
+        Attach(grid);
+        if (!Instances.TryGetValue(grid, out var behavior))
+            return false;
+        behavior._query = (query ?? string.Empty).Trim();
+        behavior._queryBox.Text = behavior._query;
+        behavior._matchIndex = -1;
+        behavior.ApplyFilter();
+        if (behavior._matches.Count == 0)
+            return false;
+        behavior.Navigate(1);
+        return true;
     }
 
     private void OpenPopup()
@@ -452,6 +473,14 @@ internal sealed class GridSearchBehavior
         var item = _matches[_matchIndex];
         _grid.SelectedItem = item;
         _grid.ScrollIntoView(item);
+        // Row color must survive focus staying in the search box:
+        // paint the matched row explicitly (the selected-row style
+        // trigger alone reads as inactive gray without grid focus).
+        _highlightedRow?.ClearValue(Control.BackgroundProperty);
+        _highlightedRow = _grid.ItemContainerGenerator
+            .ContainerFromItem(item) as DataGridRow;
+        _highlightedRow?.SetResourceReference(
+            Control.BackgroundProperty, "TableSelectedBrush");
         var column = _grid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
         if (column != null)
             _grid.CurrentCell = new DataGridCellInfo(item, column);
@@ -464,12 +493,32 @@ internal sealed class GridSearchBehavior
         foreach (var cell in _highlighted)
             cell.ClearValue(Control.BackgroundProperty);
         _highlighted.Clear();
+        if (string.IsNullOrWhiteSpace(_query))
+        {
+            _highlightedRow?.ClearValue(Control.BackgroundProperty);
+            _highlightedRow = null;
+        }
         if (string.IsNullOrWhiteSpace(_query) || _highlightQueued)
             return;
         _highlightQueued = true;
         _grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
             _highlightQueued = false;
+            // Re-acquire the matched row after layout/virtualization:
+            // ScrollIntoView may not have realized it in Navigate, and
+            // a recycled container must not keep the match color.
+            if (_matchIndex >= 0 && _matchIndex < _matches.Count)
+            {
+                var matchedRow = _grid.ItemContainerGenerator
+                    .ContainerFromItem(_matches[_matchIndex]) as DataGridRow;
+                if (!ReferenceEquals(matchedRow, _highlightedRow))
+                {
+                    _highlightedRow?.ClearValue(Control.BackgroundProperty);
+                    _highlightedRow = matchedRow;
+                }
+                _highlightedRow?.SetResourceReference(
+                    Control.BackgroundProperty, "TableSelectedBrush");
+            }
             foreach (var item in _grid.Items)
             {
                 if (_grid.ItemContainerGenerator.ContainerFromItem(item) is not DataGridRow row)

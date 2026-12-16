@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Input;
 using ShouTech.App.Configuration;
 using ShouTech.App.Interaction;
 using ShouTech.App.Reporting;
@@ -55,6 +56,7 @@ public abstract class RptBase : BaseWin
     private readonly Button _columns = new();
     private readonly Button _export = new();
     private readonly Button _print = new();
+    private readonly Button _close = new();
     private readonly Border _filterHost = new();
     private readonly TabControl _tabs = new();
     private readonly TabItem _reportTab = new();
@@ -181,7 +183,20 @@ public abstract class RptBase : BaseWin
         _print.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _print.Margin = new Thickness(8, 0, 0, 0);
         _print.Click += OnPrintClick;
-        foreach (var button in new[] { _refresh, _columns, _export, _print })
+        // Action keys in Tag: the central primary/button-minimum/
+        // guaranteed-Close conventions read them (all-menus audit
+        // 2026-12-16 -- report buttons carried no key, so every
+        // central convention skipped the whole report family).
+        _refresh.Tag = "Common.Refresh";
+        _columns.Tag = "Common.Columns";
+        _export.Tag = "Common.Export";
+        _print.Tag = "Common.Print";
+        _close.Tag = "Common.Close";
+        _close.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+        _close.Margin = new Thickness(8, 0, 0, 0);
+        _close.IsCancel = true;
+        _close.Click += (_, _) => Close();
+        foreach (var button in new[] { _refresh, _columns, _export, _print, _close })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         foreach (var action in BuildExtraActions())
         {
@@ -200,6 +215,7 @@ public abstract class RptBase : BaseWin
                 }
                 finally { extra.IsEnabled = true; }
             };
+            extra.Tag = action.LabelKey;
             _extraButtons.Add((extra, action.LabelKey));
         }
 
@@ -214,6 +230,7 @@ public abstract class RptBase : BaseWin
         toolbar.Children.Add(_columns);
         toolbar.Children.Add(_export);
         toolbar.Children.Add(_print);
+        toolbar.Children.Add(_close);
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
 
@@ -362,15 +379,26 @@ public abstract class RptBase : BaseWin
                     ToolTip = T("Inventory.SearchMaterial")
                 };
                 lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                lookup.Click += (_, _) =>
+                void PickAndShow()
                 {
                     var material = SerWin.PickMaterial(this, materialFilter.Text);
                     if (material == null)
                         return;
-
-                    var name = material.Name;
-                    materialFilter.Text = $"{material.Code} - {name}";
+                    materialFilter.Text = $"{material.Code} - {material.Name}";
                     materialFilter.Tag = material.Code;
+                    // Choosing a material moves to its row and colors
+                    // it (owner warehouse finding, all reports).
+                    _ = RefreshAndSelectAsync(material.Code);
+                }
+                lookup.Click += (_, _) => PickAndShow();
+                // Enter in the material search field searches/opens
+                // the search window -- never only the side button.
+                materialFilter.PreviewKeyDown += (_, e) =>
+                {
+                    if (e.Key != Key.Enter)
+                        return;
+                    e.Handled = true;
+                    PickAndShow();
                 };
                 var picker = new DockPanel();
                 DockPanel.SetDock(lookup, Dock.Right);
@@ -379,6 +407,18 @@ public abstract class RptBase : BaseWin
                 filterCell = picker;
             }
 
+            if (flt.Kind != RptFltKind.Material)
+            {
+                // Enter in any report filter runs the report
+                // (Business Central list-filter pattern).
+                input.PreviewKeyDown += async (_, e) =>
+                {
+                    if (e.Key != Key.Enter)
+                        return;
+                    e.Handled = true;
+                    await RefreshAsync();
+                };
+            }
             AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             index++;
@@ -528,6 +568,25 @@ public abstract class RptBase : BaseWin
 
     private Dictionary<string, bool> _visibility = new(StringComparer.Ordinal);
     private List<RptCol> _orderedAll = new();
+
+    private async Task RefreshAndSelectAsync(string code)
+    {
+        await RefreshAsync();
+        if (_data == null || string.IsNullOrWhiteSpace(code))
+            return;
+        var row = _data.Rows.FirstOrDefault(r => r.Values.Any(v =>
+            string.Equals(Convert.ToString(v, CultureInfo.InvariantCulture),
+                code, StringComparison.OrdinalIgnoreCase)));
+        if (row == null)
+            return;
+        _grid.SelectedItem = row;
+        _grid.ScrollIntoView(row);
+        var column = _grid.Columns.FirstOrDefault(
+            c => c.Visibility == Visibility.Visible);
+        if (column != null)
+            _grid.CurrentCell = new DataGridCellInfo(row, column);
+        _grid.Focus();
+    }
 
     private void BindGrid()
     {
@@ -838,6 +897,7 @@ public abstract class RptBase : BaseWin
         _columns.Content = T("Common.Columns");
         _export.Content = T("Common.Export");
         _print.Content = T("Common.Print");
+        _close.Content = T("Common.Close");
         foreach (var (extra, labelKey) in _extraButtons)
             extra.Content = T(labelKey);
         _reportTab.Header = T("Analysis.ReportTab");
