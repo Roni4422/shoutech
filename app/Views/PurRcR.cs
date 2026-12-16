@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
@@ -116,6 +117,10 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         _reverseReceipt.Click += async (_, _) => await ReverseAsync(isReturn: false);
         _reverseReturn.Click += async (_, _) => await ReverseAsync(isReturn: true);
         _close.Click += (_, _) => Close();
+        _receiptNo.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Return) { e.Handled = true; _ = LoadReceiptAsync(); }
+        };
         buttons.Children.Add(_load);
         buttons.Children.Add(_post);
         buttons.Children.Add(_reverseReceipt);

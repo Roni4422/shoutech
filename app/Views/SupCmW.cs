@@ -98,6 +98,12 @@ public sealed class SupplierQuotationCompareWin : BaseWin
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         ConfigureGrid(_offersGrid);
         ConfigureGrid(_linesGrid);
+        // Full-row selection: with the entry-grid cell policy the
+        // offers row never coloured and _linesGrid.SelectedItems
+        // stayed empty, so a split-award subset could never be chosen.
+        _offersGrid.SelectionMode = DataGridSelectionMode.Single;
+        _offersGrid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        _linesGrid.SelectionUnit = DataGridSelectionUnit.FullRow;
         // P2 split award: the lines grid allows multi-selection — when
         // the user selects a proper subset of the chosen offer's lines,
         // Award creates the PO from those lines only; no selection (or
@@ -160,6 +166,7 @@ public sealed class SupplierQuotationCompareWin : BaseWin
             _offers = await AppHost.Orders.CompareSupplierQuotationsAsync(_rfqId);
             _offersGrid.ItemsSource = _offers;
             _offersGrid.SelectedItem = _offers.Count == 0 ? null : _offers[0];
+            if (_offers.Count > 0) _offersGrid.ScrollIntoView(_offers[0]);
             _status.Text = _offers.Count == 0
                 ? T("Purchasing.SupplierQuotationComparison.NoOffers")
                 : Tf("Purchasing.SupplierQuotationComparison.OfferCount", _offers.Count);

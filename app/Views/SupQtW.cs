@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -141,6 +142,13 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         _supplierCode.IsReadOnly = true;
         _supplierName.IsReadOnly = true;
         _selectSupplier.Click += (_, _) => SelectSupplier();
+        // Enter on a supplier field opens the supplier search window
+        // (the fields are read-only; the button is not the only route).
+        foreach (var supplierField in new[] { _supplierId, _supplierCode, _supplierName })
+            supplierField.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key is Key.Enter or Key.Return) { e.Handled = true; SelectSupplier(); }
+            };
         F2Ui.StyleButton(_close, "Common.Close");
         _savePost.Click += async (_, _) => await SaveAndPostAsync();
         _close.Click += (_, _) => Close();

@@ -91,6 +91,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     private readonly Button _btnAddSupplierQuote = new();
     private readonly Button _btnAmend = new();
     private readonly Button _btnInvitations = new();
+    private readonly Button _btnCloseWindow = new();
 
     private bool _isReceiving;
     private bool _isConverting;
@@ -240,6 +241,10 @@ public sealed class OrdWin : BaseWin, IWindowMode
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemLine, "Invoice.RemoveLine");
         StyleButton(_btnPrint, "Invoice.Print");
+        // Basic window Close at the bottom (the existing _btnClose
+        // closes the ORDER document, it does not close the window).
+        StyleButton(_btnCloseWindow, "Common.Close");
+        _btnCloseWindow.Click += (_, _) => Close();
         StyleButton(_btnCompareQuotes, "Purchasing.SupplierQuotationComparison.Open");
         StyleButton(_btnAddSupplierQuote, "Purchasing.SupplierQuotationEntry.Open");
         _btnAddSupplierQuote.Visibility = IsRfq ? Visibility.Visible : Visibility.Collapsed;
@@ -307,7 +312,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             }
         };
 
-        foreach (var b in new[] { _btnNew, _btnLoad, _btnSave, _btnPost, _btnConvert, _btnReceipt, _btnAttachments, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnRequisitions, _btnAddSupplierQuote, _btnCompareQuotes, _btnInvitations, _btnClose, _btnCancel, _btnDelete, _btnAmend, _btnAddLine, _btnRemLine, _btnPrint })
+        foreach (var b in new[] { _btnNew, _btnLoad, _btnSave, _btnPost, _btnConvert, _btnReceipt, _btnAttachments, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnRequisitions, _btnAddSupplierQuote, _btnCompareQuotes, _btnInvitations, _btnClose, _btnCancel, _btnDelete, _btnAmend, _btnAddLine, _btnRemLine, _btnPrint, _btnCloseWindow })
             toolbar.Children.Add(b);
 
         var actionBar = new Border

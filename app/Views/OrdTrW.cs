@@ -100,6 +100,8 @@ public sealed class OrderTrackWin : BaseWin
         _grid.AutoGenerateColumns = false;
         _grid.CanUserAddRows = false;
         _grid.IsReadOnly = true;
+        _grid.SelectionMode = DataGridSelectionMode.Single;
+        _grid.SelectionUnit = DataGridSelectionUnit.FullRow;
         _grid.AlternationCount = 2;
         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
@@ -117,6 +119,11 @@ public sealed class OrderTrackWin : BaseWin
         _grid.Columns.Add(TextCol(nameof(TrackRow.BilledText), 105));
         _grid.Columns.Add(TextCol(nameof(TrackRow.DerivedStatusText), 150));
         _grid.MouseDoubleClick += (_, _) => OpenSelected();
+        _grid.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return)
+            { e.Handled = true; OpenSelected(); }
+        };
         Grid.SetRow(_grid, 1);
         body.Children.Add(_grid);
 
@@ -185,6 +192,7 @@ public sealed class OrderTrackWin : BaseWin
                         : "—"
                 });
             }
+            if (_rows.Count > 0) { _grid.SelectedItem = _rows[0]; _grid.ScrollIntoView(_rows[0]); }
             _lblStatus.Text = $"{T("DocSearch.Results")}: {_rows.Count}";
         }
         catch (Exception ex)

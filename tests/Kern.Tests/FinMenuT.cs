@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace Kern.Tests;
+
+/// <summary>Finance/Accounting + Banks/Cheques menu guards
+/// (owner audit 2026-12-16): every ribbon entry in the Accounts,
+/// Bonds and Banks tabs has a unique key and a real route, the
+/// finance windows carry a bottom Close action, report windows
+/// search on Enter and highlight the found row, and the chart of
+/// accounts search selects/highlights on Enter.</summary>
+public sealed class FinMenuT
+{
+    private static readonly string[] FinanceTabs =
+        { "TabAccounts", "TabBonds", "TabBanks" };
+
+    [Fact]
+    public void FinanceRibbonKeysAreUniqueAndRouted()
+    {
+        var root = FindRepoRoot();
+        var xaml = File.ReadAllText(Path.Combine(root, "app", "Views", "MWin.xaml"));
+        var routers = string.Join("\n", new[]
+        {
+            "app/SvcApp/RibbonNav.cs", "app/SvcApp/RptNav.cs",
+            "app/SvcApp/RbRpR.cs", "app/Views/MWin.xaml.cs"
+        }.Select(f => File.ReadAllText(Path.Combine(root, f))));
+
+        var tabs = Regex.Matches(xaml,
+            "<ribbon:RibbonTab x:Name=\"(Tab\\w+)\"[^>]*>(.*?)</ribbon:RibbonTab>",
+            RegexOptions.Singleline);
+        var seenTabs = new HashSet<string>();
+        foreach (Match tab in tabs)
+        {
+            var name = tab.Groups[1].Value;
+            if (!FinanceTabs.Contains(name))
+                continue;
+            seenTabs.Add(name);
+            var buttons = Regex.Matches(tab.Groups[2].Value,
+                "<ribbon:RibbonButton(?: x:Name=\"(\\w+)\")? loc:LocProps\\.Key=\"([^\"]+)\"");
+            Assert.True(buttons.Count > 0, $"{name}: no ribbon buttons parsed");
+            var keys = buttons.Select(b => b.Groups[2].Value).ToList();
+            var duplicates = keys.GroupBy(k => k, StringComparer.Ordinal)
+                .Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            Assert.True(duplicates.Count == 0,
+                $"{name}: duplicate ribbon keys open the wrong window: "
+                + string.Join(", ", duplicates));
+            foreach (Match button in buttons)
+            {
+                var named = button.Groups[1].Value;
+                var key = button.Groups[2].Value;
+                var routed = routers.Contains($"\"{key}\"")
+                    || (named.Length > 0 && routers.Contains(named));
+                Assert.True(routed, $"{name}: {key} has no route");
+            }
+        }
+        Assert.Equal(FinanceTabs.Length, seenTabs.Count);
+    }
+
+    [Fact]
+    public void FinanceWindowsHaveBottomClose()
+    {
+        var root = FindRepoRoot();
+        // Code-built finance/bank windows: a Close action wired to
+        // Close() and a bottom-docked action bar.
+        foreach (var file in new[]
+        {
+            "CcListWin.cs", "CcCard.cs", "AssetWin.cs", "TaxSetupWin.cs",
+            "TaxReportWin.cs", "TaxProgWin.cs", "CurCard.cs", "FinAnW.cs",
+            "AiWin.cs", "JrnWin.cs", "CshWin.cs", "ChqWin.cs",
+            "ChqListWin.cs", "BnkCard.cs", "BankRecWin.cs", "PayRecWin.cs",
+            "InsW.cs", "DefMgW.cs", "RptBase.cs"
+        })
+        {
+            var text = File.ReadAllText(Path.Combine(root, "app", "Views", file));
+            Assert.True(
+                text.Contains("\"Common.Close\"")
+                || text.Contains("\"Buttons.Close\"")
+                || text.Contains("\"TaxProg.Close\""),
+                $"{file}: no Close action");
+            Assert.Contains("Close()", text);
+            Assert.True(
+                text.Contains("Dock.Bottom") || text.Contains("BottomBar")
+                || text.Contains("Grid.SetRow(actionBar, 5)"),
+                $"{file}: action bar is not at the bottom");
+        }
+        // XAML finance windows carry the bottom Close button too.
+        foreach (var file in new[] { "CoaWin.xaml", "AccCard.xaml" })
+        {
+            var text = File.ReadAllText(Path.Combine(root, "app", "Views", file));
+            Assert.Contains("loc:LocProps.Key=\"Common.Close\"", text);
+        }
+    }
+
+    [Fact]
+    public void ReportSearchEnterHighlightsRowAndCoaSearchSelects()
+    {
+        var root = FindRepoRoot();
+        var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
+        Assert.Contains("AttachFilterEnter", rpt);
+        Assert.Contains("RefreshAndSelectFirstAsync", rpt);
+        Assert.Contains("_grid.SelectedItem = first", rpt);
+        Assert.Contains("_grid.ScrollIntoView(first)", rpt);
+        Assert.Contains("GridSearchBehavior.OpenSearch(_grid)", rpt);
+
+        var coaXaml = File.ReadAllText(Path.Combine(root, "app", "Views", "CoaWin.xaml"));
+        Assert.Contains("KeyDown=\"TxtSearch_KeyDown\"", coaXaml);
+        // Selected account row must change color visibly.
+        Assert.Contains("SurfaceSelectedBrush", coaXaml);
+        var coa = File.ReadAllText(Path.Combine(root, "app", "Views", "CoaWin.xaml.cs"));
+        Assert.Contains("TxtSearch_KeyDown", coa);
+        Assert.Contains("SelectVisibleTreeNode(best)", coa);
+        Assert.Contains("item.BringIntoView()", coa);
+
+        var ins = File.ReadAllText(Path.Combine(root, "app", "Views", "InsW.cs"));
+        Assert.Contains("OnSearchEnter", ins);
+        Assert.Contains("_grid.SelectedItem = first", ins);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("repo root not found");
+    }
+}

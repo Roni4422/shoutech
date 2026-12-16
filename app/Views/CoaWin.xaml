@@ -5,8 +5,8 @@
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         loc:LocProps.WindowKey="CoaWin.Title"
         Title="Chart of accounts"
-        Width="1280" Height="780" MinWidth="660" MinHeight="360" SizeToContent="Manual"
-        WindowStartupLocation="Manual"
+        Width="980" Height="620" MinWidth="660" MinHeight="360" SizeToContent="Manual"
+        WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
         FontFamily="{DynamicResource ApplicationFontFamily}"
@@ -35,7 +35,7 @@
                 <DockPanel>
                     <TextBlock Text="⌕" FontSize="{DynamicResource FontSize18}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="TxtSearch" BorderThickness="0" Background="Transparent" FontSize="{DynamicResource FontSize14}"
-                             VerticalContentAlignment="Center" TextChanged="TxtSearch_TextChanged"
+                             VerticalContentAlignment="Center" TextChanged="TxtSearch_TextChanged" KeyDown="TxtSearch_KeyDown"
                              loc:LocProps.ToolTipKey="CoaWin.SearchToolTip"/>
                 </DockPanel>
             </Border>
@@ -47,9 +47,9 @@
              Arabic and English. -->
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.05*" MinWidth="250"/>
+                <ColumnDefinition Width="1.05*" MinWidth="220"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition x:Name="CardColumn" Width="1.5*" MinWidth="380"/>
+                <ColumnDefinition x:Name="CardColumn" Width="1.5*" MinWidth="340"/>
             </Grid.ColumnDefinitions>
         <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8">
@@ -166,7 +166,7 @@
                                                 <Setter TargetName="Expander" Property="Content" Value="⌄"/>
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+                                                <Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource SurfaceSelectedBrush}"/>
                                                 <Setter TargetName="PART_Header" Property="Opacity" Value="1"/>
                                             </Trigger>
                                             <Trigger Property="IsExpanded" Value="False">

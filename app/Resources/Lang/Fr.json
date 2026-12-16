@@ -297,6 +297,7 @@
     "ReceiptVoucher": "Bordereau de Réception",
     "PaymentVoucher": "Bordereau de Paiement",
     "JournalVoucher": "Bordereau Journalier",
+    "DailyVoucher": "Bordereau du jour",
     "CashJournal": "Journal de Caisse",
     "DefineVoucherTypes": "Définir Types de Bordereaux",
     "Installment": "Échelonnement",

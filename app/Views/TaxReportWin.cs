@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 
@@ -100,9 +101,19 @@ public sealed class TaxReportWin : BaseWin
         filters.Children.Add(_to);
         _refresh.Content = T("Common.Refresh");
         _refresh.Tag = "Common.Refresh";
-        _refresh.Margin = new Thickness(10, 0, 0, 0);
+        _refresh.MinWidth = 88;
+        _refresh.Margin = new Thickness(0, 0, 8, 0);
         _refresh.Click += (_, _) => RefreshReport();
-        filters.Children.Add(_refresh);
+        // Enter in either date field runs the report (owner search rule).
+        foreach (var picker in new[] { _from, _to })
+            picker.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key is Key.Enter or Key.Return)
+                {
+                    e.Handled = true;
+                    RefreshReport();
+                }
+            };
         DockPanel.SetDock(filters, Dock.Top);
         root.Children.Add(filters);
 
@@ -119,10 +130,19 @@ public sealed class TaxReportWin : BaseWin
         _close.Content = T("Common.Close");
         _close.Tag = "Common.Close";
         _close.MinWidth = 88;
-        _close.Margin = new Thickness(0, 4, 0, 0);
         _close.Click += (_, _) => Close();
-        DockPanel.SetDock(_close, Dock.Bottom);
-        root.Children.Add(_close);
+        // Basic actions together at the BOTTOM (layout rule), not
+        // Refresh at the top and a full-width Close alone below.
+        var actionBar = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+        FlowAlign.End(actionBar);
+        actionBar.Children.Add(_refresh);
+        actionBar.Children.Add(_close);
+        DockPanel.SetDock(actionBar, Dock.Bottom);
+        root.Children.Add(actionBar);
 
         _grid.AutoGeneratingColumn += (_, e) =>
             e.Column.Header = T("TaxReport.Column." + e.PropertyName);

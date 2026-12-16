@@ -298,6 +298,7 @@
     "ReceiptVoucher": "سند قبض",
     "PaymentVoucher": "سند دفع",
     "JournalVoucher": "سند يومية",
+    "DailyVoucher": "سند يومي",
     "CashJournal": "يومية الصندوق",
     "DefineVoucherTypes": "تعريف أنماط السندات",
     "Installment": "تقسيط المبالغ",

@@ -169,6 +169,7 @@
     "EntryVoucher": "Entry Voucher",
     "Installment": "Installment",
     "JournalVoucher": "Journal Voucher",
+    "DailyVoucher": "Daily Voucher",
     "MonitorVouchers": "Monitor and Adjust Vouchers",
     "PaymentCheque": "Payment Cheque",
     "PaymentTypes": "Payment Types",
