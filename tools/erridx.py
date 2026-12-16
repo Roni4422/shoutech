@@ -70,7 +70,7 @@ def main() -> int:
 
     document = DOC.read_text(encoding="utf-8")
     sections = document.split("## 3. The index — all assigned codes", 1)
-    main_section = sections[1].split("\\n## 4.", 1)[0] if len(sections) == 2 else ""
+    main_section = sections[1].split("\n## 4.", 1)[0] if len(sections) == 2 else ""
     indexed = {}
     for code, name in ROW_RE.findall(main_section):
         if code in indexed:
@@ -108,7 +108,7 @@ def main() -> int:
 
     if failures:
         return fail(failures)
-    print(f"PASS: {len(codes)} unique error codes; constants and all {len(LANGUAGES)} language catalogs match; index rows match.")
+    print(f"PASS: {len(codes)} primary codes and {len(legacy)} legacy codes; constants and all {len(LANGUAGES)} language catalogs match; both index tables match.")
     return 0
 
 
