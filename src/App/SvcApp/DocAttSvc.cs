@@ -93,6 +93,27 @@ public sealed class PurchaseDocumentAttachmentService
                     throw new InvalidOperationException("The party was not found in the active company.");
                 return (0,"PartyAttachment");
             }
+            case AttachmentOwnerKind.Cheque:
+            case AttachmentOwnerKind.MfgOrder:
+            case AttachmentOwnerKind.JobCard:
+            case AttachmentOwnerKind.Employee:
+            case AttachmentOwnerKind.PayrollRun:
+            case AttachmentOwnerKind.FinalSettlement:
+            case AttachmentOwnerKind.FixedAsset:
+            case AttachmentOwnerKind.CrmLead:
+            case AttachmentOwnerKind.CrmOpportunity:
+            case AttachmentOwnerKind.CrmActivity:
+            case AttachmentOwnerKind.CrmCampaign:
+            case AttachmentOwnerKind.CrmServiceRequest:
+            {
+                // Migration 186 record owners: same attachment
+                // permission family, owner must exist live in-company;
+                // legal hold blocks deletion in the repository.
+                RequirePermission(permission);
+                if(!await _repository.OwnerExistsAsync(companyId,ownerKind,ownerRef,ct).ConfigureAwait(false))
+                    throw new InvalidOperationException("The attachment owner was not found in the active company.");
+                return (0,"RecordAttachment");
+            }
             default:
                 throw new ArgumentException($"Unsupported attachment owner kind '{ownerKind}'.",nameof(ownerKind));
         }

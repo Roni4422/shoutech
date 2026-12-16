@@ -5633,6 +5633,15 @@
     "ReplacementRequired": "Enter the replacement serial number and warehouse ID first.",
     "RepairCostInvalid": "Enter a valid non-negative repair cost.",
     "RepairAccountRequired": "Enter the repair credit account first.",
+    "PartMaterial": "Part material",
+    "PartWarehouse": "Part warehouse",
+    "PartQty": "Part qty",
+    "PartSerial": "Part serial",
+    "AddPart": "Add part",
+    "RemovePart": "Remove part",
+    "PartMaterialRequired": "Choose the repair part material first.",
+    "PartWarehouseRequired": "Choose the repair part warehouse first.",
+    "PartQtyInvalid": "Enter a positive part quantity.",
     "Col": {
       "Serial": "Serial",
       "Material": "Material",
@@ -5650,7 +5659,12 @@
       "Resolution": "Resolution",
       "Rma": "RMA",
       "Replacement": "Replacement",
-      "RepairCost": "Repair Cost"
+      "RepairCost": "Repair Cost",
+      "PartMaterial": "Part Material",
+      "PartWarehouse": "Warehouse",
+      "PartQty": "Qty",
+      "PartSerial": "Serial",
+      "PartCost": "Part Cost"
     }
   },
   "Rma": {

@@ -75,6 +75,28 @@ public sealed record WarrantyClaimRecord(
 /// the material's base unit, like every stock movement here.</summary>
 public sealed record WarrantyRepairPart(long MaterialId, long WarehouseId, decimal Qty, string? SerialNo = null);
 
+/// <summary>One persisted repair part (swa_warranty_claim_parts,
+/// migration 186): the snapshot of what actually left stock for an
+/// approved Repair claim, at its valuation cost.</summary>
+public sealed record WarrantyClaimPartRecord(
+    long PartId, long ClaimId, long MaterialId, string MaterialCode, string MaterialName,
+    long WarehouseId, decimal Qty, string? SerialNo, decimal UnitCost, decimal TotalCost);
+
+/// <summary>A stock material the warranty window may pick as a repair
+/// part (service / non-stock materials are excluded by the query).</summary>
+public sealed record WarrantyPartMaterial(long MaterialId, string Code, string Name, bool HasSerial)
+{
+    public override string ToString() => string.IsNullOrWhiteSpace(Name) ? Code : $"{Code} — {Name}";
+}
+
+/// <summary>An active warehouse the warranty window may issue a
+/// replacement or repair part from.</summary>
+public sealed record WarrantyWarehouse(long WarehouseId, string Code, string Name)
+{
+    public override string ToString()
+        => string.IsNullOrWhiteSpace(Name) ? Code : $"{Code} — {Name}";
+}
+
 /// <summary>The outcome of a document registration scan: how many
 /// warranties were newly registered and how many sold serials were
 /// skipped (already registered, or no warranty term known).</summary>
@@ -182,6 +204,96 @@ public sealed class WarrantyService
         var result = new List<WarrantyClaimRecord>();
         using var reader = cmd.ExecuteReader();
         while (reader.Read()) result.Add(ReadClaim(reader));
+        return result;
+    }
+
+    /// <summary>Persisted parts of one claim (migration 186); empty
+    /// on a pre-186 database or a claim decided without parts.</summary>
+    public IReadOnlyList<WarrantyClaimPartRecord> ListClaimParts(string companyId, long claimId)
+    {
+        RequireCompany(companyId);
+        using var connection = OpenConnection();
+        if (!PartyLedger.TableExists(connection, null, _provider, "swa_warranty_claim_parts"))
+            return Array.Empty<WarrantyClaimPartRecord>();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT part_id, claim_id, material_id, material_code, material_name,
+                   warehouse_id, qty, serial_no, unit_cost, total_cost
+            FROM swa_warranty_claim_parts
+            WHERE company_id = @c AND claim_id = @claim AND {NotDeleted}
+            ORDER BY part_id
+            """;
+        Add(cmd, "@c", companyId.Trim());
+        Add(cmd, "@claim", claimId);
+        var result = new List<WarrantyClaimPartRecord>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            result.Add(new WarrantyClaimPartRecord(
+                Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture),
+                Text(reader, 3) ?? string.Empty,
+                Text(reader, 4) ?? string.Empty,
+                Convert.ToInt64(reader.GetValue(5), CultureInfo.InvariantCulture),
+                Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture),
+                Text(reader, 7),
+                Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture),
+                Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture)));
+        return result;
+    }
+
+    /// <summary>Stock materials eligible as repair parts: stocked,
+    /// not service (the SERVICE MATERIAL RULE), company-scoped.</summary>
+    public IReadOnlyList<WarrantyPartMaterial> ListPartMaterials(string companyId)
+    {
+        RequireCompany(companyId);
+        using var connection = OpenConnection();
+        var hasSerial = PartyLedger.ColumnExists(connection, null, _provider, "materials", "has_serial");
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT material_id, COALESCE(code, ''), COALESCE(name, '')
+                   {(hasSerial ? ", has_serial" : ", 0")}
+            FROM materials
+            WHERE company_id = @c AND {NotDeleted}
+              AND is_stocked = {(IsPg ? "TRUE" : "1")}
+              AND is_service = {(IsPg ? "FALSE" : "0")}
+              AND COALESCE(item_type, '') <> 'Service'
+            ORDER BY code
+            """;
+        Add(cmd, "@c", companyId.Trim());
+        var result = new List<WarrantyPartMaterial>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            result.Add(new WarrantyPartMaterial(
+                Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Text(reader, 1) ?? string.Empty,
+                Text(reader, 2) ?? string.Empty,
+                !reader.IsDBNull(3) && Convert.ToBoolean(reader.GetValue(3), CultureInfo.InvariantCulture)));
+        return result;
+    }
+
+    /// <summary>Active warehouses of the company, for the replacement
+    /// and repair-part pickers (no raw warehouse ids in the window).</summary>
+    public IReadOnlyList<WarrantyWarehouse> ListWarehouses(string companyId)
+    {
+        RequireCompany(companyId);
+        using var connection = OpenConnection();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT warehouse_id, CAST(warehouse_code AS TEXT),
+                   COALESCE(NULLIF(warehouse_name_en, ''), warehouse_name_ar, '')
+            FROM warehouses
+            WHERE company_id = @c AND is_active = {(IsPg ? "TRUE" : "1")} AND {NotDeleted}
+            ORDER BY warehouse_id
+            """;
+        Add(cmd, "@c", companyId.Trim());
+        var result = new List<WarrantyWarehouse>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            result.Add(new WarrantyWarehouse(
+                Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Text(reader, 1) ?? string.Empty,
+                Text(reader, 2) ?? string.Empty));
         return result;
     }
 
@@ -866,10 +978,10 @@ public sealed class WarrantyService
         decimal partsCost = 0m;
         foreach (var part in parts)
         {
-            string? itemType = null;
+            string? itemType = null, materialCode = null, materialName = null;
             bool isStocked = false, isService = false, found = false;
             using (var cmd = Command(connection, tx, $"""
-                SELECT is_stocked, is_service, item_type FROM materials
+                SELECT is_stocked, is_service, item_type, COALESCE(code, ''), COALESCE(name, '') FROM materials
                 WHERE company_id = @c AND material_id = @m AND {NotDeleted}
                 """))
             {
@@ -882,6 +994,8 @@ public sealed class WarrantyService
                     isStocked = !reader.IsDBNull(0) && Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture);
                     isService = !reader.IsDBNull(1) && Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
                     itemType = reader.IsDBNull(2) ? null : reader.GetValue(2)?.ToString();
+                    materialCode = Text(reader, 3);
+                    materialName = Text(reader, 4);
                 }
             }
             if (!found)
@@ -920,6 +1034,34 @@ public sealed class WarrantyService
             var (partInventory, _) = MaterialAccounts(connection, tx, company, companyGuid, part.MaterialId);
             inventoryCredits[partInventory] = inventoryCredits.GetValueOrDefault(partInventory) + partCost;
             partsCost += partCost;
+            // Persist the issued part line (migration 186) in the same
+            // transaction as the stock issue and the journal, so the
+            // claim register proves exactly what left stock.
+            if (!PartyLedger.TableExists(connection, tx, _provider, "swa_warranty_claim_parts"))
+                throw InvalidClaim(claimId,
+                    "Warranty repair parts require migration 186; the claim was not decided.");
+            using (var cmd = Command(connection, tx, """
+                INSERT INTO swa_warranty_claim_parts
+                    (company_id, claim_id, material_id, material_code, material_name,
+                     warehouse_id, qty, serial_no, unit_cost, total_cost, created_by)
+                VALUES (@c, @claim, @material, @code, @name, @warehouse, @qty,
+                        @serial, @unitCost, @totalCost, @actor)
+                """))
+            {
+                Add(cmd, "@c", company);
+                Add(cmd, "@claim", claimId);
+                Add(cmd, "@material", part.MaterialId);
+                Add(cmd, "@code", materialCode ?? string.Empty);
+                Add(cmd, "@name", materialName ?? string.Empty);
+                Add(cmd, "@warehouse", part.WarehouseId);
+                Add(cmd, "@qty", part.Qty);
+                Add(cmd, "@serial", (object?)NullIfBlank(part.SerialNo) ?? DBNull.Value);
+                Add(cmd, "@unitCost", part.Qty == 0m ? 0m
+                    : decimal.Round(partCost / part.Qty, 4, MidpointRounding.AwayFromZero));
+                Add(cmd, "@totalCost", partCost);
+                Add(cmd, "@actor", actor);
+                cmd.ExecuteNonQuery();
+            }
         }
 
         var total = externalCost + partsCost;

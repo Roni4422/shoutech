@@ -226,6 +226,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmLeadsTable, lead.Id.ToString("D"));
             // Duplicate detection (gap G1): the same email or phone on
             // another lead or an existing party is CRM-9007, checked
             // inside the save transaction so a concurrent save cannot
@@ -384,6 +385,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmLeadsTable, leadId.ToString("D"));
             await EnsureStagesAsync(connection, transaction, companyId, userId, cancellationToken).ConfigureAwait(false);
 
             CrmLead lead;
@@ -591,6 +593,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmOpportunitiesTable, opportunity.Id.ToString("D"));
             await EnsureStagesAsync(connection, transaction, companyId, userId, cancellationToken).ConfigureAwait(false);
             var stages = await ReadStagesAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
             var stage = ResolveStage(stages, opportunity, companyId);
@@ -653,6 +656,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmOpportunitiesTable, oppId.ToString("D"));
             await EnsureStagesAsync(connection, transaction, companyId, userId, cancellationToken).ConfigureAwait(false);
             await EnsureLostReasonsAsync(connection, transaction, companyId, userId, cancellationToken).ConfigureAwait(false);
             var stages = await ReadStagesAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
@@ -779,6 +783,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmOpportunitiesTable, oppId.ToString("D"));
             CrmOpportunity opp;
             await using (var command = CreateCommand(connection, transaction,
                 $"SELECT {OppColumns} {OppFrom} WHERE o.company_id = @c AND o.opp_id = @id AND {(IsPg ? "o.is_deleted = false" : "o.is_deleted = 0")}"))
@@ -1021,6 +1026,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmOpportunitiesTable, oppId.ToString("D"));
             // Link integrity (audit fix, CRM-9010): BOTH ends must
             // belong to this company and be live, and the document
             // kind must match the link type. The old path looked the
@@ -1227,6 +1233,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmActivitiesTable, activity.Id.ToString("D"));
             var exists = await ExistsAsync(connection, transaction,
                 $"SELECT COUNT(*) FROM crm_activities WHERE company_id = @c AND activity_id = @id AND {NotDeleted}",
                 companyId, activity.Id, cancellationToken).ConfigureAwait(false);
@@ -1270,6 +1277,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmActivitiesTable, activityId.ToString("D"));
             await using var update = CreateCommand(connection, transaction, $"""
                 UPDATE crm_activities SET status = 'Done', completed_at = {NowExpr}, result_notes = @result,
                     updated_by = @user, updated_at = {NowExpr}
@@ -1324,6 +1332,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmCampaignsTable, campaign.Id.ToString("D"));
             var exists = await ExistsAsync(connection, transaction,
                 $"SELECT COUNT(*) FROM crm_campaigns WHERE company_id = @c AND campaign_id = @id AND {NotDeleted}",
                 companyId, campaign.Id, cancellationToken).ConfigureAwait(false);
@@ -1474,6 +1483,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmServiceRequestsTable, request.Id.ToString("D"));
             // Party must be a live customer/supplier of this company.
             await using (var party = CreateCommand(connection, transaction, $"""
                 SELECT COUNT(*) FROM parties
@@ -1658,6 +1668,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.CrmServiceRequestsTable, requestId.ToString("D"));
             await using (var activity = CreateCommand(connection, transaction, $"""
                 UPDATE crm_activities SET is_deleted = {(IsPg ? "true" : "1")},
                     updated_by = @user, updated_at = {NowExpr}
@@ -2292,14 +2303,28 @@ public sealed class CrmRepository : ICrmRepository
         RequireUser(userId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = CreateCommand(connection, null, $"""
-            UPDATE {table} SET is_deleted = {(IsPg ? "true" : "1")}, updated_by = @user, updated_at = {NowExpr}
-            WHERE company_id = @c AND {idColumn} = @id AND {NotDeleted}
-            """);
-        Add(command, "@user", userId.Trim());
-        Add(command, "@c", companyId.Trim());
-        Add(command, "@id", FormatGuid(id));
-        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // Legal hold (migration 186): held CRM records cannot be
+            // binned/deleted; guard and update commit together.
+            if (DocArchive.IsSubject(table))
+                DocArchive.GuardMutation(connection, transaction, _provider, companyId, table, id.ToString("D"));
+            await using var command = CreateCommand(connection, transaction, $"""
+                UPDATE {table} SET is_deleted = {(IsPg ? "true" : "1")}, updated_by = @user, updated_at = {NowExpr}
+                WHERE company_id = @c AND {idColumn} = @id AND {NotDeleted}
+                """);
+            Add(command, "@user", userId.Trim());
+            Add(command, "@c", companyId.Trim());
+            Add(command, "@id", FormatGuid(id));
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 
     private async Task<bool> ExistsAsync(DbConnection connection, DbTransaction transaction, string sql, string companyId, Guid id, CancellationToken cancellationToken)

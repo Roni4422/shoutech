@@ -5633,6 +5633,15 @@
     "ReplacementRequired": "Saisissez d'abord le numéro de série de remplacement et l'ID de l'entrepôt.",
     "RepairCostInvalid": "Saisissez un coût de réparation valide et non négatif.",
     "RepairAccountRequired": "Saisissez d'abord le compte crédité de la réparation.",
+    "PartMaterial": "Article pièce",
+    "PartWarehouse": "Entrepôt pièce",
+    "PartQty": "Qté pièce",
+    "PartSerial": "Série pièce",
+    "AddPart": "Ajouter pièce",
+    "RemovePart": "Retirer pièce",
+    "PartMaterialRequired": "Choisissez d'abord l'article de la pièce de réparation.",
+    "PartWarehouseRequired": "Choisissez d'abord l'entrepôt de la pièce de réparation.",
+    "PartQtyInvalid": "Saisissez une quantité de pièce positive.",
     "Col": {
       "Serial": "Série",
       "Material": "Article",
@@ -5650,7 +5659,12 @@
       "Resolution": "Résolution",
       "Rma": "RMA",
       "Replacement": "Remplacement",
-      "RepairCost": "Coût réparation"
+      "RepairCost": "Coût réparation",
+      "PartMaterial": "Article pièce",
+      "PartWarehouse": "Entrepôt",
+      "PartQty": "Qté",
+      "PartSerial": "Série",
+      "PartCost": "Coût pièce"
     }
   },
   "Rma": {

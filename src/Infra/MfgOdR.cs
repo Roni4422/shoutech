@@ -111,6 +111,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, order.Id.ToString("D"));
             string? existingStatus = null;
             await using (var check = CreateCommand(connection, transaction,
                 "SELECT status FROM mfg_orders WHERE company_id = @company AND id = @id"))
@@ -213,6 +214,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status != MfgOrderStatuses.Draft)
@@ -436,6 +438,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status == MfgOrderStatuses.Cancelled)
@@ -659,6 +662,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status != MfgOrderStatuses.Draft)
@@ -705,6 +709,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status is not (MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess))
@@ -830,6 +835,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status is not (MfgOrderStatuses.InProcess or MfgOrderStatuses.Completed))
@@ -942,6 +948,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status != MfgOrderStatuses.InProcess)
@@ -1302,6 +1309,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status is not (MfgOrderStatuses.InProcess or MfgOrderStatuses.Completed))

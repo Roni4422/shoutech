@@ -30,6 +30,82 @@ public static class DocArchive
     public const string SalesTable = "sales_documents";
     public const string PurchaseTable = "purchase_documents";
     public const string JournalTable = "journal_entries";
+    // Migration 186: legal hold (and archive state) extends beyond the
+    // three posting subjects to the record tables of cheques,
+    // manufacturing, HR, fixed assets and CRM. Their canonical
+    // delete/bin/mutation paths consult the same registry through
+    // GuardMutation/GuardBin/GuardPurge; the retention sweep stays
+    // scoped to the original posting subjects.
+    public const string ChequesTable = "cheques";
+    public const string MfgOrdersTable = "mfg_orders";
+    public const string MfgJobCardsTable = "mfg_job_cards";
+    public const string HrEmployeesTable = "hr_employees";
+    public const string HrPayrollRunsTable = "hr_payroll_runs";
+    public const string HrSettlementsTable = "hr_final_settlements";
+    public const string FixedAssetsTable = "fixed_assets";
+    public const string CrmLeadsTable = "crm_leads";
+    public const string CrmOpportunitiesTable = "crm_opportunities";
+    public const string CrmActivitiesTable = "crm_activities";
+    public const string CrmCampaignsTable = "crm_campaigns";
+    public const string CrmServiceRequestsTable = "crm_service_requests";
+
+    /// <summary>Every table the archive/hold registry can key.</summary>
+    public static readonly IReadOnlyList<string> SubjectTables = new[]
+    {
+        SalesTable, PurchaseTable, JournalTable, ChequesTable,
+        MfgOrdersTable, MfgJobCardsTable, HrEmployeesTable,
+        HrPayrollRunsTable, HrSettlementsTable, FixedAssetsTable,
+        CrmLeadsTable, CrmOpportunitiesTable, CrmActivitiesTable,
+        CrmCampaignsTable, CrmServiceRequestsTable
+    };
+
+    public static bool IsSubject(string? subjectTable)
+        => subjectTable is not null && Descriptors.ContainsKey(subjectTable);
+
+    /// <summary>How one subject table maps onto the registry snapshot:
+    /// key/kind/number/date/status expressions (fixed identifiers from
+    /// this table only, never caller input) and the statuses that
+    /// count as posted/final for archiving. A null PostedStatuses
+    /// means any live record may be archived.</summary>
+    private sealed record Descriptor(
+        string KeyColumn, string KindExpr, string NoExpr, string DateExpr,
+        string StatusExpr, string[]? PostedStatuses);
+
+    private static readonly IReadOnlyDictionary<string, Descriptor> Descriptors =
+        new Dictionary<string, Descriptor>(StringComparer.Ordinal)
+        {
+            [SalesTable] = new("doc_id", "doc_kind", "doc_no", "doc_date", "status", new[] { "Posted" }),
+            [PurchaseTable] = new("doc_id", "doc_kind", "doc_no", "doc_date", "status", new[] { "Posted" }),
+            [JournalTable] = new("journal_entry_id", "COALESCE(source_doc_type, 'JRN')",
+                "COALESCE(document_number, '')", "entry_date", "status", new[] { "1" }),
+            [ChequesTable] = new("id", "'CHQ' || direction", "cheque_no",
+                "COALESCE(issue_date, due_date)", "status",
+                new[] { "InPortfolio", "Issued", "Deposited", "Cleared", "Bounced", "Endorsed" }),
+            [MfgOrdersTable] = new("id", "'MFG'", "CAST(doc_no AS TEXT)", "doc_date", "status",
+                new[] { "Posted" }),
+            [MfgJobCardsTable] = new("id", "'JOB'", "CAST(step_no AS TEXT)",
+                "COALESCE(CAST(started_at AS TEXT), CAST(created_at AS TEXT))", "status",
+                new[] { "Completed", "InProgress" }),
+            [HrEmployeesTable] = new("id", "'EMP'", "employee_code",
+                "COALESCE(CAST(hire_date AS TEXT), CAST(created_at AS TEXT))", "status", null),
+            [HrPayrollRunsTable] = new("id", "'PAY'", "run_no", "period_to", "status",
+                new[] { "Posted" }),
+            [HrSettlementsTable] = new("id", "'EOS'", "settlement_no", "termination_date",
+                "status", new[] { "Posted", "Final" }),
+            [FixedAssetsTable] = new("asset_id", "'AST'", "asset_code", "purchase_date",
+                "status", null),
+            [CrmLeadsTable] = new("lead_id", "'LEAD'", "lead_name",
+                "CAST(created_at AS TEXT)", "status", null),
+            [CrmOpportunitiesTable] = new("opp_id", "'OPP'", "title",
+                "COALESCE(CAST(expected_close_date AS TEXT), CAST(created_at AS TEXT))",
+                "'Open'", null),
+            [CrmActivitiesTable] = new("activity_id", "'ACT'", "subject",
+                "COALESCE(CAST(due_at AS TEXT), CAST(created_at AS TEXT))", "status", null),
+            [CrmCampaignsTable] = new("campaign_id", "'CMP'", "name",
+                "COALESCE(CAST(start_date AS TEXT), CAST(created_at AS TEXT))", "status", null),
+            [CrmServiceRequestsTable] = new("request_id", "'SVC'", "request_no",
+                "COALESCE(CAST(opened_date AS TEXT), CAST(created_at AS TEXT))", "status", null),
+        };
 
     public const string ActionArchive = "ARCHIVE";
     public const string ActionUnarchive = "UNARCHIVE";
@@ -557,18 +633,12 @@ public static class DocArchive
             throw new AppError(ErrorCodes.ArchiveSubjectNotFound,
                 "The document was not found in this company.", subjectKey);
         var inList = string.Join(", ", keys.Select((_, i) => $"@k{i}"));
-        var sql = subjectTable == JournalTable
-            ? $"""
-               SELECT COALESCE(source_doc_type, 'JRN'), COALESCE(document_number, ''),
-                      CAST(entry_date AS TEXT), status, is_deleted
-               FROM journal_entries
-               WHERE CAST(journal_entry_id AS TEXT) = @key
-                 AND CAST(company_id AS TEXT) IN ({inList})
-               """
-            : $"""
-               SELECT doc_kind, doc_no, CAST(doc_date AS TEXT), status, is_deleted
+        var d = Descriptors[subjectTable];
+        var sql = $"""
+               SELECT {d.KindExpr}, {d.NoExpr},
+                      CAST({d.DateExpr} AS TEXT), CAST({d.StatusExpr} AS TEXT), is_deleted
                FROM {subjectTable}
-               WHERE CAST(doc_id AS TEXT) = @key
+               WHERE CAST({d.KeyColumn} AS TEXT) = @key
                  AND CAST(company_id AS TEXT) IN ({inList})
                """;
         await using var command = CreateCommand(connection, transaction, sql);
@@ -580,7 +650,8 @@ public static class DocArchive
         var status = Text(reader, 3);
         return new Subject(subjectTable, subjectKey, Text(reader, 0), Text(reader, 1),
             reader.IsDBNull(2) ? null : Text(reader, 2),
-            IsPosted: subjectTable == JournalTable ? status == "1" : status == "Posted",
+            IsPosted: Descriptors[subjectTable].PostedStatuses is null
+                || Descriptors[subjectTable].PostedStatuses!.Contains(status, StringComparer.OrdinalIgnoreCase),
             IsDeleted: Convert.ToBoolean(reader.GetValue(4), CultureInfo.InvariantCulture));
     }
 
@@ -663,7 +734,7 @@ public static class DocArchive
 
     private static void ValidateSubject(string subjectTable, string subjectKey)
     {
-        if (subjectTable is not (SalesTable or PurchaseTable or JournalTable)
+        if (!IsSubject(subjectTable)
             || string.IsNullOrWhiteSpace(subjectKey))
             throw new AppError(ErrorCodes.ArchiveSubjectNotFound,
                 "The document was not found in this company.", subjectKey ?? string.Empty);

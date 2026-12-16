@@ -70,7 +70,19 @@ public sealed class WarrantyWin : BaseWin
     // replacement serial + warehouse; Repair may carry a cost and
     // the credit account it is booked against (payable by default).
     private readonly TextBox _replacementSerial = new();
-    private readonly TextBox _replacementWarehouse = new();
+    private readonly ComboBox _replacementWarehouse = new() { IsEditable = true };
+    // Repair parts (migration 186): pending parts are entered here and
+    // sent with a Repair approval; after the decision the same grid
+    // shows the persisted part lines the engine issued from stock.
+    private readonly ComboBox _partMaterial = new() { IsEditable = true };
+    private readonly ComboBox _partWarehouse = new() { IsEditable = true };
+    private readonly TextBox _partQty = new() { Text = "1" };
+    private readonly TextBox _partSerial = new();
+    private readonly Button _addPartButton = new();
+    private readonly Button _removePartButton = new();
+    private readonly DataGrid _partsGrid = new();
+    private readonly List<PartRow> _partRows = new();
+    private readonly List<WarrantyRepairPart> _pendingParts = new();
     private readonly TextBox _repairCost = new();
     private readonly TextBox _repairAccount = new() { Text = "2201" };
     private readonly Button _fileClaimButton = new();
@@ -81,6 +93,11 @@ public sealed class WarrantyWin : BaseWin
     private readonly Button _closeButton = new();
 
     /// <summary>Grid row: the warranty plus its effective status.</summary>
+    /// <summary>Parts-grid row: a pending part (no cost yet) or a
+    /// persisted issued part with its valuation cost.</summary>
+    public sealed record PartRow(
+        string Material, string Warehouse, decimal Qty, string? SerialNo, string TotalCost);
+
     public sealed record WarrantyRow(
         long Id, string SerialNo, string MaterialCode, string PartyName, string SourceDocNo,
         string SaleDate, int WarrantyMonths, string ExpiryDate, string Status);
@@ -203,13 +220,21 @@ public sealed class WarrantyWin : BaseWin
         AddActionField(actions, "Warranty.ReplacementWarehouse", _replacementWarehouse, 80);
         AddActionField(actions, "Warranty.RepairCost", _repairCost, 90);
         AddActionField(actions, "Warranty.RepairAccount", _repairAccount, 90);
+        AddActionField(actions, "Warranty.PartMaterial", _partMaterial, 200);
+        AddActionField(actions, "Warranty.PartWarehouse", _partWarehouse, 170);
+        AddActionField(actions, "Warranty.PartQty", _partQty, 60);
+        AddActionField(actions, "Warranty.PartSerial", _partSerial, 130);
         _claimAction.ItemsSource = WarrantyClaimActions.All;
         _claimAction.SelectedItem = WarrantyClaimActions.Repair;
         _claimDate.SelectedDate = DateTime.Today;
         DockPanel.SetDock(actions, Dock.Top);
         panel.Children.Add(actions);
 
-        var bar = BottomBar(_fileClaimButton, _approveClaimButton, _rejectClaimButton, _refreshClaimsButton);
+        var bar = BottomBar(_addPartButton, _removePartButton, _fileClaimButton, _approveClaimButton, _rejectClaimButton, _refreshClaimsButton);
+        StyleButton(_addPartButton, "Warranty.AddPart");
+        StyleButton(_removePartButton, "Warranty.RemovePart");
+        _addPartButton.Click += (_, _) => AddPendingPart();
+        _removePartButton.Click += (_, _) => RemovePendingPart();
         StyleButton(_fileClaimButton, "Warranty.FileClaim");
         StyleButton(_approveClaimButton, "Warranty.ApproveClaim");
         StyleButton(_rejectClaimButton, "Warranty.RejectClaim");
@@ -230,7 +255,22 @@ public sealed class WarrantyWin : BaseWin
         _claimGrid.Columns.Add(TextCol("Warranty.Col.Rma", nameof(WarrantyClaimRecord.RmaId), 70, numeric: true));
         _claimGrid.Columns.Add(TextCol("Warranty.Col.Replacement", nameof(WarrantyClaimRecord.ReplacementSerialNo), 130));
         _claimGrid.Columns.Add(TextCol("Warranty.Col.RepairCost", nameof(WarrantyClaimRecord.RepairCost), 90, numeric: true));
-        panel.Children.Add(_claimGrid);
+        _claimGrid.SelectionChanged += (_, _) => RefreshParts();
+        ConfigureGrid(_partsGrid);
+        _partsGrid.Columns.Add(TextCol("Warranty.Col.PartMaterial", nameof(PartRow.Material), 240));
+        _partsGrid.Columns.Add(TextCol("Warranty.Col.PartWarehouse", nameof(PartRow.Warehouse), 180));
+        _partsGrid.Columns.Add(TextCol("Warranty.Col.PartQty", nameof(PartRow.Qty), 70, numeric: true));
+        _partsGrid.Columns.Add(TextCol("Warranty.Col.PartSerial", nameof(PartRow.SerialNo), 140));
+        _partsGrid.Columns.Add(TextCol("Warranty.Col.PartCost", nameof(PartRow.TotalCost), 100, numeric: true));
+        var split = new Grid();
+        split.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star) });
+        split.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        Grid.SetRow(_claimGrid, 0);
+        Grid.SetRow(_partsGrid, 1);
+        _partsGrid.Margin = new Thickness(0, 8, 0, 0);
+        split.Children.Add(_claimGrid);
+        split.Children.Add(_partsGrid);
+        panel.Children.Add(split);
         return panel;
     }
 
@@ -246,7 +286,8 @@ public sealed class WarrantyWin : BaseWin
         foreach (var b in new[]
         {
             _closeButton, _registerFromInvoiceButton, _registerManualButton, _voidButton, _refreshWarrantiesButton,
-            _fileClaimButton, _approveClaimButton, _rejectClaimButton, _refreshClaimsButton
+            _fileClaimButton, _approveClaimButton, _rejectClaimButton, _refreshClaimsButton,
+            _addPartButton, _removePartButton
         })
             if (b.Tag is string key)
                 b.Content = T(key);
@@ -261,6 +302,7 @@ public sealed class WarrantyWin : BaseWin
         {
             if (_service is null) { _statusBar.Text = T("Warranty.ServiceUnavailable"); return; }
             var today = DateOnly.FromDateTime(DateTime.Today);
+            LoadPartOptions();
             var rows = _service.ListWarranties(CurrentCompanyCode);
             _warranties.Clear();
             _warranties.AddRange(rows.Select(w => new WarrantyRow(
@@ -370,6 +412,7 @@ public sealed class WarrantyWin : BaseWin
                 ?? _claims.LastOrDefault();
             if (keepClaim is not null)
                 SelectGridRow(_claimGrid, keepClaim);
+            RefreshParts();
         }
         catch (Exception ex) { Report(ex, "WarrantyWin.RefreshClaims"); }
     }
@@ -414,10 +457,8 @@ public sealed class WarrantyWin : BaseWin
             long? replacementWarehouse = null;
             if (approve && action == WarrantyClaimActions.Replace)
             {
-                if (!long.TryParse(_replacementWarehouse.Text.Trim(), NumberStyles.Integer,
-                        CultureInfo.InvariantCulture, out var warehouseId) || warehouseId <= 0)
-                    throw new InvalidOperationException(T("Warranty.ReplacementRequired"));
-                replacementWarehouse = warehouseId;
+                replacementWarehouse = SelectedWarehouse(_replacementWarehouse)?.WarehouseId
+                    ?? throw new InvalidOperationException(T("Warranty.ReplacementRequired"));
             }
             var repairCost = 0m;
             string? repairAccount = null;
@@ -440,12 +481,127 @@ public sealed class WarrantyWin : BaseWin
                 replacementSerialNo: replacementSerial,
                 replacementWarehouseId: replacementWarehouse,
                 repairCost: repairCost,
-                repairCreditAccountCode: repairAccount);
+                repairCreditAccountCode: repairAccount,
+                repairParts: approve && action == WarrantyClaimActions.Repair
+                    ? _pendingParts.ToList() : null);
+            _pendingParts.Clear();
             _statusBar.Text = T("Warranty.ClaimDecided");
             RefreshClaims();
             RefreshWarranties();
         }
         catch (Exception ex) { Report(ex, "WarrantyWin.DecideClaim"); }
+    }
+
+    private void LoadPartOptions()
+    {
+        if (_service is null) return;
+        var material = SelectedMaterial();
+        var partWarehouse = SelectedWarehouse(_partWarehouse);
+        var replacementWarehouse = SelectedWarehouse(_replacementWarehouse);
+        _partMaterial.ItemsSource = _service.ListPartMaterials(CurrentCompanyCode);
+        var warehouses = _service.ListWarehouses(CurrentCompanyCode);
+        _partWarehouse.ItemsSource = warehouses;
+        _replacementWarehouse.ItemsSource = warehouses;
+        if (material is not null)
+            _partMaterial.SelectedItem = (_partMaterial.ItemsSource as IEnumerable<WarrantyPartMaterial>)
+                ?.FirstOrDefault(m => m.MaterialId == material.MaterialId);
+        if (partWarehouse is not null)
+            _partWarehouse.SelectedItem = warehouses.FirstOrDefault(w => w.WarehouseId == partWarehouse.WarehouseId);
+        if (replacementWarehouse is not null)
+            _replacementWarehouse.SelectedItem = warehouses.FirstOrDefault(w => w.WarehouseId == replacementWarehouse.WarehouseId);
+    }
+
+    private WarrantyPartMaterial? SelectedMaterial()
+    {
+        if (_partMaterial.SelectedItem is WarrantyPartMaterial selected) return selected;
+        var text = _partMaterial.Text.Trim();
+        if (text.Length == 0) return null;
+        return (_partMaterial.ItemsSource as IEnumerable<WarrantyPartMaterial>)?.FirstOrDefault(m =>
+            string.Equals(m.Code, text, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(m.ToString(), text, StringComparison.OrdinalIgnoreCase)
+            || m.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static WarrantyWarehouse? SelectedWarehouse(ComboBox combo)
+    {
+        if (combo.SelectedItem is WarrantyWarehouse selected) return selected;
+        var text = combo.Text.Trim();
+        if (text.Length == 0) return null;
+        if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) && id > 0)
+            return new WarrantyWarehouse(id, text, string.Empty);
+        return (combo.ItemsSource as IEnumerable<WarrantyWarehouse>)?.FirstOrDefault(w =>
+            string.Equals(w.Code, text, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(w.ToString(), text, StringComparison.OrdinalIgnoreCase)
+            || w.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void AddPendingPart()
+    {
+        try
+        {
+            EnsureManage();
+            var material = SelectedMaterial()
+                ?? throw new InvalidOperationException(T("Warranty.PartMaterialRequired"));
+            var warehouse = SelectedWarehouse(_partWarehouse)
+                ?? throw new InvalidOperationException(T("Warranty.PartWarehouseRequired"));
+            if ((!decimal.TryParse(_partQty.Text.Trim(), NumberStyles.Number,
+                    CultureInfo.CurrentCulture, out var qty)
+                && !decimal.TryParse(_partQty.Text.Trim(), NumberStyles.Number,
+                    CultureInfo.InvariantCulture, out qty)) || qty <= 0)
+                throw new InvalidOperationException(T("Warranty.PartQtyInvalid"));
+            _pendingParts.Add(new WarrantyRepairPart(
+                material.MaterialId, warehouse.WarehouseId, qty, NullIfBlank(_partSerial.Text)));
+            _partSerial.Clear();
+            RefreshParts();
+        }
+        catch (Exception ex) { Report(ex, "WarrantyWin.AddPendingPart"); }
+    }
+
+    private void RemovePendingPart()
+    {
+        var index = _partsGrid.SelectedIndex;
+        if (index < 0 || index >= _pendingParts.Count) return;
+        _pendingParts.RemoveAt(index);
+        RefreshParts();
+    }
+
+    /// <summary>Pending parts while the claim is undecided; the
+    /// persisted issued lines (with cost) once it is decided.</summary>
+    private void RefreshParts()
+    {
+        try
+        {
+            _partRows.Clear();
+            if (_service is not null
+                && _claimGrid.SelectedItem is WarrantyClaimRecord claim
+                && claim.Decision != WarrantyClaimDecisions.Pending)
+            {
+                foreach (var part in _service.ListClaimParts(CurrentCompanyCode, claim.Id))
+                    _partRows.Add(new PartRow(
+                        string.IsNullOrWhiteSpace(part.MaterialName)
+                            ? part.MaterialCode : $"{part.MaterialCode} — {part.MaterialName}",
+                        part.WarehouseId.ToString(CultureInfo.InvariantCulture),
+                        part.Qty, part.SerialNo,
+                        part.TotalCost.ToString("0.00", CultureInfo.InvariantCulture)));
+            }
+            else
+            {
+                var materials = (_partMaterial.ItemsSource as IEnumerable<WarrantyPartMaterial>)
+                    ?.ToDictionary(m => m.MaterialId);
+                var warehouses = (_partWarehouse.ItemsSource as IEnumerable<WarrantyWarehouse>)
+                    ?.ToDictionary(w => w.WarehouseId);
+                foreach (var part in _pendingParts)
+                    _partRows.Add(new PartRow(
+                        materials is not null && materials.TryGetValue(part.MaterialId, out var m)
+                            ? m.ToString() : part.MaterialId.ToString(CultureInfo.InvariantCulture),
+                        warehouses is not null && warehouses.TryGetValue(part.WarehouseId, out var w)
+                            ? w.ToString() : part.WarehouseId.ToString(CultureInfo.InvariantCulture),
+                        part.Qty, part.SerialNo, string.Empty));
+            }
+            _partsGrid.ItemsSource = null;
+            _partsGrid.ItemsSource = _partRows;
+        }
+        catch (Exception ex) { Report(ex, "WarrantyWin.RefreshParts"); }
     }
 
     /// <summary>Builds the RMA an approved Return claim creates: one
