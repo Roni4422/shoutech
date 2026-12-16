@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "606091a35d92500eced6cf6c553c48b323c59e94",
+  "generated_from_commit": "522d1535cc98e346f91205a8f162ad51af6fe932",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 550,
+    "csharp_files": 554,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 665729,
+    "resolved_symbol_nodes": 668765,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2025,6 +2025,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
       "app/Views/HrOrgWins.cs",
       "src/App/SvcApp/HrService.cs",
       "src/Dom/Entty/Hr.cs"
@@ -2033,7 +2034,9 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/ShellContext.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
       "app/Views/HrOrgWins.cs",
       "src/App/SvcApp/HrService.cs",
       "src/Dom/Entty/Hr.cs",
@@ -2043,6 +2046,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
       "app/Views/HrOrgWins.cs",
       "src/App/SvcApp/HrService.cs",
       "src/Dom/Entty/Hr.cs"
@@ -2051,6 +2055,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
       "app/Views/HrOrgWins.cs",
       "src/App/SvcApp/HrService.cs",
       "src/Dom/Entty/Hr.cs"
@@ -2058,7 +2063,10 @@
     "app/Views/HrLoanWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/ShellContext.cs",
+      "app/UsrPref.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
       "app/Views/HrOrgWins.cs",
       "src/App/SvcApp/HrService.cs",
       "src/Dom/Entty/Hr.cs"
@@ -2080,6 +2088,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/RptNav.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
       "app/Views/HrOrgWins.cs",
       "app/Views/HrReports.cs",
       "src/App/SvcApp/HrService.cs",
@@ -2096,7 +2105,9 @@
     "app/Views/HrStW.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/ShellContext.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
       "app/Views/HrOrgWins.cs",
       "src/App/SvcApp/HrService.cs",
       "src/Dom/Entty/Hr.cs"
@@ -2981,6 +2992,7 @@
       "src/Dom/Entty/Operations.cs"
     ],
     "app/Views/RmaWin.cs": [
+      "App.xaml.cs",
       "app/GrdTbB.cs",
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
@@ -4481,6 +4493,13 @@
       "src/Infra/PlnRp.cs",
       "src/Infra/StkVlE.cs"
     ],
+    "tests/Kern.Tests/MfgHrMenuT.cs": [
+      "app/SvcApp/SchMig.cs",
+      "app/Views/F2WinUi.cs",
+      "src/App/SvcApp/HrService.cs",
+      "src/Dom/Entty/Hr.cs",
+      "src/Infra/HrRepository.cs"
+    ],
     "tests/Kern.Tests/MfgOpT.cs": [
       "src/Dom/Entty/Bom.cs",
       "src/Dom/Entty/MfgOps.cs"
@@ -5772,6 +5791,7 @@
       "app/Views/PosWin.cs",
       "app/Views/PriceListWin.cs",
       "app/Views/PurRqW.cs",
+      "app/Views/RmaWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
@@ -7529,6 +7549,7 @@
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/MfgBdT.cs",
+      "tests/Kern.Tests/MfgHrMenuT.cs",
       "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/Pay3wT.cs",
@@ -7609,6 +7630,9 @@
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ComWin.xaml.cs",
+      "app/Views/HrEmW.cs",
+      "app/Views/HrLoanWin.cs",
+      "app/Views/HrStW.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/LogWin.xaml.cs",
       "app/Views/MWin.xaml.cs",
@@ -7910,6 +7934,7 @@
       "app/Views/CshWin.cs",
       "app/Views/CusRpW.cs",
       "app/Views/EulaWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/MaintWin.cs",
@@ -8457,7 +8482,14 @@
       "app/Views/FinAnW.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HelpWin.cs",
+      "app/Views/HrAtW.cs",
+      "app/Views/HrEmW.cs",
+      "app/Views/HrEosWin.cs",
+      "app/Views/HrLeaveWin.cs",
+      "app/Views/HrLoanWin.cs",
       "app/Views/HrOrgWins.cs",
+      "app/Views/HrPayrollWin.cs",
+      "app/Views/HrStW.cs",
       "app/Views/InsW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
@@ -8519,7 +8551,8 @@
       "app/Views/ToolsWin.cs",
       "app/Views/UpdatesWin.cs",
       "app/Views/WarrantyWin.cs",
-      "app/Views/WhsWin.xaml.cs"
+      "app/Views/WhsWin.xaml.cs",
+      "tests/Kern.Tests/MfgHrMenuT.cs"
     ],
     "app/Views/FinAnW.cs": [
       "app/SvcApp/RibbonNav.cs"
@@ -9269,6 +9302,7 @@
       "app/Views/HrReports.cs",
       "app/Views/HrStW.cs",
       "tests/Kern.Tests/CycVerT.cs",
+      "tests/Kern.Tests/MfgHrMenuT.cs",
       "tests/Kern.Tests/RbcPmT.cs"
     ],
     "src/App/SvcApp/JrnSv.cs": [
@@ -9839,6 +9873,7 @@
       "src/Dom/Intfc/IHrR.cs",
       "src/Infra/HrRepository.cs",
       "tests/Kern.Tests/HrPayT.cs",
+      "tests/Kern.Tests/MfgHrMenuT.cs",
       "tools/HrForm/Program.cs"
     ],
     "src/Dom/Entty/JournalEntry.cs": [
@@ -10822,6 +10857,7 @@
       "app/SvcApp/AppHost.cs",
       "tests/Kern.Tests/CycVerT.cs",
       "tests/Kern.Tests/HrPayT.cs",
+      "tests/Kern.Tests/MfgHrMenuT.cs",
       "tools/HrForm/Program.cs",
       "tools/NumT/Program.cs"
     ],
