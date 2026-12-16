@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3d2b33b2c6b514af53be013a24ddb8f7e881fde6",
+  "generated_from_commit": "a15aeb2077bbf8bded3ab63d6aa110b0fa709ef7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -695,10 +695,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 68382,
-      "lines": 1377,
-      "sha256": "9fb6bdb648d604d89b66d053ef7f44b9c394cba095487d599027ee0f92e46a38",
-      "git_blob": "25116a6388870012c2934534c7a77e42b31f043a",
+      "bytes": 69035,
+      "lines": 1388,
+      "sha256": "f15a8b2840b644359911d61229f2fb6a3fed895c2a2fed98e322b80ce517898a",
+      "git_blob": "c6501a1bfdade3c590d2d7eabc6f6ded931c5318",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
@@ -935,10 +935,10 @@
     },
     {
       "path": "app/SvcApp/EinvSvc.cs",
-      "bytes": 52726,
-      "lines": 1116,
-      "sha256": "21562fea4b62d084640643ed21abfb48c52adcf9e9200c8b8fc6556365a08a71",
-      "git_blob": "06772cd04b10834eeea076780448d403469b1f81",
+      "bytes": 53125,
+      "lines": 1121,
+      "sha256": "0fd9611395448a4a079305429125d825426baab1f1cd890294b2b82a110da17b",
+      "git_blob": "4c0d66b01bf907cb0c71f21f03e563404d3eee9f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Per-company Gulf e-invoice configuration (migration 142). Secrets never live here: only names the secure-store entry holding the certificate/CSID material."
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "app/SvcApp/GrniClose.cs",
-      "bytes": 14920,
-      "lines": 310,
-      "sha256": "5b2fb2d9451de028fb2da11b51e116c0aefdd12692f2fd55bc4e243ae9d43834",
-      "git_blob": "49de7c6d5d473e4429261350941cfff2f559adb2",
+      "bytes": 15372,
+      "lines": 315,
+      "sha256": "450e68b7f5a7001641cb9dd1787f3f9e35de8ed1476f3e1354dba88c647c56c0",
+      "git_blob": "745cf0cb7b4c18482663b40385becac374bfe13f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "GRNI period-end closing reconciliation, saved and approved (P1). The GRNI report (GrniWin) recomputes the open-receipt vs GL 2203 tie-out live for any as-of date; a closing FREEZES that tie-out for one period-end boundary so the period-end "
@@ -1065,10 +1065,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 173141,
-      "lines": 3582,
-      "sha256": "9cb65e0f8d5cc861f78f115ee7698a320089549ea634da0c1db7a02bd63f4c66",
-      "git_blob": "b77151db03da12e6b6a47e6ff6d4427881369072",
+      "bytes": 174321,
+      "lines": 3601,
+      "sha256": "c7758144cdfc8ccfbd8b812ef317d5e95e0d6c836fffd9a8614af3a5b4922fc1",
+      "git_blob": "a7c042854c41c1515daea89c4215aaaf32988d11",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1735,10 +1735,10 @@
     },
     {
       "path": "app/Views/AssetWin.cs",
-      "bytes": 28947,
-      "lines": 607,
-      "sha256": "3147f911622ceb70f5cf9734644774b283bbdd91bdb2400990e5d766ebf10b72",
-      "git_blob": "5f4edd7c01cb6e89f62cb29d0c24b8583e810578",
+      "bytes": 29236,
+      "lines": 610,
+      "sha256": "5e8fe031dac653afc5d35590cd1c93fc74649ee2e7b54497de030d1334fa1daf",
+      "git_blob": "98a7bf4080eac7197fde7e41c2cb132e6c5044bf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fixed Assets register (Phase 3): Explorer-style list + editor with the computed depreciation schedule of the selected asset below (Al-Ameen schedule pattern: sortable grid + totals in the status bar). Depreciation is computed by and never s"
@@ -1765,10 +1765,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 98921,
-      "lines": 2344,
-      "sha256": "87191425b090d869827b7b10d4814d24b07c9e8a51e2a1d9a3543ab6a1e1cbc1",
-      "git_blob": "b08ee19d5ca7fe6a18ec8f5c9816f4edefa2716e",
+      "bytes": 99437,
+      "lines": 2351,
+      "sha256": "9ecf8328e27aced75218207850f9574f1be0f8f9f0c4fa32d458e500a43e2679",
+      "git_blob": "5f0476f0ef2b3e3bbe3887ce4aad19b5c6816c1b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2965,10 +2965,10 @@
     },
     {
       "path": "app/Views/PurRqW.cs",
-      "bytes": 26272,
-      "lines": 206,
-      "sha256": "f2d80afdd8f356c76cfcbc5e8fc716624ce73d1cdf63c0654c0975b2e54931b1",
-      "git_blob": "4ffe77e6adef152d5ed2f77b3224fe78f29a0819",
+      "bytes": 26329,
+      "lines": 207,
+      "sha256": "4ad49c1c63158887aa5088a1ea613e0c7ce920c6b97ca01c19b72186f8a1205e",
+      "git_blob": "d079475563a0fee2dc3af7940ada2d23f22f19a2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Internal purchase request editor, sequential approvals, budget-checked submission, cancel/close lifecycle, and conversion to a linked purchase-order or request-for-quotation draft."
@@ -3285,10 +3285,10 @@
     },
     {
       "path": "app/Views/SupQtW.cs",
-      "bytes": 17248,
-      "lines": 309,
-      "sha256": "cdf7355bbb22a5c672c212e0e276c5055125eb85fad413989fbbb863aaa99c80",
-      "git_blob": "dfd2c5cb3c2b8eb41481f5d72b75cc47926f448d",
+      "bytes": 17305,
+      "lines": 310,
+      "sha256": "1f4ac49b579076c48e599e0a647fb8a2f554a261ab043834924167b7f6fd800f",
+      "git_blob": "94beaa133ec55f4cca4105fd3cc2e38a25f3f4b5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Captures one supplier response against every line of a posted RFQ. The response is posted only after validation by OrderService."
@@ -4595,10 +4595,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 780695,
-      "lines": 18139,
-      "sha256": "5f95b389166705bfdb8c4fed695572ab93d8d48271c32c3660f6e65210c0c6d7",
-      "git_blob": "eec48c4a52a51ca4f78284051abccb80a73175ed",
+      "bytes": 781199,
+      "lines": 18149,
+      "sha256": "920f9405a6515a58c96367f91768ac4fd3e0be51823147b47dda4efba04be166",
+      "git_blob": "5c8c22b4e0654750d70112c1139fd4193929a650",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,18 +4607,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "c4a2949702016a2daeb43933b3b7cd7b65d26bc2da982cc8b0ac6710fc10bd54",
-      "git_blob": "857690669603ed9a8e7a3bb97925c77d7e35558b",
+      "sha256": "d35eb43d8b3d50ee3d6dc4abd42763004b7daf258019d10294a91c3805f1ca82",
+      "git_blob": "44b8389afca98b0fc6fa07a3868ff57a0389acc1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 269135,
-      "lines": 1041,
-      "sha256": "196e41ce95f43365f0efc8fc4c10f73ec1d79e54168c0833c109802c31fd11ad",
-      "git_blob": "fe7289b9febd3909ae34c809874cb94603cd9d94",
+      "bytes": 269383,
+      "lines": 1042,
+      "sha256": "0bedc05a2be1a44aec0bacd076b5559cc68b96048c0f2eef0873709623048af4",
+      "git_blob": "2d141f1110b411ae01d941944f01e40aea1904db",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 419942,
       "lines": 13652,
-      "sha256": "047c30a434b44c3f16c627c95d2245d73852b5e40fd5926f7695c663b28c09b3",
-      "git_blob": "8cef329eaca8d21c0d99fd8be815833bf4384bff",
+      "sha256": "149ff53b788ad26dd5fea8de38e9d6b10e0ea185cfb29909df4232b6efb431b1",
+      "git_blob": "61f92ea55285fba5e3d5adff09463d8ff6dcbc12",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10307,6 +10307,7 @@
       "docs/BUILD_POS.md",
       "docs/BUTTON_MINIMUM_STUDY.md",
       "docs/CLEANUP_LOG.md",
+      "docs/COA_IFRS_RESEARCH_2026-12-16.md",
       "docs/COA_ONE_WINDOW_STUDY.md",
       "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
       "docs/COMWIN_STARTUP_STUDY.md",
@@ -11246,6 +11247,7 @@
       "docs/BUILD_POS.md",
       "docs/BUTTON_MINIMUM_STUDY.md",
       "docs/CLEANUP_LOG.md",
+      "docs/COA_IFRS_RESEARCH_2026-12-16.md",
       "docs/COA_ONE_WINDOW_STUDY.md",
       "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
       "docs/COMWIN_STARTUP_STUDY.md",
@@ -15384,6 +15386,10 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/CLEANUP_LOG.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/COA_IFRS_RESEARCH_2026-12-16.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
