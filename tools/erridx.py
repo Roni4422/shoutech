@@ -69,19 +69,42 @@ def main() -> int:
         failures.append(f"ErrorCodes.cs constant has no English catalog entry: {code}")
 
     document = DOC.read_text(encoding="utf-8")
+    sections = document.split("## 3. The index — all assigned codes", 1)
+    main_section = sections[1].split("\\n## 4.", 1)[0] if len(sections) == 2 else ""
     indexed = {}
-    for code, name in ROW_RE.findall(document):
+    for code, name in ROW_RE.findall(main_section):
         if code in indexed:
-            failures.append(f"ERROR_CATALOG.md duplicate index row: {code}")
+            failures.append(f"ERROR_CATALOG.md duplicate primary index row: {code}")
         indexed[code] = name.strip()
     for code in sorted(codes - set(indexed)):
-        failures.append(f"ERROR_CATALOG.md missing index row: {code}")
+        failures.append(f"ERROR_CATALOG.md missing primary index row: {code}")
     for code in sorted(set(indexed) - codes):
-        failures.append(f"ERROR_CATALOG.md has unregistered row: {code}")
+        failures.append(f"ERROR_CATALOG.md has unregistered primary row: {code}")
     for code in sorted(codes & set(indexed)):
         expected = english[code].get("name")
         if indexed[code] != expected:
             failures.append(f"ERROR_CATALOG.md name mismatch for {code}: {indexed[code]} != {expected}")
+
+    legacy_path = CATALOG / "Errors.json"
+    legacy = load_catalog(legacy_path)
+    legacy_section = document.split("## 7. Legacy grid and spreadsheet error catalog", 1)
+    legacy_text = legacy_section[1] if len(legacy_section) == 2 else ""
+    legacy_index = {}
+    for code, name in ROW_RE.findall(legacy_text):
+        if code in legacy_index:
+            failures.append(f"ERROR_CATALOG.md duplicate legacy index row: {code}")
+        legacy_index[code] = name.strip()
+    for code in sorted(set(legacy) - set(legacy_index)):
+        failures.append(f"ERROR_CATALOG.md missing legacy index row: {code}")
+    for code in sorted(set(legacy_index) - set(legacy)):
+        failures.append(f"ERROR_CATALOG.md has unregistered legacy row: {code}")
+    for code in sorted(set(legacy) & set(legacy_index)):
+        expected = legacy[code].get("name")
+        if legacy_index[code] != expected:
+            failures.append(f"ERROR_CATALOG.md legacy name mismatch for {code}: {legacy_index[code]} != {expected}")
+    collisions = sorted(set(legacy) & codes)
+    if collisions:
+        failures.append("Primary and legacy catalogs reuse codes: " + ", ".join(collisions))
 
     if failures:
         return fail(failures)
