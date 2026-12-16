@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4dbfaad4b2ee7da7da81380481247cfd9cb5124c",
+  "generated_from_commit": "de06aba12e938a8dcc9dbf9a3962d1b0016d5e1b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1305,10 +1305,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 247563,
-      "lines": 4367,
-      "sha256": "d2448502bf0b5849cf91254cc0df519610b0a2cc1221eeb4d69b01ff9fcf62ca",
-      "git_blob": "49eed67e49e5a7833f50a1dc196c0d02cf9271bc",
+      "bytes": 248996,
+      "lines": 4393,
+      "sha256": "8533de7502c794d505b83e6ffe090ac2102a0777dedca29968c17f4185b77565",
+      "git_blob": "38d47ea5dbde036d5d18776c36a5545a03a37fed",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -4105,10 +4105,10 @@
     },
     {
       "path": "docs/COA_IFRS_STANDARDS_REVIEW.md",
-      "bytes": 20617,
-      "lines": 181,
-      "sha256": "90b8f54de0455ff72f8a95ca2be8deabcdfa04bc4b3483b132c4d7afbcc408c3",
-      "git_blob": "8b120896ad2aab7bee491e8b25cab755d07a3551",
+      "bytes": 22523,
+      "lines": 195,
+      "sha256": "3a6cbd9e414c3664fb3b7ad60a3121ddeb7f743496bc1cc5721cb7e5d3c684f5",
+      "git_blob": "4833474ce974b68de3f642230603896a56a23421",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Chart of Accounts — IFRS and ERP Benchmark Review"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729454,
       "lines": 17015,
-      "sha256": "f1d4fb5bcdaede2eb12443343fa6d0bbc7dd19be2bf6e5759bf86d3261b454d3",
-      "git_blob": "b37c4bab340fa903c645f323d896bc167f3434d3",
+      "sha256": "c1f9c22b77b3a02d924ca31e4b92284c49a21e0a00aa6cb013b3c2e0420def4b",
+      "git_blob": "523898c1bda480adcf4562703c9c2236d9b378df",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "9dd7b87a7aee8aa6e7bade7f954d59fc69863c37419d3b5f45a9ca86ec9770a9",
-      "git_blob": "5b970c6a1d31f6de2ea8d633821f2e871cbdca95",
+      "sha256": "fc413af3c7b0860d8bdaa408899b34623cb7ed816c7693be1a5c40b67aed38a0",
+      "git_blob": "2c574c8a7ef4c631d4f622f739e2a95531df8b06",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250485,
       "lines": 975,
-      "sha256": "63f1a41429a234a18b1d716e9cf254eaf6475238d2e037978ed87b47d719eb60",
-      "git_blob": "c95eed43b7086a8b62700f8a222cc17cfb7fe1ef",
+      "sha256": "90022071ba96309ffc108d19011bb151308edfc033b385f179faacfa9dd96533",
+      "git_blob": "c75f88b62b404779e02e6b43873993b63441fa47",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403297,
       "lines": 13110,
-      "sha256": "d9aa9d0f8f714ade6f69565300b892d3223c8152a0f34961528970650f0fb2bf",
-      "git_blob": "06b66b3da1dcd7067a4ec80075242e093e735799",
+      "sha256": "d404a083c20e9f3f417c08da1f1658c59fe8d01f595930e083053f8e77c7a5f9",
+      "git_blob": "0c6a6ccacd8f8313901ab324d9870c3447b5dd4d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
