@@ -171,8 +171,16 @@
             <!-- ============================================================
                  DATAGRID — Enterprise styling
                  ============================================================ -->
+            <!-- Implicit grid style must not contradict the central
+                 VisuDataGridStyle it is based on: it previously forced
+                 FullRow/Single selection and column-only headers over
+                 the central cell contract, so every window that did
+                 not call GridEngine.ApplyStandard (most of them) got
+                 a table whose cell selection, range copy/paste and
+                 row numbers did not work. Windows that truly want
+                 full-row selection set it locally, which still wins. -->
             <Style TargetType="DataGrid" BasedOn="{StaticResource VisuDataGridStyle}">
-                <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+                <Setter Property="GridLinesVisibility" Value="All"/>
                 <Setter Property="RowBackground" Value="{DynamicResource TableSurfaceBrush}"/>
                 <Setter Property="AlternatingRowBackground"
                         Value="{DynamicResource TableAlternateRowBrush}"/>
@@ -184,13 +192,18 @@
                 <Setter Property="CanUserAddRows" Value="False"/>
                 <Setter Property="CanUserDeleteRows" Value="False"/>
                 <Setter Property="CanUserResizeRows" Value="False"/>
-                <Setter Property="SelectionMode" Value="Single"/>
-                <Setter Property="SelectionUnit" Value="FullRow"/>
-                <Setter Property="HeadersVisibility" Value="Column"/>
+                <Setter Property="SelectionMode" Value="Extended"/>
+                <Setter Property="SelectionUnit" Value="CellOrRowHeader"/>
+                <Setter Property="HeadersVisibility" Value="All"/>
                 <Setter Property="RowHeight" Value="{DynamicResource TableRowHeight}"/>
                 <Setter Property="ColumnHeaderHeight" Value="{DynamicResource TableHeaderHeight}"/>
                 <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
                 <Setter Property="interaction:DataGridTableBehavior.EnableStandardContextMenu" Value="True"/>
+                <Setter Property="interaction:DataGridTableBehavior.EnableCellInteraction" Value="True"/>
+                <Setter Property="interaction:DataGridTableBehavior.ShowRowNumbers" Value="True"/>
+                <Setter Property="interaction:DataGridTableBehavior.EnableScheduleFill" Value="True"/>
+                <Setter Property="EnableRowVirtualization" Value="True"/>
+                <Setter Property="EnableColumnVirtualization" Value="True"/>
             </Style>
 
             <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource VisuDataGridHeaderStyle}"/>

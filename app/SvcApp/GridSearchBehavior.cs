@@ -13,6 +13,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using ShouTech.App.Interaction;
 using ShouTech.App.Localization;
 using ShouTech.Domain;
 
@@ -37,7 +38,8 @@ internal sealed class GridSearchBehavior
     private readonly ComboBox _columnBox;
     private readonly CheckBox _filterCheck;
     private readonly TextBlock _countText;
-    private readonly string? _scope;
+    private string? _scope;
+    private readonly Predicate<object> _filterDelegate;
     private readonly List<object> _matches = new();
     private readonly List<DataGridCell> _highlighted = new();
     private DataGridRow? _highlightedRow;
@@ -53,6 +55,7 @@ internal sealed class GridSearchBehavior
     {
         _grid = grid;
         _scope = scope;
+        _filterDelegate = FilterItem;
 
         _queryBox = new TextBox
         {
@@ -154,6 +157,17 @@ internal sealed class GridSearchBehavior
         LoadPreferences();
         _grid.PreviewKeyDown += OnGridPreviewKeyDown;
         _grid.LoadingRow += (_, _) => HighlightMatches();
+        _grid.UnloadingRow += (_, args) =>
+        {
+            // Virtualization recycles row containers: a highlight
+            // brush left on a recycled cell would paint the wrong
+            // row (selection color appearing to jump).
+            foreach (var cell in FindCells(args.Row))
+            {
+                cell.ClearValue(Control.BackgroundProperty);
+                _highlighted.Remove(cell);
+            }
+        };
         _grid.Unloaded += OnGridUnloaded;
         DependencyPropertyDescriptor
             .FromProperty(ItemsControl.ItemsSourceProperty, typeof(DataGrid))
@@ -164,7 +178,16 @@ internal sealed class GridSearchBehavior
     public static void Attach(DataGrid grid, string? scope = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        _ = Instances.GetValue(grid, value => new GridSearchBehavior(value, scope));
+        var behavior = Instances.GetValue(grid, value => new GridSearchBehavior(value, scope));
+        // The central style attaches search before the owning window
+        // supplies its preference scope; adopt the scope when it
+        // arrives instead of losing persisted column/mode.
+        if (!string.IsNullOrWhiteSpace(scope) &&
+            !string.Equals(behavior._scope, scope, StringComparison.Ordinal))
+        {
+            behavior._scope = scope;
+            behavior.LoadPreferences();
+        }
     }
 
     public static void OpenSearch(DataGrid grid)
@@ -198,6 +221,11 @@ internal sealed class GridSearchBehavior
     {
         BindView();
         RefreshColumns();
+        // Language/direction may have changed since construction.
+        _popup.FlowDirection = _grid.FlowDirection;
+        _queryBox.FlowDirection = _grid.FlowDirection;
+        if (_popup.Child is FrameworkElement child)
+            child.FlowDirection = _grid.FlowDirection;
         _popup.IsOpen = true;
         _queryBox.Focus();
         _queryBox.SelectAll();
@@ -220,9 +248,7 @@ internal sealed class GridSearchBehavior
         });
         foreach (var column in _grid.Columns.Where(c => c.Visibility == Visibility.Visible))
         {
-            var path = (column as DataGridBoundColumn)?.Binding is Binding binding
-                ? binding.Path?.Path
-                : null;
+            var path = ColumnPath(column);
             if (string.IsNullOrWhiteSpace(path))
                 continue;
             var header = column.Header?.ToString();
@@ -276,6 +302,7 @@ internal sealed class GridSearchBehavior
     private void OnQueryChanged(object sender, TextChangedEventArgs e)
     {
         _query = _queryBox.Text.Trim();
+        _matchIndex = -1;
         _debounce.Stop();
         _debounce.Start();
     }
@@ -318,13 +345,16 @@ internal sealed class GridSearchBehavior
         if (ReferenceEquals(next, _view))
             return;
 
-        if (_view?.CanFilter == true)
+        // Restore the window's filter only while ours is still
+        // installed; if the window replaced it after attach, its
+        // newer filter must not be overwritten with the stale one.
+        if (_view?.CanFilter == true && ReferenceEquals(_view.Filter, _filterDelegate))
             _view.Filter = _previousFilter;
 
         _view = next;
         _previousFilter = _view?.Filter;
         if (_view?.CanFilter == true)
-            _view.Filter = FilterItem;
+            _view.Filter = _filterDelegate;
     }
 
     private bool FilterItem(object item)
@@ -338,32 +368,63 @@ internal sealed class GridSearchBehavior
         return LookupSearch.MatchScore(searchable, _query) > 0;
     }
 
+    /// <summary>The binding path a column displays, whatever its
+    /// column type: bound, combo, or template (via the standard
+    /// ClipboardContentBinding / SortMemberPath hooks).</summary>
+    internal static string? ColumnPath(DataGridColumn column)
+    {
+        if (column.ClipboardContentBinding is Binding clipboard &&
+            !string.IsNullOrWhiteSpace(clipboard.Path?.Path))
+            return clipboard.Path.Path;
+        return column switch
+        {
+            DataGridBoundColumn bound when bound.Binding is Binding binding
+                => binding.Path?.Path,
+            DataGridComboBoxColumn combo
+                => (combo.SelectedValueBinding as Binding)?.Path?.Path
+                   ?? (combo.SelectedItemBinding as Binding)?.Path?.Path
+                   ?? (combo.TextBinding as Binding)?.Path?.Path,
+            _ => string.IsNullOrWhiteSpace(column.SortMemberPath)
+                ? null
+                : column.SortMemberPath
+        };
+    }
+
     private string GetSearchText(object item)
     {
         var values = new List<string>();
         var selectedPath = SelectedColumnPath;
-        var paths = _grid.Columns
-            .Where(column => column.Visibility == Visibility.Visible &&
+        var visible = _grid.Columns
+            .Where(column => column.Visibility == Visibility.Visible)
+            .ToList();
+        var paths = visible
+            .Select(ColumnPath)
+            .Where(path => !string.IsNullOrWhiteSpace(path) &&
                 (string.IsNullOrEmpty(selectedPath) ||
-                 string.Equals((column as DataGridBoundColumn)?.Binding is Binding b ? b.Path?.Path : null,
-                     selectedPath, StringComparison.Ordinal)))
-            .OfType<DataGridBoundColumn>()
-            .Select(column => (column.Binding as Binding)?.Path?.Path)
-            .Where(path => !string.IsNullOrWhiteSpace(path))
+                 string.Equals(path, selectedPath, StringComparison.Ordinal)))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
+        // A visible column with no binding path (template material /
+        // account cells in warehouse windows) must not make its data
+        // unsearchable just because sibling columns are bound.
+        var hasUnboundColumn = string.IsNullOrEmpty(selectedPath) &&
+            visible.Any(column => string.IsNullOrWhiteSpace(ColumnPath(column)));
 
-        if (paths.Length > 0)
+        foreach (var path in paths)
         {
-            foreach (var path in paths)
-            {
-                var value = ReadPath(item, path!);
-                if (value is not null)
-                    values.Add(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
-            }
+            var value = ReadPath(item, path!);
+            if (value is not null)
+                values.Add(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
         }
-        else
+
+        if (paths.Length == 0 || hasUnboundColumn)
         {
+            if (item is IDictionary dictionary)
+            {
+                foreach (var value in dictionary.Values)
+                    if (value is not null)
+                        values.Add(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
+            }
             foreach (PropertyDescriptor property in TypeDescriptor.GetProperties(item))
             {
                 if (!IsSearchableType(property.PropertyType))
@@ -390,24 +451,44 @@ internal sealed class GridSearchBehavior
     private static object? ReadPath(object item, string path)
     {
         object? current = item;
-        foreach (var segment in path.Split('.'))
+        foreach (var segment in GridBindingPath.Parse(path))
         {
             if (current is null)
                 return null;
-            if (current is IDictionary<string, object?> dictionary)
+            if (segment.IsIndexer)
             {
-                if (!dictionary.TryGetValue(segment, out current))
+                if (current is IDictionary<string, object?> dictionary)
+                {
+                    if (!dictionary.TryGetValue(segment.Name, out current))
+                        return null;
+                    continue;
+                }
+                if (current is IDictionary generic)
+                {
+                    if (!generic.Contains(segment.Name))
+                        return null;
+                    current = generic[segment.Name];
+                    continue;
+                }
+                // Indexer over a wrapper property was already consumed
+                // as its own segment; a bare indexer on a plain object
+                // has no readable target.
+                return null;
+            }
+            if (current is IDictionary<string, object?> map)
+            {
+                if (!map.TryGetValue(segment.Name, out current))
                     return null;
                 continue;
             }
-            if (current is IDictionary generic)
+            if (current is IDictionary plain)
             {
-                if (!generic.Contains(segment))
+                if (!plain.Contains(segment.Name))
                     return null;
-                current = generic[segment];
+                current = plain[segment.Name];
                 continue;
             }
-            var descriptor = TypeDescriptor.GetProperties(current).Find(segment, ignoreCase: true);
+            var descriptor = TypeDescriptor.GetProperties(current).Find(segment.Name, ignoreCase: true);
             if (descriptor is not null)
             {
                 current = descriptor.GetValue(current);
@@ -415,7 +496,7 @@ internal sealed class GridSearchBehavior
             }
 
             var property = current.GetType().GetProperty(
-                segment,
+                segment.Name,
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
             if (property is null || property.GetIndexParameters().Length > 0)
                 return null;
@@ -525,9 +606,7 @@ internal sealed class GridSearchBehavior
                     continue;
                 foreach (var cell in FindCells(row))
                 {
-                    var path = (cell.Column as DataGridBoundColumn)?.Binding is Binding binding
-                        ? binding.Path?.Path
-                        : null;
+                    var path = ColumnPath(cell.Column);
                     if (string.IsNullOrWhiteSpace(path))
                         continue;
                     if (!string.IsNullOrEmpty(SelectedColumnPath) &&
@@ -574,6 +653,7 @@ internal sealed class GridSearchBehavior
         _debounce.Stop();
         _queryBox.Clear();
         _query = string.Empty;
+        _matchIndex = -1;
         ApplyFilter();
         _popup.IsOpen = false;
         _grid.Focus();

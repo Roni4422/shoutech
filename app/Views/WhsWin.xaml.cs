@@ -1386,6 +1386,15 @@ namespace ShouTech.App.Views
                     selectedMaterialId = null;
                     RefreshRowsView();
                 };
+                materialFilter.PreviewKeyDown += (_, e) =>
+                {
+                    if (e.Key is Key.Enter or Key.F9)
+                    {
+                        e.Handled = true;
+                        materialLookup.RaiseEvent(new RoutedEventArgs(
+                            System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                    }
+                };
                 materialLookup.Click += (_, _) =>
                 {
                     var material = SerWin.PickMaterial(dialog, materialFilter.Text);
@@ -1928,6 +1937,15 @@ namespace ShouTech.App.Views
                         Grid.SetColumn(label, 0);
                         line.Children.Add(label);
                         input.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+                        input.PreviewKeyDown += (_, e) =>
+                        {
+                            if (e.Key is Key.Enter or Key.F9)
+                            {
+                                e.Handled = true;
+                                lookup.RaiseEvent(new RoutedEventArgs(
+                                    System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                            }
+                        };
                         Grid.SetColumn(input, 1);
                         line.Children.Add(input);
 

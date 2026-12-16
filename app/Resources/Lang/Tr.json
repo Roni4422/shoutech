@@ -2615,6 +2615,7 @@
       "NormalSize": "Tablo boyutunu sıfırla",
       "CopyRow": "Satırı kopyala",
       "CopyCell": "Hücreyi kopyala",
+      "CopySelectionTotal": "Seçim toplamını kopyala",
       "FillDown": "Aşağı doldur"
     }
   },

@@ -32,7 +32,10 @@ public static class GridSortBehavior
 
         var state = new SortState();
         States.Add(grid, state);
-        grid.CanUserSortColumns = true;
+        // Respect a window that explicitly disabled header sorting.
+        if (grid.ReadLocalValue(DataGrid.CanUserSortColumnsProperty) ==
+                System.Windows.DependencyProperty.UnsetValue)
+            grid.CanUserSortColumns = true;
         grid.Sorting += (_, args) => Sort(grid, state, args);
     }
 

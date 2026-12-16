@@ -233,6 +233,7 @@ public abstract class RptBase : BaseWin
         Grid.SetColumn(_title, 0);
         heading.Children.Add(_title);
         toolbar.Children.Add(_refresh);
+        toolbar.Children.Add(_search);
         foreach (var (extra, _) in _extraButtons)
             toolbar.Children.Add(extra);
         toolbar.Children.Add(_columns);
@@ -323,19 +324,75 @@ public abstract class RptBase : BaseWin
             if (SelectedRow is { } row)
                 OnRowDrill(row);
         };
-        // Enter opens/drills the highlighted row, like double-click.
-        _grid.PreviewKeyDown += (_, e) =>
+        // Enter opens/drills the selected row (read-only grid Enter
+        // bubbles here from the central behavior); with no selection
+        // it jumps to the first row instead of doing nothing.
+        _grid.KeyDown += (_, e) =>
         {
-            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return))
+            if (e.Key != System.Windows.Input.Key.Enter)
                 return;
+            e.Handled = true;
             if (SelectedRow is { } row)
-            {
-                e.Handled = true;
                 OnRowDrill(row);
-            }
+            else
+                JumpToFirstRow();
         };
         _grid.EnableRowVirtualization = true;
         _grid.EnableColumnVirtualization = true;
+        // Totals follow the rows actually shown: central grid search
+        // filtering must re-total, not leave full-report sums under
+        // a filtered table.
+        ((System.Collections.Specialized.INotifyCollectionChanged)_grid.Items)
+            .CollectionChanged += (_, _) => RenderTotals();
+    }
+
+    private void JumpToFirstRow()
+    {
+        if (_grid.Items.Count == 0)
+            return;
+        _grid.SelectedIndex = 0;
+        _grid.ScrollIntoView(_grid.Items[0]);
+        if (_grid.Columns.Count > 0)
+            _grid.CurrentCell = new DataGridCellInfo(_grid.Items[0], _grid.Columns[0]);
+        _grid.Focus();
+    }
+
+    /// <summary>Enter in a material filter first jumps to the best
+    /// matching row already in the table (material list / price
+    /// list); only when nothing matches does the caller open the
+    /// material search window.</summary>
+    private bool TryJumpToMaterial(string query)
+    {
+        if (string.IsNullOrWhiteSpace(query) || _grid.Items.Count == 0)
+            return false;
+        object? best = null;
+        var bestScore = 0;
+        foreach (var item in _grid.Items)
+        {
+            if (item is not IReadOnlyDictionary<string, object?> row)
+                continue;
+            var text = string.Join(" ", row.Values
+                .Select(value => Convert.ToString(value, CultureInfo.InvariantCulture)));
+            var code = row.TryGetValue("Code", out var codeValue)
+                ? Convert.ToString(codeValue, CultureInfo.InvariantCulture)
+                : row.TryGetValue("MaterialCode", out var materialCode)
+                    ? Convert.ToString(materialCode, CultureInfo.InvariantCulture)
+                    : null;
+            var score = LookupSearch.MatchScore(text, query.Trim(), code);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = item;
+            }
+        }
+        if (best is null || bestScore == 0)
+            return false;
+        _grid.SelectedItem = best;
+        _grid.ScrollIntoView(best);
+        if (_grid.Columns.Count > 0)
+            _grid.CurrentCell = new DataGridCellInfo(best, _grid.Columns[0]);
+        _grid.Focus();
+        return true;
     }
 
     // ------------------------------------------------------------------
@@ -442,16 +499,20 @@ public abstract class RptBase : BaseWin
 
             if (flt.Kind != RptFltKind.Material)
             {
-                // Enter in any report filter runs the report
-                // (Business Central list-filter pattern).
+                // Enter in any other filter runs the search and
+                // jumps to the first row.
                 input.PreviewKeyDown += async (_, e) =>
                 {
-                    if (e.Key != Key.Enter)
+                    if (e.Key != System.Windows.Input.Key.Enter)
+                        return;
+                    if (input is ComboBox { IsDropDownOpen: true })
                         return;
                     e.Handled = true;
                     await RefreshAsync();
+                    JumpToFirstRow();
                 };
             }
+
             AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             AttachFilterEnter(input, flt.Kind == RptFltKind.Material);
@@ -823,16 +884,24 @@ public abstract class RptBase : BaseWin
         }
         else if (AllowComputedTotals && _data.Rows.Count > 0)
         {
-            // No totals supplied by the report: compute them from the bound
-            // rows for numeric columns only. Non-numeric or heterogeneous
-            // values are skipped cell-by-cell, never guessed.
+            // No totals supplied by the report: compute them from the
+            // rows the grid currently shows (central Ctrl+F search may
+            // have filtered them) for numeric columns only.
+            // Non-numeric or heterogeneous values are skipped
+            // cell-by-cell, never guessed.
+            var visibleRows = _grid.Items.Cast<object>()
+                .OfType<System.Collections.Generic.IReadOnlyDictionary<string, object?>>()
+                .ToList();
+            var sourceRows = visibleRows.Count > 0 || _grid.Items.Count == 0
+                ? visibleRows
+                : _data.Rows.Cast<System.Collections.Generic.IReadOnlyDictionary<string, object?>>().ToList();
             foreach (var col in _orderedAll)
             {
                 if (!_visibility.GetValueOrDefault(col.Key) || !RptRend.IsNumeric(col.Type))
                     continue;
                 decimal sum = 0;
                 var any = false;
-                foreach (var row in _data.Rows)
+                foreach (var row in sourceRows)
                 {
                     if (row.TryGetValue(col.Key, out var v) && v != null &&
                         decimal.TryParse(Convert.ToString(v, CultureInfo.InvariantCulture),

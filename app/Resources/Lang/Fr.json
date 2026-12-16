@@ -2615,6 +2615,7 @@
       "NormalSize": "Réinitialiser la taille",
       "CopyRow": "Copier la ligne",
       "CopyCell": "Copier la cellule",
+      "CopySelectionTotal": "Copier le total de la sélection",
       "FillDown": "Remplir vers le bas"
     }
   },

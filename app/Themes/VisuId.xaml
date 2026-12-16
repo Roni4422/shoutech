@@ -2362,8 +2362,9 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
                 <Setter Property="BorderThickness" Value="2"/>
             </Trigger>
+            <!-- Focus adds the border only; it must not erase the
+                 selected-cell background above. -->
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
                 <Setter Property="BorderThickness" Value="2"/>
             </Trigger>

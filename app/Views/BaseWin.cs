@@ -249,6 +249,14 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 (WpfApp.Current.MainWindow as Window)?.Close();
             }
+            else if (key == Key.F3 && !shift && !ctrl && !alt)
+            {
+                // F3 quick search (established meaning): same central
+                // table/field search as Ctrl+F, from anywhere in the
+                // window, not only when focus is already in a grid.
+                e.Handled = true;
+                OpenWindowSearch();
+            }
             else if (shift && key == Key.F3 && this is not OptWin)
             {
                 e.Handled = true;
@@ -904,11 +912,11 @@ public abstract class BaseWin : Window
         var bar = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            FlowDirection = FlowDirection,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0),
             Tag = "RecordNavigationBar"
         };
+        FlowAlign.SetLtrContent(bar, true);
         FlowAlign.End(bar);
         if (includeLabel)
         {
@@ -923,9 +931,9 @@ public abstract class BaseWin : Window
             bar.Children.Add(label);
         }
         // One central order in every window: first, previous 10,
-        // previous, number, next, next 10, last. The panel mirrors
-        // as a whole under RTL and each chevron points with the
-        // reading direction.
+        // previous, number, next, next 10, last, physically
+        // left-to-right in every language (see
+        // ApplyRecordNavigationBar).
         bar.Children.Add(CreateNavArrowButton(int.MinValue, navigate));
         bar.Children.Add(CreateNavArrowButton(-10, navigate));
         bar.Children.Add(CreateNavArrowButton(-1, navigate));
@@ -1128,7 +1136,7 @@ public abstract class BaseWin : Window
     /// central NavChevron geometries (single = step 1, double =
     /// step 10, chevron-with-bar = first/last), 22px button,
     /// mirrored with the window direction.</summary>
-    protected Button CreateNavArrowButton(int offset, Action<int> navigate)
+    protected static Button CreateNavArrowButton(int offset, Action<int> navigate)
     {
         var button = new Button { Tag = NavArrowKey(offset), Focusable = true };
         StyleNavArrowButton(button, offset);
@@ -1161,7 +1169,7 @@ public abstract class BaseWin : Window
     /// <summary>Restyles any navigation button (central bar, XAML
     /// card, invoice strip) to the shared arrow shape for the
     /// current direction. Idempotent; safe on every language switch.</summary>
-    protected void StyleNavArrowButton(Button button, int offset)
+    protected static void StyleNavArrowButton(Button button, int offset)
     {
         var key = NavArrowKey(offset);
         button.Tag = key;
@@ -1191,9 +1199,13 @@ public abstract class BaseWin : Window
         {
             RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(Button), 1)
         });
-        // Geometries point right; previous-side arrows point to the
-        // reading start (left in LTR, right in RTL).
-        var pointRight = (offset < 0) == (FlowDirection == FlowDirection.RightToLeft);
+        // Geometries point right. Record-navigation arrows keep
+        // their physical meaning in every language (previous/first
+        // point left, next/last point right, as in Al-Ameen/Phenix):
+        // mirroring the chevrons with RTL made CatWin/MatCard arrows
+        // read opposite to the record movement (owner defect).
+        // Only the strip's position mirrors (reading-direction end).
+        var pointRight = offset > 0;
         path.RenderTransformOrigin = new Point(0.5, 0.5);
         path.RenderTransform = pointRight ? Transform.Identity : new ScaleTransform(-1, 1);
         button.Content = path;
@@ -1254,7 +1266,11 @@ public abstract class BaseWin : Window
 
     private void ApplyRecordNavigationBar(StackPanel panel)
     {
-        panel.FlowDirection = FlowDirection;
+        // Physical left-to-right strip in every language: first,
+        // previous, number, next, last. Mirroring the strip itself
+        // reversed the arrows against their movement; the strip as
+        // a whole still pins to the reading-direction end below.
+        FlowAlign.SetLtrContent(panel, true);
         // Serial group at reading-direction END in every window:
         // right in LTR, left in RTL, live on language switch.
         FlowAlign.End(panel);
@@ -1778,6 +1794,19 @@ public abstract class BaseWin : Window
             // GridEngine.ApplyStandard (neighbour audit 2026-12-16).
             ShouTech.App.Interaction.DataGridTableBehavior.SetEnableCellInteraction(grid, true);
             ShouTech.App.Interaction.DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
+            GridSortBehavior.Attach(grid);
+            // Recycling virtualization for every schedule, not only
+            // GridEngine windows: long warehouse/report grids must
+            // scroll without realizing every row.
+            if (grid.ReadLocalValue(DataGrid.EnableRowVirtualizationProperty) ==
+                    DependencyProperty.UnsetValue)
+                grid.EnableRowVirtualization = true;
+            if (grid.ReadLocalValue(DataGrid.EnableColumnVirtualizationProperty) ==
+                    DependencyProperty.UnsetValue)
+                grid.EnableColumnVirtualization = true;
+            VirtualizingPanel.SetIsVirtualizing(grid, true);
+            VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
+            ScrollViewer.SetCanContentScroll(grid, true);
         }
     }
 

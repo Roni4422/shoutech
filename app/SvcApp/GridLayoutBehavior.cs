@@ -44,20 +44,15 @@ public static class GridLayoutBehavior
         };
         States.Add(grid, state);
 
-        ApplyBoundaryLayout(grid);
         grid.Loaded += (_, _) =>
         {
-            ApplyBoundaryLayout(grid);
             Restore(grid, state);
             HookColumns(grid, state);
         };
-        grid.LayoutUpdated += (_, _) =>
-        {
-            ApplyBoundaryLayout(grid);
-            HookColumns(grid, state);
-        };
-        DependencyPropertyDescriptor.FromProperty(FrameworkElement.FlowDirectionProperty, typeof(DataGrid))
-            ?.AddValueChanged(grid, (_, _) => ApplyBoundaryLayout(grid));
+        // Columns are often built after the grid first loads (report
+        // definitions, tab content); hook late columns for width
+        // persistence without touching layout on every pass.
+        grid.LayoutUpdated += (_, _) => HookColumns(grid, state);
         grid.ColumnReordered += (_, _) => QueueSave(grid, state);
         grid.ColumnDisplayIndexChanged += (_, _) => QueueSave(grid, state);
         grid.Unloaded += (_, _) => Save(grid, state);
@@ -65,27 +60,18 @@ public static class GridLayoutBehavior
 
         if (grid.IsLoaded)
         {
-            ApplyBoundaryLayout(grid);
             Restore(grid, state);
             HookColumns(grid, state);
         }
     }
 
-    private static void ApplyBoundaryLayout(DataGrid grid)
-    {
-        // FlowAlign: keep the table edge beside its last column in the
-        // logical reading direction instead of stretching blank rows
-        // across the unused part of the window.
-        grid.HorizontalAlignment = grid.FlowDirection == FlowDirection.RightToLeft
-            ? HorizontalAlignment.Right // FlowAlign
-            : HorizontalAlignment.Left; // FlowAlign
-        grid.ColumnWidth = DataGridLength.Auto;
-        foreach (var column in grid.Columns)
-        {
-            if (column.Width.IsStar)
-                column.Width = DataGridLength.Auto;
-        }
-    }
+    // NOTE: no boundary-layout pass here. The previous pass ran on
+    // every LayoutUpdated, un-stretched the grid to one physical edge
+    // and rewrote every star (fill) column to Auto, which collapsed
+    // the fill column and the schedule area in most windows and
+    // fought virtualization. Column widths/order/visibility are the
+    // only layout this behavior owns; the window owns placement and
+    // the central style owns direction (RTL mirrors automatically).
 
     private static void Restore(DataGrid grid, GridState state)
     {
@@ -96,9 +82,11 @@ public static class GridLayoutBehavior
         state.Restoring = true;
         try
         {
-            var columns = grid.Columns
-                .Select((column, index) => (Column: column, Key: ColumnKey(column, index)))
-                .ToDictionary(item => item.Key, item => item.Column, StringComparer.Ordinal);
+            // Duplicate binding paths (e.g. two columns over one
+            // property) must not abort the whole restore.
+            var columns = new Dictionary<string, DataGridColumn>(StringComparer.Ordinal);
+            for (var index = 0; index < grid.Columns.Count; index++)
+                columns.TryAdd(ColumnKey(grid.Columns[index], index), grid.Columns[index]);
 
             foreach (var item in saved.OrderBy(item => item.Order))
             {

@@ -83,6 +83,14 @@ public sealed class BarWin : BaseWin
         StyleButton(_btnAddSchedule, "BarcodeTool.AddToSchedule");
 
         _btnPick.Click += (_, _) => PickMaterial();
+        _txtItemCode.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.F9)
+            {
+                e.Handled = true;
+                PickMaterial();
+            }
+        };
         _btnSave.Click += (_, _) => SaveToMaterial();
         _btnPrint.Click += (_, _) => PrintCopies();
         _btnGen.Click += (_, _) =>
