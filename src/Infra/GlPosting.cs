@@ -119,6 +119,13 @@ public static class GlAccounts
     // migration 180 into existing companies and carried by the COA
     // templates for new ones.
     public const string PosDrawerClearing = "1217";
+    // POS shift close (migration 185): the over/short variance posts
+    // against Cash — a shortage debits Miscellaneous Expenses (518,
+    // seeded by migration 180), an overage credits Other Income
+    // (306, seeded by migration 185 where missing); counted cash
+    // transfers to the terminal's closing account when defined.
+    // Source document type PCL, source id = the session id.
+    public const string PosSessionCloseSource = "PCL";
 }
 
 /// <summary>
@@ -327,12 +334,16 @@ public static class GlPosting
     /// instead of backdating into the original period — the original
     /// period may be closed by then, and a backdated reversal would
     /// rewrite a reported period. A journal under legal hold cannot be
-    /// reversed at all (ARC-8607).
+    /// reversed at all (ARC-8607). A POS shift-close entry (PCL) may
+    /// only be reversed through the session reopen, which restores
+    /// the session in the same transaction; the generic journal path
+    /// is refused (POS-1003) unless the caller is that reopen
+    /// (<paramref name="allowPosSessionCloseReversal"/>).
     /// </summary>
     public static Guid ReverseInTransaction(
         DbConnection connection, DbTransaction transaction, string provider,
         Guid journalEntryId, string userId, string? details = null,
-        DateOnly? reversalDate = null)
+        DateOnly? reversalDate = null, bool allowPosSessionCloseReversal = false)
     {
         var prov = NormalizeProvider(provider);
         var hasLineBase = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "base_debit");
@@ -374,6 +385,11 @@ public static class GlPosting
         }
         if (status != 1)
             throw new InvalidOperationException("Only an existing posted journal entry can be reversed.");
+        if (!allowPosSessionCloseReversal
+            && string.Equals(sourceType, GlAccounts.PosSessionCloseSource, StringComparison.Ordinal))
+            throw new AppError(ErrorCodes.PosSessionStateInvalid,
+                "A POS shift-close journal cannot be reversed directly; reopen the POS session instead, so the session and its journal reverse together.",
+                sourceNo ?? string.Empty);
         if (string.IsNullOrWhiteSpace(periodId))
             throw new InvalidOperationException("The source journal has no fiscal period. Assign it to a valid period before reversal.");
         var companyId = Guid.Parse(companyIdText);

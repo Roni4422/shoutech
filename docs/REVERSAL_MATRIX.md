@@ -74,6 +74,7 @@ draft linked is intentionally unretryable, see Atomicity):
 | Document | Reversal | Mechanism / guards | Atomicity |
 |---|---|---|---|
 | Sales invoice SAL | Yes | `ReversePostedInvoice` → generated SRT; unsettles at-posting settlement, releases allocations with audit, origin `paid_amount` → 0. Original stays Posted. | Multi-transaction (see below) |
+| POS shift close PCL | **Yes, guarded** | `PosService.ReopenSessionAsync` (POS.SESSION.REOPEN, mandatory reason) → `PosRepository.ReopenSessionAsync`: PCL close journal (counted-cash closing-account transfer + over/short vs Cash) reversed as linked compensating entry dated today, session back to Open with counted/expected/variance cleared, denominations dropped, closings register row marked Reversed. Blocked: session not Closed (POS-1003), another session open on the terminal (POS-1002). The generic journal reversal refuses PCL entries (POS-1003) so session and GL cannot desync; reclose posts a fresh PCL entry. UI: PosSessionWin Reopen button. One transaction |
 | POS sale POS | Partial | → SRT through same workflow, or POS return (`PosPosting`) inside session. Session tender/Z effects only via POS path. | Multi-transaction |
 | Sales return SRT | **Yes (this change), guarded** | → re-invoice SAL; allocation transfer; guards table above. | Multi-transaction; allocation transfer + Completed mark in one finalize transaction |
 | Purchase invoice PUR | Yes | → PRT (debit note), withholding mirror, match unwind. | Multi-transaction |

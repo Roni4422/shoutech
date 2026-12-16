@@ -934,6 +934,42 @@
         "ar": "ضريبة الاستقطاع المستحقة",
         "en": "Withholding Tax Payable"
       }
+    },
+    {
+      "id": 50,
+      "number": 306,
+      "code": "306",
+      "parentId": null,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Revenue",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Revenue",
+      "names": {
+        "ar": "إيرادات أخرى",
+        "en": "Other Income"
+      }
+    },
+    {
+      "id": 51,
+      "number": 518,
+      "code": "518",
+      "parentId": null,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Expense",
+      "names": {
+        "ar": "مصروفات متنوعة",
+        "en": "Miscellaneous Expenses"
+      }
     }
   ],
   "closingAccounts": [],

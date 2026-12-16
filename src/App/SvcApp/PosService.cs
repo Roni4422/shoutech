@@ -26,12 +26,17 @@ public sealed class PosService
     /// entry (the window passes its session predicate).</summary>
     public const string DrawerMovementPermission = "POS.EXPENSE.MANAGE";
 
+    /// <summary>RBAC code gating shift-close reversal (reopen) at
+    /// this service entry; sensitive in the permission catalog.</summary>
+    public const string SessionReopenPermission = "POS.SESSION.REOPEN";
+
     private readonly IPosRepository _repository;
     private readonly Func<string, bool>? _hasPermission;
 
     /// <param name="hasPermission">Session predicate from the
-    /// composition root; when supplied, drawer movements gate here,
-    /// not only in windows. Null only for trusted internal/test hosts.</param>
+    /// composition root; when supplied, drawer movements and
+    /// session reopen gate here, not only in windows. Null only for
+    /// trusted internal/test hosts.</param>
     public PosService(IPosRepository repository, Func<string, bool>? hasPermission = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
@@ -85,6 +90,21 @@ public sealed class PosService
         ArgumentNullException.ThrowIfNull(denominations);
         PosCashCountMath.Validate(denominations);
         return _repository.CloseSessionWithDenominationsAsync(RequireCompany(companyId), sessionId, denominations, RequireUser(userId), cancellationToken);
+    }
+
+    /// <summary>Reverses a shift close: POS.SESSION.REOPEN and a
+    /// mandatory reason are required; the repository reverses the
+    /// PCL close journal and reopens the session atomically.</summary>
+    public Task<PosSession> ReopenSessionAsync(string companyId, Guid sessionId, string reason, string userId, CancellationToken cancellationToken = default)
+    {
+        if (_hasPermission is not null && !_hasPermission(SessionReopenPermission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{SessionReopenPermission}' permission.");
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new AppError(ErrorCodes.PosSessionStateInvalid, "A reason is required to reopen a closed POS session.");
+        if (reason.Trim().Length > 1000)
+            throw new AppError(ErrorCodes.PosSessionStateInvalid, "The reopen reason cannot exceed 1000 characters.");
+        return _repository.ReopenSessionAsync(RequireCompany(companyId), sessionId, reason.Trim(), RequireUser(userId), cancellationToken);
     }
 
     /// <summary>The posting gate every POS sale/return passes through:
