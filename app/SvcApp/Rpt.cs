@@ -1499,9 +1499,11 @@ public static class RptQuery
     /// layer consumption, standard-cost variance behavior and landed-cost
     /// revaluation. Quantity multiplied by unit_cost remains only as a
     /// compatibility fallback for legacy rows without cost_amount.
-    /// The GL account set is the 1203 family used by current posting
-    /// templates: 1203 Inventory, 1211 WIP, 1212 Finished Goods and
-    /// 1215 Stock Delivered But Not Billed (migration 094).
+    /// The GL control set is selected by the chart's Inventory card
+    /// type, not hard-coded account numbers. This keeps the reconciliation
+    /// compatible with the simple, perpetual, and industrial chart
+    /// templates, whose inventory control codes and subaccount layouts
+    /// differ while inventory accounts retain the Inventory card type.
     /// </summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> InventoryReconciliationAsync(
         DateTime asOf, CancellationToken ct)
@@ -1526,7 +1528,7 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 WHERE co.company_code = $company
-                  AND a.account_code IN ('1203', '1211', '1212', '1215')
+                  AND a.card_type = 'Inventory'
                   AND j.status IN (1, 2)
                   AND j.entry_date <= $asOf
             )
