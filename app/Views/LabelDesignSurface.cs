@@ -14,6 +14,7 @@ using Microsoft.Win32;
 using ShouTech.App.Common;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -408,7 +409,10 @@ public sealed class LabelDesignSurface : UserControl
                 return new Image { Source = bitmap, Stretch = Stretch.Uniform };
             }
         }
-        catch (Exception) { }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, nameof(LabelDesignSurface));
+        }
         return new Border { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Child = new TextBlock { Text = "Image", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
     }
 
@@ -578,6 +582,7 @@ public sealed class LabelDesignSurface : UserControl
         }
         catch (Exception ex)
         {
+            AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, nameof(LabelDesignSurface));
             MessageBox.Show(ex.Message, "Image", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
