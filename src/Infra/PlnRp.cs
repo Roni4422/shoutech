@@ -17,15 +17,21 @@ namespace ShouTech.Infrastructure;
 /// Demand: (1) open sales orders — sales_documents doc_kind 'SO' in
 /// status Posted (the commercial world keys documents by the company
 /// Guid, resolved from the companies registry by code, the CRM-057
-/// pattern); (2) reorder points — materials whose total on-hand is
-/// below min_qty, demanding max(reorder_qty, min_qty - on-hand).
-/// Netting: a demanded material WITH an active BOM becomes a planned
-/// production order for max(0, demand - on-hand); its explosion adds
-/// gross requirements for its components, which are processed the same
-/// way (multi-level, delta-netted per material). A demanded material
-/// WITHOUT a BOM becomes a purchase suggestion for
-/// max(0, demand - on-hand - incoming purchase orders). Incoming =
-/// purchase_documents doc_kind 'PO' in status Posted.
+/// pattern); (2) reorder levels — stocked materials whose PROJECTED
+/// quantity (ERPNext: free stock + remaining ordered + requested +
+/// planned production − open sales demand) reaches the effective
+/// level max(min_qty, reorder point, safety_stock), evaluated by
+/// ReplenishEval (max/EOQ/lot/multiple aware). Service/non-stock
+/// materials never enter reorder demand (owner rule).
+/// Netting: supply (free stock + remaining ordered/requested +
+/// planned) nets once per material, for BOM and purchased materials
+/// alike; a demanded material WITH an active BOM becomes a planned
+/// production order, its explosion adds gross component
+/// requirements (multi-level, delta-netted); WITHOUT a BOM it
+/// becomes a purchase suggestion. Incoming ordered quantity is the
+/// REMAINING purchase-order quantity (ordered − received through
+/// linked receipts), never the full PO after a partial receipt;
+/// requested quantity is unconverted Posted purchase requisitions.
 /// </summary>
 public sealed class PlanningRepository : IPlanningRepository
 {
@@ -63,6 +69,14 @@ public sealed class PlanningRepository : IPlanningRepository
 
         var onHand = await LoadOnHandAsync(connection, company, cancellationToken).ConfigureAwait(false);
         var incoming = await LoadIncomingAsync(connection, companyGuid, cancellationToken).ConfigureAwait(false);
+        var plannedSupply = await LoadPlannedAsync(connection, company, cancellationToken).ConfigureAwait(false);
+        // One supply pool nets demand once per material: free stock,
+        // remaining ordered/requested and planned production are all
+        // quantity already on its way (ERPNext projected quantity).
+        var supply = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pool in new[] { onHand, incoming, plannedSupply })
+            foreach (var pair in pool)
+                supply[pair.Key] = supply.GetValueOrDefault(pair.Key) + pair.Value;
         var materialNames = await LoadMaterialNamesAsync(connection, company, cancellationToken).ConfigureAwait(false);
         var baseUnits = await LoadBaseUnitsAsync(connection, company, cancellationToken).ConfigureAwait(false);
 
@@ -96,20 +110,39 @@ public sealed class PlanningRepository : IPlanningRepository
             }
         }
 
-        // (2) Reorder points.
+        // (2) Reorder levels on projected quantity. The gross demand
+        // added is what netting must leave behind as the evaluator's
+        // needed quantity, on top of the sales demand already added:
+        // final net = SO + gross − supply = needed.
+        var salesDemand = demand.ToDictionary(
+            pair => pair.Key, pair => pair.Value.Qty, StringComparer.OrdinalIgnoreCase);
+        var stocked = _provider == "PostgreSQL"
+            ? "(is_service IS NULL OR is_service = false) AND (is_stocked IS NULL OR is_stocked = true) AND LOWER(COALESCE(item_type, '')) <> 'service'"
+            : "COALESCE(is_service, 0) = 0 AND COALESCE(is_stocked, 1) = 1 AND LOWER(COALESCE(item_type, '')) <> 'service'";
         await using (var rp = CreateCommand(connection, null,
-            $"SELECT code, min_qty, reorder_qty FROM materials WHERE company_id = @company AND min_qty > 0 AND {NotDeleted}"))
+            $"SELECT code, min_qty, max_qty, reorder_qty, safety_stock, economic_order_qty, lot_size, order_multiple FROM materials WHERE company_id = @company AND {NotDeleted} AND {stocked}"))
         {
             Add(rp, "@company", company);
             await using var reader = await rp.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            var rows = new List<(string Code, decimal Min, decimal Reorder)>();
+            var rows = new List<(string Code, MaterialLevels Levels)>();
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                rows.Add((ReadString(reader, 0)!, ReadDecimal(reader, 1), ReadDecimal(reader, 2)));
+                rows.Add((ReadString(reader, 0)!, new MaterialLevels(
+                    ReadDecimal(reader, 1), ReadDecimal(reader, 2),
+                    ReadDecimal(reader, 3), ReadDecimal(reader, 4),
+                    ReadDecimal(reader, 5), ReadDecimal(reader, 6),
+                    ReadDecimal(reader, 7))));
             foreach (var row in rows)
             {
-                var hand = onHand.GetValueOrDefault(row.Code.Trim());
-                if (hand >= row.Min) continue;
-                AddDemand(row.Code.Trim(), Math.Max(row.Reorder, row.Min - hand), "ReorderPoint", null);
+                if (row.Levels.EffectiveLevel <= 0m) continue;
+                var code = row.Code.Trim();
+                var projected = supply.GetValueOrDefault(code)
+                    - salesDemand.GetValueOrDefault(code);
+                var result = ReplenishEval.Evaluate(row.Levels, projected);
+                if (!result.Triggered) continue;
+                AddDemand(code,
+                    result.NeededQty + supply.GetValueOrDefault(code)
+                        - salesDemand.GetValueOrDefault(code),
+                    "ReorderPoint", null);
             }
         }
 
@@ -135,16 +168,16 @@ public sealed class PlanningRepository : IPlanningRepository
             processedGross[code] = already + delta;
 
             var bom = await _boms.GetDefaultForMaterialAsync(company, code, cancellationToken).ConfigureAwait(false);
-            var hand = onHand.GetValueOrDefault(code);
+            // Net only ONCE per material against the whole supply
+            // pool; later deltas are fully additional. Supply consumed
+            // by this netting is not available again.
+            var nettable = already == 0 ? Math.Max(0m, supply.GetValueOrDefault(code)) : 0m;
+            var netNeed = delta - Math.Min(delta, nettable);
+            if (already == 0)
+                supply[code] = supply.GetValueOrDefault(code) - Math.Min(delta, nettable);
             if (bom is not null)
             {
-                // Net only ONCE per material: the first processing takes
-                // stock into account; later deltas are fully additional.
-                var nettable = already == 0 ? hand : 0m;
-                var produceQty = delta - Math.Min(delta, nettable);
-                // Stock consumed by this netting is not available again.
-                if (already == 0 && hand > 0)
-                    onHand[code] = hand - Math.Min(delta, hand);
+                var produceQty = netNeed;
                 if (produceQty <= 0) continue;
                 run.PlannedOrders.Add(new PlannedOrder
                 {
@@ -174,16 +207,7 @@ public sealed class PlanningRepository : IPlanningRepository
             }
             else
             {
-                var nettableStock = already == 0 ? hand : 0m;
-                var nettableIncoming = already == 0 ? incoming.GetValueOrDefault(code) : 0m;
-                var need = delta - Math.Min(delta, nettableStock + nettableIncoming);
-                if (already == 0)
-                {
-                    var stockUsed = Math.Min(delta, hand);
-                    onHand[code] = hand - stockUsed;
-                    var incomingUsed = Math.Min(delta - stockUsed, incoming.GetValueOrDefault(code));
-                    incoming[code] = incoming.GetValueOrDefault(code) - incomingUsed;
-                }
+                var need = netNeed;
                 if (need <= 0) continue;
                 run.Suggestions.Add(new PurchaseSuggestion
                 {
@@ -391,6 +415,7 @@ public sealed class PlanningRepository : IPlanningRepository
         var explosion = await _boms.ExplodeAsync(company, bom.Id, outputQty, cancellationToken).ConfigureAwait(false);
         var onHand = await LoadOnHandAsync(connection, company, cancellationToken).ConfigureAwait(false);
         var incoming = await LoadIncomingAsync(connection, companyGuid, cancellationToken).ConfigureAwait(false);
+        var plannedSupply = await LoadPlannedAsync(connection, company, cancellationToken).ConfigureAwait(false);
         var names = await LoadMaterialNamesAsync(connection, company, cancellationToken).ConfigureAwait(false);
         var rows = explosion.Requirements
             .GroupBy(r => r.MaterialCode.Trim(), StringComparer.OrdinalIgnoreCase)
@@ -398,7 +423,9 @@ public sealed class PlanningRepository : IPlanningRepository
                 g.Key, names.GetValueOrDefault(g.Key),
                 decimal.Round(g.Sum(r => r.BaseQty), 4),
                 onHand.GetValueOrDefault(g.Key),
-                incoming.GetValueOrDefault(g.Key),
+                // Incoming supply: remaining ordered/requested plus
+                // planned production, as in the planning run.
+                incoming.GetValueOrDefault(g.Key) + plannedSupply.GetValueOrDefault(g.Key),
                 g.First().UnitCode))
             .ToList();
         return new FeasibilityResult(materialCode.Trim(), qty, rows);
@@ -560,11 +587,14 @@ public sealed class PlanningRepository : IPlanningRepository
     // ------------------------------------------------------------------
     // Loading helpers
     // ------------------------------------------------------------------
+    /// <summary>Free stock per material: available minus reserved.
+    /// Reserved quantity is already promised to a sales order, so
+    /// counting it as supply would plan the same units twice.</summary>
     private async Task<Dictionary<string, decimal>> LoadOnHandAsync(DbConnection connection, string company, CancellationToken cancellationToken)
     {
         var result = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, null,
-            $"SELECT m.code, COALESCE(SUM(b.available_qty), 0) FROM materials m LEFT JOIN material_stock_balances b ON b.company_id = m.company_id AND b.material_id = m.material_id AND b.{NotDeleted} WHERE m.company_id = @company AND m.{NotDeleted} GROUP BY m.code");
+            $"SELECT m.code, COALESCE(SUM(b.available_qty - COALESCE(b.reserved_qty, 0)), 0) FROM materials m LEFT JOIN material_stock_balances b ON b.company_id = m.company_id AND b.material_id = m.material_id AND b.{NotDeleted} WHERE m.company_id = @company AND m.{NotDeleted} GROUP BY m.code");
         Add(command, "@company", company);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -572,12 +602,63 @@ public sealed class PlanningRepository : IPlanningRepository
         return result;
     }
 
+    /// <summary>Ordered + requested supply in base units: the
+    /// REMAINING quantity of Posted purchase orders (ordered minus
+    /// received through linked Posted receipts, the PurchaseOrdersOpen
+    /// rule) plus Posted purchase requisitions not yet converted to a
+    /// purchase order. Counting a partially received PO at full
+    /// quantity double-counts stock already on hand.</summary>
     private async Task<Dictionary<string, decimal>> LoadIncomingAsync(DbConnection connection, Guid companyGuid, CancellationToken cancellationToken)
     {
         var result = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var rows = new List<(string Code, decimal Qty, string? Unit)>();
         await using (var command = CreateCommand(connection, null,
-            "SELECT l.material_code, l.qty, l.unit FROM purchase_documents d JOIN purchase_document_lines l ON l.doc_id = d.doc_id WHERE d.company_id = @company AND d.doc_kind = 'PO' AND d.status = 'Posted' AND d.is_deleted = 0 AND l.material_code IS NOT NULL"))
+            """
+            SELECT l.material_code,
+                   CASE WHEN l.qty > COALESCE(rec.qty, 0)
+                        THEN l.qty - COALESCE(rec.qty, 0) ELSE 0 END,
+                   l.unit
+            FROM purchase_documents d
+            JOIN purchase_document_lines l ON l.doc_id = d.doc_id
+            LEFT JOIN (
+                SELECT dl.source_doc_id AS source_id, tl.material_id AS material_id,
+                       tl.line_no AS line_no, SUM(tl.qty) AS qty
+                FROM document_links dl
+                JOIN purchase_documents td
+                  ON td.doc_id = dl.target_doc_id AND td.doc_kind = 'RCV'
+                 AND td.status = 'Posted'
+                 AND CAST(td.is_deleted AS TEXT) IN ('0', 'false')
+                JOIN purchase_document_lines tl ON tl.doc_id = td.doc_id
+                WHERE dl.source_doc_kind = 'PO' AND dl.target_doc_kind = 'RCV'
+                GROUP BY dl.source_doc_id, tl.material_id, tl.line_no
+            ) rec ON rec.source_id = d.doc_id
+                 AND ((rec.material_id IS NULL AND l.material_id IS NULL)
+                      OR rec.material_id = l.material_id)
+                 AND rec.line_no = l.line_no
+            WHERE d.company_id = @company AND d.doc_kind = 'PO'
+              AND d.status = 'Posted' AND d.is_deleted = 0
+              AND l.material_code IS NOT NULL
+            """))
+        {
+            Add(command, "@company", companyGuid.ToString("D"));
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                rows.Add((ReadString(reader, 0)!, ReadDecimal(reader, 1), ReadString(reader, 2)));
+        }
+        await using (var command = CreateCommand(connection, null,
+            """
+            SELECT l.material_code, l.qty, l.unit
+            FROM purchase_documents d
+            JOIN purchase_document_lines l ON l.doc_id = d.doc_id
+            WHERE d.company_id = @company AND d.doc_kind = 'PRQ'
+              AND d.status = 'Posted' AND d.is_deleted = 0
+              AND l.material_code IS NOT NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM document_links dl
+                  WHERE dl.source_doc_kind = 'PRQ'
+                    AND dl.source_doc_id = d.doc_id
+                    AND dl.target_doc_kind = 'PO')
+            """))
         {
             Add(command, "@company", companyGuid.ToString("D"));
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -590,9 +671,38 @@ public sealed class PlanningRepository : IPlanningRepository
         if (companyCode is null) return result;
         foreach (var row in rows)
         {
+            if (row.Qty <= 0m) continue;
             var materialId = await TryResolveMaterialIdAsync(connection, companyCode, row.Code, cancellationToken).ConfigureAwait(false);
             if (materialId is null) continue;
             var equivalent = await UnitEquivalents.ResolveAsync(connection, null, companyCode, materialId.Value, row.Unit, cancellationToken).ConfigureAwait(false);
+            var code = row.Code.Trim();
+            result[code] = result.GetValueOrDefault(code) + row.Qty * equivalent;
+        }
+        return result;
+    }
+
+    /// <summary>Planned production supply in base units: the
+    /// unproduced remainder of Confirmed/InProcess manufacturing
+    /// orders. Draft orders are not yet a commitment and Completed
+    /// output is already in stock, so neither counts.</summary>
+    private async Task<Dictionary<string, decimal>> LoadPlannedAsync(DbConnection connection, string company, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var rows = new List<(string Code, decimal Qty, string? Unit)>();
+        await using (var command = CreateCommand(connection, null,
+            $"SELECT item_code, qty - COALESCE(produced_qty, 0), unit_code FROM mfg_orders WHERE company_id = @company AND status IN ('Confirmed', 'InProcess') AND qty > COALESCE(produced_qty, 0) AND {NotDeleted}"))
+        {
+            Add(command, "@company", company);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                rows.Add((ReadString(reader, 0)!, ReadDecimal(reader, 1), ReadString(reader, 2)));
+        }
+        foreach (var row in rows)
+        {
+            if (row.Qty <= 0m) continue;
+            var materialId = await TryResolveMaterialIdAsync(connection, company, row.Code, cancellationToken).ConfigureAwait(false);
+            if (materialId is null) continue;
+            var equivalent = await UnitEquivalents.ResolveAsync(connection, null, company, materialId.Value, row.Unit, cancellationToken).ConfigureAwait(false);
             var code = row.Code.Trim();
             result[code] = result.GetValueOrDefault(code) + row.Qty * equivalent;
         }

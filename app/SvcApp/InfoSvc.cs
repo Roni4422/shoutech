@@ -477,7 +477,10 @@ public static class InfoSvc
         if (rec.WeightNet != 0m) props.Add(new InfoProperty("NetWeight", InfoFormat.Qty, rec.WeightNet));
         if (!string.IsNullOrWhiteSpace(rec.SizeSpec)) props.Add(Text("Size", rec.SizeSpec));
         props.Add(new InfoProperty("ServiceFlag", InfoFormat.YesNo, (rec.IsService || !rec.IsStocked) ? 1m : 0m));
-        if (rec.ReorderQty != 0m) props.Add(new InfoProperty("ReorderPoint", InfoFormat.Qty, rec.ReorderQty));
+        // Effective reorder level (max of min / reorder point /
+        // safety stock), the level shortage and planning trigger on.
+        var effectiveLevel = new MaterialLevels(rec.MinQty, rec.MaxQty, rec.ReorderQty, rec.SafetyStock).EffectiveLevel;
+        if (effectiveLevel != 0m) props.Add(new InfoProperty("ReorderPoint", InfoFormat.Qty, effectiveLevel));
         if (!string.IsNullOrWhiteSpace(rec.Notes)) props.Add(Text("Notes", rec.Notes));
 
         var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);

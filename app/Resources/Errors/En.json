@@ -1636,6 +1636,12 @@
     "message": "Bin reservation is invalid: {0}",
     "hint": "Name an owner, a stockable material and a positive quantity."
   },
+  "INV-6031": {
+    "code": "INV-6031",
+    "name": "MaterialLevelsInvalid",
+    "message": "Material stock levels are invalid: {0}",
+    "hint": "Levels cannot be negative, and the maximum cannot be below the minimum, reorder point or safety stock."
+  },
   "APR-8701": {
     "code": "APR-8701",
     "name": "ApprovalRequired",
