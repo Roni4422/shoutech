@@ -175,6 +175,7 @@
     "SerialNumbers": "Seri Numaraları",
     "SerialNumbersReport": "Seri Numaraları Raporu",
     "EditSerialNumber": "Seri Numarasını Düzenle",
+    "SerialEditDuplicate": "Bu seri numarası boş veya bu malzeme için zaten kullanılıyor.",
     "BranchMaterials": "Şube Malzemeleri",
     "CategoryCard": "Kategori Kartı",
     "SalesReport": "Satış Raporu",
@@ -1369,6 +1370,7 @@
     "Preview": "Önizleme",
     "Refresh": "Yenile",
     "Close": "Kapat",
+    "Open": "Aç",
     "Yes": "Evet",
     "No": "Hayır",
     "OK": "Tamam",
@@ -2760,6 +2762,17 @@
     "EXL-3012": "Hata Kataloğu Kullanılamıyor"
   },
   "BarcodeDesign": {
+    "ShowCompanyName": "Şirket adı",
+    "ShowPhone": "Telefon",
+    "ShowAddress": "Adres",
+    "ShowItemCode": "Ürün kodu",
+    "ShowUnit": "Birim",
+    "ShowWholesalePrice": "Toptan fiyat",
+    "ShowCategory": "Kategori",
+    "ShowBrand": "Marka",
+    "ShowExpiryDate": "Son kullanma tarihi",
+    "ShowProductionDate": "Üretim tarihi",
+    "ShowPrintDate": "Yazdırma tarihi",
     "SaveDesign": "Tasarımı kaydet",
     "RollSize": "Rulo boyutu (mm):",
     "CustomSize": "Özel boyut (mm):",
@@ -2803,6 +2816,7 @@
     "Copies": "Kopya:",
     "Preview": "Önizleme",
     "Saved": "Kaydedildi",
+    "SaveFailed": "Kaydetme başarısız",
     "SelectedSummary": "Seçilen: {0}."
   },
   "Vouchers": {
@@ -4358,6 +4372,7 @@
     "ConfirmDelete": "Bu kart silinsin mi? Geri dönüşüm kutusuna taşınacak."
   },
   "BarcodeTool": {
+    "AddToSchedule": "Yazdırma çizelgesine ekle",
     "Title": "Barkod Oluşturucu ve Tasarımcı",
     "Material": "Malzeme",
     "Type": "Barkod Türü",

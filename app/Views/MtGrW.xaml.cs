@@ -252,6 +252,22 @@ public partial class MatGroupWin : BaseWin
         UpdateSelectionCount();
     }
 
+    // Enter in material search searches and selects/highlights
+    // the first matching row (owner directive 2026-12-16).
+    private void TxtSearch_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter)
+            return;
+        e.Handled = true;
+        _view?.Refresh();
+        var first = _rows.FirstOrDefault(FilterRow);
+        if (first is null)
+            return;
+        GridMaterials.SelectedItem = first;
+        GridMaterials.ScrollIntoView(first);
+        GridMaterials.Focus();
+    }
+
     private void BtnSelectVisible_Click(object sender, RoutedEventArgs e)
     {
         foreach (var row in _rows.Where(FilterRow))

@@ -263,6 +263,32 @@ namespace ShouTech.App.Common
         public bool ShowName { get; init; } = true;
         public bool ShowPrice { get; init; } = true;
         public bool ShowCode { get; init; } = true;
+        // All item/company data the owner asked on the label
+        // (2026-12-16): company name, phone, address, item code,
+        // unit, wholesale price, category, brand, expiry,
+        // production and print dates. Values are filled by the
+        // printing window from the material + company records.
+        public bool ShowCompanyName { get; init; }
+        public bool ShowPhone { get; init; }
+        public bool ShowAddress { get; init; }
+        public bool ShowItemCode { get; init; }
+        public bool ShowUnit { get; init; }
+        public bool ShowWholesalePrice { get; init; }
+        public bool ShowCategory { get; init; }
+        public bool ShowBrand { get; init; }
+        public bool ShowExpiryDate { get; init; }
+        public bool ShowProductionDate { get; init; }
+        public bool ShowPrintDate { get; init; }
+        public string? CompanyName { get; init; }
+        public string? Phone { get; init; }
+        public string? Address { get; init; }
+        public string? ItemCode { get; init; }
+        public string? Unit { get; init; }
+        public string? WholesalePriceText { get; init; }
+        public string? Category { get; init; }
+        public string? Brand { get; init; }
+        public string? ExpiryDateText { get; init; }
+        public string? ProductionDateText { get; init; }
     }
 
     public static class BarcodeLabelPrinter
@@ -342,6 +368,26 @@ namespace ShouTech.App.Common
                 });
             }
 
+            void Line(bool show, string? text, bool bold = false)
+            {
+                if (!show || string.IsNullOrWhiteSpace(text))
+                    return;
+                layout.Children.Add(new TextBlock
+                {
+                    Text = text,
+                    FontSize = Math.Max(8, style.FontSize - 2),
+                    FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+                    Foreground = textColor,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    MaxWidth = Math.Max(20, widthDip - 8),
+                    Margin = new Thickness(4, 1, 4, 0)
+                });
+            }
+            Line(style.ShowCompanyName, style.CompanyName, bold: true);
+            Line(style.ShowPhone, style.Phone);
+            Line(style.ShowAddress, style.Address);
+
             // Fit the symbol inside the physical roll width. A
             // 25 mm label cannot carry an unscaled EAN-width symbol,
             // so the bars scale down instead of spilling onto the
@@ -386,7 +432,56 @@ namespace ShouTech.App.Common
                 });
             }
 
+            Line(style.ShowItemCode, style.ItemCode);
+            Line(style.ShowUnit, style.Unit);
+            Line(style.ShowWholesalePrice, style.WholesalePriceText);
+            Line(style.ShowCategory, style.Category);
+            Line(style.ShowBrand, style.Brand);
+            Line(style.ShowExpiryDate, style.ExpiryDateText);
+            Line(style.ShowProductionDate, style.ProductionDateText);
+            Line(style.ShowPrintDate,
+                DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
             return layout;
+        }
+
+        /// <summary>Prints a whole print schedule: many different
+        /// labels (each with its own copies) on one page flow.
+        /// Used by Create barcode's essential print schedule.</summary>
+        public static bool PrintSchedule(
+            Window? owner, string jobTitle,
+            IReadOnlyList<(string Name, string Code, string? Price, int Copies, LabelStyle? Style)> labels,
+            int columns = 3)
+        {
+            if (labels.Count == 0)
+                return false;
+            var dialog = new PrintDialog();
+            bool? result;
+            try { result = dialog.ShowDialog(); }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Code128.PrintSchedule");
+                MessageBox.Show(owner, ex.Message, jobTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+            if (result != true) return false;
+            var page = new WrapPanel { Background = Brushes.White, Margin = new Thickness(16) };
+            foreach (var label in labels)
+                for (var i = 0; i < Math.Clamp(label.Copies, 1, 500); i++)
+                    page.Children.Add(BuildLabel(label.Name, label.Code, label.Price, label.Style));
+            page.Measure(new Size(760, double.PositiveInfinity));
+            page.Arrange(new Rect(new Point(0, 0), page.DesiredSize));
+            try
+            {
+                dialog.PrintVisual(page, jobTitle);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Code128.PrintSchedule");
+                MessageBox.Show(owner, ex.Message, jobTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
         }
 
         private static StackPanel BuildHistoricLabel(

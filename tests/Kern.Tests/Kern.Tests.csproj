@@ -20,6 +20,7 @@
     <Compile Include="OpsSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="DocSrchT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MntT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="WhWinT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ShouTech.ERP.csproj" Condition="'$(DatabaseOnly)' != 'true'" />

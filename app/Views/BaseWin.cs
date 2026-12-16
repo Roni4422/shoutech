@@ -71,6 +71,11 @@ public abstract class BaseWin : Window
     /// </summary>
     protected virtual bool ButtonMinimumExempt => false;
 
+    /// <summary>Exempts the window from the 50% work-area first-open
+    /// cap. Reserved for wide working surfaces the owner asked to
+    /// open large (chart of accounts, 2026-12-16: "COA small").</summary>
+    protected virtual bool WorkAreaCapExempt => false;
+
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
     protected virtual bool PersistGeometry => true;
 
@@ -1732,12 +1737,13 @@ public abstract class BaseWin : Window
         ApplyLocalizedText();
         ApplyAutomationNames(this);
         ApplyPrimaryButtonConvention();
+        EnsureBottomCloseBar();
         ApplyButtonMinimum();
         HookLanguageChanged();
         // Owner rule (2026-11-24): a saved user geometry WINS — the
         // 50% work-area cap is the FIRST-OPEN default only, so the
         // clamp runs solely when no saved geometry was restored.
-        if (!_geometryRestored)
+        if (!_geometryRestored && !WorkAreaCapExempt)
             ClampToWorkArea();
     }
 
@@ -1948,8 +1954,11 @@ public abstract class BaseWin : Window
 
     private static readonly string[] EssentialSegmentPriority =
     {
-        "Post", "Save", "New", "Add", "Create", "Delete", "Print",
-        "Collect", "Approve", "Close", "Cancel", "OK", "Refresh",
+        // Close/Cancel rank directly after Save/Post: the owner
+        // found warehouse windows with no visible close button
+        // because overflow buried it behind More (2026-12-16).
+        "Post", "Save", "Close", "Cancel", "New", "Add", "Create",
+        "Delete", "Print", "Collect", "Approve", "OK", "Refresh",
         "Search", "Edit", "Open"
     };
 
@@ -1970,6 +1979,107 @@ public abstract class BaseWin : Window
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exMin, "BaseWin.ApplyButtonMinimum");
         }
+    }
+
+
+    // ================================================================
+    // BOTTOM CLOSE-BAR GUARANTEE (owner defect 2026-12-16: warehouse
+    // menu windows "almost all do not work, no close/basic buttons,
+    // chaos"). Button-minimum only capped bars that already existed;
+    // a window that shipped without a Close/Cancel button (every
+    // RptBase report, material directory, barcode create/design, ...)
+    // stayed without one. Centrally: if no visible Close/Cancel/OK
+    // action exists anywhere in the window, wrap the content and add
+    // a bottom command bar carrying Close (Esc = IsCancel). Windows
+    // that already have one keep theirs untouched, except Esc is
+    // wired to it when nothing else claims IsCancel. Exempt:
+    // surfaces whose buttons ARE the interface
+    // (ButtonMinimumExempt, e.g. POS touch screen).
+    // ================================================================
+
+    private Button? _centralCloseButton;
+    private bool _ensuringCloseBar;
+
+    private void EnsureBottomCloseBar()
+    {
+        if (_ensuringCloseBar || ButtonMinimumExempt)
+            return;
+        try
+        {
+            var buttons = new List<Button>();
+            CollectButtons(this, buttons);
+            var existing = buttons.FirstOrDefault(IsCloseAction);
+            if (existing != null)
+            {
+                // Esc only ever closes: never wire it to an OK
+                // button, whose click may save/confirm.
+                if (!buttons.Any(b => b.IsCancel)
+                    && PrimarySegment(existing) is "Close" or "Cancel")
+                    existing.IsCancel = true;
+                return;
+            }
+            if (Content is not UIElement content)
+                return;
+
+            _ensuringCloseBar = true;
+            try
+            {
+                Content = null;
+                var close = new Button
+                {
+                    Content = T("Common.Close"),
+                    Tag = "Common.Close",
+                    MinWidth = VisuId.ButtonMinWidth,
+                    MinHeight = VisuId.ControlHeight,
+                    Padding = new Thickness(14, 0, 14, 0),
+                    IsCancel = true
+                };
+                close.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                close.Click += (_, _) => Close();
+                _centralCloseButton = close;
+
+                var bar = new StackPanel { Orientation = Orientation.Horizontal };
+                FlowAlign.End(bar);
+                bar.Children.Add(close);
+                var host = new Border
+                {
+                    Child = bar,
+                    BorderThickness = new Thickness(0, 1, 0, 0),
+                    Padding = new Thickness(8, 6, 8, 6)
+                };
+                host.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+                host.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+
+                var root = new Grid();
+                root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetRow(content, 0);
+                Grid.SetRow(host, 1);
+                root.Children.Add(content);
+                root.Children.Add(host);
+                Content = root;
+            }
+            finally
+            {
+                _ensuringCloseBar = false;
+            }
+        }
+        catch (Exception exClose)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exClose, "BaseWin.EnsureBottomCloseBar");
+        }
+    }
+
+    private static bool IsCloseAction(Button button)
+    {
+        if (button.Visibility != Visibility.Visible)
+            return false;
+        var segment = PrimarySegment(button);
+        if (segment is "Close" or "Cancel" or "OK")
+            return true;
+        // Code-built windows that never stored a key: fall back to
+        // the control name every card family already uses.
+        return button.Name is "BtnClose" or "CloseBtn" or "BtnCancel" or "BtnOk";
     }
 
     private void MinimizePanel(Panel panel)
@@ -2213,6 +2323,8 @@ public abstract class BaseWin : Window
             ApplyLocalizedText();
             ApplyAutomationNames(this);
             RelocalizeOverflowMenus();
+            if (_centralCloseButton != null)
+                _centralCloseButton.Content = T("Common.Close");
             OnLanguageChanged();
         }));
         loc.LanguageChanged += _langHandler;

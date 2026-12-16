@@ -58,6 +58,9 @@ public sealed class BcdGenWin : BaseWin
         IsReadOnly = false,
     };
 
+    // Static: BuildLabelPage is static; cached per company session.
+    private static string _companyPhone = string.Empty;
+    private static string _companyAddress = string.Empty;
     private readonly List<MatRow> _rows = new();
     private List<MatRow> _visible = new();
     private static readonly ConcurrentDictionary<string, CompositeFormat> CompositeFormats =
@@ -74,6 +77,22 @@ public sealed class BcdGenWin : BaseWin
         BuildUi();
         LoadMaterials();
         ApplyFilter();
+        Loaded += async (_, _) =>
+        {
+            try
+            {
+                var companies = await CoLocalStore.LoadAsync();
+                var rec = companies.FirstOrDefault(c =>
+                    string.Equals(c.Code, CurrentCompanyCode, StringComparison.OrdinalIgnoreCase));
+                if (rec != null)
+                {
+                    _companyPhone = string.IsNullOrWhiteSpace(rec.Phone) ? rec.Mobile : rec.Phone;
+                    _companyAddress = string.Join(" ", new[] { rec.AddressLine1, rec.AddressLine2, rec.City, rec.Country }
+                        .Where(x => !string.IsNullOrWhiteSpace(x)));
+                }
+            }
+            catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdGenWin.LoadCompany"); }
+        };
     }
 
     // ------------------------------------------------------------------
@@ -149,6 +168,19 @@ public sealed class BcdGenWin : BaseWin
         var searchPanel = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         _txtSearch.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtSearch.TextChanged += (_, _) => ApplyFilter();
+        // Enter searches and selects/highlights the first match.
+        _txtSearch.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            e.Handled = true;
+            ApplyFilter();
+            if (_grid.Items.Count > 0)
+            {
+                _grid.SelectedIndex = 0;
+                _grid.ScrollIntoView(_grid.Items[0]);
+                _grid.Focus();
+            }
+        };
         var searchLabel = new TextBlock
         {
             Text = T("Buttons.Search") + ":",
@@ -234,7 +266,18 @@ public sealed class BcdGenWin : BaseWin
                     Id = material.Id,
                     Code = material.Code,
                     Name = DisplayName(material),
-                    Barcode = material.Unit1Barcode ?? string.Empty
+                    Barcode = material.Unit1Barcode ?? string.Empty,
+                    Price = material.PriceRetail.ToString("0.00", CultureInfo.InvariantCulture),
+                    WholesalePrice = material.PriceWholesale.ToString("0.00", CultureInfo.InvariantCulture),
+                    Unit = material.DefaultUnit ?? string.Empty,
+                    Category = material.Category ?? string.Empty,
+                    Brand = material.Brand ?? string.Empty,
+                    // Production date is the label-printing day;
+                    // expiry derives from the card shelf life.
+                    ProductionDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    ExpiryDate = material.HasExpiry && material.ShelfLifeDays > 0
+                        ? DateTime.Today.AddDays(material.ShelfLifeDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                        : string.Empty
                 });
                 _rows[^1].PropertyChanged += (_, e) =>
                 {
@@ -392,24 +435,16 @@ public sealed class BcdGenWin : BaseWin
             // Persist off the UI thread. Each record is loaded fresh with
             // children included so saving the barcode never wipes prices,
             // units or extra barcodes.
-            (saved, failed) = await Task.Run(() =>
+            var outcomes = await Task.Run(() =>
             {
-                var s = 0;
-                var f = 0;
+                var results = new Dictionary<long, bool>();
                 foreach (var (id, barcode) in pending)
                 {
                     try
                     {
-                        var full = MatRepo.LoadById(id, includeChildren: true);
-                        if (full == null)
-                        {
-                            f++;
-                            continue;
-                        }
-
-                        full.Unit1Barcode = barcode;
-                        MatRepo.Save(full, isNew: false);
-                        s++;
+                        // Narrow, read-back-verified barcode write;
+                        // never the whole-card save (2026-12-16).
+                        results[id] = MatRepo.SaveBarcode(id, barcode);
                     }
                     catch (Exception ex)
                     {
@@ -417,24 +452,25 @@ public sealed class BcdGenWin : BaseWin
                             "BarcodeGeneration",
                             $"Failed to persist generated barcode | MaterialId={id}",
                             ex);
-                        f++;
+                        results[id] = false;
                     }
                 }
-
-                return (s, f);
+                return results;
             });
+            saved = outcomes.Count(o => o.Value);
+            failed = outcomes.Count(o => !o.Value);
+            // Per-row truth: only verified writes read Saved.
+            foreach (var row in changed)
+                row.Status = outcomes.TryGetValue(row.Id, out var ok) && ok
+                    ? L("BarcodeGen.Saved", "Saved")
+                    : L("BarcodeGen.SaveFailed", "Save failed");
+            _grid.Items.Refresh();
         }
         finally
         {
             SetBusy(false);
         }
 
-        if (saved > 0)
-        {
-            foreach (var row in changed)
-                row.Status = L("BarcodeGen.Saved", "Saved");
-            _grid.Items.Refresh();
-        }
         _status.Text = FormatLocalized(
             "BarcodeGen.SavedSummary",
             "Saved to material cards: {0}. Failed: {1}.",
@@ -586,7 +622,31 @@ public sealed class BcdGenWin : BaseWin
                 Stretch = Stretch.Uniform,
                 VerticalAlignment = VerticalAlignment.Top,
                 Child = BarcodeLabelPrinter.BuildLabel(
-                    slice[i].Name, slice[i].Barcode, null, labelStyle)
+                    slice[i].Name, slice[i].Barcode, slice[i].Price,
+                    labelStyle is null ? null : new LabelStyle
+                    {
+                        Symbology = labelStyle.Symbology, WidthMm = labelStyle.WidthMm,
+                        HeightMm = labelStyle.HeightMm, ModuleWidth = labelStyle.ModuleWidth,
+                        BarHeight = labelStyle.BarHeight, BarColorName = labelStyle.BarColorName,
+                        BackgroundName = labelStyle.BackgroundName, TextColorName = labelStyle.TextColorName,
+                        FontSize = labelStyle.FontSize, Bold = labelStyle.Bold,
+                        ShowName = labelStyle.ShowName, ShowPrice = labelStyle.ShowPrice,
+                        ShowCode = labelStyle.ShowCode,
+                        ShowCompanyName = labelStyle.ShowCompanyName, ShowPhone = labelStyle.ShowPhone,
+                        ShowAddress = labelStyle.ShowAddress, ShowItemCode = labelStyle.ShowItemCode,
+                        ShowUnit = labelStyle.ShowUnit, ShowWholesalePrice = labelStyle.ShowWholesalePrice,
+                        ShowCategory = labelStyle.ShowCategory, ShowBrand = labelStyle.ShowBrand,
+                        ShowExpiryDate = labelStyle.ShowExpiryDate,
+                        ShowProductionDate = labelStyle.ShowProductionDate,
+                        ShowPrintDate = labelStyle.ShowPrintDate,
+                        CompanyName = AppState.CurrentCompanyDisplayName,
+                        Phone = _companyPhone, Address = _companyAddress,
+                        ExpiryDateText = slice[i].ExpiryDate,
+                        ProductionDateText = slice[i].ProductionDate,
+                        ItemCode = slice[i].Code, Unit = slice[i].Unit,
+                        WholesalePriceText = slice[i].WholesalePrice,
+                        Category = slice[i].Category, Brand = slice[i].Brand
+                    })
             };
             Grid.SetColumn(cell, i % columns);
             Grid.SetRow(cell, i / columns);
@@ -740,6 +800,13 @@ public sealed class BcdGenWin : BaseWin
         public long Id { get; set; }
         public string Code { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public string Price { get; set; } = string.Empty;
+        public string WholesalePrice { get; set; } = string.Empty;
+        public string Unit { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string Brand { get; set; } = string.Empty;
+        public string ExpiryDate { get; set; } = string.Empty;
+        public string ProductionDate { get; set; } = string.Empty;
 
         public string Barcode
         {

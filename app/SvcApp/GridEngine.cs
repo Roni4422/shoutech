@@ -17,9 +17,21 @@ public static class GridEngine
         ArgumentNullException.ThrowIfNull(grid);
         grid.AutoGenerateColumns = false;
         grid.AlternationCount = 2;
-        // Tables behave like spreadsheets: cells, not entire rows, are active.
-        grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
-        grid.SelectionMode = DataGridSelectionMode.Extended;
+        // Editable tables behave like spreadsheets: cells, not
+        // entire rows, are active. READ-ONLY tables (reports,
+        // search results) select the whole row so the selected
+        // row visibly changes color instead of a lone cell
+        // jumping around with no row highlight (2026-12-16).
+        if (grid.IsReadOnly)
+        {
+            grid.SelectionUnit = DataGridSelectionUnit.FullRow;
+            grid.SelectionMode = DataGridSelectionMode.Single;
+        }
+        else
+        {
+            grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
+            grid.SelectionMode = DataGridSelectionMode.Extended;
+        }
         grid.EnableRowVirtualization = true;
         grid.EnableColumnVirtualization = true;
         VirtualizingPanel.SetIsVirtualizing(grid, true);

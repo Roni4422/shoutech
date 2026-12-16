@@ -211,6 +211,27 @@ internal sealed class LookupSuggest<T> where T : class
             return;
         }
 
+        // Enter must search even when the caller supplied no
+        // contextual search window (owner directive 2026-12-16):
+        // run the search now — a unique match is placed in place,
+        // several matches open the suggestion list for picking.
+        // Before this, Enter did nothing whenever the debounce
+        // popup had not opened yet.
+        if (e.Key == Key.Enter && _openSearch is null
+            && !string.IsNullOrWhiteSpace(_target.Text)
+            && !_typedWinsOnEnter)
+        {
+            if (_popup.IsOpen && _navigated)
+            {
+                e.Handled = true;
+                AcceptSelected();
+                return;
+            }
+            e.Handled = true;
+            _ = CommitSearchOnlyAsync();
+            return;
+        }
+
         if (!_popup.IsOpen)
             return;
 
@@ -244,6 +265,45 @@ internal sealed class LookupSuggest<T> where T : class
                 e.Handled = true;
                 _popup.IsOpen = false;
                 break;
+        }
+    }
+
+    private async Task CommitSearchOnlyAsync()
+    {
+        var query = _target.Text.Trim();
+        if (query.Length == 0 || _disposed)
+            return;
+        _debounce.Stop();
+        var version = ++_requestVersion;
+        try
+        {
+            var results = await _search(query);
+            if (_disposed || version != _requestVersion
+                || !string.Equals(query, _target.Text.Trim(), StringComparison.Ordinal))
+                return;
+            var matches = results.Where(x => x is not null).ToList();
+            if (matches.Count == 1)
+            {
+                _selecting = true;
+                _popup.IsOpen = false;
+                try { _select(matches[0]); }
+                finally { _selecting = false; }
+                return;
+            }
+            var suggestions = matches.Take(8)
+                .Select(x => new Suggestion(x, _display(x))).ToList();
+            _list.ItemsSource = suggestions;
+            _list.SelectedIndex = suggestions.Count > 0 ? 0 : -1;
+            _list.Width = Math.Max(240, _target.ActualWidth);
+            _popup.IsOpen = suggestions.Count > 0;
+        }
+        catch (Exception ex)
+        {
+            _popup.IsOpen = false;
+            ShouTech.App.Services.AppHost.Errors.Report(
+                ShouTech.Domain.ErrorCodes.NonFatalInternalFailure,
+                ex,
+                "LookupSuggest.CommitSearchOnly");
         }
     }
 

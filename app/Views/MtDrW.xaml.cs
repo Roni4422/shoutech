@@ -236,6 +236,10 @@ private void ApplyDirection()
     RbSearchMaterial.Content = T("Inventory.MaterialTreeTexts.SearchMaterial", "Material");
     RbSearchCategory.Content = T("Inventory.MaterialTreeTexts.SearchCategory", "Category");
 
+    BtnOpen.Content = T("Buttons.Open", "Open");
+    BtnEdit.Content = T("Buttons.Edit", "Edit");
+    BtnRefresh.Content = T("Buttons.Refresh", "Refresh");
+    BtnClose.Content = T("Buttons.Close", "Close");
     BtnExpandAll.Content = T("Inventory.MaterialTreeTexts.ExpandAll", "Expand all");
     BtnExpandAll.ToolTip = T("Inventory.MaterialTreeTexts.TipExpandAll", "Expand all material groups");
     BtnCollapseAll.Content = T("Inventory.MaterialTreeTexts.CollapseAll", "Collapse all");
@@ -749,6 +753,43 @@ private void SearchKind_Checked(object sender, RoutedEventArgs e)
 private void Search_Click(object sender, RoutedEventArgs e)
 {
     ApplyFilter();
+    SelectFirstMatch();
+}
+
+private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+// Enter in the material search field must search/open (owner
+// directive 2026-12-16): search, select + highlight the first
+// matching node and move focus to the tree, where Enter opens it.
+private void TxtSearch_PreviewKeyDown(object sender, KeyEventArgs e)
+{
+    if (e.Key != Key.Enter)
+        return;
+    e.Handled = true;
+    ApplyFilter();
+    if (SelectFirstMatch())
+        TvItems.Focus();
+}
+
+private bool SelectFirstMatch()
+{
+    var q = TxtSearch.Text?.Trim() ?? "";
+    MatDirNode? node = null;
+    var stack = new Stack<MatDirNode>(_roots.Reverse());
+    while (stack.Count > 0 && node is null)
+    {
+        var current = stack.Pop();
+        if (q.Length == 0 || Matches(current.Item, q))
+            node = current;
+        else
+            foreach (var child in current.Children.Reverse())
+                stack.Push(child);
+    }
+    if (node is null)
+        return false;
+    for (var parent = node.Parent; parent is not null; parent = parent.Parent)
+        parent.IsExpanded = true;
+    return SelectNodeInternal(node);
 }
 
 private void Refresh_Click(object sender, RoutedEventArgs e)

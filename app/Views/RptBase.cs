@@ -196,11 +196,13 @@ public abstract class RptBase : BaseWin
         _close.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _close.Margin = new Thickness(8, 0, 0, 0);
         _close.Tag = "Common.Close";
+        _close.IsCancel = true;
         _close.Click += (_, _) => Close();
         _refresh.Tag = "Common.Refresh";
         _columns.Tag = "Common.Columns";
         _export.Tag = "Common.Export";
         _print.Tag = "Common.Print";
+        _refresh.IsDefault = true;
         foreach (var button in new[] { _refresh, _columns, _export, _print, _search, _close })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         foreach (var action in BuildExtraActions())
@@ -410,6 +412,25 @@ public abstract class RptBase : BaseWin
                     materialFilter.Tag = material.Code;
                     _highlightValue = material.Code;
                     _ = RefreshAndSelectFirstAsync();
+                };
+                // Enter in the material search field must search/open
+                // (owner directive 2026-12-16), not fall through to
+                // the default Refresh with unresolved free text:
+                // open the material search on the typed text, place
+                // the pick, and re-run the report on it. Cancelling
+                // the picker still searches the typed text.
+                materialFilter.PreviewKeyDown += async (_, e) =>
+                {
+                    if (e.Key != System.Windows.Input.Key.Enter)
+                        return;
+                    e.Handled = true;
+                    var picked = SerWin.PickMaterial(this, materialFilter.Text);
+                    if (picked != null)
+                    {
+                        materialFilter.Text = $"{picked.Code} - {picked.Name}";
+                        materialFilter.Tag = picked.Code;
+                    }
+                    await RefreshAsync();
                 };
                 var picker = new DockPanel();
                 DockPanel.SetDock(lookup, Dock.Right);

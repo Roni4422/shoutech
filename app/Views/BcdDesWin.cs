@@ -54,6 +54,25 @@ public sealed class BcdDesWin : BaseWin
     private readonly CheckBox _chkShowName = new() { Content = "Name", IsChecked = true };
     private readonly CheckBox _chkShowPrice = new() { Content = "Price", IsChecked = true };
     private readonly CheckBox _chkShowCode = new() { Content = "Code", IsChecked = true };
+    // All item/company label data (owner 2026-12-16).
+    private readonly Dictionary<string, CheckBox> _extraElements = new()
+    {
+        ["CompanyName"] = new() { Content = "Company name" },
+        ["Phone"] = new() { Content = "Phone" },
+        ["Address"] = new() { Content = "Address" },
+        ["ItemCode"] = new() { Content = "Item code" },
+        ["Unit"] = new() { Content = "Unit" },
+        ["WholesalePrice"] = new() { Content = "Wholesale price" },
+        ["Category"] = new() { Content = "Category" },
+        ["Brand"] = new() { Content = "Brand" },
+        ["ExpiryDate"] = new() { Content = "Expiry date" },
+        ["ProductionDate"] = new() { Content = "Production date" },
+        ["PrintDate"] = new() { Content = "Print date" },
+    };
+    private string _companyName = string.Empty;
+    private string _companyPhone = string.Empty;
+    private string _companyAddress = string.Empty;
+    private readonly TextBlock _prevExtra = new();
     private readonly Button _btnNew = new();
     private readonly Button _btnSave = new();
     private readonly Button _btnReset = new();
@@ -120,7 +139,14 @@ public sealed class BcdDesWin : BaseWin
             var rec = companies.FirstOrDefault(c =>
                 string.Equals(c.Code, CurrentCompanyCode, StringComparison.OrdinalIgnoreCase));
             if (rec != null)
+            {
                 _companyId = rec.CompanyId;
+                _companyName = string.IsNullOrWhiteSpace(rec.Name) ? rec.NameEn : rec.Name;
+                _companyPhone = string.IsNullOrWhiteSpace(rec.Phone) ? rec.Mobile : rec.Phone;
+                _companyAddress = string.Join(" ", new[] { rec.AddressLine1, rec.AddressLine2, rec.City, rec.Country }
+                    .Where(x => !string.IsNullOrWhiteSpace(x)));
+                UpdatePreview();
+            }
             await RefreshDesignsAsync();
         }
         catch (Exception ex)
@@ -145,6 +171,8 @@ public sealed class BcdDesWin : BaseWin
         _chkShowName.Content = T("BarcodeDesign.ShowName");
         _chkShowPrice.Content = T("BarcodeDesign.ShowPrice");
         _chkShowCode.Content = T("BarcodeDesign.ShowCode");
+        foreach (var (key, box) in _extraElements)
+            box.Content = T("BarcodeDesign.Show" + key);
     }
 
     private static string L(string key, string fallback)
@@ -414,6 +442,13 @@ public sealed class BcdDesWin : BaseWin
         elementRow.Children.Add(_chkShowPrice);
         _chkShowCode.Margin = new Thickness(10, 0, 0, 0);
         elementRow.Children.Add(_chkShowCode);
+        foreach (var extra in _extraElements.Values)
+        {
+            extra.Margin = new Thickness(10, 0, 0, 0);
+            extra.Checked += (_, _) => UpdatePreview();
+            extra.Unchecked += (_, _) => UpdatePreview();
+            elementRow.Children.Add(extra);
+        }
         panel.Children.Add(elementRow);
 
         // Sample content.
@@ -511,6 +546,9 @@ public sealed class BcdDesWin : BaseWin
         _prevCode.FontFamily = ShouTech.App.Services.VisuId.ResolveFontFamily("MonospaceFontFamily", "Consolas");
         _prevCode.HorizontalAlignment = HorizontalAlignment.Center;
         content.Children.Add(_prevCode);
+        _prevExtra.HorizontalAlignment = HorizontalAlignment.Center;
+        _prevExtra.TextAlignment = TextAlignment.Center;
+        content.Children.Add(_prevExtra);
 
         _label.Child = content;
         host.Children.Add(_label);
@@ -553,6 +591,10 @@ public sealed class BcdDesWin : BaseWin
         _prevPrice.Foreground = textColor;
 
         _prevCode.Text = _chkShowCode.IsChecked == true ? _txtCode.Text : string.Empty;
+        _prevExtra.Text = string.Join("\n", ExtraSampleLines());
+        _prevExtra.FontFamily = family;
+        _prevExtra.FontSize = Math.Max(8, size - 2);
+        _prevExtra.Foreground = textColor;
         _prevCode.FontSize = Math.Max(9, size - 2);
         _prevCode.Foreground = textColor;
 
@@ -596,6 +638,24 @@ public sealed class BcdDesWin : BaseWin
     // ------------------------------------------------------------------
     // Printing the designed label
     // ------------------------------------------------------------------
+
+
+    private bool Extra(string key) => _extraElements.TryGetValue(key, out var box) && box.IsChecked == true;
+
+    private IEnumerable<string> ExtraSampleLines()
+    {
+        if (Extra("CompanyName") && _companyName.Length > 0) yield return _companyName;
+        if (Extra("Phone") && _companyPhone.Length > 0) yield return _companyPhone;
+        if (Extra("Address") && _companyAddress.Length > 0) yield return _companyAddress;
+        if (Extra("ItemCode")) yield return _txtCode.Text;
+        if (Extra("Unit")) yield return "pcs";
+        if (Extra("WholesalePrice")) yield return _txtPrice.Text;
+        if (Extra("Category")) yield return T("Reports.Col.Category");
+        if (Extra("Brand")) yield return T("MatCard.Brand");
+        if (Extra("ExpiryDate")) yield return DateTime.Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (Extra("ProductionDate")) yield return DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (Extra("PrintDate")) yield return DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
 
     private void PrintDesignedLabel()
     {
@@ -711,6 +771,12 @@ public sealed class BcdDesWin : BaseWin
             });
         }
 
+        foreach (var line in ExtraSampleLines())
+            content.Children.Add(new TextBlock
+            {
+                Text = line, FontFamily = family, FontSize = Math.Max(8, size - 2),
+                Foreground = textColor, HorizontalAlignment = HorizontalAlignment.Center
+            });
         label.Child = content;
         page.Children.Add(label);
 
@@ -861,6 +927,17 @@ public sealed class BcdDesWin : BaseWin
             ShowName = _chkShowName.IsChecked == true,
             ShowPrice = _chkShowPrice.IsChecked == true,
             ShowCode = _chkShowCode.IsChecked == true,
+            ShowCompanyName = Extra("CompanyName"),
+            ShowPhone = Extra("Phone"),
+            ShowAddress = Extra("Address"),
+            ShowItemCode = Extra("ItemCode"),
+            ShowUnit = Extra("Unit"),
+            ShowWholesalePrice = Extra("WholesalePrice"),
+            ShowCategory = Extra("Category"),
+            ShowBrand = Extra("Brand"),
+            ShowExpiryDate = Extra("ExpiryDate"),
+            ShowProductionDate = Extra("ProductionDate"),
+            ShowPrintDate = Extra("PrintDate"),
             RollColumns = int.TryParse(_txtRollColumns.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var rollColumns)
                 ? Math.Clamp(rollColumns, 1, 12)
                 : 1,
@@ -979,6 +1056,17 @@ public sealed class BcdDesWin : BaseWin
         _chkShowName.IsChecked = design.ShowName;
         _chkShowPrice.IsChecked = design.ShowPrice;
         _chkShowCode.IsChecked = design.ShowCode;
+        _extraElements["CompanyName"].IsChecked = design.ShowCompanyName;
+        _extraElements["Phone"].IsChecked = design.ShowPhone;
+        _extraElements["Address"].IsChecked = design.ShowAddress;
+        _extraElements["ItemCode"].IsChecked = design.ShowItemCode;
+        _extraElements["Unit"].IsChecked = design.ShowUnit;
+        _extraElements["WholesalePrice"].IsChecked = design.ShowWholesalePrice;
+        _extraElements["Category"].IsChecked = design.ShowCategory;
+        _extraElements["Brand"].IsChecked = design.ShowBrand;
+        _extraElements["ExpiryDate"].IsChecked = design.ShowExpiryDate;
+        _extraElements["ProductionDate"].IsChecked = design.ShowProductionDate;
+        _extraElements["PrintDate"].IsChecked = design.ShowPrintDate;
         _txtRollColumns.Text = design.RollColumns.ToString(CultureInfo.InvariantCulture);
         _txtGapMm.Text = design.GapMm.ToString(CultureInfo.InvariantCulture);
         _chkCutAfterLabel.IsChecked = design.CutAfterLabel;

@@ -7,14 +7,14 @@
     <!-- Two vertical sections, each tight to the window edge:
          section 1 = material groups (fields + groups table),
          section 2 = materials linked to the selected group. -->
-    <Grid Margin="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+    <Grid Margin="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <Grid.RowDefinitions>
-            <RowDefinition Height="2*"/>
-            <RowDefinition Height="3*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <GroupBox x:Name="GrpGroups" Grid.Row="0" Margin="0,0,0,4" Padding="4"
+        <GroupBox x:Name="GrpGroups" Grid.Row="0" Margin="0" Padding="0"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                   Style="{DynamicResource Win11GroupBoxStyle}">
@@ -44,7 +44,7 @@
             </Grid>
         </GroupBox>
 
-        <GroupBox x:Name="GrpMaterials" Grid.Row="1" Margin="0" Padding="4"
+        <GroupBox x:Name="GrpMaterials" Grid.Row="1" Margin="0" Padding="0"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                   Style="{DynamicResource Win11GroupBoxStyle}">
@@ -55,7 +55,7 @@
                 <Grid Grid.Row="0" Margin="0,0,0,4" HorizontalAlignment="Stretch">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="LblSearch" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBox x:Name="TxtSearch" Grid.Column="1" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" TextChanged="TxtSearch_TextChanged" Style="{DynamicResource VisuTextBoxStyle}"/>
+                    <TextBox x:Name="TxtSearch" Grid.Column="1" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" TextChanged="TxtSearch_TextChanged" PreviewKeyDown="TxtSearch_PreviewKeyDown" Style="{DynamicResource VisuTextBoxStyle}"/>
                     <Button x:Name="BtnSelectVisible" Grid.Column="2" Tag="MatGroupWin.SelectVisible" Margin="6,0,0,0" Click="BtnSelectVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
                     <Button x:Name="BtnClearVisible" Grid.Column="3" Tag="MatGroupWin.ClearVisible" Margin="6,0,0,0" Click="BtnClearVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
                 </Grid>
@@ -80,7 +80,7 @@
             </Grid>
         </GroupBox>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+        <StackPanel Grid.Row="2" Orientation="Horizontal" views:FlowAlign.AlignEnd="True" Margin="0,6,0,0">
             <Button x:Name="BtnNew" Tag="MatGroupWin.New" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnNew_Click" Style="{DynamicResource VisuButtonStyle}"/>
             <Button x:Name="BtnSave" Tag="MatGroupWin.Save" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnSave_Click" Style="{DynamicResource VisuAccentButtonStyle}"/>
             <Button x:Name="BtnRefresh" Tag="MatGroupWin.Refresh" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnRefresh_Click" Style="{DynamicResource VisuButtonStyle}"/>
