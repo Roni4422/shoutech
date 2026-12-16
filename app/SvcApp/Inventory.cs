@@ -1466,6 +1466,15 @@ internal static class MatRepo
             PermCat.Inventory.BarcodeGenerate);
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("No connection to the current company database.");
+        // Replenishment levels (Al-Ameen: maximum not below minimum;
+        // extended to reorder point / safety stock, negatives refused).
+        var levelProblems = ReplenishEval.Validate(new MaterialLevels(
+            value.MinQty, value.MaxQty, value.ReorderQty, value.SafetyStock,
+            value.EconomicOrderQty, value.LotSize, value.OrderMultiple));
+        if (levelProblems.Count > 0)
+            throw new AppError(ErrorCodes.MaterialLevelsInvalid,
+                "Material stock levels are invalid: " + string.Join(", ", levelProblems),
+                string.Join(", ", levelProblems));
         EnsureSchema();
         using var connection = Open(cs);
         using var transaction = connection.BeginTransaction();

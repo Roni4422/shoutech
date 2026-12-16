@@ -482,54 +482,68 @@ public static class RptQuery
             ("$to", to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
     }
 
-    /// <summary>Shortage lines: available quantity (never counting
-    /// reserved stock) against the material minimum, including
-    /// materials that have a minimum but no balance row at all.</summary>
+    /// <summary>Shortage lines: free quantity (available minus
+    /// reserved, never counting reserved stock) against the
+    /// material's effective reorder level max(min, reorder point,
+    /// safety stock) — the ReplenishEval rule planning also uses.
+    /// With no warehouse chosen the quantity aggregates ALL
+    /// warehouses into one row per material: the level is
+    /// company-wide, so one row per warehouse double-counted the
+    /// needed quantity. A chosen warehouse compares that warehouse
+    /// alone (Al-Ameen exceeded-limit report warehouse filter).
+    /// Materials with a level but no balance row are included.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ShortagesAsync(
         string? warehouse, string? materialSearch, string? groupCode, CancellationToken ct)
     {
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
-        var sql = """
-            SELECT COALESCE(w.warehouse_code, '') AS Warehouse,
+        var pg = DatabaseRuntime.IsPostgreSql();
+        var greatest = pg ? "GREATEST" : "MAX";
+        var stocked = pg
+            ? "(m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE) AND LOWER(COALESCE(m.item_type, '')) <> 'service'"
+            : "COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1 AND LOWER(COALESCE(m.item_type, '')) <> 'service'";
+        var sql = $"""
+            SELECT $wh AS Warehouse,
                    m.code AS MaterialCode,
                    COALESCE(NULLIF(m.name,''), NULLIF(m.name_ar,''), NULLIF(m.name_en,''), m.code) AS MaterialName,
                    COALESCE(NULLIF(m.default_unit,''), m.unit1, '') AS Unit,
-                   COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) AS AvailableQty,
-                   CASE WHEN COALESCE(m.min_qty, 0) > 0 THEN m.min_qty
-                        WHEN COALESCE(m.safety_stock, 0) > 0 THEN m.safety_stock
-                        ELSE COALESCE(m.reorder_qty, 0) END AS MinQty,
-                   COALESCE(s.average_cost, m.avg_cost, 0) AS AvgCost
+                   COALESCE(b.free_qty, 0) AS AvailableQty,
+                   COALESCE(m.min_qty, 0) AS MinQty,
+                   COALESCE(m.max_qty, 0) AS MaxQty,
+                   COALESCE(m.reorder_qty, 0) AS ReorderPoint,
+                   COALESCE(m.safety_stock, 0) AS SafetyStock,
+                   COALESCE(m.economic_order_qty, 0) AS EconomicOrderQty,
+                   COALESCE(m.lot_size, 0) AS LotSize,
+                   COALESCE(m.order_multiple, 0) AS OrderMultiple,
+                   {greatest}(COALESCE(m.min_qty, 0), COALESCE(m.reorder_qty, 0),
+                              COALESCE(m.safety_stock, 0)) AS EffectiveLevel,
+                   COALESCE(b.average_cost, m.avg_cost, 0) AS AvgCost
             FROM materials m
-            LEFT JOIN material_stock_balances s
-              ON s.company_id = m.company_id AND s.material_id = m.material_id
-             AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
-            LEFT JOIN warehouses w
-              ON w.company_id = s.company_id AND w.warehouse_id = s.warehouse_id
+            LEFT JOIN (
+                SELECT s.company_id, s.material_id,
+                       SUM(COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0)) AS free_qty,
+                       MAX(s.average_cost) AS average_cost
+                FROM material_stock_balances s
+                LEFT JOIN warehouses w
+                  ON w.company_id = s.company_id AND w.warehouse_id = s.warehouse_id
+                WHERE CAST(s.is_deleted AS TEXT) IN ('0', 'false')
+                  AND ($wh = '' OR COALESCE(w.warehouse_code, '') = $wh)
+                GROUP BY s.company_id, s.material_id
+            ) b ON b.company_id = m.company_id AND b.material_id = m.material_id
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
-              -- Material planning must not be empty just because
-              -- no minimum was set (owner 2026-12-16): every
-              -- stocked material is a planning row; Needed is
-              -- computed against min/safety/reorder threshold.
-              AND (CASE WHEN COALESCE(m.min_qty, 0) > 0 THEN m.min_qty
-                        WHEN COALESCE(m.safety_stock, 0) > 0 THEN m.safety_stock
-                        ELSE COALESCE(m.reorder_qty, 0) END = 0
-                   OR COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) <=
-                      CASE WHEN COALESCE(m.min_qty, 0) > 0 THEN m.min_qty
-                           WHEN COALESCE(m.safety_stock, 0) > 0 THEN m.safety_stock
-                           ELSE COALESCE(m.reorder_qty, 0) END)
+              AND {stocked}
+              -- Planning must not be empty just because no level
+              -- was set (owner 2026-12-16): every stocked material
+              -- is a row; shortage rows are those at/below level.
+              AND ({greatest}(COALESCE(m.min_qty, 0), COALESCE(m.reorder_qty, 0),
+                             COALESCE(m.safety_stock, 0)) = 0
+                   OR COALESCE(b.free_qty, 0) <= {greatest}(COALESCE(m.min_qty, 0),
+                             COALESCE(m.reorder_qty, 0), COALESCE(m.safety_stock, 0)))
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
               AND ($group = '' OR COALESCE(m.group_code, '') = $group)
-              AND ($wh = '' OR COALESCE(w.warehouse_code, '') = $wh)
-            ORDER BY MaterialCode, Warehouse;
+            ORDER BY MaterialCode;
             """;
-        sql += DatabaseRuntime.IsPostgreSql()
-            ? " AND (m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE) AND LOWER(COALESCE(m.item_type, '')) <> 'service'"
-            : " AND COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1 AND LOWER(COALESCE(m.item_type, '')) <> 'service'";
-        // The service/stock filter must sit before ORDER BY; rebuild:
-        sql = sql.Replace("ORDER BY MaterialCode, Warehouse;", string.Empty, StringComparison.Ordinal)
-                 + " ORDER BY MaterialCode, Warehouse;";
         return await QueryAsync(sql, ct,
             ("$company", Company),
             ("$wh", warehouse ?? string.Empty),
@@ -574,8 +588,16 @@ public static class RptQuery
                     OR ($state = 'IN_STOCK' AND COALESCE(s.available_qty, 0) > 0)
                     OR ($state = 'OUT_OF_STOCK' AND COALESCE(s.available_qty, 0) = 0)
                     OR ($state = 'NEGATIVE' AND COALESCE(s.available_qty, 0) < 0)
-                    OR ($state = 'REORDER' AND COALESCE(m.min_qty, 0) > 0
-                        AND COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) <= COALESCE(m.min_qty, 0))
+                    OR ($state = 'REORDER'
+                        AND (COALESCE(m.min_qty, 0) > 0 OR COALESCE(m.reorder_qty, 0) > 0
+                             OR COALESCE(m.safety_stock, 0) > 0)
+                        AND COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0)
+                            <= CASE WHEN COALESCE(m.safety_stock, 0) >
+                                         (CASE WHEN COALESCE(m.reorder_qty, 0) > COALESCE(m.min_qty, 0)
+                                               THEN COALESCE(m.reorder_qty, 0) ELSE COALESCE(m.min_qty, 0) END)
+                                    THEN COALESCE(m.safety_stock, 0)
+                                    ELSE (CASE WHEN COALESCE(m.reorder_qty, 0) > COALESCE(m.min_qty, 0)
+                                               THEN COALESCE(m.reorder_qty, 0) ELSE COALESCE(m.min_qty, 0) END) END)
                   )
             """;
         if (DatabaseRuntime.IsPostgreSql())

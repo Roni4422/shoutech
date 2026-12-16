@@ -1642,6 +1642,12 @@
     "message": "Reservation d'emplacement invalide : {0}",
     "hint": "Nommez un proprietaire, un article stockable et une quantite positive."
   },
+  "INV-6031": {
+    "code": "INV-6031",
+    "name": "MaterialLevelsInvalid",
+    "message": "Les niveaux de stock de l'article sont invalides : {0}",
+    "hint": "Les niveaux ne peuvent pas être négatifs et le maximum ne peut pas être inférieur au minimum, au seuil de commande ou au stock de sécurité."
+  },
   "APR-8701": {
     "code": "APR-8701",
     "name": "ApprovalRequired",

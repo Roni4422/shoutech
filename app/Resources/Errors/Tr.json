@@ -1642,6 +1642,12 @@
     "message": "Hucre rezervasyonu gecersiz: {0}",
     "hint": "Bir sahip, stoklanabilir bir malzeme ve pozitif miktar belirtin."
   },
+  "INV-6031": {
+    "code": "INV-6031",
+    "name": "MaterialLevelsInvalid",
+    "message": "Malzeme stok seviyeleri geçersiz: {0}",
+    "hint": "Seviyeler negatif olamaz ve maksimum; minimum, sipariş noktası veya güvenlik stoğundan düşük olamaz."
+  },
   "APR-8701": {
     "code": "APR-8701",
     "name": "ApprovalRequired",

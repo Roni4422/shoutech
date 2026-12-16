@@ -37,7 +37,7 @@ public static class WarnGate
             DateOnly.FromDateTime(doc.DocDate), DateOnly.FromDateTime(DateTime.Today)));
         hits.AddRange(WarnEval.DuplicateMaterialWarnings(s,
             doc.Lines.Select(l => l.MaterialCode)));
-        if (IsStockOut(doc.Kind))
+        if (IsStockOut(doc.Kind) || IsStockIn(doc.Kind))
             hits.AddRange(WarnEval.StockWarnings(s, StockFacts(doc)));
         return hits;
     }
@@ -164,11 +164,20 @@ public static class WarnGate
     }
 
     private static bool IsStockOut(InvDocKind kind) => kind is
-        InvDocKind.SalesInvoice or InvDocKind.StockOut or InvDocKind.PurchaseReturn;
+        InvDocKind.SalesInvoice or InvDocKind.PosSale or InvDocKind.StockOut
+        or InvDocKind.PurchaseReturn;
+
+    // Stock-in kinds carry a signed (negative) QtyOut so the
+    // above-maximum warning can fire on purchase/stock-in, as in
+    // Al-Ameen; below-level warnings stay stock-out only (WarnEval).
+    private static bool IsStockIn(InvDocKind kind) => kind is
+        InvDocKind.PurchaseInvoice or InvDocKind.SalesReturn
+        or InvDocKind.StockIn or InvDocKind.OpeningStock;
 
     private sealed record MatFacts(
         bool IsStocked, bool HasExpiry, string? Category,
-        decimal MinQty, decimal MaxQty, decimal ReorderQty, decimal QtyOnHand);
+        decimal MinQty, decimal MaxQty, decimal ReorderQty, decimal SafetyStock,
+        decimal QtyOnHand);
 
     private static MatFacts? MaterialFacts(long? materialId, string code)
     {
@@ -176,12 +185,22 @@ public static class WarnGate
         {
             using var connection = OpenConnection();
             using var command = connection.CreateCommand();
-            command.CommandText = """
-                SELECT is_stocked, is_service, has_expiry, category,
-                       min_qty, max_qty, reorder_qty, qty_on_hand
-                FROM materials
-                WHERE company_id=@company AND is_deleted=0
-                  AND (@id IS NOT NULL AND material_id=@id OR @id IS NULL AND code=@code)
+            // On-hand comes from the live stock balances, never
+            // materials.qty_on_hand: the valuation engine maintains
+            // balances, not that denormalized card column, so warning
+            // facts read from it were stale (often zero).
+            var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted=FALSE" : "is_deleted=0";
+            command.CommandText = $"""
+                SELECT m.is_stocked, m.is_service, m.has_expiry, m.category,
+                       m.min_qty, m.max_qty, m.reorder_qty, m.safety_stock,
+                       COALESCE((SELECT SUM(b.available_qty)
+                                 FROM material_stock_balances b
+                                 WHERE b.company_id=m.company_id
+                                   AND b.material_id=m.material_id
+                                   AND b.{notDeleted}), 0)
+                FROM materials m
+                WHERE m.company_id=@company AND m.{notDeleted}
+                  AND (@id IS NOT NULL AND m.material_id=@id OR @id IS NULL AND m.code=@code)
                 LIMIT 1;
                 """;
             Add(command, "@company", AppState.CurrentCompanyCode);
@@ -195,7 +214,8 @@ public static class WarnGate
                 Truthy(reader.GetValue(2)),
                 Str(reader.GetValue(3)),
                 Dec(reader.GetValue(4)), Dec(reader.GetValue(5)),
-                Dec(reader.GetValue(6)), Dec(reader.GetValue(7)));
+                Dec(reader.GetValue(6)), Dec(reader.GetValue(7)),
+                Dec(reader.GetValue(8)));
         }
         catch (Exception ex)
         {
@@ -206,6 +226,7 @@ public static class WarnGate
 
     private static List<StockLineFact> StockFacts(InvDoc doc)
     {
+        var stockIn = IsStockIn(doc.Kind);
         var facts = new List<StockLineFact>();
         try
         {
@@ -224,8 +245,10 @@ public static class WarnGate
                     ? WarehouseAvailable(connection, tx, warehouseId.Value, materialId.Value)
                     : mat.QtyOnHand;
                 facts.Add(new StockLineFact(
-                    line.MaterialCode, baseQty, mat.QtyOnHand, warehouseOnHand,
-                    mat.MinQty, mat.MaxQty, mat.ReorderQty, true));
+                    line.MaterialCode, stockIn ? -baseQty : baseQty,
+                    mat.QtyOnHand, warehouseOnHand,
+                    mat.MinQty, mat.MaxQty, mat.ReorderQty, true,
+                    mat.SafetyStock, stockIn));
             }
             tx.Rollback();
         }
