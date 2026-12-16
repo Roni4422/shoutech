@@ -25,10 +25,22 @@ namespace ShouTech.Application.Services;
 public sealed class CrmService
 {
     private readonly ICrmRepository _repository;
+    private readonly Func<string, bool>? _hasPermission;
 
-    public CrmService(ICrmRepository repository)
+    public CrmService(ICrmRepository repository, Func<string, bool>? hasPermission = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    // Service-layer RBAC (AssetService pattern): conversion creates a
+    // party and quotation creation writes a sales document, so both
+    // are gated here, not only in the windows.
+    private void RequirePermission(string permission)
+    {
+        if (_hasPermission is not null && !_hasPermission(permission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{permission}' permission.", permission);
     }
 
     // ---- Stages / lost reasons -------------------------------------------
@@ -147,6 +159,7 @@ public sealed class CrmService
     public async Task<CrmConversionResult> ConvertLeadAsync(string companyId, Guid leadId, string userId, string currencyCode, CancellationToken cancellationToken = default)
     {
         if (leadId == Guid.Empty) throw new ArgumentException("Lead is required.", nameof(leadId));
+        RequirePermission("CRM.LEAD.CONVERT");
         var company = RequireCompany(companyId);
         // Duplicate detection on convert (gap G1, CRM-9007): if the
         // lead's email/phone already exists as another lead or a
@@ -173,6 +186,7 @@ public sealed class CrmService
     {
         if (leadId == Guid.Empty) throw new ArgumentException("Lead is required.", nameof(leadId));
         if (existingPartyId == Guid.Empty) throw new ArgumentException("Existing party is required.", nameof(existingPartyId));
+        RequirePermission("CRM.LEAD.CONVERT");
         return _repository.ConvertLeadToExistingPartyAsync(RequireCompany(companyId), leadId, existingPartyId, RequireUser(userId),
             string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim(), cancellationToken);
     }
@@ -262,6 +276,7 @@ public sealed class CrmService
         IReadOnlyList<CrmQuotationLine>? lines = null, DateOnly? validTill = null, CancellationToken cancellationToken = default)
     {
         if (oppId == Guid.Empty) throw new ArgumentException("Opportunity is required.", nameof(oppId));
+        RequirePermission("CRM.OPP.EDIT");
         if (lines is not null)
         {
             foreach (var line in lines)

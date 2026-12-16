@@ -2725,6 +2725,17 @@ namespace Kern.Tests
                     companyId, orderId, new DateOnly(2026, 11, 3),
                     new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) }, Actor);
 
+                // Header terms are allocated at RECEIPT: stored on the
+                // receipt, folded into stock value (57, not 60) and
+                // GRNI, so the invoice clears GRNI exactly.
+                Assert.Equal(6m, Scalar(connectionString,
+                    "SELECT discount_amount FROM purchase_documents WHERE doc_kind = 'RCV';"));
+                Assert.Equal(3m, Scalar(connectionString,
+                    "SELECT extra_amount FROM purchase_documents WHERE doc_kind = 'RCV';"));
+                Assert.Equal(57m, Scalar(connectionString,
+                    $"SELECT stock_value FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = 42;"));
+                Assert.Equal(0m, Scalar(connectionString,
+                    "SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '2203';"));
                 Assert.Equal(6m, Scalar(connectionString,
                     $"SELECT discount_amount FROM purchase_documents WHERE doc_id = {invoiceId};"));
                 Assert.Equal(3m, Scalar(connectionString,

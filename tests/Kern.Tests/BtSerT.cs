@@ -460,6 +460,33 @@ public class BatchSerialEngineTests
         var repair = service.ListClaims(CompanyCode, warranty.Id).Single(c => c.Id == repairClaimId);
         Assert.Equal(25m, repair.RepairCost);
         Assert.False(string.IsNullOrWhiteSpace(repair.JournalEntryId));
+
+        // Repair PARTS leave stock and expense in the same journal:
+        // the remaining unit (SN-S1, cost 50) as a part plus 10
+        // external cost = 60 total, stock empty, Dr 401 60 /
+        // Cr 1203 50 / Cr 2201 10 on the claim journal.
+        var partsClaimId = service.FileClaim(CompanyCode, warranty.Id, "Board dead", "2026-06-15", "w10-test");
+        service.DecideClaim(CompanyCode, partsClaimId, true,
+            WarrantyClaimActions.Repair, "Board swapped", "w10-test",
+            repairCost: 10m, repairCreditAccountCode: "2201",
+            decisionDate: new DateOnly(2026, 6, 16),
+            repairParts: new[] { new WarrantyRepairPart(73, 1, 1m, "SN-S1") });
+        var partsClaim = service.ListClaims(CompanyCode, warranty.Id).Single(c => c.Id == partsClaimId);
+        Assert.Equal(60m, partsClaim.RepairCost);
+        using (var check = new SqliteConnection(db.ConnectionString))
+        {
+            check.Open();
+            decimal Q(string sql)
+            {
+                using var cmd = check.CreateCommand();
+                cmd.CommandText = sql;
+                return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            }
+            Assert.Equal(0m, Q("SELECT available_qty FROM material_stock_balances WHERE material_id = 73 AND warehouse_id = 1"));
+            Assert.Equal(60m, Q($"SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'WARR' AND e.source_doc_id = '{partsClaimId}' AND a.account_code = '401'"));
+            Assert.Equal(-50m, Q($"SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'WARR' AND e.source_doc_id = '{partsClaimId}' AND a.account_code = '1203'"));
+            Assert.Equal(-10m, Q($"SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'WARR' AND e.source_doc_id = '{partsClaimId}' AND a.account_code = '2201'"));
+        }
         db.Dispose();
     }
 

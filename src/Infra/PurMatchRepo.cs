@@ -444,15 +444,21 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
         var matchDetails = new List<object>();
         var lineVariance = new List<object>();
         decimal grniBaseAmount = 0m;
-        var grniByOrder = new Dictionary<long, decimal>();
+        // Keyed by (order, receipt net factor): receipts booked with
+        // header terms allocated already carry them in receipt_base,
+        // legacy receipts do not — expected must divide the receipt
+        // factor back out before applying the PO factor, per group.
+        var grniByOrder = new Dictionary<(long OrderId, decimal ReceiptFactor), decimal>();
         await using (var matches = CreateCommand(connection, transaction, """
-            SELECT match_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                   invoice_line_id, material_id, matched_qty, receipt_unit_cost,
-                   receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
-                   receipt_base_amount, invoice_base_amount, variance_base_amount
-            FROM purchase_receipt_invoice_matches
-            WHERE invoice_doc_id = @invoice
-            ORDER BY receipt_doc_id, receipt_line_id, invoice_line_id, match_id
+            SELECT m.match_id, m.purchase_order_id, m.receipt_doc_id, m.receipt_line_id,
+                   m.invoice_line_id, m.material_id, m.matched_qty, m.receipt_unit_cost,
+                   m.receipt_exchange_rate, m.invoice_unit_cost, m.invoice_exchange_rate,
+                   m.receipt_base_amount, m.invoice_base_amount, m.variance_base_amount,
+                   COALESCE(r.subtotal, 0), COALESCE(r.discount_amount, 0), COALESCE(r.extra_amount, 0)
+            FROM purchase_receipt_invoice_matches m
+            LEFT JOIN purchase_documents r ON r.doc_id = m.receipt_doc_id
+            WHERE m.invoice_doc_id = @invoice
+            ORDER BY m.receipt_doc_id, m.receipt_line_id, m.invoice_line_id, m.match_id
             """))
         {
             Add(matches, "@invoice", invoiceDocId);
@@ -463,7 +469,14 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
                 var invoiceBase = Convert.ToDecimal(reader.GetValue(12), CultureInfo.InvariantCulture);
                 grniBaseAmount += receiptBase;
                 var matchOrderId = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
-                grniByOrder[matchOrderId] = grniByOrder.GetValueOrDefault(matchOrderId) + receiptBase;
+                var receiptSubtotal = Convert.ToDecimal(reader.GetValue(14), CultureInfo.InvariantCulture);
+                var receiptFactor = receiptSubtotal > 0m
+                    ? (receiptSubtotal - Convert.ToDecimal(reader.GetValue(15), CultureInfo.InvariantCulture)
+                       + Convert.ToDecimal(reader.GetValue(16), CultureInfo.InvariantCulture)) / receiptSubtotal
+                    : 1m;
+                if (receiptFactor <= 0m) receiptFactor = 1m;
+                var groupKey = (matchOrderId, receiptFactor);
+                grniByOrder[groupKey] = grniByOrder.GetValueOrDefault(groupKey) + receiptBase;
                 matchDetails.Add(new
                 {
                     matchId = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture),
@@ -506,7 +519,7 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
         if (grniByOrder.Count > 0)
         {
             expectedBaseAmount = 0m;
-            foreach (var (orderId, orderGrni) in grniByOrder)
+            foreach (var ((orderId, receiptFactor), orderGrni) in grniByOrder)
             {
                 decimal orderSubtotal = 0m, orderDiscount = 0m, orderExtra = 0m;
                 await using var orderCmd = CreateCommand(connection, transaction, """
@@ -525,7 +538,7 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
                     orderExtra = Convert.ToDecimal(orderReader.GetValue(2), CultureInfo.InvariantCulture);
                 }
                 expectedBaseAmount += orderSubtotal > 0m
-                    ? decimal.Round(orderGrni * (orderSubtotal - orderDiscount + orderExtra) / orderSubtotal, 6, MidpointRounding.AwayFromZero)
+                    ? decimal.Round(orderGrni / receiptFactor * (orderSubtotal - orderDiscount + orderExtra) / orderSubtotal, 6, MidpointRounding.AwayFromZero)
                     : orderGrni;
             }
         }
