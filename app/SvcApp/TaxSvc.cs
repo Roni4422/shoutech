@@ -1139,28 +1139,78 @@ public static class TaxSvc
     /// several materials match (Ambiguous) or none do (None), the
     /// caller opens the material search (MatDirWin picker) with the
     /// <summary>
-    /// Composite-barcode pre-pass (OPTWIN_SECTIONS §3.4): when the
-    /// company has an active scale-label template and the scanned
-    /// string matches it, returns the extracted material code and
-    /// the embedded weight as the quantity; otherwise the input
-    /// unchanged with no quantity. Both scan consumers (POS scan
-    /// box, invoice grid entry) run this first, so a weighed label
-    /// resolves identically everywhere.
+    /// Quantity-prefix entry ("3*barcode", "2.5*item name"): the
+    /// keyboard-first till technique shown across POS/ERP training
+    /// videos — type the quantity, an asterisk, then scan or type
+    /// the code/name, and one Enter adds that many units instead of
+    /// scanning the same item repeatedly or editing the line after.
+    /// Pure and strict so ordinary codes/names are never mangled:
+    /// the part before the first '*' (or '×') must be a plain
+    /// positive number (Western or Arabic-Indic digits, '.' or ','
+    /// decimal separator), the quantity must be sane, and something
+    /// must follow the asterisk. Anything else is not a prefix.
+    /// </summary>
+    public static bool TryParseQuantityPrefix(string? text, out string code, out decimal qty)
+    {
+        code = string.Empty;
+        qty = 0m;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var trimmed = text.Trim();
+        var star = trimmed.IndexOf('*');
+        var times = trimmed.IndexOf('\u00D7');
+        if (times >= 0 && (star < 0 || times < star)) star = times;
+        if (star <= 0 || star == trimmed.Length - 1) return false;
+        var head = trimmed[..star].Trim();
+        var tail = trimmed[(star + 1)..].Trim();
+        if (tail.Length == 0 || head.Length == 0 || head.Length > 12) return false;
+        var normalized = new System.Text.StringBuilder(head.Length);
+        var seenDigit = false;
+        var seenSeparator = false;
+        foreach (var ch in head)
+        {
+            if (ch is >= '0' and <= '9') { normalized.Append(ch); seenDigit = true; }
+            else if (ch is >= '\u0660' and <= '\u0669') { normalized.Append((char)('0' + (ch - '\u0660'))); seenDigit = true; }
+            else if (ch is >= '\u06F0' and <= '\u06F9') { normalized.Append((char)('0' + (ch - '\u06F0'))); seenDigit = true; }
+            else if ((ch is '.' or ',') && seenDigit && !seenSeparator) { normalized.Append('.'); seenSeparator = true; }
+            else return false;
+        }
+        if (!seenDigit || normalized[^1] == '.') return false;
+        if (!decimal.TryParse(normalized.ToString(), NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out qty)
+            || qty <= 0m || qty > 100000m)
+        {
+            qty = 0m;
+            return false;
+        }
+        code = tail;
+        return true;
+    }
+
+    /// <summary>
+    /// Scan-entry pre-pass shared by both scan consumers (POS scan
+    /// box, invoice grid entry), so entry resolves identically
+    /// everywhere: first the quantity prefix above ("3*code"), then
+    /// the composite scale-label template (OPTWIN_SECTIONS §3.4) on
+    /// what remains — "2*&lt;weighed label&gt;" therefore means two
+    /// labels of the embedded weight. With neither, the input is
+    /// returned unchanged with no quantity.
     /// </summary>
     public static (string Code, decimal? Qty) ParseScan(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return (text, null);
+        var hasPrefix = TryParseQuantityPrefix(text, out var prefixedCode, out var prefixQty);
+        var candidate = hasPrefix ? prefixedCode : text;
         try
         {
             var template = BcdTplSvc.Load();
-            if (template is not null && template.TryParse(text, out var code, out var weight))
-                return (code, weight);
+            if (template is not null && template.TryParse(candidate, out var code, out var weight))
+                return (code, hasPrefix ? prefixQty * weight : weight);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSvc.ParseScan");
         }
-        return (text, null);
+        return hasPrefix ? (candidate, prefixQty) : (text, null);
     }
 
     /// typed text instead of guessing. Same predicates as
