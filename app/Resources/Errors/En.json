@@ -1708,6 +1708,12 @@
     "message": "Purchase order '{0}' cannot be cancelled while a supplier advance against it is still unapplied.",
     "hint": "Refund or apply the supplier advance first, then cancel the order."
   },
+  "PUR-1022": {
+    "code": "PUR-1022",
+    "name": "PurchaseMatchPaymentBlocked",
+    "message": "Supplier payment '{0}' of {1} {3} exceeds the {2} {3} still payable on three-way-matched invoices. The remainder would settle a blocked, unevaluated, or no-receipt invoice.",
+    "hint": "Re-evaluate the invoice under the current policy or obtain an authorized, audited release before paying. Pass and Warning invoices remain payable."
+  },
   "MFG-1013": {
     "code": "MFG-1013",
     "name": "BomVersionInUse",

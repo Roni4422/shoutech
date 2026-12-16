@@ -1708,6 +1708,12 @@
     "message": "'{0}' satın alma siparişi, ona ait tedarikçi avansı uygulanmadan iptal edilemez.",
     "hint": "Önce tedarikçi avansını iade edin veya uygulayın, sonra siparişi iptal edin."
   },
+  "PUR-1022": {
+    "code": "PUR-1022",
+    "name": "PurchaseMatchPaymentBlocked",
+    "message": "'{0}' tedarikçi ödemesi {1} {3}, üç yönlü eşleşen faturalarda hâlâ ödenebilir {2} {3} tutarını aşıyor. Kalan kısım engellenmiş, değerlendirilmemiş veya teslimatsız bir faturayı kapatırdı.",
+    "hint": "Ödemeden önce faturayı geçerli politikayla yeniden değerlendirin veya yetkili, denetlenebilir bir serbest bırakma alın. Pass ve Warning faturalar ödenebilir."
+  },
   "MFG-1013": {
     "code": "MFG-1013",
     "name": "BomVersionInUse",
