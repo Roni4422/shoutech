@@ -89,7 +89,11 @@ public sealed class FamT
             Assert.DoesNotContain("AttachSerialSearch", text);
         }
 
-        var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        // Normalize line endings: a Windows checkout (autocrlf)
+        // reads back CRLF, which must not fail the multi-line
+        // wiring assertion below.
+        var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"))
+            .Replace("\r\n", "\n");
         Assert.Contains("CreateRecordNumberBar(\n                _serialBox,", baseWin);
         Assert.Contains("ResolveSerialNavigationTarget(index, rows.Count, offset)", baseWin);
         Assert.Contains("ResolveNextSerialNumber(", baseWin);

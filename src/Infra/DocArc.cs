@@ -115,12 +115,20 @@ public static class DocArchive
         CancellationToken cancellationToken = default)
     {
         ValidateSubject(subjectTable, subjectKey);
-        await using var command = CreateCommand(connection, transaction, """
+        // Insertion order is the audit truth: SQLite CURRENT_TIMESTAMP
+        // has one-second resolution and event ids are random Guids,
+        // so (created_at, event_id) scrambles an archive/unarchive
+        // pair written inside the same second. SQLite orders by
+        // rowid (the table is append-only); PostgreSQL timestamptz
+        // has microsecond resolution, safe with the id tiebreak.
+        // Same pattern as CrmRp stage history.
+        var orderBy = IsPg(provider) ? "created_at, event_id" : "rowid";
+        await using var command = CreateCommand(connection, transaction, $"""
             SELECT company_id, subject_table, subject_key, doc_kind, doc_no,
                    action, actor, reason, created_at
             FROM doc_archive_events
             WHERE company_id = @c AND subject_table = @t AND subject_key = @k
-            ORDER BY created_at, event_id
+            ORDER BY {orderBy}
             """);
         Add(command, "@c", companyId); Add(command, "@t", subjectTable); Add(command, "@k", subjectKey);
         var rows = new List<Event>();

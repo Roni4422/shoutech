@@ -151,12 +151,18 @@ public static class DocEvents
         if (!PartyLedger.TableExists(connection, null, prov, "sau_document_events"))
             return Array.Empty<DocEventRow>();
         var inList = string.Join(", ", keys.Select((_, i) => $"@k{i}"));
+        // SQLite CURRENT_TIMESTAMP has one-second resolution and event ids
+        // are random GUIDs, so same-second events scramble under
+        // (created_at, event_id); rowid is insertion order on the
+        // append-only table. PostgreSQL timestamptz has microsecond
+        // resolution, so its ordering is already deterministic.
+        var orderBy = prov == "PostgreSQL" ? "created_at, event_id" : "rowid";
         await using var command = GlPosting.CreateCommand(connection, null,
             $"""
             SELECT event_id, company_id, doc_side, doc_kind, doc_id, doc_no, event_type, actor, details, created_at
             FROM sau_document_events
             WHERE company_id IN ({inList}) AND doc_side = @side AND doc_kind = @kind AND doc_id = @doc
-            ORDER BY created_at, event_id
+            ORDER BY {orderBy}
             """);
         for (var i = 0; i < keys.Count; i++)
             GlPosting.Add(command, $"@k{i}", keys[i]);

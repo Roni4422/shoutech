@@ -2618,7 +2618,13 @@ namespace Kern.Tests
                 Assert.Equal(100m, BalanceQty(connectionString, 42));
                 Assert.Equal("2026-12-05", ScalarText(connectionString,
                     $"SELECT movement_date FROM material_stock_movements WHERE document_no = '{receiptNo}-REV';"));
-                Assert.Equal(1m, Scalar(connectionString, """
+                // Two December entries, none backdated into closed
+                // November: the compensating reversal of the receipt
+                // entry plus the valuation-variance entry (the reversal
+                // issue leaves at the moving-average rate, not the
+                // receipt's 12, so GL inventory needs the difference
+                // posted to Purchase Returns to track stock value).
+                Assert.Equal(2m, Scalar(connectionString, """
                     SELECT COUNT(*) FROM journal_entries
                     WHERE entry_date = '2026-12-05' AND status = 1;
                     """));

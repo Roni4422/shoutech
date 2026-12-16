@@ -230,16 +230,45 @@ public class ReportAuditFixTests
 
     private void SeedGl(TestDb db, params (string Code, decimal Debit, decimal Credit)[] lines)
     {
+        // Posted entries cannot be inserted directly (posting-guard
+        // trigger): seed the June fiscal period, insert as a draft,
+        // add the lines, then post — the only path the triggers allow.
+        var periodId = Guid.NewGuid().ToString("D");
+        long yearId;
+        using (var con = new SqliteConnection(db.ConnectionString))
+        {
+            con.Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = """
+                INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed)
+                VALUES ($c, 2026, '', '2026-01-01', '2026-12-31', 1, 0);
+                SELECT last_insert_rowid();
+                """;
+            cmd.Parameters.AddWithValue("$c", CompanyId.ToString("D"));
+            yearId = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+        Exec(db, "INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status) VALUES ($id, $c, $y, 6, '2026-06', '2026-06-01', '2026-06-30', 'OPEN');",
+            ("$id", periodId), ("$c", CompanyId.ToString("D")), ("$y", yearId));
         var entryId = Guid.NewGuid();
-        Exec(db, "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status) VALUES ($id, $c, '2026-06-01', 'seed', 1);",
-            ("$id", entryId.ToString("D")), ("$c", CompanyId.ToString("D")));
+        Exec(db, "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, fiscal_period_id, created_by) VALUES ($id, $c, '2026-06-01', 'seed', 0, $p, 'rpt-test');",
+            ("$id", entryId.ToString("D")), ("$c", CompanyId.ToString("D")), ("$p", periodId));
         var n = 0;
         foreach (var (code, debit, credit) in lines)
         {
-            Exec(db, "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, base_debit, base_credit) VALUES ($e, $n, $a, $d, $cr, $d, $cr);",
-                ("$e", entryId.ToString("D")), ("$n", ++n), ("$a", _accounts[code].ToString("D")),
-                ("$d", debit), ("$cr", credit));
+            // Journal lines are single-sided by CHECK constraint: an
+            // account with both sides seeds as two lines (the report
+            // sums per account, so the totals are unchanged).
+            if (debit > 0m)
+                Exec(db, "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, base_debit, base_credit) VALUES ($e, $n, $a, $d, 0, $d, 0);",
+                    ("$e", entryId.ToString("D")), ("$n", ++n), ("$a", _accounts[code].ToString("D")),
+                    ("$d", debit));
+            if (credit > 0m)
+                Exec(db, "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, base_debit, base_credit) VALUES ($e, $n, $a, 0, $cr, 0, $cr);",
+                    ("$e", entryId.ToString("D")), ("$n", ++n), ("$a", _accounts[code].ToString("D")),
+                    ("$cr", credit));
         }
+        Exec(db, "UPDATE journal_entries SET status = 1 WHERE journal_entry_id = $id;",
+            ("$id", entryId.ToString("D")));
     }
 
     private static decimal Dec(IReadOnlyDictionary<string, object?> row, string key)

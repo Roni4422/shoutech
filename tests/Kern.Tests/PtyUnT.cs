@@ -793,6 +793,7 @@ public sealed class PartyUnificationTests
         foreach (var (code, name, type) in new[]
         {
             ("305", "Sales Discounts", "REVENUE"), ("306", "Other Income", "REVENUE"),
+            ("405", "Purchase Discounts", "EXPENSE"),
             ("509", "Foreign Exchange Losses", "EXPENSE")
         })
         {
