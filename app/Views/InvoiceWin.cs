@@ -2601,6 +2601,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 line.NotifyTotals();
                 WarnDirty = true;
                 RefreshTotals();
+                RefreshResolvedMaterialLine(line, moveToQuantity: true);
             },
             query => ContextSearch.Material(this, query, picked =>
             {
@@ -2609,6 +2610,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     ? line.Description
                     : line.MaterialCode;
                 RefreshTotals();
+                RefreshResolvedMaterialLine(line, moveToQuantity: true);
             }));
     }
 
@@ -4062,7 +4064,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 FillLineFromMatch(line, match);
             if (scanQty is decimal weighedQty)
                 line.QtyText = weighedQty.ToString("0.####", CultureInfo.InvariantCulture);
-            RefreshResolvedMaterialLine(line, moveToQuantity: false);
+            RefreshResolvedMaterialLine(line, moveToQuantity: true);
             return;
         }
 
@@ -4132,6 +4134,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             LoadLineUnitOptions(line, material);
     }
 
+    // Central invoice rule (all invoice types share this window):
+    // once a material is found and inserted, the cursor lands in the
+    // quantity cell ready to type — no arrows, no Enter needed.
     private void RefreshResolvedMaterialLine(LineVm line, bool moveToQuantity)
     {
         line.NotifyTotals();
@@ -4141,11 +4146,31 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         _grid.SelectedItem = line;
         _grid.ScrollIntoView(line);
-        if (moveToQuantity && _qtyColumn is not null)
+        if (!moveToQuantity || _qtyColumn is null)
+            return;
+
+        // Deferred: the material cell edit / suggestion popup / picker
+        // must finish closing before focus can move to quantity.
+        Dispatcher.BeginInvoke(new Action(() =>
         {
+            if (!_lines.Contains(line))
+                return;
+            _grid.SelectedItem = line;
+            _grid.ScrollIntoView(line, _qtyColumn);
             _grid.CurrentCell = new DataGridCellInfo(line, _qtyColumn);
-            _grid.BeginEdit();
-        }
+            _grid.Focus();
+            if (_grid.BeginEdit())
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (System.Windows.Input.Keyboard.FocusedElement is TextBox quantityEditor)
+                    {
+                        quantityEditor.Focus();
+                        quantityEditor.SelectAll();
+                    }
+                }), System.Windows.Threading.DispatcherPriority.Input);
+            }
+        }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private void ApplyPick(LineVm line, MatDirListItem pick)

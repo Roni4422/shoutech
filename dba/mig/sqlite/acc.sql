@@ -1694,3 +1694,45 @@ INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_ADMINISTRATOR', 'ROLE_USER') AND r.is_active = 1 AND p.is_active = 1
   AND p.permission_code IN ('AST.ASSET.POST', 'ACC.EINVOICE.SUBMIT');
+-- @shoutech-migration 183_coa_account_roles.sql 4CC52CCEFB8510EAA157DC142A6E53A6043636A46285B019B04C4117C5B7CCDD 868B78A162BB019A2A0249D146984E0FE69FF607963B668AAE014A68B2F1627D 868B78A162BB019A2A0249D146984E0FE69FF607963B668AAE014A68B2F1627D 868B78A162BB019A2A0249D146984E0FE69FF607963B668AAE014A68B2F1627D
+-- 183 - COA semantic roles foundation (SQLite).
+-- system_role: structural class (SYSTEM_ROOT_*, SYSTEM_CLASS_*).
+-- account_role: operational meaning used by posting/reporting
+-- (RECEIVABLE, INVENTORY, GRNI, ...). Backfill by code+type only so
+-- 1215 delivered-not-billed is never mistaken for supplier advances.
+-- PostgreSQL counterpart: postgresql/183_coa_account_roles.sql.
+
+-- @if-column-missing chart_of_accounts.system_role
+ALTER TABLE chart_of_accounts ADD COLUMN system_role TEXT;
+-- @if-column-missing chart_of_accounts.account_role
+ALTER TABLE chart_of_accounts ADD COLUMN account_role TEXT;
+
+CREATE INDEX IF NOT EXISTS ix_coa_account_role
+    ON chart_of_accounts(company_id, account_role)
+    WHERE account_role IS NOT NULL;
+
+UPDATE chart_of_accounts SET account_role = CASE account_code
+    WHEN '131' THEN 'CASH' WHEN '132' THEN 'BANK'
+    WHEN '1201' THEN 'RECEIVABLE' WHEN '1203' THEN 'INVENTORY'
+    WHEN '1215' THEN 'DELIVERED_NOT_BILLED' WHEN '1216' THEN 'SUPPLIER_ADVANCES'
+    WHEN '1211' THEN 'WORK_IN_PROGRESS' WHEN '1212' THEN 'FINISHED_GOODS'
+    WHEN '1217' THEN 'POS_DRAWER_CLEARING' WHEN '1205' THEN 'INPUT_VAT'
+    WHEN '2201' THEN 'PAYABLE' WHEN '2203' THEN 'GRNI'
+    WHEN '2205' THEN 'OUTPUT_VAT' WHEN '2206' THEN 'CUSTOMER_ADVANCES'
+    WHEN '2215' THEN 'WITHHOLDING_PAYABLE' WHEN '2104' THEN 'RETAINED_EARNINGS'
+    WHEN '1102' THEN 'FIXED_ASSETS' WHEN '1190' THEN 'ACCUMULATED_DEPRECIATION'
+    WHEN '301' THEN 'SALES_REVENUE' WHEN '302' THEN 'SALES_RETURNS'
+    WHEN '305' THEN 'SALES_DISCOUNTS' WHEN '306' THEN 'OTHER_INCOME'
+    WHEN '307' THEN 'GAIN_ON_DISPOSAL' WHEN '401' THEN 'COGS'
+    WHEN '402' THEN 'PURCHASES' WHEN '403' THEN 'PURCHASE_RETURNS'
+    WHEN '405' THEN 'PURCHASE_DISCOUNTS' WHEN '406' THEN 'MANUFACTURING_VARIANCE'
+    WHEN '409' THEN 'APPLIED_OVERHEAD' WHEN '415' THEN 'PURCHASE_PRICE_VARIANCE'
+    WHEN '505' THEN 'DEPRECIATION_EXPENSE' WHEN '509' THEN 'FX_LOSSES'
+    WHEN '518' THEN 'MISC_EXPENSES'
+    ELSE account_role END
+WHERE account_role IS NULL
+  AND ((account_code IN ('131','132','1201','1203','1215','1216','1211','1212','1217','1205','1102','1190') AND account_type = 'ASSET')
+    OR (account_code IN ('2201','2203','2205','2206','2215') AND account_type = 'LIABILITY')
+    OR (account_code = '2104' AND account_type = 'EQUITY')
+    OR (account_code IN ('301','302','305','306','307','405') AND account_type = 'REVENUE')
+    OR (account_code IN ('401','402','403','406','409','415','505','509','518') AND account_type = 'EXPENSE'));
